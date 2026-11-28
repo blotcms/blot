@@ -228,28 +228,11 @@ background {
   display: none;
 }
 
-/* A type page: two columns of cards, its notes in the third */
-.templates-split {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  align-items: start;
-  margin-top: 24px;
-}
-
-.wide-page .templates-split .home-template-grid {
-  grid-column: 1 / span 2;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 0;
-}
-
-/* The notes under a hairline level with the cards' tops, their title in
-   the homepage rows' type, as Discover's People list is (css/discover.css) */
+/* A type page's notes, between the title and the cards: the heading, then
+   the notes side by side in the cards' three columns */
 .template-category-sidebar {
-  grid-column: 3;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-color);
+  grid-column: 1 / -1;
+  margin: 24px 0 16px;
   font-size: 15px;
   color: var(--medium-text-color);
 }
@@ -265,6 +248,10 @@ background {
 }
 
 .wide-page .template-category-sidebar ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--home-gap);
+  row-gap: 12px;
   max-width: none;
   padding: 0;
   margin: 0;
@@ -272,7 +259,7 @@ background {
 }
 
 .wide-page .template-category-sidebar li {
-  margin-bottom: 1.25em;
+  margin: 0;
   line-height: 1.5;
 }
 
@@ -282,15 +269,9 @@ background {
   white-space: nowrap;
 }
 
-@media (max-width: 1000px) {
-  .templates-split {
+@media (max-width: 768px) {
+  .wide-page .template-category-sidebar ul {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 32px;
-  }
-
-  .wide-page .templates-split .home-template-grid,
-  .template-category-sidebar {
-    grid-column: 1;
   }
 }
 
