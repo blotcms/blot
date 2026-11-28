@@ -276,9 +276,9 @@ background {
   line-height: 1.5;
 }
 
+/* A note's link follows its sentence after the space in the markup, and
+   starts flush on the text's left edge when it wraps */
 .wide-page .template-category-sidebar li a {
-  display: inline-block;
-  margin-left: 0.35em;
   white-space: nowrap;
 }
 
