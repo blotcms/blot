@@ -279,7 +279,7 @@ html[data-auth="in"] .signed-in {
 .public-header .public-navigation {
   flex: 1;
   justify-content: flex-start;
-  gap: 2px;
+  gap: 6px;
 }
 
 .public-header .public-account {
