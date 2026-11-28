@@ -6,7 +6,11 @@ const WATCH_PLAYER_SCRIPT =
   if (!screen) return;
 
   const frame = screen.querySelector("iframe");
-  const trigger = document.querySelector("[data-watch-trigger]");
+  // Every link that opens the video (the homepage's thumbnail and the words
+  // under it, the documentation's line and thumbnail); focus goes back to
+  // the one that was used
+  const triggers = [...document.querySelectorAll("[data-watch-trigger]")];
+  let trigger = triggers[0];
   const close = screen.querySelector("[data-watch-close]");
   const standalone = document.body.classList.contains("watch-page");
 
@@ -119,12 +123,18 @@ const WATCH_PLAYER_SCRIPT =
     }
   }
 
-  if (trigger) {
-    trigger.addEventListener("click", function (event) {
+  triggers.forEach(function (link) {
+    link.addEventListener("click", function (event) {
       event.preventDefault();
+      // The words under the homepage's thumbnail are out of the tab order,
+      // so focus returns to a link that can hold it
+      trigger =
+        link.tabIndex < 0
+          ? triggers.find((t) => t.tabIndex >= 0) || link
+          : link;
       openWatch(true);
     });
-  }
+  });
 
   if (close) close.addEventListener("click", closeWatch);
 

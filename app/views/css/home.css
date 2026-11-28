@@ -47,9 +47,32 @@
   transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
 }
 
-.home-video:hover {
+.home-video:hover,
+.home-video-caption:hover + .home-video {
   transform: scale(1.08);
   box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
+}
+
+/* On the homepage, small grey words under the thumbnail. They come before
+   it in the markup (index.html), so pointing at them can light it too;
+   the reversed column shows them below. They darken when pointed at. */
+.home-video-group {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.home-video-caption {
+  margin-top: 14px;
+  color: #9b9b98;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.home-video-caption:hover {
+  color: var(--text-color);
+  text-decoration: none;
 }
 
 /* On the documentation page, one row in a grey rounded box (the template
@@ -318,7 +341,8 @@
 }
 
 .home-video:hover .home-video-play,
-.home-video:focus-visible .home-video-play {
+.home-video:focus-visible .home-video-play,
+.home-video-caption:hover + .home-video .home-video-play {
   opacity: 1;
 }
 
