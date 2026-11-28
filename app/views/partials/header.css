@@ -203,7 +203,7 @@ html[data-auth="in"] .signed-in {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 40px;
+  gap: 28px;
   /* The folder 24px from the window's top and left edges (it sits 13px
      inside .site-brand), the account links 24px from the right */
   padding: 24px 24px 12px 11px;
