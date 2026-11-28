@@ -1,8 +1,9 @@
-<!-- The plan in one card, centred, as on master (Pricing, the price, what
-     it includes, Create site); under it, the questions in the homepage's
-     rows (css/home.css, .home-faq) in columns two and three, with the note
-     about funding beside them in column one -->
+<!-- Two columns across the page, as master's (blot.im/pricing) but full
+     width: the plan in a card on the left (Pricing, the price, what it
+     includes, Create site); on the right, the questions in the homepage's
+     boxes (css/home.css, .home-faq) and the note about funding -->
 <div class="home wide-page pricing-page">
+<div class="pricing-layout">
 <section class="pricing-panel" aria-labelledby="pricing-heading">
   <h1 id="pricing-heading" class="pricing-panel__title">Pricing</h1>
 
@@ -21,7 +22,7 @@
   <a href="/sites/sign-up" class="brochure-create-button">Create site</a>
 </section>
 
-<section class="home-row home-grid pricing-questions" aria-label="Questions about pricing">
+<section class="pricing-questions" aria-label="Questions about pricing">
   <div class="home-faq pricing-faq">
     <details>
       <summary><span class="faq-question">Is there a free trial?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
@@ -67,4 +68,5 @@
     Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.
   </p>
 </section>
+</div>
 </div>

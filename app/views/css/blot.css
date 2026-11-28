@@ -1063,23 +1063,31 @@ body.watch-page .main-section {
   font-size: var(--medium-font-size);
 }
 
-/* The pricing page (pricing.html), a wide page: the plan in one card,
-   centred, as on master; under it the questions in columns two and three,
-   as on the homepage, and the note about funding in column one beside
-   them. */
+/* The pricing page (pricing.html), a wide page: two columns across it,
+   as master's but full width. The plan in a card on the left; the
+   questions, as on the homepage, and the note about funding on the right. */
 .home.pricing-page {
   font-size: 15px;
   line-height: 1.5;
 }
 
+.pricing-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--home-gap);
+  align-items: start;
+  margin: 24px var(--home-margin) 0;
+}
+
 .pricing-page .pricing-panel {
   box-sizing: border-box;
-  width: 430px;
-  max-width: 100%;
-  margin: 24px auto 0;
-  padding: 56px 32px;
+  padding: 56px 48px;
   border-radius: 16px;
   background: var(--surface-muted-color, #f4f3f1);
+}
+
+.pricing-page .pricing-panel .brochure-create-button {
+  max-width: 334px;
 }
 
 .pricing-page .pricing-panel__title {
@@ -1129,42 +1137,21 @@ body.watch-page .main-section {
   box-sizing: border-box;
 }
 
-.pricing-questions {
-  margin-top: 96px;
-}
-
-.home.pricing-page .home-faq {
-  grid-column: 2 / span 2;
-  grid-row: 1;
-}
-
 .home .pricing-note {
-  grid-column: 1;
-  grid-row: 1;
-  max-width: 24em;
-  margin: 0;
-  padding-top: 18px;
+  max-width: 32em;
+  margin: 32px 0 0;
   color: var(--medium-text-color);
 }
 
+/* Narrower, the questions go under the card */
 @media (max-width: 768px) {
+  .pricing-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 56px;
+  }
+
   .pricing-page .pricing-panel {
     padding: 40px 24px;
-  }
-
-  .pricing-questions {
-    margin-top: 56px;
-  }
-
-  .home.pricing-page .home-faq,
-  .home .pricing-note {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .home .pricing-note {
-    margin-top: 32px;
-    padding-top: 0;
   }
 }
 
