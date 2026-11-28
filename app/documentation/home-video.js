@@ -29,12 +29,17 @@ const cache = new Map();
 function scene(photos) {
   if (cache.has(photos)) return cache.get(photos);
 
-  const desktop = pane.folder("Notes/\nEssay.docx\nRecipes/", {
-    view: "desktop",
-    title: "Desktop",
-    os: "mac",
-    theme: "light",
-  }).html;
+  // Two pictures loose on the desktop, one portrait and one landscape
+  const desktop = pane.folder(
+    `Theatre.jpg | [img=${cdnURL("/images/home-video/theatre.jpg")}]\n` +
+      `Bee.jpg | [img=${cdnURL("/images/home-video/bee.jpg")}]`,
+    {
+      view: "desktop",
+      title: "Desktop",
+      os: "mac",
+      theme: "light",
+    }
+  ).html;
 
   const finder = pane.folder(
     "Pages/\nDrafts/\nTrip to France.docx\nAbout.txt",
