@@ -1,8 +1,8 @@
 /*
   Cards of icons: grey, four across (three on phones), each with an icon
   and a name, centred. Used for the supported file types
-  (how/supported_file_grid.html) and the sync clients
-  (how/client_list.html).
+  (how/supported_file_grid.html), the sync clients (how/client_list.html)
+  and the special subfolders (how/sub_folder_list.html).
 
   .card-grid-icon   a 48px icon: the file types' are inline SVG
   .card-grid-logo   a client's logo, in a 48px box
