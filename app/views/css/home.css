@@ -29,6 +29,39 @@
   letter-spacing: normal;
 }
 
+/* Create a website, under the thumbnail: the header's grey Log in button
+   (partials/header.css), scaled up */
+.home-intro-cta {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  height: 40px;
+  margin: 40px auto 0;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgb(247, 247, 247);
+  color: rgb(51, 51, 51);
+  font: 700 15px / 1 system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.home-intro-cta:hover {
+  border-color: rgb(222, 222, 222);
+  color: rgb(0, 0, 0);
+  text-decoration: none;
+}
+
+.home-intro-cta:active {
+  border-color: rgb(0, 0, 0);
+}
+
+.home-intro-cta:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 /* The video thumbnail: a Mac desktop scene (documentation/home-video.js)
    laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
    it; clicking opens the video. It grows a little on hover. */
