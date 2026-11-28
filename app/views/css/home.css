@@ -16,7 +16,7 @@
 .home-portfolio .home-intro {
   max-width: 750px;
   margin: 0 auto;
-  padding: 112px 0 184px;
+  padding: 112px 0 112px;
   text-align: center;
 }
 
@@ -435,7 +435,7 @@
   }
 
   .home-portfolio .home-intro {
-    padding-block: 88px 96px;
+    padding-block: 88px 72px;
   }
 
 }
