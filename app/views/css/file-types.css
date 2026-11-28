@@ -8,7 +8,9 @@
 .file-types {
   display: flex;
   flex-wrap: wrap;
-  margin: -4px;
+  /* The cards 16px under the heading, as a paragraph would be (each sits
+     4px inside its li) */
+  margin: 12px -4px -4px;
   padding: 0;
   list-style: none;
 }
