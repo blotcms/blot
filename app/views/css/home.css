@@ -65,6 +65,15 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
 }
 
+/* The hero's second sentence, under the thumbnail: smaller and lighter */
+.home-portfolio .home-intro-more {
+  max-width: 600px;
+  margin: 32px auto 0;
+  color: var(--light-text-color);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 /* On the homepage, small blue words under the thumbnail. They come before
    it in the markup (index.html), so pointing at them can light it too;
    the reversed column shows them below. They turn black when pointed at. */
