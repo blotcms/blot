@@ -336,7 +336,7 @@
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
 }
 
-/* A play button, shown on hover and focus */
+/* A play button, always shown; darker on hover and focus */
 .home-video-play {
   position: absolute;
   top: 50%;
@@ -346,8 +346,7 @@
   margin: -18px 0 0 -18px;
   border-radius: 50%;
   background: rgb(0 0 0 / 55%);
-  opacity: 0;
-  transition: opacity 200ms ease;
+  transition: background-color 200ms ease;
 }
 
 .home-video-play::after {
@@ -363,7 +362,7 @@
 .home-video:hover .home-video-play,
 .home-video:focus-visible .home-video-play,
 .home-video-caption:hover + .home-video .home-video-play {
-  opacity: 1;
+  background: rgb(0 0 0 / 75%);
 }
 
 .home-template-screenshot,
