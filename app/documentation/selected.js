@@ -9,7 +9,7 @@ var TITLES = {
   org: "Org Mode",
   configure: "Set up site",
   "google-drive": "Google Drive",
-  "sub-folders": "Sub-folders",
+  "sub-folders": "Subfolders",
   "google-docs": "Google Docs",
   icloud: "iCloud",
   cv: "CV",
