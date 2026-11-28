@@ -377,7 +377,7 @@ a.bordered-button {
 .template-page-header {
   position: relative;
   /* As the brochure's header (partials/header.css) */
-  padding: 13px 13px 12px 0;
+  padding: 24px 24px 12px 11px;
 }
 
 .template-page-header-row {
