@@ -46,7 +46,7 @@ function scene(photos) {
   const finder = pane.folder(
     // Trip to France.docx stays third: js/home-video.js points at it
     `Pages/\nLilacs.jpg | [img=${cdnURL("/images/home-video/lilacs.jpg")}]\n` +
-      `Trip to France.docx\n` +
+      `Trip to France.docx | [img=${cdnURL("/images/home-video/trip-to-france.svg")}]\n` +
       `Gates.jpg | [img=${cdnURL("/images/home-video/gates.jpg")}]`,
     {
       view: "icons",
