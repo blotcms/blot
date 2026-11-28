@@ -1,25 +1,21 @@
 const Discover = require("models/discover");
 const blogForHost = require("./featured/blogForHost");
-const { loadTemplates } = require("./build/templates");
-const { url: cdnURL } = require("./tools/cdn-url-helper");
+const { CATEGORIES } = require("./featured/categories");
 
 // blot.im/discover (#2639): the posts the maintainer has added, newest
-// first, and a sidebar of the featured sites (featured/sites.txt). Runs
-// after ./featured, which puts the featured sites in res.locals.featured.
+// first, in the documentation's layout: the categories in the left sidebar,
+// the posts in the column, and the featured sites (featured/sites.txt) on
+// the right where the documentation puts On this page. Runs after
+// ./featured, which puts the featured sites in res.locals.featured.
 //
 // ?before=<cursor> renders the next page. The page's script fetches it and
 // moves its cards into the grid, so there is one card template, not two.
 
-// The sidebar leaves out featured sites which have turned Discover off. The
-// list barely changes, so which sites are included is cached for a while.
+// The people column leaves out featured sites which have turned Discover
+// off. The list barely changes, so which sites are included is cached for a
+// while.
 const SIDEBAR_TTL = 10 * 60 * 1000;
-const SIDEBAR_SITES = 10;
 let sidebar = { at: 0, hosts: null };
-
-// Between the posts, every few cards, a featured site: its avatar and name
-// and a picture in the homepage's grey template square. For now the picture
-// is a template's screenshot, not the site itself.
-const FEATURE_EVERY = 3;
 
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
@@ -49,8 +45,8 @@ function popover(site, featured) {
   };
 }
 
-// Gives each card the name and avatar of a featured site from sites.txt, and
-// the popover. Also used by the confirm page's preview (dashboard/discover).
+// Gives each card the name and avatar of a featured site from sites.txt, the
+// popover and its photos' shapes. Also used by the confirm page's preview (dashboard/discover).
 function decorate(posts, featuredSites) {
   const byHost = new Map();
   for (const site of featuredSites || [])
@@ -68,6 +64,14 @@ function decorate(posts, featuredSites) {
     }
 
     post.popover = popover(post.site, match);
+
+    // Each photo's share of the row (partials/discover-card.html): its
+    // width over its height, so the photos in a row are the same height
+    for (const photo of post.photos || [])
+      photo.grow =
+        photo.width > 0 && photo.height > 0
+          ? Math.round((photo.width / photo.height) * 1000) / 1000
+          : 1;
   }
 
   return posts;
@@ -97,41 +101,31 @@ async function includedHosts(sites) {
   return hosts;
 }
 
-// The feed: the posts, with a featured site after every FEATURE_EVERY of
-// them. sites are the featured sites that have Discover on. Each page starts
-// at a different site and template (seed, from the page's cursor), so the
-// next page of an infinite scroll doesn't repeat the first.
-function feed(posts, sites, templates, seed) {
-  const items = [];
-  let n = 0;
+// Consecutive posts from one site read as one block: the site's name shows
+// on the first (sameSite marks the others), and each post but the last
+// drops its hairline (discover-continues)
+function group(posts) {
+  const host = (post) => post && post.site && post.site.host;
 
   posts.forEach((post, i) => {
-    items.push({ post });
-    if ((i + 1) % FEATURE_EVERY || !sites.length || !templates.length) return;
-
-    const site = sites[(seed + n) % sites.length];
-    const { slug } = templates[(seed + n) % templates.length];
-    const shot = (name) => cdnURL(`/images/examples/${slug}/${name}`);
-    n++;
-
-    items.push({
-      feature: {
-        site: {
-          name: site.name,
-          url: site.link,
-          avatar: cdnURL(site.image),
-        },
-        popover: popover(
-          { host: site.host, url: site.link, name: site.name },
-          site
-        ),
-        src: shot("0-card.webp"),
-        srcset: `${shot("0-thumb.png")} 320w, ${shot("0-card.webp")} 840w`,
-      },
-    });
+    post.sameSite = i > 0 && host(posts[i - 1]) === host(post);
+    const continues = host(posts[i + 1]) === host(post);
+    // A plain value for the card's class attribute (partials/discover-card)
+    post.groupClass = [
+      post.sameSite ? "discover-same-site" : "",
+      continues ? "discover-continues" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   });
 
-  return items;
+  return posts;
+}
+
+// A to Z by surname, the last word of the name
+function bySurname(a, b) {
+  const surname = (site) => site.name.trim().split(/\s+/).pop();
+  return surname(a).localeCompare(surname(b)) || a.name.localeCompare(b.name);
 }
 
 async function page(req, res, next) {
@@ -146,32 +140,28 @@ async function page(req, res, next) {
     res.locals.title = "Discover";
     res.locals.description = "Posts from sites on Blot";
     res.locals.fullWidth = true;
-    // As wide as the homepage, under its title row (css/blot.css, .wide-page)
+    // As wide as the homepage (css/home.css), so the documentation's layout
+    // inside it has the documentation's gutters
     res.locals.mainClass = "home-content";
     decorate(posts, featured.sites);
 
     const sites = (featured.sites || [])
       .filter((site) => hosts.has(site.host))
-      .slice(0, SIDEBAR_SITES)
+      .sort(bySurname)
       .map((site) => ({
         ...site,
-        popover: popover(
-          { host: site.host, url: site.link, name: site.name },
-          site
-        ),
+        address: site.host.replace(/^www\./, ""),
       }));
 
-    const optedIn = (featured.sites || []).filter((site) =>
-      hosts.has(site.host)
-    );
-    const templates = await loadTemplates();
-    const seed = parseInt(String(req.query.before || "").slice(-4), 36) || 0;
-
     res.locals.discover = {
-      posts,
-      feed: feed(posts, optedIn, templates, seed),
+      posts: group(posts),
       next: more ? "/discover?before=" + more : "",
-      // The first few; "See all" links to /discover/people for the rest
+      // The people pages' categories (featured/categories.js); All is this
+      // page
+      categories: CATEGORIES.map((category) => ({
+        label: category.label,
+        href: `/discover/people/${category.slug}`,
+      })),
       sites,
     };
 
@@ -183,4 +173,3 @@ async function page(req, res, next) {
 
 module.exports = page;
 module.exports.decorate = decorate;
-module.exports.popover = popover;

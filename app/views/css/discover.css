@@ -1,196 +1,140 @@
 /* blot.im/discover (#2639), and the card preview on the confirm page */
 
-.discover-page {
-  container: discover / inline-size;
-}
+/* The page is the documentation's layout (css/documentation-layout.css):
+   the categories in the left sidebar, the posts in the 582px column and the
+   people where the documentation puts On this page. It sits in the
+   homepage's main (css/home.css, .home-content), which has no gutters of
+   its own, so the layout's margins give them, as on the documentation. */
 
-/* On the homepage's three columns (css/home.css, .home-grid): People in
-   column one, where the homepage puts each row's title, and the feed in
-   columns two and three. A post keeps a 560px measure from column two's
-   edge; a featured site takes both columns, so the wide plates break the
-   column of posts the way the homepage's template squares do. */
-.discover {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--home-gutter, 30px);
-  align-items: start;
-  /* With the title row's 16px, the first post starts 24px under the title,
-     as the cards do on /templates */
-  padding-top: 8px;
-}
-
-.discover-main {
-  grid-column: 2 / span 2;
-  grid-row: 1;
-  min-width: 0;
-}
-
-.discover-sidebar {
-  grid-column: 1;
-  grid-row: 1;
-  /* Its hairline in line with the top of the first post */
-  margin-top: 0;
-  position: sticky;
-  top: 24px;
-}
-
-.discover-sites {
-  max-width: 300px;
-}
-
-/* The featured sites, flat under a hairline like the homepage's rows
-   (css/home.css) rather than in a bordered box */
-.discover-sites {
-  padding: 10px 0 0;
-  border-top: 1px solid var(--border-color);
-}
-
-.discover-sites-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-/* Not an h2: the documentation layout makes each h2 a link to itself */
-.discover-sites-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-/* Like Visit site: text in the accent colour, a pill on hover */
-.discover-sites-head a {
-  margin-right: -0.75em;
-  padding: 0.35em 0.75em;
-  border-radius: 2em;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--accent-color);
-  text-decoration: none;
-  transition: background 0.1s ease;
-}
-
-.discover-sites-head a:hover {
-  background-color: #e8ecf9;
-}
-
-.discover-sites ul {
-  list-style: none;
+/* The people: a small avatar, the name, and the site's address under it */
+.discover-people ul {
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.discover-sites li a {
+.discover-people li {
+  margin: 0 0 10px;
+}
+
+.discover-people a {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  color: inherit;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-color);
   text-decoration: none;
 }
 
-/* The same round avatar as the posts, smaller, with the faint outline on a
-   layer above it */
-.discover-sites-avatar {
-  position: relative;
+.discover-people-avatar {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-}
-
-.discover-sites-avatar img {
-  display: block;
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
   background: var(--light-background-color);
 }
 
-.discover-sites-avatar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-  pointer-events: none;
-}
-
-.discover-site-text {
-  flex-grow: 1;
+.discover-people-text {
   min-width: 0;
 }
 
-.discover-site-name {
+.discover-people-name {
   display: block;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 19px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 20px;
 }
 
-.discover-sites li a:hover .discover-site-name {
+.discover-people a:hover .discover-people-name {
   text-decoration: underline;
 }
 
-.discover-site-bio {
+.discover-people-address {
   display: block;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--medium-text-color);
   overflow: hidden;
+  color: rgb(18 18 18 / 40%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The categories as pills (ul.pill-navigation, css/blot.css), shown when
+   the sidebar goes */
+.discover-layout .discover-categories {
+  display: none;
+}
+
+.discover-layout .discover-article > p {
+  margin: 0 0 24px;
+}
+
+/* Narrower, the documentation's sidebars go (css/documentation-layout.css):
+   the categories show as pills under the title, and the people follow the
+   posts, under a hairline, in two columns */
+@media (max-width: 1080px) {
+  .discover-layout .discover-categories {
+    display: flex;
+  }
+
+  .discover-layout .documentation-toc.discover-people {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 64px var(--documentation-gutter) 0;
+    padding-top: 24px;
+    overflow: visible;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .discover-people h2 {
+    font-size: 14px;
+    font-weight: 560;
+  }
+
+  .discover-people ul {
+    columns: 2;
+    column-gap: 16px;
+  }
+
+  .discover-people li {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 768px) {
+  .discover-layout .documentation-toc.discover-people {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A post: the site's name with a small avatar, then its title and photos,
+   or a box with the title and excerpt. A run of posts from one site shows
+   the name once, and only the run's last post has a hairline under it. */
 .discover-grid {
-  list-style: none;
   margin: 0;
   padding: 0;
-  max-width: 560px;
+  border-top: 1px solid var(--border-color);
+  list-style: none;
 }
 
-/* On /discover the hairlines between items run across both columns, and a
-   post's body keeps the 560px measure (36px avatar, 12px gap, 512px) */
-.discover-page .discover-grid {
-  max-width: none;
-}
-
-.discover-page .discover-card {
-  grid-template-columns: 36px minmax(0, 512px);
-}
-
-.discover-page .discover-card.discover-feature {
-  grid-template-columns: 36px minmax(0, 1fr);
-  padding-bottom: 24px;
-}
-
-.discover-page .discover-feature .discover-feature-stage {
-  margin-top: 12px;
-  aspect-ratio: 2 / 1;
-}
-
-.discover-page .discover-feature-shot {
-  width: 52%;
-}
-
-/* A post: the site's avatar on the left, everything else beside it. Sizes
-   and spacing follow the maintainer's reference: a 560px column, a 36px
-   avatar, 15px text on 21px lines. */
 .discover-card {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  column-gap: 12px;
-  padding: 20px 0;
-  font-size: 15px;
-  line-height: 21px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.discover-grid > .discover-card:first-child {
+.discover-card.discover-continues {
+  padding-bottom: 12px;
+  border-bottom: 0;
+}
+
+.discover-card.discover-same-site {
   padding-top: 0;
 }
 
@@ -199,99 +143,64 @@
   text-decoration: none;
 }
 
+.discover-head {
+  margin-bottom: 6px;
+}
+
+.discover-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-weight: 500;
+}
+
+.discover-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discover-card .discover-name:hover .discover-name-text {
+  text-decoration: underline;
+}
+
 .discover-avatar {
   display: block;
-  width: 36px;
-  height: 36px;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: inset 0 0 0 1px var(--inset-image-border-color);
   background: var(--light-background-color);
+  box-shadow: inset 0 0 0 1px var(--inset-image-border-color);
 }
 
 .discover-initial {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
   color: var(--medium-text-color);
-}
-
-.discover-body {
-  min-width: 0;
-}
-
-/* A faint dark outline inside photos and avatars. An inset shadow on the
-   img itself is drawn under the image, so it's on a layer above it. */
-.discover-avatar-link,
-.discover-track a {
-  position: relative;
-  display: block;
-}
-
-.discover-avatar-link::after,
-.discover-track a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-  pointer-events: none;
-}
-
-.discover-avatar-link::after {
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-}
-
-/* The name and the date, with Visit site on the right */
-.discover-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  height: 21px;
-}
-
-.discover-who {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.discover-name {
-  font-size: 15px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Text in the accent colour, which becomes a pill on hover */
-.discover-card .discover-visit {
-  flex-shrink: 0;
-  margin-right: -0.75em;
-  padding: 0.35em 0.75em;
-  border-radius: 2em;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--accent-color);
-  transition: background 0.1s ease;
-}
-
-.discover-card .discover-visit:hover {
-  background-color: #e8ecf9;
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .discover-title {
   display: block;
-  margin-top: 4px;
 }
 
-.discover-card .discover-name:hover {
+.discover-card .discover-date {
+  color: rgb(18 18 18 / 40%);
+}
+
+.discover-card a.discover-date:hover {
   text-decoration: underline;
+}
+
+.discover-card .discover-title:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--dark-border-color);
+  text-underline-offset: 3px;
 }
 
 /* A post's text above its photos, when the maintainer turned it on: the
@@ -301,7 +210,6 @@
 .discover-text {
   display: block;
   position: relative;
-  margin-top: 4px;
 }
 
 .discover-text-clip {
@@ -338,126 +246,58 @@
   display: block;
 }
 
-/* One photo: the full width. More: a row to scroll sideways, the next
-   photo peeking in, with arrow buttons */
-.discover-carousel {
-  position: relative;
-  margin-top: 22px;
-}
-
-.discover-track {
+/* The photos: one row across the column, each photo's share of the width
+   its width over its height (flex-grow, set by documentation/discover.js),
+   so they are all the same height and none is cropped */
+.discover-photos {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  margin-top: 10px;
 }
 
-.discover-track::-webkit-scrollbar {
-  display: none;
-}
-
-.discover-track a {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
-}
-
-/* Photos are never cropped: in a carousel each is 300px tall at its own
-   width */
-.discover-track img {
+.discover-photos a {
+  position: relative;
   display: block;
-  height: 300px;
-  width: auto;
-  border-radius: 12px;
+  flex-basis: 0;
+  min-width: 0;
+}
+
+/* A faint dark outline inside each photo, on a layer above it: an inset
+   shadow on the img itself is drawn under the image */
+.discover-photos a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--large-border-radius);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.discover-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--large-border-radius);
   background: var(--light-background-color);
 }
 
-/* A single photo at its own shape: at most the column's width, and at most
-   500px tall, so a portrait photo is narrower than the column */
-.discover-photos-1 .discover-track a {
-  flex: 0 1 auto;
-  max-width: 100%;
+/* One photo at its own shape: at most the column's width, and at most
+   420px tall, so a portrait photo is narrower than the column */
+.discover-photos-1 a {
+  flex: 0 1 auto !important;
 }
 
-.discover-photos-1 .discover-track img {
+.discover-photos-1 img {
   width: auto;
-  height: auto;
   max-width: 100%;
-  max-height: 500px;
+  max-height: 420px;
 }
 
-.discover-carousel button {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: rgba(30, 30, 30, 0.8);
-  cursor: pointer;
-}
-
-/* Octicons chevron-left-16 and chevron-right-16 */
-.discover-carousel button svg {
-  fill: currentColor;
-}
-
-.discover-carousel button[hidden] {
-  display: none;
-}
-
-.discover-prev {
-  left: 12px;
-}
-
-.discover-next {
-  right: 12px;
-}
-
-/* A post without photos: a box with the site and the title */
-/* A featured site between the posts (partials/discover-feature.html): a
-   template's screenshot in the homepage's grey square (css/home.css) */
-.discover-feature-stage {
-  display: grid;
-  place-items: center;
-  margin-top: 8px;
-  aspect-ratio: 4 / 3;
-  border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-.discover-feature-shot {
-  display: block;
-  width: 70%;
-  height: auto;
-  aspect-ratio: 1200 / 883;
-  border-radius: 5px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
-  object-fit: cover;
-  object-position: top;
-  transition: transform 300ms ease;
-}
-
-.discover-feature-stage:hover .discover-feature-shot {
-  transform: translateY(-4px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .discover-feature-shot {
-    transition: none;
-  }
-}
-
+/* A post without photos: a box with the title, the excerpt, and the site's
+   address and date under a rule */
 .discover-link-card {
   display: block;
   padding: 14px 16px;
-  margin-top: 8px;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   transition: border-color 0.1s ease;
@@ -467,62 +307,39 @@
   border-color: var(--dark-border-color);
 }
 
-/* The site's address, under a rule */
-.discover-link-site {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-  font-size: 12px;
-  color: var(--medium-text-color);
-}
-
 .discover-link-title {
   display: block;
-  font-size: 16px;
   font-weight: 500;
-  line-height: 22px;
 }
 
 .discover-excerpt {
   display: block;
-  margin-top: 0.35rem;
+  margin-top: 4px;
   color: var(--medium-text-color);
-  font-size: var(--small-font-size);
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 18px;
 }
 
-.discover-card .discover-date {
-  flex-shrink: 0;
-  font-size: 15px;
-  color: var(--light-text-color);
+.discover-link-site {
+  display: block;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  color: var(--medium-text-color);
+  font-size: 12px;
 }
 
-.discover-card .discover-date:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 600px) {
-  .discover-track img {
-    height: 260px;
-  }
+.discover-card :focus-visible,
+.discover-people :focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
 }
 
 .discover-more {
   display: block;
-  margin: 2rem auto;
-  text-align: center;
+  margin: 32px 0 0;
 }
 
-.discover-page .discover-more {
-  max-width: 560px;
-  margin-inline: 0;
-}
-
-/* The confirm page's preview: the card at the feed's width, between a
-   border above and below as in the feed */
 .discover-preview-section {
   margin: 2rem 0;
 }
@@ -578,93 +395,8 @@
   left: 6px;
 }
 
-/* Narrower, the layout follows the width it has (a container query, so the
-   page's own margins count). Under two columns' worth, one column: People
-   becomes a row of faces above the feed, scrolled sideways. */
-@container discover (max-width: 767px) {
-  .discover {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .discover-main,
-  .discover-sidebar {
-    grid-column: 1;
-  }
-
-  .discover-main {
-    grid-row: 2;
-  }
-
-  .discover-sidebar {
-    position: static;
-    margin-bottom: 32px;
-  }
-
-  .discover-sites {
-    max-width: none;
-  }
-
-  .discover-sites ul {
-    display: flex;
-    gap: 16px;
-    max-width: none;
-    margin-right: calc(-1 * var(--home-gutter, 30px));
-    padding: 6px var(--home-gutter, 30px) 4px 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .discover-sites ul::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* min-width: 0, or each name's unwrapped width sets its item's */
-  .discover-sites li {
-    flex: 0 0 72px;
-    min-width: 0;
-  }
-
-  .discover-sites li a {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 0;
-  }
-
-  .discover-sites-avatar,
-  .discover-sites-avatar img {
-    width: 48px;
-    height: 48px;
-  }
-
-  .discover-site-text {
-    width: 100%;
-  }
-
-  .discover-site-name {
-    font-size: 13px;
-    line-height: 17px;
-  }
-
-  .discover-site-bio {
-    display: none;
-  }
-}
-
-/* On phones a featured site's square returns to 4:3, so the screenshot
-   stays large enough to read */
-@container discover (max-width: 599px) {
-  .discover-page .discover-feature .discover-feature-stage {
-    aspect-ratio: 4 / 3;
-  }
-
-  .discover-page .discover-feature-shot {
-    width: 70%;
-  }
-}
-
-/* The popover shown on hovering a name or avatar, in the feed or the sites
-   box. Sizes follow the maintainer's reference: 320px wide, 12px padding,
+/* The popover shown on hovering a name or avatar in the feed. Sizes
+   follow the maintainer's reference: 320px wide, 12px padding,
    an 18px name, a 48px avatar, 15px text on 20px lines, one button. It is
    placed by app/views/js/discover.js. */
 .discover-popover {

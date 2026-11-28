@@ -1,6 +1,5 @@
 const { loadTemplates } = require("./build/templates");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
-const { popover } = require("./discover");
 
 const audiences = new Map([
   ["album", "artists and photographers"],
@@ -54,8 +53,8 @@ const TEMPLATES = 6;
 const DONE = 5;
 
 // How many people (featured sites, from ./featured) the homepage shows:
-// two rows of avatars on a wide screen
-const PEOPLE = 28;
+// two rows of eight cards on a wide screen
+const PEOPLE = 16;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
@@ -75,17 +74,15 @@ module.exports = async function home(req, res) {
     }))
     .slice(0, TEMPLATES);
   const featured = res.locals.featured || {};
+  // Each person's card: the avatar, the name, and the role, which is the
+  // bio from featured/sites.txt (a word or two, capitalised by ./featured)
   res.locals.homePeople = (featured.sites || [])
     .slice(0, PEOPLE)
     .map((site) => ({
-      ...site,
+      name: site.name,
+      link: site.link,
+      role: site.bio,
       image_url: cdnURL(site.image),
-      image_size: featured.image_size,
-      // The hover card the Discover page shows (partials/discover-popover)
-      popover: popover(
-        { name: site.name, host: site.host, url: site.link },
-        site
-      ),
     }));
   res.locals.homeTools = tools;
   res.locals.homeDone = (res.locals.recent_commits || []).slice(0, DONE);

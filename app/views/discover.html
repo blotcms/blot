@@ -1,20 +1,35 @@
 {{#discover}}
-<!-- The title row of the pages as wide as the homepage (css/blot.css,
-     .wide-page). The feed is outside it: .home resets lists and paragraphs. -->
-<div class="home wide-page">
-  <div class="home-row home-grid wide-page-title">
+<!-- The documentation's layout (partials/documentation-layout.html, css/
+     documentation-layout.css): the categories in the left sidebar, the posts
+     in the column, and the people on the right where the documentation puts
+     On this page. Narrower, the sidebars go: the categories become pills
+     under the title and the people a list after the posts (css/discover.css,
+     .discover-layout). -->
+<div class="documentation-layout discover-layout">
+  <aside class="documentation-sidebar">
+    <nav aria-label="Categories">
+      <ol class="path doc-nav">
+        <li class="selected"><a href="/discover" aria-current="page">All</a></li>
+        {{#categories}}<li><a href="{{href}}">{{label}}</a></li>{{/categories}}
+      </ol>
+    </nav>
+  </aside>
+
+  <div class="documentation-article discover-article">
     <h1>Discover</h1>
-  </div>
-</div>
-<div class="discover-page wide-page-body">
-<div class="discover">
-  <div class="discover-main">
+    <p>Recent posts from sites made with Blot. Each site chooses to appear here from its settings.</p>
+
+    <ul class="pill-navigation discover-categories" aria-label="Categories">
+      <li><a href="/discover" class="selected" aria-current="page">All</a></li>
+      {{#categories}}<li><a href="{{href}}">{{label}}</a></li>{{/categories}}
+    </ul>
+
     {{^posts.length}}
     <p>Nothing here yet.</p>
     {{/posts.length}}
 
     <ul class="discover-grid" id="discover-grid">
-      {{#feed}}{{#post}}{{> discover-card}}{{/post}}{{#feature}}{{> discover-feature}}{{/feature}}{{/feed}}
+      {{#posts}}{{> discover-card}}{{/posts}}
     </ul>
 
     {{#next}}
@@ -23,29 +38,24 @@
   </div>
 
   {{#sites.length}}
-  <aside class="discover-sidebar">
-    <div class="discover-sites">
-      <div class="discover-sites-head">
-        <div class="discover-sites-title">People</div>
-        <a href="/discover/people">See all</a>
-      </div>
+  <aside class="documentation-toc discover-people">
+    <nav aria-labelledby="discover-people-heading">
+      <h2 id="discover-people-heading">People</h2>
       <ul>
         {{#sites}}
         <li>
-          {{#popover}}{{> discover-popover}}{{/popover}}
           <a target="_blank" rel="noopener" href="{{{link}}}">
-            <span class="discover-sites-avatar"><img src="{{#cdn}}{{{image}}}{{/cdn}}" alt="" loading="lazy" /></span>
-            <span class="discover-site-text">
-              <span class="discover-site-name">{{name}}</span>
-              <span class="discover-site-bio">{{bio}}</span>
+            <img class="discover-people-avatar" src="{{#cdn}}{{{image}}}{{/cdn}}" alt="" width="20" height="20" loading="lazy" decoding="async" />
+            <span class="discover-people-text">
+              <span class="discover-people-name">{{name}}</span>
+              <span class="discover-people-address">{{address}}</span>
             </span>
           </a>
         </li>
         {{/sites}}
       </ul>
-    </div>
+    </nav>
   </aside>
   {{/sites.length}}
-</div>
 </div>
 {{/discover}}

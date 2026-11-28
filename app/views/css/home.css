@@ -585,15 +585,66 @@
   border-bottom: 0;
 }
 
-/* People: the avatar grid from the old homepage (.home-avatar in
-   css/blot.css, with its hover card), in columns two and three */
+/* Discover: the title as large as the templates index's (.wide-page h1 in
+   css/blot.css), with the templates index's filter on its right
+   (.templates-controls), then the people as the documentation's grey cards
+   (css/card-grid.css), eight across, the avatar round in place of the icon
+   and the role in grey under the name */
+
+.home-discover {
+  align-items: center;
+}
+
+.home .home-discover > h2 {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
 
 .home .home-people {
-  grid-column: 2 / span 2;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 48px);
-  gap: 16px;
-  margin-top: 40px;
+  grid-column: 1 / -1;
+  margin: 20px -4px 0;
+}
+
+.home .home-people li {
+  width: 12.5%;
+}
+
+.home-person-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--light-background-color);
+}
+
+.home-person-role {
+  display: block;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Narrower, six and then three across, in whole rows */
+@media (max-width: 1000px) {
+  .home .home-people li {
+    width: 16.666%;
+  }
+
+  .home .home-people li:nth-child(n + 13) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .home .home-people li {
+    width: 33.333%;
+  }
+
+  .home .home-people li:nth-child(13),
+  .home .home-people li:nth-child(14),
+  .home .home-people li:nth-child(15) {
+    display: block;
+  }
 }
 
 /* Recently done */
@@ -807,10 +858,13 @@
   }
 
   .home .home-tool-list,
-  .home .home-people,
   .home .home-done,
   .home .home-faq {
     margin-top: 32px;
+  }
+
+  .home .home-people {
+    margin-top: 16px;
   }
 
   .home-done li {
