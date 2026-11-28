@@ -16,7 +16,7 @@
 .home-portfolio .home-intro {
   max-width: 750px;
   margin: 0 auto;
-  padding: 148px 0 164px;
+  padding: 148px 0 184px;
   text-align: center;
 }
 
@@ -34,12 +34,12 @@
    laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
    it; clicking opens the video. It grows a little on hover. */
 .home-video {
-  --home-video-w: 220px;
+  --home-video-w: 264px;
   position: relative;
   display: block;
   width: var(--home-video-w);
   aspect-ratio: 16 / 9;
-  margin: 28px auto 0;
+  margin: 48px auto 0;
   overflow: hidden;
   border-radius: 5px;
   background: #4f4f52;
@@ -75,7 +75,7 @@
 }
 
 .home-video-caption {
-  margin-top: 22px;
+  margin-top: 28px;
   color: var(--brochure-accent-color);
   font-size: 15px;
   text-decoration: none;
@@ -206,10 +206,10 @@
   text-align: left;
   pointer-events: none;
   transform-origin: 0 0;
-  /* 220 / 1280, the card's width over the scene's. Not calc(var(...) /
+  /* 264 / 1280, the card's width over the scene's. Not calc(var(...) /
      1280px): an older browser keeps a var() value it can't compute, and the
      scene is then not scaled at all. */
-  transform: scale(0.171875);
+  transform: scale(0.20625);
 }
 
 .home-video-scene .pane {
