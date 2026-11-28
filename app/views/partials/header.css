@@ -204,9 +204,9 @@ html[data-auth="in"] .signed-in {
   align-items: flex-start;
   justify-content: space-between;
   gap: 40px;
-  /* The folder 18px from the edge (it sits 13px inside .site-brand), the
-     account links 18px from the other */
-  padding: 20px 18px 12px 5px;
+  /* The folder 13px from the window's top and left edges (it sits 13px
+     inside .site-brand), the account links 13px from the right */
+  padding: 13px 13px 12px 0;
 }
 
 .public-header .site-brand,
@@ -268,7 +268,7 @@ html[data-auth="in"] .signed-in {
 
 /* Templates, Documentation, Pricing and Discover sit beside the logo; the
    account links (Sign up and Log in, or Dashboard) on the right, their edge
-   18px from the edge */
+   13px from the edge */
 .public-header .public-navigation,
 .public-header .public-account {
   display: flex;
@@ -418,7 +418,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     order: 2;
     flex: 1 1 100%;
     gap: 6px;
-    /* The first word, not its hover pill, 18px from the edge, under the
+    /* The first word, not its hover pill, 13px from the edge, under the
        folder */
     padding-left: 5px;
   }
