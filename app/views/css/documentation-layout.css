@@ -136,11 +136,12 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   letter-spacing: -.04px;
 }
 
-/* On this page, in the right-hand column, at the article's side */
+/* On this page, at the far right, its edge on the right gutter where the
+   hairline above ends */
 .documentation-toc {
   grid-column: 3;
+  justify-self: end;
   max-width: min(200px, calc(100% - 48px));
-  margin-left: 48px;
 }
 
 .documentation-sidebar h2,
