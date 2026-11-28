@@ -40,7 +40,7 @@
   aspect-ratio: 16 / 9;
   margin: 40px auto 0;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 12px;
   background: #4f4f52;
   box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
   transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
