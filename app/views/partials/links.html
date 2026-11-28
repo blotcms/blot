@@ -2,26 +2,6 @@
   <li class="{{ selected.howIndex }}" >
     <a href="/how">Getting started</a>
   </li>
-  <li class="{{ selected.sync}}">
-    <a
-      
-      href="/how/sync"
-      >Sync folder</a
-    >
-    <ul>
-      <li class="{{ selected.dropbox }}" >
-        <a href="/how/sync/dropbox">Dropbox</a>
-      </li>
-      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
-      <li class="{{selected.google-drive}}">
-        <a  href="/how/sync/google-drive"
-          >Google Drive</a
-        >
-      </li>
-      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
-    </ul>
-  </li>
-    
     <li         class="{{ selected.files }}"
     >
       <a
@@ -47,6 +27,26 @@
          
       </ul>
     </li>
+  <li class="{{ selected.sync}}">
+    <a
+      
+      href="/how/sync"
+      >Sync folder</a
+    >
+    <ul>
+      <li class="{{ selected.dropbox }}" >
+        <a href="/how/sync/dropbox">Dropbox</a>
+      </li>
+      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
+      <li class="{{selected.google-drive}}">
+        <a  href="/how/sync/google-drive"
+          >Google Drive</a
+        >
+      </li>
+      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
+    </ul>
+  </li>
+    
     <li class="{{ selected.metadata }}">
       <a  href="/how/metadata"
         >Metadata</a
