@@ -199,11 +199,17 @@
   left: 56px;
 }
 
+/* The desktop's icons sit in the same columns as the folder's above */
 .home-video-desktop {
   position: absolute;
   top: 452px;
-  left: 56px;
+  left: 78px;
   width: 300px;
+}
+
+/* (pane's own rule is keyed on html[data-os], hence the long selector) */
+.home-video .home-video-scene .home-video-desktop .pane[data-view="desktop"][data-pin] .pane-tree {
+  column-gap: 24px;
 }
 
 .home-video-browser {
