@@ -16,13 +16,12 @@
 .home-portfolio .home-intro {
   max-width: 750px;
   margin: 0 auto;
-  padding: 148px 0 184px;
+  padding: 112px 0 184px;
   text-align: center;
 }
 
 .home-portfolio .home-intro h1 {
   max-width: none;
-  min-height: 56px;
   margin: 0;
   padding: 0;
   color: var(--text-color);
@@ -39,7 +38,7 @@
   display: block;
   width: var(--home-video-w);
   aspect-ratio: 16 / 9;
-  margin: 48px auto 0;
+  margin: 40px auto 0;
   overflow: hidden;
   border-radius: 5px;
   background: #4f4f52;
@@ -430,16 +429,6 @@
 
   .home-portfolio .home-intro {
     padding-block: 88px 96px;
-  }
-
-  .home-portfolio .home-intro h1 {
-    min-height: 84px;
-  }
-}
-
-@media (max-width: 480px) {
-  .home-portfolio .home-intro h1 {
-    min-height: 140px;
   }
 
 }
