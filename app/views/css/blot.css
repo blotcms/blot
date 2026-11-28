@@ -666,23 +666,43 @@ a.bordered-button {
 
 /* Single-line supported file extensions (e.g. /how/files/markdown) */
 
+/* The file extensions at the top of a file type's page
+   (how/files/*.html): pills in the type's tint, the text a darker shade of
+   its colour (4.5:1 on the tint), as its card on /how/files
+   (css/card-grid.css). Each page sets --extension-tint and
+   --extension-text. */
 .supported-extensions {
-  font-size: var(--small-font-size);
-  color: var(--medium-text-color);
-  margin-bottom: var(--spacing);
+  margin: 0 0 20px;
 }
 
-.supported-extensions span {
-  font-size: 0.8rem;
-  padding: 0.2rem 0.5rem;
-  margin-right: 0.2rem;
+.supported-extensions-label {
+  margin: 0 0 6px;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.supported-extensions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.supported-extensions li {
+  margin: 0;
+  padding: 0 9px;
   border-radius: 999px;
-  background: var(--border-color);
+  background: #eee;
+  background: var(--extension-tint);
   color: var(--medium-text-color);
-}
-
-.supported-extensions span:last-child {
-  margin-right: 0;
+  color: var(--extension-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
 }
 
 .ui-action span, 
