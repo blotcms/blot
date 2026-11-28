@@ -29,10 +29,12 @@ const cache = new Map();
 function scene(photos) {
   if (cache.has(photos)) return cache.get(photos);
 
-  // Two pictures loose on the desktop, one portrait and one landscape
+  // Two pictures loose on the desktop, one portrait and one landscape, and
+  // two more in the folder: Prokudin-Gorsky's colour photographs, from the
+  // sergey demo folder (app/templates/folders)
   const desktop = pane.folder(
-    `Theatre.jpg | [img=${cdnURL("/images/home-video/theatre.jpg")}]\n` +
-      `Bee.jpg | [img=${cdnURL("/images/home-video/bee.jpg")}]`,
+    `Bukhara.jpg | [img=${cdnURL("/images/home-video/kush-beggi.jpg")}]\n` +
+      `Sunset.jpg | [img=${cdnURL("/images/home-video/sunset.jpg")}]`,
     {
       view: "desktop",
       title: "Desktop",
@@ -42,7 +44,10 @@ function scene(photos) {
   ).html;
 
   const finder = pane.folder(
-    "Pages/\nDrafts/\nTrip to France.docx\nAbout.txt",
+    // Trip to France.docx stays third: js/home-video.js points at it
+    `Pages/\nLilacs.jpg | [img=${cdnURL("/images/home-video/lilacs.jpg")}]\n` +
+      `Trip to France.docx\n` +
+      `Gates.jpg | [img=${cdnURL("/images/home-video/gates.jpg")}]`,
     {
       view: "icons",
       title: "My site",
