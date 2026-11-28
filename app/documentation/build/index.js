@@ -489,7 +489,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
 
     await logBuildStep("generating favicon", () =>
       favicon(
-        join(SOURCE_DIRECTORY, "images/logo.svg"),
+        join(SOURCE_DIRECTORY, "favicon.svg"),
         join(DESTINATION_DIRECTORY, "favicon.ico")
       )
     );
