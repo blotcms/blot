@@ -37,7 +37,7 @@
   box-sizing: border-box;
   width: max-content;
   height: 40px;
-  margin: 40px auto 0;
+  margin: 32px auto 0;
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -71,7 +71,9 @@
   display: block;
   width: var(--home-video-w);
   aspect-ratio: 16 / 9;
-  margin: 40px auto 0;
+  /* 28px, plus the 4px under the heading's words in its 32px line: the
+     same 32px as the button's below */
+  margin: 28px auto 0;
   overflow: hidden;
   border-radius: 12px;
   background: #4f4f52;
