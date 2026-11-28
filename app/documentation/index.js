@@ -10,7 +10,12 @@ const documentation = Express.Router();
 const VIEW_DIRECTORY = config.views_directory;
 
 documentation.get(
-  ["/how/format/{*splat}", "/how/files/markdown", "/how/formatting/math"],
+  [
+    "/how/format/{*splat}",
+    "/how/files/markdown",
+    "/how/formatting/math",
+    "/how/metadata",
+  ],
   function (req, res, next) {
     res.locals["show-on-this-page"] = true;
     next();
