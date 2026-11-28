@@ -208,7 +208,8 @@ html[data-auth="in"] .signed-in {
   padding: 20px 30px 12px 17px;
 }
 
-.public-header .site-brand {
+.public-header .site-brand,
+.template-page-header .site-brand {
   flex-direction: column;
   justify-content: flex-start;
   gap: 10px;
@@ -220,7 +221,8 @@ html[data-auth="in"] .signed-in {
   font: 400 12px / 1 Arial, sans-serif;
 }
 
-.public-header .site-brand-folder {
+.public-header .site-brand-folder,
+.template-page-header .site-brand-folder {
   position: relative;
   display: grid;
   place-items: center;
@@ -228,7 +230,8 @@ html[data-auth="in"] .signed-in {
   height: 37px;
 }
 
-.public-header .site-brand-folder::before {
+.public-header .site-brand-folder::before,
+.template-page-header .site-brand-folder::before {
   position: absolute;
   inset: -9px -5px;
   border-radius: 6px;
@@ -239,14 +242,16 @@ html[data-auth="in"] .signed-in {
   content: "";
 }
 
-.public-header .site-brand-logo {
+.public-header .site-brand-logo,
+.template-page-header .site-brand-logo {
   z-index: 1;
   width: 44px;
   height: 37px;
   margin: 0;
 }
 
-.public-header .site-brand-label {
+.public-header .site-brand-label,
+.template-page-header .site-brand-label {
   padding: 1.5px 3.5px;
   border-radius: 4px;
   line-height: 14px;
@@ -254,7 +259,9 @@ html[data-auth="in"] .signed-in {
 }
 
 .public-header .site-brand:hover .site-brand-folder::before,
-.public-header .site-brand:focus-visible .site-brand-folder::before {
+.public-header .site-brand:focus-visible .site-brand-folder::before,
+.template-page-header .site-brand:hover .site-brand-folder::before,
+.template-page-header .site-brand:focus-visible .site-brand-folder::before {
   opacity: 1;
 }
 

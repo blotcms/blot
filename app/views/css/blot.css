@@ -391,24 +391,43 @@ a.bordered-button {
   border-radius: 4px;
 }
 
+/* The logo where the other pages' header has it (partials/header.css),
+   then the breadcrumbs; the close button on the right */
 .template-page-header {
   position: relative;
-  padding: 2rem 3rem 1rem;
+  padding: 20px 30px 12px 17px;
 }
 
 .template-page-header-row {
   padding: 0 0 1em;
   margin-top: 0;
   display: flex;
-  justify-content: space-between;
+  gap: 16px;
   align-items: center;
 }
 
-.template-page-header-actions {
+.template-page-header-trail {
   display: flex;
   align-items: center;
+  gap: 20px;
+}
+
+.template-page-header-close {
+  margin-left: auto;
+}
+
+/* Use this template and View demo, at the top of the right column */
+.template-page-actions {
+  display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 24px;
+}
+
+.template-page-actions .template-use-button,
+.template-page-actions .template-button {
+  margin: 0;
 }
 
 .template-use-button {
@@ -424,13 +443,15 @@ a.bordered-button {
   font-weight: 600;
 }
 
+/* The screenshot on the left, three quarters of the width; the folder,
+   smaller, in the last quarter */
 .template-showcase {
   display: grid;
-  grid-template-columns: minmax(300px, 0.75fr) minmax(0, 1.75fr);
-  grid-template-areas: "folder preview";
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  grid-template-areas: "preview folder";
   gap: 3rem;
   align-items: start;
-  padding: 0 3rem;
+  padding: 0 30px;
   margin-bottom: 3rem;
 }
 
@@ -452,13 +473,45 @@ a.bordered-button {
 }
 
 /* the template's folder, a pane window (app/helper/pane) */
-.template-folder-wrapper .pane {
-  --pane-w: 100%;
-  max-width: 400px;
+/* Laid out at a desktop window's size and scaled to the column as a whole,
+   as on the homepage cards (css/home.css): it looks like the same window
+   seen smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
+   plain number; older browsers get the fixed scale before it. */
+.template-folder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.25;
+  container-type: inline-size;
+}
+
+/* (the scale sits on a plain wrapper: on the window itself, which is a
+   container too, Chrome resolved 100cqw against the wrong box) */
+.template-folder-scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 440px;
+  transform-origin: 0 0;
+  transform: scale(0.6);
+  /* (clamped: Chrome before about 135 reads 100cqw in atan2 as 100) */
+  transform: scale(clamp(0.5, tan(atan2(100cqw, 440px)), 1));
+}
+
+.template-folder-wrapper .template-folder .pane {
+  --pane-w: 440px;
+  --pane-max: none;
+  width: 440px;
+  max-width: none;
+  aspect-ratio: 1.25;
+}
+
+.template-folder .pane-tree {
+  overflow: hidden;
 }
 
 .template-folder-wrapper .template-folder-download {
-  margin: 1rem 0 0;
+  margin: 0 0 12px;
+  padding-left: 0;
 }
 
 .template-preview-link {
@@ -1526,9 +1579,25 @@ body.watch-page .main-section {
   transform: translateY(-2px);
 }
 
-.template-readme {
-  max-width: 600px;
-  margin: 48px auto;
+/* The template's notes and who uses it, small, above the folder in the
+   right column */
+.template-folder-wrapper .template-readme {
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.template-folder-wrapper .template-readme > :first-child {
+  margin-top: 0;
+}
+
+.template-folder-wrapper .template-related-examples {
+  margin: 0 0 32px;
+}
+
+.template-folder-wrapper .template-related-examples h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
 }
 
 @media screen and (max-width: 768px) {
@@ -1539,14 +1608,9 @@ body.watch-page .main-section {
     align-items: flex-start;
     gap: 1rem;
     flex-wrap: wrap;
-    padding-right: 2.5rem;
   }
   .template-page-header #breadcrumbs-container {
     margin-bottom: 0;
-  }
-  .template-page-header-actions {
-    flex: 1 0 100%;
-    justify-content: flex-start;
   }
   .template-showcase {
     grid-template-columns: 1fr;
@@ -1560,9 +1624,6 @@ body.watch-page .main-section {
   .template-page-header {
     padding-right: 1rem;
     padding-left: 1rem;
-  }
-  .template-page-header-row {
-    padding-right: 2rem;
   }
   .template-showcase {
     padding-right: 1rem;

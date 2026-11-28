@@ -36,9 +36,10 @@
   
 
 
-  a.close-button {
-    color:#666;
-    position: absolute;top:1.85rem;right:4rem;z-index: 10;
+/* (in the template page header's row, after the buttons) */
+a.close-button {
+  display: block;
+  color: #666;
 }
 
 a.close-button > span {
