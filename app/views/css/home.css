@@ -58,34 +58,9 @@
   pointer-events: none;
 }
 
-.home-video:hover,
-.home-video-caption:hover + .home-video {
+.home-video:hover {
   transform: scale(1.08);
   box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
-}
-
-/* The hero's second sentence, under the thumbnail: smaller and lighter */
-
-/* On the homepage, small blue words under the thumbnail. They come before
-   it in the markup (index.html), so pointing at them can light it too;
-   the reversed column shows them below. They turn black when pointed at. */
-.home-video-group {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-}
-
-.home-video-caption {
-  margin-top: 28px;
-  color: var(--brochure-accent-color);
-  font-size: 15px;
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.home-video-caption:hover {
-  color: var(--text-color);
-  text-decoration: none;
 }
 
 /* On the documentation page, one row in a grey rounded box (the template
@@ -353,8 +328,7 @@
 }
 
 .home-video:hover .home-video-play,
-.home-video:focus-visible .home-video-play,
-.home-video-caption:hover + .home-video .home-video-play {
+.home-video:focus-visible .home-video-play {
   background: rgb(0 0 0 / 75%);
 }
 
