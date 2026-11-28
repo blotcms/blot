@@ -1,7 +1,7 @@
 // The documentation's breadcrumb trail (partials/documentation-layout.html)
 // is the page's visible title, so its last crumb takes the page's own h1
-// text ("Sync the folder") rather than the label selected.js makes from the
-// URL ("Sync"). The h1 is only known once the view has rendered.
+// text rather than the label selected.js makes from the URL, which can be
+// shorter. The h1 is only known once the view has rendered.
 
 const CRUMB =
   /(<nav class="trail documentation-trail"[\s\S]*?<li aria-current="page"><span class="truncate">)[^<]*(<\/span>)/;
