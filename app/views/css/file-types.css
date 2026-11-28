@@ -1,14 +1,14 @@
 /*
-  The supported file types on /how/files (how/supported_file_grid.html): a
-  Finder icon view, four across (three on phones). Each type has an icon in
-  its own colour; pointing at one greys its tile and puts its name on the
-  type's tint (--file-type-tint, set on the link).
+  The supported file types on /how/files (how/supported_file_grid.html):
+  grey cards, four across (three on phones), each with the type's icon in
+  its own colour and its name, centred. Pointing at one fills the card with
+  the type's tint (--file-type-tint, set on the link).
 */
 
 .file-types {
   display: flex;
   flex-wrap: wrap;
-  margin: 0 -6px;
+  margin: -4px;
   padding: 0;
   list-style: none;
 }
@@ -17,40 +17,26 @@
   box-sizing: border-box;
   width: 25%;
   margin: 0;
-  padding: 6px;
+  padding: 4px;
 }
 
 .file-types a {
   display: block;
-  padding: 18px 4px 14px;
-  border-radius: 10px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 20px 6px 14px;
+  border-radius: 8px;
+  background: #f4f3f1;
   color: #343433;
   text-align: center;
   text-decoration: none;
   transition: background-color 150ms ease;
 }
 
-.file-types-icon {
-  display: block;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 10px;
-}
-
-.file-types-name {
-  display: inline-block;
-  padding: 0 6px;
-  border-radius: 4px;
-}
-
 .file-types a:hover {
-  background: #f4f3f1;
-  text-decoration: none;
-}
-
-.file-types a:hover .file-types-name {
-  background: #eee;
+  background: #ecebe8;
   background: var(--file-type-tint);
+  text-decoration: none;
 }
 
 .file-types a:focus-visible {
@@ -58,23 +44,27 @@
   outline-offset: 2px;
 }
 
+.file-types-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+}
+
+.file-types-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
 @media (max-width: 640px) {
   .file-types li {
     width: 33.333%;
   }
 
-  .file-types a {
-    padding: 14px 2px 12px;
-  }
-
   .file-types-icon {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 8px;
-  }
-
-  .file-types-name {
-    padding: 0 4px;
-    font-size: 13px;
+    width: 40px;
+    height: 40px;
   }
 }
