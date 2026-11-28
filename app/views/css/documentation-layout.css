@@ -117,7 +117,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 64px 0 0;
 }
 
-.documentation-sidebar {
+.documentation-sidebar,
+.documentation-toc {
   grid-column: 1;
   grid-row: 1;
   position: sticky;
@@ -135,25 +136,29 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   letter-spacing: -.04px;
 }
 
-.documentation-sidebar h2 {
+/* On this page, in the right-hand column, at the article's side */
+.documentation-toc {
+  grid-column: 3;
+  max-width: min(200px, calc(100% - 48px));
+  margin-left: 48px;
+}
+
+.documentation-sidebar h2,
+.documentation-toc h2 {
   margin: 0;
   padding: 0 0 16px;
   border: 0;
   font: inherit;
 }
 
-.documentation-sidebar nav + nav {
-  margin-top: 30px;
-}
-
 .documentation-sidebar ol.path.doc-nav,
-.documentation-sidebar .toc-list {
+.documentation-toc .toc-list {
   margin: 0;
   padding: 0;
 }
 
 .documentation-sidebar ol.path.doc-nav > li,
-.documentation-sidebar .toc-list > li {
+.documentation-toc .toc-list > li {
   margin: 0 0 8px;
   padding: 0;
   border: 0;
@@ -166,7 +171,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 }
 
 .documentation-sidebar ol.path.doc-nav ul,
-.documentation-sidebar .toc-list .toc-list {
+.documentation-toc .toc-list .toc-list {
   margin-top: 8px;
   padding-left: 12px;
 }
@@ -177,26 +182,31 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   font: inherit;
 }
 
-.documentation-sidebar :is(.doc-nav, .toc-list) a {
+.documentation-sidebar .doc-nav a,
+.documentation-toc .toc-list a {
   display: block;
   color: rgb(18 18 18 / 40%);
   font: inherit;
+  text-decoration: none;
 }
 
-.documentation-sidebar :is(.doc-nav, .toc-list) a:hover,
+.documentation-sidebar .doc-nav a:hover,
+.documentation-toc .toc-list a:hover,
 .documentation-sidebar .doc-nav .selected > a,
 .documentation-sidebar .doc-nav a.selected,
-.documentation-sidebar .toc-list a.is-active-link {
+.documentation-toc .toc-list a.is-active-link {
   color: var(--text-color);
 }
 
-.documentation-sidebar :focus-visible {
+.documentation-sidebar :focus-visible,
+.documentation-toc :focus-visible {
   outline-offset: -1px;
 }
 
 /* Narrower, the sidebar goes */
 @media (max-width: 1080px) {
-  .documentation-sidebar {
+  .documentation-sidebar,
+  .documentation-toc {
     display: none;
   }
 

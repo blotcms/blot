@@ -3,13 +3,18 @@
     <nav aria-label="Documentation">
       {{> links}}
     </nav>
-    {{#show-toc-or-on-this-page}}
+  </aside>
+
+  <!-- On this page, in the right-hand column (js/documentation.js fills
+       it) -->
+  {{#show-toc-or-on-this-page}}
+  <aside class="documentation-toc">
     <nav id="toc-wrapper" aria-labelledby="documentation-toc-heading">
       <h2 id="documentation-toc-heading">On this page</h2>
       <div id="toc"></div>
     </nav>
-    {{/show-toc-or-on-this-page}}
   </aside>
+  {{/show-toc-or-on-this-page}}
 
   <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}} {{^hidebreadcrumbs}}has-trail{{/hidebreadcrumbs}}">
     <!-- The page's title: the breadcrumb trail (css/trail.css, from

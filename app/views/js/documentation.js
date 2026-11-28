@@ -60,6 +60,8 @@ function initToc() {
     headingSelector: "h2, h3, h4",
     scrollSmooth: true,
     scrollSmoothOffset: 24,
+    // Every heading shown, none folding open and shut as the page scrolls
+    collapseDepth: 6,
   });
 
   const wrapper = document.getElementById("toc-wrapper");
