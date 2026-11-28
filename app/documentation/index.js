@@ -1,4 +1,5 @@
 const config = require("config");
+const trailTitle = require("./trail-title");
 const Express = require("express");
 const redirector = require("./redirector");
 const home = require("./home");
@@ -223,7 +224,10 @@ documentation.use(function (req, res, next) {
     return next();
   }
 
-  res.render(view);
+  res.render(view, (err, html) => {
+    if (err) return next(err);
+    res.send(trailTitle(html));
+  });
 });
 
 documentation.use((err, req, res, next) => {
