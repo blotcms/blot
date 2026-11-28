@@ -1,31 +1,27 @@
-<!-- Laid out like the other pages as wide as the homepage (css/blot.css,
-     .wide-page): the title under the hairline, the plan in one grey band
-     across the three columns, then the questions in the homepage's rows
-     (css/home.css, .home-faq) in columns two and three with the note about
-     funding beside them in column one -->
+<!-- The plan in one card, centred, as on master (Pricing, the price, what
+     it includes, Create site); under it, the questions in the homepage's
+     rows (css/home.css, .home-faq) in columns two and three, with the note
+     about funding beside them in column one -->
 <div class="home wide-page pricing-page">
-<section class="home-row home-grid" aria-labelledby="pricing-heading">
-  <h1 id="pricing-heading">Pricing</h1>
+<section class="pricing-panel" aria-labelledby="pricing-heading">
+  <h1 id="pricing-heading" class="pricing-panel__title">Pricing</h1>
 
-  <section class="pricing-panel" aria-label="Blot pricing plan">
-    <a href="/sign-up" class="pricing-price">
-      <span class="pricing-price__amount">{{price}}</span>
-      <span class="pricing-price__period">per month per site</span>
-    </a>
-    <div class="pricing-includes">
-      <ul class="feature-list">
-        <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
-        <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
-        <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL </li>
-        <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
-      </ul>
-    </div>
+  <p class="pricing-price">
+    <span class="pricing-price__amount">{{price}}</span>
+    <span class="pricing-price__period">per month per site</span>
+  </p>
 
-    <a href="/sites/sign-up" class="brochure-create-button">
-      Create site
-    </a>
-  </section>
+  <ul class="feature-list">
+    <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
+    <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
+    <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL</li>
+    <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
+  </ul>
 
+  <a href="/sites/sign-up" class="brochure-create-button">Create site</a>
+</section>
+
+<section class="home-row home-grid pricing-questions" aria-label="Questions about pricing">
   <div class="home-faq pricing-faq">
     <details>
       <summary><span class="faq-question">Is there a free trial?</span><span class="faq-toggle" aria-hidden="true"></span></summary>

@@ -1063,78 +1063,54 @@ body.watch-page .main-section {
   font-size: var(--medium-font-size);
 }
 
-/* The pricing page (pricing.html), a wide page. The plan is one grey band
-   across all three columns, its parts on the page's own column lines: the
-   price large in column one, what it includes in column two, Create site at
-   the foot of column three. Under it, the questions in columns two and
-   three, as on the homepage, and the note about funding in column one
-   beside them. */
+/* The pricing page (pricing.html), a wide page: the plan in one card,
+   centred, as on master; under it the questions in columns two and three,
+   as on the homepage, and the note about funding in column one beside
+   them. */
 .home.pricing-page {
-  --pricing-pad: 32px;
   font-size: 15px;
   line-height: 1.5;
 }
 
 .pricing-page .pricing-panel {
-  grid-column: 1 / -1;
-  display: grid;
-  /* Columns one and three lose the padding; column two is exactly the
-     page's column, so its left edge is the questions' left edge */
-  grid-template-columns:
-    minmax(0, 1fr)
-    calc((100% + 2 * var(--pricing-pad) - 2 * var(--home-gap)) / 3)
-    minmax(0, 1fr);
-  column-gap: var(--home-gap);
-  align-items: start;
   box-sizing: border-box;
-  margin-top: 24px;
-  padding: 40px var(--pricing-pad);
-  border-radius: 5px;
+  width: 430px;
+  max-width: 100%;
+  margin: 24px auto 0;
+  padding: 56px 32px;
+  border-radius: 16px;
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-.pricing-price {
-  grid-column: 1;
-  display: block;
-  color: var(--text-color);
-  text-decoration: none;
-}
-
-.pricing-price:hover {
-  color: var(--text-color);
-}
-
-.pricing-price__amount {
-  display: block;
-  font-size: 72px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.pricing-price__period {
-  display: block;
-  margin-top: 12px;
+.pricing-page .pricing-panel__title {
+  max-width: none;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
   color: var(--medium-text-color);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
-.pricing-includes {
-  grid-column: 2;
+.pricing-page .pricing-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  max-width: none;
+  margin: 0 0 48px;
+  color: var(--text-color);
+  font-size: 19px;
+  line-height: 1.2;
 }
 
 .pricing-panel .feature-list {
-  margin: 0;
+  margin: 0 0 36px;
 }
 
 .pricing-panel .feature-list li {
-  margin: 0;
-  padding: 10px 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.pricing-panel .feature-list li:first-child {
-  padding-top: 0;
-  border-top: 0;
+  margin: 0 0 6px;
 }
 
 .pricing-panel .feature-list .icon-small-check {
@@ -1147,62 +1123,43 @@ body.watch-page .main-section {
 }
 
 .pricing-panel .brochure-create-button {
-  grid-column: 3;
-  align-self: end;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pricing-questions {
+  margin-top: 96px;
 }
 
 .home.pricing-page .home-faq {
   grid-column: 2 / span 2;
-  grid-row: 3;
-  margin-top: 64px;
+  grid-row: 1;
 }
 
 .home .pricing-note {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 1;
   max-width: 24em;
-  margin-top: 64px;
+  margin: 0;
   padding-top: 18px;
   color: var(--medium-text-color);
 }
 
-/* Narrower, the band's parts stack: the price, the list, the button */
 @media (max-width: 768px) {
-  .home.pricing-page {
-    --pricing-pad: 24px;
-  }
-
   .pricing-page .pricing-panel {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 32px;
+    padding: 40px 24px;
   }
 
-  .pricing-price,
-  .pricing-includes,
-  .pricing-panel .brochure-create-button {
-    grid-column: 1;
-  }
-
-  .pricing-includes {
-    margin-top: 32px;
-  }
-
-  .pricing-panel .brochure-create-button {
-    margin-top: 32px;
-  }
-
-  .pricing-price__amount {
-    font-size: 56px;
+  .pricing-questions {
+    margin-top: 56px;
   }
 
   .home.pricing-page .home-faq,
   .home .pricing-note {
     grid-column: 1 / -1;
     grid-row: auto;
-  }
-
-  .home.pricing-page .home-faq {
-    margin-top: 40px;
   }
 
   .home .pricing-note {
@@ -1213,32 +1170,6 @@ body.watch-page .main-section {
 
 .feature-list {
   margin: 0 0 32px;
-}
-
-.pricing-panel .feature-list li {
-  margin-bottom: 6px;
-}
-
-.pricing-panel .feature-list .icon-small-check {
-  width: 12px;
-  height: 12px;
-  mask-size: 12px;
-  vertical-align: middle;
-  top: 0;
-  color: #b8bdc8;
-}
-
-@media (max-width: 768px) {
-  .pricing-page .pricing-panel,
-  .home.pricing-page .home-faq,
-  .home .pricing-note {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .home.pricing-page .home-faq {
-    margin-top: 40px;
-  }
 }
 
 .feature-list {
