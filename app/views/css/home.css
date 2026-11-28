@@ -42,9 +42,21 @@
   margin: 28px auto 0;
   overflow: hidden;
   border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
+  background: #d9845a;
   box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
   transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
+}
+
+/* A faint dark line just inside the edge, drawn above the scene so the
+   windows don't cover it */
+.home-video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
 }
 
 .home-video:hover,
