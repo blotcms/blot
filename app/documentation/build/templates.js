@@ -34,10 +34,20 @@ const categories = [
       "links",
     ],
   },
+  // Art and Photography, merged; Design's templates are under All (and
+  // keynote under Research)
   {
-    name: "Art",
-    slug: "art",
-    templates: ["portfolio", "gallery", "album", "zine", "studio", "cv"],
+    name: "Images",
+    slug: "images",
+    templates: [
+      "portfolio",
+      "gallery",
+      "album",
+      "zine",
+      "studio",
+      "cv",
+      "event",
+    ],
   },
   {
     name: "Research",
@@ -53,41 +63,22 @@ const categories = [
       "cv",
     ],
   },
-  {
-    name: "Photography",
-    slug: "photography",
-    templates: ["album", "gallery", "portfolio", "event"],
-  },
-  {
-    name: "Design",
-    slug: "design",
-    templates: [
-      "portfolio",
-      "profile",
-      "studio",
-      "wireframe",
-      "keynote",
-      "organization",
-      "event",
-      "cv",
-    ],
-  },
 ];
 
 // Cross-links from a template's category to the matching Examples
 // audience filter. This is the connective tissue the marketing plan
 // asks for, kept as links rather than merging the two catalogues
-// outright - Design is the one category with no exact audience match
-// of its own name, so it points at Designers same as the others.
+// outright. Images covers two audiences, as Research does.
 const EXAMPLES_LINKS = {
   writing: [{ slug: "writers", label: "Writers" }],
-  art: [{ slug: "artists", label: "Artists" }],
+  images: [
+    { slug: "artists", label: "Artists" },
+    { slug: "photographers", label: "Photographers" },
+  ],
   research: [
     { slug: "researchers", label: "Researchers" },
     { slug: "developers", label: "Developers" },
   ],
-  photography: [{ slug: "photographers", label: "Photographers" }],
-  design: [{ slug: "designers", label: "Designers" }],
 };
 
 const sidebarsDirectory = path.join(viewsDirectory, "sidebars");

@@ -48,17 +48,22 @@ const internal = {
   "/templates/picture": "/templates/photo",
   "/templates/scrapbook": "/templates/reference",
   "/templates/for-blogging": "/templates/for-writing",
-  "/templates/for-organizations": "/templates/for-design",
+  "/templates/for-organizations": "/templates",
   "/templates/for-editorial": "/templates/for-writing",
   "/templates/for-notes": "/templates/for-research",
   "/templates/for-documentation": "/templates/for-research",
   // Categories retired when Templates was realigned to mirror the
   // Examples audience filters (Writing/Art/Research/Photography/Design).
-  "/templates/for-portfolio": "/templates/for-design",
+  "/templates/for-portfolio": "/templates/for-images",
   "/templates/for-publication": "/templates/for-writing",
-  "/templates/for-archive": "/templates/for-photography",
+  "/templates/for-archive": "/templates/for-images",
   "/templates/for-personal": "/templates",
-  "/templates/for-organization": "/templates/for-design",
+  "/templates/for-organization": "/templates",
+  // Art and Photography merged into Images; Design retired (its templates
+  // are under All)
+  "/templates/for-art": "/templates/for-images",
+  "/templates/for-photography": "/templates/for-images",
+  "/templates/for-design": "/templates",
   "/templates/developers/guides": "/developers/guides",
   "/templates/developers/reference/blog": "/developers/reference",
   "/templates/developers/reference/lists": "/developers/reference",
