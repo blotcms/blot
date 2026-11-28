@@ -1,6 +1,6 @@
 // The homepage's video thumbnail (documentation/home-video.js draws it). It
-// loops a short story: the pointer picks a file in the My site folder, moves
-// to Safari, and the site scrolls down and back up. It plays only while the
+// loops a short story: the site in Safari scrolls down and back up, then the
+// pointer moves to the My site folder, picks a file and comes back. It plays only while the
 // card is on screen; with reduced motion it stays a still frame. Clicking the
 // card opens the video (js/watch.js, data-watch-trigger).
 
@@ -39,21 +39,20 @@ if (card && !motion.matches) {
     py.to(point.y, seconds);
   };
 
+  // The pointer rests over the site, where each loop starts and ends
+  const rest = at(page, 0.55, 0.45);
+  px.set(rest.x);
+  py.set(rest.y);
+
   const story = [
-    [
-      0,
-      () => {
-        file.classList.remove("pane-sel");
-        go(at(file, 0.5, 0.35), 0.9);
-      },
-    ],
-    [1100, () => file.classList.add("pane-sel")],
-    [1900, () => go(at(page, 0.55, 0.45), 0.9)],
-    [3000, () => pageY.to(site.offsetHeight - page.offsetHeight, 1.4)],
-    [5000, () => pageY.to(0, 1.4)],
-    [6400, () => go({ x: 300, y: 640 }, 0.9)],
+    [0, () => file.classList.remove("pane-sel")],
+    [200, () => pageY.to(site.offsetHeight - page.offsetHeight, 1.4)],
+    [2200, () => pageY.to(0, 1.4)],
+    [3800, () => go(at(file, 0.5, 0.35), 0.9)],
+    [4900, () => file.classList.add("pane-sel")],
+    [5700, () => go(rest, 0.9)],
   ];
-  const length = 7800;
+  const length = 7600;
   let timers = [];
   let running = false;
 

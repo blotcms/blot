@@ -330,8 +330,8 @@
 
 .home-video-pointer {
   position: absolute;
-  top: 640px;
-  left: 300px;
+  top: 358px;
+  left: 859px;
   z-index: 5;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
 }
