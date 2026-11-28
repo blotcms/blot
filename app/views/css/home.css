@@ -65,9 +65,9 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
 }
 
-/* On the homepage, small grey words under the thumbnail. They come before
+/* On the homepage, small blue words under the thumbnail. They come before
    it in the markup (index.html), so pointing at them can light it too;
-   the reversed column shows them below. They darken when pointed at. */
+   the reversed column shows them below. They turn black when pointed at. */
 .home-video-group {
   display: flex;
   flex-direction: column-reverse;
@@ -76,7 +76,7 @@
 
 .home-video-caption {
   margin-top: 22px;
-  color: #6b6b68;
+  color: var(--brochure-accent-color);
   font-size: 15px;
   text-decoration: none;
   transition: color 150ms ease;
@@ -228,13 +228,6 @@
   top: 452px;
   left: 56px;
   width: 300px;
-}
-
-/* White names under the desktop's pictures, as on a Mac's desktop (pane's
-   stylesheet comes after this one, hence the extra classes) */
-.home-video .home-video-desktop .pane .pane-label {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .home-video-browser {
