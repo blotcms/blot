@@ -1,5 +1,6 @@
 /*
-  The supported file types on /how/files (how/supported_file_grid.html):
+  The supported file types on /how and /how/files
+  (how/supported_file_grid.html):
   grey cards, four across (three on phones), each with the type's icon in
   its own colour and its name, centred. Pointing at one fills the card with
   the type's tint (--file-type-tint, set on the link).
