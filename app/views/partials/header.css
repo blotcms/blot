@@ -203,7 +203,7 @@ html[data-auth="in"] .signed-in {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
+  gap: 40px;
   /* The folder 30px from the edge, on the pages' gutter (css/home.css) */
   padding: 20px 30px 12px 17px;
 }
@@ -279,6 +279,7 @@ html[data-auth="in"] .signed-in {
 .public-header .public-navigation {
   flex: 1;
   justify-content: flex-start;
+  gap: 2px;
 }
 
 .public-header .public-account {
