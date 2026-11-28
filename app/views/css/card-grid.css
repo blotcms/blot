@@ -5,7 +5,7 @@
   (how/client_list.html).
 
   .card-grid-icon   a 48px icon: the file types' are inline SVG
-  .card-grid-logo   a client's logo, on a white 48px tile
+  .card-grid-logo   a client's logo, in a 48px box
   --card-grid-tint   the card's colour when pointed at, set on the link
 */
 
@@ -66,9 +66,7 @@
   width: 48px;
   height: 48px;
   margin: 0 auto 10px;
-  padding: 12px;
-  border-radius: 11px;
-  background: #fff;
+  padding: 8px;
 }
 
 .card-grid-logo img {
@@ -96,6 +94,6 @@
   }
 
   .card-grid-logo {
-    padding: 10px;
+    padding: 6px;
   }
 }
