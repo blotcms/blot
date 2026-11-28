@@ -65,13 +65,6 @@
 }
 
 /* The hero's second sentence, under the thumbnail: smaller and lighter */
-.home-portfolio .home-intro-more {
-  max-width: 600px;
-  margin: 32px auto 0;
-  color: var(--light-text-color);
-  font-size: 15px;
-  line-height: 1.5;
-}
 
 /* On the homepage, small blue words under the thumbnail. They come before
    it in the markup (index.html), so pointing at them can light it too;
