@@ -204,8 +204,9 @@ html[data-auth="in"] .signed-in {
   align-items: flex-start;
   justify-content: space-between;
   gap: 40px;
-  /* The folder 30px from the edge, on the pages' gutter (css/home.css) */
-  padding: 20px 30px 12px 17px;
+  /* The folder 18px from the edge (it sits 13px inside .site-brand), the
+     account links 18px from the other */
+  padding: 20px 18px 12px 5px;
 }
 
 .public-header .site-brand,
@@ -267,7 +268,7 @@ html[data-auth="in"] .signed-in {
 
 /* Templates, Documentation, Pricing and Discover sit beside the logo; the
    account links (Sign up and Log in, or Dashboard) on the right, their edge
-   on the pages' 30px gutter (css/home.css) */
+   18px from the edge */
 .public-header .public-navigation,
 .public-header .public-account {
   display: flex;
@@ -391,12 +392,6 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     margin-bottom: 0;
   }
 
-  /* The folder on the phone gutter, 20px */
-  .public-header .public-masthead {
-    padding-right: 20px;
-    padding-left: 7px;
-  }
-
   .header.public-header .public-navigation {
     display: flex;
     flex: 1;
@@ -423,7 +418,8 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     order: 2;
     flex: 1 1 100%;
     gap: 6px;
-    /* The first word, not its hover pill, on the 20px gutter */
+    /* The first word, not its hover pill, 18px from the edge, under the
+       folder */
     padding-left: 5px;
   }
 }

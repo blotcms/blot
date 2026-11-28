@@ -376,7 +376,8 @@ a.bordered-button {
    then the breadcrumbs; the close button on the right */
 .template-page-header {
   position: relative;
-  padding: 20px 30px 12px 17px;
+  /* As the brochure's header (partials/header.css) */
+  padding: 20px 18px 12px 5px;
 }
 
 .template-page-header-row {
