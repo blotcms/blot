@@ -1,20 +1,3 @@
-<!-- Above the hairline, on the left gutter: the dashboard's breadcrumb
-     trail (css/trail.css, from documentation/selected.js), on every page,
-     /how's being "Documentation" alone. The row has a fixed height, so the
-     hairline sits at the same height on every page. -->
-<div class="documentation-top">
-  {{#breadcrumbs.length}}
-  <nav class="trail documentation-trail" aria-label="Breadcrumb">
-    <ol>
-      {{#breadcrumbs}}
-      {{^last}}<li><a href="{{{url}}}">{{label}}</a></li>{{/last}}
-      {{#last}}<li aria-current="page"><span class="truncate">{{label}}</span></li>{{/last}}
-      {{/breadcrumbs}}
-    </ol>
-  </nav>
-  {{/breadcrumbs.length}}
-</div>
-
 <div class="documentation-layout">
   <aside class="documentation-sidebar">
     <nav aria-label="Documentation">
@@ -28,7 +11,21 @@
     {{/show-toc-or-on-this-page}}
   </aside>
 
-  <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}}">
+  <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}} {{^hidebreadcrumbs}}has-trail{{/hidebreadcrumbs}}">
+    <!-- The page's title: the breadcrumb trail (css/trail.css, from
+         documentation/selected.js), in place of the page's own h1, which
+         stays for screen readers. It starts below Documentation (the first
+         crumb is left out), so it's not on /how, the index. -->
+    {{^hidebreadcrumbs}}
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        {{#breadcrumbs}}{{^first}}
+        {{^last}}<li><a href="{{{url}}}">{{label}}</a></li>{{/last}}
+        {{#last}}<li aria-current="page"><span class="truncate">{{label}}</span></li>{{/last}}
+        {{/first}}{{/breadcrumbs}}
+      </ol>
+    </nav>
+    {{/hidebreadcrumbs}}
     {{> body}}
   </main>
 

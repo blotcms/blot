@@ -42,8 +42,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   align-items: start;
   /* The hairline of the pages as wide as the homepage (css/blot.css,
      .wide-page): 48px below the header, inside the homepage's gutters */
-  margin: 10px 30px 0;
-  padding: 14px 0 40px;
+  margin: 48px 30px 0;
+  padding: 20px 0 40px;
   border-top: 1px solid var(--border-color);
   color: var(--text-color);
   font-family: Inter, system-ui, sans-serif;
@@ -213,36 +213,42 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   }
 }
 
-/* The breadcrumb trail's row (css/trail.css), on the left gutter above the
-   hairline: 18px under the header, a 20px line, 10px above the hairline, so
-   the hairline is 48px down as on the other wide pages (css/blot.css,
-   .wide-page). Empty on /how. */
-.documentation-top {
-  height: 20px;
-  margin: 18px 30px 0;
+/* The breadcrumb trail (css/trail.css), the page's title: in the h1's
+   place and type, level with the sidebar's first link. The ancestors light
+   grey, darkening when pointed at; the page itself the h1's colour. Scoped
+   to .documentation-article: css/trail.css comes later in the bundle and
+   would win at equal specificity. */
+.documentation-article .documentation-trail {
+  margin: 0 0 24px;
 }
 
-.documentation-trail ol {
+.documentation-article .documentation-trail ol {
+  font-size: 14px;
+  font-weight: 500;
   line-height: 20px;
 }
 
-/* Every part one very light grey, the current page included; a link
-   darkens when pointed at. Scoped to .documentation-top: css/trail.css
-   comes later in the bundle and would win at equal specificity. */
-.documentation-top .documentation-trail li,
-.documentation-top .documentation-trail li:last-child,
-.documentation-top .documentation-trail li + li::before,
-.documentation-top .documentation-trail a {
-  color: #c8c8c8;
+.documentation-article .documentation-trail li,
+.documentation-article .documentation-trail li + li::before,
+.documentation-article .documentation-trail a {
+  color: #b4b4b4;
 }
 
-.documentation-top .documentation-trail a:hover {
+.documentation-article .documentation-trail li:last-child {
+  color: var(--text-color);
+}
+
+.documentation-article .documentation-trail a:hover {
   color: var(--medium-text-color);
   text-decoration: none;
 }
 
-@media (max-width: 768px) {
-  .documentation-top {
-    margin-inline: 20px;
-  }
+/* The page's own h1, under the trail: for screen readers only */
+.documentation-article.has-trail > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

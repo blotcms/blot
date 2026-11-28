@@ -47,6 +47,7 @@ module.exports = function (req, res, next) {
       return {
         label: TITLES[slug] || titleFromSlug(slug),
         url: "/" + arr.slice(0, i + 1).join("/"),
+        first: i === 0,
         last: i === arr.length - 1,
       };
     });
