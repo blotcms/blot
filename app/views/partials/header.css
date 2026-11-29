@@ -199,6 +199,34 @@ html[data-auth="in"] .signed-in {
   border: 0;
 }
 
+/* The header stays at the top as the page scrolls, white behind the logo
+   and links, and fades to clear over the 32px below them, so the page
+   slips under it. Sticky, so it still takes its place above the page */
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
+}
+
+/* The fade: drawn below the header, so it covers the page without
+   catching its clicks */
+.public-header::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 32px;
+  background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0));
+  pointer-events: none;
+  content: "";
+}
+
+body.is-watching .public-header::after,
+body.watch-page .public-header::after {
+  display: none;
+}
+
 .public-header .public-masthead {
   display: flex;
   align-items: flex-start;
@@ -265,60 +293,65 @@ html[data-auth="in"] .signed-in {
   opacity: 1;
 }
 
-/* Templates, Documentation, Pricing and Discover sit beside the logo; the
-   account links (Sign up and Log in, or Dashboard) on the right, their edge
-   on the pages' 30px gutter (css/home.css) */
+/* Templates, Documentation, About, Pricing and Discover beside the logo;
+   the account links (Sign up and Log in, or Dashboard) on the right, their
+   edge on the pages' 30px gutter (css/home.css) */
 .public-header .public-navigation,
 .public-header .public-account {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
 
 .public-header .public-navigation {
   flex: 1;
   justify-content: flex-start;
+  gap: 20px;
 }
 
 .public-header .public-account {
   flex-shrink: 0;
+  margin-left: auto;
 }
 
-/* The links sit a little above the folder's top edge; on phones they keep
-   their own rows (below) */
+/* The links and the 24px buttons on one line, 18px down: level with the
+   folder's top edge, a little above it; on phones they keep their own
+   rows (below) */
 @media (min-width: 641px) {
   .public-header .public-navigation,
   .public-header .public-account {
-    margin-top: -4px;
-  }
-
-  /* The 24px buttons are a little shorter than the links; a smaller lift
-     keeps their words on the links' line */
-  .public-header .public-account {
+    height: 24px;
     margin-top: -2px;
   }
 }
 
-.public-header .public-navigation a,
-.public-header .public-account a {
+/* The sections are small grey words, the one you're in (aria-current,
+   documentation/selected.js) and the one pointed at dark */
+.public-header .public-navigation a {
   display: block;
-  padding: 4px 8px;
-  border-radius: 9999px;
-  background: transparent;
-  color: #111;
-  font: 400 13px / 19.5px var(--font-family);
+  color: rgb(18 18 18 / 58%);
+  font: 400 13px / 16px var(--font-family);
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 150ms ease;
 }
 
-/* The sections are plain words; pointing at one shows a faint grey pill,
-   and the section you're in keeps it (aria-current, documentation/
-   selected.js) */
 .public-header .public-navigation a:hover,
 .public-header .public-navigation a[aria-current] {
-  background: #f9f9f9;
+  color: var(--text-color);
+}
+
+/* Wide enough for the page's four columns (css/documentation-layout.css):
+   the links start on column 2's left edge, above the column. The header is
+   the page's width, so the sum is the grid's: the 30px margin, a column
+   and a gutter */
+@media (min-width: 1081px) {
+  .public-header .public-navigation {
+    position: absolute;
+    top: 18px;
+    left: calc(var(--page-margin) + (100% - 2 * var(--page-margin) - 3 * var(--page-gutter)) / 4 + var(--page-gutter));
+    margin: 0;
+  }
 }
 
 /* Sign up and Log in (or Dashboard): Are.na's small header buttons (values
@@ -337,8 +370,10 @@ html[data-auth="in"] .signed-in {
   border-radius: 3px;
   background: rgb(247, 247, 247);
   color: rgb(51, 51, 51);
-  font-size: 12.5px;
-  font-weight: 700;
+  font: 700 12.5px / 19.5px var(--font-family);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
 }
 
 .public-header .public-account a:hover {

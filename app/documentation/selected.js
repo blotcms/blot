@@ -83,10 +83,12 @@ module.exports = function (req, res, next) {
   // section's carries aria-current, a whole attribute, since a Mustache
   // section can't sit inside a tag
   res.locals.current = {};
-  ["templates", "how", "pricing", "discover"].forEach(function (section) {
-    if (res.locals.selected[section])
-      res.locals.current[section] = 'aria-current="true"';
-  });
+  ["templates", "how", "about", "pricing", "discover"].forEach(
+    function (section) {
+      if (res.locals.selected[section])
+        res.locals.current[section] = 'aria-current="true"';
+    }
+  );
 
   // A plain value for the layout's <body class>
   res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";

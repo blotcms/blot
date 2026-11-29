@@ -42,6 +42,11 @@ html {
   --spacing: 1rem;
 
   --max-width: 840px;
+
+  /* The public pages' grid (css/documentation-layout.css): four columns
+     between 30px margins, a gutter apart */
+  --page-margin: 30px;
+  --page-gutter: 24px;
 }
 
 html,
