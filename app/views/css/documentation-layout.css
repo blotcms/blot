@@ -16,14 +16,12 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   --text-color: #111;
   display: grid;
   /* Equal outer columns, so the article is centred in the window whatever
-     the sidebar beside it */
+     the sidebar beside it. Wider, four columns (below) */
   grid-template-columns: minmax(0, 1fr) minmax(0, 582px) minmax(0, 1fr);
   align-items: start;
-  /* The hairline of the pages as wide as the homepage (css/blot.css,
-     .wide-page): 48px below the header, inside the homepage's gutters */
-  margin: 48px 30px 0;
-  padding: 20px 0 40px;
-  border-top: 1px solid var(--border-color);
+  /* Under the header (partials/header.css), inside the page's margins */
+  margin: 0 var(--page-margin);
+  padding: 24px 0 0;
   color: var(--text-color);
   font-family: var(--font-family);
   font-size: 14px;
@@ -37,6 +35,79 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   width: auto;
   min-width: 0;
   margin-inline: var(--documentation-gutter);
+}
+
+/* Wide enough for the page's grid: four equal columns a gutter apart, the
+   sidebar in column 1, the article across columns 2 and 3, and On this
+   page in column 4. The header's links (partials/header.css) start on
+   column 2's edge too */
+@media (min-width: 1081px) {
+  .documentation-layout {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    /* The first line 136px down, clear of the header's fade */
+    margin-top: 40px;
+    padding-top: 0;
+  }
+
+  .documentation-layout .documentation-article {
+    grid-column: 2 / span 2;
+    margin-inline: 0;
+    /* How far what reaches across column 4 (the section hairlines, rows
+       of tiles and cards) runs past the article's right edge: a column
+       and a gutter, which is half the article and half a gutter. Pages
+       with something in column 4 keep to the article */
+    --wide-overhang: calc(-50% - var(--page-gutter) / 2);
+  }
+
+  .documentation-layout .documentation-article.js-toc-content,
+  .documentation-layout.about-page .documentation-article {
+    --wide-overhang: 0px;
+  }
+
+  .documentation-article > p,
+  .documentation-article > .steps {
+    max-width: 680px;
+  }
+
+  .documentation-article > background,
+  .documentation-article > ul.ignore-file,
+  .documentation-article > ul.clients {
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /* Tiles (css/card-grid.css) half a column wide, four across the
+     article, a gutter apart both ways, so every tile's edge is a column's
+     edge or its middle */
+  .documentation-article > ul.card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--page-gutter);
+    width: auto;
+    max-width: none;
+    margin: 16px 0 0;
+  }
+
+  .documentation-article > ul.card-grid li {
+    width: auto;
+    padding: 0;
+  }
+
+  /* Room for the longest name, Word Documents, on one line */
+  .documentation-article > ul.card-grid a {
+    padding-inline: 2px;
+  }
+}
+
+/* The narrowest tiles, just above the single column, their names a size
+   down */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .documentation-article > ul.card-grid .card-grid-name {
+    font-size: 12px;
+  }
 }
 
 .documentation-article {
@@ -54,6 +125,15 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 
 .documentation-article > p {
   margin: 16px 0 0;
+}
+
+/* Running text (paragraphs, steps, plain lists) at 16px on a 24px line;
+   headings, tiles, cards and lists of links stay at 14px */
+.documentation-article > p,
+.documentation-article .steps-progress li,
+.documentation-article > ul:not(.card-grid):not(.home-tools) > li {
+  font-size: 16px;
+  line-height: 24px;
 }
 
 /* What ends a section leaves the heading's margin alone, so every hairline
@@ -74,11 +154,15 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin-top: 48px;
 }
 
-/* A section's hairline sits nearer the material it closes than before:
-   48px below it, then about 32px to the heading's text */
+/* A section's hairline 48px below the material it closes, 24px above the
+   heading, and out across column 4 where the page has nothing there.
+   Linked to, a section lands clear of the header */
 .documentation-article > h2 {
   margin: 48px 0 0;
-  padding: 29px 0 0;
+  max-width: none;
+  margin-right: var(--wide-overhang, 0px);
+  padding: 24px 0 0;
+  scroll-margin-top: 128px;
   border: 0;
   border-top: 1px solid var(--border-color);
   font-size: 14px;
@@ -116,15 +200,32 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 64px 0 0;
 }
 
+/* The documentation's own pages hold the footer in the grid: a short page
+   grows to the window under the header, so the footer sits at its foot */
+body > .documentation-layout {
+  box-sizing: border-box;
+  min-height: calc(100vh - 96px);
+  grid-template-rows: 1fr auto;
+}
+
+@media (min-width: 1081px) {
+  body > .documentation-layout {
+    min-height: calc(100vh - 136px);
+  }
+}
+
 .documentation-sidebar,
 .documentation-toc {
   grid-column: 1;
   grid-row: 1;
   position: sticky;
-  top: 80px;
+  /* Level with the article's first line, below the header's fade */
+  top: 136px;
+  z-index: 11;
   width: max-content;
   max-width: min(156px, calc(100% - 96px));
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
   /* At the gutter, where the hairline above starts */
   margin-left: 0;
   overflow-y: auto;
@@ -135,11 +236,15 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   letter-spacing: -.04px;
 }
 
-/* On this page, at the far right, its edge on the right gutter where the
-   hairline above ends */
+/* The sidebar's links on the article's 20px line, 24px apart */
+.documentation-sidebar {
+  line-height: 20px;
+}
+
+/* On this page, in column 4 */
 .documentation-toc {
-  grid-column: 3;
-  justify-self: end;
+  grid-column: 4;
+  justify-self: start;
   max-width: min(200px, calc(100% - 48px));
 }
 
@@ -177,9 +282,17 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 }
 
 .documentation-sidebar ol.path.doc-nav ul > li {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   padding: 0;
   font: inherit;
+}
+
+.documentation-sidebar ol.path.doc-nav > li {
+  margin-bottom: 4px;
+}
+
+.documentation-sidebar ol.path.doc-nav ul {
+  margin-top: 4px;
 }
 
 .documentation-sidebar .doc-nav a,
@@ -323,6 +436,33 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 .documentation-contents .doc-nav a:hover,
 .documentation-contents .doc-nav .selected > a {
   color: var(--text-color);
+}
+
+/* The homepage's Contents (partials/site-links.html): Documentation opens
+   to the guides, indented under it */
+.site-links-guides summary {
+  color: rgb(18 18 18 / 55%);
+  list-style: none;
+  cursor: pointer;
+}
+
+.site-links-guides summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-links-guides summary:hover,
+.site-links-guides details[open] > summary {
+  color: var(--text-color);
+}
+
+.site-links-guides summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.documentation-contents .site-links-guides details > ol.path.doc-nav {
+  margin-top: 8px;
+  padding-left: 12px;
 }
 
 /* Narrower, the sidebar goes, and Contents takes its place */

@@ -191,12 +191,6 @@ footer.site-footer .site-footer-status {
   height: 15px;
 }
 
-/* The documentation's layout pads its foot by 40px: the band runs to the
-   bottom of the page instead */
-.documentation-layout > footer.site-footer {
-  margin-bottom: -40px;
-}
-
 /* Narrower, the status above the links, the groups two across */
 @media (max-width: 700px) {
   .site-footer-main {

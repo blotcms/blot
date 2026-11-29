@@ -197,6 +197,18 @@
   }
 }
 
+/* Wide enough for the page's four columns: the list on the right ends on
+   the page's right edge, and an address card is a column wide */
+@media (min-width: 1081px) {
+  .documentation-toc.public-page-nav {
+    justify-self: end;
+  }
+
+  .public-page .documentation-article > .email-card {
+    max-width: calc(50% - var(--page-gutter) / 2);
+  }
+}
+
 /* -- About (about/template.html) ---------------------------------------- */
 
 /* The notes are Markdown: their headings in the documentation's h2 and
