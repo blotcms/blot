@@ -58,7 +58,7 @@ const TEMPLATES = 6;
 // How many days of work the homepage's timeline shows
 const DONE = 4;
 
-// The timeline (index.html, Recently done): a row per day with work on it,
+// The timeline (index.html, Updates): a row per day with work on it,
 // newest first, each with the day, how many changes and the newest one.
 // ./tools/git-commits puts the days in res.locals.days.
 function timeline(days) {

@@ -72,9 +72,12 @@
     </section>
 
     {{#homeHasDone}}
-    <section class="home-row home-grid" aria-labelledby="home-done-heading">
-      <h2 id="home-done-heading">Recently done</h2>
-      <p class="home-row-intro">Blot is an active project. <a class="home-text-link" href="/news">All updates</a></p>
+    <section class="home-row home-grid home-done-row" aria-labelledby="home-done-heading">
+      <h2 id="home-done-heading">Updates</h2>
+      <div class="home-row-action">
+        <a class="home-text-link" href="/news">See all updates</a>
+      </div>
+      <p class="home-row-intro">Blot is an active project.</p>
       <!-- A timeline: a row per day, newest first, with how many changes
            that day had and the newest of them (documentation/home.js) -->
       <ol class="home-done">

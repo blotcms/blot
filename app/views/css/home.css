@@ -552,7 +552,8 @@
 
 /* Tools: the intro in column two, All tools on the right in column three,
    then the list across all three */
-.home .home-tool-row .home-row-intro {
+.home .home-tool-row .home-row-intro,
+.home .home-done-row .home-row-intro {
   grid-column: 2;
 }
 
@@ -654,12 +655,13 @@
   }
 }
 
-/* Recently done: a timeline, one line per day. A dot on a vertical line,
+/* Updates: a timeline across the row, one line per day. A dot on a vertical line,
    the day, how many changes, then the day's newest change, cut short to
    its line. The newest day's dot is filled. */
 
 .home .home-done {
-  grid-column: 2 / span 2;
+  grid-column: 1 / -1;
+  max-width: none;
   margin: 40px 0 0;
   padding: 0;
   list-style: none;
@@ -911,7 +913,8 @@
     grid-column: 2;
   }
 
-  .home .home-tool-row .home-row-intro {
+  .home .home-tool-row .home-row-intro,
+  .home .home-done-row .home-row-intro {
     grid-column: 1 / -1;
   }
 
