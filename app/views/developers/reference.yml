@@ -178,7 +178,7 @@
 
     - name: backlinks
       type: array
-      description: "A list of all the entries on your site which link to this entry. Each item in the list is an [entry](#entry)."
+      description: "A list of all the entries on your site which link to this entry. Each item in the list is an [entry](#entry-properties)."
       example: |
         {{#backlinks}}
         <a href="{{url}}">{{title}}</a>
@@ -378,14 +378,14 @@
   keys:
     - name: recent_entries
       type: array
-      description: A list of the 30 most recent entries on your site. Each item in the list is of type [entry](#entry).
+      description: A list of the 30 most recent entries on your site. Each item in the list is of type [entry](#entry-properties).
       example: |
         {{#recent_entries}}
         <a href="{{url}}">{{title}}</a>
         {{/recent_entries}}
     - name: all_entries
       type: array
-      description: A list of all the entries on your site. Each item in the list is of type [entry](#entry).
+      description: A list of all the entries on your site. Each item in the list is of type [entry](#entry-properties).
       example: |
         {{#all_entries}}
         <a href="{{url}}">{{title}}</a>
@@ -401,7 +401,7 @@
         {{/entries.pagination}}
     - name: archives
       type: array
-      description: A list of all the entries on your site, structured by date. Each item in the entries property of each month is of type [entry](#entry).
+      description: A list of all the entries on your site, structured by date. Each item in the entries property of each month is of type [entry](#entry-properties).
       properties:
         - name: year
           type: string
@@ -420,7 +420,7 @@
           description: Month label for this group.
         - name: months.entries
           type: array
-          description: List of [entry](#entry) objects published in this month.
+          description: List of [entry](#entry-properties) objects published in this month.
 
       example: |
         {{#archives}}
@@ -480,7 +480,7 @@
           description: Relative URL to this tag page.
         - name: entries
           type: array
-          description: A list of every [entry](#entry) with this tag in reverse-chronological order.
+          description: A list of every [entry](#entry-properties) with this tag in reverse-chronological order.
         - name: total
           type: number
           description: The number of entries with this tag.
@@ -504,7 +504,7 @@
           description: Relative URL to this tag page.
         - name: entries
           type: array
-          description: A list of every [entry](#entry) with this tag in reverse-chronological order.
+          description: A list of every [entry](#entry-properties) with this tag in reverse-chronological order.
         - name: total
           type: number
           description: The number of entries with this tag.

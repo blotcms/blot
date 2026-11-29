@@ -474,8 +474,11 @@ a.bordered-button {
   width: 440px;
   transform-origin: 0 0;
   transform: scale(0.6);
-  /* (clamped: Chrome before about 135 reads 100cqw in atan2 as 100) */
-  transform: scale(clamp(0.5, tan(atan2(100cqw, 440px)), 1));
+  /* Chrome before about 135 reads 100cqw inside atan2 as 100px, so the
+     width goes through a registered length (--folder-width, css/home.css),
+     which resolves 100cqw to pixels first */
+  --folder-width: 100cqw;
+  transform: scale(clamp(0.5, tan(atan2(var(--folder-width), 440px)), 1));
 }
 
 .template-folder-wrapper .template-folder .pane {

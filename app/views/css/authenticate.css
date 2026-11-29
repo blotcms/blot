@@ -37,3 +37,18 @@
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
+
+/* Sign up and Log in's title (views/dashboard/sign-up/sign-up-header.html,
+   log-in/index.html): a heading for screen readers, the size of the text
+   around it, its second half in the lighter grey */
+.authenticate-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.authenticate-title span {
+  color: var(--medium-text-color);
+  font-weight: 400;
+}

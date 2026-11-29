@@ -4,16 +4,16 @@
 
     
   
-  <p style="margin-top: 0;margin-bottom: 2em;">
-    <strong style="font-weight: 600;">Log in</strong>
-    <span style="color: var(--medium-text-color);">
+  <h1 class="authenticate-title" style="margin-bottom: 2em;">
+    Log in
+    <span>
       &thinsp;&nbsp;&rarr;&nbsp;&thinsp; {{^then}}Sites{{/then}}
     {{#then}}
       {{#then_description}}To {{then_description}}{{/then_description}}
       {{^then_description}}To access your dashboard{{/then_description}}
     {{/then}}
     </span>
-  </p>
+  </h1>
   
   {{#BADTOKEN}}
   <p class="error" role="alert">The link to set your password has expired</p>
@@ -55,7 +55,7 @@
       {{/validemail}}
     </p>
     <p>
-      <a style="float:right;" id="reset" href="/log-in/reset{{#email}}?email={{email}}{{/email}}">Reset your password</a>
+      <a style="float:right;" id="reset" href="/sites/log-in/reset{{#email}}?email={{email}}{{/email}}">Reset your password</a>
       <label for="password">Password</label>
       {{#validemail}}
       <input id="password" name="password" required="" type="password" autocomplete="current-password" maxlength="{{maxPasswordLength}}" autofocus />

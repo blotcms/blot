@@ -18,8 +18,11 @@
       <input type="submit" value="Subscribe to updates" />
     </form>
 
+    <!-- Without a TODO file (a preview slot), no empty To do -->
+    {{#todo}}
     <h2 id="to-do">To do</h2>
     <div class="todo">{{{todo}}}</div>
+    {{/todo}}
 
     <h2 id="done">Done</h2>
     {{#days}}

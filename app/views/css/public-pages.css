@@ -687,3 +687,45 @@
 .public-page .documentation-article .documentation-trail {
   margin-bottom: 24px;
 }
+
+/* A tool's page (views/how/tools/tool.html): its facts as rows between
+   hairlines, the label on the left */
+.tool-details {
+  margin: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.tool-details > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tool-details dt {
+  margin: 0;
+  font-weight: 500;
+}
+
+.tool-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-details img,
+.tool-related img {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+/* The related tools' list starts under its heading, not level with it */
+.public-page-links.tool-related li:first-child a {
+  padding-top: 12px;
+}
+
+.public-page-links.tool-related {
+  border-top: 1px solid var(--border-color);
+}

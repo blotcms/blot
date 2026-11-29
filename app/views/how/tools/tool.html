@@ -1,41 +1,44 @@
 <h1>{{title}}</h1>
 
-<div class="collapse-on-small-screens">
-    <div style="flex-basis: 66.666%;">{{{html}}}
+{{{html}}}
 
+<!-- The tool's facts as a list of rows (css/public-pages.css), then the
+     tools beside it as the documentation's list of links -->
+<h2 id="details">Details</h2>
 
-        {{> supported_file_list}}
+<dl class="tool-details">
+  <div>
+    <dt>Website</dt>
+    <dd>{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}<a href="{{{link}}}" target="_blank" rel="nofollow">{{link}}</a></dd>
+  </div>
+  {{#files.length}}
+  <div>
+    <dt>Files</dt>
+    <dd>{{#files}}<a href="/how/files/{{slug}}">{{name}}</a>{{^last}}, {{/last}}{{/files}}</dd>
+  </div>
+  {{/files.length}}
+  {{#price}}
+  <div>
+    <dt>Price</dt>
+    <dd>{{price}}</dd>
+  </div>
+  {{/price}}
+  {{#platformList}}
+  <div>
+    <dt>Platforms</dt>
+    <dd>{{{platformList}}}</dd>
+  </div>
+  {{/platformList}}
+  <div>
+    <dt>Category</dt>
+    <dd><a href="/how/tools/{{category.slug}}">{{category.title}}</a></dd>
+  </div>
+</dl>
 
-        <h2>Related tools</h2>
+<h2 id="related-tools">Related tools</h2>
 
-        <ul class="tool-list">
-            {{#related}}
-            <li><a href="/how/tools/{{slug}}">{{#icon}}<img src="{{#cdn}}/how/tools/{{{icon}}}{{/cdn}}" width="16">{{/icon}}<span class="a">{{title}}</span></a></li>
-            {{/related}}  
-          </ul>
-          
-    </Div>
-    <div style="flex-basis: 33.333%;flex-shrink: 0;">
-        <h2>Website</h2>
-        <p>{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" style="width:16px">{{/icon}} <a href="{{{link}}}" target="_blank" rel="nofollow"> {{link}}</a></p>
-        {{#files.length}}
-        <h2>Files published by Blot</h2>
-        <ul class="clients files">
-        {{#files}}
-        <li><a href="/how/files/{{slug}}"><span class="a"><span class="icon-file-check"></span> {{name}} </span>{{> chevron}}</a></li>
-        {{/files}}
-        </ul>
-        {{/files.length}}
-        {{#price}}
-        <h2>Price</h2>
-        <p>{{price}}</p>
-        {{/price}}
-        <h2>Platforms</h2>
-        <p>{{#platforms}}
-        {{{name}}}
-        {{/platforms}}</p>
-        <h2>Category</h2>
-        <a href="/how/tools/{{category.slug}}">{{category.title}}</a>
-    </div>
-</div>
-
+<ul class="public-page-links tool-related">
+  {{#related}}
+  <li><a href="/how/tools/{{slug}}"><span>{{#icon}}<img src="{{#cdn}}/how/tools/{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}{{title}}</span><span class="icon-small-chevron-right" aria-hidden="true"></span></a></li>
+  {{/related}}
+</ul>

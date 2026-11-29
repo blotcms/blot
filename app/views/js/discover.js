@@ -168,6 +168,38 @@ if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
   window.addEventListener("resize", closePopover);
 }
 
+// The keyboard: focusing a name opens its popover at once, and it closes
+// when focus moves on (unless into the popover) or on Escape. Not for a
+// click, which leaves focus on the link as it navigates away.
+document.addEventListener("focusin", (event) => {
+  const trigger =
+    event.target.closest && event.target.closest(POPOVER_TRIGGERS);
+  if (!trigger || !trigger.matches(":focus-visible")) return;
+  const found = popoverFor(trigger);
+  if (!found || !found.popover) return;
+  clearTimeout(openTimer);
+  showPopover(found.popover, found.anchor);
+});
+
+document.addEventListener("focusout", (event) => {
+  if (!openPopover) return;
+  const next = event.relatedTarget;
+  if (
+    next &&
+    next.closest &&
+    (next.closest(".discover-popover") === openPopover ||
+      (next.closest(POPOVER_TRIGGERS) &&
+        popoverFor(next).popover === openPopover))
+  )
+    return;
+  if (event.target.closest(POPOVER_TRIGGERS + ", .discover-popover"))
+    closePopover();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openPopover) closePopover();
+});
+
 // A post's text above its photos shows "See more" only when it's clipped
 function markClamped() {
   document.querySelectorAll(".discover-text").forEach((text) => {

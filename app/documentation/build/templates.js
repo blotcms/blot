@@ -474,7 +474,14 @@ module.exports = async () => {
     templateData.preview = `${config.protocol}${templateData.preview_host}`;
 
     if (await fs.pathExists(readmePath)) {
-      templateData.README = marked.parse(await fs.readFile(readmePath, "utf8"));
+      // The built page is rendered again with Mustache when served, so a
+      // README that shows template tags ({{> post}}, as Wireframe's does)
+      // keeps its braces apart with an empty comment, or the page fails to
+      // render. (Entities don't survive: build/html.js decodes them.)
+      templateData.README = marked
+        .parse(await fs.readFile(readmePath, "utf8"))
+        .replace(/{{/g, "{<!---->{")
+        .replace(/}}/g, "}<!---->}");
     }
 
     templateData.folder_preview = folderPreviewForTemplate(

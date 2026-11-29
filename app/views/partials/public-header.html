@@ -26,7 +26,14 @@
       <a class="signed-out public-account-primary" href="/sites/sign-up">Sign up</a>
       <a class="signed-out" href="/sites/log-in">Log in</a>
       {{/user}}
+      <!-- Signed in on the server: always shown. Otherwise shown only when
+           the cookie check in head.html finds a session (cached pages) -->
+      {{#user}}
+      <a class="public-account-primary" href="/sites">Dashboard</a>
+      {{/user}}
+      {{^user}}
       <a class="signed-in public-account-primary" href="/sites">Dashboard</a>
+      {{/user}}
     </div>
 
     <!-- Phones (640px and under, header.css): the four links collapse behind
@@ -34,7 +41,7 @@
          Notion's does. Opened, a white sheet covers the window: the links
          large, Create a website and Log in at the foot. A native disclosure,
          so it needs no script -->
-    <details class="public-menu">
+    <details class="public-menu" data-dismissable>
       <summary aria-label="Menu">
         <span class="public-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
       </summary>

@@ -28,9 +28,17 @@ developers.get(["/reference"], function (req, res, next) {
     )
   );
 
+  // Each key's anchor, as the guides link to it: #blog.title for the site's
+  // properties, #entry.title for the entry's, #cdn for the rest. (The view
+  // used {{../name}}, which Mustache doesn't have, so every id was .title)
+  const prefixes = { "Site properties": "blog", "Entry properties": "entry" };
+
   // Render the descriptions as markdown
   res.locals.docs.forEach((section) => {
+    const prefix = prefixes[section.name];
+    section.id = makeSlug(section.name);
     section.keys.forEach((property) => {
+      property.anchor = prefix ? prefix + "." + property.name : property.name;
       const { description, properties } = property;
 
       if (description) {

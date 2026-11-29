@@ -95,7 +95,8 @@ body {
 p a,
 li a,
 details a,
-td a {
+td a,
+dd a {
   color: var(--accent-color);
   text-decoration: underline;
 }

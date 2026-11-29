@@ -45,12 +45,12 @@ font-size:16px;font-weight:400;margin-left: 2rem;
 
 {{#docs}}
 
-<h2>{{name}}</h2>
+<h2 id="{{id}}">{{name}}</h2>
 
 <div style="display: table">
 {{#keys}}
 <div style="display: table-row;">
-<h3 id="{{../name}}.{{name}}" style="white-space: nowrap;border-bottom:1px solid rgba(0,0,0,0.05);display:table-cell;margin: 2rem 0 0 0;">{{name}}</h3>
+<h3 id="{{anchor}}" style="white-space: nowrap;border-bottom:1px solid rgba(0,0,0,0.05);display:table-cell;margin: 2rem 0 0 0;">{{name}}</h3>
 <div style="display:table-cell;border-bottom:1px solid rgba(0,0,0,0.05);padding:0 6px;">
 <a class="type" target="_blank" href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/{{type}}">{{type}}</a>
 </div>

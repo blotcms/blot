@@ -313,8 +313,11 @@ html[data-auth="in"] .signed-in {
   transition: background-color 150ms ease;
 }
 
-/* The sections are plain words; pointing at one shows a faint grey pill */
-.public-header .public-navigation a:hover {
+/* The sections are plain words; pointing at one shows a faint grey pill,
+   and the section you're in keeps it (aria-current, documentation/
+   selected.js) */
+.public-header .public-navigation a:hover,
+.public-header .public-navigation a[aria-current] {
   background: #f9f9f9;
 }
 
@@ -367,6 +370,12 @@ html[data-auth="in"] .signed-in {
 /* The rule above that shows signed-in links (display: block !important)
    would undo the buttons' flex centring, leaving Dashboard's word at the
    top of its box */
+/* Hidden until the script in head.html says the visitor is signed in, so
+   without JavaScript a signed-out visitor never sees Dashboard */
+.public-header .public-account a.signed-in {
+  display: none;
+}
+
 html[data-auth="in"] .public-header .public-account a.signed-in {
   display: inline-flex !important;
 }
@@ -388,8 +397,11 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     padding-left: 7px;
   }
 
+  /* css/mobile.css moves the dashboard's navigation to a row of its own
+     (order: 10); here it stays between the logo and the account links */
   .header.public-header .public-navigation {
     display: flex;
+    order: 0;
     flex: 1;
     width: auto;
     padding: 0;
@@ -537,6 +549,17 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     padding: 112px 20px 20px;
     overflow-y: auto;
     background: #fff;
+  }
+
+  /* While it's open (js/public-menu.js): the page behind stays still, and
+     the header's Sign up gives way to the sheet's Create a website */
+  html.public-menu-open,
+  html.public-menu-open body {
+    overflow: hidden;
+  }
+
+  html.public-menu-open .public-header .public-account {
+    visibility: hidden;
   }
 
   /* The links, large */

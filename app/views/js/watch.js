@@ -83,20 +83,21 @@ const WATCH_PLAYER_SCRIPT =
     document.body.classList.toggle("is-watching", isActive);
     screen.classList.toggle("is-active", isActive);
     screen.setAttribute("aria-hidden", isActive ? "false" : "true");
+    // Closed, its close button and the player are out of the tab order
+    if (!standalone) screen.inert = !isActive;
     setPageInert(isActive);
   }
 
   // While the video is open, the page behind it can't be reached with Tab
   // or a screen reader: every sibling of the screen and of each of its
-  // ancestors is inert, except the header, whose logo stays usable
+  // ancestors is inert, the header too (its logo stays visible, in white)
   function setPageInert(isInert) {
     if (standalone) return;
     for (let node = screen; node && node !== document.body;) {
       const parent = node.parentElement;
       if (!parent) break;
       for (const sibling of parent.children) {
-        if (sibling === node || sibling.matches("header, script, style"))
-          continue;
+        if (sibling === node || sibling.matches("script, style")) continue;
         sibling.inert = isInert;
       }
       node = parent;
@@ -155,6 +156,11 @@ const WATCH_PLAYER_SCRIPT =
   });
 
   if (close) close.addEventListener("click", closeWatch);
+
+  // A click on the black around the video closes it too
+  screen.addEventListener("click", function (event) {
+    if (event.target === screen && active && !standalone) closeWatch(event);
+  });
 
   // Escape closes it, as the close button does
   document.addEventListener("keydown", function (event) {

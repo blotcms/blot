@@ -437,7 +437,18 @@
   aspect-ratio: 1.6;
   transform-origin: 0 0;
   transform: scale(0.45);
-  transform: scale(min(1, tan(atan2(100cqw, 600px))));
+  --folder-width: 100cqw;
+  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+}
+
+/* The card's width as a registered length: Chrome before about 135 reads
+   100cqw inside atan2 as 100px (a sixth of the window's scale), but
+   resolves it properly as the value of a registered property. Used by the
+   template page's folder too (css/blot.css) */
+@property --folder-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
 .home-template-folder .pane-tree {
