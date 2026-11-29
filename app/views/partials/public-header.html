@@ -9,16 +9,25 @@
       <span class="site-brand-label">Blot</span>
     </a>
 
+    {{#authenticatePage}}
+    <!-- Sign up and log in (dashboard/index.js): no navigation, just a way
+         back out -->
+    <a class="public-close" href="/" aria-label="Close">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+    </a>
+    {{/authenticatePage}}
+    {{^authenticatePage}}
     <nav class="site-navigation public-navigation" aria-label="Main navigation">
       {{> navigation}}
     </nav>
 
     <div class="public-account">
       {{^user}}
-      <a class="signed-out public-account-primary" href="/sites/sign-up">Sign up</a>
+      <a class="signed-out public-account-primary" href="/sites/sign-up">Create a website</a>
       <a class="signed-out" href="/sites/log-in">Log in</a>
       {{/user}}
       <a class="signed-in public-account-primary" href="/sites">Dashboard</a>
     </div>
+    {{/authenticatePage}}
   </div>
 </header>

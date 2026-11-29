@@ -8,3 +8,32 @@
   border-radius: var(--border-radius);
   max-width: 360px;
 }
+
+/* Sign up and log in (dashboard/index.js, authenticatePage): no
+   navigation, the form centred, and a close button where the account links
+   were (partials/public-header.html) */
+.authenticate-page .authenticate-container {
+  margin: 8vh auto 0;
+}
+
+.public-header .public-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -8px 0 0;
+  border-radius: 6px;
+  color: #555;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.public-header .public-close:hover {
+  background: #f4f4f4;
+  color: #111;
+}
+
+.public-header .public-close:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}

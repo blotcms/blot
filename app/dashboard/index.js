@@ -60,9 +60,17 @@ dashboard.use(function skipAuthFormUploads(req, res, next) {
 dashboard.use(require("dashboard/util/parse"));
 dashboard.use(require("dashboard/util/csrf"));
 
-// These need to be accessible to unauthenticated users
-dashboard.use("/sign-up", require("./sign-up"));
-dashboard.use("/log-in", require("./log-in"));
+// These need to be accessible to unauthenticated users. They show the
+// form alone, centred, with a close button in place of the navigation
+// (partials/public-header.html, css/authenticate.css)
+function authenticatePage(req, res, next) {
+  res.locals.authenticatePage = true;
+  res.locals.bodyClass = "authenticate-page";
+  next();
+}
+
+dashboard.use("/sign-up", authenticatePage, require("./sign-up"));
+dashboard.use("/log-in", authenticatePage, require("./log-in"));
 
 // The one-time "Add to Discover" links in the maintainer's daily email
 dashboard.use("/discover/add", require("./discover").add);
