@@ -155,10 +155,7 @@ async function page(req, res, next) {
     const sites = sample(
       (featured.sites || []).filter((site) => hosts.has(site.host)),
       PEOPLE
-    ).map((site) => ({
-      ...site,
-      address: site.host.replace(/^www\./, ""),
-    }));
+    );
 
     res.locals.discover = {
       posts: group(posts),

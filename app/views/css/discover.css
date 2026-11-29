@@ -13,7 +13,7 @@
   overflow: visible;
 }
 
-/* The people: a small avatar, the name, and the site's address under it */
+/* The people: a small avatar and the name */
 .discover-people ul {
   margin: 0;
   padding: 0;
@@ -26,7 +26,7 @@
 
 .discover-people a {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   color: var(--text-color);
   text-decoration: none;
@@ -41,10 +41,6 @@
   background: var(--light-background-color);
 }
 
-.discover-people-text {
-  min-width: 0;
-}
-
 .discover-people-name {
   display: block;
   line-height: 20px;
@@ -52,17 +48,6 @@
 
 .discover-people a:hover .discover-people-name {
   text-decoration: underline;
-}
-
-.discover-people-address {
-  display: block;
-  overflow: hidden;
-  color: rgb(18 18 18 / 40%);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
