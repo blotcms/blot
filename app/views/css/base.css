@@ -845,9 +845,14 @@ div > .panel-link:last-child {
   border-radius: 12px;
 }
 
+/* The overlay (.watch-screen) brings its own black, fading in over the
+   page; only the standalone /watch page turns the page itself black. */
 body.is-watching,
 body.watch-page {
   overflow: hidden;
+}
+
+body.watch-page {
   background: #101010;
   color: #d5d5d5;
 }

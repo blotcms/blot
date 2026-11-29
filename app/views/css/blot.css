@@ -1001,9 +1001,11 @@ body.watch-page .site-brand:focus-visible {
 body.is-watching .site-navigation,
 body.is-watching .navigation-toggle,
 body.is-watching .call-to-action,
+body.is-watching .public-account,
 body.watch-page .site-navigation,
 body.watch-page .navigation-toggle,
-body.watch-page .call-to-action {
+body.watch-page .call-to-action,
+body.watch-page .public-account {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1022,7 +1024,7 @@ body.watch-page .call-to-action {
 .watch-screen .video-embed,
 .watch-screen .watch-close {
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .watch-screen.is-active .video-embed,
@@ -1030,7 +1032,8 @@ body.watch-page .call-to-action {
 body.watch-page .watch-screen .video-embed,
 body.watch-page .watch-screen .watch-close {
   opacity: 1;
-  transition: opacity 0.5s ease 0.45s;
+  transition: opacity 0.5s ease 0.45s, background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* The logo turns white as the screen goes black, not at once */
