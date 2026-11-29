@@ -10,7 +10,7 @@
 
 .home-portfolio {
   padding-inline: var(--home-gutter);
-  font: 15px / 1.5 Arial, sans-serif;
+  font: 15px / 1.5 var(--font-family);
 }
 
 .home-portfolio .home-intro {
@@ -35,7 +35,7 @@
      centre; 6px on the left puts them over the thumbnail's play button */
   padding: 0 0 0 6px;
   color: var(--text-color);
-  font: 400 24px / 32px Arial, sans-serif;
+  font: 400 24px / 32px var(--font-family);
   letter-spacing: normal;
 }
 
@@ -55,7 +55,7 @@
   border-radius: 5px;
   background: var(--brochure-accent-color);
   color: rgb(255, 255, 255);
-  font: 700 15px / 1 system-ui, sans-serif;
+  font: 700 15px / 1 var(--font-family);
   text-decoration: none;
 }
 

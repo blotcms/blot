@@ -218,7 +218,7 @@ html[data-auth="in"] .signed-in {
   padding: 0;
   background: transparent;
   color: var(--text-color);
-  font: 400 12px / 1 Arial, sans-serif;
+  font: 400 12px / 1 var(--font-family);
 }
 
 .public-header .site-brand-folder,
@@ -307,7 +307,7 @@ html[data-auth="in"] .signed-in {
   border-radius: 9999px;
   background: transparent;
   color: #111;
-  font: 400 13px / 19.5px system-ui, sans-serif;
+  font: 400 13px / 19.5px var(--font-family);
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 150ms ease;
@@ -573,7 +573,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     display: block;
     padding: 2px 0;
     color: #111;
-    font: 600 30px / 1.25 system-ui, sans-serif;
+    font: 600 30px / 1.25 var(--font-family);
     letter-spacing: -0.02em;
     text-decoration: none;
   }
@@ -599,7 +599,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     justify-content: center;
     height: 48px;
     border-radius: 9999px;
-    font: 600 16px / 1 system-ui, sans-serif;
+    font: 600 16px / 1 var(--font-family);
     text-decoration: none;
   }
 

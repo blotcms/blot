@@ -1104,7 +1104,7 @@ body.watch-page .main-section {
 
 .documentation-article .pricing-price {
   margin: 0;
-  font: 400 32px / 32px Arial, sans-serif;
+  font: 400 32px / 32px var(--font-family);
   letter-spacing: normal;
 }
 

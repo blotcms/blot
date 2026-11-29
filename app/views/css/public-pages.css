@@ -240,7 +240,7 @@
   border-radius: 0 6px 6px 0;
   background: #f4f3f1;
   color: #333;
-  font: 600 13px / 1 system-ui, sans-serif;
+  font: 600 13px / 1 var(--font-family);
   cursor: pointer;
 }
 
@@ -421,7 +421,7 @@
   border-radius: 6px;
   background: #f4f3f1;
   color: #333;
-  font: 600 13px / 1 system-ui, sans-serif;
+  font: 600 13px / 1 var(--font-family);
   cursor: pointer;
 }
 
@@ -552,7 +552,7 @@
   border-radius: 5px;
   background: #fff;
   color: #333;
-  font: 700 13px / 1 system-ui, sans-serif;
+  font: 700 13px / 1 var(--font-family);
   cursor: pointer;
 }
 

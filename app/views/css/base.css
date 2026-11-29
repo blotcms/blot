@@ -75,6 +75,15 @@ body {
   text-rendering: geometricPrecision;
 }
 
+/* Form controls take the page's system font, not the browser's default
+   (Arial in Chrome); their own rules still set size and weight */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 .content {
   flex-grow: 1;
   flex-shrink: 1;

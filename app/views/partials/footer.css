@@ -74,7 +74,7 @@ footer.site-footer {
   box-shadow: 0 0 0 100vmax #f4f3f1;
   clip-path: inset(0 -100vmax);
   color: var(--light-text-color);
-  font: 400 13px / 1.4 Inter, Arial, sans-serif;
+  font: 400 13px / 1.4 var(--font-family);
   letter-spacing: -0.04px;
 }
 
@@ -98,7 +98,7 @@ footer.site-footer h2 {
   padding: 0;
   border: 0;
   color: var(--text-color);
-  font: 500 12px / 1.2 Inter, Arial, sans-serif;
+  font: 500 12px / 1.2 var(--font-family);
   letter-spacing: 0;
 }
 
