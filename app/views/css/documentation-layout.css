@@ -77,9 +77,29 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 16px 0 0;
 }
 
+/* What ends a section leaves the heading's margin alone, so every hairline
+   is the same distance below it: the example frames (background), the
+   Finder windows (helper/pane) and the card grids (css/card-grid.css)
+   bring margins of their own */
+.documentation-article > background,
+.documentation-article > figure.pane,
+.documentation-article > .card-grid {
+  margin-bottom: 0;
+}
+
+/* and the older rules that give a heading after one of them 5rem
+   (css/base.css, css/pane.css) */
+.documentation-article > background + h2,
+.documentation-article > .window + h2,
+.documentation-article > .pane + h2 {
+  margin-top: 48px;
+}
+
+/* A section's hairline sits nearer the material it closes than before:
+   48px below it, then about 32px to the heading's text */
 .documentation-article > h2 {
-  margin: 64px 0 0;
-  padding: 24px 0 0;
+  margin: 48px 0 0;
+  padding: 29px 0 0;
   border: 0;
   border-top: 1px solid var(--border-color);
   font-size: 14px;
