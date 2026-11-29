@@ -16,10 +16,11 @@
 .home-portfolio .home-intro {
   max-width: 750px;
   margin: 0 auto;
-  /* 112px of white above the heading's capitals (105px, plus the 7px over
-     them in the 32px line) and 112px under the button, to the next row's
-     hairline */
-  padding: 105px 0 112px;
+  /* The thumbnail, the heaviest thing on the first screen, centred between
+     the bottom of the header's links and the next row's hairline; the
+     heading and the button hang off it at their own gaps. So the space is
+     split unevenly: 92px above the heading, 125px under the button. */
+  padding: 92px 0 125px;
   text-align: center;
 }
 
@@ -464,9 +465,10 @@
     --home-gutter: 20px;
   }
 
-  /* 80px above the heading's capitals and 80px under the button */
+  /* The thumbnail centred between the header's links, on their own row
+     here, and the next row's hairline */
   .home-portfolio .home-intro {
-    padding-block: 73px 80px;
+    padding-block: 80px 73px;
   }
 }
 
