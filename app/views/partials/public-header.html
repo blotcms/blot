@@ -30,14 +30,28 @@
     </div>
 
     <!-- Phones (640px and under, header.css): the four links collapse behind
-         this menu button. A native disclosure, so it needs no script -->
+         this menu button, leaving Sign up and the button in the header, as
+         Notion's does. Opened, a white sheet covers the window: the links
+         large, Create a website and Log in at the foot. A native disclosure,
+         so it needs no script -->
     <details class="public-menu">
       <summary aria-label="Menu">
         <span class="public-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
       </summary>
-      <nav class="public-menu-links" aria-label="Main navigation">
-        {{> navigation}}
-      </nav>
+      <div class="public-menu-sheet">
+        <nav class="public-menu-links" aria-label="Main navigation">
+          {{> navigation}}
+        </nav>
+        <div class="public-menu-actions">
+          {{^user}}
+          <a class="public-menu-primary" href="/sites/sign-up">Create a website</a>
+          <a class="public-menu-secondary" href="/sites/log-in">Log in</a>
+          {{/user}}
+          {{#user}}
+          <a class="public-menu-primary" href="/sites">Dashboard</a>
+          {{/user}}
+        </div>
+      </div>
     </details>
     {{/authenticatePage}}
   </div>

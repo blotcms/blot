@@ -417,16 +417,21 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     display: none;
   }
 
-  /* Room on the right for the 37px button and the 10px gap before it */
+  /* Room on the right for the 40px menu button and the 8px gap before it */
   .public-header .public-account {
-    margin-right: 47px;
+    margin-right: 48px;
     margin-left: auto;
   }
 
-  /* The buttons are taller to tap, as Are.na's are */
+  /* One call to action, a pill, as Notion's: Log in moves into the menu */
   .public-header .public-account a {
     height: 37px;
-    padding: 0 15px;
+    padding: 0 18px;
+    border-radius: 9999px;
+  }
+
+  .public-header .public-account a.signed-out:not(.public-account-primary) {
+    display: none;
   }
 
   /* A row of its own under the logo, empty while closed: the button is
@@ -437,18 +442,19 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     min-width: 0;
   }
 
+  /* A bare icon, no button behind it, with a 40px target */
   .public-header .public-menu > summary {
     position: absolute;
-    top: 20px;
-    right: 20px;
+    top: 18px;
+    right: 18px;
     display: block;
     box-sizing: border-box;
-    width: 37px;
-    height: 37px;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: rgb(247, 247, 247);
-    color: rgb(51, 51, 51);
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: #111;
     list-style: none;
     cursor: pointer;
     user-select: none;
@@ -460,8 +466,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   }
 
   .public-header .public-menu > summary:hover {
-    border-color: rgb(222, 222, 222);
-    color: rgb(0, 0, 0);
+    color: #000;
   }
 
   .public-header .public-menu > summary:focus-visible {
@@ -469,33 +474,34 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     outline-offset: 2px;
   }
 
-  /* Three lines; the outer two cross into an X while the menu is open */
+  /* Three thin lines, wider than tall; the outer two cross into an X
+     while the menu is open */
   .public-header .public-menu-icon {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 16px;
-    height: 12px;
-    margin: -6px 0 0 -8px;
+    width: 22px;
+    height: 16px;
+    margin: -8px 0 0 -11px;
   }
 
   .public-header .public-menu-icon span {
     position: absolute;
-    top: 5px;
+    top: 7px;
     left: 0;
-    width: 16px;
-    height: 2px;
+    width: 22px;
+    height: 1.5px;
     border-radius: 1px;
     background: currentColor;
     transition: transform 150ms ease, opacity 150ms ease;
   }
 
   .public-header .public-menu-icon span:first-child {
-    transform: translateY(-5px);
+    transform: translateY(-7px);
   }
 
   .public-header .public-menu-icon span:last-child {
-    transform: translateY(5px);
+    transform: translateY(7px);
   }
 
   .public-header .public-menu[open] .public-menu-icon span {
@@ -512,30 +518,84 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     transform: rotate(-45deg);
   }
 
-  /* The links: plain words on the 20px gutter, a hairline over each, 48px
-     to tap */
+  /* Opened, the menu is a white sheet over the whole window, as Notion's:
+     the logo, Sign up and the close button stay on top of it */
+  .public-header .site-brand,
+  .public-header .public-account,
+  .public-header .public-menu > summary {
+    position: relative;
+    z-index: 51;
+  }
+
+  .public-header .public-menu > summary {
+    position: absolute;
+  }
+
+  .public-header .public-menu-sheet {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 112px 20px 20px;
+    overflow-y: auto;
+    background: #fff;
+  }
+
+  /* The links, large */
   .public-header .public-menu-links {
-    margin: 16px 0 0 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .public-header .public-menu-links a {
     display: block;
-    padding: 0;
-    border-top: 1px solid #f4f3f1;
+    padding: 2px 0;
     color: #111;
-    font: 400 16px / 47px system-ui, sans-serif;
+    font: 600 30px / 1.25 system-ui, sans-serif;
+    letter-spacing: -0.02em;
     text-decoration: none;
   }
 
-  .public-header .public-menu-links a:last-child {
-    border-bottom: 1px solid #f4f3f1;
-  }
-
   .public-header .public-menu-links a:active {
-    background: #f4f3f1;
+    color: #555;
   }
 
-  .public-header .public-menu-links a:focus-visible {
+  /* At the foot, full width: Create a website, then Log in */
+  /* under a hairline across the sheet, as Notion's */
+  .public-header .public-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: auto -20px 0;
+    padding: 16px 20px 0;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .public-header .public-menu-actions a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border-radius: 9999px;
+    font: 600 16px / 1 system-ui, sans-serif;
+    text-decoration: none;
+  }
+
+  .public-header .public-menu-primary {
+    background: var(--brochure-accent-color);
+    color: #fff;
+  }
+
+  .public-header .public-menu-secondary {
+    background: #f4f3f1;
+    color: #111;
+  }
+
+  .public-header .public-menu-links a:focus-visible,
+  .public-header .public-menu-actions a:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
   }
@@ -547,13 +607,8 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     column-gap: 12px;
   }
 
-  .public-header .public-account {
-    gap: 8px;
-    margin-right: 45px;
-  }
-
   .public-header .public-account a {
-    padding: 0 11px;
+    padding: 0 14px;
   }
 }
 
