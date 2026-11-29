@@ -45,8 +45,7 @@
 
 /* The documentation's version of the dashboard's setup checklist
    (dashboard/css/steps-progress.css, the client setup pages): a 16px ring
-   joined to the next by a dotted line, with the step's number small and
-   grey inside it. <div class="steps steps-progress"><ol>…</ol></div> */
+   with the step's number small and grey inside it. <div class="steps steps-progress"><ol>…</ol></div> */
 .documentation-article .steps-progress > ol {
   /* The article's paragraph spacing above (css/documentation-layout.css) */
   margin: 16px 0 0;
@@ -54,7 +53,7 @@
 }
 
 .documentation-article .steps-progress > ol > li {
-  margin: 0 0 1.2em;
+  margin: 0 0 8px;
 }
 
 .documentation-article .steps-progress > ol > li:last-child {
@@ -76,11 +75,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* No line joining the rings */
 .documentation-article .steps-progress > ol > li::after {
-  top: 22px;
-  bottom: calc(-1.2em + 4px);
-  left: calc(7px - 26px);
-  width: 0;
-  background: none;
-  border-left: 2px dotted rgba(18, 18, 18, 0.2);
+  display: none;
 }
