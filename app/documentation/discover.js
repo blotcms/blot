@@ -152,10 +152,18 @@ async function page(req, res, next) {
     res.locals.mainClass = "home-content";
     decorate(posts, featured.sites);
 
+    // Each person with the popover the feed shows on hovering a name
+    // (partials/discover-popover.html)
     const sites = sample(
       (featured.sites || []).filter((site) => hosts.has(site.host)),
       PEOPLE
-    );
+    ).map((site) => ({
+      ...site,
+      popover: popover(
+        { name: site.name, host: site.host, url: site.link },
+        site
+      ),
+    }));
 
     res.locals.discover = {
       posts: group(posts),

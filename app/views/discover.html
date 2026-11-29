@@ -36,6 +36,7 @@
             <img class="discover-people-avatar" src="{{#cdn}}{{{image}}}{{/cdn}}" alt="" width="24" height="24" loading="lazy" decoding="async" />
             <span class="discover-people-name">{{name}}</span>
           </a>
+          {{#popover}}{{> discover-popover}}{{/popover}}
         </li>
         {{/sites}}
       </ul>

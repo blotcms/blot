@@ -68,11 +68,12 @@ if (document.readyState === "loading") {
   init();
 }
 
-// The popover shown on hovering a site's name in the feed. It is centred
+// The popover shown on hovering a site's name in the feed, or a person in
+// the People list. It is centred
 // under the name, 8px below it (above it when there is no room below), and
 // kept inside the window. It opens after a short pause and stays open while
 // the pointer is on it. Only for pointers which hover.
-const POPOVER_TRIGGERS = ".discover-card .discover-name";
+const POPOVER_TRIGGERS = ".discover-card .discover-name, .discover-people a";
 const POPOVER_GAP = 8;
 const POPOVER_MARGIN = 8;
 const OPEN_DELAY = 300;
@@ -83,7 +84,7 @@ let openTimer = null;
 let closeTimer = null;
 
 function popoverFor(trigger) {
-  const item = trigger.closest(".discover-card");
+  const item = trigger.closest(".discover-card, .discover-people li");
   if (!item) return null;
 
   return {
