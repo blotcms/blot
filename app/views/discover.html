@@ -1,7 +1,7 @@
 {{#discover}}
 <!-- The documentation's layout (partials/documentation-layout.html, css/
      documentation-layout.css): the title and intro in the left sidebar, the
-     categories as pills over the posts in the column, and the people on the
+     posts in the column, and the people on the
      right where the documentation puts On this page. Narrower, the title
      goes over the posts and the people after them (css/discover.css,
      .discover-layout). -->
@@ -12,11 +12,6 @@
   </aside>
 
   <div class="documentation-article discover-article">
-    <ul class="pill-navigation discover-categories" aria-label="Categories">
-      <li><a href="/discover" class="selected" aria-current="page">All</a></li>
-      {{#categories}}<li><a href="{{href}}">{{label}}</a></li>{{/categories}}
-    </ul>
-
     {{^posts.length}}
     <p>Nothing here yet.</p>
     {{/posts.length}}

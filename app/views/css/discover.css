@@ -1,7 +1,7 @@
 /* blot.im/discover (#2639), and the card preview on the confirm page */
 
 /* The page is the documentation's layout (css/documentation-layout.css):
-   the categories in the left sidebar, the posts in the 582px column and the
+   the title and intro in the left sidebar, the posts in the 582px column and the
    people where the documentation puts On this page. It sits in the
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
@@ -72,14 +72,8 @@
   color: var(--medium-text-color);
 }
 
-/* The categories as pills (ul.pill-navigation, css/blot.css) over the
-   posts */
-.discover-layout .discover-categories {
-  margin-top: 0;
-}
-
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
-   the categories show as pills under the title, and the people follow the
+   the title goes over the posts, and the people follow the
    posts, under a hairline, in two columns */
 @media (max-width: 1080px) {
   .discover-layout .documentation-sidebar.discover-intro {
