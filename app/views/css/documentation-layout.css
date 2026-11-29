@@ -227,6 +227,13 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 /* A page's title and intro in the left sidebar, in place of the nav
    (discover.html, pricing.html; the layout gets .has-intro): the title as
    the sidebar's heading, the intro in its links' grey */
+/* As wide as Discover's People column (css/discover.css), not as narrow
+   as the documentation's nav */
+.documentation-layout > .documentation-intro {
+  width: 220px;
+  max-width: calc(100% - 32px);
+}
+
 .documentation-intro h1 {
   margin: 0;
   padding: 0 0 16px;
