@@ -6,6 +6,7 @@ const { marked } = require("marked");
 const { execFileSync } = require("child_process");
 const html = require("./html");
 const pane = require("helper/pane");
+const { url: cdnURL } = require("../tools/cdn-url-helper");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
 const outputDirectory = path.join(config.views_directory, "templates");
@@ -148,13 +149,17 @@ const sanitizePreviewTree = (nodes = []) => {
   return sanitizedNodes;
 };
 
-const formatTreeForPreview = (nodes = [], indent = "") =>
+// thumbs: a picture with a thumbnail (templates/demo/zip.js) shows it as its
+// icon, as the cards' icons view does ([img=...], helper/pane)
+const formatTreeForPreview = (nodes = [], indent = "", thumbs = false) =>
   nodes
     .map((node) => {
       const collapse = node.collapsed ? "" : "";
-      const line = `${indent}${node.name}${collapse}`;
+      const thumb =
+        thumbs && node.thumb ? ` | [img=${cdnURL(node.thumb)}]` : "";
+      const line = `${indent}${node.name}${collapse}${thumb}`;
       const children = (node.children || []).length
-        ? `\n${formatTreeForPreview(node.children, `${indent}  `)}`
+        ? `\n${formatTreeForPreview(node.children, `${indent}  `, thumbs)}`
         : "";
       return line + children;
     })
@@ -170,14 +175,18 @@ const loadManifest = () => {
   return fs.readJsonSync(manifestPath);
 };
 
-const folderPreviewForTemplate = (template, manifest = loadManifest()) => {
+const folderPreviewForTemplate = (
+  template,
+  manifest = loadManifest(),
+  thumbs = false
+) => {
   const treeEntry = manifest[template.demo_folder] || {};
   const previewTree = sanitizePreviewTree(
     treeEntry.displayTree || treeEntry.fullTree || []
   );
 
   return previewTree.length
-    ? formatTreeForPreview(previewTree)
+    ? formatTreeForPreview(previewTree, "", thumbs)
     : DEFAULT_FOLDER_PREVIEW;
 };
 
@@ -185,13 +194,18 @@ const folderPreviewForTemplate = (template, manifest = loadManifest()) => {
 const BUILD_NOW = pane.isoNow();
 
 // The homepage card's folder window (shown on hover over the template's screenshot).
+// The pictures' thumbnails wait for the hover: their src is kept in
+// data-pane-src until js/template-thumbs.js sets it, so the cards cost no
+// requests until someone points at one
 const folderHTMLForTemplate = (template, manifest) =>
-  pane.folder(folderPreviewForTemplate(template, manifest), {
-    title: template.name,
-    // The homepage shows it on hover: the folder's top level as icons
-    view: "icons",
-    now: BUILD_NOW,
-  }).html;
+  pane
+    .folder(folderPreviewForTemplate(template, manifest, true), {
+      title: template.name,
+      // The homepage shows it on hover: the folder's top level as icons
+      view: "icons",
+      now: BUILD_NOW,
+    })
+    .html.replace(/<img src="/g, '<img data-pane-src="');
 
 const loadPartials = async () => {
   const partials = {};

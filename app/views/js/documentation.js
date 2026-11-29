@@ -7,6 +7,7 @@ require("./home-video.js");
 require("./home-faq.js");
 require("./home-folder-carousel.js");
 require("./templates.js");
+require("./template-thumbs.js");
 require("./questions-ask.js");
 require("./questions-textarea.js");
 require("./questions-edit.js");
