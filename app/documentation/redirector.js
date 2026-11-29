@@ -18,12 +18,24 @@ const internal = {
   "/how/configure/import/are.na": "/how/configure/import/arena",
   "/how/configure/import/aredotna": "/how/configure/import/arena",
   "/how/tags": "/how/posts/metadata",
-  "/how/files/embedding": "/how/formatting/embedding",
-  "/how/files/citations": "/how/formatting/citations",
-  "/how/formatting/tex": "/how/formatting/math",
-  "/how/files/tex": "/how/formatting/math",
-  "/how/files/wikilinks": "/how/formatting/wikilinks",
-  "/how/files/layout-tags": "/how/formatting/layout-tags",
+  // The formatting guides are sections of the file guides, and Math is
+  // its own page beside Files. These come before "/how/formatting", which
+  // would otherwise match them first.
+  "/how/formatting/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/formatting/embedding": "/how/files/markdown#embedding",
+  "/how/formatting/layout-tags": "/how/files/markdown#layout",
+  "/how/formatting/citations": "/how/files/markdown#citations",
+  "/how/formatting/math": "/how/math",
+  "/how/formatting/tex": "/how/math",
+  "/how/files/embedding": "/how/files/markdown#embedding",
+  "/how/files/citations": "/how/files/markdown#citations",
+  "/how/files/tex": "/how/math",
+  "/how/files/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/files/layout-tags": "/how/files/markdown#layout",
+  "/how/posts/embedding": "/how/files/markdown#embedding",
+  "/how/posts/citations": "/how/files/markdown#citations",
+  "/how/posts/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/posts/layout-tags": "/how/files/markdown#layout",
   "/how/posts": "/how/files",
   "/about/contact": "/contact",
   "/about/programming": "/about/engineering",
@@ -105,9 +117,9 @@ const internal = {
   "/how/publishing-with-blot": "/how",
   "/how/configure/urls": "/how/configure/link-format",
   "/how/configuring": "/how/configure",
-  "/how/formatting": "/how/guides",
+  "/how/formatting": "/how/files",
   "/how/format": "/how/posts",
-  "/how/posts/tex": "/how/formatting/math",
+  "/how/posts/tex": "/how/math",
   "/how/posts/text-and-markdown": "/how/posts/markdown",
   "/how/posts/domain": "/how/configure/domain",
   "/how/posts/comments": "/how/configure/comments",
@@ -123,8 +135,12 @@ const external = {
 
 Object.keys(internal).forEach((from) => {
   redirector.use(from, function (req, res) {
-    let to = internal[from];
+    // A target's #fragment goes after the rest of the old URL (its
+    // query), so /how/formatting/citations?x=1 reaches
+    // /how/files/markdown?x=1#citations
+    let [to, fragment] = internal[from].split("#");
     let redirect = req.originalUrl.replace(from, to);
+    if (fragment) redirect += "#" + fragment;
     // By default, res.redirect returns a 302 status
     // code (temporary) rather than 301 (permanent)
     res.redirect(301, redirect);

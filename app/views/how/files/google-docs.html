@@ -110,19 +110,11 @@ The rest of your post goes here.
 
 <h2 id="line-breaks">Line breaks</h2>
 
-<p>Line breaks are preserved so poetry and addresses appear as expected. Paragraphs with no space between them (<span class="ui-action">Format</span> then <span class="ui-action">Line &amp; paragraph spacing</span>) are joined with line breaks; paragraphs with space between them, as in most documents, stay separate paragraphs.</p>
+<p>Line breaks are preserved, so poetry and addresses appear as expected. Paragraphs with no space between them (<span class="ui-action">Format</span> then <span class="ui-action">Line &amp; paragraph spacing</span>) are joined with line breaks; paragraphs with space between them, as in most documents, stay separate paragraphs.</p>
 
 <h2>Tabs</h2>
 
 <p>A document with several tabs is published with each tab in its own section, in order.</p>
-
-<h2>Math</h2>
-
-<p>You can mark up <a href="/how/formatting/math">math</a> in your Google Docs. Math is rendered by the KaTeX plugin after conversion, so behavior is consistent with other text-based formats when the plugin is enabled.</p>
-<pre class="md"><code>$$
-f(x) = 2x^2 + 2/3
-$$
-</code></pre>
 
 <h2>Blockquotes</h2>
 
@@ -132,10 +124,16 @@ $$
 &gt;
 &gt; This is the second paragraph. Vestibulum enim wisi.</code></pre>
 
+{{> embedding_section}}
+
+<p>In Google Docs, paste the URL and keep it as a link. A smart chip shows the page’s title instead of its URL, so it stays a link.</p>
+
+{{> math_section}}
+
 <h2>Comments</h2>
 
 <p>Comments in the document are removed from the post or page before publishing.</p>
 
-<h2>Columns</h2>
+<h2>Not supported</h2>
 
-<p>Google Docs cannot export columns.</p>
+<p>Columns, fonts and colors don’t carry over to the post. Wikilinks, layout tags and citations work only in <a href="/how/files/markdown">Markdown</a> files.</p>

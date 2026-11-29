@@ -4,7 +4,8 @@
   <ul role="list" aria-label="File extensions"><li>.txt</li><li>.md</li><li>.rtf</li><li>.textbundle</li></ul>
 </div>
 
-<p>Markdown is a text-to-HTML conversion tool for web writers. Markdown allows you to write using an easy-to-read, easy-to-write plain text format that is simple to convert to HTML. Blot also supports <a href="/how/formatting/math">math</a> via the KaTeX plugin (rendered after conversion when enabled) and provides syntax highlighting for code snippets.</p>
+
+<p>Markdown is a text-to-HTML conversion tool for web writers. Markdown allows you to write using an easy-to-read, easy-to-write plain text format that is simple to convert to HTML. Blot adds syntax highlighting for code, math, embeds, wikilinks, layout tags and citations.</p>
 
 <pre class="text with-chrome" title="Post.txt"><code><b># Formatting</b>
 
@@ -14,6 +15,15 @@ Use it for links, headings, lists and much more.
 
 </code>
 </pre>
+
+<h2 id="metadata">Metadata</h2>
+
+<p>Start the file with <a href="/how/metadata">metadata</a>, one <code>Key: value</code> pair to a line, or with a <a href="/how/metadata#yaml">YAML front matter</a> block:</p>
+
+<pre class="md"><code>Title: October newsletter
+Tags: announcements, fall
+
+The rest of your post goes here.</code></pre>
 
 <h2>Bold and italics</h2>
 
@@ -210,18 +220,190 @@ var foo = "bar";
 <p>You can mix HTML tags directly into Markdown files when you need behavior beyond Markdown.</p>
 
 
-<h2>Citations</h2>
-<p>You can use an external BibTex citations file to store your citations. Read the <a href="/how/posts/citations">guide to using citations</a>.</p>
+{{> embedding_section}}
 
+<p>You can also paste embed code from another site straight into a Markdown file, as HTML.</p>
 
-<h2>Wikilink embeds</h2>
-<p>Blot supports Obsidian-style wikilink embeds using the <code>![[...]]</code> syntax. You can embed media and also embed Markdown/text notes directly into another note.</p>
+{{> math_section}}
 
-<pre class="md"><code>![[Notes/Overview.md]]
-![[Notes/Todo.txt]]
-![[Notes/Appendix.markdown]]</code></pre>
+<h2 id="wikilinks">Wikilinks</h2>
 
-<p>Embedded note files are rendered inline as Markdown. For full details on lookup rules, embedding by relative and absolute path, and supported file types, see the <a href="/how/formatting/wikilinks">Wikilinks guide</a>.</p>
+<p>A wikilink links to another post by its filename, so you don’t need to know the post’s URL. Note-taking apps such as <a href="https://obsidian.md/">Obsidian</a> write and update wikilinks for you. Wikilinks are on for every site.</p>
+
+<pre class="text with-chrome" title="Post.md"><code>This links to a file called *Other post.md* in the same folder:
+
+[[Other post]]
+
+It is the same as this Markdown:
+
+[Other post](/other-post)</code></pre>
+
+<p>The linked post’s title becomes the link text. To use your own, add it after a vertical bar:</p>
+
+<pre class="md"><code>[[Other post|Your link text here]]</code></pre>
+
+<h3>How Blot finds the linked post</h3>
+
+<p>Blot tries each of these in turn and uses the first match:</p>
+
+<ol>
+  <li><strong>By path</strong>, first relative to the file you’re writing in, then from the root of your site folder, then by filename in the folder that holds your post.</li>
+  <li><strong>By URL</strong> of a post or page, ignoring case.</li>
+  <li><strong>By title</strong> of a post or page, ignoring case.</li>
+  <li><strong>By heading</strong> in the same post. <code>[[My heading]]</code>, <code>[[#My heading]]</code>, <code>[[my-heading]]</code> and <code>[[#my-heading]]</code> all link to the heading <em>My heading</em>.</li>
+</ol>
+
+<p>Given this folder, every wikilink in the right-hand column works from the file on its left:</p>
+
+<background class="green" style="margin: 0">
+  <pre class="folder" title="Your site"><code>Introduction.docx
+Fruits
+  Apple.md
+  Pear.txt
+  Tasty
+    Mango.md
+</code></pre>
+</background>
+
+<table>
+  <tr>
+    <td><code class="file txt">Introduction.docx</code></td>
+    <td>
+      <pre><code>[[Fruits/Apple]]
+[[./Fruits/Pear]]
+[[/Fruits/Tasty/Mango.md]]</code></pre>
+    </td>
+  </tr>
+  <tr>
+    <td><code class="file md">Apple.md</code></td>
+    <td>
+      <pre><code>[[Pear]]
+[[./Tasty/Mango]]
+[[/Introduction.docx]]</code></pre>
+    </td>
+  </tr>
+  <tr>
+    <td><code class="file md">Mango.md</code></td>
+    <td>
+      <pre><code>[[Fruits/Apple]]
+[[../Apple]]</code></pre>
+    </td>
+  </tr>
+</table>
+
+<h3>Embedding files</h3>
+
+<p>Put an exclamation mark before a wikilink to embed the file instead of linking to it, as Obsidian does. Images, audio, video and PDFs appear in the post, and the text after a vertical bar becomes an image’s alt text. A <code>.md</code>, <code>.txt</code>, <code>.text</code> or <code>.markdown</code> note is published inline, so you can reuse a checklist or a snippet in several posts.</p>
+
+<pre class="md"><code>![[Garden/Flowers.png|Summer wildflowers]]
+![[../Audio/Birds.mp3]]
+![[/Reference/Slides/Overview.pdf]]
+![[Project plan]]</code></pre>
+
+<p>Embeds are found with the same rules as links. Keep attachments inside your site folder so they sync to Blot.</p>
+
+<h3>Obsidian</h3>
+
+<p>In Obsidian, set <em>New link format</em> to <em>relative path to file</em>. <em>Absolute path in vault</em> also works, as long as your vault is not inside a subfolder of your site folder.</p>
+
+<h2 id="layout">Layout</h2>
+
+<p>Blot adds tags to Markdown for simple layouts. Start a line with a tag to move it, and indent the lines below it to include them too:</p>
+
+<pre class="text"><code>{&lt;&lt;} This line sits in the left margin of the page
+    You can include more lines inside the same tag by indenting them.
+
+This line sits in the default position.</code></pre>
+
+<p>Each tag wraps its lines in an element with a CSS class. Your <a href="/templates/developers">site’s template</a> decides how they look: most templates include <a href="https://github.com/blotcms/blot/tree/master/app/blog/static/layout.css">layout.css</a>, which styles them.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tag</th>
+      <th>Makes its lines…</th>
+      <th>CSS class</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>{&lt;&lt;}</code></td><td>extend into the left margin</td><td><code>wide left</code></td></tr>
+    <tr><td><code>{&gt;&gt;}</code></td><td>extend into the right margin</td><td><code>wide right</code></td></tr>
+    <tr><td><code>{&lt;&gt;}</code></td><td>extend into both margins</td><td><code>wide</code></td></tr>
+    <tr><td><code>{&gt;}</code></td><td>float right inside the page</td><td><code>right inside</code></td></tr>
+    <tr><td><code>{&lt;}</code></td><td>float left inside the page</td><td><code>left inside</code></td></tr>
+    <tr><td><code>{|&lt;}</code></td><td>hang in the right margin</td><td><code>right margin</code></td></tr>
+    <tr><td><code>{&gt;|}</code></td><td>hang in the left margin</td><td><code>left margin</code></td></tr>
+    <tr><td><code>{||}</code></td><td>sit in a column half the width</td><td><code>two column</code></td></tr>
+    <tr><td><code>{|||}</code></td><td>sit in a column a third of the width</td><td><code>three column</code></td></tr>
+    <tr><td><code>{||||}</code></td><td>sit in a column a quarter of the width</td><td><code>four column</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="citations">Citations</h2>
+
+<p>Keep your references in a bibliography file in your folder, and name it with the <em>Bibliography</em> <a href="/how/metadata">metadata field</a>. Then cite them inside square brackets, separated by semicolons. Each citation is <code>@</code> and the reference’s key, with an optional prefix, locator and suffix:</p>
+
+<pre class="text with-chrome" title="Post.md"><code>Bibliography: bibliography.bib
+
+Blah blah [see @item1, pp. 33-35; also @item2, chap. 1].
+
+Blah blah [@item1, pp. 33-35, 38-39 and *passim*].
+
+Blah blah [@item1; @item2].</code></pre>
+
+<pre class="text with-chrome" title="bibliography.bib"><code>@Book{item1,
+author="John Doe",
+title="First Book",
+year="2005",
+address="Cambridge",
+publisher="Cambridge University Press"
+}
+
+@Article{item2,
+author="John Doe",
+title="Article",
+year="2006",
+journal="Journal of Generic Studies",
+volume="6",
+pages="33-34"
+}</code></pre>
+
+<p>A minus sign before the <code>@</code> leaves out the author’s name, which helps when the text already mentions them. Leave out the brackets to cite in the text itself:</p>
+
+<pre class="md"><code>Smith says blah [-@smith04].
+
+@smith04 says blah.
+
+@smith04 [p. 33] says blah.</code></pre>
+
+<p>A key starts with a letter, a digit or <code>_</code>, and may contain letters, digits, <code>_</code> and these characters inside it: <code>:.#$%&amp;-+?&lt;&gt;~/</code>.</p>
+
+<h3>Bibliography formats</h3>
+
+<p>Blot reads the bibliography’s format from its file extension. <code>.bib</code> works for both BibLaTeX and BibTeX; use <code>.bibtex</code> to force BibTeX.</p>
+
+<table>
+  <thead>
+    <tr><th>Format</th><th>File extension</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>BibLaTeX</td><td>.bib</td></tr>
+    <tr><td>BibTeX</td><td>.bibtex</td></tr>
+    <tr><td>Copac</td><td>.copac</td></tr>
+    <tr><td>CSL JSON</td><td>.json</td></tr>
+    <tr><td>CSL YAML</td><td>.yaml</td></tr>
+    <tr><td>EndNote</td><td>.enl</td></tr>
+    <tr><td>EndNote XML</td><td>.xml</td></tr>
+    <tr><td>ISI</td><td>.wos</td></tr>
+    <tr><td>MEDLINE</td><td>.medline</td></tr>
+    <tr><td>MODS</td><td>.mods</td></tr>
+    <tr><td>RIS</td><td>.ris</td></tr>
+  </tbody>
+</table>
+
+<h3>Citation styles</h3>
+
+<p>Citations use the <a href="https://chicagomanualofstyle.org">Chicago Manual of Style</a> author-date format by default. To use another <a href="https://citationstyles.org">Citation Style Language</a> style, such as one from the <a href="https://www.zotero.org/styles">Zotero Style Repository</a>, put its file in your folder and name it with the <em>CSL</em> metadata field. The CSL project explains how to <a href="https://citationstyles.org/authors/">find and edit styles</a>.</p>
 
 <h2>TextBundle</h2>
 <p>You can use the <a href="https://textbundle.org/">TextBundle</a> format to embed images in Markdown files when using supported apps including <a href="/how/tools/ulysses">Ulysses</a> and <a href="/how/tools/bear">Bear</a>.</p>

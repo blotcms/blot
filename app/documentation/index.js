@@ -13,7 +13,11 @@ documentation.get(
   [
     "/how/format/{*splat}",
     "/how/files/markdown",
-    "/how/formatting/math",
+    "/how/files/google-docs",
+    "/how/files/word-documents",
+    "/how/files/html",
+    "/how/files/org",
+    "/how/math",
     "/how/metadata",
   ],
   function (req, res, next) {

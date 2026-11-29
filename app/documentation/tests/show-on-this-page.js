@@ -43,9 +43,10 @@ describe("documentation 'on this page' routes", function () {
     expect(await isFlagged("/how/format/")).toBe(true);
   });
 
-  it("flags the other two paths in the same route", async function () {
+  it("flags the other paths in the same route", async function () {
     expect(await isFlagged("/how/files/markdown")).toBe(true);
-    expect(await isFlagged("/how/formatting/math")).toBe(true);
+    expect(await isFlagged("/how/files/org")).toBe(true);
+    expect(await isFlagged("/how/math")).toBe(true);
   });
 
   it("does not flag a page outside it", async function () {

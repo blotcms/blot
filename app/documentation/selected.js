@@ -15,6 +15,7 @@ var TITLES = {
   cv: "CV",
   discover: "Discover",
   markdown: "Markdown",
+  math: "Math",
   "word-documents": "Word Documents",
   html: "HTML",
   "how-blot-works": "How Blot works",
