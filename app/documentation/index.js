@@ -85,6 +85,34 @@ documentation.get(
 
 documentation.use(require("./selected"));
 
+// The other public pages put the documentation's layout inside too, as
+// Pricing does (css/public-pages.css): the title in the left column, so
+// no breadcrumbs over it
+documentation.get(
+  [
+    "/about",
+    "/about/{*splat}",
+    "/support",
+    "/contact",
+    "/status",
+    "/source-code",
+    "/terms",
+    "/privacy",
+    "/developers",
+    "/news",
+    "/news/{*splat}",
+    "/questions",
+    "/questions/{*splat}",
+    "/discover/people",
+    "/discover/people/:category",
+  ],
+  (req, res, next) => {
+    res.locals.mainClass = "home-content";
+    res.locals.hidebreadcrumbs = true;
+    next();
+  }
+);
+
 // The video thumbnail (partials/video-thumbnail.html) on the homepage and the
 // documentation page
 documentation.get(["/", "/how"], require("./home-video"));

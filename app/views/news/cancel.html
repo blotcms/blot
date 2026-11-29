@@ -1,11 +1,18 @@
-<h1>Cancel newsletter subscription</h1>
+<!-- The documentation's layout, as on Updates (css/public-pages.css) -->
+<div class="documentation-layout has-intro public-page news-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <p class="public-page-parent"><a href="/news">Updates</a></p>
+    <h1>Cancel newsletter subscription</h1>
+  </aside>
+
+  <div class="documentation-article">
 {{^email}}
 <p>
   You can immediately cancel your subscription to Blot's quarterly newsletter.
   You will not receive any future newsletters.
 </p>
 
-<div class="form-container" style="max-width: 24em">
+<div class="form-container">
   <form action="/news/cancel" method="POST">
     <p>
       <label for="email">Your email</label>
@@ -23,3 +30,5 @@
   newsletter.
 </p>
 {{/email}}
+  </div>
+</div>

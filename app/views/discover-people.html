@@ -1,39 +1,49 @@
-<h1>Discover</h1>
+<!-- The documentation's layout, as on Discover (css/public-pages.css): the
+     title in the left column, the people in the column and the categories
+     on the right, as a plain list. Narrower, the categories go over the
+     people. -->
+<div class="documentation-layout has-intro has-nav-above public-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <p class="public-page-parent"><a href="/discover">Discover</a></p>
+    <h1>People</h1>
+  </aside>
 
-<ul class="pill-navigation">
-  <li><a href="/discover/people" class="{{#allCategoriesActive}}selected{{/allCategoriesActive}}">All</a></li>
-  {{#categories}}
-  <li><a href="{{href}}" class="{{#active}}selected{{/active}}">{{label}}</a></li>
-  {{/categories}}
-</ul>
+  <div class="documentation-article">
+    {{#featured}}
+    <ul id="featured" class="public-page-people">
+      {{#sites}}
+      <li>
+        <a target="_blank" rel="noopener" href="{{{link}}}">
+          <img
+            class="pic"
+            src="{{#cdn}}{{{image}}}{{/cdn}}"
+            alt=""
+            width="{{featured.image_size}}"
+            height="{{featured.image_size}}"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="public-page-people-text">
+            <span class="public-page-people-name">{{name}}</span>
+            <span class="public-page-people-bio">{{bio}}{{#tenure_label}} · Joined Blot {{tenure_label}}{{/tenure_label}}</span>
+          </span>
+        </a>
+      </li>
+      {{/sites}}
+    </ul>
+    {{/featured}}
+  </div>
 
-{{#featured}}
-<ul id="featured" class="clients">
-  {{#sites}}
-  <li>
-    <a target="_blank" rel="noopener" href="{{{link}}}">
-      <img
-        class="pic"
-        src="{{#cdn}}{{{image}}}{{/cdn}}"
-        alt="{{name}}"
-        width="{{featured.image_size}}"
-        height="{{featured.image_size}}"
-      />
-      <span style="flex-grow: 1;">
-        <span class="color-on-hover" style="color:var(--accent-color)">{{name}}</span>
-        <span style="font-size: var(--small-font-size);color:var(--medium-text-color);display:block">{{bio}} <span style="font-size:12px;color:var(--light-text-color)">{{#tenure_label}} · Joined Blot {{tenure_label}}{{/tenure_label}}</span></span>
-        
-      </span>
-      {{> chevron}}
-    </a>
-  </li>
-  {{/sites}}
-</ul>
-{{/featured}}
-
-<style>
-    #featured li a .pic {
-      width:{{featured.image_size}}px;
-      height:{{featured.image_size}}px;
-    }
-</style>
+  <aside class="documentation-toc public-page-nav">
+    <nav aria-label="Categories">
+      <ul class="toc-list">
+        {{#allCategoriesActive}}<li><a href="/discover/people" class="selected" aria-current="page">All</a></li>{{/allCategoriesActive}}
+        {{^allCategoriesActive}}<li><a href="/discover/people">All</a></li>{{/allCategoriesActive}}
+        {{#categories}}
+        {{#active}}<li><a href="{{href}}" class="selected" aria-current="page">{{label}}</a></li>{{/active}}
+        {{^active}}<li><a href="{{href}}">{{label}}</a></li>{{/active}}
+        {{/categories}}
+      </ul>
+    </nav>
+  </aside>
+</div>

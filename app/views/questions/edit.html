@@ -1,4 +1,11 @@
-<h1>Edit</h1>
+<!-- The documentation's layout, as on the questions (css/public-pages.css) -->
+<div class="documentation-layout has-intro public-page questions-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <p class="public-page-parent"><a href="/questions">Questions</a></p>
+    <h1>Edit</h1>
+  </aside>
+
+  <div class="documentation-article">
 
   <form method="POST" >
     <input type="hidden" name="_csrf" value="{{csrftoken}}">
@@ -24,6 +31,7 @@
     </div>
     <input type="submit" value="Save changes" onclick="this.classList.add('working')" />
   </form>
+  </div>
 </div>
 
 

@@ -1,5 +1,14 @@
+<!-- The documentation's layout, as on the questions (css/public-pages.css):
+     Questions and the question's title in the left column, the question,
+     its replies and the reply form in the column -->
+<div class="documentation-layout has-intro public-page questions-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <p class="public-page-parent"><a href="/questions">Questions</a></p>
+    <h1>{{ topic.title }}</h1>
+  </aside>
+
+  <div class="documentation-article">
 {{#topic}}
-<h1>{{ title }}</h1>
 
 <div class="question-container">
   {{{body}}}
@@ -48,8 +57,7 @@
   <h2>No replies yet</h2>
   {{/topics.length}}
 
-  <br />
-  <div style="max-width: 637px">
+  <div class="reply-form">
     <h2 class="reply-form-heading">Your reply</h2>
     <form
       method="POST"
@@ -64,4 +72,6 @@
     </form>
   </div>
 
+</div>
+  </div>
 </div>

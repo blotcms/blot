@@ -146,6 +146,35 @@ notes.get(["/", "/:section/:article", "/:section"], function (req, res, next) {
   // For some reason we couldn't find the file
   if (!res.locals.body) return next();
 
+  // The page's title goes in the layout's left column (about/template.html),
+  // and on the index its first paragraph too, as the intro
+  const title = /^\s*<h1[^>]*>([\s\S]*?)<\/h1>\s*/.exec(res.locals.body);
+
+  if (title) {
+    res.locals.aboutTitle = title[1];
+    res.locals.body = res.locals.body.slice(title[0].length);
+  } else {
+    res.locals.aboutTitle = res.locals.title;
+  }
+
+  const intro =
+    req.path === "/" && /^<p>([\s\S]*?)<\/p>\s*/.exec(res.locals.body);
+
+  if (intro) {
+    res.locals.aboutIntro = intro[1];
+    res.locals.body = res.locals.body.slice(intro[0].length);
+  }
+
+  // Plain values for the section list's class attributes
+  res.locals.toc = (res.locals.toc || []).map((section) => ({
+    ...section,
+    className: section.isSelected ? "selected" : "",
+    items: (section.items || []).map((item) => ({
+      ...item,
+      className: item.isSelected ? "selected" : "",
+    })),
+  }));
+
   res.render("about/template");
 });
 module.exports = notes;

@@ -1,27 +1,36 @@
-<div style="display: flex;">
-  <div class="about-content" style="flex-basis: 66.6666%;">
-    {{{body}}}
-  </div>
-  <div style="flex-basis: 33.3333%;padding-left: 4rem;box-sizing: border-box;">
-    
-    
-    <ol class="path doc-nav" style="list-style: none;margin-top: 43px;">
-      <li class="{{selected.aboutIndex}}">
-        <a href="/about">About</a>
-      </li>
-      
-      {{#toc}}
-  <li class="{{#isSelected}}selected{{/isSelected}}">
-    <a href="{{slug}}">
-      <span class="heading">{{name}}</span></a>
-      <ul>
-      {{#items}}
-      <li class="{{#isSelected}}selected{{/isSelected}}"><a href="{{slug}}">{{name}}</a>
-        {{/items}}
-      </ul>
-    </li>
-  {{/toc}}
-  </ol>
-  </div>
-</div>
+<!-- The documentation's layout, as on Pricing (css/public-pages.css): the
+     page's title in the left column, and on /about its first paragraph
+     (documentation/about.js); the page in the column, and the sections on
+     the right as a plain list. Narrower, the sections follow the page. -->
+<div class="documentation-layout has-intro public-page about-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <h1>{{{aboutTitle}}}</h1>
+    {{#aboutIntro}}
+    <p>{{{aboutIntro}}}</p>
+    {{/aboutIntro}}
+  </aside>
 
+  <div class="documentation-article about-content">
+{{{body}}}
+  </div>
+
+  <aside class="documentation-toc public-page-nav public-page-nav-after">
+    <nav aria-label="About">
+      <ul class="toc-list">
+        <li><a class="{{selected.aboutIndex}}" href="/about">About</a></li>
+        {{#toc}}
+        <li>
+          <a class="{{className}}" href="{{slug}}">{{name}}</a>
+          {{#isSelected}}{{#items.length}}
+          <ul class="toc-list">
+            {{#items}}
+            <li><a class="{{className}}" href="{{slug}}">{{name}}</a></li>
+            {{/items}}
+          </ul>
+          {{/items.length}}{{/isSelected}}
+        </li>
+        {{/toc}}
+      </ul>
+    </nav>
+  </aside>
+</div>

@@ -1,0 +1,672 @@
+/* The public pages on the documentation's layout, as on Pricing and
+   Discover (css/documentation-layout.css): About, Support, Contact,
+   Status, Source code, Terms, Privacy, Developers, Updates (news/),
+   Questions (questions/) and Discover's People. Each puts
+   <div class="documentation-layout has-intro public-page"> inside the
+   general layout, the title in the left column (.documentation-intro), the
+   page in the 582px column and, on some, a plain list on the right
+   (.public-page-nav). Their routes set the homepage's main class
+   (documentation/index.js). Rules for the old components are scoped to
+   .public-page: questions/questions.css comes later in the bundle. */
+
+/* -- Shared ------------------------------------------------------------- */
+
+/* The parent page, in the intro's grey over the title, as the
+   documentation's trail does: Questions over a question, Discover over
+   People */
+.documentation-intro .public-page-parent {
+  margin: 0 0 8px;
+}
+
+.documentation-intro .public-page-parent a {
+  text-decoration: none;
+}
+
+.documentation-intro .public-page-parent a:hover {
+  color: var(--text-color);
+}
+
+/* The column's first line level with the title; a heading there (About's
+   notes) without the hairline over it */
+.public-page .documentation-article > :first-child {
+  margin-top: 0;
+}
+
+.public-page .documentation-article > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A grey card, as Pricing's plan (css/blot.css, .pricing-plan) and the
+   documentation's cards (css/card-grid.css) */
+.public-page-card {
+  max-width: none;
+  margin: 0;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #f4f3f1;
+}
+
+.public-page-card .email-card__row {
+  padding: 0;
+}
+
+.public-page-card button.copy {
+  color: var(--medium-text-color);
+}
+
+.public-page-card button.copy:hover {
+  color: var(--text-color);
+}
+
+/* The homepage's grey button (css/home.css, .home-intro-cta) at the
+   column's size, as Pricing's Create a website */
+.documentation-article .public-page-button {
+  height: 34px;
+  margin: 0;
+  background: #f4f3f1;
+  color: #333;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.documentation-article .public-page-button:hover {
+  color: #000;
+}
+
+/* Lists in the column (Terms, Privacy) */
+.documentation-article .public-page-list {
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+
+.documentation-article .public-page-list li {
+  margin: 0 0 8px;
+  padding-left: 4px;
+}
+
+/* A list of links, one per row between hairlines (Developers, the
+   questions' tags) */
+.public-page-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-page-links li {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.public-page-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+/* The first level with the title in the left column */
+.public-page-links li:first-child a {
+  padding-top: 0;
+}
+
+.public-page-links a:hover {
+  text-decoration: underline;
+}
+
+.public-page-links .icon-small-chevron-right {
+  flex-shrink: 0;
+  color: var(--light-text-color);
+}
+
+/* The list on the right (.documentation-toc): the selected link dark, as
+   the documentation's sidebar marks the current page */
+.documentation-toc.public-page-nav .toc-list a.selected,
+.documentation-toc.public-page-nav .toc-list a.current {
+  color: var(--text-color);
+}
+
+.documentation-toc.public-page-nav ul {
+  list-style: none;
+}
+
+/* Narrower, the documentation hides its sidebars. The list goes over the
+   column on one wrapping line (Questions, People), or with
+   .public-page-nav-after, follows it under a hairline in two columns, as
+   Discover's people do (About). A layout whose list goes over the column
+   has .has-nav-above, which moves the column down a row. */
+@media (max-width: 1080px) {
+  .documentation-layout.has-intro > .documentation-toc.public-page-nav {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 var(--documentation-gutter) 24px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .documentation-layout.has-intro.public-page.has-nav-above
+    > .documentation-article {
+    grid-row: 3;
+  }
+
+  .documentation-toc.public-page-nav:not(.public-page-nav-after) .toc-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .documentation-toc.public-page-nav:not(.public-page-nav-after)
+    .toc-list
+    > li {
+    margin: 0;
+  }
+
+  .documentation-layout.has-intro > .documentation-toc.public-page-nav-after {
+    grid-row: 3;
+    margin: 64px var(--documentation-gutter) 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .documentation-toc.public-page-nav-after > nav > .toc-list {
+    columns: 2;
+    column-gap: 16px;
+  }
+
+  .documentation-toc.public-page-nav-after > nav > .toc-list > li {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 768px) {
+  .documentation-layout.has-intro > .documentation-toc.public-page-nav {
+    grid-column: 1 / -1;
+  }
+}
+
+/* -- About (about/template.html) ---------------------------------------- */
+
+/* The notes are Markdown: their headings in the documentation's h2 and
+   h3 type */
+.about-page .documentation-article > h3 {
+  margin: 32px 0 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+/* -- Questions (questions/) --------------------------------------------- */
+
+/* The search over the questions: the field and a grey button */
+.public-page .questions-search {
+  display: flex;
+  max-width: none;
+  margin: 0 0 24px;
+}
+
+.public-page .questions-search input[type="text"] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px 0 0 6px;
+  font: inherit;
+}
+
+.public-page .questions-search input[type="submit"] {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: #f4f3f1;
+  color: #333;
+  font: 600 13px / 1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.public-page .questions-search input[type="submit"]:hover {
+  background: #ecebe8;
+}
+
+.public-page .questions-count {
+  margin: 0 0 16px;
+  color: rgb(18 18 18 / 40%);
+}
+
+/* A question in the list: the title, one line of it, then replies, when
+   and tags, between hairlines */
+.public-page .question-row {
+  margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.public-page .questions > .question-row:first-child,
+.public-page .questions-count + .question-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.public-page .question-row:hover {
+  background: none;
+}
+
+.public-page .question-row h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.public-page .question-row h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.public-page .question-row:hover h2,
+.public-page .question-row:hover h2 a {
+  color: var(--text-color);
+  text-decoration: underline;
+}
+
+.public-page .question-preview {
+  max-height: 20px;
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.public-page .question-preview p {
+  margin: 0;
+}
+
+.public-page .question-row-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.public-page .question-row-meta a.minor {
+  margin-right: 4px;
+  color: rgb(18 18 18 / 40%);
+  text-decoration: none;
+}
+
+.public-page .question-row-time {
+  margin-left: 8px;
+}
+
+.public-page .tag-chip {
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #f4f3f1;
+  color: var(--medium-text-color);
+  font-size: 11px;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.public-page .tag-chip:hover,
+.public-page a.minor:hover {
+  color: var(--text-color);
+}
+
+/* The pages: plain links, the current one dark */
+.public-page .paginator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 24px 0 0;
+}
+
+.public-page .paginator a {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: rgb(18 18 18 / 40%);
+  text-decoration: none;
+}
+
+.public-page .paginator a:hover,
+.public-page .paginator a.current {
+  background: none;
+  color: var(--text-color);
+}
+
+/* A question: its body, tags and when, then the replies and the form */
+.public-page .question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 16px 0;
+}
+
+.public-page .question-container,
+.public-page .answer-container {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A hairline between replies; the headings carry the others */
+.public-page .answer-container + .answer-container {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+.public-page .question-container > :first-child,
+.public-page .answer-container > :first-child {
+  margin-top: 0;
+}
+
+.public-page .question-container pre,
+.public-page .answer-container pre {
+  font-size: 13px;
+}
+
+.public-page .question-reply-count,
+.public-page .answers h2 {
+  margin: 64px 0 24px;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+.public-page .reply-form .reply-form-heading {
+  margin-top: 64px;
+}
+
+/* The forms' buttons (ask, edit, reply): the grey button of the search */
+.questions-page .documentation-article form:not(.questions-search) input[type="submit"] {
+  width: auto;
+  height: 34px;
+  margin: 16px 0 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #f4f3f1;
+  color: #333;
+  font: 600 13px / 1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.questions-page .documentation-article form:not(.questions-search) input[type="submit"]:hover {
+  background: #ecebe8;
+}
+
+/* The tags page: each tag and how many questions it has */
+.questions-tags .questions-tag-count {
+  color: rgb(18 18 18 / 40%);
+}
+
+/* The forms (ask, edit, reply): as wide as the column */
+.questions-page .documentation-article input[type="text"],
+.questions-page .documentation-article textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* -- People (discover-people.html) -------------------------------------- */
+
+/* Each site: its picture, the name and, under it, the bio and since when,
+   between hairlines. The list keeps id="featured", which js/examples.js
+   shuffles and examples.css fades in, so these rules carry the id to win
+   over examples.css's. */
+.public-page-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-page-people li {
+  margin: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+#featured.public-page-people {
+  font-size: 14px;
+}
+
+#featured.public-page-people a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+#featured.public-page-people li:first-child a {
+  padding-top: 0;
+}
+
+#featured.public-page-people .pic {
+  flex-shrink: 0;
+  margin: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--light-background-color);
+}
+
+.public-page-people-text {
+  min-width: 0;
+}
+
+.public-page-people-name {
+  display: block;
+  font-weight: 500;
+}
+
+.public-page-people a:hover .public-page-people-name {
+  text-decoration: underline;
+}
+
+.public-page-people-bio {
+  display: block;
+  color: rgb(18 18 18 / 40%);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* -- Updates (news/) ---------------------------------------------------- */
+
+/* The sign-up form in a grey card: the field and, beside it, the white
+   button of Pricing's card */
+.news-sign-up {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.news-sign-up p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.news-sign-up label {
+  display: block;
+  margin: 0 0 6px;
+  color: rgb(18 18 18 / 40%);
+  font-size: 13px;
+}
+
+.news-sign-up input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.news-sign-up input[type="submit"] {
+  flex: 0 0 auto;
+  width: auto;
+  height: 34px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: #333;
+  font: 700 13px / 1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.news-sign-up input[type="submit"]:hover {
+  color: #000;
+}
+
+/* The field for bots, off screen */
+.news-sign-up .news-trap {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+}
+
+/* Done: each day under its date, a ticked box beside each change */
+.documentation-article .news-day {
+  margin: 24px 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgb(18 18 18 / 40%);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.news-done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-done li {
+  position: relative;
+  margin: 0 0 8px;
+  padding: 0 0 0 24px;
+}
+
+.news-done .icon-checkbox {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  background-color: var(--text-color);
+  mask-repeat: no-repeat;
+  mask-position: 0 0;
+  mask-size: 16px 16px;
+}
+
+.news-done a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-done a:hover {
+  text-decoration: underline;
+}
+
+/* To do: the root TODO file as Markdown, an empty box beside each item,
+   a dash beside each point under it */
+.news-page .todo {
+  margin-top: 16px;
+}
+
+.news-page .todo hr {
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.news-page .todo > *,
+.news-page .todo li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.news-page .todo ul,
+.news-page .todo ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-page .todo > ul > li,
+.news-page .todo > ol > li {
+  margin: 0 0 8px;
+}
+
+.news-page .todo > p:before,
+.news-page .todo > ul > li:before,
+.news-page .todo > ol > li:before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  background-color: var(--text-color);
+  mask-image: var(--icon-checkbox-empty-mask);
+  mask-repeat: no-repeat;
+  mask-position: 0 0;
+  mask-size: 16px 16px;
+}
+
+.news-page .todo > ul,
+.news-page .todo > ol {
+  padding-left: 0;
+}
+
+.news-page .todo li li:before {
+  content: "–";
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--medium-text-color);
+}

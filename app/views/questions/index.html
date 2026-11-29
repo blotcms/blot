@@ -1,14 +1,34 @@
-<h1>{{^tag}}Questions {{/tag}}{{#tag}}{{ prettyTag }}{{/tag}}</h1>
+<!-- The documentation's layout, as on Discover (css/public-pages.css): the
+     title and the link to ask in the left column, the search and questions
+     in the column, the sort order on the right. A tag's questions have
+     Questions over their title instead. -->
+<div class="documentation-layout has-intro has-nav-above public-page questions-page">
+  <aside class="documentation-sidebar documentation-intro">
+    {{#tag}}
+    <p class="public-page-parent"><a href="/questions">Questions</a></p>
+    <h1>{{ prettyTag }}</h1>
+    {{/tag}}
+    {{^tag}}
+    <h1>Questions</h1>
+    <p><a href="/questions/ask">Ask question</a></p>
+    {{/tag}}
+  </aside>
 
-{{^tag}}
-{{> questions-toolbar}}
-{{/tag}}
+  <div class="documentation-article">
+    {{^tag}}
+    {{> questions-search}}
+    {{/tag}}
 
-<div class="questions{{#tag}} tagged-questions{{/tag}}">
+    <div class="questions{{#tag}} tagged-questions{{/tag}}">
+      {{#topics}}
+      {{> question-row}}
+      {{/topics}}
 
-  {{#topics}}
-    {{> question-row}}  
-  {{/topics}}
+      {{> questions-paginator}}
+    </div>
+  </div>
 
-{{> questions-paginator}}
+  {{^tag}}
+  {{> questions-toolbar}}
+  {{/tag}}
 </div>

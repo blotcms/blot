@@ -1,11 +1,17 @@
-<h1>Tags</h1>
+<!-- The documentation's layout, as on the questions (css/public-pages.css) -->
+<div class="documentation-layout has-intro public-page questions-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <p class="public-page-parent"><a href="/questions">Questions</a></p>
+    <h1>Tags</h1>
+  </aside>
 
-<div class="questions">
-  {{#tags}}
-  <h2>  <a href="/questions/tagged/{{{tag}}}"
-    > {{ tag }} {{ count }} questions</a></h2>
-  {{/tags}}
-  
-  {{> questions-paginator}}
+  <div class="documentation-article">
+    <ul class="public-page-links questions-tags">
+      {{#tags}}
+      <li><a href="/questions/tagged/{{{tag}}}">{{ tag }} <span class="questions-tag-count">{{ count }} questions</span></a></li>
+      {{/tags}}
+    </ul>
+
+    {{> questions-paginator}}
+  </div>
 </div>
-
