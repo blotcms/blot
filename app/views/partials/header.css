@@ -423,13 +423,8 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     margin-left: auto;
   }
 
-  /* One call to action, a pill, as Notion's: Log in moves into the menu */
-  .public-header .public-account a {
-    height: 37px;
-    padding: 0 18px;
-    border-radius: 9999px;
-  }
-
+  /* One call to action, the same small Sign up as on wider screens: Log in
+     moves into the menu */
   .public-header .public-account a.signed-out:not(.public-account-primary) {
     display: none;
   }
@@ -445,7 +440,8 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   /* A bare icon, no button behind it, with a 40px target */
   .public-header .public-menu > summary {
     position: absolute;
-    top: 18px;
+    /* level with Sign up's centre */
+    top: 12px;
     right: 18px;
     display: block;
     box-sizing: border-box;
@@ -605,10 +601,6 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
 @media (max-width: 360px) {
   .public-header .public-masthead {
     column-gap: 12px;
-  }
-
-  .public-header .public-account a {
-    padding: 0 14px;
   }
 }
 
