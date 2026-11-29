@@ -16,14 +16,19 @@
 .home-portfolio .home-intro {
   max-width: 750px;
   margin: 0 auto;
-  padding: 96px 0 128px;
+  /* 112px of white above the heading's capitals (105px, plus the 7px over
+     them in the 32px line) and 112px under the button, to the next row's
+     hairline */
+  padding: 105px 0 112px;
   text-align: center;
 }
 
 .home-portfolio .home-intro h1 {
   max-width: none;
   margin: 0;
-  padding: 0;
+  /* The full stop weighs almost nothing, so the words sit 3px left of
+     centre; 6px on the left puts them over the thumbnail's play button */
+  padding: 0 0 0 6px;
   color: var(--text-color);
   font: 400 24px / 32px Arial, sans-serif;
   letter-spacing: normal;
@@ -37,7 +42,9 @@
   box-sizing: border-box;
   width: max-content;
   height: 40px;
-  margin: 32px auto 0;
+  /* 44px: the 40px between the heading's baseline and the thumbnail, plus
+     4px for the thumbnail's shadow, which falls into this gap */
+  margin: 44px auto 0;
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -63,6 +70,20 @@
 .home-intro-cta:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
+}
+
+/* The homepage's thumbnail: 320px wide, twice the button's width and a
+   little narrower than the heading. 32px, plus the 8px under the heading's
+   baseline in its 32px line, puts it 40px below the words. */
+.home-intro .home-video {
+  --home-video-w: 320px;
+  margin-top: 32px;
+  border-radius: 14px;
+}
+
+/* 320 / 1280 */
+.home-intro .home-video-scene {
+  transform: scale(0.25);
 }
 
 /* The video thumbnail: a Mac desktop scene (documentation/home-video.js)
@@ -443,10 +464,33 @@
     --home-gutter: 20px;
   }
 
+  /* 80px above the heading's capitals and 80px under the button */
   .home-portfolio .home-intro {
-    padding-block: 88px 72px;
+    padding-block: 73px 80px;
+  }
+}
+
+/* A phone: the thumbnail at its 264px (the base .home-video and its scene's
+   scale), the gaps a step tighter, 32px and 36px, and the heading, which
+   nearly fills the line, back on the true centre */
+@media (max-width: 520px) {
+  .home-portfolio .home-intro h1 {
+    padding: 0;
   }
 
+  .home-intro .home-video {
+    --home-video-w: 264px;
+    margin-top: 24px;
+    border-radius: 12px;
+  }
+
+  .home-intro .home-video-scene {
+    transform: scale(0.20625);
+  }
+
+  .home-intro-cta {
+    margin-top: 36px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
