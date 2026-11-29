@@ -19,8 +19,12 @@
   /* The thumbnail, the heaviest thing on the first screen, centred between
      the bottom of the header's links and the next row's hairline; the
      heading and the button hang off it at their own gaps. So the space is
-     split unevenly: 92px above the heading, 125px under the button. */
-  padding: 92px 0 125px;
+     split unevenly: 33px more under the button than above the heading.
+     The space follows the window's height (60px at 900px tall, 36px to
+     96px), so a short laptop screen still shows Templates; both sides
+     change together, so the centring holds. */
+  --home-hero-space: clamp(36px, 6.7vh, 96px);
+  padding: var(--home-hero-space) 0 calc(var(--home-hero-space) + 33px);
   text-align: center;
 }
 
@@ -468,7 +472,7 @@
   /* The thumbnail centred between the header's links, on their own row
      here, and the next row's hairline */
   .home-portfolio .home-intro {
-    padding-block: 80px 73px;
+    padding-block: 64px 57px;
   }
 }
 
