@@ -6,6 +6,7 @@
 
 input[type="submit"],
 input[type="text"],
+input[type="email"],
 input[type="password"],
 input[type="url"] {
   border-radius: 0;
@@ -51,6 +52,7 @@ input[name="password"] {
 }
 
 input[type="text"],
+input[type="email"],
 input[type="password"],
 input[type="url"] {
   padding: 4px 3px;
@@ -73,6 +75,7 @@ input[type="url"] {
 
 /* One focus ring: the accent border with a soft halo round it */
 input[type="text"]:focus,
+input[type="email"]:focus,
 input[type="password"]:focus,
 input[type="url"]:focus {
   outline: none;
