@@ -179,25 +179,16 @@ footer.site-footer .site-footer-status {
   white-space: nowrap;
 }
 
-/* The folder and the year, under a hairline */
+/* The folder, at the bottom right */
 .site-footer-base {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px 0 28px;
-  border-top: 1px solid #e6e4e0;
+  justify-content: flex-end;
+  padding: 0 0 28px;
 }
 
 .site-footer-folder {
   width: 18px;
   height: 15px;
-}
-
-footer.site-footer .site-footer-base p {
-  max-width: none;
-  margin: 0;
-  color: var(--light-text-color);
-  font-size: inherit;
 }
 
 /* The documentation's layout pads its foot by 40px: the band runs to the
