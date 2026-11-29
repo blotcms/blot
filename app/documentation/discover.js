@@ -1,11 +1,11 @@
 const Discover = require("models/discover");
 const blogForHost = require("./featured/blogForHost");
-const { CATEGORIES } = require("./featured/categories");
 
 // blot.im/discover (#2639): the posts the maintainer has added, newest
-// first, in the documentation's layout: the categories in the left sidebar,
-// the posts in the column, and the featured sites (featured/sites.txt) on
-// the right where the documentation puts On this page. Runs after
+// first, in the documentation's layout: the title in the left sidebar, the
+// posts in the column, and a random few of the featured sites
+// (featured/sites.txt) on the right where the documentation puts On this
+// page. Runs after
 // ./featured, which puts the featured sites in res.locals.featured.
 //
 // ?before=<cursor> renders the next page. The page's script fetches it and
@@ -122,10 +122,17 @@ function group(posts) {
   return posts;
 }
 
-// A to Z by surname, the last word of the name
-function bySurname(a, b) {
-  const surname = (site) => site.name.trim().split(/\s+/).pop();
-  return surname(a).localeCompare(surname(b)) || a.name.localeCompare(b.name);
+// How many people the sidebar shows, a different few on each load
+const PEOPLE = 12;
+
+// A random few of the sites (Fisher-Yates, on a copy)
+function sample(sites, count) {
+  const copy = sites.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
 }
 
 async function page(req, res, next) {
@@ -145,23 +152,17 @@ async function page(req, res, next) {
     res.locals.mainClass = "home-content";
     decorate(posts, featured.sites);
 
-    const sites = (featured.sites || [])
-      .filter((site) => hosts.has(site.host))
-      .sort(bySurname)
-      .map((site) => ({
-        ...site,
-        address: site.host.replace(/^www\./, ""),
-      }));
+    const sites = sample(
+      (featured.sites || []).filter((site) => hosts.has(site.host)),
+      PEOPLE
+    ).map((site) => ({
+      ...site,
+      address: site.host.replace(/^www\./, ""),
+    }));
 
     res.locals.discover = {
       posts: group(posts),
       next: more ? "/discover?before=" + more : "",
-      // The people pages' categories (featured/categories.js); All is this
-      // page
-      categories: CATEGORIES.map((category) => ({
-        label: category.label,
-        href: `/discover/people/${category.slug}`,
-      })),
       sites,
     };
 

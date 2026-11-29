@@ -16,6 +16,13 @@
   overflow: clip;
 }
 
+/* The people scroll away with the page, unlike On this page */
+.discover-layout .documentation-toc.discover-people {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+
 /* The people: a small avatar, the name, and the site's address under it */
 .discover-people ul {
   margin: 0;
