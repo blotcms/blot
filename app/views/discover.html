@@ -1,24 +1,17 @@
 {{#discover}}
 <!-- The documentation's layout (partials/documentation-layout.html, css/
-     documentation-layout.css): the categories in the left sidebar, the posts
-     in the column, and the people on the right where the documentation puts
-     On this page. Narrower, the sidebars go: the categories become pills
-     under the title and the people a list after the posts (css/discover.css,
+     documentation-layout.css): the title and intro in the left sidebar, the
+     categories as pills over the posts in the column, and the people on the
+     right where the documentation puts On this page. Narrower, the title
+     goes over the posts and the people after them (css/discover.css,
      .discover-layout). -->
 <div class="documentation-layout discover-layout">
-  <aside class="documentation-sidebar">
-    <nav aria-label="Categories">
-      <ol class="path doc-nav">
-        <li class="selected"><a href="/discover" aria-current="page">All</a></li>
-        {{#categories}}<li><a href="{{href}}">{{label}}</a></li>{{/categories}}
-      </ol>
-    </nav>
+  <aside class="documentation-sidebar discover-intro">
+    <h1>Discover</h1>
+    <p>Recent posts from sites made with Blot.</p>
   </aside>
 
   <div class="documentation-article discover-article">
-    <h1>Discover</h1>
-    <p>Recent posts from sites made with Blot.</p>
-
     <ul class="pill-navigation discover-categories" aria-label="Categories">
       <li><a href="/discover" class="selected" aria-current="page">All</a></li>
       {{#categories}}<li><a href="{{href}}">{{label}}</a></li>{{/categories}}

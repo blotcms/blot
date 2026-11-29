@@ -58,29 +58,53 @@
   white-space: nowrap;
 }
 
-/* The categories as pills (ul.pill-navigation, css/blot.css), shown when
-   the sidebar goes */
-.discover-layout .discover-categories {
-  display: none;
+/* The title and intro in the left sidebar, level with the pills */
+.discover-intro h1 {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
 }
 
-.discover-layout .discover-article > p {
-  margin: 0 0 24px;
+.discover-intro p {
+  margin: 0;
+  color: var(--medium-text-color);
+}
+
+/* The categories as pills (ul.pill-navigation, css/blot.css) over the
+   posts */
+.discover-layout .discover-categories {
+  margin-top: 0;
 }
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
    the categories show as pills under the title, and the people follow the
    posts, under a hairline, in two columns */
 @media (max-width: 1080px) {
-  .discover-layout .discover-categories {
-    display: flex;
+  .discover-layout .documentation-sidebar.discover-intro {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 var(--documentation-gutter) 24px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .discover-layout .discover-article {
+    grid-row: 2;
   }
 
   .discover-layout .documentation-toc.discover-people {
     display: block;
     position: static;
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 3;
     justify-self: stretch;
     width: auto;
     max-width: none;
@@ -107,6 +131,8 @@
 }
 
 @media (max-width: 768px) {
+  .discover-layout .documentation-sidebar.discover-intro,
+  .discover-layout .discover-article,
   .discover-layout .documentation-toc.discover-people {
     grid-column: 1 / -1;
   }
