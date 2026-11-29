@@ -9,8 +9,8 @@
   <div class="discover-head">
     {{^sameSite}}
     <a class="discover-name" href="{{{site.url}}}" target="_blank" rel="noopener">
-      {{#site.featuredImage}}<img class="discover-avatar" src="{{#cdn}}{{{site.featuredImage}}}{{/cdn}}" alt="" width="20" height="20" />{{/site.featuredImage}}
-      {{^site.featuredImage}}{{#site.avatar}}<img class="discover-avatar" src="{{{site.avatar}}}" alt="" width="20" height="20" />{{/site.avatar}}{{^site.avatar}}<span class="discover-avatar discover-initial" aria-hidden="true">{{site.initial}}</span>{{/site.avatar}}{{/site.featuredImage}}
+      {{#site.featuredImage}}<img class="discover-avatar" src="{{#cdn}}{{{site.featuredImage}}}{{/cdn}}" alt="" width="24" height="24" />{{/site.featuredImage}}
+      {{^site.featuredImage}}{{#site.avatar}}<img class="discover-avatar" src="{{{site.avatar}}}" alt="" width="24" height="24" />{{/site.avatar}}{{^site.avatar}}<span class="discover-avatar discover-initial" aria-hidden="true">{{site.initial}}</span>{{/site.avatar}}{{/site.featuredImage}}
       <span class="discover-name-text">{{site.name}}</span>
     </a>
     {{#popover}}{{> discover-popover}}{{/popover}}
