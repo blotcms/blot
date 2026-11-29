@@ -41,20 +41,23 @@
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 5px;
-  background: rgb(247, 247, 247);
-  color: rgb(51, 51, 51);
+  background: var(--brochure-accent-color);
+  color: rgb(255, 255, 255);
   font: 700 15px / 1 system-ui, sans-serif;
   text-decoration: none;
 }
 
+/* The primary button, as the header's Sign up (partials/header.css):
+   blue, turning black when pointed at */
 .home-intro-cta:hover {
-  border-color: rgb(222, 222, 222);
-  color: rgb(0, 0, 0);
+  border-color: rgb(0, 0, 0);
+  background: rgb(0, 0, 0);
+  color: rgb(255, 255, 255);
   text-decoration: none;
 }
 
 .home-intro-cta:active {
-  border-color: rgb(0, 0, 0);
+  border-color: var(--brochure-accent-color);
 }
 
 .home-intro-cta:focus-visible {
