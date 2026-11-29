@@ -149,7 +149,6 @@
 .discover-grid {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border-color);
   list-style: none;
 }
 
@@ -158,6 +157,11 @@
   border-bottom: 1px solid var(--border-color);
   font-size: 14px;
   line-height: 20px;
+}
+
+/* The first post level with the sidebars' first line */
+.discover-card:first-child {
+  padding-top: 0;
 }
 
 .discover-card.discover-continues {
