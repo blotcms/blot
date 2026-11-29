@@ -371,14 +371,6 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   display: inline-flex !important;
 }
 
-/* On phones they're taller to tap, as Are.na's are */
-@media (max-width: 520px) {
-  .public-header .public-account a {
-    height: 37px;
-    padding: 0 15px;
-  }
-}
-
 .public-header .public-navigation a:focus-visible,
 .public-header .public-account a:focus-visible {
   outline: 2px solid var(--accent-color);
@@ -405,24 +397,172 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   }
 }
 
-/* Too narrow for one row: the logo and the account links on top, the four
-   links in a row of their own under them, from the gutter */
+/* The menu button and its links are for phones only (below) */
+.public-header .public-menu {
+  display: none;
+}
+
+/* Too narrow for one row of links: they collapse behind a menu button, so
+   the header stays one row: the logo, the account buttons, then the button.
+   Opened, the links push the page down in a list under the header. They
+   don't cover the page, so nothing needs a script to dismiss it */
 @media (max-width: 640px) {
   .public-header .public-masthead {
+    position: relative;
     flex-wrap: wrap;
-    row-gap: 16px;
-  }
-
-  .public-header .public-account {
-    order: 1;
-    margin-left: auto;
+    row-gap: 0;
   }
 
   .header.public-header .public-navigation {
-    order: 2;
-    flex: 1 1 100%;
-    gap: 6px;
-    /* The first word, not its hover pill, on the 20px gutter */
-    padding-left: 5px;
+    display: none;
   }
+
+  /* Room on the right for the 37px button and the 10px gap before it */
+  .public-header .public-account {
+    margin-right: 47px;
+    margin-left: auto;
+  }
+
+  /* The buttons are taller to tap, as Are.na's are */
+  .public-header .public-account a {
+    height: 37px;
+    padding: 0 15px;
+  }
+
+  /* A row of its own under the logo, empty while closed: the button is
+     lifted out of it to the header's top right corner */
+  .public-header .public-menu {
+    display: block;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .public-header .public-menu > summary {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: block;
+    box-sizing: border-box;
+    width: 37px;
+    height: 37px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: rgb(247, 247, 247);
+    color: rgb(51, 51, 51);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .public-header .public-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .public-header .public-menu > summary:hover {
+    border-color: rgb(222, 222, 222);
+    color: rgb(0, 0, 0);
+  }
+
+  .public-header .public-menu > summary:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+
+  /* Three lines; the outer two cross into an X while the menu is open */
+  .public-header .public-menu-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 12px;
+    margin: -6px 0 0 -8px;
+  }
+
+  .public-header .public-menu-icon span {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+
+  .public-header .public-menu-icon span:first-child {
+    transform: translateY(-5px);
+  }
+
+  .public-header .public-menu-icon span:last-child {
+    transform: translateY(5px);
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span {
+    opacity: 0;
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span:first-child {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span:last-child {
+    opacity: 1;
+    transform: rotate(-45deg);
+  }
+
+  /* The links: plain words on the 20px gutter, a hairline over each, 48px
+     to tap */
+  .public-header .public-menu-links {
+    margin: 16px 0 0 13px;
+  }
+
+  .public-header .public-menu-links a {
+    display: block;
+    padding: 0;
+    border-top: 1px solid #f4f3f1;
+    color: #111;
+    font: 400 16px / 47px system-ui, sans-serif;
+    text-decoration: none;
+  }
+
+  .public-header .public-menu-links a:last-child {
+    border-bottom: 1px solid #f4f3f1;
+  }
+
+  .public-header .public-menu-links a:active {
+    background: #f4f3f1;
+  }
+
+  .public-header .public-menu-links a:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+}
+
+/* The narrowest phones: slimmer buttons keep the header to one row */
+@media (max-width: 360px) {
+  .public-header .public-masthead {
+    column-gap: 12px;
+  }
+
+  .public-header .public-account {
+    gap: 8px;
+    margin-right: 45px;
+  }
+
+  .public-header .public-account a {
+    padding: 0 11px;
+  }
+}
+
+/* While the video is open the menu fades with the header's other links
+   (body.is-watching in css/blot.css) */
+body.is-watching .public-menu,
+body.watch-page .public-menu {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }

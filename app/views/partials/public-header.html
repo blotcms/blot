@@ -28,6 +28,17 @@
       {{/user}}
       <a class="signed-in public-account-primary" href="/sites">Dashboard</a>
     </div>
+
+    <!-- Phones (640px and under, header.css): the four links collapse behind
+         this menu button. A native disclosure, so it needs no script -->
+    <details class="public-menu">
+      <summary aria-label="Menu">
+        <span class="public-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </summary>
+      <nav class="public-menu-links" aria-label="Main navigation">
+        {{> navigation}}
+      </nav>
+    </details>
     {{/authenticatePage}}
   </div>
 </header>
