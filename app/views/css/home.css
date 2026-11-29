@@ -550,7 +550,12 @@
   color: var(--medium-text-color);
 }
 
-/* Tools: two columns of names, in columns two and three */
+/* Tools: the intro in column two, All tools on the right in column three,
+   then the list across all three */
+.home .home-tool-row .home-row-intro {
+  grid-column: 2;
+}
+
 
 /* File types, ways to sync and apps, mixed, in three columns across the
    row (documentation/home.js) */
@@ -874,6 +879,11 @@
   .home .home-tool-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* Two across, so the fifteenth would sit alone */
+  .home-tool-list li:nth-child(n + 15) {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -899,6 +909,10 @@
 
   .home .home-row-action {
     grid-column: 2;
+  }
+
+  .home .home-tool-row .home-row-intro {
+    grid-column: 1 / -1;
   }
 
   .home-row {

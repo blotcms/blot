@@ -58,14 +58,16 @@
       </ul>
     </section>
 
-    <section class="home-row home-grid" aria-labelledby="home-tools-heading">
+    <section class="home-row home-grid home-tool-row" aria-labelledby="home-tools-heading">
       <h2 id="home-tools-heading">Tools</h2>
+      <div class="home-row-action">
+        <a class="home-text-link" href="/how/tools">All tools</a>
+      </div>
       <p class="home-row-intro">Get started with the tools you already use. Because Blot publishes files, it works with your favorite text editor, word processor and photo app.</p>
       <ul class="home-tool-list">
         {{#homeTools}}
         <li><a href="{{href}}"><img src="{{#cdn}}{{icon}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
         {{/homeTools}}
-        <li><a class="home-text-link" href="/how/tools">All tools</a></li>
       </ul>
     </section>
 

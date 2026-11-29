@@ -31,7 +31,7 @@ const position = new Map(
 );
 
 // The homepage's tools section: file types, ways to sync and apps, mixed
-// and in rough order of popularity, shown in three columns. Each links to
+// and in rough order of popularity: five rows of three. Each links to
 // its guide; the icons are in views/how/files/icons, views/images/sync and
 // views/how/tools/icons.
 const tools = [
@@ -50,15 +50,6 @@ const tools = [
   ["/how/tools/lightroom", "Lightroom", "/how/tools/icons/lightroom.png"],
   ["/how/tools/typora", "Typora", "/how/tools/icons/typora.png"],
   ["/how/files/html", "HTML", "/how/files/icons/html.svg"],
-  [
-    "/how/tools/sublime-text",
-    "Sublime Text",
-    "/how/tools/icons/sublime-text.ico",
-  ],
-  ["/how/files/bookmarks", "Bookmarks", "/how/files/icons/bookmarks.svg"],
-  ["/how/tools/vim", "Vim", "/how/tools/icons/vim.ico"],
-  ["/how/tools/emacs", "Emacs", "/how/tools/icons/emacs.png"],
-  ["/how/tools/darktable", "darktable", "/how/tools/icons/darktable.ico"],
 ].map(([href, name, icon]) => ({ href, name, icon }));
 
 // How many templates the homepage shows: two rows of three
