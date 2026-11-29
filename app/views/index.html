@@ -1,17 +1,31 @@
-<section class="home-portfolio">
-  <div class="home-intro">
+<!-- The homepage: the line, the video thumbnail and the button in the top
+     60% of the window, on column 2 (css/home.css), then the documentation's
+     layout (css/documentation-layout.css) without its sidebar: the
+     introduction and a section for each part of Blot -->
+<section class="home-hero">
+  <div class="home-hero-inner">
     <h1>Blot turns a folder into a website.</h1>
     {{> video-thumbnail}}
     <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
   </div>
+</section>
 
+<div class="documentation-layout home-layout">
+  <div class="documentation-article">
+    <!-- Narrower than the grid, the site's pages in a disclosure -->
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="Contents">
+        {{> site-links}}
+      </nav>
+    </details>
 
-  <div class="home">
-    <section class="home-row home-grid home-templates" aria-labelledby="home-template-heading">
-      <h2 id="home-template-heading">Templates</h2>
-      <div class="home-row-action">
-        <a class="home-text-link" href="/templates">See all templates</a>
-      </div>
+    <p>Files in the folder become posts or pages on your site. Update your site by adding, removing, or editing files directly.</p>
+
+    <p>Because Blot uses a file-based workflow, it already works with your favorite <a href="/how/tools">tools</a>, including <a href="/how/tools/all-text-editors">your favorite text editor</a>. You can use Blot to build <a href="/templates">many types of sites</a>.</p>
+
+    <!-- Four templates across the page's four columns -->
+    <div class="home-templates">
       <ul class="home-template-grid">
         {{#homeTemplates}}
         <li>
@@ -20,7 +34,7 @@
               <img class="home-template-screenshot"
                 src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
                 srcset="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}} 320w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
-                sizes="(max-width: 768px) calc((100vw - 52px) / 2), calc((100vw - 152px) / 4)"
+                sizes="(max-width: 768px) calc((100vw - 52px) / 2), calc((100vw - 132px) / 4)"
                 width="1200" height="883" loading="lazy" decoding="async" alt="">
               <div class="home-template-folder">{{{folder_html}}}</div>
             </div>
@@ -31,107 +45,92 @@
         </li>
         {{/homeTemplates}}
       </ul>
-    </section>
+    </div>
+    <p class="home-onward"><a href="/templates">See all templates</a></p>
 
-    <!-- People: the title as large as the templates index's, with its
-         filter (css/list-controls.css, templates/template-list.html) on the
-         right, linking to the people pages; then each person as a grey card
-         (css/card-grid.css) with their avatar, name and role -->
-    <section class="home-row home-grid home-discover" aria-labelledby="home-people-heading">
-      <h2 id="home-people-heading">Discover</h2>
-      <div class="templates-controls">
-        <nav class="folder-filters" aria-label="People by category">
-          <a class="folder-filters__item is-selected" href="/discover/people" aria-current="true">All</a>
-          {{#categories}}<a class="folder-filters__item" href="{{href}}">{{label}}</a>{{/categories}}
-        </nav>
-      </div>
-      <ul class="card-grid home-people">
-        {{#homePeople}}
-        <li>
-          <a href="{{{link}}}" target="_blank" rel="noopener">
-            <img class="card-grid-icon home-person-avatar" src="{{{image_url}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
-            <span class="card-grid-name">{{name}}</span>
-            <span class="home-person-role">{{role}}</span>
-          </a>
-        </li>
-        {{/homePeople}}
-      </ul>
-    </section>
+    <h2>Overview</h2>
+    <div class="steps steps-progress">
+      <ol>
+        <li><a href="/sites/sign-up">Create a website</a>.</li>
+        <li><a href="/how/sync">Sync the folder</a> for your site. Blot publishes <a href="/how/files">files</a> inside your folder.</li>
+        <li>Select <a href="/templates">a template</a> and finish <a href="/how/configure">setting up your site</a>.</li>
+      </ol>
+    </div>
 
-    <section class="home-row home-grid home-tool-row" aria-labelledby="home-tools-heading">
-      <h2 id="home-tools-heading">Tools</h2>
-      <div class="home-row-action">
-        <a class="home-text-link" href="/how/tools">All tools</a>
-      </div>
-      <p class="home-row-intro">Get started with the tools you already use. Because Blot publishes files, it works with your favorite text editor, word processor and photo app.</p>
-      <ul class="home-tool-list">
-        {{#homeTools}}
-        <li><a href="{{href}}"><img src="{{#cdn}}{{{icon}}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
-        {{/homeTools}}
-      </ul>
-    </section>
+    <!-- Six file types (all but Org Mode), across columns 2 to 4 -->
+    <h2 class="home-files-heading"><a href="/how/files">Files</a></h2>
+    {{> supported_file_grid}}
+
+    <h2>Sync folder</h2>
+    {{> client_list}}
+
+    <!-- The plan on column 2, how Blot is funded on column 3 -->
+    <h2>Pricing</h2>
+    <div class="home-pricing">
+      {{> pricing-plan}}
+      <p>Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.</p>
+    </div>
+
+    <h2>Subfolders</h2>
+    <p>You can organize your folder however you like. By default, files inside becomes posts. However, Blot treats files in the following folders differently:</p>
+    {{> sub_folder_list}}
+
+    <h2>Set up site</h2>
+    <ul class="clients">
+      <li><a href="/how/configure/import"><span class="a">Import</span><br>Import posts and pages from an existing site. {{> chevron}}</a></li>
+      <li><a href="/how/configure/domain"><span class="a">Domain</span><br>Use your own domain. {{> chevron}}</a></li>
+      <li><a href="/how/configure/comments"><span class="a">Comments</span><br>Add comments to your site. {{> chevron}}</a></li>
+      <li><a href="/how/configure/analytics"><span class="a">Analytics</span><br>Track visitors to your site. {{> chevron}}</a></li>
+      <li><a href="/how/configure/redirects"><span class="a">Redirects</span><br>Set up redirects and prevent broken links. {{> chevron}}</a></li>
+      <li><a href="/how/configure/link-format"><span class="a">Link format</span><br>Change the format of your post URLs. {{> chevron}}</a></li>
+    </ul>
+
+    <!-- People who publish with Blot (./featured), as the documentation's
+         grey cards with the avatar round and the role under the name -->
+    <h2>Discover</h2>
+    <p>Some of the people who publish with Blot.</p>
+    <ul class="card-grid home-people" role="list">
+      {{#homePeople}}
+      <li>
+        <a href="{{{link}}}" target="_blank" rel="noopener">
+          <img class="card-grid-icon home-person-avatar" src="{{{image_url}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
+          <span class="card-grid-name">{{name}}</span>
+          <span class="home-person-role">{{role}}</span>
+        </a>
+      </li>
+      {{/homePeople}}
+    </ul>
+    <p class="home-onward"><a href="/discover">Discover more sites</a></p>
+
+    <!-- File types, ways to sync and apps, in three columns across
+         columns 2 to 4 (documentation/home.js) -->
+    <h2>Tools</h2>
+    <p>Blot publishes files, so it works with your favorite text editor, word processor and photo app.</p>
+    <ul class="home-tools" role="list">
+      {{#homeTools}}
+      <li><a href="{{href}}"><img src="{{#cdn}}{{{icon}}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
+      {{/homeTools}}
+    </ul>
+    <p class="home-onward"><a href="/how/tools">All tools</a></p>
 
     {{#homeHasDone}}
-    <section class="home-row home-grid home-done-row" aria-labelledby="home-done-heading">
-      <h2 id="home-done-heading">Updates</h2>
-      <div class="home-row-action">
-        <a class="home-text-link" href="/news">See all updates</a>
-      </div>
-      <p class="home-row-intro">Blot is an active project.</p>
-      <!-- A timeline: a row per day, newest first, with how many changes
-           that day had and the newest of them (documentation/home.js) -->
-      <ol class="home-done">
-        {{#homeDone}}
-        <li class="{{className}}">
-          <time class="home-done-day" datetime="{{datetime}}">{{label}}</time>
-          <span class="home-done-count">{{count}}</span>
-          <a class="home-done-link" href="https://github.com/blotcms/blot/commit/{{hash}}" rel="nofollow">{{message}}</a>
-        </li>
-        {{/homeDone}}
-      </ol>
-    </section>
+    <h2>Updates</h2>
+    <p>Blot is an active project.</p>
+    <!-- A timeline: a row per day, newest first, with how many changes
+         that day had and the newest of them (documentation/home.js) -->
+    <ol class="home-done">
+      {{#homeDone}}
+      <li class="{{className}}">
+        <time class="home-done-day" datetime="{{datetime}}">{{label}}</time>
+        <span class="home-done-count">{{count}}</span>
+        <a class="home-done-link" href="https://github.com/blotcms/blot/commit/{{hash}}" rel="nofollow">{{message}}</a>
+      </li>
+      {{/homeDone}}
+    </ol>
+    <p class="home-onward"><a href="/news">See all updates</a></p>
     {{/homeHasDone}}
-
-    <section class="home-row home-grid" aria-labelledby="home-faq-heading">
-      <h2 id="home-faq-heading">Questions</h2>
-      <p class="home-row-intro"><a class="home-text-link" href="/questions">See what others have asked</a></p>
-      <div class="home-faq">
-        <details>
-          <summary><span class="faq-question">What is Blot?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>Blot turns a folder into a website. Files in the folder become posts or pages on your site. Update your site by adding, removing or editing files.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">How does this differ from other site builders?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>There is no editor to log in to: publishing is just saving a file. You write in the tools you already use, and your files always remain in your folder.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">Who should use this?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>Writers, photographers, artists, designers, researchers and developers. The <a href="/templates">templates</a> show what each can make.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">Do I need to know how to code?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>No. You can start with just a Word document or a text file. When you want to, you can use the full power of HTML, CSS and JavaScript.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">Can I publish my own template?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>Yes. You can inspect and edit any template’s HTML, CSS and JavaScript, or write your own. The <a href="/developers">developer documentation</a> explains how.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">Where can I get help with my site?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>Email <a href="mailto:support@blot.im">support@blot.im</a>, read the <a href="/how">documentation</a>, or browse the <a href="/questions">questions</a> others have asked.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">How much does creating a site cost?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>{{price}} per month per site, including hosting, a CDN, all templates, a custom domain, SSL and support. If you close your account during your first month, your payment is refunded in full.</p>
-        </details>
-        <details>
-          <summary><span class="faq-question">Can I use this for a client?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-          <p>Yes. Sync a client’s folder with Dropbox, Git, iCloud or Google Drive, and connect a custom domain under your own or your client’s name.</p>
-        </details>
-      </div>
-    </section>
   </div>
-</section>
+</div>
 
 <section class="watch-screen" data-watch-screen role="dialog" aria-modal="true" aria-label="Blot video" aria-hidden="true" inert>
   {{> video}}

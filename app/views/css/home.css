@@ -1,6 +1,19 @@
+/* The public pages that sit in the general layout (documentation/index.js
+   gives them this main class): the page's own margins, and the footer at
+   the foot of the window when the page is short */
 .content.home-content {
   --home-gutter: 30px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(100vh - 96px);
   padding: 0;
+}
+
+.home-content > .main-section {
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-bottom: 0;
 }
 
 /* The footer's links on the same gutter as the hairlines above */
@@ -8,35 +21,92 @@
   margin-inline: var(--home-gutter);
 }
 
-.home-portfolio {
-  padding-inline: var(--home-gutter);
-  font: 15px / 1.5 var(--font-family);
+/* The homepage's top (index.html): the line, the video thumbnail and the
+   button, on the article's left edge, above the hairline that opens the
+   documentation's layout */
+.home-hero {
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  /* Half the window under the header, as it was before the header took
+     its place in the page */
+  min-height: 344px;
+  min-height: calc(max(50vh, 440px) - 96px);
+  margin: 0 var(--page-margin);
+  padding: 0 0 40px;
 }
 
-.home-portfolio .home-intro {
-  max-width: 750px;
-  margin: 0 auto;
-  /* The thumbnail, the heaviest thing on the first screen, centred between
-     the bottom of the header's links and the next row's hairline; the
-     heading and the button hang off it at their own gaps. So the space is
-     split unevenly: 33px more under the button than above the heading.
-     The space follows the window's height (60px at 900px tall, 36px to
-     96px), so a short laptop screen still shows Templates; both sides
-     change together, so the centring holds. */
-  --home-hero-space: clamp(36px, 6.7vh, 96px);
-  padding: var(--home-hero-space) 0 calc(var(--home-hero-space) + 33px);
-  text-align: center;
+.home-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.home-portfolio .home-intro h1 {
+.home-hero h1 {
   max-width: none;
-  margin: 0;
-  /* The full stop weighs almost nothing, so the words sit 3px left of
-     centre; 6px on the left puts them over the thumbnail's play button */
-  padding: 0 0 0 6px;
+  margin: 0 0 26px;
+  padding: 0;
+  border: 0;
   color: var(--text-color);
-  font: 400 24px / 32px var(--font-family);
+  font: 400 22px / 28px var(--font-family);
   letter-spacing: normal;
+}
+
+/* The thumbnail 234px wide: the scene (below) drawn at 0.887 of the
+   264px card, as the sketch has it */
+.home-hero .home-video {
+  --home-video-w: 234.26px;
+  margin: 0;
+}
+
+/* 234.26 / 1280 */
+.home-hero .home-video-scene {
+  transform: scale(0.18302);
+}
+
+.home-hero .home-intro-cta {
+  margin: 24px 0 0;
+}
+
+/* The page's grid: 60% of the window, from its top edge, behind the
+   header; the line, thumbnail and button on column 2, centred between the
+   foot of the header's links (38px down) and the hairline */
+@media (min-width: 1081px) {
+  .home-hero {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    align-items: center;
+    min-height: 380px;
+    min-height: max(60vh, 380px);
+    margin-top: -96px;
+    padding: 38px 0 0;
+  }
+
+  .home-hero-inner {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-hero {
+    margin-inline: 20px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1080px) {
+  /* The line clear of the header's fade */
+  .home-hero {
+    padding-top: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-hero {
+    min-height: 284px;
+    min-height: calc(max(50vh, 380px) - 96px);
+    padding: 16px 0 32px;
+  }
 }
 
 /* Create a website, under the thumbnail: the header's grey Log in button
@@ -59,13 +129,12 @@
   text-decoration: none;
 }
 
-/* The primary button, as the header's Sign up (partials/header.css):
-   blue, turning black when pointed at */
+/* Pointed at, the same blue a touch darker */
 .home-intro-cta:hover {
-  border-color: rgb(0, 0, 0);
-  background: rgb(0, 0, 0);
+  background: var(--brochure-accent-color);
   color: rgb(255, 255, 255);
   text-decoration: none;
+  filter: brightness(0.92);
 }
 
 .home-intro-cta:active {
@@ -77,19 +146,6 @@
   outline-offset: 2px;
 }
 
-/* The homepage's thumbnail: 320px wide, twice the button's width and a
-   little narrower than the heading. 32px, plus the 8px under the heading's
-   baseline in its 32px line, puts it 40px below the words. */
-.home-intro .home-video {
-  --home-video-w: 320px;
-  margin-top: 32px;
-  border-radius: 14px;
-}
-
-/* 320 / 1280 */
-.home-intro .home-video-scene {
-  transform: scale(0.25);
-}
 
 /* The video thumbnail: a Mac desktop scene (documentation/home-video.js)
    laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
@@ -125,117 +181,6 @@
 .home-video:hover {
   transform: scale(1.08);
   box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
-}
-
-/* On the documentation page, one row in a grey rounded box (the template
-   cards' grey): a line that opens the video, after riff 13's "See it in
-   two minutes" (a round play button, the words, the length), and the
-   thumbnail on the right, smaller than the homepage's (how/index.html) */
-.docs-video {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin: 24px 0 8px;
-  padding: 16px 16px 16px 20px;
-  border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-.docs-video .home-video {
-  --home-video-w: 80px;
-  flex: 0 0 auto;
-  margin: 0;
-  border-radius: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-/* 80 / 1280, the smaller card's width over the scene's */
-.docs-video .home-video-scene {
-  transform: scale(0.0625);
-}
-
-/* The row has its own play button */
-.docs-video .home-video-play {
-  display: none;
-}
-
-/* On phones the thumbnail is smaller still, so the words keep one line */
-@media (max-width: 520px) {
-  .docs-video {
-    gap: 16px;
-    padding-left: 16px;
-  }
-
-  .docs-video .home-video {
-    --home-video-w: 64px;
-  }
-
-  /* 64 / 1280 */
-  .docs-video .home-video-scene {
-    transform: scale(0.05);
-  }
-}
-
-.video-link {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  color: #161615;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.video-link:hover {
-  color: #161615;
-  text-decoration: none;
-}
-
-.video-link-play {
-  display: grid;
-  flex: 0 0 32px;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #e4e2dc;
-  transition: background-color .2s cubic-bezier(.645, .045, .355, 1),
-    transform .3s cubic-bezier(.16, 1, .3, 1);
-}
-
-.video-link-play svg {
-  width: 10px;
-  height: 10px;
-  margin-left: 2px;
-  fill: currentColor;
-}
-
-.video-link-time {
-  margin-left: auto;
-  color: #66635d;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.video-link:hover .video-link-play,
-.video-link:focus-visible .video-link-play {
-  background: var(--brochure-accent-color);
-  color: #fff;
-  transform: scale(1.06);
-}
-
-.video-link:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .video-link-play {
-    transition: none;
-  }
 }
 
 .home-video:focus-visible {
@@ -479,35 +424,6 @@
   .content.home-content {
     --home-gutter: 20px;
   }
-
-  /* The thumbnail centred between the header's links, on their own row
-     here, and the next row's hairline */
-  .home-portfolio .home-intro {
-    padding-block: 64px 57px;
-  }
-}
-
-/* A phone: the thumbnail at its 264px (the base .home-video and its scene's
-   scale), the gaps a step tighter, 32px and 36px, and the heading, which
-   nearly fills the line, back on the true centre */
-@media (max-width: 520px) {
-  .home-portfolio .home-intro h1 {
-    padding: 0;
-  }
-
-  .home-intro .home-video {
-    --home-video-w: 264px;
-    margin-top: 24px;
-    border-radius: 12px;
-  }
-
-  .home-intro .home-video-scene {
-    transform: scale(0.20625);
-  }
-
-  .home-intro-cta {
-    margin-top: 36px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -522,167 +438,103 @@
   }
 }
 
-/*
-  Tools, Recently done and Questions, from the brochure revision (#3003):
-  rows on a three-column grid under a hairline, the title in column one and
-  the material in columns two and three.
-*/
 
-.home {
-  --home-margin: 0;
-  --home-gap: var(--home-gutter);
-  color: var(--text-color);
-}
+/* -- The homepage's sections (index.html) ------------------------------- */
 
-.home h2,
-.home p,
-.home ul {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.home h2 {
-  color: var(--text-color);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.45;
-  letter-spacing: normal;
-}
-
-.home ul {
-  list-style: none;
-}
-
-.home li {
-  margin: 0;
-}
-
-.home p a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--dark-border-color);
-  text-underline-offset: 2px;
-}
-
-.home p a:hover {
-  color: var(--text-color);
-  text-decoration-color: currentColor;
-}
-
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  margin-inline: var(--home-margin);
-}
-
-.home .home-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent-color);
-  text-decoration: none;
-}
-
-.home .home-text-link:hover {
-  color: var(--accent-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.home .home-text-link:focus-visible,
-.home-faq summary:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 3px;
-}
-
-.home-row {
-  align-items: start;
-  padding: 14px 0 128px;
+/* The documentation's layout under the hero: its hairline across the
+   page, the article 24px under it */
+.documentation-layout.home-layout {
+  margin-top: 0;
+  padding-top: 24px;
   border-top: 1px solid var(--border-color);
 }
 
-.home-row > h2 {
-  grid-column: 1;
+/* The introduction level with the top of the column */
+.home-layout .documentation-contents + p {
+  margin-top: 0;
 }
 
-.home .home-row-intro {
-  grid-column: 2 / span 2;
-  max-width: 34em;
-  color: var(--medium-text-color);
+/* The links that close a section (See all templates, All tools…) */
+.documentation-article > .home-onward {
+  margin-top: 16px;
 }
 
-/* Tools: the intro in column two, All tools on the right in column three,
-   then the list across all three */
-.home .home-tool-row .home-row-intro,
-.home .home-done-row .home-row-intro {
-  grid-column: 2;
+/* Under the cards, in their names' size */
+.documentation-article > .home-templates + .home-onward {
+  font-size: 14px;
+  line-height: 20px;
 }
 
+/* Four templates, 32px under the introduction: two across, and across
+   the page's four columns, one to a column, where it has them */
+.home-templates {
+  margin: 32px 0 0;
+}
 
-/* File types, ways to sync and apps, mixed, in three columns across the
-   row (documentation/home.js) */
-.home .home-tool-list {
-  grid-column: 1 / -1;
+.home-templates .home-template-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 var(--home-gap);
-  margin-top: 40px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.home-tool-list a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-color);
-  text-decoration: none;
+@media (min-width: 1081px) {
+  .home-templates {
+    margin-right: var(--wide-overhang);
+    margin-left: var(--wide-overhang);
+  }
+
+  .home-templates .home-template-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--page-gutter);
+  }
 }
 
-.home-tool-list a:hover {
-  color: var(--accent-color);
+@media (max-width: 640px) {
+  .home-templates .home-template-grid {
+    gap: 12px;
+  }
 }
 
-.home-tool-list img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
+/* Files: the six types in one row of half-column tiles across columns 2
+   to 4 */
+@media (min-width: 1081px) {
+  .documentation-article > .home-files-heading + ul.card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang);
+  }
 }
 
-.home .home-tool-list .home-text-link {
-  display: flex;
-  border-bottom: 0;
+/* Pricing: the plan's card and how Blot is funded, side by side on
+   columns 2 and 3 */
+.home-pricing {
+  margin-top: 16px;
 }
 
-/* Discover: the title as large as the templates index's (.wide-page h1 in
-   css/blot.css), with the templates index's filter on its right
-   (.templates-controls), then the people as the documentation's grey cards
-   (css/card-grid.css), eight across, the avatar round in place of the icon
-   and the role in grey under the name */
-
-.home-discover {
-  align-items: center;
+.home-pricing > p {
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 24px;
 }
 
-.home .home-discover > h2 {
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 28px;
-  letter-spacing: -0.01em;
+@media (min-width: 1081px) {
+  .home-pricing {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--page-gutter);
+    align-items: start;
+  }
+
+  .home-pricing > p {
+    margin: 0;
+  }
 }
 
-.home .home-people {
-  grid-column: 1 / -1;
-  margin: 20px -4px 0;
-}
-
-.home .home-people li {
-  width: 12.5%;
-}
-
+/* Discover: the documentation's grey tiles (css/card-grid.css), the avatar
+   round in place of the icon and the role in grey under the name */
 .home-person-avatar {
   border-radius: 50%;
   object-fit: cover;
@@ -696,37 +548,64 @@
   line-height: 16px;
 }
 
-/* Narrower, six and then three across, in whole rows */
-@media (max-width: 1000px) {
-  .home .home-people li {
-    width: 16.666%;
-  }
-
-  .home .home-people li:nth-child(n + 13) {
+/* On phones, two rows of three */
+@media (max-width: 640px) {
+  .home-people li:nth-child(n + 7) {
     display: none;
   }
 }
 
-@media (max-width: 640px) {
-  .home .home-people li {
-    width: 33.333%;
-  }
+/* Tools: file types, ways to sync and apps in ruled rows, two columns,
+   and three across columns 2 to 4 where the page has them
+   (documentation/home.js) */
+.documentation-article > .home-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--page-gutter);
+  max-width: none;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .home .home-people li:nth-child(13),
-  .home .home-people li:nth-child(14),
-  .home .home-people li:nth-child(15) {
-    display: block;
+.home-tools li {
+  margin: 0;
+  padding: 0;
+}
+
+.home-tools a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.home-tools a:hover {
+  color: var(--accent-color);
+}
+
+.home-tools img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .home-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-right: var(--wide-overhang);
   }
 }
 
-/* Updates: a timeline across the row, one line per day. A dot on a vertical line,
-   the day, how many changes, then the day's newest change, cut short to
-   its line. The newest day's dot is filled. */
-
-.home .home-done {
-  grid-column: 1 / -1;
+/* Updates: a timeline, one line per day. A dot on a vertical line, the
+   day, how many changes, then the day's newest change, cut short to its
+   line. The newest day's dot is filled. */
+.documentation-article > .home-done {
   max-width: none;
-  margin: 40px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -801,203 +680,8 @@
   color: var(--accent-color);
 }
 
-/* Questions */
-
-/* After the pattern library's FAQ "animated expansion": soft rounded
-   cards, a round toggle whose plus turns into a minus. js/home-faq.js
-   animates the answer's height and closes the other answers; without it
-   each <details> opens and closes as usual. */
-.home .home-faq {
-  grid-column: 2 / span 2;
-  display: grid;
-  gap: 8px;
-  margin-top: 40px;
-}
-
-.home-faq details {
-  overflow: hidden;
-  border-radius: 16px;
-  background: #fafafa;
-  background: rgb(44 45 48 / 2%);
-}
-
-.home-faq summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 48px;
-  padding: 18px 24px;
-  border-radius: 16px;
-  color: #2c2d30;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  list-style: none;
-  cursor: pointer;
-}
-
-.home-faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.home-faq summary:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: -3px;
-}
-
-.home-faq .faq-toggle {
-  position: relative;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgb(44 45 48 / 3%);
-  transition: transform 100ms ease;
-}
-
-/* The plus: a horizontal line and a vertical one */
-.home-faq .faq-toggle::before,
-.home-faq .faq-toggle::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 2px;
-  background: #2c2d30;
-  content: "";
-  transition: transform 450ms cubic-bezier(.3, 1.3, .4, 1);
-}
-
-.home-faq .faq-toggle::before {
-  width: 9.5px;
-  height: 2px;
-  transform: translate(-50%, -50%);
-}
-
-.home-faq .faq-toggle::after {
-  width: 2px;
-  height: 9.5px;
-  transform: translate(-50%, -50%);
-}
-
-/* Open (is-open while the script runs, so the sign turns at once):
-   the horizontal line turns over, the vertical one turns and shrinks away */
-.home-faq:not(.faq-js) details[open] .faq-toggle::before,
-.home-faq details.is-open .faq-toggle::before {
-  transform: translate(-50%, -50%) rotate(180deg);
-}
-
-.home-faq:not(.faq-js) details[open] .faq-toggle::after,
-.home-faq details.is-open .faq-toggle::after {
-  transform: translate(-50%, -50%) rotate(80deg) scaleY(0);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .home-faq summary:active .faq-toggle {
-    transform: scale(.95);
-  }
-}
-
-/* The answer (js/home-faq.js wraps it in .faq-answer to animate its
-   height); its text fades in just after the answer starts to open */
-.home-faq .faq-answer {
-  height: 0;
-  overflow: hidden;
-}
-
-.home-faq .faq-answer-inner {
-  opacity: 0;
-  transition: opacity 250ms ease;
-}
-
-.home-faq details.is-open .faq-answer-inner {
-  opacity: 1;
-  transition-delay: 100ms;
-}
-
-.home .home-faq p {
-  padding: 0 64px 18px 24px;
-  color: rgb(44 45 48 / 80%);
-}
-
-.home .home-faq p + p {
-  margin-top: -8px;
-}
-
-@media (max-width: 512px) {
-  .home-faq summary {
-    gap: 16px;
-    padding: 12px 16px;
-  }
-
-  .home .home-faq p {
-    padding: 0 16px 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-faq .faq-toggle::before,
-  .home-faq .faq-toggle::after,
-  .home-faq .faq-answer-inner {
-    transition: none;
-  }
-}
-
-@media (max-width: 1000px) {
-  .home .home-tool-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* Two across, so the fifteenth would sit alone */
-  .home-tool-list li:nth-child(n + 15) {
-    display: none;
-  }
-}
-
+/* On phones, the day and its count on one line, the change under them */
 @media (max-width: 768px) {
-  .home-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* The title on the left and its link on the right, then everything
-     else across both columns. The link names column 2: a column 3 would
-     add an implicit third column that 1 / -1 does not reach. */
-  .home-row > *,
-  .home .home-row-intro,
-  .home .home-tool-list,
-  .home .home-people,
-  .home .home-done,
-  .home .home-faq {
-    grid-column: 1 / -1;
-  }
-
-  .home-row > h2 {
-    grid-column: 1;
-  }
-
-  .home .home-row-action {
-    grid-column: 2;
-  }
-
-  .home .home-tool-row .home-row-intro,
-  .home .home-done-row .home-row-intro {
-    grid-column: 1 / -1;
-  }
-
-  .home-row {
-    row-gap: 8px;
-    padding-bottom: 88px;
-  }
-
-  .home .home-tool-list,
-  .home .home-done,
-  .home .home-faq {
-    margin-top: 32px;
-  }
-
-  .home .home-people {
-    margin-top: 16px;
-  }
-
-  /* The day and its count on one line, the change under them */
   .home-done li {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 8px;
@@ -1009,13 +693,42 @@
   }
 }
 
-/* Templates: two rows of three, the
-   link to all of them on the right */
+/* -- The templates index (templates/template-list.html) ----------------- */
 
-.home-row-action {
-  grid-column: 3;
-  display: flex;
-  justify-content: flex-end;
+/* The title on the left, the list controls on the right, then the cards,
+   as wide as the page */
+.home {
+  --home-margin: 0;
+  --home-gap: var(--home-gutter);
+  color: var(--text-color);
+}
+
+.home h2,
+.home p,
+.home ul {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.home ul {
+  list-style: none;
+}
+
+.home li {
+  margin: 0;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--home-gap);
+  margin-inline: var(--home-margin);
+}
+
+.home-row {
+  align-items: start;
 }
 
 .home .home-template-grid {
@@ -1028,12 +741,43 @@
   margin-top: 24px;
 }
 
+/* Wide enough for the page's grid, four cards to a row, one to a column */
+@media (min-width: 1081px) {
+  .home .home-template-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .home .home-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-row > * {
+    grid-column: 1 / -1;
+  }
+
+  .home-row {
+    row-gap: 8px;
+  }
+
+  .home .home-template-grid {
+    margin-top: 20px;
+  }
+}
+
+/* A template's card: a rounded grey card with the name inside it */
 .home-template-grid > li {
   margin: 0;
   padding: 0;
 }
 
-/* A rounded grey card with the name inside it, as on slot a */
 .home-template {
   display: block;
   overflow: hidden;
@@ -1060,12 +804,6 @@
   aspect-ratio: 4 / 3;
 }
 
-.home-template-screenshot,
-.home-template-folder {
-  grid-area: 1 / 1;
-  transition: opacity 300ms ease;
-}
-
 .home-template-screenshot {
   display: block;
   width: 70%;
@@ -1081,16 +819,6 @@
 .home-template-caption {
   padding: 0 20px 20px;
   color: #6b6b68;
-}
-
-@media (max-width: 1000px) {
-  .home .home-template-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .home .home-template-grid {
-    margin-top: 20px;
-  }
+  font-size: 14px;
+  line-height: 20px;
 }

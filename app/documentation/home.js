@@ -31,7 +31,7 @@ const position = new Map(
 );
 
 // The homepage's tools section: file types, ways to sync and apps, mixed
-// and in rough order of popularity: five rows of three. Each links to
+// and in rough order of popularity: four rows of three. Each links to
 // its guide; the icons are in views/how/files/icons, views/images/sync and
 // views/how/tools/icons.
 const tools = [
@@ -47,13 +47,10 @@ const tools = [
   ["/how/tools/ia-writer", "iA Writer", "/how/tools/icons/ia-writer.png"],
   ["/how/tools/bear", "Bear", "/how/tools/icons/bear.png"],
   ["/how/tools/ulysses", "Ulysses", "/how/tools/icons/ulysses.png"],
-  ["/how/tools/lightroom", "Lightroom", "/how/tools/icons/lightroom.png"],
-  ["/how/tools/typora", "Typora", "/how/tools/icons/typora.png"],
-  ["/how/files/html", "HTML", "/how/files/icons/html.svg"],
 ].map(([href, name, icon]) => ({ href, name, icon }));
 
-// How many templates the homepage shows: two rows of three
-const TEMPLATES = 6;
+// How many templates the homepage shows: one row of four
+const TEMPLATES = 4;
 
 // How many days of work the homepage's timeline shows
 const DONE = 4;
@@ -88,8 +85,8 @@ function timeline(days) {
 }
 
 // How many people (featured sites, from ./featured) the homepage shows:
-// two rows of eight cards on a wide screen
-const PEOPLE = 16;
+// two rows of four cards on a wide screen
+const PEOPLE = 8;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
@@ -120,6 +117,9 @@ module.exports = async function home(req, res) {
       image_url: cdnURL(site.image),
     }));
   res.locals.homeTools = tools;
+  // The file types' grid (views/how/supported_file_grid.html) without Org
+  // Mode
+  res.locals.homeFiles = true;
   res.locals.homeDone = timeline(res.locals.days);
   res.locals.homeHasDone = res.locals.homeDone.length > 0;
   res.render("index");

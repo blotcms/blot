@@ -1,6 +1,6 @@
 // A critically damped spring that settles in about `seconds`, on rAF. The
 // value keeps its velocity when retargeted, so a movement never jolts. Used
-// by the video thumbnail (home-video.js) and the questions (home-faq.js).
+// by the video thumbnail (home-video.js).
 module.exports = function springValue(value, onUpdate) {
   let velocity = 0;
   let frame = null;

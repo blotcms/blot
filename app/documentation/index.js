@@ -113,9 +113,8 @@ documentation.get(
   }
 );
 
-// The video thumbnail (partials/video-thumbnail.html) on the homepage and the
-// documentation page
-documentation.get(["/", "/how"], require("./home-video"));
+// The video thumbnail (partials/video-thumbnail.html) on the homepage
+documentation.get("/", require("./home-video"));
 
 // The homepage lists the latest finished work, as the Updates page does
 documentation.get(

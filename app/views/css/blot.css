@@ -161,33 +161,26 @@ background {
   color:var(--accent-color);
 }
 
-/* Pages as wide as the homepage, under a title row like its Templates row
-   (css/home.css): a hairline 48px below the header, the 19px title under
-   it. /templates, its type pages and search results (templates/
-   template-list.html) put the list controls (css/list-controls.css) on the
-   right in place of the homepage's link; Discover (discover.html) has the
-   title alone. The documentation (css/documentation-layout.css) draws the
-   same hairline above its sidebar and article. */
+/* The templates index, its type pages and search results (templates/
+   template-list.html), as wide as the page: the 19px title 136px down,
+   level with the documentation's first line (css/documentation-layout.css),
+   and the list controls (css/list-controls.css) on the right */
 
-/* The homepage's gutter and gap (main.home-content sets --home-gutter) */
+/* The page's margins and, wide enough for its four columns, its gutter
+   (main.home-content sets --home-gutter) */
 .home.wide-page {
   --home-gap: var(--home-gutter, 30px);
   padding-inline: var(--home-gutter, 30px);
 }
 
+@media (min-width: 1081px) {
+  .home.wide-page {
+    --home-gap: var(--page-gutter);
+  }
+}
+
 .wide-page .home-row {
-  margin-top: 48px;
-  padding-bottom: 64px;
-}
-
-/* Discover's row holds the title alone; its feed follows (css/discover.css)
-   in .wide-page-body, with the same gutters */
-.wide-page .home-row.wide-page-title {
-  padding-bottom: 16px;
-}
-
-.wide-page-body {
-  padding-inline: var(--home-gutter, 30px);
+  margin-top: 40px;
 }
 
 .wide-page h1 {
@@ -1100,6 +1093,13 @@ body.watch-page .main-section {
   padding: 28px 24px;
   border-radius: 8px;
   background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* Wide enough for the page's four columns, a column wide */
+@media (min-width: 1081px) {
+  .documentation-article > .pricing-plan {
+    max-width: calc(50% - var(--page-gutter) / 2);
+  }
 }
 
 .documentation-article .pricing-price {
