@@ -874,7 +874,7 @@ body.watch-page .header {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+  transition: opacity 0.45s ease 0.15s, visibility 0s linear 0.6s;
 }
 
 .watch-screen.is-active,

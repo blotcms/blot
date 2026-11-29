@@ -1016,6 +1016,30 @@ body.watch-page .call-to-action {
   padding-top: 0;
 }
 
+/* Opening, the screen fades to black (css/base.css, .watch-screen) and
+   only then the video and its close button fade in. Closing, they go
+   first, quickly, and the black fades out after them. */
+.watch-screen .video-embed,
+.watch-screen .watch-close {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.watch-screen.is-active .video-embed,
+.watch-screen.is-active .watch-close,
+body.watch-page .watch-screen .video-embed,
+body.watch-page .watch-screen .watch-close {
+  opacity: 1;
+  transition: opacity 0.5s ease 0.45s;
+}
+
+/* The logo turns white as the screen goes black, not at once */
+.site-brand,
+.site-brand-logo {
+  transition: background-color 0.2s ease, color 0.45s ease, filter 0.45s ease,
+    opacity 0.45s ease;
+}
+
 .watch-close-icon {
   position: relative;
   display: block;
