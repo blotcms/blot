@@ -670,3 +670,20 @@
   left: 0;
   color: var(--medium-text-color);
 }
+
+/* The pages titled in the middle column (Contact, Status, Terms, the
+   Questions and Updates subpages…): the title at the templates index's
+   size (css/blot.css, .wide-page h1), whether a heading or a breadcrumb */
+.public-page .documentation-article:not(.has-trail) > h1,
+.public-page .documentation-article .documentation-trail ol {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.public-page .documentation-article:not(.has-trail) > h1,
+.public-page .documentation-article .documentation-trail {
+  margin-bottom: 24px;
+}
