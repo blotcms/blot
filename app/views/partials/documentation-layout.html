@@ -17,6 +17,14 @@
   {{/show-toc-or-on-this-page}}
 
   <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}} {{^hidebreadcrumbs}}has-trail{{/hidebreadcrumbs}}">
+    <!-- Narrower than the sidebar's breakpoint, its links in a disclosure at
+         the top of the page (css/documentation-layout.css) -->
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="Documentation contents">
+        {{> links}}
+      </nav>
+    </details>
     <!-- The page's title: the breadcrumb trail (css/trail.css, from
          documentation/selected.js), in place of the page's own h1, which
          stays for screen readers. It starts below Documentation (the first
@@ -31,7 +39,9 @@
       </ol>
     </nav>
     {{/hidebreadcrumbs}}
-    {{> body}}
+<!-- At the start of its line: Mustache indents every line of an indented
+     partial, which shifted each <pre>'s lines after the first -->
+{{> body}}
   </main>
 
   {{> footer}}

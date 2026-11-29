@@ -232,11 +232,103 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   overflow: clip;
 }
 
-/* Narrower, the sidebar goes */
+/* Contents: the sidebar's links in a disclosure at the top of the page,
+   only where the sidebar goes (below) */
+.documentation-contents {
+  display: none;
+}
+
+.documentation-contents > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.documentation-contents > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small chevron that turns when open */
+.documentation-contents > summary::after {
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.documentation-contents[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.documentation-contents > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.documentation-contents > nav {
+  margin: 16px 0 8px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-contents ol.path.doc-nav,
+.documentation-contents ol.path.doc-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-contents ol.path.doc-nav ul {
+  margin-top: 8px;
+  padding-left: 12px;
+}
+
+.documentation-contents ol.path.doc-nav li {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.documentation-contents ol.path.doc-nav li::before,
+.documentation-contents ol.path.doc-nav li::after {
+  display: none;
+}
+
+.documentation-contents .doc-nav a {
+  color: rgb(18 18 18 / 55%);
+  text-decoration: none;
+}
+
+.documentation-contents .doc-nav a:hover,
+.documentation-contents .doc-nav .selected > a {
+  color: var(--text-color);
+}
+
+/* Narrower, the sidebar goes, and Contents takes its place */
 @media (max-width: 1080px) {
   .documentation-sidebar,
   .documentation-toc {
     display: none;
+  }
+
+  .documentation-article > .documentation-contents {
+    display: block;
+    margin: 0 0 24px;
   }
 
   /* The title and intro go over the column instead */

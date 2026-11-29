@@ -83,6 +83,24 @@ const WATCH_PLAYER_SCRIPT =
     document.body.classList.toggle("is-watching", isActive);
     screen.classList.toggle("is-active", isActive);
     screen.setAttribute("aria-hidden", isActive ? "false" : "true");
+    setPageInert(isActive);
+  }
+
+  // While the video is open, the page behind it can't be reached with Tab
+  // or a screen reader: every sibling of the screen and of each of its
+  // ancestors is inert, except the header, whose logo stays usable
+  function setPageInert(isInert) {
+    if (standalone) return;
+    for (let node = screen; node && node !== document.body;) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling === node || sibling.matches("header, script, style"))
+          continue;
+        sibling.inert = isInert;
+      }
+      node = parent;
+    }
   }
 
   function openWatch(updateUrl) {
@@ -137,6 +155,11 @@ const WATCH_PLAYER_SCRIPT =
   });
 
   if (close) close.addEventListener("click", closeWatch);
+
+  // Escape closes it, as the close button does
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && active && !standalone) closeWatch(event);
+  });
 
   window.addEventListener("popstate", function () {
     if (window.location.pathname === "/watch") {

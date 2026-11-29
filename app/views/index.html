@@ -16,7 +16,7 @@
         {{#homeTemplates}}
         <li>
           <a class="home-template" href="/templates/{{slug}}">
-            <div class="home-template-stage" aria-hidden="true">
+            <div class="home-template-stage" aria-hidden="true" inert>
               <img class="home-template-screenshot"
                 src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
                 srcset="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}} 320w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
@@ -66,7 +66,7 @@
       <p class="home-row-intro">Get started with the tools you already use. Because Blot publishes files, it works with your favorite text editor, word processor and photo app.</p>
       <ul class="home-tool-list">
         {{#homeTools}}
-        <li><a href="{{href}}"><img src="{{#cdn}}{{icon}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
+        <li><a href="{{href}}"><img src="{{#cdn}}{{{icon}}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
         {{/homeTools}}
       </ul>
     </section>

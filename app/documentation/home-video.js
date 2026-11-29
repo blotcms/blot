@@ -85,6 +85,9 @@ function scene(photos) {
 // For the pages that show the thumbnail (partials/video-thumbnail.html): the
 // homepage and the documentation page
 module.exports = function homeVideo(req, res, next) {
-  res.locals.homeVideo = scene(cdnURL("/images/examples/album/0.png"));
+  // A 960px copy of images/examples/album/0.png (5 MB), made with sharp: the
+  // site shows at about 170px wide in the thumbnail, and up to four times
+  // that keeps it sharp on retina screens and when it grows on hover
+  res.locals.homeVideo = scene(cdnURL("/images/home-video/site.webp"));
   next();
 };
