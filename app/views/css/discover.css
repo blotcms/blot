@@ -178,7 +178,12 @@
   text-decoration: none;
 }
 
+/* The site's name and, beside it, the post's date; on a run's later
+   posts the date alone, over the post */
 .discover-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
 }
 
@@ -186,8 +191,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  max-width: 100%;
+  min-width: 0;
   font-weight: 500;
+}
+
+.discover-head .discover-date {
+  flex-shrink: 0;
 }
 
 .discover-name-text {

@@ -1,20 +1,22 @@
 <!-- A post on Discover, and the confirm page's preview (dashboard/discover):
-     a small avatar before the site's name, then the post. A run of posts from
-     one site shows the name on the first only (sameSite, which also adds
+     a small avatar before the site's name and the date beside it, then the
+     post. A run of posts from one site shows the name on the first only,
+     the later ones just the date in its place (sameSite, which also adds
      discover-same-site to groupClass), and each but the last drops its
      hairline (discover-continues); documentation/discover.js (group) sets
      both. -->
 <li class="discover-card {{groupClass}}">
-  {{^sameSite}}
   <div class="discover-head">
+    {{^sameSite}}
     <a class="discover-name" href="{{{site.url}}}" target="_blank" rel="noopener">
       {{#site.featuredImage}}<img class="discover-avatar" src="{{#cdn}}{{{site.featuredImage}}}{{/cdn}}" alt="" width="20" height="20" />{{/site.featuredImage}}
       {{^site.featuredImage}}{{#site.avatar}}<img class="discover-avatar" src="{{{site.avatar}}}" alt="" width="20" height="20" />{{/site.avatar}}{{^site.avatar}}<span class="discover-avatar discover-initial" aria-hidden="true">{{site.initial}}</span>{{/site.avatar}}{{/site.featuredImage}}
       <span class="discover-name-text">{{site.name}}</span>
     </a>
     {{#popover}}{{> discover-popover}}{{/popover}}
+    {{/sameSite}}
+    {{#date}}<a class="discover-date" href="{{{url}}}" target="_blank" rel="noopener"><time datetime="{{datetime}}">{{date}}</time></a>{{/date}}
   </div>
-  {{/sameSite}}
 
   {{#photos.length}}
   {{#text.length}}
@@ -25,10 +27,9 @@
     </span>
     <span class="discover-see-more">See more</span>
   </a>
-  {{#date}}<a class="discover-date" href="{{{url}}}" target="_blank" rel="noopener"><time datetime="{{datetime}}">{{date}}</time></a>{{/date}}
   {{/text.length}}
   {{^text.length}}
-  <a class="discover-title" href="{{{url}}}" target="_blank" rel="noopener">{{title}}{{#date}} <time class="discover-date" datetime="{{datetime}}">{{date}}</time>{{/date}}</a>
+  <a class="discover-title" href="{{{url}}}" target="_blank" rel="noopener">{{title}}</a>
   {{/text.length}}
   <!-- The photos in one row across the column, all the same height and
        each as wide as its shape needs, so none is cropped or scrolled to -->
@@ -44,7 +45,7 @@
     {{^ownText}}<span class="discover-link-title">{{title}}</span>{{/ownText}}
     {{#excerpt}}<span class="discover-excerpt">{{excerpt}}</span>{{/excerpt}}
     <span class="discover-link-site">
-      {{site.address}}{{#date}} · <time datetime="{{datetime}}">{{date}}</time>{{/date}}
+      {{site.address}}
     </span>
   </a>
   {{/photos.length}}
