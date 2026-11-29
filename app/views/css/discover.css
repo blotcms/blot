@@ -6,6 +6,16 @@
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
 
+/* The general layout's section (css/base.css, .main-section) hides its
+   overflow, which makes it the sidebars' scroll container: they sat 11px
+   lower than the documentation's and never stuck. Clip instead, which
+   still clips but lets them stick to the window. Browsers without :has()
+   keep the old behaviour. */
+.main-section:has(> .discover-layout),
+.main-section:has(> * > .discover-layout) {
+  overflow: clip;
+}
+
 /* The people: a small avatar, the name, and the site's address under it */
 .discover-people ul {
   margin: 0;
@@ -58,18 +68,19 @@
   white-space: nowrap;
 }
 
-/* The title and intro in the left sidebar, level with the pills */
+/* The title and intro in the left sidebar, in the documentation sidebar's
+   type: the title as its heading (css/documentation-layout.css,
+   .documentation-sidebar h2), the intro in its links' grey */
 .discover-intro h1 {
-  margin: 0 0 8px;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  font: inherit;
 }
 
 .discover-intro p {
   margin: 0;
-  color: var(--medium-text-color);
+  color: rgb(18 18 18 / 40%);
 }
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
