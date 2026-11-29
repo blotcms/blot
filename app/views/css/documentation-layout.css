@@ -204,11 +204,58 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   outline-offset: -1px;
 }
 
+/* A page's title and intro in the left sidebar, in place of the nav
+   (discover.html, pricing.html; the layout gets .has-intro): the title as
+   the sidebar's heading, the intro in its links' grey */
+.documentation-intro h1 {
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  font: inherit;
+}
+
+.documentation-intro p {
+  margin: 0;
+  color: rgb(18 18 18 / 40%);
+}
+
+.documentation-intro a {
+  color: inherit;
+}
+
+/* Those pages sit in the general layout, whose section (css/base.css,
+   .main-section) hides its overflow. That makes it the sidebars' scroll
+   container, so they sat 11px lower than the documentation's and never
+   stuck. Clip instead, which still clips but lets them stick to the
+   window. Browsers without :has() keep the old behaviour. */
+.main-section:has(.documentation-layout.has-intro) {
+  overflow: clip;
+}
+
 /* Narrower, the sidebar goes */
 @media (max-width: 1080px) {
   .documentation-sidebar,
   .documentation-toc {
     display: none;
+  }
+
+  /* The title and intro go over the column instead */
+  .documentation-layout.has-intro > .documentation-intro {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 var(--documentation-gutter) 24px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .documentation-layout.has-intro > .documentation-article {
+    grid-row: 2;
   }
 
   .documentation-article > h1 {
@@ -217,6 +264,11 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 }
 
 @media (max-width: 768px) {
+  .documentation-layout.has-intro > .documentation-intro,
+  .documentation-layout.has-intro > .documentation-article {
+    grid-column: 1 / -1;
+  }
+
   .documentation-layout {
     /* The text in line with the hairline, at the homepage's phone gutter */
     --documentation-gutter: 0px;

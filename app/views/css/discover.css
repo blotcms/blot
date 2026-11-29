@@ -1,20 +1,10 @@
 /* blot.im/discover (#2639), and the card preview on the confirm page */
 
 /* The page is the documentation's layout (css/documentation-layout.css):
-   the title and intro in the left sidebar, the posts in the 582px column and the
+   the title and intro in the left sidebar (.documentation-intro), the posts in the 582px column and the
    people where the documentation puts On this page. It sits in the
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
-
-/* The general layout's section (css/base.css, .main-section) hides its
-   overflow, which makes it the sidebars' scroll container: they sat 11px
-   lower than the documentation's and never stuck. Clip instead, which
-   still clips but lets them stick to the window. Browsers without :has()
-   keep the old behaviour. */
-.main-section:has(> .discover-layout),
-.main-section:has(> * > .discover-layout) {
-  overflow: clip;
-}
 
 /* The people scroll away with the page, unlike On this page */
 .discover-layout .documentation-toc.discover-people {
@@ -75,43 +65,10 @@
   white-space: nowrap;
 }
 
-/* The title and intro in the left sidebar, in the documentation sidebar's
-   type: the title as its heading (css/documentation-layout.css,
-   .documentation-sidebar h2), the intro in its links' grey */
-.discover-intro h1 {
-  margin: 0;
-  padding: 0 0 16px;
-  border: 0;
-  font: inherit;
-}
-
-.discover-intro p {
-  margin: 0;
-  color: rgb(18 18 18 / 40%);
-}
-
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
    the title goes over the posts, and the people follow the
    posts, under a hairline, in two columns */
 @media (max-width: 1080px) {
-  .discover-layout .documentation-sidebar.discover-intro {
-    display: block;
-    position: static;
-    grid-column: 2;
-    grid-row: 1;
-    width: auto;
-    max-width: none;
-    max-height: none;
-    margin: 0 var(--documentation-gutter) 24px;
-    overflow: visible;
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .discover-layout .discover-article {
-    grid-row: 2;
-  }
-
   .discover-layout .documentation-toc.discover-people {
     display: block;
     position: static;
@@ -143,8 +100,6 @@
 }
 
 @media (max-width: 768px) {
-  .discover-layout .documentation-sidebar.discover-intro,
-  .discover-layout .discover-article,
   .discover-layout .documentation-toc.discover-people {
     grid-column: 1 / -1;
   }

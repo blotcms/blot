@@ -1,72 +1,42 @@
-<!-- Two columns across the page, as master's (blot.im/pricing) but full
-     width: the plan in a card on the left (Pricing, the price, what it
-     includes, Create site); on the right, the questions in the homepage's
-     boxes (css/home.css, .home-faq) and the note about funding -->
-<div class="home wide-page pricing-page">
-<div class="pricing-layout">
-<section class="pricing-panel" aria-labelledby="pricing-heading">
-  <h1 id="pricing-heading" class="pricing-panel__title">Pricing</h1>
+<!-- The documentation's layout (partials/documentation-layout.html, css/
+     documentation-layout.css), as on Discover: the title and the note about
+     funding in the left sidebar; in the column, the plan in a grey card and
+     then each question as a section -->
+<div class="documentation-layout has-intro pricing-page">
+  <aside class="documentation-sidebar documentation-intro">
+    <h1>Pricing</h1>
+    <p>Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.</p>
+  </aside>
 
-  <p class="pricing-price">
-    <span class="pricing-price__amount">{{price}}</span>
-    <span class="pricing-price__period">per month per site</span>
-  </p>
+  <div class="documentation-article">
+    <section class="pricing-plan" aria-label="Plan">
+      <p class="pricing-price">{{price}}</p>
+      <p class="pricing-period">per month per site</p>
 
-  <ul class="feature-list">
-    <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
-    <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
-    <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL</li>
-    <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
-  </ul>
+      <ul class="pricing-features">
+        <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
+        <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
+        <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL</li>
+        <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
+      </ul>
 
-  <a href="/sites/sign-up" class="brochure-create-button">Create site</a>
-</section>
+      <a class="home-intro-cta pricing-create" href="/sites/sign-up">Create site</a>
+    </section>
 
-<section class="pricing-questions" aria-label="Questions about pricing">
-  <div class="home-faq pricing-faq">
-    <details>
-      <summary><span class="faq-question">Is there a free trial?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-      <p>Your payment is refunded in full automatically if you close your account during your first month.</p>
-    </details>
+    <h2 id="free-trial">Is there a free trial?</h2>
+    <p>Your payment is refunded in full automatically if you close your account during your first month.</p>
 
-    <details>
-      <summary><span class="faq-question">Can I pay annually?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-      <p>
-        Yes. After you <a href="/sign-up">sign up</a>, you can switch to annual billing on the
-        <a href="/account/subscription">subscription page</a>.
-      </p>
-    </details>
+    <h2 id="annual">Can I pay annually?</h2>
+    <p>Yes. After you <a href="/sign-up">sign up</a>, you can switch to annual billing on the <a href="/account/subscription">subscription page</a>.</p>
 
-    <details>
-      <summary><span class="faq-question">How do I cancel?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-      <p>
-        You can cancel on the <a href="/account/subscription">subscription page</a> at any point.
-        Annual subscribers receive an email one week before renewal.</p>
-        <p>
-        Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.
-      </p>
-    </details>
+    <h2 id="cancel">How do I cancel?</h2>
+    <p>You can cancel on the <a href="/account/subscription">subscription page</a> at any point. Annual subscribers receive an email one week before renewal.</p>
+    <p>Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.</p>
 
-    <details>
-      <summary><span class="faq-question">Bandwidth and storage limits?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-      <p>
-        There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you
-        to cover the cost of hosting your site or help you
-        <a href="/source-code">self-host Blot</a>.
-      </p>
-    </details>
+    <h2 id="limits">Bandwidth and storage limits?</h2>
+    <p>There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you to cover the cost of hosting your site or help you <a href="/source-code">self-host Blot</a>.</p>
 
-    <details>
-      <summary><span class="faq-question">Questions?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-      <p>
-        <a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.
-      </p>
-    </details>
+    <h2 id="questions">Questions?</h2>
+    <p><a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.</p>
   </div>
-
-  <p class="pricing-note">
-    Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.
-  </p>
-</section>
-</div>
 </div>

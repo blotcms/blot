@@ -686,7 +686,7 @@
 /* After the pattern library's FAQ "animated expansion": soft rounded
    cards, a round toggle whose plus turns into a minus. js/home-faq.js
    animates the answer's height and closes the other answers; without it
-   each <details> opens and closes as usual. Also on the pricing page. */
+   each <details> opens and closes as usual. */
 .home .home-faq {
   grid-column: 2 / span 2;
   display: grid;

@@ -1063,96 +1063,54 @@ body.watch-page .main-section {
   font-size: var(--medium-font-size);
 }
 
-/* The pricing page (pricing.html), a wide page: two columns across it,
-   as master's but full width. The plan in a card on the left; the
-   questions, as on the homepage, and the note about funding on the right. */
-.home.pricing-page {
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.pricing-layout {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  align-items: start;
-  margin: 24px var(--home-margin) 0;
-}
-
-.pricing-page .pricing-panel {
-  box-sizing: border-box;
-  padding: 56px 48px;
-  border-radius: 16px;
+/* The pricing page (pricing.html): the plan in a grey card at the top of
+   the documentation layout's column, one feature per row, and the
+   homepage's grey button (css/home.css, .home-intro-cta) in white */
+.pricing-plan {
+  padding: 28px 24px;
+  border-radius: 8px;
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-.pricing-page .pricing-panel .brochure-create-button {
-  max-width: 334px;
+.documentation-article .pricing-price {
+  margin: 0;
+  font: 400 32px / 32px Arial, sans-serif;
+  letter-spacing: normal;
 }
 
-.pricing-page .pricing-panel__title {
-  max-width: none;
-  margin: 0 0 8px;
+.documentation-article .pricing-period {
+  margin: 6px 0 20px;
+  color: rgb(18 18 18 / 40%);
+}
+
+.pricing-features {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.pricing-features li {
+  margin: 0 0 10px;
   padding: 0;
   border: 0;
-  color: var(--medium-text-color);
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.5;
 }
 
-.pricing-page .pricing-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 4px;
-  max-width: none;
-  margin: 0 0 48px;
-  color: var(--text-color);
-  font-size: 19px;
-  line-height: 1.2;
+.pricing-features li:last-child {
+  margin-bottom: 0;
 }
 
-.pricing-panel .feature-list {
-  margin: 0 0 36px;
+.pricing-features .icon-small-check {
+  margin-right: 6px;
+  color: var(--light-text-color);
 }
 
-.pricing-panel .feature-list li {
-  margin: 0 0 6px;
-}
-
-.pricing-panel .feature-list .icon-small-check {
-  width: 12px;
-  height: 12px;
-  mask-size: 12px;
-  vertical-align: middle;
-  top: 0;
-  color: #b8bdc8;
-}
-
-.pricing-panel .brochure-create-button {
-  display: flex;
+.pricing-plan .pricing-create {
   justify-content: center;
   width: 100%;
-  box-sizing: border-box;
-}
-
-.home .pricing-note {
-  max-width: 32em;
-  margin: 32px 0 0;
-  color: var(--medium-text-color);
-}
-
-/* Narrower, the questions go under the card */
-@media (max-width: 768px) {
-  .pricing-layout {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 56px;
-  }
-
-  .pricing-page .pricing-panel {
-    padding: 40px 24px;
-  }
+  height: 34px;
+  margin: 0;
+  background: #fff;
+  font-size: 13px;
 }
 
 .feature-list {

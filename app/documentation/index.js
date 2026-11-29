@@ -119,8 +119,9 @@ documentation.get(
 );
 
 // The template lists (templates/template-list.html) and the pricing page are
-// laid out like the homepage, so they are as wide as it: its main class
-// drops the documentation's side padding (css/home.css)
+// as wide as the homepage: its main class drops the documentation's side
+// padding (css/home.css). Pricing puts the documentation's layout inside,
+// as Discover does, whose margins give the gutters.
 documentation.get(
   [
     "/templates",
