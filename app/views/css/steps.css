@@ -53,7 +53,7 @@
 }
 
 .documentation-article .steps-progress > ol > li {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
 }
 
 .documentation-article .steps-progress > ol > li:last-child {
@@ -61,7 +61,7 @@
 }
 
 .documentation-article .steps-progress > ol > li::before {
-  top: 2px;
+  top: 3px;
   left: -26px;
   box-sizing: border-box;
   width: 16px;
