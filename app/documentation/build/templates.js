@@ -477,7 +477,11 @@ module.exports = async () => {
       templateData.README = marked.parse(await fs.readFile(readmePath, "utf8"));
     }
 
-    templateData.folder_preview = folderPreviewForTemplate(template, manifest);
+    templateData.folder_preview = folderPreviewForTemplate(
+      template,
+      manifest,
+      true
+    );
     templateData.relatedExampleCategories = relatedExampleCategoriesForTemplate(
       template.slug
     );
