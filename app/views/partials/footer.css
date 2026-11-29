@@ -61,3 +61,181 @@ footer a:hover {
 .documentation-layout > footer a {
   padding: 0;
 }
+
+/* The public pages' footer (footer.html): a grey band across the whole
+   page. The band is painted past the footer's own box with a box-shadow
+   and clip-path, so it reaches the window's edges without widening the
+   page, while the links stay on the page's gutter. */
+footer.site-footer {
+  display: block;
+  margin-top: 64px;
+  padding: 0;
+  background: #f4f3f1;
+  box-shadow: 0 0 0 100vmax #f4f3f1;
+  clip-path: inset(0 -100vmax);
+  color: var(--light-text-color);
+  font: 400 13px / 1.4 Inter, Arial, sans-serif;
+  letter-spacing: -0.04px;
+}
+
+.site-footer-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 48px 0 40px;
+}
+
+.site-footer-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, auto));
+  gap: 32px 64px;
+}
+
+footer.site-footer h2 {
+  max-width: none;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font: 500 12px / 1.2 Inter, Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+footer.site-footer ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+footer.site-footer a {
+  padding: 0;
+  color: var(--light-text-color);
+  font-size: inherit;
+  transition: color 0.2s;
+}
+
+footer.site-footer a:hover {
+  color: var(--text-color);
+}
+
+footer.site-footer a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The status: a small white card, a green dot and its words */
+footer.site-footer .site-footer-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 232px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.site-footer-status-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.site-footer-status-sub {
+  padding-left: 15px;
+  color: var(--light-text-color);
+  font-size: 12px;
+}
+
+.site-footer-dot {
+  position: relative;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1f9d55;
+}
+
+/* A slow, faint ring while online, only with motion allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .is-ok .site-footer-dot::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(31, 157, 85, 0.28);
+    animation: site-footer-pulse 3.2s ease-out infinite;
+    content: "";
+  }
+}
+
+@keyframes site-footer-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.site-footer-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The folder and the year, under a hairline */
+.site-footer-base {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 0 28px;
+  border-top: 1px solid #e6e4e0;
+}
+
+.site-footer-folder {
+  width: 18px;
+  height: 15px;
+}
+
+footer.site-footer .site-footer-base p {
+  max-width: none;
+  margin: 0;
+  color: var(--light-text-color);
+  font-size: inherit;
+}
+
+/* The documentation's layout pads its foot by 40px: the band runs to the
+   bottom of the page instead */
+.documentation-layout > footer.site-footer {
+  margin-bottom: -40px;
+}
+
+/* Narrower, the status above the links, the groups two across */
+@media (max-width: 700px) {
+  .site-footer-main {
+    flex-direction: column-reverse;
+    padding: 32px 0;
+  }
+
+  footer.site-footer .site-footer-status {
+    width: 100%;
+  }
+
+  .site-footer-groups {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+  }
+}
