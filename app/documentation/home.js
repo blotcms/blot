@@ -1,4 +1,5 @@
 const { loadTemplates } = require("./build/templates");
+const moment = require("moment");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
 
 const audiences = new Map([
@@ -29,28 +30,71 @@ const position = new Map(
   [...audiences.keys()].map((slug, index) => [slug, index])
 );
 
-// The editors and apps the homepage's tools section shows, each with a
-// guide under /how/tools and an icon in views/how/tools/icons
+// The homepage's tools section: file types, ways to sync and apps, mixed
+// and in rough order of popularity, shown in three columns. Each links to
+// its guide; the icons are in views/how/files/icons, views/images/sync and
+// views/how/tools/icons.
 const tools = [
-  ["word", "Word", "word.png"],
-  ["google-docs", "Google Docs", "google-docs.png"],
-  ["obsidian", "Obsidian", "obsidian.png"],
-  ["ia-writer", "iA Writer", "ia-writer.png"],
-  ["ulysses", "Ulysses", "ulysses.png"],
-  ["bear", "Bear", "bear.png"],
-  ["typora", "Typora", "typora.png"],
-  ["sublime-text", "Sublime Text", "sublime-text.ico"],
-  ["emacs", "Emacs", "emacs.png"],
-  ["vim", "Vim", "vim.ico"],
-  ["lightroom", "Lightroom", "lightroom.png"],
-  ["darktable", "darktable", "darktable.ico"],
-].map(([slug, name, icon]) => ({ slug, name, icon }));
+  ["/how/files/markdown", "Markdown", "/how/files/icons/markdown.svg"],
+  ["/how/sync/dropbox", "Dropbox", "/images/sync/dropbox.svg"],
+  ["/how/files/images", "Images", "/how/files/icons/images.svg"],
+  ["/how/sync/icloud", "iCloud", "/images/sync/icloud.svg"],
+  ["/how/files/google-docs", "Google Docs", "/how/files/icons/google-docs.svg"],
+  ["/how/tools/obsidian", "Obsidian", "/how/tools/icons/obsidian.png"],
+  ["/how/files/word-documents", "Word", "/how/files/icons/word-documents.svg"],
+  ["/how/sync/git", "Git", "/images/sync/git.svg"],
+  ["/how/sync/google-drive", "Google Drive", "/images/sync/google-drive.svg"],
+  ["/how/tools/ia-writer", "iA Writer", "/how/tools/icons/ia-writer.png"],
+  ["/how/tools/bear", "Bear", "/how/tools/icons/bear.png"],
+  ["/how/tools/ulysses", "Ulysses", "/how/tools/icons/ulysses.png"],
+  ["/how/tools/lightroom", "Lightroom", "/how/tools/icons/lightroom.png"],
+  ["/how/tools/typora", "Typora", "/how/tools/icons/typora.png"],
+  ["/how/files/html", "HTML", "/how/files/icons/html.svg"],
+  [
+    "/how/tools/sublime-text",
+    "Sublime Text",
+    "/how/tools/icons/sublime-text.ico",
+  ],
+  ["/how/files/bookmarks", "Bookmarks", "/how/files/icons/bookmarks.svg"],
+  ["/how/tools/vim", "Vim", "/how/tools/icons/vim.ico"],
+  ["/how/tools/emacs", "Emacs", "/how/tools/icons/emacs.png"],
+  ["/how/tools/darktable", "darktable", "/how/tools/icons/darktable.ico"],
+].map(([href, name, icon]) => ({ href, name, icon }));
 
 // How many templates the homepage shows: two rows of three
 const TEMPLATES = 6;
 
-// How many finished items the homepage shows
-const DONE = 5;
+// How many days of work the homepage's timeline shows
+const DONE = 4;
+
+// The timeline (index.html, Recently done): a row per day with work on it,
+// newest first, each with the day, how many changes and the newest one.
+// ./tools/git-commits puts the days in res.locals.days.
+function timeline(days) {
+  return (days || [])
+    .filter((day) => day.commits && day.commits.length)
+    .slice(0, DONE)
+    .map((day, i) => {
+      const latest = day.commits[0];
+      const date = moment(latest.date);
+      const daysAgo = moment()
+        .startOf("day")
+        .diff(date.clone().startOf("day"), "days");
+      let label = date.format("MMM D");
+      if (daysAgo === 0) label = "Today";
+      else if (daysAgo === 1) label = "Yesterday";
+      else if (daysAgo < 7) label = date.format("dddd");
+      const count = day.commits.length;
+      return {
+        label,
+        datetime: date.format("YYYY-MM-DD"),
+        count: count === 1 ? "1 change" : `${count} changes`,
+        hash: latest.hash,
+        message: latest.message,
+        className: i === 0 ? "is-latest" : "",
+      };
+    });
+}
 
 // How many people (featured sites, from ./featured) the homepage shows:
 // two rows of eight cards on a wide screen
@@ -85,7 +129,7 @@ module.exports = async function home(req, res) {
       image_url: cdnURL(site.image),
     }));
   res.locals.homeTools = tools;
-  res.locals.homeDone = (res.locals.recent_commits || []).slice(0, DONE);
+  res.locals.homeDone = timeline(res.locals.days);
   res.locals.homeHasDone = res.locals.homeDone.length > 0;
   res.render("index");
 };

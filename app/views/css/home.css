@@ -552,10 +552,12 @@
 
 /* Tools: two columns of names, in columns two and three */
 
+/* File types, ways to sync and apps, mixed, in three columns across the
+   row (documentation/home.js) */
 .home .home-tool-list {
-  grid-column: 2 / span 2;
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--home-gap);
   margin-top: 40px;
 }
@@ -647,38 +649,85 @@
   }
 }
 
-/* Recently done */
+/* Recently done: a timeline, one line per day. A dot on a vertical line,
+   the day, how many changes, then the day's newest change, cut short to
+   its line. The newest day's dot is filled. */
 
 .home .home-done {
   grid-column: 2 / span 2;
-  margin-top: 40px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .home-done li {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  padding: 7px 0;
-  border-bottom: 1px solid var(--border-color);
+  grid-template-columns: 88px 84px minmax(0, 1fr);
+  column-gap: 12px;
+  margin: 0;
+  padding: 0 0 12px 24px;
+  line-height: 20px;
 }
 
-.home-done a {
-  grid-column: span 1;
+/* The line, from this dot down to the next */
+.home-done li::before {
+  position: absolute;
+  top: 10px;
+  bottom: -10px;
+  left: 4px;
+  width: 1px;
+  background: #dcdbd8;
+  content: "";
+}
+
+.home-done li:last-child {
+  padding-bottom: 0;
+}
+
+.home-done li:last-child::before {
+  display: none;
+}
+
+/* The dot */
+.home-done li::after {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #c9c8c4;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+.home-done li.is-latest::after {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px #e5effc;
+}
+
+.home-done-day {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.home-done-count {
+  color: var(--medium-text-color);
+}
+
+.home-done-link {
+  overflow: hidden;
   color: var(--text-color);
   text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.home-done a:hover {
+.home-done-link:hover {
   color: var(--accent-color);
-}
-
-.home-done .home-check {
-  margin-right: 10px;
-  color: var(--accent-color);
-}
-
-.home-done-when {
-  color: var(--medium-text-color);
 }
 
 /* Questions */
@@ -867,12 +916,15 @@
     margin-top: 16px;
   }
 
+  /* The day and its count on one line, the change under them */
   .home-done li {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding-bottom: 14px;
   }
 
-  .home-done a {
-    grid-column: 1;
+  .home-done-link {
+    grid-column: 1 / -1;
   }
 }
 

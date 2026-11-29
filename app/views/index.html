@@ -63,7 +63,7 @@
       <p class="home-row-intro">Get started with the tools you already use. Because Blot publishes files, it works with your favorite text editor, word processor and photo app.</p>
       <ul class="home-tool-list">
         {{#homeTools}}
-        <li><a href="/how/tools/{{slug}}"><img src="{{#cdn}}/how/tools/icons/{{icon}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
+        <li><a href="{{href}}"><img src="{{#cdn}}{{icon}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
         {{/homeTools}}
         <li><a class="home-text-link" href="/how/tools">All tools</a></li>
       </ul>
@@ -73,14 +73,17 @@
     <section class="home-row home-grid" aria-labelledby="home-done-heading">
       <h2 id="home-done-heading">Recently done</h2>
       <p class="home-row-intro">Blot is an active project. <a class="home-text-link" href="/news">All updates</a></p>
-      <ul class="home-done">
+      <!-- A timeline: a row per day, newest first, with how many changes
+           that day had and the newest of them (documentation/home.js) -->
+      <ol class="home-done">
         {{#homeDone}}
-        <li>
-          <a href="https://github.com/blotcms/blot/commit/{{hash}}" rel="nofollow"><span class="icon-checkbox home-check" aria-hidden="true"></span>{{message}}</a>
-          <span class="home-done-when">{{fromNow}}</span>
+        <li class="{{className}}">
+          <time class="home-done-day" datetime="{{datetime}}">{{label}}</time>
+          <span class="home-done-count">{{count}}</span>
+          <a class="home-done-link" href="https://github.com/blotcms/blot/commit/{{hash}}" rel="nofollow">{{message}}</a>
         </li>
         {{/homeDone}}
-      </ul>
+      </ol>
     </section>
     {{/homeHasDone}}
 
