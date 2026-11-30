@@ -83,22 +83,24 @@ documentation.use((req, res, next) => {
 
 // Pages whose first paragraph doesn't describe them: lists, and Pricing,
 // whose first paragraph is the refund note
-const DESCRIPTIONS = {
-  "/pricing": ({ price, annualPrice }) =>
-    `Blot costs ${price} per month per site, or ${annualPrice} per year. Hosting, every template, a custom domain and support are included.`,
-  "/templates": () =>
-    "Templates for your Blot site: blogs, portfolios, documentation, magazines and more, each ready to customize.",
-  "/how/tools": () =>
-    "Tools that work well with Blot: text editors, analytics, comments, newsletters and more.",
-  "/contact": () => "How to reach the people who make Blot.",
-  "/developers": () =>
-    "A reference for people building Blot templates: the template engine and what it gives each view.",
-  "/questions": () =>
-    "Questions people have asked about Blot, and the answers.",
-};
+const DESCRIPTIONS = new Map(
+  Object.entries({
+    "/pricing": ({ price, annualPrice }) =>
+      `Blot costs ${price} per month per site, or ${annualPrice} per year. Hosting, every template, a custom domain and support are included.`,
+    "/templates": () =>
+      "Templates for your Blot site: blogs, portfolios, documentation, magazines and more, each ready to customize.",
+    "/how/tools": () =>
+      "Tools that work well with Blot: text editors, analytics, comments, newsletters and more.",
+    "/contact": () => "How to reach the people who make Blot.",
+    "/developers": () =>
+      "A reference for people building Blot templates: the template engine and what it gives each view.",
+    "/questions": () =>
+      "Questions people have asked about Blot, and the answers.",
+  })
+);
 
 documentation.use((req, res, next) => {
-  const description = DESCRIPTIONS[req.path.replace(/\/$/, "") || "/"];
+  const description = DESCRIPTIONS.get(req.path.replace(/\/$/, "") || "/");
   if (description) res.locals.description = description(req.app.locals);
   next();
 });
