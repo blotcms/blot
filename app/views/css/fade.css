@@ -1,6 +1,6 @@
 /* Images marked data-fade (the template cards' screenshots, the tools'
-   icons, the people's and Discover's avatars) fade in as they load, rather
-   than appearing at once over a slow connection. Their boxes keep their
+   icons, the people's and Discover's avatars, Discover's screenshots) fade
+   in as they load, rather than appearing at once over a slow connection. Their boxes keep their
    size and whatever is behind them (the cards' grey) until then.
    partials/head.html adds js-fade to <html> and marks each image
    is-loaded and is-fade-in as it loads; partials/footer.html marks those
