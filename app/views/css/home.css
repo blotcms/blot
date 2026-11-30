@@ -116,7 +116,9 @@
 
 @media (min-width: 1081px) {
   .home-hero .home-intro {
-    max-width: calc((100% - var(--page-gutter)) / 2);
+    /* Three of the page's eight sub-columns: a column and a half, ending on
+       a sub-column's edge (the inner box is columns 2 and 3) */
+    max-width: calc(75% - var(--page-gutter) / 4);
   }
 }
 
