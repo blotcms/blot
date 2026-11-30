@@ -492,7 +492,12 @@ function substackPost($) {
 // is read as runs of non-spaces: a URL, then the width after it.
 function widest(srcset) {
   if (typeof srcset !== "string" || srcset.length > 64 * 1024) return;
-  const tokens = srcset.trim().split(/\s+/);
+  // A comma straight after a width ("400w,https://...") still ends the
+  // candidate, though a comma in a URL doesn't
+  const tokens = srcset
+    .replace(/(\s\d{1,5}w),(?=\S)/g, "$1, ")
+    .trim()
+    .split(/\s+/);
   let best;
   for (let i = 0; i + 1 < tokens.length; i++) {
     const width = /^(\d{1,5})w,?$/.exec(tokens[i + 1]);

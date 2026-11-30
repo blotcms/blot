@@ -650,6 +650,16 @@ describe("sandbox parse-html job", function () {
       expect(outputs[0].toString()).toBe(`<img src="${cdn(1456)}">`);
     });
 
+    it("reads a srcset without a space after its commas", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<img src="https://cdn.example/a.jpg" srcset="https://cdn.example/a.jpg 400w,https://cdn.example/b.jpg 1280w">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<img src="https://cdn.example/b.jpg">'
+      );
+    });
+
     it("answers a document it doesn't know with an error", async function () {
       const { meta, outputs } = await read("nope", "<p>x</p>");
       expect(meta.error).toBe("unknown document");
