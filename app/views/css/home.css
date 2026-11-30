@@ -668,9 +668,15 @@
   border-top: 1px solid var(--border-color);
 }
 
-/* The introduction level with the top of the column */
-.home-layout .documentation-contents + p {
+/* The templates level with the top of the column, and the introduction
+   under them as far below See all templates as the carousel is below the
+   hairline above it */
+.home-layout .documentation-contents + .home-templates {
   margin-top: 0;
+}
+
+.documentation-article > .home-intro {
+  margin-top: 24px;
 }
 
 /* The links that close a section (See all templates, All tools…) */
@@ -690,8 +696,8 @@
   margin-top: 32px;
 }
 
-/* The templates' carousel (index.html, js/home-carousel.js), 32px under
-   the introduction: four cards to a view across the page's four columns,
+/* The templates' carousel (index.html, js/home-carousel.js), at the top
+   of the documentation's layout: four cards to a view across the page's four columns,
    three narrower, and on phones one with the next peeking. Without a
    script, the row scrolls sideways and snaps to the cards */
 .home-templates {
