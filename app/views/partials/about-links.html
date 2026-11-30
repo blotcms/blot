@@ -1,7 +1,8 @@
 <!-- The About pages (documentation/about.js), as the documentation's guides
      are listed (partials/links.html): in the sidebar, and narrower in the
-     Contents disclosure. The open section lists its notes. The current
-     page's link is a tag of its own, so no Mustache sits inside a tag -->
+     Contents disclosure. The open section lists its notes; Updates
+     (news/index.html) comes last. The current page's link is a tag of its
+     own, so no Mustache sits inside a tag -->
 <ol class="path doc-nav">
   <li class="{{selected.aboutIndex}}">{{#aboutIndexCurrent}}<a href="/about" aria-current="page">About</a>{{/aboutIndexCurrent}}{{^aboutIndexCurrent}}<a href="/about">About</a>{{/aboutIndexCurrent}}</li>
   {{#toc}}
@@ -16,4 +17,5 @@
     {{/items.length}}{{/isSelected}}
   </li>
   {{/toc}}
+  <li class="{{updatesClass}}">{{#updatesCurrent}}<a href="/news" aria-current="page">Updates</a>{{/updatesCurrent}}{{^updatesCurrent}}<a href="/news">Updates</a>{{/updatesCurrent}}</li>
 </ol>

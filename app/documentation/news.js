@@ -14,6 +14,7 @@ var TTL = 60 * 60 * 24; // 1 day in seconds
 const { join } = require("path");
 const root = require("helper/rootDir");
 const astro = require("helper/astro");
+const { sidebar } = require("./about");
 
 // calculate the date of the next newsletter
 // we send a newsletter on the solstices and equinoxes
@@ -51,6 +52,8 @@ const nextNewsletter = () => {
 
 news.get("/", gitCommits, loadToDo, function (req, res) {
   res.locals.fullWidth = true;
+  // The page is part of About: its pages in the sidebar, this one last
+  sidebar(res);
   try {
     res.locals.nextNewsletter = nextNewsletter();
   } catch (e) {
@@ -247,6 +250,9 @@ async function loadToDo(req, res, next) {
     var $ = require("cheerio").load(html);
 
     $("ul").each(function () {
+      // A list with no paragraph before it (the file's first) stays a
+      // plain list
+      if (!$(this).prev().is("p")) return;
       var ul = $(this).html();
       var p = $(this).prev().html();
 

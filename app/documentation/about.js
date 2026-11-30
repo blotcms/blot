@@ -189,4 +189,20 @@ notes.get(["/", "/:section/:article", "/:section"], function (req, res, next) {
 
   res.render("about/template");
 });
+// The About pages in a sidebar for a page outside this router (the Updates
+// page, ./news.js), which comes last in the list (partials/about-links.html)
+function sidebar(res) {
+  res.locals.aboutIndexCurrent = "";
+  res.locals.updatesCurrent = "page";
+  res.locals.updatesClass = "selected";
+  res.locals.toc = TOC.map((section) => ({
+    ...section,
+    isSelected: false,
+    className: "",
+    current: "",
+    items: [],
+  }));
+}
+
 module.exports = notes;
+module.exports.sidebar = sidebar;

@@ -90,6 +90,10 @@ module.exports = function (req, res, next) {
     }
   );
 
+  // The Updates page (/news) is part of About
+  if (res.locals.selected.news)
+    res.locals.current.about = 'aria-current="true"';
+
   // A plain value for the layout's <body class>
   res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";
 

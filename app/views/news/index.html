@@ -1,14 +1,25 @@
-<!-- The documentation's layout, as on Pricing (css/public-pages.css): the
-     title and the newsletter's schedule in the left column; in the column,
-     the sign-up form in a grey card, then To do and Done, each day's work
-     under its date -->
+<!-- The documentation's layout, as on About (about/template.html): the
+     About pages in the sidebar, Updates last and current
+     (documentation/news.js); in the column, the title, the newsletter's
+     schedule, the sign-up form in a grey card, then To do and Done, each
+     day's work under its date -->
 <div class="documentation-layout has-intro public-page news-page">
-  <aside class="documentation-sidebar documentation-intro">
-    <h1>Updates</h1>
-    <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
+  <aside class="documentation-sidebar">
+    <nav aria-label="About">
+      {{> about-links}}
+    </nav>
   </aside>
 
   <div class="documentation-article">
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="About contents">
+        {{> about-links}}
+      </nav>
+    </details>
+    <h1>Updates</h1>
+    <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
+
     <form action="/news/sign-up" method="POST" class="public-page-card news-sign-up">
       <input type="text" name="email" placeholder="Email" class="news-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p>
@@ -18,7 +29,7 @@
       <input type="submit" value="Subscribe to updates" />
     </form>
 
-    <!-- Without a TODO file (a preview slot), no empty To do -->
+    <!-- Without a TODO file, no empty To do -->
     {{#todo}}
     <h2 id="to-do">To do</h2>
     <div class="todo">{{{todo}}}</div>
