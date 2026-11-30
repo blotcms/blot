@@ -116,19 +116,19 @@
 
 /* Create a website (the homepage's hero, the plan's card, partials/
    pricing-plan.html): Apple's hero Buy button (apple.com,
-   .button-elevated), a 45px pill with 17px regular words, 32px with 14px
+   .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
    words on phones */
 .home-intro-cta {
   display: inline-block;
   box-sizing: border-box;
   min-width: 28px;
   margin: 0;
-  padding: 11px 21px;
+  padding: calc(11px * 15 / 17) calc(21px * 15 / 17);
   border: 1px solid transparent;
   border-radius: 980px;
   background: rgb(0, 113, 227);
   color: rgb(255, 255, 255);
-  font: 400 17px / 1.23536 var(--font-family);
+  font: 400 15px / 1.23536 var(--font-family);
   letter-spacing: normal;
   text-align: center;
   text-decoration: none;
