@@ -214,6 +214,29 @@ describe("Ghost importer", function () {
       expect(post).toContain("[top](#top)");
     });
 
+    it("keeps a draft page out of Pages", async function () {
+      const source = path.join(directory, "export.json");
+      const output = path.join(directory, "output");
+      await fs.writeJson(
+        source,
+        exportOf([
+          {
+            id: "p9",
+            title: "Menu",
+            slug: "menu",
+            html: "<p>Soon.</p>",
+            type: "page",
+            status: "draft",
+          },
+        ])
+      );
+      await ghost(source, output, () => {});
+      expect(await fs.pathExists(path.join(output, "Drafts", "menu.txt"))).toBe(
+        true
+      );
+      expect(await fs.pathExists(path.join(output, "Pages"))).toBe(false);
+    });
+
     it("refuses a file that isn't JSON", async function () {
       const source = path.join(directory, "export.json");
       await fs.writeFile(source, "<html>");
