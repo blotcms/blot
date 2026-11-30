@@ -1,0 +1,38 @@
+Export
+------
+
+A site's export, a zip which a restore turns back into the site (#3034).
+`write(blogID, archive, options)` appends it to an archiver zip;
+`collect(blogID)` reads the part of it which lives in Redis.
+
+Layout (format 2):
+
+  blot-export.json   { format, exportedAt, blogID, handle, title, counts },
+                     written last, so a zip cut short has none
+  settings.json      the blog's hash fields from models/blog/scheme.js, as
+                     stored, minus id, owner, cacheID, status and isDisabled
+  redirects.json     [{ from, to }] in the order they are matched
+  404.json           { log: [{ url, at }], ignored: [url] }
+  entries.json       { <path>: { guid, created, updated, dateStamp,
+                     contentHash, url, formerURLs } } for every entry which
+                     isn't deleted
+  templates.json     [{ id, slug, name, description, localEditing }] for
+                     every template the blog owns (id is the template's ID
+                     here, which settings.template may name)
+  templates/<slug>/package.json, templates/<slug>/views/<view>
+                     a dashboard template (not local-editing), with
+                     package.json in the folder format (models/template/
+                     package.js). A local-editing template is in the folder.
+  assets/<scope>/…   the generated assets which a rebuild can't make again:
+                     _avatars, _template_assets, _bookmark_screenshots
+  folder/…           the blog's folder, every directory as an entry so empty
+                     ones survive, minus any .git directory
+
+What a rebuild of the folder can't recover is what the Redis part is for. An
+entry with no date in its metadata or path is dated by `created`, and `guid`
+is what feed readers and comment services know it by, so without
+entries.json a restore would date every such post to the day of the restore.
+
+Format 1 is the zip Blot made before: blog.json (the extended blog),
+folder/, static/ (every generated asset) and templates/<slug>/ with each
+view's content and the template's raw metadata as package.json.

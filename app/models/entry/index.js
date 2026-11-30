@@ -6,6 +6,7 @@ module.exports = {
   instance: require("./instance"),
   key: require("./key"),
   model: require("./model"),
+  restoreHints: require("./restoreHints"),
   search: require("./search"),
   set: require("./set"),
 };

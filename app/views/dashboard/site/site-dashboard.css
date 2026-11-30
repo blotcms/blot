@@ -142,6 +142,50 @@
     font-size: var(--text-sm);
   }
 
+  /* The background export's progress and its recent exports */
+  .export-list {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .export-list li {
+    margin: var(--space-2) 0;
+  }
+
+  .export-meta {
+    color: var(--light-text-color);
+    font-size: var(--text-sm);
+  }
+
+  .export-notify {
+    font-weight: normal;
+  }
+
+  .export-spinner {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-right: 6px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    vertical-align: -0.05em;
+    animation: export-spin 0.8s linear infinite;
+  }
+
+  @keyframes export-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .export-spinner {
+      animation: none;
+    }
+  }
+
   .site-dashboard-recent-time {
     margin: 0;
     padding: var(--space-2) var(--space-4) var(--space-1);

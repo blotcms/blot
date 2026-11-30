@@ -51,6 +51,7 @@ env:
     - app/clients/git
     - app/dashboard
     - app/documentation
+    - app/export
     - app/helper
     - app/models|app/models/entry
     - app/models/entry

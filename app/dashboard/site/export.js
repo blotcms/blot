@@ -1,142 +1,133 @@
 const config = require("config");
 const express = require("express");
 const Export = express.Router();
-const archiver = require("archiver");
-const path = require("path");
-const { finished } = require("stream/promises");
-const folder = require("storage/folder");
-const assets = require("storage/assets");
-const Template = require("models/template");
+const { pipeline } = require("stream/promises");
+const job = require("export/job");
+const moment = require("moment");
 const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 
-Export.get("/", function (req, res) {
-  res.locals.breadcrumbs.add("Export");
-  res.render("dashboard/site/export");
-});
+const READABLE_PHASES = {
+  settings: "Reading settings",
+  assets: "Adding images",
+  folder: "Adding files",
+};
 
-Export.get("/download", async function (req, res, next) {
+function present(record, handle, base) {
+  const finished = record.finishedAt ? new Date(record.finishedAt) : null;
+
+  return Object.assign({}, record, {
+    queued: record.state === "queued",
+    running: record.state === "running",
+    done: record.state === "done",
+    failed: record.state === "failed",
+    inProgress: record.state === "queued" || record.state === "running",
+    phaseLabel: READABLE_PHASES[record.phase] || "Starting",
+    sizeLabel: record.size ? prettySize(record.size) : "",
+    finishedLabel: finished ? moment(finished).fromNow() : "",
+    downloadURL: base + "/export/download/" + record.id,
+    filename: filename(handle, record),
+  });
+}
+
+function prettySize(bytes) {
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  if (bytes < 1024 * 1024 * 1024)
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+}
+
+function filename(handle, record) {
+  const date = moment
+    .utc(record.finishedAt || record.queuedAt)
+    .format("YYYY-MM-DD");
+  return handle + "-export-" + date + ".zip";
+}
+
+async function exportsFor(req) {
+  const records = await job.list(req.blog.id);
+  return records.map((record) =>
+    present(record, req.blog.handle, baseFor(req))
+  );
+}
+
+function baseFor(req) {
+  return "/sites/" + req.blog.handle;
+}
+
+Export.get("/", async function (req, res, next) {
   try {
-    // Read from Redis before any header is set or byte is piped, so an
-    // outage can still become a 503 rather than a truncated zip
-    const templates = await getAllTemplates(req.blog.id);
+    const [exports, estimate] = await Promise.all([
+      exportsFor(req),
+      job.estimate(req.blog.id),
+    ]);
 
-    // create a zip file of the template on the fly and send it to the user
-    // then in a streaming fashion, append the files to the zip file
-    // then send the zip file to the user
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${req.blog.handle}-export.zip`
-    );
-    res.setHeader("Content-Type", "application/zip");
-
-    const archive = archiver("zip", {
-      zlib: { level: 9 }, // Sets the compression level.
-    });
-
-    // Handle errors
-    archive.on("error", function (err) {
-      if (res.headersSent) {
-        console.log("Error while sending zip file to the user", err);
-      } else {
-        res.status(400).send({ error: err.message });
-      }
-    });
-
-    // Pipe the archive data to the response.
-    archive.pipe(res);
-
-    // create a json file with path 'blog.json' to the archive which contains req.blog
-    const blogJSON = JSON.stringify(req.blog, null, 2);
-    archive.append(blogJSON, { name: "blog.json" });
-
-    // iterate over all of the blog's templates and add them to the archive in a file called 'templates.json'
-
-    // If the client hangs up, the stream being added never finishes:
-    // destroying it makes finished() reject, into the catch below
-    let current = null;
-    const hangUp = () => {
-      if (current) current.destroy();
-    };
-    res.once("close", hangUp);
-
-    try {
-      // walk the blog folder and add all the files to the archive
-      // inside a subfolder called 'folder'
-      // one file at a time, since each stream opens its file and buffers
-      // ahead as soon as it is created
-      for await (const relPath of folder.walk(req.blog.id, "/")) {
-        if (res.destroyed) break;
-        current = folder.createReadStream(req.blog.id, relPath);
-        archive.append(current, { name: path.join("folder", relPath) });
-        await finished(current);
-        current = null;
-      }
-
-      // add all of the blog's generated assets to the archive
-      // inside a subfolder called 'static'
-      for await (const relPath of assets.walk(req.blog.id)) {
-        archive.append(assets.createReadStream(req.blog.id, relPath), {
-          name: path.join("static", relPath),
-        });
-      }
-    } catch (err) {
-      console.log("error", err);
-      if (res.headersSent) {
-        console.log("Error while sending zip file to the user", err);
-      } else if (!res.destroyed) {
-        res.status(400).send({ error: err.message });
-      }
-    }
-
-    res.removeListener("close", hangUp);
-
-    for (const template of templates) {
-      await addTemplate(template.id, archive);
-    }
-
-    // Finalize the archive
-    archive.finalize();
+    res.locals.breadcrumbs.add("Export");
+    res.locals.exports = exports;
+    res.locals.current = exports.find((record) => record.inProgress);
+    res.locals.finished = exports.filter((record) => record.done);
+    res.locals.slow = estimate.slow;
+    res.render("dashboard/site/export");
   } catch (err) {
-    // The zip headers were set before Redis was touched; drop them so the
-    // error page is not offered as a download
-    if (!res.headersSent) {
-      res.removeHeader("Content-Disposition");
-      res.removeHeader("Content-Type");
-    }
     next(err);
   }
 });
 
-const getAllTemplates = async (blogID) => {
-  const templates = await Template.getTemplateList(blogID);
-  // filter out templates which are not owned by the blog
-  return templates.filter((t) => t.owner === blogID);
-};
-
-const addTemplate = async (templateID, archive) => {
-  const result = await Template.getAllViews(templateID);
-  var views = result && result.views;
-  var template = result && result.metadata;
-
-  if (!views || !template) throw new Error("No views or template found");
-
-  // Add the views to the archive
-  for (const view in views) {
-    if (!views[view].content) continue;
-    archive.append(views[view].content, {
-      name: "templates/" + template.slug + "/" + view,
+// Queues an export, emailing its owner when it's done if they asked
+Export.post("/", async function (req, res, next) {
+  try {
+    await job.start(req.blog.id, {
+      uid: req.user.uid,
+      notify: !!(req.body && req.body.notify),
     });
+    res.redirect(baseFor(req) + "/export");
+  } catch (err) {
+    next(err);
   }
+});
 
-  // append the template JSON as 'package.json'
-  archive.append(JSON.stringify(template, null, 2), {
-    name: "templates/" + template.slug + "/package.json",
-  });
-};
+// The exports, for the page to follow one in progress
+Export.get("/status", async function (req, res, next) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ exports: await exportsFor(req) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The old link to a zip built while you waited
+Export.get("/download", function (req, res) {
+  res.redirect(baseFor(req) + "/export");
+});
+
+Export.get("/download/:exportID", async function (req, res, next) {
+  try {
+    const opened = job.validID(req.params.exportID)
+      ? await job.open(req.blog.id, req.params.exportID)
+      : null;
+
+    if (!opened) return next();
+
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=" + filename(req.blog.handle, opened.record)
+    );
+    res.setHeader("Content-Type", "application/zip");
+    if (opened.size) res.setHeader("Content-Length", opened.size);
+
+    await pipeline(opened.body, res);
+  } catch (err) {
+    if (res.headersSent) {
+      console.log("Error while sending an export", err);
+      res.destroy();
+    } else {
+      next(err);
+    }
+  }
+});
 
 const Entries = require("models/entries");
 const mustache = require("mustache");
-const moment = require("moment");
 
 require("moment-timezone");
 

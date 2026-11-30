@@ -4,6 +4,7 @@ const { join } = require("path");
 const tempDir = require("helper/tempDir")();
 const fs = require("fs-extra");
 const list = require("./list");
+const request = require("./request");
 const sse = require("helper/sse")({
   channel: (req) => `import:status:${req.blog.id}`,
 });
@@ -35,11 +36,13 @@ Import.param("importID", async (req, res, next) => {
   }
 });
 
-Import.get("/", list, (req, res) => {
+Import.get("/", list, request.pending, (req, res) => {
   res.render("dashboard/import");
 });
 
 Import.get("/status", sse);
+
+Import.use(request);
 
 Import.get("/download/:importID", async function (req, res, next) {
   try {

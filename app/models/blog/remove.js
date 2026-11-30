@@ -116,7 +116,11 @@ async function wipeFolders(blog) {
 
   // removeAll only ever deletes the one folder named for the blog (blog IDs
   // must be a single path segment), never anything above or beside it
-  await Promise.all([folder.removeAll(blog.id), assets.removeAll(blog.id)]);
+  await Promise.all([
+    folder.removeAll(blog.id),
+    assets.removeAll(blog.id),
+    require("export/job").removeAll(blog.id),
+  ]);
 }
 
 // deleteKeys removes a template's keys but not its rendered CDN outputs

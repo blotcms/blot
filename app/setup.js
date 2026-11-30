@@ -162,6 +162,23 @@ async function runPostListenTasks() {
   }
 
   try {
+    // Site exports (app/export/job) queued from the dashboard. Any process
+    // that runs jobs may build one; previews share the dev Redis and skip them.
+    if (!config.preview && runsJobs) {
+      log("Starting site exports");
+      const exportAlarm = require("export/job").alarm;
+      exportAlarm.start();
+      require("helper/drain").onStart(() => {
+        exportAlarm
+          .stop()
+          .catch((err) => logError("Failed to stop site exports", err));
+      });
+    }
+  } catch (err) {
+    logError("Failed to start site exports", err);
+  }
+
+  try {
     // Rebuilds of dependent entries a killed sync left pending, for blogs
     // which don't sync again (sync/dependentsAlarm). Any process that runs
     // jobs may run them; previews share the dev Redis and skip them.
