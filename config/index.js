@@ -67,6 +67,11 @@ module.exports = {
   // (scripts/development/worktrees.md); it skips the scheduler, sync clients
   // and the start email.
   preview: process.env.BLOT_PREVIEW === "true",
+  // Which checkout this process runs from in development: a preview slot's
+  // container (blot-container-a…e) or the main stack. Every container sees
+  // its checkout at /usr/src/app, so paths can't tell them apart; this names
+  // the build lock and caches they keep in the shared tmp directory
+  checkout: process.env.CONTAINER_NAME || "main",
   // The label for this process in logs, alerts and the per-process Redis
   // keys. In a unit, <unit>/node-a for the main process and <unit>/node-b for
   // the worker child it forks. Otherwise map 'blot-container-<container-name>'

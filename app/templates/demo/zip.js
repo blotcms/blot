@@ -112,8 +112,13 @@ const addThumbnails = async (folder, nodes) => {
 // seconds of each documentation build. Its answer is kept beside the other
 // build caches, keyed on each file's path, size and modification time, so a
 // build reads the files only when one has changed. The hash itself is
-// unchanged: the deploy computes the same one to name the ZIP.
-const HASH_CACHE = join(config.tmp_directory, "demo-folder-hashes.json");
+// unchanged: the deploy computes the same one to name the ZIP. One cache per
+// checkout (config.checkout): every container sees its folders at the same
+// path, so a shared file had each build drop the others' answers.
+const HASH_CACHE = join(
+  config.tmp_directory,
+  "demo-folder-hashes-" + config.checkout + ".json"
+);
 
 async function statsKey(directory) {
   const key = crypto.createHash("sha1");
@@ -132,8 +137,7 @@ const main = async () => {
 
   const manifest = {};
   const cached = await fs.readJson(HASH_CACHE).catch(() => ({}));
-  // This build's answers replace any older ones for the same folders; other
-  // checkouts' (the cache is shared by the worktrees) are kept
+  // This build's answers replace any older ones for the same folders
   const hashes = {};
 
   for (const folder of folders) {
@@ -153,13 +157,7 @@ const main = async () => {
 
   fs.ensureDirSync(VIEW_DIRECTORY);
   fs.writeJsonSync(MANIFEST_PATH, manifest, { spaces: 2 });
-  const ours = new Set(Object.keys(hashes).map((key) => key.split(":")[0]));
-  const others = Object.entries(cached).filter(
-    ([key]) => !ours.has(key.split(":")[0])
-  );
-  await fs
-    .outputJson(HASH_CACHE, { ...Object.fromEntries(others), ...hashes })
-    .catch(() => {});
+  await fs.outputJson(HASH_CACHE, hashes).catch(() => {});
 };
 
 if (require.main === module) {

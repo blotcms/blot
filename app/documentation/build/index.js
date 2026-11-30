@@ -217,16 +217,12 @@ const BUILD_LOCK_LOG_INTERVAL_MS = 10 * 1000;
 // One lock per checkout: the tmp directory is shared by the main checkout
 // and the worktree previews, each in its own container, where another
 // container's holder looks dead (its pid isn't ours to see) and its lock
-// would be taken over, or a live one waited on for nothing
+// would be taken over, or a live one waited on for nothing. Named by
+// config.checkout, since every container's views are at the same path
 function documentationBuildLockPath() {
-  const checkout = require("crypto")
-    .createHash("sha1")
-    .update(DESTINATION_DIRECTORY)
-    .digest("hex")
-    .slice(0, 12);
   return join(
     config.tmp_directory,
-    "documentation-build-" + checkout + ".lock"
+    "documentation-build-" + config.checkout + ".lock"
   );
 }
 
