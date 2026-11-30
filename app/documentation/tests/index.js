@@ -42,7 +42,9 @@ describe("Blot's documentation'", function () {
       expect(await fs.readFile(generatedPath, "utf8")).toContain(
         "Build Hash Test Tool"
       );
-      expect(await fs.pathExists(faviconPath)).toBe(true);
+      // Only the changed view is rebuilt, so the rest of the output, the
+      // favicon included, is left as it was
+      expect(await fs.pathExists(faviconPath)).toBe(false);
     } finally {
       await fs.remove(sourcePath);
       await fs.remove(generatedPath);

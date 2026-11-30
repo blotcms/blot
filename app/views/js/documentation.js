@@ -1,8 +1,8 @@
 require("./relativeDate.js");
 require("./truncate.js");
 require("./instant.page.js");
-// js/tagify.js (55 KB) is left out: bundled here, its UMD wrapper exported
-// it rather than setting window.Tagify, so questions-edit.js never used it
+// Tagify (55 KB) was removed: bundled here, its UMD wrapper exported it
+// rather than setting window.Tagify, so questions-edit.js never used it
 require("./examples.js");
 require("./home-video.js");
 require("./home-folder-carousel.js");
