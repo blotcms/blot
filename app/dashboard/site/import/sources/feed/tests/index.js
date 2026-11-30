@@ -4,7 +4,7 @@ describe("feed importer", function () {
   const path = require("path");
   const feed = require("../index");
   const fakeFetch = require("../../../helper/tests/fake_fetch");
-  const { rejection } = fakeFetch;
+  const { rejection, dated } = fakeFetch;
   const zip = require("../../../helper/tests/zip");
 
   const RSS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -164,7 +164,7 @@ Draft: yes</category><description>d</description><__proto__><polluted>1</pollute
       });
       expect(result.imported).toBe(2);
       const post = await fs.readFile(
-        path.join(output, "2024", "01-02-rye-and-time.txt"),
+        dated(output, "2024-01-02T10:00:00Z", "rye-and-time").file,
         "utf8"
       );
       expect(post).toContain("Tags: Rye, Slow");
@@ -190,7 +190,9 @@ Draft: yes</category><description>d</description><__proto__><polluted>1</pollute
       });
       await feed(output, () => {}, { file: archive, archive: true });
       expect(
-        await fs.pathExists(path.join(output, "2024", "11-30-morning.txt"))
+        await fs.pathExists(
+          dated(output, "2024-11-30T08:00:00Z", "morning").file
+        )
       ).toBe(true);
     });
   });

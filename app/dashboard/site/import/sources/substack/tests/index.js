@@ -5,7 +5,7 @@ describe("Substack importer", function () {
   const substack = require("../index");
   const { rows, entry } = require("../parse");
   const fakeFetch = require("../../../helper/tests/fake_fetch");
-  const { rejection } = fakeFetch;
+  const { rejection, dated } = fakeFetch;
   const zip = require("../../../helper/tests/zip");
 
   const CSV = [
@@ -79,7 +79,7 @@ describe("Substack importer", function () {
       expect(result.imported).toBe(4);
 
       const post = await fs.readFile(
-        path.join(output, "2025", "03-21-film-again.txt"),
+        dated(output, "2025-03-21T15:02:11.284Z", "film-again").file,
         "utf8"
       );
       expect(post).toContain("Link: /p/film-again");

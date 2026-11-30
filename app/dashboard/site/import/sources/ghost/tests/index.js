@@ -5,7 +5,7 @@ describe("Ghost importer", function () {
   const ghost = require("../index");
   const parse = require("../parse");
   const fakeFetch = require("../../../helper/tests/fake_fetch");
-  const { rejection } = fakeFetch;
+  const { rejection, dated } = fakeFetch;
 
   // The shape of a Ghost 5 export: db[0].data with join tables, __GHOST_URL__
   // for the site's own address, Lexical with rendered HTML beside it
@@ -169,10 +169,10 @@ describe("Ghost importer", function () {
       });
 
       const post = await fs.readFile(
-        path.join(output, "2024", "03-12-rye-starter.txt"),
+        dated(output, published.published_at, "rye-starter").file,
         "utf8"
       );
-      expect(post).toContain("Date: 2024-03-12");
+      expect(post).toContain(dated(output, published.published_at, "").date);
       expect(post).toContain("Tags: Bread");
       expect(post).toContain("Link: /rye-starter/");
       expect(post).toContain("Summary: How to keep a starter alive");
@@ -205,7 +205,7 @@ describe("Ghost importer", function () {
         siteURL: "https://old.example",
       });
       const post = await fs.readFile(
-        path.join(output, "2024", "03-12-rye-starter.txt"),
+        dated(output, published.published_at, "rye-starter").file,
         "utf8"
       );
       expect(post).toContain(

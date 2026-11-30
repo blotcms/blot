@@ -34,3 +34,18 @@ module.exports.rejection = async function rejection(promise) {
   }
   throw new Error("Expected the promise to reject");
 };
+
+// Where determine_path puts a post published at iso, and its Date line: the
+// day is the local one, and CI runs in a time zone far from UTC
+module.exports.dated = function dated(output, iso, slug) {
+  const moment = require("moment");
+  const day = moment(Date.parse(iso));
+  return {
+    file: require("path").join(
+      output,
+      day.format("YYYY"),
+      day.format("MM-DD") + "-" + slug + ".txt"
+    ),
+    date: "Date: " + day.format("YYYY-MM-DD"),
+  };
+};

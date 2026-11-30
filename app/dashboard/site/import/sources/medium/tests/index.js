@@ -4,7 +4,7 @@ describe("Medium importer", function () {
   const path = require("path");
   const medium = require("../index");
   const fakeFetch = require("../../../helper/tests/fake_fetch");
-  const { rejection } = fakeFetch;
+  const { rejection, dated } = fakeFetch;
   const zip = require("../../../helper/tests/zip");
 
   // The page Medium's export has for each story
@@ -73,10 +73,13 @@ ${body}
       expect(result.imported).toBe(2);
 
       const story = await fs.readFile(
-        path.join(output, "2019", "01-02-hello-world-1a2b3c4d5e6f.txt"),
+        dated(output, "2019-01-02T10:00:00.000Z", "hello-world-1a2b3c4d5e6f")
+          .file,
         "utf8"
       );
-      expect(story).toContain("Date: 2019-01-02");
+      expect(story).toContain(
+        dated(output, "2019-01-02T10:00:00.000Z", "").date
+      );
       expect(story).toContain("Link: /hello-world-1a2b3c4d5e6f");
       expect(story).toContain("Summary: A first story");
       expect(story).toContain("# Hello World");

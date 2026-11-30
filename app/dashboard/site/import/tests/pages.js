@@ -46,7 +46,11 @@ describe("import pages", function () {
     });
     expect(res.status).toBe(302);
 
-    const page = await this.text(base + "/ghost");
-    expect(page).toContain("Please upload the .json file Ghost exported.");
+    // A page showing an error message answers 400 (dashboard/util/message)
+    const page = await this.fetch(base + "/ghost");
+    expect(page.status).toBe(400);
+    expect(await page.text()).toContain(
+      "Please upload the .json file Ghost exported."
+    );
   });
 });
