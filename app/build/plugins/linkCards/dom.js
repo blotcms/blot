@@ -1,0 +1,250 @@
+const he = require("he");
+const assets = require("storage/assets");
+
+const { DEFAULT_LAYOUT, VALID_LAYOUTS } = require("./constants");
+
+// Block-level elements a link card can be dropped straight into. A link whose
+// wrapping <p> is just the link is handled separately (the <p> is replaced).
+const FLOW_CONTENT_HOSTS = new Set([
+  "li",
+  "td",
+  "div",
+  "dd",
+  "blockquote",
+  "section",
+  "figure",
+]);
+
+function buildCardHTML(href, metadata, layout, options = {}) {
+  const safeHref = escapeAttribute(href);
+  const pieces = [];
+
+  const imageMarkup = buildImageMarkup(metadata, options.blogID);
+  const iconMarkup = buildIconMarkup(metadata, options.blogID);
+  if (imageMarkup) {
+    pieces.push(`<div class="link-card__thumbnail">${imageMarkup}</div>`);
+  }
+
+  const title = metadata.title || metadata.siteName || href;
+  const description = metadata.description || "";
+  const displayURL = metadata.siteName || formatDisplayURL(href);
+
+  const text = [];
+
+  if (title) {
+    text.push(`<h3 class="link-card__title">${escapeHTML(title)}</h3>`);
+  }
+
+  if (description) {
+    text.push(
+      `<p class="link-card__description">${escapeHTML(description)}</p>`
+    );
+  }
+
+  const urlMarkup = buildURLMarkup(displayURL, iconMarkup);
+  if (urlMarkup) {
+    text.push(urlMarkup);
+  }
+
+  pieces.push(`<div class="link-card__content">${text.join("")}</div>`);
+
+  // Carry over target="_blank" if the externalLinks plugin (which runs first)
+  // set it on the original anchor, so enabling "open external links in a new
+  // tab" still works for links that became cards.
+  const targetAttr = options.target
+    ? ` target="${escapeAttribute(options.target)}"`
+    : "";
+
+  const anchor = `<a class="link-card__anchor" href="${safeHref}"${targetAttr} rel="noopener noreferrer">${pieces.join(
+    ""
+  )}</a>`;
+
+  return `<article class="link-card link-card--${layout}">${anchor}</article>`;
+}
+
+function replaceWithCard($, el, html) {
+  const $el = $(el);
+  const text = textContent($el.text());
+
+  // An <article> cannot live inside a <p> (or an inline wrapper inside one),
+  // so when the link sits in a paragraph that contains nothing but the link,
+  // replace the whole paragraph. closest() rather than parent() so a link
+  // wrapped in <em>/<strong> is still handled.
+  const paragraph = $el.closest("p");
+
+  if (paragraph.length && textContent(paragraph.text()) === text) {
+    paragraph.replaceWith(html);
+  } else {
+    $el.replaceWith(html);
+  }
+}
+
+function shouldTransform($, el, options) {
+  const href = $(el).attr("href");
+  const text = $(el).text();
+
+  if (!href || !text) return false;
+  if ($(el).children().length) return false;
+
+  const normalizedHref = textContent(href);
+  const normalizedText = textContent(text);
+
+  if (normalizedHref !== normalizedText) return false;
+
+  if (!/^https?:\/\//i.test(href)) return false;
+
+  // A URL with credentials in it is a common trick for slipping an internal
+  // host past a check, and has no place on a card
+  try {
+    const parsed = new URL(href);
+    if (parsed.username || parsed.password) return false;
+  } catch (err) {
+    return false;
+  }
+
+  if (!isExternal(href, options)) return false;
+
+  // A link card is flow content and replaceWithCard() needs a block-level
+  // element to stand in for. Accept only the shapes Blot's Markdown produces
+  // for "a link on its own line": an anchor whose surrounding paragraph is
+  // just the link (that <p> gets replaced - covers **url** / *url* wrappers
+  // too), or an anchor that is the entire content of a list item, table
+  // cell, div, blockquote, etc. A bare URL in a heading, or an inline-wrapped
+  // link with no paragraph around it, is rejected so we never emit
+  // <h1><article>… or <p><article>…
+  const paragraph = $(el).closest("p");
+  if (paragraph.length) {
+    return textContent(paragraph.text()) === normalizedText;
+  }
+
+  const host = $(el).parent();
+  const hostName = host.length ? (host[0].name || "").toLowerCase() : "";
+  if (
+    FLOW_CONTENT_HOSTS.has(hostName) &&
+    textContent(host.text()) === normalizedText
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function normalizeLayout(layout) {
+  if (!layout || typeof layout !== "string") return DEFAULT_LAYOUT;
+  const normalized = layout.toLowerCase();
+  return VALID_LAYOUTS.has(normalized) ? normalized : DEFAULT_LAYOUT;
+}
+
+function buildImageMarkup(metadata, blogID) {
+  const image = metadata.image;
+  if (!image || !image.path || !blogID) return "";
+
+  const attrs = [
+    `src="${escapeAttribute(assets.url(blogID, image.path))}"`,
+    'alt=""',
+    'loading="lazy"',
+  ];
+
+  if (isDimension(image.width) && isDimension(image.height)) {
+    attrs.push(`width="${image.width}"`, `height="${image.height}"`);
+  }
+
+  return `<img ${attrs.join(" ")}>`;
+}
+
+function isDimension(value) {
+  return Number.isInteger(value) && value > 0;
+}
+
+function buildIconMarkup(metadata, blogID) {
+  const icon = metadata.icon;
+  if (!icon || !icon.path || !blogID) return "";
+
+  return `<img class="link-card__icon" src="${escapeAttribute(
+    assets.url(blogID, icon.path)
+  )}" alt="">`;
+}
+
+function buildURLMarkup(displayURL, iconMarkup) {
+  const content = [];
+
+  if (iconMarkup) {
+    content.push(iconMarkup);
+  }
+
+  const text = escapeHTML(displayURL);
+  if (text) {
+    content.push(`<span class="link-card__url-text">${text}</span>`);
+  }
+
+  if (content.length === 0) {
+    return "";
+  }
+
+  return `<span class="link-card__url">${content.join("")}</span>`;
+}
+
+function isExternal(href, options) {
+  try {
+    const url = new URL(href);
+    if (!url.hostname) return false;
+
+    const ignored = new Set();
+
+    if (options.domain) {
+      try {
+        ignored.add(new URL(options.domain).hostname || options.domain);
+      } catch (err) {
+        ignored.add(options.domain);
+      }
+    }
+
+    if (options.baseURL) {
+      try {
+        ignored.add(new URL(options.baseURL).hostname);
+      } catch (err) {}
+    }
+
+    return !ignored.has(url.hostname);
+  } catch (err) {
+    return false;
+  }
+}
+
+function textContent(str) {
+  return (str || "")
+    .replace(/\s+/g, " ")
+    .replace(/\u00a0/g, " ")
+    .trim();
+}
+
+function formatDisplayURL(href) {
+  try {
+    const url = new URL(href);
+    const hostname = url.hostname;
+    return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
+  } catch (err) {
+    return href;
+  }
+}
+
+function escapeHTML(str) {
+  return he.encode(String(str || ""), {
+    useNamedReferences: true,
+  });
+}
+
+function escapeAttribute(str) {
+  return he
+    .encode(String(str || ""), {
+      useNamedReferences: true,
+    })
+    .replace(/"/g, "&quot;");
+}
+
+module.exports = {
+  buildCardHTML,
+  replaceWithCard,
+  shouldTransform,
+  normalizeLayout,
+};

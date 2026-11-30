@@ -32,7 +32,12 @@ const folderPostSource = require("sync/update/folderPostSourceFolder");
 // read, so a blog whose references can't all be read fails its step
 // instead of counting live files as unreferenced and deleting them.
 
-const SCOPES = ["_image_cache", "_thumbnails", "_bookmark_screenshots"];
+const SCOPES = [
+  "_image_cache",
+  "_thumbnails",
+  "_bookmark_screenshots",
+  "_link_cards",
+];
 const ENTRY_BATCH = 100;
 const REFERENCE = new RegExp(
   "/(" + SCOPES.join("|") + ")/([^/\"'\\s?#)\\\\]+)",

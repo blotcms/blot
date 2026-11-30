@@ -172,7 +172,11 @@ starts `SANDBOX_`, and it never falls back to in-process.
     (`{ src, width, height }`, each only if present and valid: `src` an http(s)
     URL with no space, quote or angle bracket, the sizes whole numbers of
     pixels up to 10,000), for bandcamp embeds
-    (`build/plugins/videoEmbeds/bandcamp.js`). `maxBytes` is 2 MiB (the most the
+    (`build/plugins/videoEmbeds/bandcamp.js`); and `"link-card"`, what a link
+    card shows for a page (`build/plugins/linkCards`): its title, description,
+    site name and `<title>` as capped text, and its preview image and largest
+    icon as http(s) URLs without credentials, resolved against the page's URL
+    after redirects. `maxBytes` is 2 MiB (the most the
     parser takes) and `truncate` reads the head of a longer page. A page the
     parser refuses (see `parse-html`) is an error of that request. The
     caller never supplies a selector or code.
