@@ -3,10 +3,25 @@
      layout (css/documentation-layout.css) without its sidebar: the
      introduction and a section for each part of Blot -->
 <section class="home-hero">
-  <div class="home-hero-inner">
-    <h1>Blot turns a folder into a website.</h1>
-    {{> video-thumbnail}}
-    <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
+  <div class="home-hero-row">
+    <div class="home-hero-inner">
+      <h1>Blot turns a folder into a website.</h1>
+      {{> video-thumbnail}}
+      <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
+    </div>
+
+    <!-- A few people who publish with Blot, as Discover's People card
+         (css/discover.css): beside the line on column 4, its foot level
+         with the button's; narrower, under the button -->
+    {{#heroPeople.sites.length}}
+    <aside class="home-hero-people discover-people public-page-card" aria-labelledby="home-hero-people-heading">
+      <div class="home-hero-people-head">
+        <h2 id="home-hero-people-heading">People</h2>
+        <p class="home-hero-people-more"><a href="/discover">Discover more</a></p>
+      </div>
+      {{#heroPeople}}{{> discover-people-list}}{{/heroPeople}}
+    </aside>
+    {{/heroPeople.sites.length}}
   </div>
 </section>
 

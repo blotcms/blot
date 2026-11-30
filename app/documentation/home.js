@@ -1,4 +1,5 @@
 const { loadTemplates, popular } = require("./build/templates");
+const { people } = require("./discover");
 const moment = require("moment");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
 
@@ -57,6 +58,9 @@ function timeline(days) {
 // two rows of six cards on a wide screen
 const PEOPLE = 12;
 
+// How many people the hero's card shows
+const HERO_PEOPLE = 5;
+
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
 
@@ -78,6 +82,9 @@ module.exports = async function home(req, res) {
       image_url: cdnURL(site.image),
     }));
   res.locals.homeTools = tools;
+  // A few people in the hero, as Discover's People card shows them
+  // (partials/discover-people-list.html)
+  res.locals.heroPeople = { sites: await people(featured, HERO_PEOPLE) };
   // The file types' grid (views/how/supported_file_grid.html) without Org
   // Mode
   res.locals.homeFiles = true;

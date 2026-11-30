@@ -135,6 +135,24 @@ function sample(sites, count) {
   return copy.slice(0, count);
 }
 
+// A random few of the featured sites that are on Discover, each with the
+// popover shown on hovering them (partials/discover-people-list.html): on
+// Discover and in the homepage's hero (./home.js)
+async function people(featured, count) {
+  const sites = (featured && featured.sites) || [];
+  const hosts = await includedHosts(sites);
+  return sample(
+    sites.filter((site) => hosts.has(site.host)),
+    count
+  ).map((site) => ({
+    ...site,
+    popover: popover(
+      { name: site.name, host: site.host, url: site.link },
+      site
+    ),
+  }));
+}
+
 async function page(req, res, next) {
   try {
     const { posts, next: more } = await Discover.list({
@@ -142,7 +160,6 @@ async function page(req, res, next) {
     });
 
     const featured = res.locals.featured || { sites: [] };
-    const hosts = await includedHosts(featured.sites || []);
 
     res.locals.title = "Discover";
     res.locals.description = "Posts from sites on Blot";
@@ -154,16 +171,7 @@ async function page(req, res, next) {
 
     // Each person with the popover the feed shows on hovering a name
     // (partials/discover-popover.html)
-    const sites = sample(
-      (featured.sites || []).filter((site) => hosts.has(site.host)),
-      PEOPLE
-    ).map((site) => ({
-      ...site,
-      popover: popover(
-        { name: site.name, host: site.host, url: site.link },
-        site
-      ),
-    }));
+    const sites = await people(featured, PEOPLE);
 
     res.locals.discover = {
       posts: group(posts),
@@ -179,3 +187,4 @@ async function page(req, res, next) {
 
 module.exports = page;
 module.exports.decorate = decorate;
+module.exports.people = people;
