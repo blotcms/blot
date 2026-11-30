@@ -17,42 +17,46 @@
 </footer>
 {{/selected.dashboard}}
 {{^selected.dashboard}}
-<!-- The public pages' footer: a grey band across the page with the links
-     in three groups and the status, then the folder at the bottom right
-     (partials/footer.css). The status is fixed for now; /status links
-     to the status page. -->
+<!-- The public pages' footer (partials/footer.css), on the page's four
+     columns, on a barely off-white band: the logo in column 1 and a group of links in
+     each of columns 2 to 4, then a row with when Blot began on column 2
+     and the status on the right. The status is fixed for now; /status
+     links to the status page. -->
 <footer class="site-footer">
   <div class="site-footer-main">
+    <a class="site-footer-brand" href="/" aria-label="Blot home">
+      <svg class="site-footer-logo" viewBox="0 0 88 73.4" aria-hidden="true" focusable="false"><path fill="#7dcef2" d="M0 6.3A6 6 0 0 1 6 .3H26C31 .3 33 7.3 40 7.3H82A6 6 0 0 1 88 13.3V67.4A6 6 0 0 1 82 73.4H6A6 6 0 0 1 0 67.4Z"/></svg>
+      <span class="site-footer-wordmark" aria-hidden="true">Blot</span>
+    </a>
     <nav class="site-footer-groups" aria-label="Footer">
       <div>
-        <h2>Blot</h2>
-        <ul>
+        <h2 id="site-footer-blot">Blot</h2>
+        <ul aria-labelledby="site-footer-blot">
           <li><a href="/about">About</a></li>
           <li><a href="/news">Updates</a></li>
           <li><a href="/developers">Developers</a></li>
-          <li><a href="/source-code">Source code</a></li>
         </ul>
       </div>
       <div>
-        <h2>Help</h2>
-        <ul>
+        <h2 id="site-footer-help">Help</h2>
+        <ul aria-labelledby="site-footer-help">
           <li><a href="/support">Support</a></li>
           <li><a href="/questions">Questions</a></li>
           <li><a href="/contact">Contact</a></li>
         </ul>
       </div>
       <div>
-        <h2>Legal</h2>
-        <ul>
+        <h2 id="site-footer-legal">Legal</h2>
+        <ul aria-labelledby="site-footer-legal">
           <li><a href="/terms">Terms of use</a></li>
           <li><a href="/privacy">Privacy policy</a></li>
         </ul>
       </div>
     </nav>
-    <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems online</a>
   </div>
   <div class="site-footer-base">
-    <svg class="site-footer-folder" viewBox="0 0 88 73.4" aria-hidden="true" focusable="false"><path fill="#7dcef2" d="M0 6.3A6 6 0 0 1 6 .3H26C31 .3 33 7.3 40 7.3H82A6 6 0 0 1 88 13.3V67.4A6 6 0 0 1 82 73.4H6A6 6 0 0 1 0 67.4Z"/></svg>
+    <p class="site-footer-note">Established in 2014. <a href="/source-code">View source</a>.</p>
+    <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems online</a>
   </div>
 </footer>
 {{/selected.dashboard}}

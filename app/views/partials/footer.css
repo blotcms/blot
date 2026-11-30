@@ -43,82 +43,73 @@ footer a:hover {
     color: var(--accent-color);
 }
 
-/* The public pages (css/home.css, css/documentation-layout.css): gaps
-   between the links rather than padding on them, so a group that wraps
-   on a phone starts its new line on the gutter */
-.home-content > footer,
-.documentation-layout > footer {
-  gap: 8px 32px;
-}
-
-.home-content > footer ul,
-.documentation-layout > footer ul {
-  gap: 8px 16px;
-  padding: 0;
-}
-
-.home-content > footer a,
-.documentation-layout > footer a {
-  padding: 0;
-}
-
-/* The public pages' footer (footer.html): a grey band across the whole
-   page. The band is painted past the footer's own box with a box-shadow
-   and clip-path, so it reaches the window's edges without widening the
-   page, while the links stay on the page's gutter. */
+/* The public pages' footer (footer.html), after Notion's: on a barely
+   off-white band across the window, the logo, then the links in groups,
+   each a small grey heading over its links; below them, when Blot began
+   and the status. Wide enough for the page's four columns
+   (css/documentation-layout.css), the logo in column 1 and a group in
+   each of columns 2 to 4, so they line up with the header's links and the
+   article above. */
+/* The band is painted past the footer's box with a box-shadow and
+   clip-path, so it reaches the window's edges without widening the page,
+   while the footer's contents stay on the page's margins */
 footer.site-footer {
   display: block;
   margin-top: 64px;
-  padding: 0;
-  background: #f4f3f1;
-  box-shadow: 0 0 0 100vmax #f4f3f1;
+  padding: 40px 0 32px;
+  background: #fafaf9;
+  box-shadow: 0 0 0 100vmax #fafaf9;
   clip-path: inset(0 -100vmax);
-  color: var(--light-text-color);
-  font: 400 13px / 1.4 var(--font-family);
-  letter-spacing: -0.04px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 14px / 20px var(--font-family);
 }
 
 .site-footer-main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 48px 0 40px;
+  display: grid;
+  gap: 32px var(--page-gutter);
 }
 
 .site-footer-groups {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, auto));
-  gap: 32px 64px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px var(--page-gutter);
 }
 
+/* A heading 24px tall with its gap, then the links 26px apart */
 footer.site-footer h2 {
   max-width: none;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   padding: 0;
   border: 0;
-  color: var(--text-color);
-  font: 500 12px / 1.2 var(--font-family);
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
   letter-spacing: 0;
 }
 
 footer.site-footer ul {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer.site-footer li {
   margin: 0;
   padding: 0;
 }
 
 footer.site-footer a {
   padding: 0;
-  color: var(--light-text-color);
-  font-size: inherit;
+  color: rgba(0, 0, 0, 0.9);
+  font: inherit;
+  text-decoration: none;
   transition: color 0.2s;
 }
 
 footer.site-footer a:hover {
-  color: var(--text-color);
+  color: var(--accent-color);
 }
 
 footer.site-footer a:focus-visible {
@@ -126,13 +117,57 @@ footer.site-footer a:focus-visible {
   outline-offset: 2px;
 }
 
+/* The logo: the header's folder and name (partials/public-header.html) */
+footer.site-footer .site-footer-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  align-self: start;
+  color: var(--text-color);
+  font: 400 12px / 14px var(--font-family);
+}
+
+.site-footer-logo {
+  display: block;
+  width: 44px;
+  height: 37px;
+}
+
+/* When Blot began, in the headings' grey, and the status */
+.site-footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px var(--page-gutter);
+  margin-top: 48px;
+}
+
+footer.site-footer .site-footer-note {
+  max-width: none;
+  margin: 0;
+  font: inherit;
+}
+
+/* Quiet, as the intros' links: the grey, underlined */
+footer.site-footer .site-footer-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+footer.site-footer .site-footer-note a:hover {
+  color: rgba(0, 0, 0, 0.9);
+}
+
 /* The status: a green dot and its words */
 footer.site-footer .site-footer-status {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-color);
-  font-weight: 500;
+  color: inherit;
   white-space: nowrap;
 }
 
@@ -179,28 +214,39 @@ footer.site-footer .site-footer-status {
   white-space: nowrap;
 }
 
-/* The folder, at the bottom right */
-.site-footer-base {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 0 28px;
-}
-
-.site-footer-folder {
-  width: 18px;
-  height: 15px;
-}
-
-/* Narrower, the status above the links, the groups two across */
-@media (max-width: 700px) {
-  .site-footer-main {
-    flex-direction: column-reverse;
-    padding: 32px 0;
+/* The page's four columns: the logo in column 1, the groups across 2 to
+   4, one to a column; below, when Blot began on column 2 and the status
+   at the right edge */
+@media (min-width: 1081px) {
+  .site-footer-main,
+  .site-footer-base {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
   }
 
   .site-footer-groups {
-    width: 100%;
+    grid-column: 2 / span 3;
+  }
+
+  .site-footer-note {
+    grid-column: 2 / span 2;
+  }
+
+  footer.site-footer .site-footer-status {
+    grid-column: 4;
+    justify-self: end;
+  }
+}
+
+/* Phones: the groups two across, then when Blot began over the status */
+@media (max-width: 640px) {
+  .site-footer-groups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 16px;
+  }
+
+  .site-footer-base {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
