@@ -18,7 +18,8 @@
 //                  as fetch-image does (reencode.js), with its format and size;
 //                "html" a web page, parsed here: the request names the fixed
 //                  `extract`ion to run on it (./html.js: "og-video", a video
-//                  the page names in its Open Graph tags), and what comes
+//                  the page names in its Open Graph tags, or "link-card",
+//                  what a link card shows for the page), and what comes
 //                  back is that small, validated structure, never the page.
 //                  maxBytes is 2 MiB by default and at most; truncate as
 //                  for text.
@@ -204,7 +205,11 @@ async function fetchOne(request, { held, deadline }) {
     // A HEAD has no body: nothing to extract from
     if (method === "GET") {
       try {
-        meta.extracted = html.extract(request.extract, output.toString("utf8"));
+        meta.extracted = html.extract(
+          request.extract,
+          output.toString("utf8"),
+          response.url
+        );
       } catch (err) {
         if (err instanceof html.MarkupError) throw new FetchError(err.message);
         throw err;

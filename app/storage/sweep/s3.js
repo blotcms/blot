@@ -15,8 +15,9 @@ const DELETE_BATCH = 1000;
 // - files: relPath -> last modified (ms), every file in the asset scope;
 // - dirs: "<scope>/<id>" -> { files, bytes, newest, keys } for each
 //   directory in SCOPES, where keys are the objects' exact keys in the
-//   bucket. A bookmark screenshot is a single file directly in its scope
-//   (_bookmark_screenshots/<hash>.png), so <id> can be a file name.
+//   bucket. A bookmark screenshot or a link card's image is a single file
+//   directly in its scope (_bookmark_screenshots/<hash>.png), so <id> can be
+//   a file name.
 async function listing(blogID) {
   const files = new Map();
   const dirs = new Map();

@@ -31,7 +31,7 @@ at sync/build time instead.
   `NotFoundError`. The assets are in S3 and nowhere else (Phase 1); `path`
   returns a transient staging path under the tmp directory, not a place they
   live. Subdirectories in use: `_thumbnails`, `_image_cache`, `_assets`,
-  `_bookmark_screenshots`, `_avatars`, `_template_assets` (see §3's table for
+  `_bookmark_screenshots`, `_link_cards`, `_avatars`, `_template_assets` (see §3's table for
   which are regenerable).
 - Blog folders and generated assets map to the public CDN URL as bare
   `{blogID}/{path}`, no scope prefix — relevant to the object-key plan in §3.
@@ -227,6 +227,7 @@ at sync/build time instead.
   | `_image_cache` | `app/build/plugins/image/optimize.js` | Yes, from `.folder` |
   | `_assets` | document converters | Yes, from `.folder` |
   | `_bookmark_screenshots` | `app/build/plugins/linkScreenshot` | Not faithfully — source page may have changed |
+  | `_link_cards` | `app/build/plugins/linkCards` | Not faithfully — source page may have changed |
   | `_avatars` | `app/dashboard/site/save/avatar.js` | No — exists only in Blot |
   | `_template_assets` | template editor uploads | No — exists only in Blot |
 

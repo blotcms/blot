@@ -209,16 +209,85 @@ function ogVideo($) {
   return found;
 }
 
+// What a link card shows for a page (build/plugins/linkCards): its title,
+// description, site name and the <title> as it stands (for Google Docs, whose
+// pages have no Open Graph tags), each as capped text, and its preview image
+// and largest icon, each an http(s) URL resolved against base, the page's URL
+// after redirects. A field the page doesn't have is left out.
+const CARD_TEXT_LENGTH = 300;
+
+function linkCard($, base) {
+  const meta = (selector) => {
+    const value = $(selector).first().attr("content");
+    return typeof value === "string" ? value : "";
+  };
+  const text = (value) => fieldText(value).slice(0, CARD_TEXT_LENGTH);
+  const absolute = (value) => {
+    if (typeof value !== "string" || !value.trim()) return "";
+    try {
+      const url = new URL(value.trim(), base);
+      const href = url.toString();
+      if (url.username || url.password || !isHTTP(href)) return "";
+      return /["'<>\s]/.test(href) ? "" : href;
+    } catch (e) {
+      return "";
+    }
+  };
+
+  const found = {
+    title: text(
+      meta('meta[property="og:title"]') ||
+        meta('meta[name="twitter:title"]') ||
+        $("title").first().text()
+    ),
+    documentTitle: text($("title").first().text()),
+    description: text(
+      meta('meta[property="og:description"]') ||
+        meta('meta[name="description"]') ||
+        meta('meta[name="twitter:description"]')
+    ),
+    siteName: text(meta('meta[property="og:site_name"]')),
+    image: absolute(
+      meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]')
+    ),
+    icon: absolute(largestIcon($)),
+  };
+
+  for (const key of Object.keys(found)) if (!found[key]) delete found[key];
+  return found;
+}
+
+// The href of the page's largest <link rel="...icon...">: by its sizes, then
+// an apple-touch-icon (180px), then any other
+function largestIcon($) {
+  let best = null;
+  $("link[rel]").each((i, el) => {
+    if (i > MAX_URLS) return false;
+    const rel = String($(el).attr("rel") || "").toLowerCase();
+    const href = $(el).attr("href");
+    if (!/icon/.test(rel) || typeof href !== "string" || !href) return;
+    const sizes = String($(el).attr("sizes") || "").toLowerCase();
+    let size = sizes === "any" ? MAX_DIMENSION : 0;
+    for (const match of sizes.matchAll(/(\d{1,5})x(\d{1,5})/g))
+      size = Math.max(size, Number(match[1]), Number(match[2]));
+    if (!size) size = rel.includes("apple-touch") ? 180 : 16;
+    if (!best || size > best.size) best = { href, size };
+  });
+  return best ? best.href : "";
+}
+
 const EXTRACTIONS = {
   "og-video": ogVideo,
+  "link-card": linkCard,
 };
 
-// The data a named extraction finds in a page; throws a MarkupError
-function extract(name, html) {
+// The data a named extraction finds in a page; throws a MarkupError. base is
+// the page's URL, against which an extraction resolves relative URLs.
+function extract(name, html, base) {
   if (!Object.prototype.hasOwnProperty.call(EXTRACTIONS, name)) {
     throw new MarkupError("unknown extraction");
   }
-  return guard(() => EXTRACTIONS[name](load(html)));
+  return guard(() => EXTRACTIONS[name](load(html), base));
 }
 
 // ---- Named scans and rewrites (for the parse-html job) ----
