@@ -72,7 +72,11 @@ CreateBlog.route("/inform-paypal")
     });
   })
 
-  .post(requirePaidPayPalSeat, saveBlog, (req, res) => {
+  .post(requirePaidPayPalSeat, saveBlog, async (req, res) => {
+    if (await restoreImport(req)) {
+      return res.redirect("/sites/" + req.blog.handle + "/import/blot/restore");
+    }
+
     res.message("/sites/" + req.blog.handle, "Created site");
   });
 
@@ -93,6 +97,8 @@ CreateBlog.route("/")
       first_site,
     });
   })
+
+  .post(rememberImport)
 
   .post(validateSubscription)
 
@@ -133,7 +139,12 @@ CreateBlog.route("/")
 
   // As a matter of policy, we do not prorate the cost of an extra site when it
   // is created; the additional cost is reflected at the next renewal.
-  .post(chargeForRemaining, updateSubscription, saveBlog, (req, res) => {
+  .post(chargeForRemaining, updateSubscription, saveBlog, async (req, res) => {
+    // A site created from an export starts its restore and shows it
+    if (await restoreImport(req)) {
+      return res.redirect("/sites/" + req.blog.handle + "/import/blot/restore");
+    }
+
     // For the first site, we immediately redirect to the client
     // setup page so they can sync their folder
     if (req.user.blogs.length === 0) {
@@ -142,6 +153,62 @@ CreateBlog.route("/")
       res.message("/sites/" + req.blog.handle, "Created site");
     }
   });
+
+// "Create a new site from this export" (dashboard/site/import/blot.js) posts
+// here with the import's ID. It is kept in the session, so a PayPal customer
+// sent to add a site to their subscription first still gets the restore.
+//
+// A site created without one forgets any earlier import, and one remembered
+// is only used for an hour, so an abandoned attempt never restores into a
+// site created later.
+const IMPORT_AFTER_CREATE_MS = 60 * 60 * 1000;
+
+function rememberImport(req, res, next) {
+  const imports = require("export/imports");
+
+  if (imports.validID(req.body.from_import)) {
+    req.session.importAfterCreate = {
+      id: req.body.from_import,
+      at: Date.now(),
+    };
+  } else {
+    delete req.session.importAfterCreate;
+  }
+
+  next();
+}
+
+// Starts the restore of the remembered import into the site just created.
+// Resolves to whether it did. A failure is logged, and the site is still
+// created: the person can restore it from the site's Import page.
+async function restoreImport(req) {
+  const remembered = req.session && req.session.importAfterCreate;
+
+  if (!remembered) return false;
+
+  delete req.session.importAfterCreate;
+
+  if (!(Date.now() - remembered.at < IMPORT_AFTER_CREATE_MS)) return false;
+
+  const id = remembered.id;
+
+  try {
+    const record = await require("export/imports").get(req.user.uid, id);
+
+    if (!record || record.state !== "ready") return false;
+
+    await require("export/restore/job").start(req.blog.id, {
+      importID: record.id,
+      objectKey: record.key,
+      uid: req.user.uid,
+    });
+
+    return true;
+  } catch (err) {
+    console.error("Failed to start the restore of a new site", err);
+    return false;
+  }
+}
 
 function calculateFee(req, res, next) {
   // We dont need to do this for free users
@@ -274,7 +341,8 @@ async function saveBlog(req, res, next) {
         err.handle &&
         err.handle.message === "That username was already in use."
       ) {
-        newBlog.handle += randomChars(5);
+        // Handles are at most 70 characters (models/blog/validate/handle.js)
+        newBlog.handle = newBlog.handle.slice(0, 65) + randomChars(5);
         continue;
       }
 

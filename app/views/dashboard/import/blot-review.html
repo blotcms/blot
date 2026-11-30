@@ -33,10 +33,20 @@
   {{/empty}}
 
   {{^empty}}
-  <p>This site already has files, so the export can't overwrite its settings and posts. Create a new site, then restore this export there from its Import page.</p>
-  <div class="buttons">
-    <a href="/sites/account/create-site">Create a new site</a>
-  </div>
+  <form method="post" action="/sites/account/create-site">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <input type="hidden" name="consent" value="true">
+    <input type="hidden" name="from_import" value="{{importRecord.id}}">
+    <input type="hidden" name="title" value="{{newSite.title}}">
+    <input type="hidden" name="timeZone" value="{{newSite.timeZone}}">
+
+    <p>This site already has files, so an export can't overwrite its settings and posts. Would you like to create a new site using this import?</p>
+
+    <div class="buttons">
+      <button type="submit">Create a new site</button>
+      <a href="{{{importBase}}}/blot">Cancel</a>
+    </div>
+  </form>
   {{/empty}}
   {{/restoring}}
 </div>

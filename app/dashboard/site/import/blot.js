@@ -56,6 +56,14 @@ async function otherExports(req) {
   return result;
 }
 
+// What "Create a new site" sends to the create-site form
+function newSite(summary) {
+  return {
+    title: summary.title || "Untitled site",
+    timeZone: summary.timeZone || "",
+  };
+}
+
 Importer.get("/blot", async function (req, res, next) {
   try {
     res.locals.breadcrumbs.add("Blot export", "blot");
@@ -214,6 +222,7 @@ Importer.get("/blot/:uploadID", async function (req, res, next) {
       lostLabel: summary.lost.length ? summary.lost.join(", ") : "",
     });
     res.locals.empty = await isEmpty(req.blog);
+    res.locals.newSite = newSite(summary);
     res.locals.restoring = restoreJob.inProgress(
       await restoreJob.get(req.blog.id)
     );
