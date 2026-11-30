@@ -1,7 +1,4 @@
 const fs = require("fs-extra");
-const crypto = require("crypto");
-const { join } = require("path");
-const tempDir = require("helper/tempDir");
 const client = require("models/client");
 const Blog = require("models/blog");
 const Entry = require("models/entry");
@@ -232,18 +229,14 @@ async function restoreTemplates(blog, data, archive, report) {
   }
 }
 
-// A temporary file to stream one archive entry into
-function tmpFile(dir) {
-  return join(dir, crypto.randomBytes(8).toString("hex"));
-}
+async function restoreAssets(blog, data, archive, report) {
+  const relPaths = new Map(data.assets.map((a) => [a.entry, a.relPath]));
 
-async function restoreAssets(blog, data, archive, tmp, report) {
-  for (const asset of data.assets) {
-    const local = tmpFile(tmp);
-    await archive.extract(asset.entry, local);
-    await assets.writeFrom(blog.id, asset.relPath, local, { move: true });
+  // writeFrom copies the file; archive.each removes it after
+  await archive.each([...relPaths.keys()], async (entry, local) => {
+    await assets.writeFrom(blog.id, relPaths.get(entry), local);
     report.counts.assets++;
-  }
+  });
 }
 
 async function restoreHints(blog, data) {
@@ -254,41 +247,40 @@ function isTemplatePackage(relPath) {
   return /^\/templates\/[^/]+\/package\.json$/i.test(relPath);
 }
 
-async function restoreFolder(blog, data, archive, tmp, state, save, report) {
+// The folder, FOLDER_BATCH entries at a time, each batch in a sync of its
+// own and read from the archive by one job
+async function restoreFolder(blog, data, archive, state, save, report) {
   const items = data.folder;
 
   for (let start = state.files || 0; start < items.length;) {
     const batch = items.slice(start, start + FOLDER_BATCH);
+    const files = new Map();
+
+    for (const item of batch)
+      if (!item.isDirectory) files.set(item.entry, item.relPath);
 
     await sync(blog.id, async function (folder) {
       for (const item of batch) {
-        if (item.isDirectory) {
-          await blogFolder.mkdir(blog, item.relPath);
-          report.counts.directories++;
-          continue;
-        }
-
-        const local = tmpFile(tmp);
-
-        try {
-          await archive.extract(item.entry, local);
-
-          // A template's settings may link its uploaded images, under the
-          // old blog's ID
-          if (isTemplatePackage(item.relPath) && data.sourceBlogID) {
-            const text = await fs.readFile(local, "utf8");
-            const rewritten = rewriteID(text, data.sourceBlogID, blog.id);
-            if (rewritten !== text) await fs.writeFile(local, rewritten);
-          }
-
-          await blogFolder.writeFrom(blog, item.relPath, local);
-        } finally {
-          await fs.remove(local);
-        }
-
-        await folder.update(item.relPath);
-        report.counts.files++;
+        if (!item.isDirectory) continue;
+        await blogFolder.mkdir(blog, item.relPath);
+        report.counts.directories++;
       }
+
+      await archive.each([...files.keys()], async (entry, local) => {
+        const relPath = files.get(entry);
+
+        // A template's settings may link its uploaded images, under the old
+        // blog's ID
+        if (isTemplatePackage(relPath) && data.sourceBlogID) {
+          const text = await fs.readFile(local, "utf8");
+          const rewritten = rewriteID(text, data.sourceBlogID, blog.id);
+          if (rewritten !== text) await fs.writeFile(local, rewritten);
+        }
+
+        await blogFolder.writeFrom(blog, relPath, local);
+        await folder.update(relPath);
+        report.counts.files++;
+      });
     });
 
     start += batch.length;
@@ -379,14 +371,6 @@ async function restore(blogID, zipPath, options = {}) {
     );
 
   const archive = await Archive.open(zipPath);
-  const tmp = join(
-    tempDir(),
-    "restore",
-    blogID + "-" + crypto.randomBytes(4).toString("hex")
-  );
-
-  await fs.ensureDir(tmp);
-
   try {
     const data = await source.read(archive);
     const report = state.report || {
@@ -422,11 +406,10 @@ async function restore(blogID, zipPath, options = {}) {
       if (step === "settings") await restoreSettings(blog, data, report);
       if (step === "templates")
         await restoreTemplates(blog, data, archive, report);
-      if (step === "assets")
-        await restoreAssets(blog, data, archive, tmp, report);
+      if (step === "assets") await restoreAssets(blog, data, archive, report);
       if (step === "hints") await restoreHints(blog, data);
       if (step === "folder")
-        await restoreFolder(blog, data, archive, tmp, state, save, report);
+        await restoreFolder(blog, data, archive, state, save, report);
       if (step === "links") await restoreLinks(blog, data, report);
       if (step === "install") await installTemplate(blog, data, report);
       if (step === "done") await Entry.restoreHints.drop(blog.id);
@@ -435,7 +418,6 @@ async function restore(blogID, zipPath, options = {}) {
     return report;
   } finally {
     archive.close();
-    await fs.remove(tmp);
   }
 }
 
