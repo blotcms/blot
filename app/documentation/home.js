@@ -2,20 +2,11 @@ const { loadTemplates, popular } = require("./build/templates");
 const { people } = require("./discover");
 const moment = require("moment");
 
-// The homepage's tools section: file types, ways to sync and apps, mixed
-// and in rough order of popularity: four rows of three. Each links to
-// its guide; the icons are in views/how/files/icons, views/images/sync and
+// The homepage's tools section: apps people write in, in rough order of
+// popularity. Each links to its guide; the icons are in
 // views/how/tools/icons.
 const tools = [
-  ["/how/files/markdown", "Markdown", "/how/files/icons/markdown.svg"],
-  ["/how/sync/dropbox", "Dropbox", "/images/sync/dropbox.svg"],
-  ["/how/files/images", "Images", "/how/files/icons/images.svg"],
-  ["/how/sync/icloud", "iCloud", "/images/sync/icloud.svg"],
-  ["/how/files/google-docs", "Google Docs", "/how/files/icons/google-docs.svg"],
   ["/how/tools/obsidian", "Obsidian", "/how/tools/icons/obsidian.png"],
-  ["/how/files/word-documents", "Word", "/how/files/icons/word-documents.svg"],
-  ["/how/sync/git", "Git", "/images/sync/git.svg"],
-  ["/how/sync/google-drive", "Google Drive", "/images/sync/google-drive.svg"],
   ["/how/tools/ia-writer", "iA Writer", "/how/tools/icons/ia-writer.png"],
   ["/how/tools/bear", "Bear", "/how/tools/icons/bear.png"],
   ["/how/tools/ulysses", "Ulysses", "/how/tools/icons/ulysses.png"],
