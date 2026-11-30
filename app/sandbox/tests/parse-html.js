@@ -627,6 +627,17 @@ describe("sandbox parse-html job", function () {
       );
     });
 
+    it("gives a Tumblr post's images at the largest size listed", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<figure><img src="https://64.media.tumblr.com/s640/a.jpg" srcset="https://64.media.tumblr.com/s400/a.jpg 400w, https://64.media.tumblr.com/s1280/a.jpg 1280w, javascript:x 9999w, https://64.media.tumblr.com/s640/a.jpg 640w" sizes="100vw"></figure>' +
+          '<img src="https://example.com/b.png">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<figure><img src="https://64.media.tumblr.com/s1280/a.jpg"></figure><img src="https://example.com/b.png">'
+      );
+    });
+
     it("answers a document it doesn't know with an error", async function () {
       const { meta, outputs } = await read("nope", "<p>x</p>");
       expect(meta.error).toBe("unknown document");

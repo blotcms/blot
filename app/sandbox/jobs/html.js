@@ -481,9 +481,35 @@ function substackPost($) {
   return { fields: {}, html: $("body").html() || "" };
 }
 
+// The widest copy an image's srcset lists ("url 640w, url 1280w"), if any
+function widest(srcset) {
+  if (typeof srcset !== "string" || srcset.length > 64 * 1024) return;
+  let best;
+  for (const candidate of srcset.split(",").slice(0, 64)) {
+    const [url, size] = candidate.trim().split(/\s+/);
+    const width = /^(\d{1,5})w$/.exec(size || "");
+    if (!width || !isHTTP(url)) continue;
+    if (!best || Number(width[1]) > best.width)
+      best = { url, width: Number(width[1]) };
+  }
+  return best && best.url;
+}
+
+// A post from Tumblr's API, its images at the largest size Tumblr lists
+// rather than the 640 pixels wide its src gives
+function tumblrPost($) {
+  $("img[srcset]").each((i, el) => {
+    const url = widest($(el).attr("srcset"));
+    if (url) $(el).attr("src", url);
+    $(el).removeAttr("srcset").removeAttr("sizes");
+  });
+  return { fields: {}, html: $("body").html() || "" };
+}
+
 const DOCUMENTS = {
   "medium-post": mediumPost,
   "substack-post": substackPost,
+  "tumblr-post": tumblrPost,
 };
 
 // The fields and body HTML a named document reader finds; throws a MarkupError

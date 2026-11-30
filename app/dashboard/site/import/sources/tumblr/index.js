@@ -2,6 +2,7 @@ const fs = require("fs-extra");
 const download = require("dashboard/site/import/helper/download");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
+const htmlAssets = require("dashboard/site/import/helper/html_assets");
 const parse = require("./parse");
 
 // The most posts the API returns in one page
@@ -47,10 +48,16 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
     posts.push(...next.posts);
   }
 
-  const entries = posts
-    .filter((post) => reblogs || !parse.isReblog(post))
-    .map(parse.toEntry)
-    .filter((entry) => entry.html.trim());
+  const entries = [];
+  const wanted = posts.filter((post) => reblogs || !parse.isReblog(post));
+  for (const post of wanted) {
+    lifecycle.check();
+    const entry = parse.toEntry(post);
+    if (!entry.html.trim()) continue;
+    // Its images at the largest size Tumblr lists, read in the sandbox
+    entry.html = (await htmlAssets.read("tumblr-post", entry.html)).html;
+    entries.push(entry);
+  }
 
   if (!entries.length)
     throw new Error(
