@@ -243,6 +243,77 @@ describe("models/discover", function () {
     expect(second.next).toBe(null);
   });
 
+  it("places a dateless screenshot of a site below a post, and removes it with the blog's posts", async function () {
+    const blogID = this.blog.id;
+    const data = await sharp({
+      create: {
+        width: 2520,
+        height: 1556,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+
+    for (const [name, age] of [
+      ["new", 0],
+      ["old", 2 * day],
+    ]) {
+      const post = await entry(blogID, "/" + name + ".txt", {
+        title: name,
+        dateStamp: now - age,
+      });
+      await Discover.add(blogID, post.id, []);
+    }
+
+    const score = await Discover.scoreBelow(
+      Discover.postID(blogID, "/new.txt")
+    );
+    expect(Number.isInteger(score)).toBe(true);
+
+    const shot = await Discover.addScreenshot(blogID, data, { score });
+    expect(shot.type).toBe("screenshot");
+    expect(shot.photos[0].width).toBe(1200);
+    expect(await assets.exists(blogID, shot.photos[0].path)).toBe(true);
+
+    // A transparent page background comes out white, not black
+    const { dominant } = await sharp(
+      await assets.read(blogID, shot.photos[0].path)
+    ).stats();
+    expect(dominant.r).toBeGreaterThan(240);
+
+    await Discover.setText(shot.id, "A lovely site.");
+
+    const { posts } = await Discover.list();
+    expect(posts.map((post) => post.title)).toEqual([
+      "new",
+      posts[1].site.name,
+      "old",
+    ]);
+    expect(posts[1].screenshot).toBe(true);
+    expect(posts[1].date).toBe("");
+    expect(posts[1].url).toBe(posts[1].site.url);
+    expect(posts[1].text).toEqual(["A lovely site."]);
+
+    // Paging stops between the post and the screenshot without losing either
+    const first = await Discover.list({ limit: 1 });
+    const rest = await Discover.list({ before: first.next });
+    expect(rest.posts.map((post) => post.id)).toEqual([
+      shot.id,
+      Discover.postID(blogID, "/old.txt"),
+    ]);
+
+    await Blog.set(blogID, { includeInDiscover: false });
+    expect((await Discover.list()).posts).toEqual([]);
+
+    expect(await Discover.removeBlog(blogID)).toBe(3);
+    expect(await assets.exists(blogID, shot.photos[0].path)).toBe(false);
+  });
+
   it("removes a post with its photos, and all of a blog's posts", async function () {
     const blogID = this.blog.id;
     await image(blogID, "_image_cache/three.jpg");

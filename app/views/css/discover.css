@@ -399,6 +399,35 @@
   border-color: var(--dark-border-color);
 }
 
+/* A screenshot of a featured site's home page, placed by the maintainer:
+   the whole page at the column's width in a box like a post without photos,
+   with the site's address under it */
+.discover-screenshot {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  transition: border-color 0.1s ease;
+}
+
+.discover-screenshot:hover {
+  border-color: var(--dark-border-color);
+}
+
+.discover-screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--light-background-color);
+}
+
+.discover-screenshot .discover-link-site {
+  margin: 0 16px;
+  padding: 8px 0 10px;
+  border-top: 0;
+}
+
 /* The site's address, under a rule */
 .discover-link-site {
   display: flex;

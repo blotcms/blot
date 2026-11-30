@@ -118,8 +118,52 @@ function site(record, blog, extended) {
   };
 }
 
+// The card for a screenshot of a site's home page: no date, and the
+// screenshot links to the site. The maintainer's own text, if set, is shown
+// above it.
+function screenshotCard(record, blog) {
+  const extended = blog ? Blog.extend(blog) : null;
+  let hidden = null;
+
+  if (!blog) hidden = "The site no longer exists";
+  else if (blog.isDisabled) hidden = "The site is disabled";
+  else if (blog.includeInDiscover !== true)
+    hidden = "The site has turned off Discover";
+  else if (!record.photos.length) hidden = "The screenshot is missing";
+
+  const item = {
+    id: record.id,
+    type: record.type,
+    screenshot: true,
+    blogID: record.blogID,
+    entryID: "",
+    added: record.added,
+    hidden,
+    site: site(record, blog, extended),
+    date: "",
+    datetime: "",
+    photos: record.photos.map((photo, index) => ({
+      src: photos.url(record.blogID, photo.path),
+      width: photo.width,
+      height: photo.height,
+      first: index === 0,
+    })),
+    excerpt: "",
+    showText: false,
+    ownText: !!record.text,
+    text: record.text ? record.text.split("\n\n") : [],
+  };
+
+  item.title = item.site.name;
+  item.url = item.site.url;
+
+  return item;
+}
+
 // The card for a post, with the live title and URL
 function card(record, blog, entry) {
+  if (record.type === "screenshot") return screenshotCard(record, blog);
+
   const shown = entry
     ? record.photos.filter((photo) =>
         photos.stillInEntry(record.blogID, entry, photo.source)
@@ -197,7 +241,10 @@ async function cards(records) {
       blogs.set(record.blogID, await Blog.get({ id: record.blogID }));
 
     const blog = blogs.get(record.blogID);
-    const entry = blog ? await Entry.get(record.blogID, record.entryID) : null;
+    const entry =
+      blog && record.entryID
+        ? await Entry.get(record.blogID, record.entryID)
+        : null;
 
     const item = card(record, blog, entry);
     applyProfile(item.site, profiles.get(record.blogID));

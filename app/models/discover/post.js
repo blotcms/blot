@@ -5,8 +5,17 @@ const key = require("./key");
 const postID = require("./postID");
 const photos = require("./photos");
 
+// A record is a post of a blog's, or a screenshot of a featured site's home
+// page (type "screenshot", without an entry), which the maintainer places in
+// the timeline to show off a site
+const SCREENSHOT = "screenshot";
+
 function deserialize(id, hash) {
-  if (!hash || !hash.blogID || !hash.entryID) return null;
+  if (!hash || !hash.blogID) return null;
+
+  const type = hash.type === SCREENSHOT ? SCREENSHOT : "post";
+
+  if (type === "post" && !hash.entryID) return null;
 
   let saved;
 
@@ -18,8 +27,9 @@ function deserialize(id, hash) {
 
   return {
     id,
+    type,
     blogID: hash.blogID,
-    entryID: hash.entryID,
+    entryID: hash.entryID || "",
     photos: Array.isArray(saved) ? saved : [],
     added: parseInt(hash.added, 10) || 0,
     // Whether the card shows the post's text above its photos
@@ -125,6 +135,56 @@ async function setText(id, text) {
   return get(id);
 }
 
+// Puts a screenshot of a site's home page on Discover. data is the image
+// (a Buffer), stored resized like a post's photos. A screenshot has no date:
+// options.score places it in the timeline (ms, as a post's date), and left
+// out it goes at the top, as if published now. Resolves to the record.
+async function addScreenshot(blogID, data, options = {}) {
+  ensure(blogID, "string");
+
+  const added = Date.now();
+  const score = Number.isFinite(options.score)
+    ? Math.round(options.score)
+    : added;
+  const id = postID(blogID, SCREENSHOT + ":" + added + ":" + Math.random());
+  const saved = [await photos.deriveData(blogID, id, data)];
+
+  await client
+    .multi()
+    .hSet(key.post(id), {
+      type: SCREENSHOT,
+      blogID,
+      photos: JSON.stringify(saved),
+      added: String(added),
+    })
+    .zAdd(key.posts(), { score, value: id })
+    .sAdd(key.blog(blogID), id)
+    .exec();
+
+  return get(id);
+}
+
+// The score to give a record placed just below the post with this ID in the
+// timeline: between it and the next one down. Resolves to null when the post
+// isn't on Discover.
+async function scoreBelow(id) {
+  ensure(id, "string");
+
+  const score = await client.zScore(key.posts(), id);
+  if (score === null || score === undefined) return null;
+
+  const [next] = await client.zRangeWithScores(
+    key.posts(),
+    "(" + score,
+    "-inf",
+    { BY: "SCORE", REV: true, LIMIT: { offset: 0, count: 1 } }
+  );
+
+  // Scores stay whole numbers: the page's cursor is read with parseInt
+  const below = next ? Math.floor((score + next.score) / 2) : score - 1;
+  return below > (next ? next.score : -Infinity) ? below : score - 1;
+}
+
 // Removes a post and its derived photos. Resolves to true if it was there.
 async function remove(id) {
   ensure(id, "string");
@@ -162,6 +222,8 @@ module.exports = {
   add,
   setShowText,
   setText,
+  addScreenshot,
+  scoreBelow,
   remove,
   removeBlog,
 };

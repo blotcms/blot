@@ -15,6 +15,22 @@
       <a class="discover-visit" href="{{{site.url}}}" target="_blank" rel="noopener">Visit site</a>
     </div>
 
+    {{#screenshot}}
+    {{#text.length}}
+    <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
+      <span class="discover-text-clip">{{#text}}<p>{{.}}</p>{{/text}}</span>
+      <span class="discover-see-more">See more</span>
+    </a>
+    {{/text.length}}
+    {{#photos}}{{#first}}
+    <a class="discover-screenshot" href="{{{url}}}" target="_blank" rel="noopener">
+      <img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" />
+      <span class="discover-link-site">{{site.address}}</span>
+    </a>
+    {{/first}}{{/photos}}
+    {{/screenshot}}
+
+    {{^screenshot}}
     {{#photos.length}}
     {{#text.length}}
     <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
@@ -48,6 +64,7 @@
       </span>
     </a>
     {{/photos.length}}
+    {{/screenshot}}
 
   </div>
 </li>
