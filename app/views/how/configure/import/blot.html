@@ -1,0 +1,50 @@
+<h1 class="import-method-title">
+  <img src="{{#cdn}}/images/logo.svg{{/cdn}}" alt="" aria-hidden="true" />
+  Blot export
+</h1>
+
+<p>
+  An export of a Blot site can be restored onto another site, as it was when you exported it: its folder, settings, templates, redirects, the dates of its posts and its 404 log.
+</p>
+
+<h2>Export your site</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/export">Export</a> and choose <strong>Export site</strong>. Blot builds the export in the background. A large site can take a while, so Blot offers to email you when it is ready. Exports can be downloaded for 7 days.
+</p>
+
+<h2>Restore it</h2>
+
+<p>
+  On the dashboard of the site you want to restore into, open <a href="/sites/default/import/blot"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg>  Import a Blot export</span></a> and upload the export. You can also choose a recent export of another of your sites, without downloading it.
+</p>
+
+<p>
+  An export only restores into a new, empty site. If the site you upload it to already has files, Blot offers to create a new site from the export instead and restores it there. Nothing on the existing site changes.
+</p>
+
+<h2>What comes back</h2>
+
+<ul>
+  <li>Every file and folder in your site's folder</li>
+  <li>Your settings: title, time zone, date and link formats, plugins and the rest</li>
+  <li>Your templates, and the template you were using</li>
+  <li>The dates of posts whose files have no date, and the links feed readers and comment services know them by</li>
+  <li>Old links to posts whose titles or link format changed</li>
+  <li><a href="/how/configure/redirects">Redirects</a> and the 404 log</li>
+  <li>Your avatar and the images you uploaded to your templates</li>
+</ul>
+
+<p>
+  The new site keeps its own address. Your <a href="/how/configure/domain">domain</a> moves across only if no other site is using it. Connect your folder again afterwards: an export doesn't include the connection to Dropbox, Google Drive, iCloud or Git.
+</p>
+
+<p>
+  Exports made by older versions of Blot don't include redirects, the 404 log or the dates of posts without a date in their file. Those posts are dated the day you restore them.
+</p>
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}
