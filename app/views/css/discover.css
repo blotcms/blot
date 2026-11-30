@@ -211,8 +211,20 @@
   display: block;
 }
 
+/* The date small beside the name, on its baseline: the head lines up its
+   items' baselines, and the name's is its words' (an avatar has none) */
 .discover-card .discover-date {
   color: rgb(18 18 18 / 40%);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.discover-head {
+  align-items: baseline;
+}
+
+.discover-name-text {
+  align-self: baseline;
 }
 
 .discover-card a.discover-date:hover {

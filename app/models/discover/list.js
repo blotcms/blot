@@ -69,21 +69,27 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 const MONTH = 30 * DAY;
+const YEAR = 365 * DAY;
 
-// Under a month old: "just now", "5m", "4h", "3d", "2w". Older: "19 November
-// 2026", in the blog's time zone. The page isn't cached, so this is worked
-// out as it is rendered.
+// "3 days ago", "1 week ago"
+const ago = (count, unit) => `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+
+// Under a year old: "just now", "5 minutes ago", "4 hours ago", "3 days
+// ago", "2 weeks ago", "1 month ago". Older: "19 November 2026", in the
+// blog's time zone. The page isn't cached, so this is worked out as it is
+// rendered.
 function formatDate(dateStamp, timeZone, now = Date.now()) {
   if (!dateStamp) return "";
 
   const age = now - dateStamp;
 
-  if (age >= 0 && age < MONTH) {
+  if (age >= 0 && age < YEAR) {
     if (age < MINUTE) return "just now";
-    if (age < HOUR) return Math.floor(age / MINUTE) + "m";
-    if (age < DAY) return Math.floor(age / HOUR) + "h";
-    if (age < WEEK) return Math.floor(age / DAY) + "d";
-    return Math.floor(age / WEEK) + "w";
+    if (age < HOUR) return ago(Math.floor(age / MINUTE), "minute");
+    if (age < DAY) return ago(Math.floor(age / HOUR), "hour");
+    if (age < WEEK) return ago(Math.floor(age / DAY), "day");
+    if (age < MONTH) return ago(Math.floor(age / WEEK), "week");
+    return ago(Math.floor(age / MONTH), "month");
   }
 
   const options = { day: "numeric", month: "long", year: "numeric" };

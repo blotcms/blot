@@ -82,12 +82,17 @@ describe("models/discover", function () {
     const hour = 60 * 60 * 1000;
 
     expect(formatDate(now - 30 * 1000, "UTC", now)).toBe("just now");
-    expect(formatDate(now - 5 * 60 * 1000, "UTC", now)).toBe("5m");
-    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("4h");
-    expect(formatDate(now - 3 * 24 * hour, "UTC", now)).toBe("3d");
-    expect(formatDate(now - 15 * 24 * hour, "UTC", now)).toBe("2w");
-    expect(formatDate(now - 40 * 24 * hour, "UTC", now)).toBe(
-      "10 October 2026"
+    expect(formatDate(now - 60 * 1000, "UTC", now)).toBe("1 minute ago");
+    expect(formatDate(now - 5 * 60 * 1000, "UTC", now)).toBe("5 minutes ago");
+    expect(formatDate(now - hour, "UTC", now)).toBe("1 hour ago");
+    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("4 hours ago");
+    expect(formatDate(now - 3 * 24 * hour, "UTC", now)).toBe("3 days ago");
+    expect(formatDate(now - 8 * 24 * hour, "UTC", now)).toBe("1 week ago");
+    expect(formatDate(now - 15 * 24 * hour, "UTC", now)).toBe("2 weeks ago");
+    expect(formatDate(now - 40 * 24 * hour, "UTC", now)).toBe("1 month ago");
+    expect(formatDate(now - 100 * 24 * hour, "UTC", now)).toBe("3 months ago");
+    expect(formatDate(now - 400 * 24 * hour, "UTC", now)).toBe(
+      "15 October 2025"
     );
   });
 
