@@ -39,6 +39,8 @@ const featuredAvatar = require("./featured-avatar");
 
 // The longer side of the video thumbnail's photos, in px
 const HOME_VIDEO_ICON = 80;
+// The width of the larger copies the thumbnail's site shows, in px
+const HOME_VIDEO_LARGE = 640;
 
 // The template cards' screenshots, 0-<width>.webp, beside 0-card.webp (840)
 const CARD_WIDTHS = [240, 360, 480, 640];
@@ -217,16 +219,12 @@ const BUILD_LOCK_LOG_INTERVAL_MS = 10 * 1000;
 // One lock per checkout: the tmp directory is shared by the main checkout
 // and the worktree previews, each in its own container, where another
 // container's holder looks dead (its pid isn't ours to see) and its lock
-// would be taken over, or a live one waited on for nothing
+// would be taken over, or a live one waited on for nothing. Named by
+// config.checkout, since every container's views are at the same path
 function documentationBuildLockPath() {
-  const checkout = require("crypto")
-    .createHash("sha1")
-    .update(DESTINATION_DIRECTORY)
-    .digest("hex")
-    .slice(0, 12);
   return join(
     config.tmp_directory,
-    "documentation-build-" + checkout + ".lock"
+    "documentation-build-" + config.checkout + ".lock"
   );
 }
 
@@ -584,6 +582,21 @@ const handle =
           .resize(HOME_VIDEO_ICON, HOME_VIDEO_ICON, { fit: "inside" })
           .webp({ quality: 85 })
           .toFile(join(DESTINATION_DIRECTORY, path.replace(/\.jpg$/, ".webp")));
+        // A larger copy where the picture is big enough: the site in Safari
+        // shows it as a grid tile and full width (Sunset.jpg, dragged in),
+        // about 150px across on the card
+        const { width } = await sharp(join(SOURCE_DIRECTORY, path)).metadata();
+        if (width >= HOME_VIDEO_LARGE) {
+          await sharp(join(SOURCE_DIRECTORY, path))
+            .resize({ width: HOME_VIDEO_LARGE })
+            .webp({ quality: 80 })
+            .toFile(
+              join(
+                DESTINATION_DIRECTORY,
+                path.replace(/\.jpg$/, "-" + HOME_VIDEO_LARGE + ".webp")
+              )
+            );
+        }
       } else if (path.startsWith("images/featured/") && path.endsWith(".jpg")) {
         // The pages show the WebP copy (documentation/featured/index.js)
         await fs.copy(

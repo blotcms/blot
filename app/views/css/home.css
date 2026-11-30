@@ -437,6 +437,119 @@
   background-position: 95.8% 41.5%;
 }
 
+/* The site's Photos page (documentation/home-video.js), which the loop
+   switches to: every picture on the site in a grid, three across */
+.home-video-index {
+  display: none;
+}
+
+.home-video-site[data-view="index"] .home-video-post {
+  display: none;
+}
+
+.home-video-site[data-view="index"] .home-video-index {
+  display: block;
+}
+
+/* One photo's own page, opened from the grid: the picture across the
+   column, its title under it, and a way back */
+.home-video-photo {
+  display: none;
+}
+
+.home-video-site[data-view="photo"] .home-video-post {
+  display: none;
+}
+
+.home-video-site[data-view="photo"] .home-video-photo {
+  display: block;
+}
+
+.home-video-photo i {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin: 18px 0 20px;
+  border-radius: 2px;
+  background: no-repeat center / cover;
+}
+
+.home-video-back {
+  color: #777;
+  font: 15px / 1 -apple-system, system-ui, sans-serif;
+}
+
+.home-video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.home-video-grid i {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  background: no-repeat center / cover;
+}
+
+.home-video-grid i[hidden] {
+  display: none;
+}
+
+/* The post's four photos, cropped as the post crops them (above) */
+.home-video-grid .home-video-crop {
+  background: var(--home-video-photos) no-repeat;
+  background-size: 590% auto;
+}
+
+.home-video-grid .home-video-crop:nth-child(3) {
+  background-position: 4.2% 10.9%;
+}
+
+.home-video-grid .home-video-crop:nth-child(4) {
+  background-position: 27.1% 42.2%;
+}
+
+.home-video-grid .home-video-crop:nth-child(5) {
+  background-position: 27.1% 72.9%;
+}
+
+.home-video-grid .home-video-crop:nth-child(6) {
+  background-position: 95.8% 41.5%;
+}
+
+/* Sunset.jpg in the folder: hidden until it is dragged in, so a still
+   frame shows it on the desktop only */
+.home-video .home-video-finder .pane-tree li:nth-child(4) {
+  visibility: hidden;
+}
+
+.home-video .home-video-finder .pane-tree li.is-dropped {
+  visibility: visible;
+}
+
+/* A picture being dragged keeps its place dimmed; once moved, hidden */
+.home-video .pane-tree li.is-dragging {
+  opacity: 0.4;
+}
+
+.home-video .pane-tree li.is-gone {
+  visibility: hidden;
+}
+
+/* The picture under the pointer while it is dragged */
+.home-video-ghost {
+  position: absolute;
+  z-index: 4;
+  border-radius: 4px;
+  background: no-repeat center / cover;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 30%);
+  opacity: 0.9;
+  pointer-events: none;
+  /* Lifted a little off the desktop, and tilted, as a dragged icon is */
+  transform: scale(1.12) rotate(-4deg);
+  transition: transform 180ms ease;
+}
+
 .home-video-site hr {
   margin: 44px 0;
   border: 0;
@@ -449,6 +562,13 @@
   left: 859px;
   z-index: 5;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
+  transform-origin: 2px 2px;
+  transition: transform 120ms ease;
+}
+
+/* A click or a grab: the pointer dips for a moment (js/home-video.js) */
+.home-video-pointer.is-pressed {
+  transform: scale(0.82);
 }
 
 /* A play button, always shown; darker on hover and focus */

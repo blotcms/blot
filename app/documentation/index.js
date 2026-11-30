@@ -81,6 +81,41 @@ documentation.use((req, res, next) => {
   next();
 });
 
+// Pages whose first paragraph doesn't describe them: the lists, and
+// Pricing, whose first paragraph is the refund note
+const DESCRIPTIONS = new Map([
+  [
+    "/templates",
+    "Templates for your Blot site: blogs, portfolios, documentation, magazines and more, each ready to customize.",
+  ],
+  [
+    "/how/tools",
+    "Tools that work well with Blot: text editors, analytics, comments, newsletters and more.",
+  ],
+  ["/contact", "How to reach the people who make Blot."],
+  [
+    "/developers",
+    "A reference for people building Blot templates: the template engine and what it gives each view.",
+  ],
+  ["/questions", "Questions people have asked about Blot, and the answers."],
+]);
+
+documentation.use((req, res, next) => {
+  const description = DESCRIPTIONS.get(req.path.replace(/\/$/, "") || "/");
+  if (typeof description === "string") res.locals.description = description;
+  next();
+});
+
+documentation.get("/pricing", (req, res, next) => {
+  const { price, annualPrice } = req.app.locals;
+  res.locals.description = `Blot costs ${price} per month per site, or ${annualPrice} per year. Hosting, every template, a custom domain and support are included.`;
+  next();
+});
+
+// Any other page with no description of its own gets its first
+// paragraph's, not the homepage's (partials/head.html)
+documentation.use(require("./page-description"));
+
 documentation.get("/contact", (req, res, next) => {
   res.locals.fullWidth = true;
   next();

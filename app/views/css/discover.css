@@ -9,8 +9,11 @@
 /* The people scroll away with the page, unlike On this page, in a card
    (css/public-pages.css, .public-page-card, with a post's border) as wide
    as their column (the narrow layout below sets its own width) */
+/* It scrolls with the page, so under the header's fade, not over it as
+   the documentation's pinned sidebars (z-index 11) */
 .discover-layout .documentation-toc.discover-people {
   position: static;
+  z-index: auto;
   box-sizing: border-box;
   justify-self: stretch;
   width: auto;
@@ -129,6 +132,12 @@
 }
 
 @media (min-width: 769px) {
+  /* Four gutters of room on the right, for a narrower column */
+  .discover-layout .discover-article {
+    box-sizing: border-box;
+    padding-right: calc(4 * var(--page-gutter));
+  }
+
   .discover-intro,
   .discover-grid {
     width: min(50vw, 100%);
@@ -352,31 +361,52 @@
 }
 
 /* A screenshot of a featured site's home page, placed by the maintainer:
-   the whole page at the column's width, framed like a post without photos
-   (.discover-link-card), with the site's address under it */
+   the whole page inset in a grey card like a template's (css/home.css,
+   .home-template), with the site's address under it as the caption */
 .discover-screenshot {
   display: block;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  transition: border-color 0.1s ease;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  color: var(--text-color);
+  text-decoration: none;
 }
 
 .discover-screenshot:hover {
-  border-color: var(--dark-border-color);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.discover-screenshot:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+/* The template card's proportions: a 4:3 stage, the screenshot centred
+   in it at 70% of the card's width */
+.discover-screenshot-stage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
 }
 
 .discover-screenshot img {
   display: block;
-  width: 100%;
+  width: 70%;
   height: auto;
-  background: var(--light-background-color);
+  border-radius: 5px;
+  background: var(--background-color);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
 }
 
+/* As a template card's caption: quiet, but readable on the grey */
 .discover-screenshot .discover-link-site {
-  margin: 0 16px;
-  padding: 8px 0 10px;
+  margin: 0;
+  padding: 0 20px 20px;
   border-top: 0;
+  color: #6b6b68;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .discover-link-title {

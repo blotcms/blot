@@ -30,7 +30,7 @@
   {{/text.length}}
   {{#photos}}{{#first}}
   <a class="discover-screenshot" href="{{{url}}}" target="_blank" rel="noopener">
-    <img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" data-fade />
+    <span class="discover-screenshot-stage"><img src="{{{src}}}" srcset="{{{srcset}}}" sizes="{{sizes}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" data-fade /></span>
     <span class="discover-link-site">{{site.address}}</span>
   </a>
   {{/first}}{{/photos}}
@@ -54,7 +54,7 @@
        each as wide as its shape needs, so none is cropped or scrolled to -->
   <div class="discover-photos discover-photos-{{photos.length}}">
     {{#photos}}
-    <a href="{{{url}}}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" style="flex-grow: {{grow}}"><img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="" loading="lazy" decoding="async" /></a>
+    <a href="{{{url}}}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" style="flex-grow: {{grow}}"><img src="{{{src}}}" srcset="{{{srcset}}}" sizes="{{sizes}}" width="{{width}}" height="{{height}}" alt="" loading="lazy" decoding="async" /></a>
     {{/photos}}
   </div>
   {{/photos.length}}

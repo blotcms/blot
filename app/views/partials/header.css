@@ -199,31 +199,50 @@ html[data-auth="in"] .signed-in {
   border: 0;
 }
 
-/* The header stays at the top as the page scrolls, white behind the logo
-   and links to 72px, then fading to clear by 100px (below), so the page
-   slips under it. Sticky, so it still takes its 96px above the page. Only
-   its links catch the pointer: the page shows through the rest */
+/* The header stays at the top as the page scrolls, white behind the links
+   to 56px, then fading to clear by 80px (below), so the page slips under
+   it. The logo's name reaches lower, so a second band behind the logo
+   stays white a little longer (::before). Sticky, so it still takes its
+   96px above the page. Only its links catch the pointer: the page shows
+   through the rest */
 .public-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: linear-gradient(to bottom, #fff 72px, rgba(255, 255, 255, 0) 72px);
+  background: linear-gradient(to bottom, #fff 56px, rgba(255, 255, 255, 0) 56px);
   pointer-events: none;
 }
 
-/* The fade, 72px to 100px, a little past the header's foot, under the
-   logo's name */
+/* The fade, 56px to 80px, under the links */
 .public-header::after {
   position: absolute;
   z-index: -1;
-  top: 72px;
+  top: 56px;
   right: 0;
   left: 0;
-  height: 28px;
+  height: 24px;
   background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0));
   content: "";
 }
 
+/* Behind the logo: white past the foot of its name (about 84px) to 92px,
+   fading to clear by 112px, and fading out to the right too, so it has
+   no hard edge where it meets the links' band */
+.public-header::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: calc(var(--page-margin) - 13px + 70px + 24px);
+  height: 112px;
+  background: linear-gradient(to bottom, #fff 92px, rgba(255, 255, 255, 0));
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  content: "";
+}
+
+body.is-watching .public-header::before,
+body.watch-page .public-header::before,
 body.is-watching .public-header::after,
 body.watch-page .public-header::after {
   display: none;

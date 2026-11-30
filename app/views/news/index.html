@@ -30,17 +30,27 @@
     </form>
 
     <!-- To do and Done side by side across columns 2 to 4, as About's
-         "What we're working on" (partials/about-work.html), in full.
-         Without a TODO file, no empty To do -->
+         "What we're working on" (partials/about-work.html): the TODO
+         file's headlines, a rule between its groups. Without a TODO file,
+         no empty To do -->
     <div class="news-columns">
-      {{#todo}}
+      {{#todo.length}}
       <section class="news-column" aria-labelledby="to-do">
         <h2 id="to-do">To do</h2>
-        <div class="todo">{{{todo}}}</div>
+        {{#todo}}
+        <ul class="news-done news-todo">
+          {{#items}}
+          <li>
+            <span class="icon-checkbox-empty" aria-hidden="true"></span>
+            {{{html}}}
+          </li>
+          {{/items}}
+        </ul>
+        {{/todo}}
       </section>
-      {{/todo}}
+      {{/todo.length}}
       <section class="news-column" aria-labelledby="done">
-        <h2 id="done">Done</h2>
+        <h2 id="done" data-done-heading>Done</h2>
         {{#days}}
         <h3 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h3>
         <ul class="news-done">

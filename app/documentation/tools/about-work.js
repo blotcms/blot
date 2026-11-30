@@ -1,14 +1,9 @@
 // The About index's "What we're working on" section (views/partials/
-// about-work.html): the latest changes, as the Updates page lists them
-// (./git-commits), and the first line of each entry in the TODO file, which
-// the Updates page shows in full. Both are read from disk, so the lists are
-// kept for a few minutes.
-const fs = require("fs-extra");
-const { join } = require("path");
-const { marked } = require("marked");
-const cheerio = require("cheerio");
-const root = require("helper/rootDir");
+// about-work.html): the latest changes and the TODO file's headlines, as
+// the Updates page lists them (./git-commits, ./todo). Both are read from disk, so the lists are kept for a few
+// minutes.
 const { load } = require("./git-commits");
+const readToDo = require("./todo");
 
 const TTL = 5 * 60 * 1000;
 const ITEMS = 30;
@@ -33,30 +28,12 @@ function summary(text) {
 }
 
 async function todo() {
-  let source;
-  try {
-    source = await fs.readFile(join(root, "TODO"), "utf-8");
-  } catch (e) {
-    return [];
-  }
-  const $ = cheerio.load(marked.parse(source));
-  const entries = [];
-  $("body")
-    .children()
-    .each((i, el) => {
-      if (el.tagName === "ul" || el.tagName === "ol") {
-        $(el)
-          .children("li")
-          .each((j, li) => {
-            const item = $(li).clone();
-            item.children("ul, ol").remove();
-            entries.push(item.text());
-          });
-      } else if (el.tagName === "p") {
-        entries.push($(el).text());
-      }
-    });
-  return entries.map(summary).filter(Boolean).slice(0, ITEMS);
+  const groups = await readToDo();
+  return groups
+    .flat()
+    .map((entry) => summary(entry.text))
+    .filter(Boolean)
+    .slice(0, ITEMS);
 }
 
 async function done() {

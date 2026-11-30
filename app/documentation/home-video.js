@@ -1,20 +1,26 @@
 // The homepage's video thumbnail: a small Mac desktop, drawn with pane, with
 // the My site folder in Finder, a few icons loose on the desktop and the site
 // in Safari. The scene is laid out at 1280 x 720 and scaled down to the card
-// in CSS (css/home.css); js/home-video.js plays the loop (a pointer picks a
-// file, the site scrolls down and back up). Built once per process.
+// in CSS (css/home.css); js/home-video.js plays the loop (the post scrolls,
+// Safari opens the site's photos, a picture is dragged into the folder and
+// shows up there, then dragged out again). Built once per process.
 
 const pane = require("helper/pane");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
 
-// The site Safari shows. It goes straight into the browser window rather
-// than into pane's sandboxed iframe: that page has an opaque origin, which
-// the CDN's images don't load in, and an iframe per homepage view is heavy.
-// photos is the album template's screenshot; css/home.css crops four of its
-// pictures out of it.
-const site = (photos) =>
-  `<div class="home-video-site" style="--home-video-photos: url(${photos})">` +
-  `<header><b>My site</b><span>Archive</span><span>About</span></header>` +
+// The site Safari shows: the Trip to France post, its Photos page, a grid
+// of every picture on the site, and one photo's own page, which
+// js/home-video.js switches between.
+// It goes straight into the browser window rather than into pane's
+// sandboxed iframe: that page has an opaque origin, which the CDN's images
+// don't load in, and an iframe per homepage view is heavy. photos is the
+// album template's screenshot; css/home.css crops four of its pictures out
+// of it. The Sunset tile, the newest and so first, is hidden until the
+// picture is in the folder; clicking it opens its own page.
+const site = (photos, sunset = cdnURL("/images/home-video/sunset-640.webp")) =>
+  `<div class="home-video-site" data-view="post" style="--home-video-photos: url(${photos})">` +
+  `<header><b>My site</b><span>Photos</span><span>About</span></header>` +
+  `<div class="home-video-post">` +
   `<article><h4>Trip to France</h4><time>Today</time>` +
   `<p>Four days on the Normandy coast, mostly walking. The light changes every hour and the tide goes out further than you think.</p>` +
   `<div class="home-video-photos"><i></i><i></i><i></i><i></i></div>` +
@@ -22,6 +28,16 @@ const site = (photos) =>
   `<hr>` +
   `<article><h4>Reading list</h4><time>2 November</time>` +
   `<p>Books for the winter, in no particular order.</p></article>` +
+  `</div>` +
+  `<div class="home-video-index"><h4>Photos</h4>` +
+  `<div class="home-video-grid">` +
+  `<i data-home-video-new hidden style="background-image: url(${sunset})"></i>` +
+  `<i style="background-image: url(${cdnURL("/images/home-video/lilacs.webp")})"></i>` +
+  `<i class="home-video-crop"></i><i class="home-video-crop"></i><i class="home-video-crop"></i><i class="home-video-crop"></i>` +
+  `</div></div>` +
+  `<div class="home-video-photo"><span class="home-video-back">← Photos</span>` +
+  `<i style="background-image: url(${sunset})"></i>` +
+  `<h4>Sunset</h4><time>Today</time></div>` +
   `</div>`;
 
 const cache = new Map();
@@ -29,8 +45,9 @@ const cache = new Map();
 function scene(photos) {
   if (cache.has(photos)) return cache.get(photos);
 
-  // Two pictures loose on the desktop, one portrait and one landscape, and
-  // two more in the folder: Prokudin-Gorsky's colour photographs, from the
+  // Two pictures loose on the desktop, one portrait and one landscape (the
+  // landscape one, second, is the one dragged into the folder), and one
+  // more in the folder: Prokudin-Gorsky's colour photographs, from the
   // sergey demo folder (app/templates/folders). Their icons show about 10px
   // across, so the build makes 80px WebP copies of the JPEGs for them
   // (build/index.js)
@@ -46,10 +63,12 @@ function scene(photos) {
   ).html;
 
   const finder = pane.folder(
-    // Trip to France.docx stays third: js/home-video.js points at it
+    // Trip to France.docx stays third and Sunset.jpg fourth: js/home-video.js
+    // points at them. Sunset.jpg is the desktop's picture once it has been
+    // dragged in, hidden until then (css/home.css)
     `Pages/\nLilacs.jpg | [img=${cdnURL("/images/home-video/lilacs.webp")}]\n` +
       `Trip to France.docx | [img=${cdnURL("/images/home-video/trip-to-france.svg")}]\n` +
-      `Gates.jpg | [img=${cdnURL("/images/home-video/gates.webp")}]`,
+      `Sunset.jpg | [img=${cdnURL("/images/home-video/sunset.webp")}]`,
     {
       view: "icons",
       title: "My site",

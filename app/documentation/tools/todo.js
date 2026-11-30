@@ -1,0 +1,54 @@
+// The root TODO file's headlines, for the Updates page's To do list
+// (news.js) and the About index's "What we're working on" (./about-work).
+// An entry is a headline paragraph with its details in a list straight
+// under it (see "The TODO file" in AGENTS.md). Only the headlines are
+// published: the details are notes for whoever does the work. A list with
+// no headline before it gives one item per point, and `---` separates
+// groups.
+const fs = require("fs-extra");
+const { join } = require("path");
+const { marked } = require("marked");
+const cheerio = require("cheerio");
+const root = require("helper/rootDir");
+
+// [[{ html, text }, ...], ...]: each group's headlines, in order
+function parse(source) {
+  const groups = [[]];
+  let previous = null;
+
+  for (const token of marked.lexer(source)) {
+    if (token.type === "space") continue;
+
+    if (token.type === "hr") {
+      if (groups[groups.length - 1].length) groups.push([]);
+    } else if (token.type === "paragraph") {
+      groups[groups.length - 1].push(item(token.text));
+    } else if (token.type === "list" && previous !== "paragraph") {
+      for (const point of token.items) {
+        groups[groups.length - 1].push(item(point.text.split("\n")[0]));
+      }
+    }
+
+    previous = token.type;
+  }
+
+  return groups.filter((group) => group.length);
+}
+
+// The headline as HTML for the Updates page, and as plain text for the
+// About index's summaries
+function item(markdown) {
+  const html = marked.parseInline(markdown.trim());
+  const text = cheerio.load(html, null, false).text();
+  return { html, text };
+}
+
+module.exports = async function todo() {
+  let source;
+  try {
+    source = await fs.readFile(join(root, "TODO"), "utf-8");
+  } catch (e) {
+    return [];
+  }
+  return parse(source);
+};

@@ -126,6 +126,12 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 16px 0 0;
 }
 
+/* The first paragraph under a hidden title (the documentation and About
+   indexes) starts level with the sidebar's first link */
+.documentation-article > h1.visually-hidden + p {
+  margin-top: 0;
+}
+
 /* Running text (paragraphs, steps, plain lists) at 16px on a 24px line;
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,

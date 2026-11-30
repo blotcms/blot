@@ -1,18 +1,15 @@
 var Express = require("express");
 var news = new Express.Router();
-var fs = require("fs-extra");
 var Email = require("helper/email");
-const { marked } = require("marked");
 var parse = require("helper/bodyParser").urlencoded({ extended: false });
 var { v4: uuid } = require("uuid");
 var config = require("config");
 var client = require("models/client");
 var gitCommits = require("./tools/git-commits").middleware;
+const todo = require("./tools/todo");
 var listKey = "newsletter:list";
 var moment = require("moment");
 var TTL = 60 * 60 * 24; // 1 day in seconds
-const { join } = require("path");
-const root = require("helper/rootDir");
 const astro = require("helper/astro");
 const { sidebar } = require("./about");
 
@@ -232,41 +229,13 @@ news.post("/sign-up", parse, async function (req, res, next) {
   }
 });
 
+// The TODO file's headlines, in its groups (./tools/todo)
 async function loadToDo(req, res, next) {
-  let todo;
-
   try {
-    todo = await fs.readFile(join(root, "TODO"), "utf-8");
-  } catch (err) {
-    console.log(err);
-    res.locals.todo = "";
-    return next();
-  }
-
-  try {
-    res.locals.todo = marked.parse(todo);
-
-    var html = res.locals.todo;
-    var $ = require("cheerio").load(html);
-
-    $("ul").each(function () {
-      // A list with no paragraph before it (the file's first) stays a
-      // plain list
-      if (!$(this).prev().is("p")) return;
-      var ul = $(this).html();
-      var p = $(this).prev().html();
-
-      $(this).prev().remove();
-      $(this).replaceWith(
-        "<details><summary>" + p + "</summary><ul>" + ul + "</ul></details>"
-      );
-    });
-
-    res.locals.todo = $("body").html();
+    res.locals.todo = (await todo()).map((items) => ({ items }));
   } catch (err) {
     return next(err);
   }
-
   return next();
 }
 
