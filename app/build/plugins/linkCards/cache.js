@@ -26,4 +26,17 @@ async function write(blogID, href, record, ttl) {
   }
 }
 
-module.exports = { key, read, write };
+// Replaces what a card shows, keeping the record's expiry. XX: a record that
+// expired meanwhile isn't made again without one.
+async function update(blogID, href, record) {
+  try {
+    await client.set(key(blogID, href), JSON.stringify(record), {
+      KEEPTTL: true,
+      XX: true,
+    });
+  } catch (err) {
+    // The next build checks the image again
+  }
+}
+
+module.exports = { key, read, write, update };

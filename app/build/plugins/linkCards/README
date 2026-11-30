@@ -57,20 +57,51 @@ The preview image and icon are fetched and re-encoded in the sandbox (kind
 from the remote URL and the image's bytes, so a changed image gets a new CDN
 URL. Cards link the CDN copy, never the remote URL. The sweep
 of generated files (`storage/sweep`) removes the ones no entry links any more;
-a card whose cached image has gone makes it again.
+a card whose cached image has gone makes it again. An image that couldn't be
+fetched or decoded is left off the card, and isn't tried again until the
+cached record expires.
 
 What a card shows is cached in Redis per blog and link
 (`blog:<id>:link-cards:<sha1>`, see `cache.js`) for 7 days, so a rebuild
 doesn't fetch the page again. A page that can't be read (site down, an error
-status, refused by the sandbox) is cached for 6 hours and shown as a
-hostname-only card.
+status, refused by the sandbox) is cached for 6 hours and stays a plain link:
+a card with only the hostname would say less than the URL. Some sites refuse
+the plugin's requests (historians.org and theatlantic.com answer 403).
+
+## Styles
+
+`public.css` gives a card a translucent grey border and takes its font, text
+colour and background from the template, so it fits light and dark
+templates. Its images are kept out of the choice of the post's thumbnail
+(`build/thumbnail/candidates.js`). The markup is a `<div>` of `<span>`s, not
+`<article>`/`<h3>`/`<p>`, which templates style for posts:
+
+```
+div.link-card.link-card--compact (or --large)
+  a.link-card__anchor
+    span.link-card__thumbnail > img
+    span.link-card__content
+      span.link-card__title
+      span.link-card__description
+      span.link-card__url > img.link-card__icon, span.link-card__url-text
+```
+
+A template restyles cards with these custom properties, or with the same
+selectors as `public.css` (`.link-card .link-card__title`): `{{{app_css}}}`
+comes before the template's own rules, which win at equal specificity.
+
+- `--link-card-border` (a translucent mid grey)
+- `--link-card-radius` (8px)
+- `--link-card-background` (transparent)
+- `--link-card-hover-background`
+- `--link-card-thumbnail-background`, behind an image while it loads
 
 ## Security
 
 The target URL and every URL taken from its page are chosen by someone other
 than Blot, so every fetch goes through the sandbox, whose egress filter keeps
 it off internal addresses. In production a unit without the sandbox refuses
-the fetch, and the card falls back to the hostname. Links with credentials in
+the fetch, and the link stays a plain link. Links with credentials in
 them are never turned into cards.
 
 ## Google Docs

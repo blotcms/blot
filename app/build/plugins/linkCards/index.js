@@ -32,6 +32,7 @@ async function render($, options = {}) {
 
       try {
         const metadata = await loadMetadata(href, options.blogID);
+        if (!metadata) continue;
         const cardHTML = buildCardHTML(href, metadata, layout, {
           target,
           blogID: options.blogID,
@@ -49,7 +50,7 @@ async function render($, options = {}) {
 
 module.exports = {
   render,
-  category: "typography",
+  category: "links",
   isDefault: true,
   title: "Link cards",
   description: "Convert bare external links into rich link cards",

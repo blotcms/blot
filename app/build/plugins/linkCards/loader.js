@@ -11,8 +11,9 @@ const {
 
 // What the card for href shows: { title, description, siteName, image, icon },
 // where image and icon are { path, width, height } in the blog's assets, or
-// null. A link whose page can't be read gets a hostname-only card, and is not
-// fetched again until NEGATIVE_CACHE_TTL has passed.
+// null; or null when there is nothing to show, and the link stays a link. A
+// link whose page can't be read is not fetched again until NEGATIVE_CACHE_TTL
+// has passed.
 async function loadMetadata(href, blogID) {
   const cached = await cache.read(blogID, href);
 
@@ -20,15 +21,20 @@ async function loadMetadata(href, blogID) {
 
   if (cached) {
     // The sweep of generated files may have removed an image since, if every
-    // entry that linked it went: make it again
-    for (const [field, max] of [
-      ["image", IMAGE_MAX],
-      ["icon", ICON_MAX],
+    // entry that linked it went: make it again. Only an image an earlier build
+    // stored is checked, so one that couldn't be fetched or decoded is not
+    // tried again on every build, only once the record has expired.
+    let changed = false;
+    for (const [field, remote, max] of [
+      ["image", "remoteImage", IMAGE_MAX],
+      ["icon", "remoteIcon", ICON_MAX],
     ]) {
-      const remote = field === "image" ? cached.remoteImage : cached.remoteIcon;
-      if (remote && !(await stillStored(blogID, cached[field])))
-        cached[field] = await storeImage(blogID, remote, max);
+      if (!cached[field] || !cached[remote]) continue;
+      if (await stillStored(blogID, cached[field])) continue;
+      cached[field] = await storeImage(blogID, cached[remote], max);
+      changed = true;
     }
+    if (changed) await cache.update(blogID, href, cached);
     return cached;
   }
 

@@ -1,169 +1,190 @@
+/* A card takes its font, text colour and background from the template. What
+   would break it is reset: a template's post styles often reach its pieces
+   (".post img", "a { text-decoration: underline }"), so each rule here names
+   the card twice to outrank them. The borders are a translucent mid grey, so
+   a card reads on light and dark templates alike.
+
+   A template restyles a card through the custom properties below, or with
+   the same selectors: {{{app_css}}} comes before the template's own rules,
+   which win at equal specificity. */
+
 .link-card {
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
-  background: var(--link-card-background, #fff);
+  display: block;
+  margin: 1.5em 0;
+  padding: 0;
+  border: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--link-card-radius, 8px);
+  background: var(--link-card-background, transparent);
   color: inherit;
   overflow: hidden;
-  margin: 1.5rem 0;
-  box-shadow: var(--link-card-shadow, none);
 }
 
-.link-card__anchor {
+.link-card .link-card__anchor {
   display: flex;
-  gap: 1rem;
-  padding: 1rem;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
   text-decoration: none;
-  align-items: stretch;
+  box-shadow: none;
 }
 
-.link-card__anchor:hover .link-card__title,
-.link-card__anchor:focus .link-card__title {
+.link-card .link-card__anchor:hover,
+.link-card .link-card__anchor:focus {
+  background: var(--link-card-hover-background, rgba(128, 128, 128, 0.08));
+  color: inherit;
+  text-decoration: none;
+}
+
+.link-card .link-card__anchor:hover .link-card__title,
+.link-card .link-card__anchor:focus .link-card__title {
   text-decoration: underline;
 }
 
-.link-card__thumbnail {
-  flex: 0 0 96px;
-  width: 96px;
-  height: 96px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(0, 0, 0, 0.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.link-card__thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.link-card__content {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.link-card__title {
-  font-size: 1rem;
-  line-height: 1.3;
-  margin: 0;
-  font-weight: 600;
-}
-
-.link-card__description {
-  margin: 0;
-  color: inherit;
-  opacity: 0.5;
-  font-size: 0.85em;
-  line-height: 1.4;
-}
-
-.link-card__url {
-  font-size: 0.7em;
-  color: inherit;
-  opacity: 0.7;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.link-card__url-text {
-  word-break: break-word;
-  min-width: 0;
-}
-
-.link-card__icon {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  flex: 0 0 auto;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
-  object-fit: contain;
-  background: rgba(0, 0, 0, 0.04);
-}
-
-.link-card--compact .link-card__anchor {
-  align-items: stretch;
-  flex-direction: row-reverse;
-  padding: 0;
-}
-
-.link-card--compact .link-card__thumbnail {
+/* The image fills its side of a compact card without setting the card's
+   height, so a tall image doesn't make a tall card: the text does */
+.link-card .link-card__thumbnail {
+  position: relative;
   flex: 0 0 30%;
   width: 30%;
-  height: auto;
-  border-left: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 0;
-}
-
-.link-card--compact .link-card__content {
-  padding: 1rem;
-}
-
-.link-card--large .link-card__anchor {
-  flex-direction: column;
-  gap: 0;
+  min-height: 6em;
+  margin: 0;
   padding: 0;
+  border-left: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+  background: var(--link-card-thumbnail-background, rgba(128, 128, 128, 0.12));
+  overflow: hidden;
 }
 
-.link-card--large .link-card__thumbnail {
+.link-card .link-card__thumbnail img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
   width: 100%;
-  height: auto;
-  max-height: 500px;
-  border-radius: 12px 12px 0 0;
-  flex: auto;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  object-fit: cover;
 }
 
-.link-card--large .link-card__thumbnail img {
-  width: 100%;
-  height: auto;
-  max-height: 500px;
+.link-card .link-card__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+  padding: 1em;
 }
 
-.link-card--large .link-card__content {
-  padding: 1rem;
+.link-card .link-card__title,
+.link-card .link-card__description,
+.link-card .link-card__url-text {
+  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.link-card--large .link-card__description {
-  margin-bottom: 0.25rem;
+.link-card .link-card__title {
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
-.link-card--large .link-card__url {
+.link-card .link-card__description {
+  font-size: 0.85em;
+  font-weight: normal;
+  line-height: 1.4;
+  opacity: 0.7;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.link-card .link-card__url {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
   margin-top: auto;
+  padding-top: 0.25em;
+  font-size: 0.75em;
+  line-height: 1.3;
+  opacity: 0.7;
 }
+
+.link-card .link-card__url-text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  min-width: 0;
+}
+
+.link-card .link-card__icon {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  max-width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  object-fit: contain;
+}
+
+/* Large: the image above the text, at its own shape */
+
+.link-card.link-card--large .link-card__anchor {
+  flex-direction: column;
+}
+
+.link-card.link-card--large .link-card__thumbnail {
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  border-left: 0;
+  border-bottom: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+}
+
+.link-card.link-card--large .link-card__thumbnail img {
+  position: static;
+  height: auto;
+  max-height: 500px;
+}
+
+.link-card.link-card--large .link-card__description {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Narrow screens: compact cards stack too, with a wide, short image */
 
 @media (max-width: 600px) {
-  /* Default layout. */
-  .link-card__anchor {
+  .link-card.link-card--compact .link-card__anchor {
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.75rem;
   }
 
-  .link-card__thumbnail {
+  .link-card.link-card--compact .link-card__thumbnail {
+    flex: none;
     width: 100%;
-    height: auto;
-  }
-
-  /* Compact needs selectors at least as specific as the .link-card--compact
-     rules above, or it stays a row with a 30%-wide thumbnail on mobile. */
-  .link-card--compact .link-card__anchor {
-    flex-direction: column;
-    gap: 0;
-    padding: 0;
-  }
-
-  .link-card--compact .link-card__thumbnail {
-    width: 100%;
-    height: auto;
-    flex: auto;
+    height: 180px;
+    min-height: 0;
     border-left: 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
   }
 }

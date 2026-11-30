@@ -75,14 +75,11 @@ function fromExtracted(href, extracted) {
   return metadata;
 }
 
-// A hostname-only card, for a link whose page couldn't be read
+// What a card shows for a link whose page couldn't be read: a Google Docs
+// link still gets its branded card, any other link has none and stays a link,
+// since a card with only the hostname says less than the URL did
 function fallbackMetadata(href) {
-  if (isGoogleDoc(href)) return googleDocsMetadata(href, "");
-
-  const url = parse(href);
-  const display = (url && url.hostname) || href;
-
-  return { title: display, description: "", siteName: display };
+  return isGoogleDoc(href) ? googleDocsMetadata(href, "") : null;
 }
 
 module.exports = {

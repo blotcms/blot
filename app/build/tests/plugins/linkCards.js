@@ -58,11 +58,11 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toContain(
-      '<article class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/post" rel="noopener noreferrer"><div class="link-card__thumbnail"><img src="'
+      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/post" rel="noopener noreferrer"><span class="link-card__thumbnail"><img src="'
     );
 
     expect(entry.html).toContain(
-      '<div class="link-card__content"><h3 class="link-card__title">Example Page</h3><p class="link-card__description">An example description.</p><span class="link-card__url"><span class="link-card__url-text">Example</span></span></div></a></article>'
+      '<span class="link-card__content"><span class="link-card__title">Example Page</span><span class="link-card__description">An example description.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
     );
   });
 
@@ -117,10 +117,10 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toContain(
-      '<article class="link-card link-card--large"><a class="link-card__anchor" href="https://example.com/large" rel="noopener noreferrer"><div class="link-card__thumbnail">'
+      '<div class="link-card link-card--large"><a class="link-card__anchor" href="https://example.com/large" rel="noopener noreferrer"><span class="link-card__thumbnail">'
     );
     expect(entry.html).toContain(
-      '<div class="link-card__content"><h3 class="link-card__title">Large Layout</h3><p class="link-card__description">Rendered with the large layout.</p><span class="link-card__url"><span class="link-card__url-text">Example</span></span></div></a></article>'
+      '<span class="link-card__content"><span class="link-card__title">Large Layout</span><span class="link-card__description">Rendered with the large layout.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
     );
   });
 
@@ -160,13 +160,13 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toBe(
-      '<article class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/unsafe" rel="noopener noreferrer"><div class="link-card__content"><h3 class="link-card__title">Example Page</h3><p class="link-card__description">An example description.</p><span class="link-card__url"><span class="link-card__url-text">Example</span></span></div></a></article>'
+      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/unsafe" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Example Page</span><span class="link-card__description">An example description.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
     );
     expect(entry.html).not.toContain("link-card__thumbnail");
     expect(entry.html).not.toContain("javascript:alert(1)");
   });
 
-  it("falls back to a hostname-only card when metadata cannot be fetched", async function () {
+  it("leaves the link as it was when its page cannot be read", async function () {
     nock("https://example.com").get("/missing").reply(500);
 
     const content =
@@ -184,10 +184,52 @@ describe("link cards plugin", function () {
 
     const entry = await this.blog.check({ path });
 
-    expect(entry.html).toBe(
-      '<article class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/missing" rel="noopener noreferrer"><div class="link-card__content"><h3 class="link-card__title">example.com</h3><span class="link-card__url"><span class="link-card__url-text">example.com</span></span></div></a></article>'
+    expect(entry.html).not.toContain("link-card");
+    expect(entry.html).toContain('href="https://example.com/missing"');
+  });
+
+  it("does not fetch an icon that failed again on the next build", async function () {
+    nock("https://example.com")
+      .get("/no-icon")
+      .reply(
+        200,
+        `<!doctype html><html><head>
+          <meta property="og:title" content="No Icon" />
+          <link rel="icon" href="/icon.png" />
+        </head><body></body></html>`
+      );
+
+    let iconRequests = 0;
+    nock("https://example.com")
+      .get("/icon.png")
+      .times(2)
+      .reply(function () {
+        iconRequests++;
+        return [200, "not an image", { "Content-Type": "image/png" }];
+      });
+
+    const content =
+      "[https://example.com/no-icon](https://example.com/no-icon)";
+    const path = "/no-icon.txt";
+
+    await this.blog.update({
+      plugins: {
+        ...this.blog.plugins,
+        linkCards: { enabled: true, options: {} },
+      },
+    });
+    await this.blog.write({ path, content });
+    await this.blog.rebuild();
+    expect(iconRequests).toBe(1);
+
+    await this.blog.rebuild();
+    expect(iconRequests).toBe(1);
+
+    const entry = await this.blog.check({ path });
+    expect(entry.html).toContain(
+      '<span class="link-card__title">No Icon</span>'
     );
-    expect(entry.html).not.toContain("link-card__thumbnail");
+    expect(entry.html).not.toContain("link-card__icon");
   });
 
   it("is enabled by default for new blogs", function () {
@@ -218,7 +260,7 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toBe(
-      '<article class="link-card link-card--compact"><a class="link-card__anchor" href="https://docs.google.com/document/d/abc123/edit" rel="noopener noreferrer"><div class="link-card__content"><h3 class="link-card__title">Quarterly Plan</h3><span class="link-card__url"><span class="link-card__url-text">Google Docs</span></span></div></a></article>'
+      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://docs.google.com/document/d/abc123/edit" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Quarterly Plan</span><span class="link-card__url"><span class="link-card__url-text">Google Docs</span></span></span></a></div>'
     );
     expect(entry.html).not.toContain("link-card__thumbnail");
   });
@@ -246,7 +288,7 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toContain(
-      '<h3 class="link-card__title">Google Sheets</h3>'
+      '<span class="link-card__title">Google Sheets</span>'
     );
     expect(entry.html).not.toContain("Sign in");
   });

@@ -22,7 +22,7 @@ function buildCardHTML(href, metadata, layout, options = {}) {
   const imageMarkup = buildImageMarkup(metadata, options.blogID);
   const iconMarkup = buildIconMarkup(metadata, options.blogID);
   if (imageMarkup) {
-    pieces.push(`<div class="link-card__thumbnail">${imageMarkup}</div>`);
+    pieces.push(`<span class="link-card__thumbnail">${imageMarkup}</span>`);
   }
 
   const title = metadata.title || metadata.siteName || href;
@@ -32,12 +32,12 @@ function buildCardHTML(href, metadata, layout, options = {}) {
   const text = [];
 
   if (title) {
-    text.push(`<h3 class="link-card__title">${escapeHTML(title)}</h3>`);
+    text.push(`<span class="link-card__title">${escapeHTML(title)}</span>`);
   }
 
   if (description) {
     text.push(
-      `<p class="link-card__description">${escapeHTML(description)}</p>`
+      `<span class="link-card__description">${escapeHTML(description)}</span>`
     );
   }
 
@@ -46,7 +46,7 @@ function buildCardHTML(href, metadata, layout, options = {}) {
     text.push(urlMarkup);
   }
 
-  pieces.push(`<div class="link-card__content">${text.join("")}</div>`);
+  pieces.push(`<span class="link-card__content">${text.join("")}</span>`);
 
   // Carry over target="_blank" if the externalLinks plugin (which runs first)
   // set it on the original anchor, so enabling "open external links in a new
@@ -59,14 +59,16 @@ function buildCardHTML(href, metadata, layout, options = {}) {
     ""
   )}</a>`;
 
-  return `<article class="link-card link-card--${layout}">${anchor}</article>`;
+  // A <div> and <span>s rather than <article>, <h3> and <p>, which templates
+  // style for posts and headings
+  return `<div class="link-card link-card--${layout}">${anchor}</div>`;
 }
 
 function replaceWithCard($, el, html) {
   const $el = $(el);
   const text = textContent($el.text());
 
-  // An <article> cannot live inside a <p> (or an inline wrapper inside one),
+  // A card's <div> cannot live inside a <p> (or an inline wrapper inside one),
   // so when the link sits in a paragraph that contains nothing but the link,
   // replace the whole paragraph. closest() rather than parent() so a link
   // wrapped in <em>/<strong> is still handled.
@@ -111,7 +113,7 @@ function shouldTransform($, el, options) {
   // too), or an anchor that is the entire content of a list item, table
   // cell, div, blockquote, etc. A bare URL in a heading, or an inline-wrapped
   // link with no paragraph around it, is rejected so we never emit
-  // <h1><article>… or <p><article>…
+  // <h1><div class="link-card">… or <p><div class="link-card">…
   const paragraph = $(el).closest("p");
   if (paragraph.length) {
     return onlyLink($, paragraph, el, normalizedText);

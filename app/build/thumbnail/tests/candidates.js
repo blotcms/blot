@@ -27,6 +27,13 @@ describe("candidates", function () {
     ]);
   });
 
+  it("skips a link card's image and icon", function () {
+    var html = `<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com"><span class="link-card__thumbnail"><img src="/_link_cards/a-640.jpg"></span><span class="link-card__content"><span class="link-card__url"><img class="link-card__icon" src="/_link_cards/b-64.png"></span></span></a></div>
+      <img src="/own-image.jpg">`;
+
+    expect(candidates({}, html)).toEqual(["/own-image.jpg"]);
+  });
+
   it("does not find a thumbnail candidate", function () {
     var metadata = {};
     var html = "<p>Hello, World!</p>";

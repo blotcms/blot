@@ -15,8 +15,8 @@ const VALID_LAYOUTS = new Set(["compact", "large"]);
 const REQUEST_TIMEOUT = 10 * 1000;
 
 // A link whose page can't be read (site down, an error status, refused by the
-// sandbox) is remembered for this long and shown as a hostname-only card, so
-// every rebuild doesn't fetch it again. See loader.js.
+// sandbox) is remembered for this long and stays a plain link, so every
+// rebuild doesn't fetch it again. See loader.js.
 const NEGATIVE_CACHE_TTL = 6 * 60 * 60; // seconds
 
 // A page that could be read is fetched again after this long, so a changed
