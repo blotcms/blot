@@ -131,6 +131,7 @@ const internal = {
   "/configuring": "/how/configure",
   "/tools": "/how/tools",
   // About's pages that became sections of their index page
+  "/about/business/running-costs": "/about/business#running-costs",
   "/about/tools": "/about/business#tools",
   "/about/history": "/about#history",
   // Last, after the old notes above: the notes moved from /about/notes/...
