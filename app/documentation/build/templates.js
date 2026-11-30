@@ -337,11 +337,20 @@ const loadTemplates = async () => {
     }));
 };
 
-// The lists, most popular first (they had a Latest/Popular switch, which
-// sorted in the browser). The homepage's carousel (../home.js) uses the same
-// order as /templates.
+// The lists: these four first, in this order, then the rest most popular
+// first (they had a Latest/Popular switch, which sorted in the browser). The
+// homepage's carousel (../home.js) uses the same order as /templates.
+const FIRST = ["blog", "portfolio", "documentation", "magazine"];
+
+const rank = (template) => {
+  const index = FIRST.indexOf(template.slug);
+  return index === -1 ? FIRST.length : index;
+};
+
 const popular = (list) =>
-  [...list].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  [...list].sort(
+    (a, b) => rank(a) - rank(b) || (b.popularity || 0) - (a.popularity || 0)
+  );
 
 const renderView = async (viewName, data, destination, partials) => {
   const template = await fs.readFile(
