@@ -773,6 +773,15 @@
   line-height: 16px;
 }
 
+/* Six to a row across columns 2 to 4, two to a column, as the file types'
+   tiles */
+@media (min-width: 1081px) {
+  .documentation-article > ul.card-grid.home-people {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang);
+  }
+}
+
 /* On phones, two rows of three */
 @media (max-width: 640px) {
   .home-people li:nth-child(n + 7) {

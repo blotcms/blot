@@ -54,8 +54,8 @@ function timeline(days) {
 }
 
 // How many people (featured sites, from ./featured) the homepage shows:
-// two rows of four cards on a wide screen
-const PEOPLE = 8;
+// two rows of six cards on a wide screen
+const PEOPLE = 12;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
