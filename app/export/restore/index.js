@@ -379,7 +379,8 @@ async function installTemplate(blog, data, report) {
   await Blog.set(blog.id, { template: id });
 }
 
-// Restores the export at zipPath (a local file) into the blog. Resolves to
+// Restores the export at zipPath (a local file, or { key } for one in the
+// bucket) into the blog. Resolves to
 // the report: { counts, notices: [{ code, message }], client, lost }.
 // Rejects with a RestoreError (code ENOTEMPTY) for a blog which isn't empty,
 // an ArchiveError for an archive it can't read, or the error that stopped a

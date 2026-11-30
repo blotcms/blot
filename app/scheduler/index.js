@@ -564,11 +564,19 @@ module.exports = function () {
 
   // Finish blog removals a deploy interrupted
   console.log(clfdate(), "Scheduled resuming of interrupted blog removals");
-  // Site exports are kept for a week (app/export/job)
+  // Site exports and uploaded exports are kept for a week (app/export)
   lock.cron("sweep-exports", { hour: 6, minute: 15 }, async function () {
     try {
       const deleted = await require("export/job").sweep();
-      console.log(clfdate(), "Scheduler: deleted", deleted, "old site exports");
+      const uploads = await require("export/imports").sweep();
+      console.log(
+        clfdate(),
+        "Scheduler: deleted",
+        deleted,
+        "old site exports and",
+        uploads,
+        "uploaded exports"
+      );
     } catch (err) {
       console.error(clfdate(), "Scheduler: error sweeping site exports:", err);
     }
