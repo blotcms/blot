@@ -84,6 +84,17 @@ function decorate(posts, featuredSites) {
         photo.width > 0 && photo.height > 0
           ? Math.round((photo.width / photo.height) * 1000) / 1000
           : 1;
+
+    // How wide each photo shows, for its srcset: its share of the column,
+    // which is the window less its margins on a phone and at most half the
+    // window above that (css/discover.css). A screenshot is 70% of its card
+    const total = (post.photos || []).reduce((sum, p) => sum + p.grow, 0);
+    for (const photo of post.photos || []) {
+      const share = post.screenshot ? 0.7 : total ? photo.grow / total : 1;
+      photo.sizes =
+        `(max-width: 768px) calc((100vw - 40px) * ${share.toFixed(2)}), ` +
+        `${Math.ceil(share * 50)}vw`;
+    }
   }
 
   return posts;

@@ -148,6 +148,7 @@ function screenshotCard(record, blog) {
     datetime: "",
     photos: record.photos.map((photo, index) => ({
       src: photos.url(record.blogID, photo.path),
+      srcset: photos.srcset(record.blogID, photo),
       width: photo.width,
       height: photo.height,
       first: index === 0,
@@ -191,6 +192,7 @@ function card(record, blog, entry) {
       entry && entry.dateStamp ? new Date(entry.dateStamp).toISOString() : "",
     photos: shown.map((photo, index) => ({
       src: photos.url(record.blogID, photo.path),
+      srcset: photos.srcset(record.blogID, photo),
       width: photo.width,
       height: photo.height,
       first: index === 0,

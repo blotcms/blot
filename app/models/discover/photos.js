@@ -9,6 +9,14 @@ const ensure = require("helper/ensure");
 const SIZE = 1200;
 const JPEG_QUALITY = 85;
 
+// Beside each photo's JPEG, smaller WebP copies at these widths, for the
+// card's srcset (models/discover/list.js): the column is about 335px on a
+// phone and up to about 600px on a computer, and a photo shares a row's
+// width with the others, so most screens need one of these rather than the
+// 1200px JPEG, which stays the fallback and the largest size
+const WIDTHS = [480, 960];
+const WEBP_QUALITY = 80;
+
 // A card shows up to this many photos
 const MAX_PHOTOS = 4;
 
@@ -97,8 +105,33 @@ function resize(input, background) {
     .toBuffer({ resolveWithObject: true });
 }
 
+// The path of a photo's WebP copy at a width: <name>-<width>.webp beside
+// <name>.jpg
+function sizedPath(path, width) {
+  return path.replace(/\.jpg$/, "-" + width + ".webp");
+}
+
+// Writes the photo's WebP copies narrower than it, from its JPEG (a
+// Buffer). Resolves to the widths written, smallest first.
+async function writeSizes(blogID, path, jpeg, width) {
+  const written = [];
+
+  for (const size of WIDTHS) {
+    if (size >= width) break;
+    const data = await sharp(jpeg)
+      .resize({ width: size })
+      .webp({ quality: WEBP_QUALITY })
+      .toBuffer();
+    await assets.write(blogID, sizedPath(path, size), data);
+    written.push(size);
+  }
+
+  return written;
+}
+
 // Resizes an image (a Buffer), such as a screenshot of a site, into the
-// blog's _discover directory. Resolves to { source: "", path, width, height }.
+// blog's _discover directory. Resolves to
+// { source: "", path, width, height, widths }.
 async function deriveData(blogID, postID, input) {
   ensure(blogID, "string").and(postID, "string");
 
@@ -111,12 +144,13 @@ async function deriveData(blogID, postID, input) {
   const path = DIRECTORY + "/" + postID + "/" + name + ".jpg";
 
   await assets.write(blogID, path, data);
+  const widths = await writeSizes(blogID, path, data, info.width);
 
-  return { source: "", path, width: info.width, height: info.height };
+  return { source: "", path, width: info.width, height: info.height, widths };
 }
 
 // Resizes each source into the blog's _discover directory. Resolves to
-// [{ source, path, width, height }] in the order given.
+// [{ source, path, width, height, widths }] in the order given.
 async function derive(blogID, postID, sources) {
   ensure(blogID, "string").and(postID, "string").and(sources, "array");
 
@@ -135,8 +169,15 @@ async function derive(blogID, postID, sources) {
     const path = DIRECTORY + "/" + postID + "/" + name + ".jpg";
 
     await assets.write(blogID, path, data);
+    const widths = await writeSizes(blogID, path, data, info.width);
 
-    photos.push({ source, path, width: info.width, height: info.height });
+    photos.push({
+      source,
+      path,
+      width: info.width,
+      height: info.height,
+      widths,
+    });
   }
 
   return photos;
@@ -148,7 +189,21 @@ async function remove(blogID, photos) {
     if (!photo || typeof photo.path !== "string") continue;
     if (photo.path.indexOf(DIRECTORY + "/") !== 0) continue;
     await assets.remove(blogID, photo.path);
+    for (const width of photo.widths || [])
+      await assets.remove(blogID, sizedPath(photo.path, width));
   }
+}
+
+// The card's srcset for a photo: its WebP copies, then the JPEG at its own
+// width. Empty for a photo with no copies, which shows the JPEG alone.
+function srcset(blogID, photo) {
+  if (!photo || !Array.isArray(photo.widths) || !photo.widths.length) return "";
+  return photo.widths
+    .map(
+      (width) => url(blogID, sizedPath(photo.path, width)) + " " + width + "w"
+    )
+    .concat(url(blogID, photo.path) + " " + photo.width + "w")
+    .join(", ");
 }
 
 module.exports = {
@@ -156,6 +211,9 @@ module.exports = {
   derive,
   deriveData,
   remove,
+  sizedPath,
+  srcset,
+  writeSizes,
   stillInEntry,
   url,
   MAX_PHOTOS,
