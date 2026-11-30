@@ -620,7 +620,7 @@
   cursor: grabbing;
 }
 
-.home-templates.is-carousel .home-carousel-track {
+.home-templates.is-carousel .home-carousel-track > li {
   will-change: transform;
 }
 
@@ -686,15 +686,6 @@
 .home-carousel-arrow:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-.home-carousel-arrow:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.home-carousel-arrow:disabled:hover {
-  background: #f4f3f1;
 }
 
 @media (min-width: 1081px) {
