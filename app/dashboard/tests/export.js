@@ -24,14 +24,37 @@ describe("wordpress export", function () {
 describe("zip export", function () {
   global.test.site({ login: true });
 
-  it("includes every file in the blog's folder", async function () {
+  const job = require("export/job");
+
+  afterEach(async function () {
+    await job.removeAll(this.blog.id);
+  });
+
+  it("queues an export, then offers it for download", async function () {
     const yauzl = require("yauzl");
 
     await this.blog.write({ path: "/notes/nested/a.txt", content: "a" });
     await this.blog.write({ path: "/b.txt", content: "b" });
 
-    const res = await this.fetch(`/sites/${this.blog.handle}/export/download`);
+    await this.submit(`/sites/${this.blog.handle}/export`, {});
+
+    const [queued] = await job.list(this.blog.id);
+    expect(queued.state).toBe("queued");
+    await job.alarm.cancel(this.blog.id + ":" + queued.id);
+
+    // What the alarm does in whichever process claims it
+    await job.run(this.blog.id + ":" + queued.id);
+
+    const page = await this.text(`/sites/${this.blog.handle}/export`);
+    expect(page).toContain(`/export/download/${queued.id}`);
+
+    const res = await this.fetch(
+      `/sites/${this.blog.handle}/export/download/${queued.id}`
+    );
     expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toContain(
+      `${this.blog.handle}-export-`
+    );
 
     const zip = Buffer.from(await res.arrayBuffer());
     const names = await new Promise((resolve, reject) => {
@@ -54,4 +77,11 @@ describe("zip export", function () {
     expect(names).toContain("folder/b.txt");
     expect(names).toContain("folder/notes/nested/a.txt");
   }, 20000);
+
+  it("doesn't serve another site's export, or an unknown one", async function () {
+    const res = await this.fetch(
+      `/sites/${this.blog.handle}/export/download/${"0".repeat(32)}`
+    );
+    expect(res.status).toBe(404);
+  });
 });

@@ -231,6 +231,121 @@ async function uploadFile(objectKey, localFile, options) {
   }
 }
 
+// The size of each part of uploadStream's multipart uploads. S3 takes at
+// most 10,000 parts, so this allows objects up to about 80 GB, and it is the
+// most uploadStream holds in memory.
+const STREAM_PART_SIZE = 8 * 1024 * 1024;
+
+// Uploads a stream of unknown length to objectKey, a part at a time, so it is
+// never held whole in memory or written to disk. A stream shorter than one
+// part is sent as one PUT. Resolves to { key, size }. Rejects, and leaves no
+// object, if the stream errors or a part fails (the bucket's lifecycle rule
+// clears the parts of an upload whose abort is refused). options are
+// contentType (default: by the key's extension) and partSize.
+async function uploadStream(objectKey, stream, options) {
+  options = options || {};
+
+  const partSize = options.partSize || STREAM_PART_SIZE;
+  const contentType = options.contentType || contentTypeFor(objectKey);
+  const parts = [];
+  let pending = [];
+  let pendingSize = 0;
+  let size = 0;
+  let uploadId = null;
+
+  async function sendPart(body) {
+    if (!uploadId) {
+      const created = await withRetries(function () {
+        return client().send(
+          new (SDK().CreateMultipartUploadCommand)({
+            Bucket: bucket(),
+            Key: objectKey,
+            ContentType: contentType,
+          })
+        );
+      });
+      uploadId = created.UploadId;
+    }
+
+    const partNumber = parts.length + 1;
+    const out = await withRetries(function () {
+      return client().send(
+        new (SDK().UploadPartCommand)({
+          Bucket: bucket(),
+          Key: objectKey,
+          UploadId: uploadId,
+          PartNumber: partNumber,
+          Body: body,
+        })
+      );
+    });
+
+    parts.push({ ETag: out.ETag, PartNumber: partNumber });
+  }
+
+  try {
+    for await (const chunk of stream) {
+      let rest = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
+      size += rest.length;
+
+      while (pendingSize + rest.length >= partSize) {
+        const take = partSize - pendingSize;
+        const part = Buffer.concat([...pending, rest.subarray(0, take)]);
+
+        rest = rest.subarray(take);
+        pending = [];
+        pendingSize = 0;
+        await sendPart(part);
+      }
+
+      if (rest.length) {
+        pending.push(rest);
+        pendingSize += rest.length;
+      }
+    }
+
+    const last = Buffer.concat(pending);
+
+    if (!uploadId) {
+      await putBuffer(objectKey, last, { contentType });
+      return { key: objectKey, size };
+    }
+
+    if (last.length) await sendPart(last);
+
+    await withRetries(function () {
+      return client().send(
+        new (SDK().CompleteMultipartUploadCommand)({
+          Bucket: bucket(),
+          Key: objectKey,
+          UploadId: uploadId,
+          MultipartUpload: { Parts: parts },
+        })
+      );
+    });
+
+    return { key: objectKey, size };
+  } catch (err) {
+    if (typeof stream.destroy === "function") stream.destroy();
+
+    if (uploadId) {
+      await client()
+        .send(
+          new (SDK().AbortMultipartUploadCommand)({
+            Bucket: bucket(),
+            Key: objectKey,
+            UploadId: uploadId,
+          })
+        )
+        .catch(function () {});
+    }
+
+    err.key = objectKey;
+    throw err;
+  }
+}
+
 // Uploads a Buffer (or string) to objectKey. Resolves to { key, size, sha1 }.
 // Same options as uploadFile.
 async function putBuffer(objectKey, data, options) {
@@ -551,6 +666,7 @@ module.exports = {
   isNotFound,
   upload,
   uploadFile,
+  uploadStream,
   putBuffer,
   copy,
   deleteKeys,
