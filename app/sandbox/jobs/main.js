@@ -62,7 +62,8 @@ async function streamJob(name) {
     if (next.done) throw new Error("no arguments line");
     buffered = Buffer.concat([buffered, next.value]);
     end = buffered.indexOf(10);
-    if (end === -1 && buffered.length > 1024 * 1024)
+    // A zip-entries batch: up to 1,000 names of up to 4 KiB, with their numbers
+    if (end === -1 && buffered.length > 8 * 1024 * 1024)
       throw new Error("arguments line too long");
   }
 

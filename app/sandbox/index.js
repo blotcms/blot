@@ -233,6 +233,9 @@ function streamViaBroker(socketPath, job, args, input) {
     let buffered = Buffer.alloc(0);
     let started = false;
     let refused = false;
+    // The broker's result line said the job succeeded: the reply is whole,
+    // however much of it the reader has still to read
+    let succeeded = false;
     let frame = null;
     let ended = false;
     let connectError = null;
@@ -303,7 +306,10 @@ function streamViaBroker(socketPath, job, args, input) {
               return fail(sandboxError("BAD_REPLY", "result is not JSON"));
             }
             clearTimeout(timer);
-            if (result && result.ok === true) return output.push(null);
+            if (result && result.ok === true) {
+              succeeded = true;
+              return output.push(null);
+            }
             const code =
               result && BROKER_ERRORS.includes(result.error)
                 ? result.error.toUpperCase().replace(/-/g, "_")
@@ -351,7 +357,7 @@ function streamViaBroker(socketPath, job, args, input) {
               )
             : sandboxError("BAD_REPLY", "no reply")
         );
-      if (!output.readableEnded && !output.destroyed)
+      if (!succeeded && !output.destroyed)
         output.destroy(sandboxError("TRUNCATED", "reply was cut short"));
     });
 

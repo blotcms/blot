@@ -14,15 +14,17 @@ describe("sandbox zip-index and zip-entries jobs", function () {
     for (const file of files) {
       const data = Buffer.from(file.data);
       const body = file.deflate ? zlib.deflateRawSync(data) : data;
-      const name = Buffer.from(file.name);
-      const localName = Buffer.from(file.localName || file.name);
+      const name = file.rawName || Buffer.from(file.name);
+      const localName =
+        file.rawName || Buffer.from(file.localName || file.name);
+      const flags = file.rawName ? 0 : 0x0800;
       const crc = file.crc === undefined ? zlib.crc32(data) : file.crc;
       const method = file.deflate ? 8 : 0;
 
       const local = Buffer.alloc(30);
       local.writeUInt32LE(0x04034b50, 0);
       local.writeUInt16LE(20, 4);
-      local.writeUInt16LE(0x0800, 6);
+      local.writeUInt16LE(flags, 6);
       local.writeUInt16LE(method, 8);
       local.writeUInt32LE(crc, 14);
       local.writeUInt32LE(body.length, 18);
@@ -34,7 +36,7 @@ describe("sandbox zip-index and zip-entries jobs", function () {
       central.writeUInt32LE(0x02014b50, 0);
       central.writeUInt16LE(0x031e, 4);
       central.writeUInt16LE(20, 6);
-      central.writeUInt16LE(0x0800, 8);
+      central.writeUInt16LE(flags, 8);
       central.writeUInt16LE(method, 10);
       central.writeUInt32LE(crc, 16);
       central.writeUInt32LE(body.length, 20);
@@ -188,5 +190,42 @@ describe("sandbox zip-index and zip-entries jobs", function () {
     expect(
       await reason(extract(archive, [entries[2], entries[1]]))
     ).toBeTruthy();
+  });
+
+  it("matches names in the archive's own encoding, not only UTF-8", async function () {
+    // 0x82 is é in CP437, which an archive without the UTF-8 flag uses
+    const archive = build([
+      {
+        name: "é.txt",
+        rawName: Buffer.concat([Buffer.from([0x82]), Buffer.from(".txt")]),
+        data: "accent",
+      },
+    ]);
+    const entries = await index(archive);
+
+    expect(entries[0].name).toBe("é.txt");
+
+    const { got } = await extract(archive, entries);
+    expect(got["é.txt"].toString()).toBe("accent");
+  });
+
+  it("takes at most a batch of entries at once", async function () {
+    const many = Array.from({ length: zip.MAX_BATCH_ENTRIES + 1 }, (_, i) => ({
+      name: "f" + i,
+      offset: i,
+      compressedSize: 0,
+      uncompressedSize: 0,
+      method: 0,
+      crc32: 0,
+    }));
+
+    expect(
+      await reason(
+        zip.extract(many, 0, Readable.from([Buffer.alloc(0)]), {
+          write: async () => {},
+          verified: async () => {},
+        })
+      )
+    ).toMatch(/at most/);
   });
 });

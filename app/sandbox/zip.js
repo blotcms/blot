@@ -9,6 +9,9 @@ const sandbox = require("./");
 // what follows it must fit (proxy/unit/sandbox/jail.js allows 33 MiB in)
 const MAX_TAIL_BYTES = 32 * 1024 * 1024;
 
+// The most entries zip-entries takes at once (app/sandbox/jobs/zip-entries.js)
+const MAX_BATCH_ENTRIES = require("./jobs/zip-entries").MAX_ENTRIES;
+
 const LIMITS = {
   maxEntries: 200 * 1000,
   maxBytes: 1024 * 1024 * 1024 * 1024,
@@ -96,6 +99,9 @@ class Reader {
 // contents must not be used until then: if the job fails, the promise
 // rejects and verified is never called for the entry it was on.
 async function extract(entries, start, input, { write, verified }) {
+  if (entries.length > MAX_BATCH_ENTRIES)
+    throw new Error("zip: at most " + MAX_BATCH_ENTRIES + " entries a batch");
+
   const output = await sandbox.stream(
     "zip-entries",
     {
@@ -136,4 +142,11 @@ async function extract(entries, start, input, { write, verified }) {
   }
 }
 
-module.exports = { MAX_TAIL_BYTES, LIMITS, ZipError, extract, index };
+module.exports = {
+  MAX_TAIL_BYTES,
+  MAX_BATCH_ENTRIES,
+  LIMITS,
+  ZipError,
+  extract,
+  index,
+};

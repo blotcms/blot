@@ -16,13 +16,16 @@
 // bytes than declared, input cut short) throws, which fails the job.
 
 const zlib = require("zlib");
+const yauzl = require("yauzl");
 const { Readable } = require("stream");
 
 const LOCAL_HEADER = 0x04034b50;
 const LOCAL_HEADER_BYTES = 30;
 const STORED = 0;
 const DEFLATED = 8;
-const MAX_ENTRIES = 10 * 1000;
+// With names of up to 4 KiB, the arguments line stays under the 8 MiB
+// jobs/main.js reads for it
+const MAX_ENTRIES = 1000;
 const MAX_NAME_BYTES = 4096;
 
 function checkArgs(args) {
@@ -151,14 +154,23 @@ async function* stream(args, input) {
     if (header.readUInt32LE(0) !== LOCAL_HEADER)
       throw new Error("not a local header");
 
+    const flags = header.readUInt16LE(6);
     const nameLength = header.readUInt16LE(26);
     const extraLength = header.readUInt16LE(28);
-    const name = (await bytes.read(nameLength)).toString("utf8");
+    const nameBytes = Buffer.from(await bytes.read(nameLength));
+    const extra = Buffer.from(await bytes.read(extraLength));
+
+    // Decoded as zip-index's names are (yauzl's rules: the UTF-8 flag, an
+    // Info-ZIP Unicode path field, else CP437)
+    const name = yauzl.getFileNameLowLevel(
+      flags,
+      nameBytes,
+      yauzl.parseExtraFields(extra),
+      false
+    );
 
     if (name !== entry.name)
       throw new Error("local header doesn't match the directory");
-
-    await bytes.skip(extraLength);
 
     yield line({ i, size: entry.uncompressedSize });
 

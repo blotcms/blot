@@ -207,6 +207,23 @@ describe("sandbox client", function () {
       expect(request).toEqual('{"job":"zip-entries"}\n{"a":1}\nINPUT');
     });
 
+    it("doesn't call a whole reply cut short when its reader is slow", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("whole"),
+            Buffer.from('0\n{"ok":true}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      // the broker closes the socket before the reader starts
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(await read(output)).toEqual("whole");
+    });
+
     it("errors the output when the job fails partway", async function () {
       await broker((conn) => {
         conn.end(

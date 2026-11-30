@@ -115,8 +115,8 @@ starts `SANDBOX_`, and it never falls back to in-process.
   against the central directory, and each entry's size and CRC-32 before it
   writes a `{ verified }` line, after which the caller may use the entry. The
   jail, the broker and the app each hold a chunk at a time, so an entry or a
-  batch may be any size. Each batch gets 600s and at most 2 GiB of the
-  archive.
+  batch may be any size. Each batch gets 600s, at most 1,000 entries and at
+  most 2 GiB of the archive.
 - `fetch-image` fetches an image from a URL and re-encodes it, for the remote
   images in posts (`helper/transformer/download`), so Node never handles the
   bytes a server sent. It has a network: see below. Args are `{ url, etag,
