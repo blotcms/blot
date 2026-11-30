@@ -78,10 +78,10 @@ Request.post("/request", async (req, res) => {
   try {
     await email.IMPORT_REQUEST(req.user.uid, {
       requestedSite: site,
-      requestedURL: "https://" + site,
       blogID: req.blog.id,
       blogHandle: req.blog.handle,
-      blogTitle: req.blog.title,
+      // The email shows it in a code span, which a backtick would end
+      blogTitle: String(req.blog.title || "").replace(/`/g, "'"),
       blogURL: req.blog.url || "https://" + req.blog.handle,
       replyTo: req.user.email,
     });
