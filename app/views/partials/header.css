@@ -381,7 +381,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   background: rgb(247, 247, 247);
   color: rgb(51, 51, 51);
   font: 400 12px / 1.33337 var(--font-family);
-  letter-spacing: -0.01em;
+  letter-spacing: normal;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;

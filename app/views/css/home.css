@@ -129,7 +129,7 @@
   background: rgb(0, 113, 227);
   color: rgb(255, 255, 255);
   font: 400 17px / 1.23536 var(--font-family);
-  letter-spacing: -0.022em;
+  letter-spacing: normal;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
@@ -155,7 +155,6 @@
     padding: 6px 21px;
     font-size: 14px;
     line-height: 1.28577;
-    letter-spacing: -0.016em;
   }
 }
 
