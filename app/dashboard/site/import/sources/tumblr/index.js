@@ -3,15 +3,35 @@ const download = require("dashboard/site/import/helper/download");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
 const htmlAssets = require("dashboard/site/import/helper/html_assets");
+const config = require("config");
 const parse = require("./parse");
+const v2 = require("./v2");
 
-// The most posts the API returns in one page
+// The most posts the keyless v1 API returns in one page
 const PAGE = 50;
 // A blog bigger than this is one to import by hand
 const MAX_POSTS = 20 * 1000;
 
-async function page(host, start) {
-  const url = `https://${host}/api/read/json?num=${PAGE}&start=${start}`;
+// Tumblr's v2 API with the consumer key when there is one, else the keyless
+// v1 API, which answers 429 to requests from AWS
+function api() {
+  const key = config.tumblr && config.tumblr.key;
+  if (key)
+    return {
+      size: v2.PAGE,
+      url: (host, start) => v2.url(host, key, start),
+      read: v2.readPage,
+    };
+  return {
+    size: PAGE,
+    url: (host, start) =>
+      `https://${host}/api/read/json?num=${PAGE}&start=${start}`,
+    read: parse.readPage,
+  };
+}
+
+async function page(source, host, start) {
+  const url = source.url(host, start);
   let data;
   try {
     ({ data } = await download(url, {
@@ -29,7 +49,7 @@ async function page(host, start) {
       { cause: e }
     );
   }
-  return parse.readPage(data.toString("utf8"));
+  return source.read(data.toString("utf8"));
 }
 
 // Options: { host } (parse.parseBlog), { reblogs } to import reblogs too
@@ -37,18 +57,19 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
   await fs.emptyDir(outputDirectory);
   status("Reading " + host);
 
-  const first = await page(host, 0);
+  const source = api();
+  const first = await page(source, host, 0);
   const total = Math.min(first.total, MAX_POSTS);
   const posts = first.posts;
 
-  for (let start = posts.length; start < total; start += PAGE) {
+  for (let start = posts.length; start < total; start += source.size) {
     lifecycle.check();
     status(
-      `Reading posts ${start + 1} to ${Math.min(start + PAGE, total)} of ${total}` +
+      `Reading posts ${start + 1} to ${Math.min(start + source.size, total)} of ${total}` +
         // The API lists the newest first, so a bigger blog loses its oldest
         (first.total > total ? ` (the latest ${total} of ${first.total})` : "")
     );
-    const next = await page(host, start);
+    const next = await page(source, host, start);
     if (!next.posts.length) break;
     posts.push(...next.posts);
   }
