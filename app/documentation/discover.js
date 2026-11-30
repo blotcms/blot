@@ -31,12 +31,14 @@ async function snapshot() {
 
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
-// "7 years on Blot", from a featured site's tenure (ms), or "" if unknown
+// "Joined Blot 7 years ago", or "Joined Blot this year" within the first
+// year, from a featured site's tenure (ms), or "" if unknown. The People
+// page says the same (featured/build.js, tenure_label)
 function yearsOnBlot(tenure) {
   if (!(tenure > 0)) return "";
   const years = Math.floor(tenure / YEAR);
-  if (years < 1) return "New to Blot";
-  return years + (years === 1 ? " year" : " years") + " on Blot";
+  if (years < 1) return "Joined Blot this year";
+  return "Joined Blot " + years + (years === 1 ? " year" : " years") + " ago";
 }
 
 // What the popover shown on hovering a name or avatar needs: a featured
