@@ -32,6 +32,12 @@ const MANIFEST = "manifest.json";
 
 // Routes that depend on the request or on Redis: never built ahead
 const DYNAMIC = [
+  // The featured people under the hero and on People: rendered from
+  // data/featured/featured.json, which featured/check.js filters at boot and
+  // daily to drop sites that have left Blot. The image only has the
+  // unfiltered seed.
+  /^\/$/,
+  /^\/discover\/people(\/|$)/,
   /^\/discover$/, // the feed, from Redis
   /^\/questions(\/|$)/, // posts from Redis, a CSRF token
   /^\/templates\/search(\/|$)/, // the query
@@ -132,6 +138,10 @@ async function crawl() {
 
     for (const [, href] of html.matchAll(/\shref="([^"]+)"/g))
       add(pageOf(href));
+
+    // The crawl starts at the homepage for its links, but the homepage
+    // itself is rendered as it is asked for (DYNAMIC)
+    if (isDynamic(path)) continue;
 
     const file = fileOf(path);
     await fs.outputFile(join(destination, file), html);

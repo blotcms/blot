@@ -110,7 +110,8 @@ function group(posts) {
   return posts;
 }
 
-// How many people the sidebar shows, a different few on each load
+// How many people the sidebar shows, a different few each time the page is
+// rendered (the proxy's disk cache keeps one rendering until the next deploy)
 const PEOPLE = 12;
 
 // A random few of the sites (Fisher-Yates, on a copy)
