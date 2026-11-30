@@ -13,17 +13,17 @@
 <!-- A few people who publish with Blot, as Discover's People card lists
      them (partials/discover-people-items.html, css/discover.css), across
      the page under the hero, between two hairlines: the heading on column
-     1, the people in two rows of six on columns 2 to 4, and a button on to
-     Discover under them (css/home.css) -->
+     1, then the people six to a row on columns 2 to 4, with a button on to
+     Discover in the last cell (css/home.css) -->
 {{#stripPeople.sites.length}}
 <aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
-  <h2 id="home-people-strip-heading">People who use Blot</h2>
+  <h2 id="home-people-strip-heading"><a href="/discover">People who use Blot</a></h2>
   <div class="discover-people">
     <ul>
       {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
+      <li class="home-people-strip-more"><a class="small-button" href="/discover">Discover more</a></li>
     </ul>
   </div>
-  <p class="home-people-strip-more"><a class="small-button" href="/discover">Discover more</a></p>
 </aside>
 {{/stripPeople.sites.length}}
 

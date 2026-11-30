@@ -58,9 +58,10 @@ function timeline(days) {
 // two rows of six cards on a wide screen
 const PEOPLE = 12;
 
-// How many people the strip under the hero shows: two rows of six, three
-// of four narrower; phones show the first six (css/home.css)
-const STRIP_PEOPLE = 12;
+// How many people the strip under the hero shows: with the button on to
+// Discover, two rows of six, three of four narrower; phones show the first
+// five (css/home.css)
+const STRIP_PEOPLE = 11;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
