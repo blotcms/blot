@@ -20,7 +20,10 @@ function dataURI(path) {
     const svg = fs
       .readFileSync(join(VIEWS, path), "utf8")
       .replace(/<\?xml[^>]*\?>/, "")
+      // Comments out, then any stray marker left over, so a removal can't
+      // join two halves into a new one
       .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<!--|-->/g, "")
       .replace(/>\s+</g, "><")
       .trim();
 

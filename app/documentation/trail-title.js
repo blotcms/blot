@@ -12,7 +12,14 @@ module.exports = function trailTitle(html) {
   if (!h1) return html;
 
   // (the h1's text, already escaped, without any tags inside it)
-  const text = h1[1].replace(/<[^>]*>/g, "").trim();
+  let text = h1[1];
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  // Any "<" or ">" left over shows as text, never as markup
+  text = text.replace(/</g, "&lt;").replace(/>/g, "&gt;").trim();
   if (!text) return html;
 
   return html.replace(CRUMB, (match, before, after) => before + text + after);

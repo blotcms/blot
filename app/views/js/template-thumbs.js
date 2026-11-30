@@ -10,7 +10,9 @@
     const card = target.closest(".home-template");
     if (!card) return;
     card.querySelectorAll("img[data-pane-src]").forEach(function (img) {
-      img.src = img.getAttribute("data-pane-src");
+      const src = img.getAttribute("data-pane-src");
+      // Only a URL the build wrote: a path or an https address
+      if (/^(\/|https:\/\/)/.test(src)) img.src = src;
       img.removeAttribute("data-pane-src");
     });
   }
