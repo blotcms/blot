@@ -149,6 +149,13 @@ module.exports = {
     },
   },
 
+  // Tumblr's v2 API (the Tumblr importer), which answers requests from our
+  // servers where the keyless v1 API refuses them (429). Only the consumer
+  // key: public posts need no OAuth.
+  tumblr: {
+    key: process.env.BLOT_TUMBLR_KEY,
+  },
+
   stripe: {
     key: process.env.BLOT_STRIPE_KEY,
     secret: process.env.BLOT_STRIPE_SECRET,

@@ -93,14 +93,128 @@ describe("Tumblr importer", function () {
     expect(() => parse.parseBlog("https://www.tumblr.com/")).toThrow();
   });
 
+  describe("v2 API", function () {
+    const v2 = require("../v2");
+
+    it("maps each kind of v2 post onto the v1 fields", function () {
+      const { total, posts } = v2.readPage(
+        JSON.stringify({
+          response: {
+            total_posts: 3,
+            posts: [
+              {
+                type: "photo",
+                id_string: "9",
+                post_url: "https://ada.tumblr.com/post/9/loaves",
+                slug: "loaves",
+                timestamp: 1700000000,
+                tags: ["bread"],
+                caption: "<p>Two loaves</p>",
+                photos: [
+                  {
+                    caption: "Rye",
+                    original_size: { url: "https://64.media.tumblr.com/a.jpg" },
+                  },
+                  {
+                    alt_sizes: [
+                      {
+                        url: "https://64.media.tumblr.com/b_250.jpg",
+                        width: 250,
+                      },
+                      {
+                        url: "https://64.media.tumblr.com/b_1280.jpg",
+                        width: 1280,
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                type: "chat",
+                title: "Bakery",
+                dialogue: [{ label: "A:", phrase: "Rye?" }],
+                reblogged_from_url: "https://bob.tumblr.com/post/1",
+              },
+              { type: "text", title: "Hello", body: "<p>Hi</p>" },
+            ],
+          },
+        })
+      );
+
+      expect(total).toBe(3);
+      const [photo, chat, text] = posts.map((post) => parse.body(post));
+      expect(photo.html).toBe(
+        '<figure><img src="https://64.media.tumblr.com/a.jpg"><figcaption>Rye</figcaption></figure>\n' +
+          '<figure><img src="https://64.media.tumblr.com/b_1280.jpg"></figure><p>Two loaves</p>'
+      );
+      expect(parse.toEntry(posts[0])).toEqual(
+        jasmine.objectContaining({
+          slug: "loaves",
+          permalink: "/post/9/loaves",
+          tags: ["bread"],
+          dateStamp: 1700000000 * 1000,
+        })
+      );
+      expect(chat).toEqual({
+        title: "Bakery",
+        html: "<p><strong>A:</strong> Rye?</p>",
+      });
+      expect(parse.isReblog(posts[1])).toBe(true);
+      expect(text).toEqual({ title: "Hello", html: "<p>Hi</p>" });
+    });
+
+    it("is used, 20 posts a page, when there is a consumer key", async function () {
+      const config = require("config");
+      const output = await fs.mkdtemp(path.join(os.tmpdir(), "tumblr-v2-"));
+      const key = config.tumblr.key;
+      config.tumblr.key = "test-key";
+      try {
+        const page = (offset, posts) =>
+          JSON.stringify({ response: { total_posts: 21, posts } });
+        const posts = [];
+        for (let id = 1; id <= 21; id++)
+          posts.push({
+            type: "text",
+            id_string: String(id),
+            post_url: `https://ada.tumblr.com/post/${id}/post-${id}`,
+            slug: `post-${id}`,
+            timestamp: 1700000000 + id,
+            body: `<p>Post ${id}</p>`,
+          });
+        const base =
+          "https://api.tumblr.com/v2/blog/ada.tumblr.com/posts?api_key=test-key&limit=20";
+        const fetch = fakeFetch({
+          [base + "&offset=0&reblog_info=true"]: page(0, posts.slice(0, 20)),
+          [base + "&offset=20&reblog_info=true"]: page(20, posts.slice(20)),
+        });
+
+        const result = await tumblr(output, () => {}, {
+          host: "ada.tumblr.com",
+        });
+        expect(result.imported).toBe(21);
+        expect(fetch.many.calls.count()).toBe(2);
+      } finally {
+        config.tumblr.key = key;
+        await fs.remove(output);
+      }
+    });
+  });
+
   describe("import", function () {
     let output;
 
+    const config = require("config");
+    let key;
+
+    // These read the keyless v1 API
     beforeEach(async function () {
+      key = config.tumblr.key;
+      config.tumblr.key = undefined;
       output = await fs.mkdtemp(path.join(os.tmpdir(), "tumblr-import-"));
     });
 
     afterEach(async function () {
+      config.tumblr.key = key;
       await fs.remove(output);
     });
 
