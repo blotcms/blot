@@ -42,6 +42,24 @@ describe("restoring a Blot export from the dashboard", function () {
     await restoreJob.alarm.cancel(this.blog.id);
   });
 
+  // A PayPal subscription with room for more sites, so creating one charges
+  // nothing, shaped as models/user/extend reads it
+  function activePayPal() {
+    const config = require("config");
+    return {
+      id: "I-TEST",
+      status: "ACTIVE",
+      quantity: "10",
+      plan_id: Object.values(config.paypal.plans)[0],
+      start_time: new Date().toISOString(),
+      billing_info: {
+        next_billing_time: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000
+        ).toISOString(),
+      },
+    };
+  }
+
   async function restoreAndRun(context, reviewPath) {
     const review = await context.text(reviewPath);
     expect(review).toContain("Restore into this site");
@@ -143,11 +161,7 @@ describe("restoring a Blot export from the dashboard", function () {
     const User = require("models/user");
     const cheerio = require("cheerio");
 
-    // A PayPal subscription with room for more sites, so creating one
-    // charges nothing
-    await User.set(this.user.uid, {
-      paypal: { status: "ACTIVE", quantity: "10" },
-    });
+    await User.set(this.user.uid, { paypal: activePayPal() });
     await folder.write(this.blog.id, "/existing.txt", "hi");
 
     const res = await post(this, this.base + "/from-export", {
@@ -194,9 +208,7 @@ describe("restoring a Blot export from the dashboard", function () {
   it("doesn't restore into a site created later without asking", async function () {
     const User = require("models/user");
 
-    await User.set(this.user.uid, {
-      paypal: { status: "ACTIVE", quantity: "10" },
-    });
+    await User.set(this.user.uid, { paypal: activePayPal() });
 
     const created = await post(this, "/sites/account/create-site", {
       _csrf: await token(this, "/sites/account/create-site"),
