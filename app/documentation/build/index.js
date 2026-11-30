@@ -1,6 +1,7 @@
 const config = require("config");
 const { join, dirname, basename, extname } = require("path");
 const fs = require("fs-extra");
+const sharp = require("sharp");
 const chokidar = require("chokidar");
 const html = require("./html");
 const favicon = require("./favicon");
@@ -25,11 +26,22 @@ const buildJS = require("./js")({
   source: SOURCE_DIRECTORY,
   destination: DESTINATION_DIRECTORY,
 });
+const buildHomeToolsSprite = require("./home-tools-sprite")({
+  source: SOURCE_DIRECTORY,
+  destination: DESTINATION_DIRECTORY,
+});
 
 const zip = require("templates/demo/zip");
 const tools = require("./tools");
 const templates = require("./templates");
 const generateThumbnail = require("./generate-thumbnail");
+const featuredAvatar = require("./featured-avatar");
+
+// The longer side of the video thumbnail's photos, in px
+const HOME_VIDEO_ICON = 80;
+
+// The template cards' screenshots, 0-<width>.webp, beside 0-card.webp (840)
+const CARD_WIDTHS = [240, 360, 480, 640];
 const gitCommits = require("../tools/git-commits").build;
 
 // Build fingerprint (development only).
@@ -69,6 +81,12 @@ function computeViewsHash() {
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
     join(__dirname, "pageSpecificAssets.js"),
+    // This file's own copy step (handle) and the thumbnails it makes
+    __filename,
+    join(__dirname, "generate-thumbnail.js"),
+    join(__dirname, "home-tools-sprite.js"),
+    join(__dirname, "featured-avatar.js"),
+    join(__dirname, "../home-tools.js"),
     join(__dirname, "../tools/git-commits.js"),
     join(__dirname, "../tools/hljs.js"),
     join(__dirname, "../tools/finder/build.js"),
@@ -382,6 +400,7 @@ const handle =
         if (initial) return;
         console.log("Rebuilding tools");
         await tools();
+        await buildHomeToolsSprite();
         return;
       }
 
@@ -420,7 +439,43 @@ const handle =
             join(DESTINATION_DIRECTORY, dirname(path), "0-card.webp"),
             { width: 840 }
           );
+          // The template cards' srcset (index.html, templates/
+          // template-list.html): the cards show at 90 to 430px wide, so
+          // a browser picks the nearest of these for its screen instead
+          // of downscaling the 840px copy
+          for (const width of CARD_WIDTHS) {
+            await generateThumbnail(
+              join(SOURCE_DIRECTORY, path),
+              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.webp`),
+              { width }
+            );
+          }
         }
+      } else if (
+        path.startsWith("images/home-video/") &&
+        path.endsWith(".jpg")
+      ) {
+        // The video thumbnail's photos show as icons about 10px across
+        // (documentation/home-video.js): 80px is enough for a screen with
+        // three pixels to the point, on hover
+        await fs.copy(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path)
+        );
+        await sharp(join(SOURCE_DIRECTORY, path))
+          .resize(HOME_VIDEO_ICON, HOME_VIDEO_ICON, { fit: "inside" })
+          .webp({ quality: 85 })
+          .toFile(join(DESTINATION_DIRECTORY, path.replace(/\.jpg$/, ".webp")));
+      } else if (path.startsWith("images/featured/") && path.endsWith(".jpg")) {
+        // The pages show the WebP copy (documentation/featured/index.js)
+        await fs.copy(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path)
+        );
+        await featuredAvatar(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path.replace(/\.jpg$/, ".webp"))
+        );
       } else if (path.endsWith(".html") && !path.includes("dashboard/")) {
         await buildHTML(path);
       } else if (path.endsWith(".css") && !initial) {
@@ -506,6 +561,10 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     );
 
     await logBuildStep("building tool pages", tools);
+    await logBuildStep(
+      "building the homepage's tools sprite",
+      buildHomeToolsSprite
+    );
     await logBuildStep("building documentation template pages", templates);
 
     await logBuildStep("building documentation and dashboard CSS", buildCSS);

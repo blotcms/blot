@@ -31,10 +31,12 @@ function scene(photos) {
 
   // Two pictures loose on the desktop, one portrait and one landscape, and
   // two more in the folder: Prokudin-Gorsky's colour photographs, from the
-  // sergey demo folder (app/templates/folders)
+  // sergey demo folder (app/templates/folders). Their icons show about 10px
+  // across, so the build makes 80px WebP copies of the JPEGs for them
+  // (build/index.js)
   const desktop = pane.folder(
-    `Bukhara.jpg | [img=${cdnURL("/images/home-video/kush-beggi.jpg")}]\n` +
-      `Sunset.jpg | [img=${cdnURL("/images/home-video/sunset.jpg")}]`,
+    `Bukhara.jpg | [img=${cdnURL("/images/home-video/kush-beggi.webp")}]\n` +
+      `Sunset.jpg | [img=${cdnURL("/images/home-video/sunset.webp")}]`,
     {
       view: "desktop",
       title: "Desktop",
@@ -45,9 +47,9 @@ function scene(photos) {
 
   const finder = pane.folder(
     // Trip to France.docx stays third: js/home-video.js points at it
-    `Pages/\nLilacs.jpg | [img=${cdnURL("/images/home-video/lilacs.jpg")}]\n` +
+    `Pages/\nLilacs.jpg | [img=${cdnURL("/images/home-video/lilacs.webp")}]\n` +
       `Trip to France.docx | [img=${cdnURL("/images/home-video/trip-to-france.svg")}]\n` +
-      `Gates.jpg | [img=${cdnURL("/images/home-video/gates.jpg")}]`,
+      `Gates.jpg | [img=${cdnURL("/images/home-video/gates.webp")}]`,
     {
       view: "icons",
       title: "My site",

@@ -12,28 +12,46 @@ const modify = (i) => {
   return i[0].toUpperCase() + i.slice(1);
 };
 
+// The parsed list, kept until the file changes: check.js rewrites it once a
+// day, perhaps from another process, so each request compares the file's
+// modification time and size rather than reading and parsing it again
+let cached = { key: null, featured: null };
+
 const loadFeatured = async () => {
   const featuredPath = config.data_directory + "/featured/featured.json";
 
+  let stat = await fs.stat(featuredPath).catch(() => null);
+
   // if the JSON file doesn't exist, attempt to create it by copying the seed data
-  if (!fs.existsSync(featuredPath)) {
+  if (!stat) {
     await fs.copy(__dirname + "/featured.json", featuredPath);
+    stat = await fs.stat(featuredPath);
   }
+
+  const key = stat.mtimeMs + ":" + stat.size;
+
+  if (cached.key === key) return cached.featured;
 
   try {
     const json = await fs.readFile(featuredPath, "utf-8");
     const parsed = JSON.parse(json);
 
-    return {
+    const featured = {
       ...parsed,
       sites: parsed.sites.map((i) => {
         return {
           ...i,
           bio: modify(i.bio),
+          // The avatar's WebP copy, a third of the JPEG's bytes, which the
+          // documentation build makes beside it (build/featured-avatar.js)
+          image: i.image && i.image.replace(/\.jpg$/, ".webp"),
           host_without_www: i.host.replace(/^www\./, ""),
         };
       }),
     };
+
+    cached = { key, featured };
+    return featured;
   } catch (e) {
     console.error(e);
   }

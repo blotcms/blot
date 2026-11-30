@@ -378,6 +378,17 @@ const popular = (list) =>
     (a, b) => rank(a) - rank(b) || (b.popularity || 0) - (a.popularity || 0)
   );
 
+// The cards in a list's first row load straight away: the first is the
+// page's largest image (its LCP), and lazy loading would hold it back until
+// layout. The rest wait until they're scrolled near (template-list.html).
+const EAGER_CARDS = 4;
+
+const withLoading = (list) =>
+  list.map((template, i) => ({
+    ...template,
+    loading: i < EAGER_CARDS ? "eager" : "lazy",
+  }));
+
 const renderView = async (viewName, data, destination, partials) => {
   const template = await fs.readFile(
     path.join(viewsDirectory, viewName),
@@ -456,7 +467,7 @@ module.exports = async () => {
   await renderView(
     "index.html",
     {
-      allTemplates: popular(templates),
+      allTemplates: withLoading(popular(templates)),
       categories,
       cdn,
     },
@@ -473,8 +484,8 @@ module.exports = async () => {
           ...c,
           selected: c.slug === category.slug ? "selected" : "",
         })),
-        allTemplates: popular(
-          templates.filter((t) => category.templates.includes(t.slug))
+        allTemplates: withLoading(
+          popular(templates.filter((t) => category.templates.includes(t.slug)))
         ),
         sidebar: sidebarForCategory(category.slug),
         cdn,
@@ -542,4 +553,5 @@ module.exports.sanitizePreviewTree = sanitizePreviewTree;
 module.exports.formatTreeForPreview = formatTreeForPreview;
 module.exports.loadTemplates = loadTemplates;
 module.exports.popular = popular;
+module.exports.withLoading = withLoading;
 module.exports.categories = categories;
