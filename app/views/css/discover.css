@@ -1,7 +1,7 @@
 /* blot.im/discover (#2639), and the card preview on the confirm page */
 
 /* The page is the documentation's layout (css/documentation-layout.css):
-   the title and intro in the left sidebar (.documentation-intro), the posts in the 582px column and the
+   the title and intro over the posts in the column, and the
    people where the documentation puts On this page. It sits in the
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
@@ -57,14 +57,13 @@
 }
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
-   the title goes over the posts, and the people follow the
-   posts, in their card, in two columns */
+   the people follow the posts, in their card, in two columns */
 @media (max-width: 1080px) {
   .discover-layout .documentation-toc.discover-people {
     display: block;
     position: static;
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 2;
     justify-self: stretch;
     width: auto;
     max-width: none;
@@ -99,7 +98,13 @@
    the name once, and only the run's last post has a hairline under it. */
 /* Half the window wide, from column 2's edge, where the column has the
    room (the People card is in column 4); the base list cap
-   (css/base.css, ul max-width: 600px) doesn't apply */
+   (css/base.css, ul max-width: 600px) doesn't apply. The title and its
+   hairline (css/blot.css, .discover-intro) as wide */
+.discover-intro {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .discover-grid {
   box-sizing: border-box;
   width: 100%;
@@ -110,6 +115,7 @@
 }
 
 @media (min-width: 769px) {
+  .discover-intro,
   .discover-grid {
     width: min(50vw, 100%);
   }
@@ -120,11 +126,6 @@
   border-bottom: 1px solid var(--border-color);
   font-size: 14px;
   line-height: 20px;
-}
-
-/* The first post level with the sidebars' first line */
-.discover-card:first-child {
-  padding-top: 0;
 }
 
 .discover-card.discover-continues {

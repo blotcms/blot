@@ -183,10 +183,9 @@ background {
   margin-top: 40px;
 }
 
-/* The templates index's title; Discover's (discover.html) in its sidebar
-   too */
+/* The templates index's title; Discover's (discover.html) too */
 .wide-page h1,
-.discover-layout > .documentation-intro h1 {
+.discover-intro h1 {
   grid-column: 1;
   max-width: none;
   margin: 0;
@@ -199,10 +198,25 @@ background {
   letter-spacing: -0.01em;
 }
 
-/* Discover's introduction under its title, as the sidebar spaces them
-   (css/documentation-layout.css, .documentation-intro h1) */
-.discover-layout > .documentation-intro h1 {
+/* Discover's introduction under its title, as the sidebar spaced them
+   (css/documentation-layout.css, .documentation-intro h1), in the
+   sidebar's 13px, then a hairline as between the posts (css/discover.css,
+   .discover-card) */
+.discover-intro h1 {
   padding-bottom: 16px;
+}
+
+.discover-intro {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.discover-intro p {
+  max-width: none;
+  margin: 0;
+  color: rgb(18 18 18 / 40%);
 }
 
 .templates-controls {

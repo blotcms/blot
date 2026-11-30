@@ -1,17 +1,16 @@
 {{#discover}}
 <!-- The documentation's layout (partials/documentation-layout.html, css/
-     documentation-layout.css): the title and intro in the left sidebar, the
-     posts in the column, and the people on the
-     right where the documentation puts On this page. Narrower, the title
-     goes over the posts and the people after them (css/discover.css,
-     .discover-layout). -->
-<div class="documentation-layout has-intro discover-layout">
-  <aside class="documentation-sidebar documentation-intro">
-    <h1>Discover</h1>
-    <p>Recent posts from sites made with Blot.</p>
-  </aside>
-
+     documentation-layout.css): column 1 empty, the title and intro over
+     the posts in the column, and the people on the right where the
+     documentation puts On this page. Narrower, the people follow the posts
+     (css/discover.css, .discover-layout). -->
+<div class="documentation-layout discover-layout">
   <div class="documentation-article discover-article">
+    <header class="discover-intro">
+      <h1>Discover</h1>
+      <p>Recent posts from sites made with Blot.</p>
+    </header>
+
     {{^posts.length}}
     <p>Nothing here yet.</p>
     {{/posts.length}}
