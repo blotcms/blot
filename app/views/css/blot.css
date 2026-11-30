@@ -1167,6 +1167,14 @@ body.watch-page .main-section {
   width: 100%;
 }
 
+/* The refund promise under the button, small and light */
+.pricing-plan .pricing-refund {
+  margin: 12px 0 0;
+  color: var(--light-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .feature-list {
   margin: 0 0 32px;
 }
