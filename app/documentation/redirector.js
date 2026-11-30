@@ -130,6 +130,8 @@ const internal = {
   "/redirects": "/how/configure/redirects",
   "/configuring": "/how/configure",
   "/tools": "/how/tools",
+  // About's pages that became sections of their index page
+  "/about/history": "/about#history",
   // Last, after the old notes above: the notes moved from /about/notes/...
   // to /about/...
   "/about/notes": "/about",
