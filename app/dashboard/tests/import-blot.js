@@ -139,6 +139,82 @@ describe("restoring a Blot export from the dashboard", function () {
     expect(review).toContain("already has files");
   }, 30000);
 
+  it("creates a new site from the export when this one has files", async function () {
+    const User = require("models/user");
+    const cheerio = require("cheerio");
+
+    // A PayPal subscription with room for more sites, so creating one
+    // charges nothing
+    await User.set(this.user.uid, {
+      paypal: { status: "ACTIVE", quantity: "10" },
+    });
+    await folder.write(this.blog.id, "/existing.txt", "hi");
+
+    const res = await post(this, this.base + "/from-export", {
+      _csrf: await token(this, this.base),
+      blogID: this.source.id,
+      exportID: this.sourceExport.id,
+    });
+    const review = await this.text(new URL(res.url).pathname);
+    const $ = cheerio.load(review);
+    const form = $('form[action="/sites/account/create-site"]');
+
+    expect(form.find("button").text()).toContain(
+      "Create a new site from this export"
+    );
+
+    const fields = {};
+    form.find("input[type=hidden]").each(function () {
+      fields[$(this).attr("name")] = $(this).attr("value");
+    });
+
+    const created = await post(this, "/sites/account/create-site", fields);
+    const landed = new URL(created.url).pathname;
+    expect(landed).toMatch(/^\/sites\/[^/]+\/import\/blot\/restore$/);
+
+    const user = await User.getById(this.user.uid);
+    const newBlogID = user.blogs.find(
+      (id) => id !== this.blog.id && id !== this.source.id
+    );
+    expect(newBlogID).toBeDefined();
+
+    try {
+      await restoreJob.alarm.cancel(newBlogID);
+      await restoreJob.run(newBlogID);
+
+      expect(await Entry.get(newBlogID, "/post.txt")).toBeDefined();
+      expect(await Entry.get(this.blog.id, "/post.txt")).toBeUndefined();
+      expect((await restoreJob.get(newBlogID)).state).toBe("done");
+    } finally {
+      await Blog.remove(newBlogID).catch(() => {});
+    }
+  }, 30000);
+
+  it("doesn't restore into a site created later without asking", async function () {
+    const User = require("models/user");
+
+    await User.set(this.user.uid, {
+      paypal: { status: "ACTIVE", quantity: "10" },
+    });
+
+    const created = await post(this, "/sites/account/create-site", {
+      _csrf: await token(this, "/sites/account/create-site"),
+      title: "Plain site",
+    });
+    expect(created.status).toBeLessThan(400);
+
+    const user = await User.getById(this.user.uid);
+    const newBlogID = user.blogs.find(
+      (id) => id !== this.blog.id && id !== this.source.id
+    );
+
+    try {
+      expect(await restoreJob.get(newBlogID)).toBe(null);
+    } finally {
+      await Blog.remove(newBlogID).catch(() => {});
+    }
+  });
+
   it("doesn't use an export of a site the person doesn't own", async function () {
     const res = await post(this, this.base + "/from-export", {
       _csrf: await token(this, this.base),
