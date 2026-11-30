@@ -44,6 +44,8 @@ services:
       - ${WORKTREE_ROOT}/tests:/usr/src/app/tests
       - ${WORKTREE_ROOT}/scripts:/usr/src/app/scripts
       - ${WORKTREE_ROOT}/config:/usr/src/app/config
+      # The Updates page and the About section read the To do list from it
+      - ${WORKTREE_ROOT}/TODO:/usr/src/app/TODO:ro
     # The image is the main stack's unit (Dockerfile target dev-unit), whose
     # health check needs the proxy this container doesn't run
     healthcheck:
