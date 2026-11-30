@@ -86,9 +86,7 @@ describe("Substack importer", function () {
       expect(post).toContain('Summary: Season two, "finally"');
       expect(post).toContain("# Film, again");
       expect(post).toContain("My first roll.");
-      expect(post).toContain(
-        "![](https://substackcdn.com/image/fetch/f_auto/https%3A%2F%2Fs3.example%2Froll.heic)"
-      );
+      expect(post).toContain("![](https://substackcdn.com/w_424/roll.heic)");
       expect(post).toContain("The first shot");
       expect(post).toContain("[Buy a print](https://shop.example/prints)");
       expect(post).toContain("[Hello there](https://other.example/p/hello)");
