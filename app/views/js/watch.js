@@ -42,6 +42,10 @@ const WATCH_PLAYER_SCRIPT =
     if (playerPromise) return playerPromise;
     if (!frame) return Promise.resolve();
 
+    // The video is fetched only now: the iframe holds its address in
+    // data-src until someone opens it
+    if (!frame.getAttribute("src")) frame.src = frame.dataset.src;
+
     playerPromise = loadPlayerScript()
       .then(function (playerjs) {
         if (!playerjs || !playerjs.Player) return;
@@ -129,17 +133,16 @@ const WATCH_PLAYER_SCRIPT =
 
     window.history.replaceState({}, "", "/");
     setScreenState(false);
+    unloadVideo();
     if (trigger) trigger.focus();
   }
 
-  function preloadPlayer() {
-    // The eager iframe starts fetching the video immediately. Initialize the
-    // Player.js bridge during idle time so opening the overlay only has to play.
-    if (window.requestIdleCallback) {
-      window.requestIdleCallback(createPlayer, { timeout: 2000 });
-    } else {
-      window.setTimeout(createPlayer, 0);
-    }
+  // Closed, the iframe is emptied again, so the video stops downloading
+  function unloadVideo() {
+    if (standalone || !frame) return;
+    player = null;
+    playerPromise = null;
+    frame.removeAttribute("src");
   }
 
   triggers.forEach(function (link) {
@@ -172,13 +175,10 @@ const WATCH_PLAYER_SCRIPT =
       openWatch(false);
     } else if (!standalone) {
       setScreenState(false);
+      unloadVideo();
       if (trigger) trigger.focus();
     }
   });
 
-  if (standalone) {
-    openWatch(false);
-  } else {
-    preloadPlayer();
-  }
+  if (standalone) openWatch(false);
 })();
