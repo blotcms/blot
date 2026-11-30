@@ -507,6 +507,13 @@ const handle =
         return;
       }
 
+      // pane's stylesheets and icons (watched below): its stylesheet only
+      if (path.startsWith("helper/pane/")) {
+        if (initial) return;
+        await buildCSS(path);
+        return;
+      }
+
       if (path.includes("tools/")) {
         if (initial) return;
         console.log("Rebuilding tools");
@@ -777,6 +784,16 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
       })
       .on("all", (event, filePath) => {
         enqueue(filePath);
+      });
+
+    // pane's stylesheets and icons, which nodemon leaves to this watcher
+    // (scripts/development/unit/node.sh, docker-compose.worktree.yml): an
+    // edit rebuilds pane's stylesheet without restarting the server
+    const PANE_DIRECTORY = join(__dirname, "../../helper/pane");
+    chokidar
+      .watch(["css", "icons"], { cwd: PANE_DIRECTORY, ignoreInitial: true })
+      .on("all", (event, filePath) => {
+        enqueue("helper/pane/" + filePath);
       });
   }
 }

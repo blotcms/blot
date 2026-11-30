@@ -8,7 +8,8 @@ const prettySize = require("helper/prettySize");
 const clfdate = require("helper/clfdate");
 
 const buildFinderCSS = require("../tools/finder/build.js");
-const pane = require("helper/pane");
+// pane's stylesheet, built afresh each time (pane.assets() keeps the first)
+const paneStyles = require("helper/pane/lib/css");
 const {
   DOCUMENTATION_BUNDLE_EXCLUDES,
   FINDER_STYLESHEET,
@@ -56,6 +57,16 @@ function bundlesFor(path) {
       windows: true,
       dashboard: true,
       editor: true,
+    };
+
+  // pane's own stylesheets and icons (the watcher passes them as
+  // helper/pane/...): the windows' stylesheets only
+  if (path.startsWith("helper/pane/"))
+    return {
+      documentation: false,
+      windows: true,
+      dashboard: false,
+      editor: false,
     };
 
   const dashboard = path.includes("dashboard/");
@@ -126,14 +137,15 @@ module.exports =
     // the finder's, then pane's (all three OS skins; the head script picks
     // one by <html data-os>). A page loads each only if it has one of its
     // windows (documentation/windows-stylesheet.js).
-    // Neither comes from the views, so only a full build makes them.
+    // Neither comes from the views: a full build makes them, and an edit to
+    // pane's stylesheets or icons.
     if (build.windows) {
       const finderCSS = await buildFinderCSS(
         (await fs.readdir(join(__dirname, "../tools/finder/css"))).filter(
           (name) => name.endsWith(".css") && !FINDER_FONTS.includes(name)
         )
       );
-      const paneCSS = pane.assets().css;
+      const paneCSS = paneStyles.build();
       for (const [path, css] of [
         [FINDER_STYLESHEET, finderCSS],
         [PANE_STYLESHEET, paneCSS],
