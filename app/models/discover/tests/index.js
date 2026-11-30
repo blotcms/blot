@@ -246,7 +246,12 @@ describe("models/discover", function () {
   it("places a dateless screenshot of a site below a post, and removes it with the blog's posts", async function () {
     const blogID = this.blog.id;
     const data = await sharp({
-      create: { width: 2520, height: 1556, channels: 3, background: "#fff" },
+      create: {
+        width: 2520,
+        height: 1556,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
     })
       .png()
       .toBuffer();
@@ -274,6 +279,12 @@ describe("models/discover", function () {
     expect(shot.type).toBe("screenshot");
     expect(shot.photos[0].width).toBe(1200);
     expect(await assets.exists(blogID, shot.photos[0].path)).toBe(true);
+
+    // A transparent page background comes out white, not black
+    const { dominant } = await sharp(
+      await assets.read(blogID, shot.photos[0].path)
+    ).stats();
+    expect(dominant.r).toBeGreaterThan(240);
 
     await Discover.setText(shot.id, "A lovely site.");
 

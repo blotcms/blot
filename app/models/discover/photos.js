@@ -80,9 +80,13 @@ function stillInEntry(blogID, entry, source) {
   );
 }
 
-function resize(input) {
-  return sharp(input)
-    .rotate()
+// background flattens transparency onto that colour: a screenshot is a PNG
+// with a transparent background wherever the page has none of its own, which
+// JPEG would make black
+function resize(input, background) {
+  const image = sharp(input).rotate();
+  if (background) image.flatten({ background });
+  return image
     .resize({
       width: SIZE,
       height: SIZE,
@@ -98,7 +102,7 @@ function resize(input) {
 async function deriveData(blogID, postID, input) {
   ensure(blogID, "string").and(postID, "string");
 
-  const { data, info } = await resize(input);
+  const { data, info } = await resize(input, "#ffffff");
   const name = crypto
     .createHash("sha1")
     .update(data)
