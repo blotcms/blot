@@ -1,5 +1,4 @@
 const express = require("express");
-const prettyPrice = require("helper/prettyPrice");
 const Blog = require("models/blog");
 const imports = require("export/imports");
 const exportJob = require("export/job");
@@ -57,27 +56,12 @@ async function otherExports(req) {
   return result;
 }
 
-// What "Create a new site from this export" sends to the create-site form,
-// and the price of a site to show beside it, for a Stripe subscription
-function newSite(user, summary) {
-  const subscription = user.subscription || {};
-  const site = {
+// What "Create a new site" sends to the create-site form
+function newSite(summary) {
+  return {
     title: summary.title || "Untitled site",
     timeZone: summary.timeZone || "",
   };
-
-  if (
-    subscription.status === "active" &&
-    subscription.plan &&
-    typeof subscription.plan.amount === "number"
-  ) {
-    site.price = prettyPrice(subscription.plan.amount);
-    site.interval = subscription.plan.interval;
-  } else if (user.paypal && user.paypal.status === "ACTIVE") {
-    site.paypal = true;
-  }
-
-  return site;
 }
 
 Importer.get("/blot", async function (req, res, next) {
@@ -238,7 +222,7 @@ Importer.get("/blot/:uploadID", async function (req, res, next) {
       lostLabel: summary.lost.length ? summary.lost.join(", ") : "",
     });
     res.locals.empty = await isEmpty(req.blog);
-    res.locals.newSite = newSite(req.user, summary);
+    res.locals.newSite = newSite(summary);
     res.locals.restoring = restoreJob.inProgress(
       await restoreJob.get(req.blog.id)
     );

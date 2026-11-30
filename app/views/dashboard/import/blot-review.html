@@ -40,17 +40,10 @@
     <input type="hidden" name="title" value="{{newSite.title}}">
     <input type="hidden" name="timeZone" value="{{newSite.timeZone}}">
 
-    <p>This site already has files, so an export can't overwrite its settings and posts. Blot will create a new site instead and restore the export there. This site won't change.</p>
-
-    {{#newSite.price}}
-    <p>The new site is billed like any other site: {{newSite.price}} per {{newSite.interval}}.</p>
-    {{/newSite.price}}
-    {{#newSite.paypal}}
-    <p>The new site is billed like any other site. If your PayPal subscription doesn't cover another site yet, you'll be asked to update it first.</p>
-    {{/newSite.paypal}}
+    <p>This site already has files, so an export can't overwrite its settings and posts. Would you like to create a new site using this import?</p>
 
     <div class="buttons">
-      <button type="submit">Create a new site from this export</button>
+      <button type="submit">Create a new site</button>
       <a href="{{{importBase}}}/blot">Cancel</a>
     </div>
   </form>

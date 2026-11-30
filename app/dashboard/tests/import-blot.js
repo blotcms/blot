@@ -159,8 +159,9 @@ describe("restoring a Blot export from the dashboard", function () {
     const $ = cheerio.load(review);
     const form = $('form[action="/sites/account/create-site"]');
 
-    expect(form.find("button").text()).toContain(
-      "Create a new site from this export"
+    expect(form.find("button").text()).toContain("Create a new site");
+    expect(review).toContain(
+      "Would you like to create a new site using this import?"
     );
 
     const fields = {};
