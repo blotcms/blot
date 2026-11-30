@@ -15,7 +15,7 @@ describe("link cards plugin", function () {
     nock.enableNetConnect();
   });
 
-  it("fetches metadata and renders a compact card", async function () {
+  it("fetches metadata and renders a card", async function () {
     const imageBuffer = await sharp({
       create: {
         width: 100,
@@ -58,7 +58,7 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toContain(
-      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/post" rel="noopener noreferrer"><span class="link-card__thumbnail"><img src="'
+      '<div class="link-card"><a class="link-card__anchor" href="https://example.com/post" rel="noopener noreferrer"><span class="link-card__thumbnail"><img src="'
     );
 
     expect(entry.html).toContain(
@@ -66,11 +66,11 @@ describe("link cards plugin", function () {
     );
   });
 
-  it("respects the selected large layout", async function () {
+  it("offers a large image in two sizes", async function () {
     const imageBuffer = await sharp({
       create: {
-        width: 100,
-        height: 100,
+        width: 1600,
+        height: 800,
         channels: 3,
         background: { r: 180, g: 200, b: 220 },
       },
@@ -79,35 +79,28 @@ describe("link cards plugin", function () {
       .toBuffer();
 
     nock("https://example.com")
-      .get("/large")
+      .get("/wide")
       .reply(
         200,
         `<!doctype html><html><head>
-          <meta property="og:title" content="Large Layout" />
-          <meta property="og:description" content="Rendered with the large layout." />
-          <meta property="og:image" content="/image.png" />
-          <meta property="og:site_name" content="Example" />
+          <meta property="og:title" content="Wide Image" />
+          <meta property="og:image" content="/wide.png" />
         </head><body></body></html>`
       );
 
+    // Fetched once for both sizes
     nock("https://example.com")
-      .get("/image.png")
+      .get("/wide.png")
+      .once()
       .reply(200, imageBuffer, { "Content-Type": "image/png" });
 
-    const content = "[https://example.com/large](https://example.com/large)";
-    const path = "/large.txt";
+    const content = "[https://example.com/wide](https://example.com/wide)";
+    const path = "/wide.txt";
 
     await this.blog.update({
       plugins: {
         ...this.blog.plugins,
-        linkCards: {
-          enabled: true,
-          options: {
-            layout: "large",
-            layoutCompact: false,
-            layoutLarge: true,
-          },
-        },
+        linkCards: { enabled: true, options: {} },
       },
     });
 
@@ -116,12 +109,10 @@ describe("link cards plugin", function () {
 
     const entry = await this.blog.check({ path });
 
-    expect(entry.html).toContain(
-      '<div class="link-card link-card--large"><a class="link-card__anchor" href="https://example.com/large" rel="noopener noreferrer"><span class="link-card__thumbnail">'
+    expect(entry.html).toMatch(
+      /<img src="[^"]+-480\.png" srcset="[^"]+-480\.png 480w, [^"]+-1200\.png 1200w" sizes="auto, \(max-width: 700px\) 100vw, 700px" alt="" loading="lazy" width="1200" height="600">/
     );
-    expect(entry.html).toContain(
-      '<span class="link-card__content"><span class="link-card__title">Large Layout</span><span class="link-card__description">Rendered with the large layout.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
-    );
+    expect(nock.isDone()).toBe(true);
   });
 
   it("ignores unsafe image protocols", async function () {
@@ -143,14 +134,7 @@ describe("link cards plugin", function () {
     await this.blog.update({
       plugins: {
         ...this.blog.plugins,
-        linkCards: {
-          enabled: true,
-          options: {
-            layout: "compact",
-            layoutCompact: true,
-            layoutLarge: false,
-          },
-        },
+        linkCards: { enabled: true, options: {} },
       },
     });
 
@@ -160,7 +144,7 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toBe(
-      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://example.com/unsafe" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Example Page</span><span class="link-card__description">An example description.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
+      '<div class="link-card"><a class="link-card__anchor" href="https://example.com/unsafe" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Example Page</span><span class="link-card__description">An example description.</span><span class="link-card__url"><span class="link-card__url-text">Example</span></span></span></a></div>'
     );
     expect(entry.html).not.toContain("link-card__thumbnail");
     expect(entry.html).not.toContain("javascript:alert(1)");
@@ -260,7 +244,7 @@ describe("link cards plugin", function () {
     const entry = await this.blog.check({ path });
 
     expect(entry.html).toBe(
-      '<div class="link-card link-card--compact"><a class="link-card__anchor" href="https://docs.google.com/document/d/abc123/edit" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Quarterly Plan</span><span class="link-card__url"><span class="link-card__url-text">Google Docs</span></span></span></a></div>'
+      '<div class="link-card"><a class="link-card__anchor" href="https://docs.google.com/document/d/abc123/edit" rel="noopener noreferrer"><span class="link-card__content"><span class="link-card__title">Quarterly Plan</span><span class="link-card__url"><span class="link-card__url-text">Google Docs</span></span></span></a></div>'
     );
     expect(entry.html).not.toContain("link-card__thumbnail");
   });
@@ -359,7 +343,6 @@ describe("link cards plugin", function () {
       const html = buildCardHTML(
         "https://example.com/x",
         { title: "T", siteName: "example.com" },
-        "compact",
         { target: "_blank" }
       );
       expect(html).toContain(

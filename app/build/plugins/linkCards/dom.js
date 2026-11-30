@@ -1,8 +1,6 @@
 const he = require("he");
 const assets = require("storage/assets");
 
-const { DEFAULT_LAYOUT, VALID_LAYOUTS } = require("./constants");
-
 // Block-level elements a link card can be dropped straight into. A link whose
 // wrapping <p> is just the link is handled separately (the <p> is replaced).
 const FLOW_CONTENT_HOSTS = new Set([
@@ -15,7 +13,7 @@ const FLOW_CONTENT_HOSTS = new Set([
   "figure",
 ]);
 
-function buildCardHTML(href, metadata, layout, options = {}) {
+function buildCardHTML(href, metadata, options = {}) {
   const safeHref = escapeAttribute(href);
   const pieces = [];
 
@@ -60,8 +58,9 @@ function buildCardHTML(href, metadata, layout, options = {}) {
   )}</a>`;
 
   // A <div> and <span>s rather than <article>, <h3> and <p>, which templates
-  // style for posts and headings
-  return `<div class="link-card link-card--${layout}">${anchor}</div>`;
+  // style for posts and headings. The layout is the template's to choose, in
+  // CSS (public.css), so it can change without rebuilding the entries.
+  return `<div class="link-card">${anchor}</div>`;
 }
 
 function replaceWithCard($, el, html) {
@@ -145,24 +144,39 @@ function onlyLink($, paragraph, el, text) {
     .every((node) => node === el || wrappers.includes(node));
 }
 
-function normalizeLayout(layout) {
-  if (!layout || typeof layout !== "string") return DEFAULT_LAYOUT;
-  const normalized = layout.toLowerCase();
-  return VALID_LAYOUTS.has(normalized) ? normalized : DEFAULT_LAYOUT;
+// The stored sizes of an image (images.js), from narrowest to widest. A card
+// cached before the sizes were stored as a list has one { path, ... }.
+function storedSizes(value) {
+  const list = Array.isArray(value) ? value : value ? [value] : [];
+  return list.filter((image) => image && typeof image.path === "string");
 }
 
+// The widths the image is shown at when the browser can't measure it
+// (sizes="auto" needs loading="lazy" and is ignored where unsupported): the
+// width of a post's column, or of the screen on a phone. A template that
+// shows it narrower, beside the text, gets "auto"'s measurement in browsers
+// that have it, and the larger file in those that don't.
+const IMAGE_SIZES_ATTRIBUTE = "auto, (max-width: 700px) 100vw, 700px";
+
 function buildImageMarkup(metadata, blogID) {
-  const image = metadata.image;
-  if (!image || !image.path || !blogID) return "";
+  const sizes = storedSizes(metadata.image);
+  if (!sizes.length || !blogID) return "";
 
-  const attrs = [
-    `src="${escapeAttribute(assets.url(blogID, image.path))}"`,
-    'alt=""',
-    'loading="lazy"',
-  ];
+  const url = (image) => escapeAttribute(assets.url(blogID, image.path));
+  const widest = sizes[sizes.length - 1];
+  const attrs = [`src="${url(sizes[0])}"`];
 
-  if (isDimension(image.width) && isDimension(image.height)) {
-    attrs.push(`width="${image.width}"`, `height="${image.height}"`);
+  if (sizes.length > 1 && sizes.every((image) => isDimension(image.width))) {
+    attrs.push(
+      `srcset="${sizes.map((image) => url(image) + " " + image.width + "w").join(", ")}"`,
+      `sizes="${IMAGE_SIZES_ATTRIBUTE}"`
+    );
+  }
+
+  attrs.push('alt=""', 'loading="lazy"');
+
+  if (isDimension(widest.width) && isDimension(widest.height)) {
+    attrs.push(`width="${widest.width}"`, `height="${widest.height}"`);
   }
 
   return `<img ${attrs.join(" ")}>`;
@@ -173,11 +187,11 @@ function isDimension(value) {
 }
 
 function buildIconMarkup(metadata, blogID) {
-  const icon = metadata.icon;
-  if (!icon || !icon.path || !blogID) return "";
+  const sizes = storedSizes(metadata.icon);
+  if (!sizes.length || !blogID) return "";
 
   return `<img class="link-card__icon" src="${escapeAttribute(
-    assets.url(blogID, icon.path)
+    assets.url(blogID, sizes[sizes.length - 1].path)
   )}" alt="">`;
 }
 
@@ -262,5 +276,4 @@ module.exports = {
   buildCardHTML,
   replaceWithCard,
   shouldTransform,
-  normalizeLayout,
 };

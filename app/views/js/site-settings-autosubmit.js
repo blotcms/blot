@@ -91,22 +91,6 @@ if (checkboxes.length) {
   });
 }
 
-// A plugin's radio options (the link card layout) save as they are chosen too.
-// Arrowing through radios fires a change per key, so only the choice made once
-// the keys stop is saved.
-var radioTimer;
-document
-  .querySelectorAll(".plugin input[type=radio]")
-  .forEach(function (radio) {
-    radio.addEventListener("change", function () {
-      var form = this.closest("form");
-      clearTimeout(radioTimer);
-      radioTimer = setTimeout(function () {
-        submitForm(form);
-      }, 400);
-    });
-  });
-
 // Forms marked data-autosave save each choice as it is made, like the
 // switches above (the image metadata options). Arrowing through radios or a
 // closed select fires a change per key, so only the choice made once the

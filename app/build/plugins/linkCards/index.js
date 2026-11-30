@@ -1,20 +1,10 @@
 const { loadMetadata } = require("./loader");
-const {
-  buildCardHTML,
-  replaceWithCard,
-  shouldTransform,
-  normalizeLayout,
-} = require("./dom");
-const {
-  DEFAULT_LAYOUT,
-  MAX_CARDS_PER_ENTRY,
-  FETCH_CONCURRENCY,
-} = require("./constants");
+const { buildCardHTML, replaceWithCard, shouldTransform } = require("./dom");
+const { MAX_CARDS_PER_ENTRY, FETCH_CONCURRENCY } = require("./constants");
 
 async function render($, options = {}) {
   if (!options.blogID) return;
 
-  const layout = normalizeLayout(options.layout);
   const elements = [];
 
   $("a").each((_, el) => {
@@ -33,7 +23,7 @@ async function render($, options = {}) {
       try {
         const metadata = await loadMetadata(href, options.blogID);
         if (!metadata) continue;
-        const cardHTML = buildCardHTML(href, metadata, layout, {
+        const cardHTML = buildCardHTML(href, metadata, {
           target,
           blogID: options.blogID,
         });
@@ -54,9 +44,4 @@ module.exports = {
   isDefault: true,
   title: "Link cards",
   description: "Convert bare external links into rich link cards",
-  options: {
-    layout: DEFAULT_LAYOUT,
-    layoutCompact: true,
-    layoutLarge: false,
-  },
 };

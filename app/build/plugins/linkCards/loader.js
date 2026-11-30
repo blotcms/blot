@@ -1,17 +1,17 @@
 const cache = require("./cache");
 const { fetchPage } = require("./remote");
 const { fromExtracted, fallbackMetadata } = require("./metadata");
-const { storeImage, stillStored } = require("./images");
+const { storeImages, stillStored } = require("./images");
 const {
-  IMAGE_MAX,
+  IMAGE_SIZES,
   ICON_MAX,
   NEGATIVE_CACHE_TTL,
   POSITIVE_CACHE_TTL,
 } = require("./constants");
 
 // What the card for href shows: { title, description, siteName, image, icon },
-// where image and icon are { path, width, height } in the blog's assets, or
-// null; or null when there is nothing to show, and the link stays a link. A
+// where image and icon are the stored sizes, [{ path, width, height }] in the
+// blog's assets from narrowest to widest (images.js), or null; or null when there is nothing to show, and the link stays a link. A
 // link whose page can't be read is not fetched again until NEGATIVE_CACHE_TTL
 // has passed.
 async function loadMetadata(href, blogID) {
@@ -25,13 +25,13 @@ async function loadMetadata(href, blogID) {
     // stored is checked, so one that couldn't be fetched or decoded is not
     // tried again on every build, only once the record has expired.
     let changed = false;
-    for (const [field, remote, max] of [
-      ["image", "remoteImage", IMAGE_MAX],
-      ["icon", "remoteIcon", ICON_MAX],
+    for (const [field, remote, maxes] of [
+      ["image", "remoteImage", IMAGE_SIZES],
+      ["icon", "remoteIcon", [ICON_MAX]],
     ]) {
       if (!cached[field] || !cached[remote]) continue;
       if (await stillStored(blogID, cached[field])) continue;
-      cached[field] = await storeImage(blogID, cached[remote], max);
+      cached[field] = await storeImages(blogID, cached[remote], maxes);
       changed = true;
     }
     if (changed) await cache.update(blogID, href, cached);
@@ -48,10 +48,10 @@ async function loadMetadata(href, blogID) {
 
   const [image, icon] = await Promise.all([
     metadata.remoteImage
-      ? storeImage(blogID, metadata.remoteImage, IMAGE_MAX)
+      ? storeImages(blogID, metadata.remoteImage, IMAGE_SIZES)
       : null,
     metadata.remoteIcon
-      ? storeImage(blogID, metadata.remoteIcon, ICON_MAX)
+      ? storeImages(blogID, metadata.remoteIcon, [ICON_MAX])
       : null,
   ]);
 

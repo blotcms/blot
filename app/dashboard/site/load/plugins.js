@@ -57,8 +57,7 @@ function loadCategories(blog) {
 
     if (plugins[i].formHTML) {
       plugins[i].formHTML = Mustache.render(formHTML, options);
-      // Checkbox and radio options save as they change
-      // (js/site-settings-autosubmit.js);
+      // Checkbox options save as they change (js/site-settings-autosubmit.js);
       // only typed options (a text field, a menu) need a Save button
       plugins[i].needsSaveButton =
         /<(select|textarea)\b|type=["']?(text|url|email|number)\b/i.test(

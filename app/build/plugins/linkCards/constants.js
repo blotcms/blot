@@ -2,14 +2,12 @@
 // sweep of generated files (storage/sweep) removes the ones no entry links.
 const ASSET_DIRECTORY = "_link_cards";
 
-// The box a preview image is shrunk to fit inside, which covers the large
-// layout's 600px at most screens' density and the compact layout's 96px
-// thumbnail at any, and the same for an icon, shown at 16px
-const IMAGE_MAX = 640;
+// The boxes a preview image is shrunk to fit inside, one stored image each,
+// which the card offers as a srcset: the smaller for a card whose image is
+// narrow (beside the text, or on a phone), the larger for one the width of a
+// column on a dense screen. An icon, shown at 16px, is stored once.
+const IMAGE_SIZES = [480, 1200];
 const ICON_MAX = 64;
-
-const DEFAULT_LAYOUT = "compact";
-const VALID_LAYOUTS = new Set(["compact", "large"]);
 
 // How long a page is given, its redirects included
 const REQUEST_TIMEOUT = 10 * 1000;
@@ -30,10 +28,8 @@ const FETCH_CONCURRENCY = 4;
 
 module.exports = {
   ASSET_DIRECTORY,
-  IMAGE_MAX,
+  IMAGE_SIZES,
   ICON_MAX,
-  DEFAULT_LAYOUT,
-  VALID_LAYOUTS,
   REQUEST_TIMEOUT,
   NEGATIVE_CACHE_TTL,
   POSITIVE_CACHE_TTL,

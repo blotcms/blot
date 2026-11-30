@@ -32,9 +32,12 @@ function pathFor(remote, max, format, data) {
   );
 }
 
-// Resolves with { path, width, height } for the stored image, or null if it
-// couldn't be fetched, decoded or stored
-async function storeImage(blogID, remote, max) {
+// Resolves with the stored images of remote, one for each box in maxes, as
+// [{ path, width, height }] from narrowest to widest, or null if it couldn't
+// be fetched, decoded or stored. The image is fetched once. A box that comes
+// out no wider than the one before (the resize never enlarges) is left out,
+// so a small image is stored once.
+async function storeImages(blogID, remote, maxes) {
   try {
     const fetched = await sandboxFetch.one(
       {
@@ -46,38 +49,51 @@ async function storeImage(blogID, remote, max) {
       { label: "linkCards/image" }
     );
 
-    const { meta, outputs } = await sandbox.run(
-      "resize",
-      { max },
-      fetched.data
-    );
-    if (!EXTENSIONS[meta.format] || !outputs[0] || !outputs[0].length)
-      return null;
+    const stored = [];
 
-    const path = pathFor(remote, max, meta.format, outputs[0]);
-    await assets.write(blogID, path, outputs[0]);
-    return { path, width: meta.width, height: meta.height };
+    for (const max of maxes) {
+      const { meta, outputs } = await sandbox.run(
+        "resize",
+        { max },
+        fetched.data
+      );
+      if (!EXTENSIONS[meta.format] || !outputs[0] || !outputs[0].length)
+        return null;
+
+      const previous = stored[stored.length - 1];
+      if (previous && meta.width <= previous.width) continue;
+
+      const path = pathFor(remote, max, meta.format, outputs[0]);
+      await assets.write(blogID, path, outputs[0]);
+      stored.push({ path, width: meta.width, height: meta.height });
+    }
+
+    return stored.length ? stored : null;
   } catch (err) {
     console.log(
       clfdate(),
       "[linkCards] image failed",
       "blog=" + blogID,
-      "max=" + max,
+      "sizes=" + maxes.join(","),
       err.message
     );
     return null;
   }
 }
 
-// Whether a stored image is still in the bucket. If S3 can't say, it is made
-// again: at worst that replaces the file with the same image.
-async function stillStored(blogID, image) {
-  if (!image || !image.path) return false;
+// Whether every stored image is still in the bucket. If S3 can't say, they
+// are made again: at worst that replaces the files with the same images.
+async function stillStored(blogID, images) {
+  if (!Array.isArray(images) || !images.length) return false;
   try {
-    return await assets.existsRecently(blogID, image.path);
+    for (const image of images) {
+      if (!image || !image.path) return false;
+      if (!(await assets.existsRecently(blogID, image.path))) return false;
+    }
+    return true;
   } catch (err) {
     return false;
   }
 }
 
-module.exports = { storeImage, stillStored, pathFor };
+module.exports = { storeImages, stillStored, pathFor };

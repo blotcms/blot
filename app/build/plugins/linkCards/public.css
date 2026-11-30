@@ -4,9 +4,13 @@
    the card twice to outrank them. The borders are a translucent mid grey, so
    a card reads on light and dark templates alike.
 
-   A template restyles a card through the custom properties below, or with
-   the same selectors: {{{app_css}}} comes before the template's own rules,
-   which win at equal specificity. */
+   The layout is the template's to choose, in CSS, so it changes without
+   rebuilding the entries. By default the image is a wide band above the
+   text; a template with class="link-cards-compact" on an ancestor (its
+   <body>, or the element around its posts) gets the image beside the text.
+   Anything else is the template's own CSS: {{{app_css}}} comes before the
+   template's rules, which win at equal specificity, and the custom
+   properties below change the common things. */
 
 .link-card {
   display: block;
@@ -20,10 +24,7 @@
 }
 
 .link-card .link-card__anchor {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: stretch;
-  gap: 0;
+  display: block;
   margin: 0;
   padding: 0;
   border: 0;
@@ -45,16 +46,16 @@
   text-decoration: underline;
 }
 
-/* The image fills its side of a compact card without setting the card's
-   height, so a tall image doesn't make a tall card: the text does */
+/* The image is cropped to a band (2.5:1) whatever its shape, so a tall image
+   doesn't make a tall card. Padding sets the band's height, for browsers
+   without aspect-ratio. */
 .link-card .link-card__thumbnail {
+  display: block;
   position: relative;
-  flex: 0 0 30%;
-  width: 30%;
-  min-height: 6em;
+  height: 0;
   margin: 0;
-  padding: 0;
-  border-left: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+  padding: 0 0 var(--link-card-image-height, 40%);
+  border-bottom: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
   background: var(--link-card-thumbnail-background, rgba(128, 128, 128, 0.12));
   overflow: hidden;
 }
@@ -76,12 +77,8 @@
 }
 
 .link-card .link-card__content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.35em;
-  min-width: 0;
-  padding: 1em;
+  display: block;
+  padding: 1em 1.25em;
 }
 
 .link-card .link-card__title,
@@ -100,31 +97,31 @@
 }
 
 .link-card .link-card__title {
-  font-size: 1em;
-  font-weight: 600;
+  font-size: 1.15em;
+  font-weight: bold;
   line-height: 1.3;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
 
 .link-card .link-card__description {
-  font-size: 0.85em;
+  margin-top: 0.4em;
+  font-size: 0.95em;
   font-weight: normal;
-  line-height: 1.4;
-  opacity: 0.7;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  line-height: 1.45;
+  opacity: 0.75;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 .link-card .link-card__url {
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  margin-top: auto;
-  padding-top: 0.25em;
-  font-size: 0.75em;
+  gap: 0.45em;
+  margin-top: 0.6em;
+  font-size: 0.85em;
   line-height: 1.3;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .link-card .link-card__url-text {
@@ -135,10 +132,10 @@
 
 .link-card .link-card__icon {
   display: block;
-  flex: 0 0 16px;
-  width: 16px;
-  max-width: 16px;
-  height: 16px;
+  flex: 0 0 auto;
+  width: 1.3em;
+  max-width: none;
+  height: 1.3em;
   margin: 0;
   padding: 0;
   border: 0;
@@ -147,44 +144,42 @@
   object-fit: contain;
 }
 
-/* Large: the image above the text, at its own shape */
+/* Compact: the text, then the image in a column to its right, as tall as
+   the text. Phones keep the band above the text. */
 
-.link-card.link-card--large .link-card__anchor {
-  flex-direction: column;
-}
-
-.link-card.link-card--large .link-card__thumbnail {
-  flex: none;
-  width: 100%;
-  min-height: 0;
-  border-left: 0;
-  border-bottom: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
-}
-
-.link-card.link-card--large .link-card__thumbnail img {
-  position: static;
-  height: auto;
-  max-height: 500px;
-}
-
-.link-card.link-card--large .link-card__description {
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-
-/* Narrow screens: compact cards stack too, with a wide, short image */
-
-@media (max-width: 600px) {
-  .link-card.link-card--compact .link-card__anchor {
-    flex-direction: column;
+@media (min-width: 600px) {
+  .link-cards-compact .link-card .link-card__anchor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30%;
   }
 
-  .link-card.link-card--compact .link-card__thumbnail {
-    flex: none;
-    width: 100%;
-    height: 180px;
-    min-height: 0;
-    border-left: 0;
-    border-bottom: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+  .link-cards-compact .link-card .link-card__thumbnail {
+    grid-column: 2;
+    grid-row: 1;
+    height: auto;
+    min-height: 6em;
+    padding: 0;
+    border-bottom: 0;
+    border-left: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
+  }
+
+  .link-cards-compact .link-card .link-card__content {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 1em;
+  }
+
+  .link-cards-compact .link-card .link-card__title {
+    font-size: 1em;
+  }
+
+  .link-cards-compact .link-card .link-card__description {
+    font-size: 0.85em;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .link-cards-compact .link-card .link-card__url {
+    font-size: 0.75em;
   }
 }

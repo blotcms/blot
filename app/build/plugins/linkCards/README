@@ -36,11 +36,9 @@ embed stays an embed.
 
 ## Options
 
-- `layout` - `compact` (default: thumbnail beside the text) or `large`
-  (thumbnail stacked above the text). The dashboard form writes the matching
-  `layoutCompact` / `layoutLarge` booleans for the template to read.
-
-The plugin is on by default for new blogs.
+None beyond on and off, which is on by default for new blogs. How a card is
+laid out is the template's choice, in CSS (see Styles), so it can change
+without rebuilding every entry: the cards are part of each entry's HTML.
 
 ## Fetching and caching
 
@@ -52,8 +50,9 @@ text, and its preview image and largest icon as http(s) URLs without
 credentials, resolved against the page's URL after redirects.
 
 The preview image and icon are fetched and re-encoded in the sandbox (kind
-`image`: JPEG, PNG, GIF or WebP, never SVG), shrunk by the `resize` job to fit
-640px and 64px, and stored in the blog's assets under `_link_cards/`, named
+`image`: JPEG, PNG, GIF or WebP, never SVG) once, shrunk by the `resize` job
+to fit 480px and 1200px (the preview image, offered as a `srcset`) or 64px
+(the icon), and stored in the blog's assets under `_link_cards/`, named
 from the remote URL and the image's bytes, so a changed image gets a new CDN
 URL. Cards link the CDN copy, never the remote URL. The sweep
 of generated files (`storage/sweep`) removes the ones no entry links any more;
@@ -70,31 +69,40 @@ the plugin's requests (historians.org and theatlantic.com answer 403).
 
 ## Styles
 
-`public.css` gives a card a translucent grey border and takes its font, text
-colour and background from the template, so it fits light and dark
+`public.css` takes a card's font, text colour and background from the
+template, and gives it a translucent grey border, so it fits light and dark
 templates. Its images are kept out of the choice of the post's thumbnail
 (`build/thumbnail/candidates.js`). The markup is a `<div>` of `<span>`s, not
 `<article>`/`<h3>`/`<p>`, which templates style for posts:
 
 ```
-div.link-card.link-card--compact (or --large)
+div.link-card
   a.link-card__anchor
-    span.link-card__thumbnail > img
+    span.link-card__thumbnail > img (srcset, sizes="auto, ...")
     span.link-card__content
       span.link-card__title
       span.link-card__description
       span.link-card__url > img.link-card__icon, span.link-card__url-text
 ```
 
-A template restyles cards with these custom properties, or with the same
-selectors as `public.css` (`.link-card .link-card__title`): `{{{app_css}}}`
-comes before the template's own rules, which win at equal specificity.
+By default the image is a band (2.5:1, cropped) above the text. A template
+puts the image in a column to the right of the text by adding
+`class="link-cards-compact"` to an ancestor, such as its `<body>` or the
+element around its posts. Any other layout is the template's own CSS, using
+the same selectors as `public.css` (`.link-card .link-card__title`):
+`{{{app_css}}}` comes before the template's rules, which win at equal
+specificity. A grid on `.link-card .link-card__anchor` with the two spans
+placed in it covers image left, right or above.
+
+Custom properties for the common changes:
 
 - `--link-card-border` (a translucent mid grey)
 - `--link-card-radius` (8px)
 - `--link-card-background` (transparent)
 - `--link-card-hover-background`
 - `--link-card-thumbnail-background`, behind an image while it loads
+- `--link-card-image-height`, the band's height as a percentage of its
+  width (40%)
 
 ## Security
 

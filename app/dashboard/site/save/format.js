@@ -34,20 +34,6 @@ function normalizeBooleanOption(value) {
   return Boolean(value);
 }
 
-// The link cards plugin's layout, and the two flags its form's radio buttons
-// read (build/plugins/linkCards/form.html)
-function normalizeLinkCardOptions(linkCards) {
-  if (!linkCards) return;
-  if (!linkCards.options) linkCards.options = {};
-
-  const given = String(linkCards.options.layout || "").toLowerCase();
-  const layout = given === "large" ? "large" : "compact";
-
-  linkCards.options.layout = layout;
-  linkCards.options.layoutCompact = layout === "compact";
-  linkCards.options.layoutLarge = layout === "large";
-}
-
 module.exports = function (req, res, next) {
   try {
     req.updates = formJSON(req.body, WRITEABLE_SCHEME);
@@ -123,8 +109,6 @@ module.exports = function (req, res, next) {
     }
 
     extend(req.updates.plugins).and(req.blog.plugins);
-
-    normalizeLinkCardOptions(req.updates.plugins.linkCards);
 
     // We mpdify the analytics settings after the extend function because
     // the extend function will not overwrite existing conflicting providers
