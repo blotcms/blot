@@ -447,6 +447,98 @@
   background-position: 95.8% 41.5%;
 }
 
+/* The site's Photos page (documentation/home-video.js), which the loop
+   switches to: every picture on the site in a grid, three across */
+.home-video-index {
+  display: none;
+}
+
+.home-video-site[data-view="index"] .home-video-post {
+  display: none;
+}
+
+.home-video-site[data-view="index"] .home-video-index {
+  display: block;
+}
+
+.home-video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.home-video-grid i {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  background: no-repeat center / cover;
+}
+
+.home-video-grid i[hidden] {
+  display: none;
+}
+
+/* The post's four photos, cropped as the post crops them (above) */
+.home-video-grid .home-video-crop {
+  background: var(--home-video-photos) no-repeat;
+  background-size: 590% auto;
+}
+
+.home-video-grid .home-video-crop:nth-child(2) {
+  background-position: 4.2% 10.9%;
+}
+
+.home-video-grid .home-video-crop:nth-child(3) {
+  background-position: 27.1% 42.2%;
+}
+
+.home-video-grid .home-video-crop:nth-child(4) {
+  background-position: 27.1% 72.9%;
+}
+
+.home-video-grid .home-video-crop:nth-child(5) {
+  background-position: 95.8% 41.5%;
+}
+
+/* Safari reloading: the page dims for a moment (js/home-video.js) */
+.home-video .home-video-browser .pane-page {
+  transition: opacity 200ms ease;
+}
+
+.home-video .home-video-browser .pane-page.is-reloading {
+  opacity: 0.35;
+}
+
+/* Sunset.jpg in the folder: hidden until it is dragged in, so a still
+   frame shows it on the desktop only */
+.home-video .home-video-finder .pane-tree li:nth-child(4) {
+  visibility: hidden;
+}
+
+.home-video .home-video-finder .pane-tree li.is-dropped {
+  visibility: visible;
+}
+
+/* A picture being dragged keeps its place dimmed; once moved, hidden */
+.home-video .pane-tree li.is-dragging {
+  opacity: 0.4;
+}
+
+.home-video .pane-tree li.is-gone {
+  visibility: hidden;
+}
+
+/* The picture under the pointer while it is dragged */
+.home-video-ghost {
+  position: absolute;
+  z-index: 4;
+  border-radius: 4px;
+  background: no-repeat center / cover;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 30%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
 .home-video-site hr {
   margin: 44px 0;
   border: 0;
