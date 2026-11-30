@@ -568,9 +568,10 @@
 /* Across the page on its margins, as the templates carousel is, under a
    hairline like the one that opens the documentation's layout below it,
    24px from each: the heading, then the people from Discover's list
-   (css/discover.css, .discover-people) with a button on to Discover in
-   the last cell, in one row. Narrower, the heading over four cells to a
-   row, and two on phones, where only the first three people show */
+   (css/discover.css, .discover-people) with a button on to Discover at
+   the end of the first row, five to a row and the last cell of the
+   second empty. Narrower, the heading over three people and the button,
+   then three to a row; on phones one person and the button, then two */
 .home-people-strip {
   box-sizing: border-box;
   margin: 0 var(--page-margin);
@@ -625,9 +626,11 @@
   outline-offset: 2px;
 }
 
-/* The button at the end of its cell, on the page's edge, level with the
-   pictures' middle */
+/* The button last in the list but at the end of the first row, on the
+   page's edge, level with the pictures' middle */
 .home-people-strip li.home-people-strip-more {
+  grid-row: 1;
+  grid-column: -2 / -1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -645,7 +648,13 @@
 }
 
 @media (max-width: 1299px) {
-  .home-people-strip li:nth-child(n + 4):not(.home-people-strip-more) {
+  .home-people-strip li:nth-child(n + 7):not(.home-people-strip-more) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-people-strip li:nth-child(n + 6):not(.home-people-strip-more) {
     display: none;
   }
 }
@@ -734,7 +743,7 @@
   margin: 32px 0 0;
 }
 
-/* Templates under the cards, as People who use Blot beside the people: on
+/* Templates under the cards, as Who uses Blot? beside the people: on
    See all templates' 20px line, so their words sit level */
 .home-carousel-heading {
   flex-shrink: 0;
