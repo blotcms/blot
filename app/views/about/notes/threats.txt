@@ -1,6 +1,6 @@
 # Threats
 
-We try and make Blot more robust. This process involves an assesment of the threats to Blot's survival.
+We try and make Blot more robust. This process involves an assessment of the threats to Blot's survival.
 
 ## Payment processing
 
@@ -11,16 +11,15 @@ We use Stripe and PayPal to process payments. If Stripe or PayPal refused to con
 
 ## Hosting 
 
-AWS provides the hardware on which Blot runs. If AWS decides something published on Blot violates their intricate terms of use, we would need to move to another provider. Losing access to AWS would be a disaster. All of our backups are stored within AWS.
+AWS provides the hardware on which Blot runs. If AWS decides something published on Blot violates their intricate terms of use, we would need to move to another provider. Losing access to AWS would be a disaster. We copy our backups to Backblaze every day, so your sites would survive it, but moving would still be slow and painful.
 
 *Solutions*:
-- Make off-site backups
 - Control our own hardware.
 - Run our own hardware in our own building.
 
 ## Cultural issues
 
-We do no prohibit the publication of anything on our platform, provided it is legal for us to host. The day will come when someone posts something that upsets someone else who's powerful enough to apply substantial pressure against our platform. Perhaps enough of our customers will close their accounts.
+We do not prohibit the publication of anything on our platform, provided it is legal for us to host. The day will come when someone posts something that upsets someone else who's powerful enough to apply substantial pressure against our platform. Perhaps enough of our customers will close their accounts.
 
 *Solutions*:
 - Have plans in place for a massive reduction in revenue at any point (i.e. cash reserve)

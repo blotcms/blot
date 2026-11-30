@@ -25,7 +25,7 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ### Database
 
-- [Redis](https://redis.io/) for all data that isn't efficient to store on disk. Redis runs on a seperate machine to the reverse proxy and application servers. It's backed up every hour to S3 and backups are retained for a week. Originally we selected redis as a database because we found the simplicity of a key-value store appealing. 
+- [Redis](https://redis.io/) for all data that isn't efficient to store on disk. Redis runs on the same machine as the reverse proxy and application servers, which talk to it over a Unix socket. It's backed up every hour to S3, and once a day to Backblaze B2, outside AWS. The hourly backups are kept for a day, the daily ones for a week and the weekly ones for a month. Originally we selected Redis as a database because we found the simplicity of a key-value store appealing. 
 
 ### CDN
 
