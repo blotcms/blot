@@ -162,16 +162,21 @@ async function runPostListenTasks() {
   }
 
   try {
-    // Site exports (app/export/job) queued from the dashboard. Any process
+    // Site exports (app/export/job) and restores (app/export/restore/job)
+    // queued from the dashboard. Any process
     // that runs jobs may build one; previews share the dev Redis and skip them.
     if (!config.preview && runsJobs) {
-      log("Starting site exports");
-      const exportAlarm = require("export/job").alarm;
-      exportAlarm.start();
+      log("Starting site exports and restores");
+      const alarms = [
+        require("export/job").alarm,
+        require("export/restore/job").alarm,
+      ];
+      for (const exportAlarm of alarms) exportAlarm.start();
       require("helper/drain").onStart(() => {
-        exportAlarm
-          .stop()
-          .catch((err) => logError("Failed to stop site exports", err));
+        for (const exportAlarm of alarms)
+          exportAlarm
+            .stop()
+            .catch((err) => logError("Failed to stop site exports", err));
       });
     }
   } catch (err) {

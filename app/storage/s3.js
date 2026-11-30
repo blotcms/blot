@@ -346,6 +346,71 @@ async function uploadStream(objectKey, stream, options) {
   }
 }
 
+// A multipart upload whose parts arrive in separate requests (the dashboard's
+// import upload, a piece at a time). Every part but the last must be at least
+// 5 MiB. Resolves to the upload's ID.
+async function createMultipart(objectKey, options) {
+  options = options || {};
+
+  const created = await withRetries(function () {
+    return client().send(
+      new (SDK().CreateMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        ContentType: options.contentType || contentTypeFor(objectKey),
+      })
+    );
+  });
+
+  return created.UploadId;
+}
+
+// Resolves to the part's ETag
+async function uploadPart(objectKey, uploadId, partNumber, body) {
+  const out = await withRetries(function () {
+    return client().send(
+      new (SDK().UploadPartCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+        PartNumber: partNumber,
+        Body: body,
+      })
+    );
+  });
+
+  return out.ETag;
+}
+
+// parts is [{ PartNumber, ETag }]
+async function completeMultipart(objectKey, uploadId, parts) {
+  await withRetries(function () {
+    return client().send(
+      new (SDK().CompleteMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+        MultipartUpload: {
+          Parts: parts.slice().sort((a, b) => a.PartNumber - b.PartNumber),
+        },
+      })
+    );
+  });
+}
+
+// Never rejects: the bucket's lifecycle rule clears what this can't
+async function abortMultipart(objectKey, uploadId) {
+  await client()
+    .send(
+      new (SDK().AbortMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+      })
+    )
+    .catch(function () {});
+}
+
 // Uploads a Buffer (or string) to objectKey. Resolves to { key, size, sha1 }.
 // Same options as uploadFile.
 async function putBuffer(objectKey, data, options) {
@@ -667,6 +732,10 @@ module.exports = {
   upload,
   uploadFile,
   uploadStream,
+  createMultipart,
+  uploadPart,
+  completeMultipart,
+  abortMultipart,
   putBuffer,
   copy,
   deleteKeys,

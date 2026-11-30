@@ -1,0 +1,64 @@
+{{> message}}
+
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Restore {{#summary.title}}{{summary.title}}{{/summary.title}}{{^summary.title}}this export{{/summary.title}}</h1>
+    </div>
+  </header>
+
+  <ul class="blot-summary">
+    <li>{{summary.counts.entries}} posts and pages</li>
+    <li>{{summary.counts.files}} files</li>
+    <li>{{summary.counts.templates}} templates</li>
+    {{#summary.counts.redirects}}<li>{{summary.counts.redirects}} redirects</li>{{/summary.counts.redirects}}
+  </ul>
+
+  {{#summary.lostLabel}}
+  <p class="blot-summary__note">This export was made by an older version of Blot, so it can't bring back: {{summary.lostLabel}}. Posts without a date in their file will be dated today.</p>
+  {{/summary.lostLabel}}
+
+  {{#restoring}}
+  <p>This site is already being restored. <a href="{{{importBase}}}/blot/restore">See its progress</a></p>
+  {{/restoring}}
+
+  {{^restoring}}
+  {{#empty}}
+  <form method="post" action="{{{importBase}}}/blot/{{importRecord.id}}/restore">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <p>This site will take the export's settings, templates and files. It keeps its own address ({{blog.handle}}).</p>
+    <div class="buttons">
+      <button type="submit">Restore into this site</button>
+      <a href="{{{importBase}}}/blot">Cancel</a>
+    </div>
+  </form>
+  {{/empty}}
+
+  {{^empty}}
+  <form method="post" action="/sites/account/create-site">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <input type="hidden" name="consent" value="true">
+    <input type="hidden" name="from_import" value="{{importRecord.id}}">
+    <input type="hidden" name="title" value="{{newSite.title}}">
+    <input type="hidden" name="timeZone" value="{{newSite.timeZone}}">
+
+    <p>This site already has files, so an export can't overwrite its settings and posts. Would you like to create a new site using this import?</p>
+
+    <div class="buttons">
+      <button type="submit">Create a new site</button>
+      <a href="{{{importBase}}}/blot">Cancel</a>
+    </div>
+  </form>
+  {{/empty}}
+  {{/restoring}}
+</div>
+
+<style>
+  .blot-summary {
+    padding-left: 1.2em;
+  }
+
+  .blot-summary__note {
+    color: var(--light-text-color);
+  }
+</style>

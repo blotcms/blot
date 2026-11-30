@@ -76,8 +76,10 @@ async function main(outputDirectory, status, { feedURL, file, archive } = {}) {
       });
       source = data.toString("utf8");
     } catch (e) {
+      const reason = e.status ? `the site answered ${e.status}` : e.message;
+      console.error("Import: feed", feedURL, reason);
       throw new Error(
-        "Blot couldn't download the feed. Check the address, or upload the feed file.",
+        `Blot couldn't download the feed (${reason}). Check the address, or upload the feed file.`,
         { cause: e }
       );
     }

@@ -1,0 +1,180 @@
+{{> message}}
+
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Restore a Blot export</h1>
+    </div>
+  </header>
+
+  <p>Upload a site's export from Blot (Settings → Export → Export site) to restore its folder, settings, templates, redirects and the dates of its posts.</p>
+
+  {{#restore}}
+  <p><a href="{{{importBase}}}/blot/restore">See the restore into this site</a></p>
+  {{/restore}}
+
+  <form method="post" action="{{{importBase}}}/blot/uploads" data-blot-upload data-part-size="{{partSize}}">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+
+    <div class="file-drop" data-file-drop>
+      <input class="file-drop__input" type="file" id="blot-export-upload" name="exportUpload" accept=".zip" aria-describedby="blot-file-instructions" required>
+
+      <label class="file-drop__empty" data-file-drop-empty for="blot-export-upload">
+        <svg class="file-drop__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M7 18a4.5 4.5 0 0 1 .3-9 5.5 5.5 0 0 1 10.7 1.5A3.5 3.5 0 0 1 17.5 18H7z" stroke-linejoin="round"/>
+          <path d="M12 15V9M9.5 11.5 12 9l2.5 2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="file-drop__title">Upload a Blot export (.zip)</span>
+        <span class="file-drop__action" id="blot-file-instructions">Drag and drop a ZIP file, or <span class="file-drop__choose">choose a file</span>.</span>
+      </label>
+
+      <div class="file-drop__selected" data-file-drop-selected hidden>
+        <span class="file-drop__selected-label">Selected file</span>
+        <div class="file-drop__chip">
+          <span class="file-drop__name" data-file-drop-name></span>
+          <button type="button" class="file-drop__clear" data-file-drop-clear aria-label="Remove file">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M3 3l8 8M11 3l-8 8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p class="blot-upload-progress" data-blot-upload-progress hidden>
+      <progress max="100" value="0" data-blot-upload-bar></progress>
+      <span data-blot-upload-label>Uploading…</span>
+    </p>
+
+    <div class="buttons">
+      <button type="submit" data-blot-upload-submit>Upload</button>
+      <a href="{{{importBase}}}">Cancel</a>
+    </div>
+  </form>
+
+  {{#otherExports.length}}
+  <h2>Or use an export of another of your sites</h2>
+  <ul class="blot-exports">
+    {{#otherExports}}
+    <li>
+      <form method="post" action="{{{importBase}}}/blot/from-export">
+        <input type="hidden" name="_csrf" value="{{csrftoken}}">
+        <input type="hidden" name="blogID" value="{{blogID}}">
+        <input type="hidden" name="exportID" value="{{exportID}}">
+        <span>{{title}} <span class="blot-exports__meta">({{handle}}, exported {{finished}})</span></span>
+        <button type="submit">Use this export</button>
+      </form>
+    </li>
+    {{/otherExports}}
+  </ul>
+  {{/otherExports.length}}
+</div>
+
+<style>
+  .blot-upload-progress progress {
+    width: 100%;
+  }
+
+  .blot-exports {
+    list-style: none;
+    padding: 0;
+  }
+
+  .blot-exports li form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.5em 0;
+  }
+
+  .blot-exports__meta {
+    color: var(--light-text-color);
+  }
+</style>
+
+<script>
+  // Sends the zip a piece at a time: each piece is one request, which the
+  // dashboard can parse, and becomes one part of the upload in the bucket
+  (function () {
+    var form = document.querySelector("[data-blot-upload]");
+    if (!form || !window.fetch || !window.FormData) return;
+
+    var input = form.querySelector("input[type=file]");
+    var csrf = form.querySelector("input[name=_csrf]").value;
+    var partSize = parseInt(form.getAttribute("data-part-size"), 10);
+    var progress = form.querySelector("[data-blot-upload-progress]");
+    var bar = form.querySelector("[data-blot-upload-bar]");
+    var label = form.querySelector("[data-blot-upload-label]");
+    var submit = form.querySelector("[data-blot-upload-submit]");
+    var action = form.getAttribute("action");
+
+    function post(url, data) {
+      var body = new FormData();
+      body.append("_csrf", csrf);
+      for (var name in data) body.append(name, data[name]);
+
+      return fetch(url, {
+        method: "POST",
+        body: body,
+        credentials: "same-origin",
+      }).then(function (res) {
+        return res.json().then(function (json) {
+          if (!res.ok) throw new Error(json.error || "Upload failed");
+          return json;
+        });
+      });
+    }
+
+    // Each piece is tried a few times before the upload gives up
+    function sendPart(url, blob, attempt) {
+      return post(url, { piece: blob }).catch(function (err) {
+        if (attempt >= 3) throw err;
+        return new Promise(function (resolve) {
+          setTimeout(resolve, 2000 * attempt);
+        }).then(function () {
+          return sendPart(url, blob, attempt + 1);
+        });
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      var file = input.files && input.files[0];
+      if (!file) return;
+
+      submit.disabled = true;
+      progress.hidden = false;
+      label.textContent = "Uploading…";
+
+      post(action, { name: file.name, size: file.size })
+        .then(function (upload) {
+          var n = 0;
+
+          function next() {
+            n++;
+            if (n > upload.parts) return post(action + "/" + upload.id + "/complete", {});
+
+            var start = (n - 1) * partSize;
+            var blob = file.slice(start, Math.min(start + partSize, file.size));
+
+            return sendPart(action + "/" + upload.id + "/parts/" + n, blob, 1).then(function () {
+              bar.value = Math.round((n / upload.parts) * 100);
+              return next();
+            });
+          }
+
+          return next();
+        })
+        .then(function (done) {
+          label.textContent = "Reading the export…";
+          window.location = done.url;
+        })
+        .catch(function (err) {
+          submit.disabled = false;
+          label.textContent = err.message + ". Please try again.";
+        });
+    });
+  })();
+</script>

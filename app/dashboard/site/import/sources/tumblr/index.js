@@ -21,8 +21,11 @@ async function page(host, start) {
     }));
   } catch (e) {
     if (lifecycle.current() && lifecycle.current().signal.aborted) throw e;
+    // What Tumblr (or the network) said, in the log and the message
+    const reason = e.status ? `Tumblr answered ${e.status}` : e.message;
+    console.error("Import: Tumblr", host, "start=" + start, reason);
     throw new Error(
-      `Blot couldn't read ${host} from Tumblr. Check the address, and that the blog is public.`,
+      `Blot couldn't read ${host} from Tumblr (${reason}). Check the address, and that the blog is public.`,
       { cause: e }
     );
   }
