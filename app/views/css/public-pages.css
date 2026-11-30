@@ -694,6 +694,50 @@
   left: -9999px;
 }
 
+/* To do and Done side by side under a hairline, across columns 2 to 4
+   where the page has them, each headed as About's "What we're working on"
+   (partials/about-work.html); on phones, one above the other */
+.news-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px var(--page-gutter);
+  align-items: start;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+.documentation-article .news-column > h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+  scroll-margin-top: 128px;
+}
+
+.news-column {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-article .news-column > .news-day:first-of-type {
+  margin-top: 0;
+}
+
+@media (min-width: 1081px) {
+  .news-columns {
+    margin-right: var(--wide-overhang);
+  }
+}
+
+@media (max-width: 640px) {
+  .news-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Done: each day under its date, a ticked box beside each change */
 .documentation-article .news-day {
   margin: 24px 0 8px;
@@ -741,7 +785,7 @@
 /* To do: the root TODO file as Markdown, an empty box beside each item,
    a dash beside each point under it */
 .news-page .todo {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .news-page .todo hr {
