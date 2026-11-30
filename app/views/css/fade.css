@@ -1,0 +1,31 @@
+/* Images marked data-fade (the template cards' screenshots, the tools'
+   icons, the people's and Discover's avatars) fade in as they load, rather
+   than appearing at once over a slow connection. Their boxes keep their
+   size and whatever is behind them (the cards' grey) until then.
+   partials/head.html adds js-fade to <html> and marks each image
+   is-loaded and is-fade-in as it loads; partials/footer.html marks those
+   already loaded by the end of the page is-loaded and is-instant, so they
+   show at once. Without a script nothing is hidden, and with reduced motion an
+   image just appears when it has loaded. The fade is an animation, not a
+   transition, so it leaves the cards' own opacity transitions alone. */
+@media (prefers-reduced-motion: no-preference) {
+  .js-fade img[data-fade]:not(.is-loaded) {
+    opacity: 0;
+  }
+
+  .js-fade img[data-fade].is-fade-in {
+    animation: image-fade-in 250ms ease-out;
+  }
+}
+
+/* Shown at once: no transition from the hidden state (the template cards'
+   screenshots have one, for the hover) */
+.js-fade img[data-fade].is-instant {
+  transition: none;
+}
+
+@keyframes image-fade-in {
+  from {
+    opacity: 0;
+  }
+}

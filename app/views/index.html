@@ -59,7 +59,7 @@
                   src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
                   srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
                   sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)"
-                  width="1200" height="883" loading="{{loading}}" decoding="async" alt="">
+                  width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade>
                 <div class="home-template-folder">{{{folder_html}}}</div>
               </div>
               <div class="home-template-caption">
@@ -109,7 +109,7 @@
     <p>Blot publishes files, so it works with your favorite text editor, word processor and photo app.</p>
     <ul class="home-tools" role="list">
       {{#homeTools}}
-      <li><a href="{{href}}"><span class="home-tools-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px"></span><span class="home-tools-text"><span class="home-tools-name">{{name}}</span><span class="home-tools-kind">{{kind}}</span></span></a></li>
+      <li><a href="{{href}}"><span class="home-tools-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="home-tools-text"><span class="home-tools-name">{{name}}</span><span class="home-tools-kind">{{kind}}</span></span></a></li>
       {{/homeTools}}
     </ul>
     <p class="home-onward"><a href="/how/tools">All tools</a></p>

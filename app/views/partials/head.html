@@ -6,6 +6,12 @@
 <meta name="description" content="{{ description }}" />
 {{/selected.dashboard}}
 {{^selected.dashboard}}
+<!-- Images marked data-fade fade in as they load (css/fade.css): js-fade
+     makes them transparent until then, so without a script they show as
+     usual, and one listener for the whole page marks each loaded. One that
+     loads while the page is still being read (from the cache, say) shows
+     at once, as partials/footer.html shows those loaded by its end. -->
+<script>(function(d){d.documentElement.classList.add("js-fade");function f(v){var t=v.target,c=t.classList;if(t.tagName!=="IMG"||!t.hasAttribute("data-fade")||c.contains("is-loaded"))return;if(d.readyState=="loading"){c.add("is-loaded","is-instant");requestAnimationFrame(function(){requestAnimationFrame(function(){c.remove("is-instant")})})}else c.add("is-loaded","is-fade-in")}d.addEventListener("load",f,true);d.addEventListener("error",f,true)})(document)</script>
 <!-- The public pages' description, the page's own or Blot's, and the Open
      Graph and Twitter tags that link previews read, from the same title,
      description and address (documentation/index.js sets canonicalURL) -->
