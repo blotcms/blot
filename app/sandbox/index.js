@@ -221,9 +221,22 @@ function streamViaBroker(socketPath, job, args, input) {
       },
       destroy(err, callback) {
         socket.destroy();
+        // A reader that stops early stops the input too
+        if (!succeeded) abandonInput();
         callback(err);
       },
     });
+
+    // A Readable piped into a socket that is destroyed is only unpiped and
+    // paused, which would leave its file or download open
+    function abandonInput() {
+      if (
+        input &&
+        !Buffer.isBuffer(input) &&
+        typeof input.destroy === "function"
+      )
+        input.destroy();
+    }
 
     // The output may fail before its reader has started (a whole reply can
     // arrive in one chunk): the reader still gets the error, from the
@@ -249,13 +262,22 @@ function streamViaBroker(socketPath, job, args, input) {
       );
     };
 
+    // Before the stream has started, stream() reports the rejection; after,
+    // the failure is reported here, once
+    let reported = false;
+
     function fail(err) {
       clearTimeout(timer);
+      abandonInput();
       if (!started) {
         started = true;
         refused = true;
         socket.destroy();
         return reject(err);
+      }
+      if (!reported) {
+        reported = true;
+        alerts.jobFailed(job, err);
       }
       output.destroy(err);
     }
@@ -314,8 +336,7 @@ function streamViaBroker(socketPath, job, args, input) {
               result && BROKER_ERRORS.includes(result.error)
                 ? result.error.toUpperCase().replace(/-/g, "_")
                 : "BAD_REPLY";
-            alerts.jobFailed(job, sandboxError(code));
-            return output.destroy(sandboxError(code, "sandbox: " + code));
+            return fail(sandboxError(code, "sandbox: " + code));
           }
 
           if (!/^\d{1,9}$/.test(text) || Number(text) > MAX_FRAME_BYTES)
@@ -358,7 +379,7 @@ function streamViaBroker(socketPath, job, args, input) {
             : sandboxError("BAD_REPLY", "no reply")
         );
       if (!succeeded && !output.destroyed)
-        output.destroy(sandboxError("TRUNCATED", "reply was cut short"));
+        fail(sandboxError("TRUNCATED", "reply was cut short"));
     });
 
     idle();
