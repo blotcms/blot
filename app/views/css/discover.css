@@ -6,15 +6,15 @@
    homepage's main (css/home.css, .home-content), which has no gutters of
    its own, so the layout's margins give them, as on the documentation. */
 
-/* The people scroll away with the page, unlike On this page, in a column a
-   fixed 220px wide rather than as wide as the longest name (the narrow
-   layout below sets its own width), in a grey card
-   (css/public-pages.css, .public-page-card) */
+/* The people scroll away with the page, unlike On this page, in a grey
+   card (css/public-pages.css, .public-page-card) as wide as their column
+   (the narrow layout below sets its own width) */
 .discover-layout .documentation-toc.discover-people {
   position: static;
   box-sizing: border-box;
-  width: 220px;
-  max-width: calc(100% - 32px);
+  justify-self: stretch;
+  width: auto;
+  max-width: none;
   max-height: none;
   overflow: visible;
 }
