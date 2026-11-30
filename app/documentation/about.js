@@ -35,7 +35,9 @@ const config = require("config");
 
 if (config.environment === "development")
   chokidar
-    .watch(NOTES_DIRECTORY, { cwd: NOTES_DIRECTORY })
+    // ignoreInitial: TOC is already built; otherwise chokidar's add event
+    // for each note rebuilt it once per file at startup
+    .watch(NOTES_DIRECTORY, { cwd: NOTES_DIRECTORY, ignoreInitial: true })
     .on("all", () => (TOC = buildTOC(NOTES_DIRECTORY)));
 
 notes.use(function (req, res, next) {
