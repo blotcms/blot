@@ -225,8 +225,14 @@ function streamViaBroker(socketPath, job, args, input) {
       },
     });
 
+    // The output may fail before its reader has started (a whole reply can
+    // arrive in one chunk): the reader still gets the error, from the
+    // stream's errored state, but there must be a listener meanwhile
+    output.on("error", () => {});
+
     let buffered = Buffer.alloc(0);
     let started = false;
+    let refused = false;
     let frame = null;
     let ended = false;
     let connectError = null;
@@ -244,6 +250,7 @@ function streamViaBroker(socketPath, job, args, input) {
       clearTimeout(timer);
       if (!started) {
         started = true;
+        refused = true;
         socket.destroy();
         return reject(err);
       }
@@ -334,6 +341,7 @@ function streamViaBroker(socketPath, job, args, input) {
     });
     socket.on("close", () => {
       clearTimeout(timer);
+      if (refused) return;
       if (!started)
         return fail(
           connectError

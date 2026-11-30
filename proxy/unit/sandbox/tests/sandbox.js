@@ -592,7 +592,7 @@ describe("sandbox broker and jail", function () {
 
   test("broker: a stream job's output comes back in frames as it comes, then its result", async () => {
     await withBroker(
-      { jobs: JOBS({ stream: true, maxOutputBytes: 1e9 }) },
+      { jobs: JOBS({ stream: true, maxOutputBytes: 1e9, maxInputBytes: 1e9 }) },
       async (socket) => {
         const input = Buffer.alloc(300 * 1000, "a");
         const reply = readStream(await requestRaw(socket, job, input));
