@@ -284,13 +284,55 @@
   }
 }
 
-/* Who made Blot? (partials/about-people.html): six to a row across
-   columns 2 to 4, two to a column, as the homepage's people */
-@media (min-width: 1081px) {
-  .documentation-article > ul.card-grid.about-people {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-right: var(--wide-overhang);
-  }
+/* Who made Blot? (partials/about-people.html): each picture over its
+   name, centred on one line, packed from the left 16px apart */
+.documentation-article > .about-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  max-width: none;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article > .about-people li {
+  min-width: 40px;
+  margin: 0;
+  padding: 0;
+}
+
+.about-people a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  text-align: center;
+  text-decoration: none;
+}
+
+.about-people a:hover .about-people-name {
+  text-decoration: underline;
+}
+
+.about-people a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.about-people-avatar {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--light-background-color);
+}
+
+.about-people-name {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* -- Questions (questions/) --------------------------------------------- */
