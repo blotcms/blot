@@ -8,14 +8,16 @@
 const pane = require("helper/pane");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
 
-// The site Safari shows: the Trip to France post, and its Photos page, a
-// grid of every picture on the site, which js/home-video.js switches to.
+// The site Safari shows: the Trip to France post, its Photos page, a grid
+// of every picture on the site, and one photo's own page, which
+// js/home-video.js switches between.
 // It goes straight into the browser window rather than into pane's
 // sandboxed iframe: that page has an opaque origin, which the CDN's images
 // don't load in, and an iframe per homepage view is heavy. photos is the
 // album template's screenshot; css/home.css crops four of its pictures out
-// of it. The Sunset tile is hidden until the picture is in the folder.
-const site = (photos) =>
+// of it. The Sunset tile, the newest and so first, is hidden until the
+// picture is in the folder; clicking it opens its own page.
+const site = (photos, sunset = cdnURL("/images/home-video/sunset-640.webp")) =>
   `<div class="home-video-site" data-view="post" style="--home-video-photos: url(${photos})">` +
   `<header><b>My site</b><span>Photos</span><span>About</span></header>` +
   `<div class="home-video-post">` +
@@ -29,10 +31,13 @@ const site = (photos) =>
   `</div>` +
   `<div class="home-video-index"><h4>Photos</h4>` +
   `<div class="home-video-grid">` +
+  `<i data-home-video-new hidden style="background-image: url(${sunset})"></i>` +
   `<i style="background-image: url(${cdnURL("/images/home-video/lilacs.webp")})"></i>` +
   `<i class="home-video-crop"></i><i class="home-video-crop"></i><i class="home-video-crop"></i><i class="home-video-crop"></i>` +
-  `<i data-home-video-new hidden style="background-image: url(${cdnURL("/images/home-video/sunset.webp")})"></i>` +
   `</div></div>` +
+  `<div class="home-video-photo"><span class="home-video-back">← Photos</span>` +
+  `<i style="background-image: url(${sunset})"></i>` +
+  `<h4>Sunset</h4><time>Today</time></div>` +
   `</div>`;
 
 const cache = new Map();

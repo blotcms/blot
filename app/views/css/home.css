@@ -461,6 +461,33 @@
   display: block;
 }
 
+/* One photo's own page, opened from the grid: the picture across the
+   column, its title under it, and a way back */
+.home-video-photo {
+  display: none;
+}
+
+.home-video-site[data-view="photo"] .home-video-post {
+  display: none;
+}
+
+.home-video-site[data-view="photo"] .home-video-photo {
+  display: block;
+}
+
+.home-video-photo i {
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin: 18px 0 20px;
+  border-radius: 2px;
+  background: no-repeat center / cover;
+}
+
+.home-video-back {
+  color: #777;
+  font: 15px / 1 -apple-system, system-ui, sans-serif;
+}
+
 .home-video-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -484,29 +511,20 @@
   background-size: 590% auto;
 }
 
-.home-video-grid .home-video-crop:nth-child(2) {
+.home-video-grid .home-video-crop:nth-child(3) {
   background-position: 4.2% 10.9%;
 }
 
-.home-video-grid .home-video-crop:nth-child(3) {
+.home-video-grid .home-video-crop:nth-child(4) {
   background-position: 27.1% 42.2%;
 }
 
-.home-video-grid .home-video-crop:nth-child(4) {
+.home-video-grid .home-video-crop:nth-child(5) {
   background-position: 27.1% 72.9%;
 }
 
-.home-video-grid .home-video-crop:nth-child(5) {
+.home-video-grid .home-video-crop:nth-child(6) {
   background-position: 95.8% 41.5%;
-}
-
-/* Safari reloading: the page dims for a moment (js/home-video.js) */
-.home-video .home-video-browser .pane-page {
-  transition: opacity 200ms ease;
-}
-
-.home-video .home-video-browser .pane-page.is-reloading {
-  opacity: 0.35;
 }
 
 /* Sunset.jpg in the folder: hidden until it is dragged in, so a still
@@ -537,6 +555,9 @@
   box-shadow: 0 6px 16px rgb(0 0 0 / 30%);
   opacity: 0.9;
   pointer-events: none;
+  /* Lifted a little off the desktop, and tilted, as a dragged icon is */
+  transform: scale(1.12) rotate(-4deg);
+  transition: transform 180ms ease;
 }
 
 .home-video-site hr {
@@ -551,6 +572,13 @@
   left: 859px;
   z-index: 5;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
+  transform-origin: 2px 2px;
+  transition: transform 120ms ease;
+}
+
+/* A click or a grab: the pointer dips for a moment (js/home-video.js) */
+.home-video-pointer.is-pressed {
+  transform: scale(0.82);
 }
 
 /* A play button, always shown; darker on hover and focus */
