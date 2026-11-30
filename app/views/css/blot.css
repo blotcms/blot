@@ -1140,11 +1140,8 @@ body.watch-page .main-section {
 }
 
 .pricing-plan .pricing-create {
-  justify-content: center;
+  display: block;
   width: 100%;
-  height: 34px;
-  margin: 0;
-  font-size: 13px;
 }
 
 .feature-list {

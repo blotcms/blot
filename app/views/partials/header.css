@@ -366,23 +366,23 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   }
 }
 
-/* Sign up and Log in (or Dashboard): Are.na's small header buttons (values
-   read from are.na in light mode), in the links' system-ui type. Log in is
-   light grey; Sign up and Dashboard are filled, in our blue where Are.na's
-   is navy. Pointed at, the grey one gains a hairline border and the blue
-   one turns black, as theirs do.
+/* Sign up and Log in (or Dashboard), sized as Apple's local navigation's
+   Buy button (apple.com, #ac-localnav .ac-ln-button): a 24px pill with
+   12px regular words. Sign up and Dashboard in Apple's blue; Log in keeps
+   its grey, gaining a hairline border when pointed at.
    rgba(), not rgb( / ): the minifier drops slash colours in shorthands. */
 .public-header .public-account a {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   box-sizing: border-box;
-  height: 24px;
-  padding: 0 10px;
+  min-width: 45px;
+  padding: 3px 10px;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 980px;
   background: rgb(247, 247, 247);
   color: rgb(51, 51, 51);
-  font: 700 12.5px / 19.5px var(--font-family);
+  font: 400 12px / 1.33337 var(--font-family);
+  letter-spacing: -0.01em;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 150ms ease;
@@ -399,19 +399,19 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 }
 
 .public-header .public-account a.public-account-primary {
-  background: var(--brochure-accent-color);
+  background: rgb(0, 113, 227);
   color: rgb(255, 255, 255);
 }
 
 .public-header .public-account a.public-account-primary:hover {
-  border-color: rgb(0, 0, 0);
-  background: rgb(0, 0, 0);
+  border-color: transparent;
+  background: #0076df;
   color: rgb(255, 255, 255);
 }
 
 .public-header .public-account a.public-account-primary:active {
-  border-color: var(--brochure-accent-color);
-  background: #3d84e6;
+  border-color: transparent;
+  background: #006edb;
 }
 
 /* The rule above that shows signed-in links (display: block !important)
@@ -424,13 +424,17 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 }
 
 html[data-auth="in"] .public-header .public-account a.signed-in {
-  display: inline-flex !important;
+  display: inline-block !important;
 }
 
-.public-header .public-navigation a:focus-visible,
-.public-header .public-account a:focus-visible {
+.public-header .public-navigation a:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
+}
+
+.public-header .public-account a:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
 }
 
 @media (max-width: 768px) {

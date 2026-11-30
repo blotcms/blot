@@ -65,15 +65,12 @@
 /* The homepage's grey button (css/home.css, .home-intro-cta) at the
    column's size, as Pricing's Create a website */
 .documentation-article .public-page-button {
-  height: 34px;
-  margin: 0;
   background: #f4f3f1;
   color: #333;
-  text-decoration: none;
-  font-size: 13px;
 }
 
 .documentation-article .public-page-button:hover {
+  background: #ecebe8;
   color: #000;
 }
 

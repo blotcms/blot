@@ -114,43 +114,49 @@
   }
 }
 
-/* Create a website, under the thumbnail: the header's blue Sign up (or
-   Dashboard) button (partials/header.css, .public-account a), scaled so
-   its words are 16px: 16 / 12.5 */
+/* Create a website (the homepage's hero, the plan's card, partials/
+   pricing-plan.html): Apple's hero Buy button (apple.com,
+   .button-elevated), a 45px pill with 17px regular words, 32px with 14px
+   words on phones */
 .home-intro-cta {
-  --scale: 1.28;
-  display: flex;
-  align-items: center;
+  display: inline-block;
   box-sizing: border-box;
-  width: max-content;
-  height: calc(24px * var(--scale));
-  /* 44px: the 40px between the heading's baseline and the thumbnail, plus
-     4px for the thumbnail's shadow, which falls into this gap */
-  margin: 44px auto 0;
-  padding: 0 calc(10px * var(--scale));
+  min-width: 28px;
+  margin: 0;
+  padding: 11px 21px;
   border: 1px solid transparent;
-  border-radius: calc(3px * var(--scale));
-  background: var(--brochure-accent-color);
+  border-radius: 980px;
+  background: rgb(0, 113, 227);
   color: rgb(255, 255, 255);
-  font: 700 calc(12.5px * var(--scale)) / 1 var(--font-family);
+  font: 400 17px / 1.23536 var(--font-family);
+  letter-spacing: -0.022em;
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-/* Pointed at, the same blue a touch darker */
 .home-intro-cta:hover {
-  background: var(--brochure-accent-color);
+  background: rgb(0, 119, 237);
   color: rgb(255, 255, 255);
   text-decoration: none;
-  filter: brightness(0.92);
 }
 
 .home-intro-cta:active {
-  border-color: var(--brochure-accent-color);
+  background: rgb(0, 110, 219);
 }
 
 .home-intro-cta:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+@media (max-width: 734px) {
+  .home-intro-cta {
+    padding: 6px 21px;
+    font-size: 14px;
+    line-height: 1.28577;
+    letter-spacing: -0.016em;
+  }
 }
 
 
