@@ -83,7 +83,7 @@ module.exports = function (req, res, next) {
   // section's carries aria-current, a whole attribute, since a Mustache
   // section can't sit inside a tag
   res.locals.current = {};
-  ["templates", "how", "about", "pricing", "discover"].forEach(
+  ["templates", "how", "about", "pricing", "discover", "contact"].forEach(
     function (section) {
       if (res.locals.selected[section])
         res.locals.current[section] = 'aria-current="true"';

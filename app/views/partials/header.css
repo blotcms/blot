@@ -304,9 +304,9 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   opacity: 1;
 }
 
-/* Templates, Documentation, About, Pricing and Discover beside the logo;
-   the account links (Sign up and Log in, or Dashboard) on the right, their
-   edge on the page's margin */
+/* Templates, Documentation, About, Pricing, Discover and Contact beside
+   the logo; the account links (Sign up and Log in, or Dashboard) on the
+   right, their edge on the page's margin */
 .public-header .public-navigation,
 .public-header .public-account {
   display: flex;
@@ -329,7 +329,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 /* The links and the 24px buttons on one line, 18px down: level with the
    folder's top edge, a little above it; on phones they keep their own
    rows (below) */
-@media (min-width: 641px) {
+@media (min-width: 761px) {
   .public-header .public-navigation,
   .public-header .public-account {
     height: 24px;
@@ -464,7 +464,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
    the header stays one row: the logo, the account buttons, then the button.
    Opened, the links push the page down in a list under the header. They
    don't cover the page, so nothing needs a script to dismiss it */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .public-header .public-masthead {
     position: relative;
     flex-wrap: wrap;
