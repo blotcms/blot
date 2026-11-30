@@ -31,6 +31,9 @@ are all left alone.
 At most 25 links per entry are turned into cards, fetched a few at a time, so
 a page full of dead links can't stall the build.
 
+Link cards run after the Twitter and video embed plugins, so a link those
+embed stays an embed.
+
 ## Options
 
 - `layout` - `compact` (default: thumbnail beside the text) or `large`
@@ -51,7 +54,8 @@ credentials, resolved against the page's URL after redirects.
 The preview image and icon are fetched and re-encoded in the sandbox (kind
 `image`: JPEG, PNG, GIF or WebP, never SVG), shrunk by the `resize` job to fit
 640px and 64px, and stored in the blog's assets under `_link_cards/`, named
-from the remote URL. Cards link the CDN copy, never the remote URL. The sweep
+from the remote URL and the image's bytes, so a changed image gets a new CDN
+URL. Cards link the CDN copy, never the remote URL. The sweep
 of generated files (`storage/sweep`) removes the ones no entry links any more;
 a card whose cached image has gone makes it again.
 

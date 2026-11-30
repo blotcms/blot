@@ -285,6 +285,27 @@ describe("link cards plugin", function () {
       expect(shouldTransform($, el, { domain: "blog.example" })).toBe(true);
     });
 
+    it("does not swallow an image beside the link", function () {
+      const { $, el } = node(
+        `<p><a href="https://example.com/x">https://example.com/x</a> <img src="photo.jpg"></p>`
+      );
+      expect(shouldTransform($, el, { domain: "blog.example" })).toBe(false);
+
+      const item = node(
+        `<ul><li><a href="https://example.com/x">https://example.com/x</a><img src="photo.jpg"></li></ul>`
+      );
+      expect(shouldTransform(item.$, item.el, { domain: "blog.example" })).toBe(
+        false
+      );
+    });
+
+    it("transforms a link wrapped in emphasis", function () {
+      const { $, el } = node(
+        `<p><strong><a href="https://example.com/x">https://example.com/x</a></strong></p>`
+      );
+      expect(shouldTransform($, el, { domain: "blog.example" })).toBe(true);
+    });
+
     it("does not turn a bare link in a heading into a card", function () {
       const { $, el } = node(
         `<h1><a href="https://example.com/x">https://example.com/x</a></h1>`

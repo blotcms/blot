@@ -72,7 +72,7 @@ function replaceWithCard($, el, html) {
   // wrapped in <em>/<strong> is still handled.
   const paragraph = $el.closest("p");
 
-  if (paragraph.length && textContent(paragraph.text()) === text) {
+  if (paragraph.length && onlyLink($, paragraph, el, text)) {
     paragraph.replaceWith(html);
   } else {
     $el.replaceWith(html);
@@ -114,19 +114,33 @@ function shouldTransform($, el, options) {
   // <h1><article>… or <p><article>…
   const paragraph = $(el).closest("p");
   if (paragraph.length) {
-    return textContent(paragraph.text()) === normalizedText;
+    return onlyLink($, paragraph, el, normalizedText);
   }
 
   const host = $(el).parent();
   const hostName = host.length ? (host[0].name || "").toLowerCase() : "";
   if (
     FLOW_CONTENT_HOSTS.has(hostName) &&
-    textContent(host.text()) === normalizedText
+    onlyLink($, host, el, normalizedText)
   ) {
     return true;
   }
 
   return false;
+}
+
+// Whether a paragraph holds the link and nothing else: no other text, and no
+// element but the link and what wraps it (<em>, <strong>), so replacing the
+// paragraph with the card can't drop an image or a line break beside it
+function onlyLink($, paragraph, el, text) {
+  if (textContent(paragraph.text()) !== text) return false;
+
+  // A link with elements inside it never becomes a card (shouldTransform)
+  const wrappers = $(el).parentsUntil(paragraph).toArray();
+  return paragraph
+    .find("*")
+    .toArray()
+    .every((node) => node === el || wrappers.includes(node));
 }
 
 function normalizeLayout(layout) {

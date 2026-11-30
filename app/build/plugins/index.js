@@ -65,11 +65,13 @@ var loaded = loadPlugins({
   mediaPreload: require("./mediaPreload"),
   callouts: require("./callouts"),
   linkScreenshot: require("./linkScreenshot"),
-  linkCards: require("./linkCards"),
   titlecase: require("./titlecase"),
   twitter: require("./twitter"),
   typeset: require("./typeset"),
   videoEmbeds: require("./videoEmbeds"),
+  // After twitter and videoEmbeds, so a link they embed stays an embed: a
+  // card replaces the link's text, which they look for.
+  linkCards: require("./linkCards"),
   wikilinks: require("./wikilinks"),
   zoom: require("./zoom"),
   // Must run last: it bakes any remaining folder-relative href/src/poster/
