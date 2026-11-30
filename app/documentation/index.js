@@ -9,6 +9,9 @@ const documentation = Express.Router();
 
 const VIEW_DIRECTORY = config.views_directory;
 
+// Pages without a pane or finder window skip their stylesheet
+documentation.use(require("./windows-stylesheet"));
+
 documentation.get(
   [
     "/how/format/{*splat}",

@@ -11,13 +11,17 @@ const MIME_TYPES = {
   ".svg": "image/svg+xml",
 };
 
-module.exports = async function () {
+// The finder's stylesheets in css/, all of them or only those named (e.g.
+// ["fonts.css"]): the docs bundle takes the fonts, which every page's
+// <code> uses, and the windows' stylesheet the rest (build/css.js)
+module.exports = async function (only) {
   var images = await fs.readdir(__dirname + "/images");
   var styles = await fs.readdir(__dirname + "/css");
   var css = "";
 
   for (const name of styles) {
     if (name.indexOf(".css") === -1) continue;
+    if (only && !only.includes(name)) continue;
     css += await fs.readFile(__dirname + "/css/" + name, "utf-8");
   }
 

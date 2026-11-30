@@ -86,6 +86,10 @@
 {{/selected.dashboard}}
 {{^selected.dashboard}}
 <link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation.min.css{{/cdn}}" />
+<!-- The finder's and pane's windows, each removed from pages without one
+     (documentation/windows-stylesheet.js) -->
+<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation-finder.min.css{{/cdn}}" data-windows-stylesheet="finder" />
+<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation-pane.min.css{{/cdn}}" data-windows-stylesheet="pane" />
 {{/selected.dashboard}}
 {{#selected.questions}}
 <link rel="stylesheet" type="text/css" href="{{#cdn}}/questions/tagify.css{{/cdn}}" />

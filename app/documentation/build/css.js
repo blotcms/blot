@@ -8,7 +8,13 @@ const clfdate = require("helper/clfdate");
 
 const buildFinderCSS = require("../tools/finder/build.js");
 const pane = require("helper/pane");
-const { DOCUMENTATION_BUNDLE_EXCLUDES } = require("./pageSpecificAssets");
+const {
+  DOCUMENTATION_BUNDLE_EXCLUDES,
+  FINDER_STYLESHEET,
+  PANE_STYLESHEET,
+} = require("./pageSpecificAssets");
+
+const FINDER_FONTS = ["fonts.css"];
 
 // Shared with the documentation bundle, in this order, ahead of the
 // dashboard's own CSS
@@ -58,10 +64,10 @@ module.exports =
     );
 
     const documentationCSS = await mergeCSSFiles(documentationFiles);
-    const finderCSS = await buildFinderCSS();
-    // the pane windows' stylesheet (all three OS skins; the head script picks one by <html data-os>)
+    // The finder's fonts stay in the bundle: every page's <code> uses them
+    const finderFontsCSS = await buildFinderCSS(FINDER_FONTS);
     const fullDocumentationCSS =
-      documentationCSS.styles + "\n" + finderCSS + "\n" + pane.assets().css;
+      documentationCSS.styles + "\n" + finderFontsCSS;
     await fs.writeFile(
       join(destination, "documentation.min.css"),
       fullDocumentationCSS
@@ -71,6 +77,28 @@ module.exports =
       "documentation.min.css built: ",
       prettySize(Buffer.byteLength(fullDocumentationCSS, "utf8") / 1024)
     );
+
+    // The windows' stylesheets, after the bundle as they were at its end:
+    // the finder's, then pane's (all three OS skins; the head script picks
+    // one by <html data-os>). A page loads each only if it has one of its
+    // windows (documentation/windows-stylesheet.js).
+    const finderCSS = await buildFinderCSS(
+      (await fs.readdir(join(__dirname, "../tools/finder/css"))).filter(
+        (name) => name.endsWith(".css") && !FINDER_FONTS.includes(name)
+      )
+    );
+    const paneCSS = pane.assets().css;
+    for (const [path, css] of [
+      [FINDER_STYLESHEET, finderCSS],
+      [PANE_STYLESHEET, paneCSS],
+    ]) {
+      await fs.writeFile(join(destination, path), css);
+      console.log(
+        clfdate(),
+        path + " built: ",
+        prettySize(Buffer.byteLength(css, "utf8") / 1024)
+      );
+    }
 
     // Dashboard pages load dashboard.min.css alone: the shared base and
     // components from css/ and partials/, then the dashboard's own CSS.

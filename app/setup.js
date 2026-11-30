@@ -261,6 +261,8 @@ async function runPostListenTasks() {
       "/dashboard.min.css",
       "/dashboard.min.js",
       "/documentation.min.css",
+      "/documentation-finder.min.css",
+      "/documentation-pane.min.css",
       "/documentation.min.js",
     ].map((path) => cdnURL(path, (p) => p));
 
