@@ -15,6 +15,7 @@ describe("scheduler", function () {
     "check-ssl-certificates",
     "check-redis-host",
     "check-unit-memory",
+    "sweep-exports",
     "sweep-git",
     "prune-tmp",
     "git-store-maintenance",

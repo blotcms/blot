@@ -50,11 +50,17 @@ describe("storage/s3 uploadStream", function () {
       throw new Error("source broke");
     }
 
-    await expectAsync(
-      s3.uploadStream("exports/c.zip", Readable.from(failing()), {
+    let error;
+
+    try {
+      await s3.uploadStream("exports/c.zip", Readable.from(failing()), {
         partSize: PART,
-      })
-    ).toBeRejectedWithError("source broke");
+      });
+    } catch (err) {
+      error = err;
+    }
+
+    expect(error && error.message).toBe("source broke");
 
     expect(await s3.head("exports/c.zip")).toBe(null);
   });
