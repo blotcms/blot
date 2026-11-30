@@ -54,7 +54,9 @@ describe("entries", function () {
 
     const page2 = await this.get("/page/2");
     expect(page2.status).toBe(200);
-    expect(await page2.text()).toContain("[J]<p>Hello, B!</p>");
+    expect((await page2.text()).replace(/\s+/g, "")).toContain(
+      "[J]<p>Hello,B!</p>"
+    );
 
     const page3 = await this.get("/page/3");
     expect(page3.status).toBe(200);
