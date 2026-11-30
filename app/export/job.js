@@ -142,9 +142,10 @@ async function start(blogID, options = {}) {
   multi.pExpire(recordKey, KEEP_MS);
   multi.zAdd(key.list(blogID), { score: now, value: exportID });
   multi.pExpire(key.list(blogID), KEEP_MS);
+  // In the same transaction, so there is never a queued export with nothing
+  // to run it
+  alarms.queueSet(multi, blogID + ":" + exportID, now);
   await multi.exec();
-
-  await alarms.set(blogID + ":" + exportID, now);
 
   return get(blogID, exportID);
 }
