@@ -1,11 +1,13 @@
-<!-- The homepage: the line, the video thumbnail and the button in the top
-     60% of the window, on column 2 (css/home.css), then the documentation's
-     layout (css/documentation-layout.css) without its sidebar: the
-     introduction and a section for each part of Blot -->
+<!-- The homepage: the line, the video thumbnail, the introduction and the
+     button in the top 60% of the window, on column 2 (css/home.css), then
+     the people who use Blot and the documentation's layout
+     (css/documentation-layout.css) without its sidebar: a section for each
+     part of Blot -->
 <section class="home-hero">
   <div class="home-hero-inner">
     <h1>Blot turns a folder into a website.</h1>
     {{> video-thumbnail}}
+    <p class="home-intro">No editor to learn, no dashboard to write in. Add, edit or remove a file and your site updates. Your files stay in your own folder. Blot is open source, independent and has been running since 2014. Start from a template for a blog, a portfolio, a journal or almost any other kind of site.</p>
     <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
   </div>
 </section>
@@ -79,9 +81,6 @@
       </div>
     </div>
     <script defer src="{{#cdn}}/home-carousel.min.js{{/cdn}}"></script>
-
-    <!-- The introduction, under the templates -->
-    <p class="home-intro">No editor to learn, no dashboard to write in. Add, edit or remove a file and your site updates. Your files stay in your own folder. Blot is open source, independent and has been running since 2014. Start from a template for a blog, a portfolio, a journal or almost any other kind of site.</p>
 
     <!-- How it works: the file types (all but Org Mode, across columns 2
          to 4), then the ways to sync the folder, and a link on to the

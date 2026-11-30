@@ -85,7 +85,11 @@
     min-height: 380px;
     min-height: max(60vh, 380px);
     margin-top: -96px;
-    padding: 38px 0 0;
+    /* 40px under the button where the hero outgrows the window's 60%, as
+       on phones */
+    /* The header's 96px plus 40px, so the line never slides under the
+       header when the hero outgrows the window's 60% */
+    padding: 136px 0 40px;
   }
 
   .home-hero-inner {
@@ -96,6 +100,23 @@
 @media (max-width: 768px) {
   .home-hero {
     margin-inline: 20px;
+  }
+}
+
+/* The introduction between the thumbnail and the button, 24px from each
+   as the button was from the thumbnail, in the documentation's
+   paragraphs' type; on the page's grid, as wide as column 2 */
+.home-hero .home-intro {
+  max-width: 680px;
+  margin: 24px 0 0;
+  color: #111;
+  font: 400 16px / 24px var(--font-family);
+  letter-spacing: -0.09008px;
+}
+
+@media (min-width: 1081px) {
+  .home-hero .home-intro {
+    max-width: calc((100% - var(--page-gutter)) / 2);
   }
 }
 
@@ -627,14 +648,15 @@
 }
 
 /* The button last in the list but at the end of the first row, on the
-   page's edge, level with the pictures' middle */
+   page's edge, its text on the first row's names' baseline */
 .home-people-strip li.home-people-strip-more {
   grid-row: 1;
   grid-column: -2 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 32px;
+  align-self: start;
+  justify-self: end;
+  /* The button's text starts 4px down (1px border, 3px padding), the
+     names' at the row's top */
+  margin-top: -4px;
 }
 
 .home-people-strip .small-button {
@@ -712,9 +734,6 @@
   margin-top: 0;
 }
 
-.documentation-article > .home-intro {
-  margin-top: 24px;
-}
 
 /* The links that close a section (See all templates, All tools…) */
 .documentation-article > .home-onward {
