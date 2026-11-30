@@ -226,6 +226,12 @@ const loadPartials = async () => {
     partials.breadcrumbs = await fs.readFile(breadcrumbs, "utf8");
   }
 
+  // The closing block shared with the homepage, Discover and the guides
+  partials["page-cta"] = await fs.readFile(
+    path.join(__dirname, "../../views/partials/page-cta.html"),
+    "utf8"
+  );
+
   return partials;
 };
 

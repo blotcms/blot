@@ -900,3 +900,33 @@
 .public-page-links.tool-related {
   border-top: 1px solid var(--border-color);
 }
+
+/* The closing line and button (partials/page-cta.html): under a hairline
+   as the sections above it, 24px from it, 48px below the material before
+   it, out across column 4 where the page has nothing there */
+.page-cta {
+  margin: 48px 0 0;
+  margin-right: var(--wide-overhang, 0px);
+  padding: 24px 0 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.page-cta p {
+  max-width: none;
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* On Templates the cards fill the page, so the block takes the page's
+   margins and a clear space under it */
+.page-cta-wide {
+  margin: 48px var(--page-margin) 0;
+  padding-bottom: 48px;
+  border-top: 1px solid var(--border-color);
+}
+
+.page-cta-wide .page-cta {
+  margin: 0;
+  border-top: 0;
+}
