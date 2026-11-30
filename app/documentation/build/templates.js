@@ -298,7 +298,7 @@ const formatUpdatedLabel = (msAgo) => {
   return `${years} year${years === 1 ? "" : "s"} ago`;
 };
 
-const loadTemplates = async () => {
+const readTemplates = async () => {
   const items = (await fs.readdir(templatesSourceDirectory)).filter(
     (i) => !i.startsWith(".") && !i.endsWith(".md")
   );
@@ -325,7 +325,6 @@ const loadTemplates = async () => {
       // to derive this from yet.
       popularity: typeof pkg.popularity === "number" ? pkg.popularity : 0,
       latest_commit,
-      updated_label: formatUpdatedLabel(Date.now() - latest_commit),
     });
   }
 
@@ -341,6 +340,27 @@ const loadTemplates = async () => {
       // manifest (templates/demo/zip). None if the build skipped it.
       zip_path: (manifest[template.demo_folder] || {}).zip,
     }));
+};
+
+// The homepage and the template search read the list on each request, and
+// rendering the 21 folder windows took a few ms of each. Outside
+// development the sources only change with a deploy, which restarts the
+// process, so one read serves them all; in development each call reads
+// afresh, so an edit shows on the next load.
+let templatesPromise = null;
+
+const loadTemplates = async () => {
+  if (config.environment === "development" || !templatesPromise) {
+    templatesPromise = readTemplates();
+    // A failed read isn't kept: the next call tries again
+    templatesPromise.catch(() => (templatesPromise = null));
+  }
+
+  // "3 days ago" is relative to now, so it's worked out on each call
+  return (await templatesPromise).map((template) => ({
+    ...template,
+    updated_label: formatUpdatedLabel(Date.now() - template.latest_commit),
+  }));
 };
 
 // The lists: these four first, in this order, then the rest most popular
