@@ -1,6 +1,7 @@
 // Lists and edits the posts on Discover (#2639), usually run by an agent for
-// the maintainer. Posts are added with add.js, and a site's name, bio and
-// avatar are set with profile.js.
+// the maintainer. Posts are added with add.js, screenshots of featured sites
+// with screenshot.js, and a site's name, bio and avatar are set with
+// profile.js. A screenshot is named by its ID, from list.
 //
 //   node scripts/discover/manage.js list [--all]
 //   node scripts/discover/manage.js remove <post URL or ID> [...]
@@ -71,7 +72,7 @@ async function list(all) {
           post.date,
           post.site.address,
           post.title,
-          post.photos.length + " photos",
+          post.screenshot ? "screenshot" : post.photos.length + " photos",
           post.showText ? "text" : "",
           post.hidden ? "hidden" : "",
         ]
@@ -141,4 +142,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { main };
+module.exports = { main, postID };
