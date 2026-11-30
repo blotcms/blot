@@ -58,4 +58,13 @@ async function markdown(html) {
   return (await run({ op: "markdown" }, html)).output;
 }
 
-module.exports = { scan, rewrite, markdown };
+// The fields and body of a post in an export's own page, by the name of the
+// sandbox's reader for it (app/sandbox/jobs/html.js: "medium-post")
+async function read(document, html) {
+  const { meta, output } = await run({ op: "read", document }, html);
+  if (!meta.fields || typeof meta.fields !== "object")
+    throw new Error("parse-html: invalid answer");
+  return { fields: meta.fields, html: output };
+}
+
+module.exports = { scan, rewrite, markdown, read };

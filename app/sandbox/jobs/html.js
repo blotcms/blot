@@ -310,6 +310,154 @@ function rewrite(kind, html, replacements) {
   });
 }
 
+// ---- Named documents (for the parse-html job) ----
+
+// An export's own page for one post, read into plain fields and the post's
+// body as HTML. Like the extractions, each is named here and the caller only
+// picks one.
+
+const MAX_FIELD_LENGTH = 1000;
+
+// An element's text with its white space collapsed, capped
+function fieldText(value) {
+  return String(value || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_FIELD_LENGTH);
+}
+
+// A date the page gives in a datetime attribute, as ISO 8601, or ""
+function isoDate(value) {
+  if (typeof value !== "string" || value.length > 64) return "";
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) ? date.toISOString() : "";
+}
+
+// A post in a Medium export (posts/*.html): its title (h1.p-name), subtitle
+// (the p-summary section), the time it was published (time.dt-published,
+// which a draft lacks), its address on Medium (a.p-canonical) and its body
+// (the e-content section) without the title and subtitle Medium repeats at
+// the top of it
+function mediumPost($) {
+  const body = $('section[data-field="body"]').first();
+  body.find(".section-divider").remove();
+  body.find(".graf--title").first().remove();
+  body.find(".graf--subtitle").first().remove();
+
+  const canonical = $("a.p-canonical").first().attr("href");
+  return {
+    fields: {
+      title: fieldText($("h1.p-name").first().text()),
+      subtitle: fieldText($('section[data-field="subtitle"]').first().text()),
+      published: isoDate($("time.dt-published").first().attr("datetime")),
+      canonical: isHTTP(canonical) ? canonical : "",
+    },
+    // An empty draft is the section's wrappers and nothing in them
+    html:
+      body.length &&
+      (body.text().trim() || body.find("img, iframe, video, audio").length)
+        ? body.html() || ""
+        : "",
+  };
+}
+
+// Substack's widgets as a reader of the post would never want them in a
+// file: subscribe forms and buttons, polls, and players for media the
+// export doesn't include
+const SUBSTACK_CHROME = [
+  '[data-component-name="SubscribeWidgetToDOM"]',
+  ".subscription-widget-wrap",
+  ".subscription-widget-wrap-editor",
+  '[data-component-name="PollToDOM"]',
+  '[data-component-name="AudioPlaceholder"]',
+  '[data-component-name="VideoPlaceholder"]',
+  ".image-link-expand",
+  "form",
+  "button",
+  "svg",
+].join(", ");
+
+const SUBSCRIBE_OR_SHARE = /\/subscribe\b|[?&]action=share\b|\/share\b/;
+
+// The attributes Substack keeps its widgets' settings in, as JSON
+function dataAttrs(el) {
+  const value = el.attr("data-attrs");
+  if (typeof value !== "string" || value.length > 64 * 1024) return {};
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+// A post's body in a Substack export (posts/<id>.html): the post without
+// Substack's widgets, its buttons as plain links (or gone, for the ones that
+// subscribe or share), a post it embedded as a link to it, and each image
+// on its own rather than inside a link to a bigger copy of itself
+function substackPost($) {
+  $(SUBSTACK_CHROME).remove();
+
+  $('[data-component-name="ButtonCreateButton"], .button-wrapper').each(
+    (i, el) => {
+      const link = $(el).find("a").first();
+      const href = link.attr("href");
+      if (!isHTTP(href) || SUBSCRIBE_OR_SHARE.test(href))
+        return void $(el).remove();
+      const replacement = $("<p><a></a></p>");
+      replacement.find("a").attr("href", href).text(fieldText(link.text()));
+      $(el).replaceWith(replacement);
+    }
+  );
+
+  $(".embedded-post-wrap").each((i, el) => {
+    const { url, title } = dataAttrs($(el));
+    if (!isHTTP(url)) return void $(el).remove();
+    const replacement = $("<p><a></a></p>");
+    replacement
+      .find("a")
+      .attr("href", url)
+      .text(fieldText(typeof title === "string" && title ? title : url));
+    $(el).replaceWith(replacement);
+  });
+
+  $("a.image-link").each((i, el) => {
+    const img = $(el).find("img").first();
+    if (!img.length) return void $(el).remove();
+    // Substack keeps the original upload (a HEIC from a phone) as the image's
+    // source and links to a copy its CDN converts, which is the one to keep
+    const href = $(el).attr("href");
+    if (/\.(heic|heif)$/i.test(img.attr("src") || "") && isHTTP(href))
+      img.attr("src", href);
+    $(el).replaceWith(img);
+  });
+
+  $("picture").each((i, el) => {
+    const img = $(el).find("img").first();
+    if (img.length) $(el).replaceWith(img);
+    else $(el).remove();
+  });
+
+  $("img").each((i, el) => {
+    $(el).removeAttr("srcset").removeAttr("sizes").removeAttr("data-attrs");
+  });
+
+  return { fields: {}, html: $("body").html() || "" };
+}
+
+const DOCUMENTS = {
+  "medium-post": mediumPost,
+  "substack-post": substackPost,
+};
+
+// The fields and body HTML a named document reader finds; throws a MarkupError
+function read(name, html) {
+  if (!Object.prototype.hasOwnProperty.call(DOCUMENTS, name)) {
+    throw new MarkupError("unknown document");
+  }
+  return guard(() => DOCUMENTS[name](load(html)));
+}
+
 // ---- Markdown (for the parse-html job) ----
 
 let turndown;
@@ -349,10 +497,12 @@ function markdown(html) {
 module.exports = {
   MarkupError,
   extract,
+  read,
   scan,
   rewrite,
   markdown,
   EXTRACTIONS: Object.keys(EXTRACTIONS),
+  DOCUMENTS: Object.keys(DOCUMENTS),
   KINDS: Object.keys(KINDS),
   MAX_HTML_BYTES,
   MAX_TAGS,
