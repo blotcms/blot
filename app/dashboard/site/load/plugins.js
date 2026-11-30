@@ -10,6 +10,8 @@ const { LRUCache } = require("lru-cache");
 // Settings almost every site leaves on, which are listed on the hidden Flags
 // page (site/flags.js) instead of the Settings tabs. Hiding them changes
 // nothing about whether they're on: new sites still get every one of them.
+// Link cards are on for new sites, and off for sites made before them until
+// switched on here.
 const pluginsOnFlagsPage = [
   "codeHighlighting",
   "katex",
@@ -21,6 +23,7 @@ const pluginsOnFlagsPage = [
   "twitter",
   "videoEmbeds",
   "linkScreenshot",
+  "linkCards",
   "image",
 ];
 
