@@ -245,7 +245,7 @@
 
 .documentation-article .about-work-list li {
   margin: 0;
-  padding: 0 0 8px;
+  padding-bottom: 8px;
   color: rgba(0, 0, 0, 0.9);
   font-size: 14px;
   line-height: 20px;
@@ -735,7 +735,9 @@
   }
 }
 
-/* Done: each day under its date, a ticked box beside each change */
+/* Done: each day under its date, a ticked box beside each change. Also
+   About's "What we're working on" (partials/about-work.html), where To do's
+   items have an empty box */
 .documentation-article .news-day {
   margin: 24px 0 8px;
   padding: 0;
@@ -758,7 +760,8 @@
   padding: 0 0 0 24px;
 }
 
-.news-done .icon-checkbox {
+.news-done .icon-checkbox,
+.news-done .icon-checkbox-empty {
   position: absolute;
   top: 2px;
   left: 0;

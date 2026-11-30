@@ -2,15 +2,16 @@
      of each entry in the to-do list, then the latest changes
      (documentation/tools/about-work.js), in two columns across columns 2
      to 4, each cut short with a fade and a link to the Updates page, which
-     has them in full (css/public-pages.css) -->
+     has them in full (css/public-pages.css). Each item has the Updates
+     page's box beside it, empty or ticked (.news-done) -->
 <h2 id="working-on">What we’re working on</h2>
 <div class="about-work">
   <section class="about-work-part" aria-labelledby="about-work-todo">
     <h3 id="about-work-todo">To do</h3>
     <div class="about-work-clip">
-      <ul class="about-work-list">
+      <ul class="about-work-list news-done">
         {{#todo}}
-        <li>{{.}}</li>
+        <li><span class="icon-checkbox-empty" aria-hidden="true"></span>{{.}}</li>
         {{/todo}}
       </ul>
     </div>
@@ -19,9 +20,9 @@
   <section class="about-work-part" aria-labelledby="about-work-done">
     <h3 id="about-work-done">Done</h3>
     <div class="about-work-clip">
-      <ul class="about-work-list">
+      <ul class="about-work-list news-done">
         {{#done}}
-        <li>{{.}}</li>
+        <li><span class="icon-checkbox" aria-hidden="true"></span>{{.}}</li>
         {{/done}}
       </ul>
     </div>
