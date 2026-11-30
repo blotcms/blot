@@ -49,7 +49,8 @@ describe("zip export", function () {
       });
     });
 
-    expect(names).toContain("blog.json");
+    expect(names).toContain("blot-export.json");
+    expect(names).toContain("settings.json");
     expect(names).toContain("folder/b.txt");
     expect(names).toContain("folder/notes/nested/a.txt");
   }, 20000);
