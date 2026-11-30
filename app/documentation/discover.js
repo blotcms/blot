@@ -1,3 +1,4 @@
+const { LRUCache } = require("lru-cache");
 const Discover = require("models/discover");
 const blogForHost = require("./featured/blogForHost");
 
@@ -153,11 +154,22 @@ async function people(featured, count) {
   }));
 }
 
+// Each page of the feed (the first, and each ?before=) is rendered once a
+// minute at most, in this process: the proxy doesn't cache /discover, as
+// the maintainer's additions should show soon, but each render read Redis
+// for every post. Only the cursor is part of the key, so other query
+// strings can't fill the cache.
+const PAGE_TTL = 60 * 1000;
+const pages = new LRUCache({ max: 200, ttl: PAGE_TTL });
+
 async function page(req, res, next) {
+  const before = typeof req.query.before === "string" ? req.query.before : "";
+  const cached = pages.get(before);
+
+  if (cached !== undefined) return res.send(cached);
+
   try {
-    const { posts, next: more } = await Discover.list({
-      before: req.query.before,
-    });
+    const { posts, next: more } = await Discover.list({ before });
 
     const featured = res.locals.featured || { sites: [] };
 
@@ -179,7 +191,11 @@ async function page(req, res, next) {
       sites,
     };
 
-    res.render("discover");
+    res.render("discover", (err, html) => {
+      if (err) return next(err);
+      pages.set(before, html);
+      res.send(html);
+    });
   } catch (err) {
     next(err);
   }
