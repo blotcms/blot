@@ -7,6 +7,8 @@
 // which only the site's address turns back into URLs the importer can fetch.
 
 const GHOST_URL = /__GHOST_URL__/g;
+// How Ghost before 4.0 linked to its own images: by their path
+const RELATIVE_IMAGE = /(^|["'(\s])\/content\/images\//;
 
 function tables(json) {
   if (!json || typeof json !== "object") throw invalid();
@@ -154,7 +156,15 @@ function parse(json, siteURL) {
     names.forEach((name) => authorNames.add(name));
 
     const metadata = {};
-    const image = resolve(post.feature_image);
+    // Ghost before 4.0 wrote its own images as paths (/content/images/...)
+    let image = resolve(post.feature_image);
+    if (image && base && !/^https?:\/\//i.test(image)) {
+      try {
+        image = new URL(image, base + "/").href;
+      } catch (e) {
+        image = "";
+      }
+    }
     if (image && /^https?:\/\//i.test(image)) metadata.thumbnail = image;
 
     const extra = meta.get(post.id) || {};
@@ -200,14 +210,17 @@ function parse(json, siteURL) {
   return entries;
 }
 
-// Whether the export links to the site's own pages and images, which only
-// the site's address can resolve
+// Whether the export links to the site's own images, as __GHOST_URL__/... or
+// (before Ghost 4) as /content/images/..., which only the site's address
+// can resolve
 function needsSiteURL(json) {
   return tables(json).posts.some(
     (post) =>
       post &&
       [post.html, post.feature_image].some(
-        (value) => typeof value === "string" && value.includes("__GHOST_URL__")
+        (value) =>
+          typeof value === "string" &&
+          (value.includes("__GHOST_URL__") || RELATIVE_IMAGE.test(value))
       )
   );
 }

@@ -81,10 +81,20 @@ async function main(sourceFile, outputDirectory, status) {
   for (let index = 0; index < posts.length; index++) {
     lifecycle.check();
     status(`Reading post ${index + 1} of ${posts.length}`);
-    const entry = await toEntry(
-      posts[index],
-      files.get(posts[index]).toString("utf8")
-    );
+    let entry;
+    try {
+      entry = await toEntry(
+        posts[index],
+        files.get(posts[index]).toString("utf8")
+      );
+    } catch (error) {
+      // One page too big for the sandbox to read is skipped, as a post that
+      // fails later is
+      if (lifecycle.current() && lifecycle.current().signal.aborted)
+        throw error;
+      console.error("Import: skipped", posts[index], error.message);
+      continue;
+    }
     // A page without a body (an empty draft) has nothing to import
     if (entry.html.trim()) entries.push(entry);
   }

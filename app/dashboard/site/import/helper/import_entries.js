@@ -7,19 +7,22 @@ const lifecycle = require("../lifecycle");
 //   { title, html, dateStamp, created, updated, tags, permalink, summary,
 //     metadata, draft, page, slug }
 //
-// One entry that fails to convert doesn't stop the import: it is skipped and
-// counted, and the import fails only when none of them could be written.
+// prepare(entry), if given, runs first for each entry (a source's own pass
+// over its HTML in the sandbox) and may return null to skip it. One entry
+// that fails to convert doesn't stop the import: it is skipped and counted,
+// and the import fails only when none of them could be written.
 module.exports = async function importEntries(
   entries,
   outputDirectory,
   status,
-  { audio = false } = {}
+  { audio = false, prepare } = {}
 ) {
   // Required here so a spec can spy on the helpers through this module
   const helper = require("./index");
   const determinePath = helper.determine_path(outputDirectory);
   const write = helper.write.createWriter();
   const failures = [];
+  let skipped = 0;
 
   for (let index = 0; index < entries.length; index++) {
     lifecycle.check();
@@ -29,7 +32,13 @@ module.exports = async function importEntries(
     );
 
     try {
-      let result = await determinePath(entry);
+      const prepared = prepare ? await prepare(entry) : entry;
+      if (!prepared) {
+        skipped++;
+        continue;
+      }
+      lifecycle.check();
+      let result = await determinePath(prepared);
       lifecycle.check();
       if (audio) result = await require("./download_audio")(result);
       lifecycle.check();
@@ -50,8 +59,13 @@ module.exports = async function importEntries(
     }
   }
 
-  if (entries.length && failures.length === entries.length)
-    throw new Error("None of the posts could be imported");
+  const imported = entries.length - failures.length - skipped;
+  if (entries.length && !imported)
+    throw new Error(
+      failures.length
+        ? "None of the posts could be imported"
+        : "No posts with any writing found"
+    );
 
-  return { imported: entries.length - failures.length, failures };
+  return { imported, failures };
 };

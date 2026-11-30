@@ -101,6 +101,42 @@ Two</content></entry></feed>`;
       );
   });
 
+  it("parses the feed in the sandbox, never in Node", async function () {
+    const sandbox = require("sandbox");
+    spyOn(sandbox, "run").and.callThrough();
+    await feed.parse(RSS);
+    expect(sandbox.run).toHaveBeenCalledWith(
+      "parse-html",
+      { op: "feed" },
+      jasmine.any(Buffer)
+    );
+  });
+
+  it("reads the awkward parts of real feeds", async function () {
+    const { entries } =
+      await feed.parse(`<rss><channel><link>https://ex.example/</link>
+<item><title>Slashes</title><link>https://ex.example//</link><description>a</description></item>
+<item><title>Opaque guid</title><guid isPermaLink="false">abc-123</guid><description>b</description></item>
+<item><title>Tom &amp;#038; Jerry</title><guid>https://ex.example/tom/</guid><pubDate>Tue, 02 Jul 2024 10:00:00 CEST</pubDate><description>c</description></item>
+<item><title>Tags</title><category>x
+Draft: yes</category><description>d</description><__proto__><polluted>1</polluted></__proto__></item>
+</channel></rss>`);
+    expect(entries[0].slug).toBeUndefined();
+    expect(entries[1].permalink).toBeUndefined();
+    expect(entries[1].link).toBeUndefined();
+    expect(entries[2].title).toBe("Tom & Jerry");
+    expect(entries[2].permalink).toBe("/tom/");
+    expect(entries[2].dateStamp).toBe(Date.parse("2024-07-02T10:00:00Z"));
+    expect(entries[3].tags).toEqual(["x Draft: yes"]);
+    expect({}.polluted).toBeUndefined();
+  });
+
+  it("refuses a feed with more elements than it can parse", async function () {
+    const huge =
+      "<rss><channel>" + "<a/>".repeat(200 * 1000 + 1) + "</channel></rss>";
+    expect((await rejection(feed.parse(huge))).message).toMatch(/too large/);
+  });
+
   it("parses a feed's address", function () {
     expect(feed.parseFeedURL("bread.example/feed")).toBe(
       "https://bread.example/feed"

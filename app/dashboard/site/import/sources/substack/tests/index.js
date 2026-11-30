@@ -107,6 +107,18 @@ describe("Substack importer", function () {
       expect(unzipped.flat()).not.toContain("posts/101.film-again.opens.csv");
     });
 
+    it("skips a post too big for the sandbox to read, and imports the rest", async function () {
+      await zip(source, {
+        "posts.csv": CSV,
+        "posts/101.film-again.html":
+          "<p>" + "x".repeat(3 * 1024 * 1024) + "</p>",
+        "posts/102.members-loaf.html": "<p>For members.</p>",
+      });
+      const result = await substack(source, output, () => {});
+      expect(result.imported).toBe(1);
+      expect(result.failures).toEqual(["Film, again"]);
+    });
+
     it("explains an archive without posts.csv", async function () {
       await zip(source, { "README.txt": "hi" });
       const error = await rejection(substack(source, output, () => {}));

@@ -1,5 +1,6 @@
 const fs = require("fs-extra");
 const importEntries = require("dashboard/site/import/helper/import_entries");
+const htmlAssets = require("dashboard/site/import/helper/html_assets");
 const parse = require("./parse");
 
 // Options: { siteURL } — the Ghost site's address (parse.parseSiteURL), which
@@ -28,7 +29,19 @@ async function main(sourceFile, outputDirectory, status, options = {}) {
   if (!entries.length)
     throw new Error("No posts or pages found in this Ghost export.");
 
-  return importEntries(entries, outputDirectory, status, { audio: true });
+  return importEntries(entries, outputDirectory, status, {
+    audio: true,
+    // Links and images by their path (Ghost before 4.0) resolve against the
+    // site's address, in the sandbox
+    prepare: async (entry) => {
+      if (options.siteURL)
+        entry.html = await htmlAssets.resolve(
+          entry.html,
+          options.siteURL + "/"
+        );
+      return entry;
+    },
+  });
 }
 
 module.exports = main;

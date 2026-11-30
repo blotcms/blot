@@ -41,23 +41,19 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
   for (let start = posts.length; start < total; start += PAGE) {
     lifecycle.check();
     status(
-      `Reading posts ${start + 1} to ${Math.min(start + PAGE, total)} of ${total}`
+      `Reading posts ${start + 1} to ${Math.min(start + PAGE, total)} of ${total}` +
+        // The API lists the newest first, so a bigger blog loses its oldest
+        (first.total > total ? ` (the latest ${total} of ${first.total})` : "")
     );
     const next = await page(host, start);
     if (!next.posts.length) break;
     posts.push(...next.posts);
   }
 
-  const entries = [];
-  const wanted = posts.filter((post) => reblogs || !parse.isReblog(post));
-  for (const post of wanted) {
-    lifecycle.check();
-    const entry = parse.toEntry(post);
-    if (!entry.html.trim()) continue;
-    // Its images at the largest size Tumblr lists, read in the sandbox
-    entry.html = (await htmlAssets.read("tumblr-post", entry.html)).html;
-    entries.push(entry);
-  }
+  const entries = posts
+    .filter((post) => reblogs || !parse.isReblog(post))
+    .map(parse.toEntry)
+    .filter((entry) => entry.html.trim());
 
   if (!entries.length)
     throw new Error(
@@ -66,7 +62,14 @@ async function main(outputDirectory, status, { host, reblogs = false } = {}) {
         : "No posts of your own found on this Tumblr blog. To import your reblogs, tick Include reblogs."
     );
 
-  return importEntries(entries, outputDirectory, status, { audio: true });
+  return importEntries(entries, outputDirectory, status, {
+    audio: true,
+    // Its images at the largest size Tumblr lists, read in the sandbox
+    prepare: async (entry) =>
+      Object.assign(entry, {
+        html: (await htmlAssets.read("tumblr-post", entry.html)).html,
+      }),
+  });
 }
 
 module.exports = main;

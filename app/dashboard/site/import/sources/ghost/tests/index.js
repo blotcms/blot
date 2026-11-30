@@ -180,6 +180,40 @@ describe("Ghost importer", function () {
       expect(post).toContain("[About](https://bakery.example/about/)");
     });
 
+    it("resolves the paths Ghost before 4.0 wrote for its own images", async function () {
+      const source = path.join(directory, "export.json");
+      const output = path.join(directory, "output");
+      await fs.writeJson(
+        source,
+        exportOf([
+          Object.assign({}, published, {
+            html: '<p><img src="/content/images/2019/01/a.jpg"><a href="#top">top</a></p>',
+            feature_image: "/content/images/2019/01/cover.jpg",
+          }),
+        ])
+      );
+
+      const error = await rejection(ghost(source, output, () => {}));
+      expect(error.message).toMatch(/Enter its address/);
+
+      const entries = parse(require(source), "https://old.example/blog");
+      expect(entries[0].metadata.thumbnail).toBe(
+        "https://old.example/content/images/2019/01/cover.jpg"
+      );
+
+      await ghost(source, output, () => {}, {
+        siteURL: "https://old.example",
+      });
+      const post = await fs.readFile(
+        path.join(output, "2024", "03-12-rye-starter.txt"),
+        "utf8"
+      );
+      expect(post).toContain(
+        "![](https://old.example/content/images/2019/01/a.jpg)"
+      );
+      expect(post).toContain("[top](#top)");
+    });
+
     it("refuses a file that isn't JSON", async function () {
       const source = path.join(directory, "export.json");
       await fs.writeFile(source, "<html>");

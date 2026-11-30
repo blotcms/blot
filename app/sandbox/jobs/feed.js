@@ -1,13 +1,67 @@
-const { parseStringPromise } = require("xml2js");
+// Reads a feed (RSS 2.0, Atom or JSON Feed) from a remote site or an upload
+// into the entries the importer writes, in the jail (the parse-html job's
+// "feed" operation), so Node never parses it. A feed usually holds only a
+// site's latest posts, but some (Micro.blog's export, a WordPress feed with
+// every post) hold them all.
+//
+// What comes out is plain data: strings, numbers and lists, capped. A source
+// that isn't a feed, or is too big to parse within the jail's memory, is a
+// FeedError, which the job answers as meta.error.
 
-// Reads a feed (RSS 2.0, Atom or JSON Feed) into the entries the importer
-// writes. A feed usually holds only a site's latest posts, but some
-// (Micro.blog's export, a WordPress feed with every post) hold them all.
+class FeedError extends Error {}
 
+// The parser holds a few hundred bytes per element, so the element count is
+// what decides its memory: 8 MiB of empty elements takes about 325 MB
+const MAX_ELEMENTS = 200 * 1000;
+const MAX_ENTRIES = 20 * 1000;
+const MAX_TITLE = 1000;
+const MAX_TAGS = 100;
+const MAX_TAG = 200;
+
+// RFC 822 dates may end in a zone V8 doesn't know (CEST, BST): read as UTC
+// rather than lose the date
 function time(value) {
   if (!value) return undefined;
-  const ms = new Date(String(value).trim()).valueOf();
+  const text = String(value).trim();
+  let ms = new Date(text).valueOf();
+  if (!Number.isFinite(ms))
+    ms = new Date(text.replace(/\s+[A-Z]{2,5}$/, " GMT")).valueOf();
   return Number.isFinite(ms) ? ms : undefined;
+}
+
+// A title written as escaped HTML (Atom's type="html", WordPress's &#038;)
+const ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+function decode(text) {
+  return String(text).replace(
+    /&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi,
+    (match, code) => {
+      if (code[0] === "#") {
+        const point =
+          code[1] === "x" || code[1] === "X"
+            ? parseInt(code.slice(2), 16)
+            : parseInt(code.slice(1), 10);
+        return point > 0 && point <= 0x10ffff
+          ? String.fromCodePoint(point)
+          : match;
+      }
+      return ENTITIES[code.toLowerCase()] || match;
+    }
+  );
+}
+
+// One line of text, for a title or a tag
+function line(value, max) {
+  return decode(String(value || "").replace(/<[^>]*>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 // xml2js gives every element as an array of strings or { _, $ } objects
@@ -74,13 +128,8 @@ function build({
   if (http(image)) metadata.thumbnail = http(image);
   const path = permalink(link, site);
   // An untitled post (a Micro.blog note) is named after its address
-  const slug = path
-    ? path
-        .split("/")
-        .filter(Boolean)
-        .pop()
-        .replace(/\.[a-z]+$/i, "")
-    : undefined;
+  const last = path ? path.split("/").filter(Boolean).pop() : undefined;
+  const slug = last ? last.replace(/\.[a-z]+$/i, "") || undefined : undefined;
   let absolute;
   try {
     absolute = link ? new URL(link, site || undefined).href : undefined;
@@ -90,10 +139,8 @@ function build({
   return {
     slug,
     link: http(absolute),
-    title: String(title || "")
-      .replace(/\s+/g, " ")
-      .trim(),
-    html,
+    title: line(title, MAX_TITLE),
+    html: typeof html === "string" ? html : "",
     page: false,
     draft: false,
     permalink: path,
@@ -104,7 +151,9 @@ function build({
           .trim()
           .slice(0, 500)
       : "",
-    tags: [...new Set(tags.map((tag) => String(tag).trim()).filter(Boolean))],
+    tags: [
+      ...new Set(tags.map((tag) => line(tag, MAX_TAG)).filter(Boolean)),
+    ].slice(0, MAX_TAGS),
     dateStamp: date,
     created: date,
     updated: updated || date,
@@ -142,6 +191,15 @@ function jsonFeed(feed) {
   };
 }
 
+// An item's guid, when it says it is the post's address (isPermaLink isn't
+// "false") and is one
+function permalinkGUID(node) {
+  const element = list(node)[0];
+  const attributes = (element && element.$) || {};
+  if (String(attributes.ispermalink).toLowerCase() === "false") return "";
+  return http(text(element)) || "";
+}
+
 function rss(channel) {
   const site = http(text(channel.link));
   return {
@@ -160,7 +218,7 @@ function rss(channel) {
       return build({
         title: text(item.title),
         html: encoded || description,
-        link: text(item.link) || text(item.guid),
+        link: text(item.link) || permalinkGUID(item.guid),
         site,
         date:
           time(text(item.pubdate)) ||
@@ -221,9 +279,54 @@ function atom(feed) {
 }
 
 function notAFeed() {
-  return new Error(
+  return new FeedError(
     "This isn't an RSS, Atom or JSON feed. Check the address, or upload the feed file."
   );
+}
+
+// xml2js's non-strict mode upper-cases names; this reads them lower-cased.
+// Its objects have no prototype, so a feed's element called __proto__ is
+// only ever a key.
+function lower(object) {
+  if (Array.isArray(object)) return object.map(lower);
+  if (!object || typeof object !== "object") return object;
+  const result = Object.create(null);
+  for (const key of Object.keys(object)) {
+    if (key === "$") {
+      result.$ = Object.create(null);
+      for (const [name, value] of Object.entries(object.$))
+        result.$[name.toLowerCase()] = value;
+    } else {
+      result[key === "_" ? key : key.toLowerCase()] = lower(object[key]);
+    }
+  }
+  return result;
+}
+
+async function parseXML(source) {
+  let elements = 0;
+  for (
+    let at = source.indexOf("<");
+    at !== -1;
+    at = source.indexOf("<", at + 1)
+  )
+    if (++elements > MAX_ELEMENTS)
+      throw new FeedError("This feed is too large to import.");
+
+  const { parseStringPromise } = require("xml2js");
+  try {
+    return lower(
+      await parseStringPromise(source, {
+        strict: false,
+        normalizeTags: false,
+        charkey: "_",
+      })
+    );
+  } catch (e) {
+    if (e instanceof RangeError)
+      throw new FeedError("This feed is nested too deeply to import.");
+    throw notAFeed();
+  }
 }
 
 async function parse(source) {
@@ -242,36 +345,9 @@ async function parse(source) {
     if (!json || !Array.isArray(json.items)) throw notAFeed();
     feed = jsonFeed(json);
   } else {
-    let xml;
-    try {
-      xml = await parseStringPromise(trimmed, {
-        strict: false,
-        normalizeTags: false,
-        charkey: "_",
-      });
-    } catch (e) {
-      throw notAFeed();
-    }
-    // strict: false upper-cases names unless told otherwise; read both
-    const lower = (object) => {
-      if (Array.isArray(object)) return object.map(lower);
-      if (!object || typeof object !== "object") return object;
-      const result = {};
-      for (const key of Object.keys(object))
-        result[key === "$" || key === "_" ? key : key.toLowerCase()] =
-          key === "$"
-            ? Object.fromEntries(
-                Object.entries(object.$).map(([name, value]) => [
-                  name.toLowerCase(),
-                  value,
-                ])
-              )
-            : lower(object[key]);
-      return result;
-    };
-    xml = lower(xml);
+    const xml = await parseXML(trimmed);
     if (!xml || typeof xml !== "object") throw notAFeed();
-    if (xml.rss && xml.rss.channel) feed = rss(list(xml.rss.channel)[0]);
+    if (xml.rss && xml.rss.channel) feed = rss(list(xml.rss.channel)[0] || {});
     else if (xml["rdf:rdf"])
       feed = rss(
         Object.assign({}, list(xml["rdf:rdf"].channel)[0], {
@@ -282,11 +358,13 @@ async function parse(source) {
     else throw notAFeed();
   }
 
-  feed.entries = feed.entries.filter(
-    (entry) => entry.html && entry.html.trim()
-  );
-  return feed;
+  return {
+    title: line(feed.title, MAX_TITLE),
+    site: feed.site,
+    entries: feed.entries
+      .filter((entry) => entry.html && entry.html.trim())
+      .slice(0, MAX_ENTRIES),
+  };
 }
 
-module.exports = parse;
-module.exports.permalink = permalink;
+module.exports = { parse, permalink, FeedError, MAX_ELEMENTS };
