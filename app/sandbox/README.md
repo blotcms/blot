@@ -103,6 +103,20 @@ starts `SANDBOX_`, and it never falls back to in-process.
   With `only`, a list of names, it reads just those, and a file that would take
   the batch past `maxBytes` ends the batch instead of failing it (unless it is
   the first), so a caller gets an archive's large files in turns.
+- `zip-index` and `zip-entries` read a zip archive that may be far bigger than
+  memory, such as a site export kept in the bucket (`app/export`), through
+  `app/sandbox/zip.js`. `zip-index` is sent the archive's last 32 MiB, which
+  must hold its central directory. It returns every entry's name, offset,
+  sizes, method and CRC-32, with unzip's refusals and a few of its own (tail,
+  encrypted, method): at most 200,000 entries and 1 TiB in all.
+  `zip-entries` is a **stream job**: it is sent the archive's bytes from the
+  first entry it is asked for, straight from the bucket, and inflates the
+  entries it is asked for as the bytes arrive. It checks each local header
+  against the central directory, and each entry's size and CRC-32 before it
+  writes a `{ verified }` line, after which the caller may use the entry. The
+  jail, the broker and the app each hold a chunk at a time, so an entry or a
+  batch may be any size. Each batch gets 600s, at most 1,000 entries and at
+  most 2 GiB of the archive.
 - `fetch-image` fetches an image from a URL and re-encodes it, for the remote
   images in posts (`helper/transformer/download`), so Node never handles the
   bytes a server sent. It has a network: see below. Args are `{ url, etag,
@@ -247,6 +261,19 @@ One connection is one job, on `/run/blot-sandbox/broker.sock` (0660, root and gr
 3. The jail's stdout is `{"meta":...,"lengths":[...]}` and then the output
    bytes. The client checks it against N and the lengths; the broker never
    reads it.
+
+A job marked `stream: true` in `jail.js` (only `zip-entries`) is answered
+differently, so that neither the broker nor the client holds its output.
+The broker answers `{"ok":true,"stream":true}` as soon as the jail starts.
+It then sends the jail's stdout as it comes, in frames of `<length>\n<bytes>`.
+If the client falls behind, it pauses the jail's stdout, so the jail waits.
+The end is a frame of length 0 and then the result line, `{"ok":true}` or
+`{"ok":false,"error":"<code>"}`. A stream job reads its input as a stream
+(`jobs/main.js`) and writes its output in its own format. In the app,
+`sandbox.stream(job, args, input)` takes a Buffer or a Readable and resolves
+to a Readable of the output. That Readable errors with the `SANDBOX_` code if
+the job fails, even partway, so a caller only trusts what the job itself
+marks as checked.
 
 The broker runs at most 4 jails, fewer of a job with its own `maxRunning` or `cgroups`, and queues 32 more, then answers `busy`. `thumbnail`, `resize` and
 `to-png` share one `maxRunning` of 2 (their `group` in `jail.js`), so two of
