@@ -1,35 +1,9 @@
-const { loadTemplates, popular } = require("./build/templates");
+const { loadTemplates, popular, withLoading } = require("./build/templates");
 const { people } = require("./discover");
 const moment = require("moment");
 
-// The homepage's tools section: three rows of six apps, each with its kind
-// under its name, the kinds mixed. Each links to its guide in
-// views/how/tools; the icons are in views/how/tools/icons.
-const tools = [
-  ["obsidian", "Obsidian", "Writing", "png"],
-  ["ia-writer", "iA Writer", "Writing", "png"],
-  ["word", "Microsoft Word", "Writing", "png"],
-  ["lightroom", "Lightroom", "Photos", "png"],
-  ["google-docs", "Google Docs", "Writing", "png"],
-  ["ulysses", "Ulysses", "Writing", "png"],
-  ["bear", "Bear", "Writing", "png"],
-  ["soundcloud", "SoundCloud", "Audio", "png"],
-  ["typora", "Typora", "Writing", "png"],
-  ["mailchimp", "Mailchimp", "Newsletter", "png"],
-  ["shortcuts", "Shortcuts", "Automation", "png"],
-  ["disqus", "Disqus", "Comments", "png"],
-  ["bandcamp", "Bandcamp", "Audio", "png"],
-  ["plausible", "Plausible", "Analytics", "png"],
-  ["buttondown", "Buttondown", "Newsletter", "png"],
-  ["zapier", "Zapier", "Automation", "png"],
-  ["fathom", "Fathom", "Analytics", "png"],
-  ["ifttt", "IFTTT", "Automation", "svg"],
-].map(([slug, name, kind, extension]) => ({
-  href: "/how/tools/" + slug,
-  name,
-  kind,
-  icon: "/how/tools/icons/" + slug + "." + extension,
-}));
+// The homepage's tools section (./home-tools.js)
+const homeTools = require("./home-tools");
 
 // How many days of work the homepage's timeline shows
 const DONE = 4;
@@ -73,9 +47,11 @@ module.exports = async function home(req, res) {
   res.locals.hide_title_suffix = true;
   res.locals.mainClass = "home-content";
   // Every template, in /templates' order, for the carousel (index.html)
-  res.locals.homeTemplates = popular(templates);
+  res.locals.homeTemplates = withLoading(popular(templates));
   const featured = res.locals.featured || {};
-  res.locals.homeTools = tools;
+  res.locals.homeTools = homeTools.TOOLS;
+  res.locals.homeToolsSprite = homeTools.SPRITE_PATH;
+  res.locals.homeToolsSpriteWidth = homeTools.spriteWidth;
   // A few people under the hero, as Discover's People card shows them
   // (partials/discover-people-items.html)
   res.locals.stripPeople = { sites: await people(featured, STRIP_PEOPLE) };

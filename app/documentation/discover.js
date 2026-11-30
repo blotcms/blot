@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
 const config = require("config");
+const { LRUCache } = require("lru-cache");
 const Discover = require("models/discover");
 const { formatDate } = require("models/discover/list");
-const blogForHost = require("./featured/blogForHost");
 
 // In development, blot.im/discover's newest posts, copied by
 // scripts/discover/snapshot.js into data/discover-snapshot.json, stand in
@@ -28,12 +28,6 @@ async function snapshot() {
 //
 // ?before=<cursor> renders the next page. The page's script fetches it and
 // moves its cards into the grid, so there is one card template, not two.
-
-// The people column leaves out featured sites which have turned Discover
-// off. The list barely changes, so which sites are included is cached for a
-// while.
-const SIDEBAR_TTL = 10 * 60 * 1000;
-let sidebar = { at: 0, hosts: null };
 
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
@@ -95,30 +89,6 @@ function decorate(posts, featuredSites) {
   return posts;
 }
 
-// Resolves to the set of featured hosts whose site has includeInDiscover on
-async function includedHosts(sites) {
-  if (sidebar.hosts && Date.now() - sidebar.at < SIDEBAR_TTL)
-    return sidebar.hosts;
-
-  const hosts = new Set();
-  let failed = false;
-
-  for (const site of sites) {
-    try {
-      const blog = await blogForHost(site.host);
-      if (blog && !blog.isDisabled && blog.includeInDiscover === true)
-        hosts.add(site.host);
-    } catch (err) {
-      // leave the site out of this page, but don't remember that: a Redis
-      // timeout (as when a unit starts) would hide it for the whole TTL
-      failed = true;
-    }
-  }
-
-  if (!failed) sidebar = { at: Date.now(), hosts };
-  return hosts;
-}
-
 // Consecutive posts from one site read as one block: the site's name shows
 // on the first (sameSite marks the others), and each post but the last
 // drops its hairline (discover-continues)
@@ -156,11 +126,13 @@ function sample(sites, count) {
 // A random few of the featured sites that are on Discover, each with the
 // popover shown on hovering them (partials/discover-people-items.html): on
 // Discover and in the strip under the homepage's hero (./home.js)
+// A site that has turned Discover off is left out: featured.json records
+// it (inDiscover), as featured/build.js found it when the maintainer last
+// ran npm run featured, so no request reads Redis for it.
 async function people(featured, count) {
   const sites = (featured && featured.sites) || [];
-  const hosts = await includedHosts(sites);
   return sample(
-    sites.filter((site) => hosts.has(site.host)),
+    sites.filter((site) => site.inDiscover !== false),
     count
   ).map((site) => ({
     ...site,
@@ -171,11 +143,25 @@ async function people(featured, count) {
   }));
 }
 
+// Each page of the feed (the first, and each ?before=) is rendered once a
+// minute at most, in this process: the proxy doesn't cache /discover, as
+// the maintainer's additions should show soon, but each render read Redis
+// for every post. Only the cursor is part of the key, so other query
+// strings can't fill the cache.
+const PAGE_TTL = 60 * 1000;
+const pages = new LRUCache({ max: 200, ttl: PAGE_TTL });
+
 async function page(req, res, next) {
+  const before = typeof req.query.before === "string" ? req.query.before : "";
+  const cached = pages.get(before);
+
+  if (cached !== undefined) return res.send(cached);
+
   try {
+    // In development the first page may be the snapshot (above); it is
+    // kept for the minute too, which is harmless as the file rarely changes
     const { posts, next: more } =
-      (!req.query.before && (await snapshot())) ||
-      (await Discover.list({ before: req.query.before }));
+      (!before && (await snapshot())) || (await Discover.list({ before }));
 
     const featured = res.locals.featured || { sites: [] };
 
@@ -197,7 +183,11 @@ async function page(req, res, next) {
       sites,
     };
 
-    res.render("discover");
+    res.render("discover", (err, html) => {
+      if (err) return next(err);
+      pages.set(before, html);
+      res.send(html);
+    });
   } catch (err) {
     next(err);
   }

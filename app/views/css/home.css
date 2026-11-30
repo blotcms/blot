@@ -960,12 +960,20 @@
   text-decoration: none;
 }
 
-.home-tools img {
+/* The icon: its 32px slice of the sprite of them all (documentation/
+   home-tools.js), which the <img> inside moves into view */
+.home-tools-icon {
   flex: none;
   width: 32px;
   height: 32px;
+  overflow: hidden;
   border-radius: 7px;
-  object-fit: contain;
+}
+
+.home-tools-icon img {
+  display: block;
+  max-width: none;
+  height: 32px;
 }
 
 .home-tools-text {

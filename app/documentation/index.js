@@ -9,6 +9,12 @@ const documentation = Express.Router();
 
 const VIEW_DIRECTORY = config.views_directory;
 
+// The pages built ahead, when the image was built (./prerender.js)
+documentation.use(require("./prerendered"));
+
+// Pages without a pane or finder window skip their stylesheet
+documentation.use(require("./windows-stylesheet"));
+
 documentation.get(
   [
     "/how/format/{*splat}",
@@ -67,8 +73,6 @@ for (const path of directories) {
     })
   );
 }
-
-documentation.use(require("./questions/related"));
 
 // The page's address, for the Open Graph tags (partials/head.html)
 documentation.use((req, res, next) => {
@@ -199,7 +203,11 @@ documentation.get("/templates/search", require("./templates-search"));
 
 documentation.get("/templates/search/:query", async (req, res, next) => {
   try {
-    const { loadTemplates, categories } = require("./build/templates");
+    const {
+      loadTemplates,
+      categories,
+      withLoading,
+    } = require("./build/templates");
     const { rank } = require("./templates-search");
 
     const query = req.params.query || "";
@@ -213,9 +221,9 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
     res.locals.hidebreadcrumbs = true;
     res.locals.searchQuery = query;
     res.locals.categories = categories;
-    res.locals.allTemplates = rankedSlugs
-      .map((slug) => bySlug.get(slug))
-      .filter(Boolean);
+    res.locals.allTemplates = withLoading(
+      rankedSlugs.map((slug) => bySlug.get(slug)).filter(Boolean)
+    );
 
     res.render("templates/search");
   } catch (err) {

@@ -69,5 +69,9 @@
 <script defer src="{{#cdn}}/dashboard.min.js{{/cdn}}"></script>
 {{/selected.dashboard}}
 {{^selected.dashboard}}
+<!-- Images that finished before this point (cached, or quick) show at
+     once, without the fade (partials/head.html, css/fade.css): is-instant
+     holds off their own opacity transitions until the next frames -->
+<script>(function(l){[].forEach.call(document.querySelectorAll("img[data-fade]:not(.is-loaded)"),function(i){if(i.complete&&i.naturalWidth){i.classList.add("is-loaded","is-instant");l.push(i)}});l.length&&requestAnimationFrame(function(){requestAnimationFrame(function(){l.forEach(function(i){i.classList.remove("is-instant")})})})})([])</script>
 <script defer src="{{#cdn}}/documentation.min.js{{/cdn}}"></script>
 {{/selected.dashboard}}

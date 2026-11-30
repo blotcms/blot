@@ -245,6 +245,45 @@ const LATEST_COMMITS_PATH = path.join(__dirname, "../latest-commits.json");
 
 let latestCommits;
 
+// Each template's newest commit, from one git log of the templates' source
+// rather than one per template: twenty-odd synchronous git runs took over a
+// second of the first request after a restart in development
+const readLatestCommits = () => {
+  const latest = {};
+  try {
+    const output = execFileSync(
+      "git",
+      [
+        "log",
+        "--format=%x00%ct",
+        "--name-only",
+        "--",
+        templatesSourceDirectory,
+      ],
+      {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      }
+    );
+    // Newest first: each commit is \0<time>, then the files it changed
+    for (const commit of output.split("\0").slice(1)) {
+      const [time, ...files] = commit.trim().split("\n");
+      for (const file of files) {
+        const match = /templates\/source\/([^/]+)\//.exec(file);
+        if (match && latest[match[1]] === undefined)
+          latest[match[1]] = parseInt(time, 10) * 1000;
+      }
+    }
+  } catch (e) {
+    // No .git directory or git isn't installed: "unknown", sorted last
+  }
+  return latest;
+};
+
+let gitLatestCommits;
+
 const getLatestCommitTimestamp = (slug) => {
   if (!latestCommits) {
     try {
@@ -255,27 +294,8 @@ const getLatestCommitTimestamp = (slug) => {
   }
 
   if (latestCommits[slug] === undefined) {
-    try {
-      const output = execFileSync(
-        "git",
-        [
-          "log",
-          "-1",
-          "--format=%ct",
-          "--",
-          path.join(templatesSourceDirectory, slug),
-        ],
-        {
-          cwd: REPO_ROOT,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
-        }
-      ).trim();
-      latestCommits[slug] = output ? parseInt(output, 10) * 1000 : 0;
-    } catch (e) {
-      // No .git directory or git isn't installed - "unknown", sorted last.
-      latestCommits[slug] = 0;
-    }
+    if (!gitLatestCommits) gitLatestCommits = readLatestCommits();
+    latestCommits[slug] = gitLatestCommits[slug] || 0;
   }
 
   return latestCommits[slug];
@@ -298,7 +318,7 @@ const formatUpdatedLabel = (msAgo) => {
   return `${years} year${years === 1 ? "" : "s"} ago`;
 };
 
-const loadTemplates = async () => {
+const readTemplates = async () => {
   const items = (await fs.readdir(templatesSourceDirectory)).filter(
     (i) => !i.startsWith(".") && !i.endsWith(".md")
   );
@@ -325,7 +345,6 @@ const loadTemplates = async () => {
       // to derive this from yet.
       popularity: typeof pkg.popularity === "number" ? pkg.popularity : 0,
       latest_commit,
-      updated_label: formatUpdatedLabel(Date.now() - latest_commit),
     });
   }
 
@@ -343,6 +362,27 @@ const loadTemplates = async () => {
     }));
 };
 
+// The homepage and the template search read the list on each request, and
+// rendering the 21 folder windows took a few ms of each. Outside
+// development the sources only change with a deploy, which restarts the
+// process, so one read serves them all; in development each call reads
+// afresh, so an edit shows on the next load.
+let templatesPromise = null;
+
+const loadTemplates = async () => {
+  if (config.environment === "development" || !templatesPromise) {
+    templatesPromise = readTemplates();
+    // A failed read isn't kept: the next call tries again
+    templatesPromise.catch(() => (templatesPromise = null));
+  }
+
+  // "3 days ago" is relative to now, so it's worked out on each call
+  return (await templatesPromise).map((template) => ({
+    ...template,
+    updated_label: formatUpdatedLabel(Date.now() - template.latest_commit),
+  }));
+};
+
 // The lists: these four first, in this order, then the rest most popular
 // first (they had a Latest/Popular switch, which sorted in the browser). The
 // homepage's carousel (../home.js) uses the same order as /templates.
@@ -357,6 +397,17 @@ const popular = (list) =>
   [...list].sort(
     (a, b) => rank(a) - rank(b) || (b.popularity || 0) - (a.popularity || 0)
   );
+
+// The cards in a list's first row load straight away: the first is the
+// page's largest image (its LCP), and lazy loading would hold it back until
+// layout. The rest wait until they're scrolled near (template-list.html).
+const EAGER_CARDS = 4;
+
+const withLoading = (list) =>
+  list.map((template, i) => ({
+    ...template,
+    loading: i < EAGER_CARDS ? "eager" : "lazy",
+  }));
 
 const renderView = async (viewName, data, destination, partials) => {
   const template = await fs.readFile(
@@ -436,7 +487,7 @@ module.exports = async () => {
   await renderView(
     "index.html",
     {
-      allTemplates: popular(templates),
+      allTemplates: withLoading(popular(templates)),
       categories,
       cdn,
     },
@@ -453,8 +504,8 @@ module.exports = async () => {
           ...c,
           selected: c.slug === category.slug ? "selected" : "",
         })),
-        allTemplates: popular(
-          templates.filter((t) => category.templates.includes(t.slug))
+        allTemplates: withLoading(
+          popular(templates.filter((t) => category.templates.includes(t.slug)))
         ),
         sidebar: sidebarForCategory(category.slug),
         cdn,
@@ -522,4 +573,5 @@ module.exports.sanitizePreviewTree = sanitizePreviewTree;
 module.exports.formatTreeForPreview = formatTreeForPreview;
 module.exports.loadTemplates = loadTemplates;
 module.exports.popular = popular;
+module.exports.withLoading = withLoading;
 module.exports.categories = categories;

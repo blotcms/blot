@@ -1650,6 +1650,12 @@ section("10 Vary and the headers Node sends", async () => {
       {},
     ],
     [
+      "/verify/discover (Cache-Control: no-cache)",
+      "/verify/discover",
+      host,
+      {},
+    ],
+    [
       "site /questions/search (Cache-Control: private)",
       "/questions/search?query=abc",
       SITE,

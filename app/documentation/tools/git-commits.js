@@ -52,35 +52,48 @@ const load = async () => {
   }
 };
 
-const middleware = async (req, res, next) => {
-  try {
-    const { recent_commits, days } = await load();
+// Each day's heading is the date in full, as the page is cached;
+// js/relative-dates.js says "Today", "Yesterday" or "3 days ago" in the
+// viewer's own calendar
+const DATE_FORMAT = "D MMM YYYY";
 
-    // Each day's heading is the date in full, as the page is cached;
-    // js/relative-dates.js says "Today", "Yesterday" or "3 days ago" in the
-    // viewer's own calendar
-    const dateFormat = "D MMM YYYY";
-
-    const updatedDays = days.map((dayGroup) => {
-      const updatedCommits = dayGroup.commits.map((commit) => {
-        commit.time = moment(commit.date).format(dateFormat);
-        return commit;
-      });
+function format({ recent_commits, days }) {
+  return {
+    recent_commits,
+    days: days.map((dayGroup) => {
+      const commits = dayGroup.commits.map((commit) => ({
+        ...commit,
+        time: moment(commit.date).format(DATE_FORMAT),
+      }));
 
       return {
-        day: updatedCommits[0].time,
-        datetime: moment(updatedCommits[0].date).format("YYYY-MM-DD"),
-        commits: updatedCommits,
+        day: commits[0].time,
+        datetime: moment(commits[0].date).format("YYYY-MM-DD"),
+        commits,
       };
-    });
+    }),
+  };
+}
 
-    const updatedRecentCommits = recent_commits.map((commit) => ({
+// The formatted list, kept until the build writes a new file: reading and
+// formatting a few hundred commits took 10 to 80ms of each homepage request
+let cached = { key: null, formatted: null };
+
+const middleware = async (req, res, next) => {
+  try {
+    const stat = await fs.stat(OUTPUT_PATH).catch(() => null);
+    const key = stat ? stat.mtimeMs + ":" + stat.size : "none";
+
+    if (cached.key !== key) cached = { key, formatted: format(await load()) };
+
+    const { recent_commits, days } = cached.formatted;
+
+    // Relative to now, so worked out on each request; there are only a few
+    res.locals.recent_commits = recent_commits.map((commit) => ({
       ...commit,
       fromNow: moment(commit.date).fromNow(),
     }));
-
-    res.locals.recent_commits = updatedRecentCommits;
-    res.locals.days = updatedDays;
+    res.locals.days = days;
     return next();
   } catch (e) {
     console.log("News page: error fetching git commits");

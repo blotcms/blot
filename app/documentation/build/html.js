@@ -21,6 +21,7 @@ module.exports = async (contents, { path = "" } = {}) => {
     require("../tools/typeset"),
     require("../tools/anchor-links"),
     require("../tools/tex"),
+    require("../tools/inline-icons"),
     windows,
   ];
 
