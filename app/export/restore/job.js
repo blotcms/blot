@@ -60,9 +60,10 @@ async function start(blogID, { importID, objectKey, uid }) {
     attempts: "0",
     queuedAt: String(Date.now()),
   });
+  // In the same transaction, so there is never a queued restore with nothing
+  // to run it
+  alarms.queueSet(multi, blogID, Date.now());
   await multi.exec();
-
-  await alarms.set(blogID, Date.now());
 
   return get(blogID);
 }
