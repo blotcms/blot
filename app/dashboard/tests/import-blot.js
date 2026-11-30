@@ -1,0 +1,151 @@
+describe("restoring a Blot export from the dashboard", function () {
+  global.test.site({ login: true });
+
+  const crypto = require("crypto");
+  const Blog = require("models/blog");
+  const Entry = require("models/entry");
+  const folder = require("storage/folder");
+  const exportJob = require("export/job");
+  const restoreJob = require("export/restore/job");
+  const imports = require("export/imports");
+  const s3 = require("storage/s3");
+
+  // The page's CSRF token, which the upload's requests carry
+  async function token(context, path) {
+    const page = await context.text(path);
+    return page.match(/name="_csrf" value="([^"]+)"/)[1];
+  }
+
+  async function post(context, path, fields) {
+    const body = new FormData();
+    for (const name in fields) body.append(name, fields[name]);
+    return context.fetch(path, { method: "POST", body });
+  }
+
+  beforeEach(async function () {
+    this.base = `/sites/${this.blog.handle}/import/blot`;
+
+    // Another site of the same person, with something to restore
+    this.source = await Blog.create(this.user.uid, {
+      handle: "src" + crypto.randomBytes(6).toString("hex"),
+    });
+    await folder.write(this.source.id, "/post.txt", "# From the export");
+    const queued = await exportJob.start(this.source.id, {});
+    await exportJob.alarm.cancel(this.source.id + ":" + queued.id);
+    await exportJob.run(this.source.id + ":" + queued.id);
+    this.sourceExport = await exportJob.get(this.source.id, queued.id);
+  });
+
+  afterEach(async function () {
+    await exportJob.removeAll(this.source.id);
+    await Blog.remove(this.source.id).catch(() => {});
+    await restoreJob.alarm.cancel(this.blog.id);
+  });
+
+  async function restoreAndRun(context, reviewPath) {
+    const review = await context.text(reviewPath);
+    expect(review).toContain("Restore into this site");
+
+    const res = await post(context, reviewPath + "/restore", {
+      _csrf: await token(context, reviewPath),
+    });
+    expect(res.status).toBeLessThan(400);
+
+    // What the alarm does in whichever process claims it
+    await restoreJob.alarm.cancel(context.blog.id);
+    await restoreJob.run(context.blog.id);
+  }
+
+  it("restores an export of another of the person's sites", async function () {
+    const res = await post(this, this.base + "/from-export", {
+      _csrf: await token(this, this.base),
+      blogID: this.source.id,
+      exportID: this.sourceExport.id,
+    });
+
+    expect(res.status).toBeLessThan(400);
+    const reviewPath = new URL(res.url).pathname;
+
+    await restoreAndRun(this, reviewPath);
+
+    expect(await Entry.get(this.blog.id, "/post.txt")).toBeDefined();
+
+    const page = await this.text(this.base + "/restore");
+    expect(page).toContain("Your site has been restored");
+  }, 30000);
+
+  it("takes an upload a piece at a time", async function () {
+    const zip = await s3.get(
+      exportJob.objectKey(this.source.id, this.sourceExport.id)
+    );
+    const bytes = Buffer.from(await zip.Body.transformToByteArray());
+    const csrf = await token(this, this.base);
+
+    const begun = await post(this, this.base + "/uploads", {
+      _csrf: csrf,
+      name: "export.zip",
+      size: String(bytes.length),
+    });
+    const upload = await begun.json();
+    expect(upload.parts).toBe(1);
+
+    const part = await post(this, `${this.base}/uploads/${upload.id}/parts/1`, {
+      _csrf: csrf,
+      piece: new Blob([bytes]),
+    });
+    expect(part.status).toBe(200);
+
+    const completed = await post(
+      this,
+      `${this.base}/uploads/${upload.id}/complete`,
+      { _csrf: csrf }
+    );
+    const { url } = await completed.json();
+    expect(url).toBe(`${this.base}/${upload.id}`);
+
+    await restoreAndRun(this, url);
+    expect(await Entry.get(this.blog.id, "/post.txt")).toBeDefined();
+  }, 30000);
+
+  it("refuses a piece of the wrong size", async function () {
+    const csrf = await token(this, this.base);
+    const begun = await post(this, this.base + "/uploads", {
+      _csrf: csrf,
+      name: "export.zip",
+      size: String(imports.PART_SIZE + 10),
+    });
+    const upload = await begun.json();
+
+    const part = await post(this, `${this.base}/uploads/${upload.id}/parts/1`, {
+      _csrf: csrf,
+      piece: new Blob([Buffer.from("too small")]),
+    });
+
+    expect(part.status).toBe(400);
+  });
+
+  it("offers a new site instead when this one has files", async function () {
+    await folder.write(this.blog.id, "/existing.txt", "hi");
+
+    const res = await post(this, this.base + "/from-export", {
+      _csrf: await token(this, this.base),
+      blogID: this.source.id,
+      exportID: this.sourceExport.id,
+    });
+    const reviewPath = new URL(res.url).pathname;
+    const review = await this.text(reviewPath);
+
+    expect(review).not.toContain("Restore into this site");
+    expect(review).toContain("already has files");
+  }, 30000);
+
+  it("doesn't use an export of a site the person doesn't own", async function () {
+    const res = await post(this, this.base + "/from-export", {
+      _csrf: await token(this, this.base),
+      blogID: "blog_" + "0".repeat(32),
+      exportID: this.sourceExport.id,
+    });
+
+    expect(res.status).toBe(404);
+  });
+});

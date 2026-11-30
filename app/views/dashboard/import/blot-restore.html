@@ -1,0 +1,101 @@
+{{> close-button}}
+
+{{> message}}
+
+<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px" data-restore-status="{{{importBase}}}/blot/restore/status">
+  {{#restore.inProgress}}
+  <h1>Restoring your site</h1>
+  <p>
+    <span class="restore-spinner" aria-hidden="true"></span>
+    {{restore.stepLabel}}{{#restore.files}} ({{restore.files}} files){{/restore.files}}…
+  </p>
+  <p class="restore-note">You can leave this page: the restore carries on without it.</p>
+  {{/restore.inProgress}}
+
+  {{#restore.done}}
+  <h1>Your site has been restored</h1>
+  <ul>
+    <li>{{restore.report.counts.entries}} posts and pages</li>
+    <li>{{restore.report.counts.files}} files</li>
+    <li>{{restore.report.counts.templates}} templates</li>
+    {{#restore.report.counts.redirects}}<li>{{restore.report.counts.redirects}} redirects</li>{{/restore.report.counts.redirects}}
+  </ul>
+
+  {{#restore.report.notices}}
+  <p class="restore-note">{{message}}</p>
+  {{/restore.report.notices}}
+
+  {{#restore.lostLabel}}
+  <p class="restore-note">This export was made by an older version of Blot, so it couldn't bring back: {{restore.lostLabel}}.</p>
+  {{/restore.lostLabel}}
+
+  {{#restore.clientName}}
+  <p>The old site synced its folder with {{restore.clientName}}. <a href="/sites/{{blog.handle}}/client">Connect a client</a> to sync this one.</p>
+  {{/restore.clientName}}
+
+  <div class="buttons">
+    <a href="/sites/{{blog.handle}}">Go to your site</a>
+  </div>
+  {{/restore.done}}
+
+  {{#restore.failed}}
+  <h1>The restore could not be finished</h1>
+  <p>{{restore.error}}</p>
+  <p><a href="{{{importBase}}}/blot">Try again</a>, or reply to any email from Blot for help.</p>
+  {{/restore.failed}}
+</div>
+
+<style>
+  .restore-note {
+    color: var(--light-text-color);
+  }
+
+  .restore-spinner {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-right: 6px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    animation: restore-spin 0.8s linear infinite;
+    vertical-align: -0.05em;
+  }
+
+  @keyframes restore-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
+
+{{#restore.inProgress}}
+<script>
+  // Reload when the restore moves on, checking every few seconds
+  (function () {
+    var root = document.querySelector("[data-restore-status]");
+    var url = root.getAttribute("data-restore-status");
+    var last = null;
+
+    function check() {
+      fetch(url, { credentials: "same-origin" })
+        .then(function (res) {
+          return res.json();
+        })
+        .then(function (data) {
+          var now = data.state + ":" + data.step;
+          if (last !== null && now !== last) return window.location.reload();
+          if (data.state !== "queued" && data.state !== "running")
+            return window.location.reload();
+          last = now;
+          setTimeout(check, 3000);
+        })
+        .catch(function () {
+          setTimeout(check, 10000);
+        });
+    }
+
+    setTimeout(check, 3000);
+  })();
+</script>
+{{/restore.inProgress}}

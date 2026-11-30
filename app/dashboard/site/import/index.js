@@ -98,6 +98,7 @@ Import.post("/delete/:importID", async function (req, res) {
   res.message(req.baseUrl, "Removed import");
 });
 
+Import.use(require("./blot"));
 Import.use(require("./sources/arena/router"));
 Import.use(require("./sources/wordpress/router"));
 Import.use(require("./sources/squarespace/router"));
