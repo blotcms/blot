@@ -1095,6 +1095,11 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
+/* On Pricing, under the note about funding */
+.pricing-page .documentation-article > p + .pricing-plan {
+  margin-top: 24px;
+}
+
 /* Wide enough for the page's four columns, a column wide */
 @media (min-width: 1081px) {
   .documentation-article > .pricing-plan {
