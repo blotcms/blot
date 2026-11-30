@@ -59,7 +59,7 @@ describe("export", function () {
   }
 
   function read(files, name) {
-    expect(files[name]).withContext(name).toBeDefined();
+    expect(files[name]).toBeDefined(name);
     return JSON.parse(files[name].toString());
   }
 
