@@ -183,7 +183,10 @@ background {
   margin-top: 40px;
 }
 
-.wide-page h1 {
+/* The templates index's title; Discover's (discover.html) in its sidebar
+   too */
+.wide-page h1,
+.discover-layout > .documentation-intro h1 {
   grid-column: 1;
   max-width: none;
   margin: 0;
@@ -194,6 +197,12 @@ background {
   font-weight: 500;
   line-height: 28px;
   letter-spacing: -0.01em;
+}
+
+/* Discover's introduction under its title, as the sidebar spaces them
+   (css/documentation-layout.css, .documentation-intro h1) */
+.discover-layout > .documentation-intro h1 {
+  padding-bottom: 16px;
 }
 
 .templates-controls {
