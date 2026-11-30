@@ -169,4 +169,79 @@ describe("sandbox client", function () {
       ).not.toBe("SANDBOX_UNAVAILABLE");
     });
   });
+
+  describe("stream", function () {
+    const frames = (...chunks) =>
+      Buffer.concat(
+        chunks.map((c) =>
+          Buffer.concat([Buffer.from(c.length + "\n"), Buffer.from(c)])
+        )
+      );
+
+    async function read(stream) {
+      const parts = [];
+      for await (const chunk of stream) parts.push(chunk);
+      return Buffer.concat(parts).toString();
+    }
+
+    it("passes the input on and returns the job's output as it comes", async function () {
+      let request;
+      await broker((conn, received) => {
+        request = received.toString();
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("hel", "lo"),
+            Buffer.from('0\n{"ok":true}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream(
+        "zip-entries",
+        { a: 1 },
+        require("stream").Readable.from([Buffer.from("IN"), Buffer.from("PUT")])
+      );
+
+      expect(await read(output)).toEqual("hello");
+      expect(request).toEqual('{"job":"zip-entries"}\n{"a":1}\nINPUT');
+    });
+
+    it("errors the output when the job fails partway", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("part"),
+            Buffer.from('0\n{"ok":false,"error":"killed"}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      expect(await code(read(output))).toEqual("SANDBOX_KILLED");
+    });
+
+    it("errors the output when the reply is cut short", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("part"),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      expect(await code(read(output))).toEqual("SANDBOX_TRUNCATED");
+    });
+
+    it("rejects when the broker refuses the job", async function () {
+      await broker((conn) => conn.end('{"ok":false,"error":"busy"}\n'));
+
+      expect(
+        await code(sandbox.stream("zip-entries", {}, Buffer.from("x")))
+      ).toEqual("SANDBOX_BUSY");
+    });
+  });
 });

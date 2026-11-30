@@ -100,6 +100,19 @@ function createBroker(options = {}) {
   const fail = (socket, error) =>
     reply(socket, JSON.stringify({ ok: false, error }));
 
+  // A stream job's output goes to the client as it comes, in frames of
+  // "<length>\n<bytes>", after the line {"ok":true,"stream":true}. The end is
+  // a frame of length 0 and then the job's result as a line: {"ok":true} or
+  // {"ok":false,"error":"<code>"}, the codes as for any job.
+  function endStream(socket, error) {
+    if (socket.destroyed) return;
+    socket.end(
+      "0\n" + JSON.stringify(error ? { ok: false, error } : { ok: true }) + "\n"
+    );
+    socket.resume();
+    setTimeout(() => socket.destroy(), DRAIN_MS).unref();
+  }
+
   // The first line is the job; everything after it belongs to the jail
   function readHeader(socket) {
     let buffered = Buffer.alloc(0);
@@ -233,6 +246,8 @@ function createBroker(options = {}) {
     }
     const entry = { child, name, group: job.group || name, cgroup: directory };
     running.add(entry);
+    if (job.stream && !socket.destroyed)
+      socket.write(JSON.stringify({ ok: true, stream: true }) + "\n");
     if (directory) lastNameIn.set(directory, name);
     const queuedMs = started - request.arrived;
     // A broker-made cgroup is shared, so it is reset first and read before
@@ -300,7 +315,9 @@ function createBroker(options = {}) {
           error ? ` code=${code} signal=${signal}` : ""
         )
       );
-      if (error) {
+      if (job.stream) {
+        endStream(socket, error);
+      } else if (error) {
         fail(socket, error);
       } else {
         const body = Buffer.concat(output, outputBytes);
@@ -334,7 +351,15 @@ function createBroker(options = {}) {
         outputBytes = 0;
         return kill("output-too-large");
       }
-      if (!failure) output.push(chunk);
+      if (failure) return;
+      if (!job.stream) return output.push(chunk);
+      if (socket.destroyed) return;
+      // The jail waits while the client is behind, so nothing piles up here
+      const frame = Buffer.concat([Buffer.from(chunk.length + "\n"), chunk]);
+      if (!socket.write(frame)) {
+        child.stdout.pause();
+        socket.once("drain", () => child.stdout.resume());
+      }
     });
     child.stdout.on("error", () => {});
     // The jail has exited by now but nsjail has not yet removed its cgroup

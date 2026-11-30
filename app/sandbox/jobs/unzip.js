@@ -218,4 +218,4 @@ async function run(args, input) {
   }
 }
 
-module.exports = { run, HARD, RATIO_FLOOR };
+module.exports = { run, HARD, RATIO_FLOOR, Refusal, checkPath, isSymlink };

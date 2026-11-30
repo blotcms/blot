@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const net = require("net");
+const { Readable } = require("stream");
 const config = require("config");
 const alerts = require("./alerts");
 
@@ -196,6 +197,190 @@ function viaBroker(socketPath, job, args, input) {
   });
 }
 
+// How long a stream job may go without sending anything before the client
+// gives up: longer than the broker's queue, and than any pause between two of
+// its chunks
+const STREAM_IDLE_MS = 150 * 1000;
+const MAX_FRAME_BYTES = 64 * 1024 * 1024;
+
+// A stream job in-process: the job's own stream(args, input)
+function streamInProcess(job, args, input) {
+  if (!JOB.test(job)) throw sandboxError("UNKNOWN_JOB", "unknown job");
+  return Readable.from(require("./jobs/" + job).stream(args, input));
+}
+
+// A stream job through the broker. Resolves to the Readable of its output,
+// once the broker has started the jail; the Readable errors with a
+// SANDBOX_ error if the job fails partway.
+function streamViaBroker(socketPath, job, args, input) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(socketPath);
+    const output = new Readable({
+      read() {
+        socket.resume();
+      },
+      destroy(err, callback) {
+        socket.destroy();
+        callback(err);
+      },
+    });
+
+    let buffered = Buffer.alloc(0);
+    let started = false;
+    let frame = null;
+    let ended = false;
+    let connectError = null;
+    let timer = null;
+
+    const idle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => fail(sandboxError("TIMEOUT", "sandbox did not answer in time")),
+        STREAM_IDLE_MS
+      );
+    };
+
+    function fail(err) {
+      clearTimeout(timer);
+      if (!started) {
+        started = true;
+        socket.destroy();
+        return reject(err);
+      }
+      output.destroy(err);
+    }
+
+    // What came: the first line, then frames, then the result line
+    function parse() {
+      for (;;) {
+        if (!started || frame === null) {
+          const end = buffered.indexOf(10);
+          if (end === -1) {
+            if (buffered.length > MAX_HEADER_BYTES)
+              return fail(sandboxError("BAD_REPLY", "reply line too long"));
+            return;
+          }
+          const text = buffered.subarray(0, end).toString();
+          buffered = buffered.subarray(end + 1);
+
+          if (!started) {
+            let header;
+            try {
+              header = JSON.parse(text);
+            } catch (e) {
+              return fail(sandboxError("BAD_REPLY", "reply is not JSON"));
+            }
+            if (header && header.ok === false) {
+              if (!BROKER_ERRORS.includes(header.error))
+                return fail(sandboxError("BAD_REPLY", "unknown error"));
+              return fail(
+                sandboxError(
+                  header.error.toUpperCase().replace(/-/g, "_"),
+                  "sandbox: " + header.error
+                )
+              );
+            }
+            if (!header || header.ok !== true || header.stream !== true)
+              return fail(sandboxError("BAD_REPLY", "not a stream"));
+            started = true;
+            resolve(output);
+            continue;
+          }
+
+          if (ended) {
+            // The result line, after the frame of length 0
+            let result;
+            try {
+              result = JSON.parse(text);
+            } catch (e) {
+              return fail(sandboxError("BAD_REPLY", "result is not JSON"));
+            }
+            clearTimeout(timer);
+            if (result && result.ok === true) return output.push(null);
+            const code =
+              result && BROKER_ERRORS.includes(result.error)
+                ? result.error.toUpperCase().replace(/-/g, "_")
+                : "BAD_REPLY";
+            alerts.jobFailed(job, sandboxError(code));
+            return output.destroy(sandboxError(code, "sandbox: " + code));
+          }
+
+          if (!/^\d{1,9}$/.test(text) || Number(text) > MAX_FRAME_BYTES)
+            return fail(sandboxError("BAD_REPLY", "bad frame"));
+          frame = Number(text);
+          if (frame === 0) {
+            ended = true;
+            frame = null;
+          }
+          continue;
+        }
+
+        if (buffered.length < frame) return;
+
+        const chunk = buffered.subarray(0, frame);
+        buffered = buffered.subarray(frame);
+        frame = null;
+        if (!output.push(chunk)) socket.pause();
+      }
+    }
+
+    socket.on("error", (err) => {
+      connectError = err;
+    });
+    socket.on("data", (chunk) => {
+      idle();
+      buffered = buffered.length ? Buffer.concat([buffered, chunk]) : chunk;
+      parse();
+    });
+    socket.on("close", () => {
+      clearTimeout(timer);
+      if (!started)
+        return fail(
+          connectError
+            ? sandboxError(
+                "UNAVAILABLE",
+                "cannot reach the sandbox: " + connectError.code
+              )
+            : sandboxError("BAD_REPLY", "no reply")
+        );
+      if (!output.readableEnded && !output.destroyed)
+        output.destroy(sandboxError("TRUNCATED", "reply was cut short"));
+    });
+
+    idle();
+    socket.write(
+      JSON.stringify({ job }) + "\n" + JSON.stringify(args || {}) + "\n"
+    );
+
+    if (Buffer.isBuffer(input)) return socket.end(input);
+
+    input.on("error", (err) =>
+      fail(sandboxError("INPUT", "cannot read input: " + (err.code || err)))
+    );
+    input.pipe(socket);
+  });
+}
+
+// Runs a stream job (one marked stream: true in proxy/unit/sandbox/jail.js):
+// input is a Buffer or a Readable, which is passed on as it is read. Resolves
+// to a Readable of the job's output, which ends when the job has succeeded
+// and errors (code SANDBOX_...) if it fails, even partway.
+async function stream(job, args, input) {
+  const socketPath = config.sandbox.socket;
+
+  if (!socketPath) {
+    const source = Buffer.isBuffer(input) ? Readable.from([input]) : input;
+    return streamInProcess(job, args, source);
+  }
+
+  try {
+    return await streamViaBroker(socketPath, job, args, input);
+  } catch (err) {
+    alerts.jobFailed(job, err);
+    throw err;
+  }
+}
+
 // The jobs that need the jail's network (see proxy/unit/sandbox/jail.js)
 const NETWORK_JOBS = ["fetch", "fetch-image", "screenshot"];
 
@@ -219,4 +404,4 @@ async function run(job, args, input) {
   }
 }
 
-module.exports = { run };
+module.exports = { run, stream };
