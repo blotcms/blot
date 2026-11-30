@@ -62,7 +62,8 @@ describe("import request", function () {
   });
 
   it("lets them try again when the email fails", async function () {
-    email.IMPORT_REQUEST.and.returnValue(Promise.reject(new Error("down")));
+    // Made when called, so no rejection exists before anything awaits it
+    email.IMPORT_REQUEST.and.callFake(() => Promise.reject(new Error("down")));
 
     await this.submit(`/sites/${this.blog.handle}/import`, {
       site: "example.com",
