@@ -6,8 +6,8 @@
 <section class="home-hero">
   <div class="home-hero-inner">
     <h1>Blot turns a folder into a website.</h1>
-    {{> video-thumbnail}}
     <p class="home-intro">No editor to learn, no dashboard to write in. Add, edit or remove a file and your site updates. Your files stay in your own folder. Blot is open source, independent and has been running since 2014. Start from a template for a blog, a portfolio, a journal or almost any other kind of site.</p>
+    {{> video-thumbnail}}
     <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
   </div>
 </section>
@@ -91,23 +91,6 @@
     <p class="home-sync-intro">The folder lives wherever you already keep your files. Blot syncs it with your site automatically.</p>
     {{> client_list}}
     <p class="home-onward home-onward-quiet"><a href="/how">Read the documentation</a></p>
-
-    <!-- People who publish with Blot (./featured), as the documentation's
-         grey cards with the avatar round and the role under the name -->
-    <h2>Discover</h2>
-    <p>Some of the people who publish with Blot.</p>
-    <ul class="card-grid home-people" role="list">
-      {{#homePeople}}
-      <li>
-        <a href="{{{link}}}" target="_blank" rel="noopener">
-          <img class="card-grid-icon home-person-avatar" src="{{{image_url}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
-          <span class="card-grid-name">{{name}}</span>
-          <span class="home-person-role">{{role}}</span>
-        </a>
-      </li>
-      {{/homePeople}}
-    </ul>
-    <p class="home-onward"><a href="/discover">Discover more sites</a></p>
 
     <!-- The plan on column 2, how Blot is funded on column 3 -->
     <h2>Pricing</h2>

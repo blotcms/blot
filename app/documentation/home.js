@@ -1,7 +1,6 @@
 const { loadTemplates, popular } = require("./build/templates");
 const { people } = require("./discover");
 const moment = require("moment");
-const { url: cdnURL } = require("./tools/cdn-url-helper");
 
 // The homepage's tools section: file types, ways to sync and apps, mixed
 // and in rough order of popularity: four rows of three. Each links to
@@ -54,10 +53,6 @@ function timeline(days) {
     });
 }
 
-// How many people (featured sites, from ./featured) the homepage shows:
-// two rows of six cards on a wide screen
-const PEOPLE = 12;
-
 // How many people the strip under the hero shows: two rows of five, the
 // button on to Discover after the first; narrower, the first six, three to
 // a row, and on phones the first five (css/home.css)
@@ -73,16 +68,6 @@ module.exports = async function home(req, res) {
   // Every template, in /templates' order, for the carousel (index.html)
   res.locals.homeTemplates = popular(templates);
   const featured = res.locals.featured || {};
-  // Each person's card: the avatar, the name, and the role, which is the
-  // bio from featured/sites.txt (a word or two, capitalised by ./featured)
-  res.locals.homePeople = (featured.sites || [])
-    .slice(0, PEOPLE)
-    .map((site) => ({
-      name: site.name,
-      link: site.link,
-      role: site.bio,
-      image_url: cdnURL(site.image),
-    }));
   res.locals.homeTools = tools;
   // A few people under the hero, as Discover's People card shows them
   // (partials/discover-people-items.html)

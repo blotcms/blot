@@ -49,11 +49,11 @@
 
 .home-hero h1 {
   max-width: none;
-  margin: 0 0 26px;
+  margin: 0 0 16px;
   padding: 0;
   border: 0;
   color: var(--text-color);
-  font: 400 24px / 32px var(--font-family);
+  font: 400 26px / 34px var(--font-family);
   letter-spacing: normal;
 }
 
@@ -61,7 +61,7 @@
    264px card, as the sketch has it */
 .home-hero .home-video {
   --home-video-w: 234.26px;
-  margin: 0;
+  margin: 24px 0 0;
 }
 
 /* 234.26 / 1280 */
@@ -103,12 +103,11 @@
   }
 }
 
-/* The introduction between the thumbnail and the button, 24px from each
-   as the button was from the thumbnail, in the documentation's
-   paragraphs' type; on the page's grid, as wide as column 2 */
+/* The introduction under the line, above the thumbnail, in the
+   documentation's paragraphs' type; on the page's grid, one column wide */
 .home-hero .home-intro {
   max-width: 680px;
-  margin: 24px 0 0;
+  margin: 0;
   color: #111;
   font: 400 16px / 24px var(--font-family);
   letter-spacing: -0.09008px;
@@ -116,9 +115,9 @@
 
 @media (min-width: 1081px) {
   .home-hero .home-intro {
-    /* Three of the page's eight sub-columns: a column and a half, ending on
-       a sub-column's edge (the inner box is columns 2 and 3) */
-    max-width: calc(75% - var(--page-gutter) / 4);
+    /* One column plus a gutter: half the inner box (columns 2 and 3) and
+       half a gutter */
+    max-width: calc((100% + var(--page-gutter)) / 2);
   }
 }
 
@@ -943,37 +942,6 @@
 
   .home-pricing > p {
     margin: 0;
-  }
-}
-
-/* Discover: the documentation's grey tiles (css/card-grid.css), the avatar
-   round in place of the icon and the role in grey under the name */
-.home-person-avatar {
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--light-background-color);
-}
-
-.home-person-role {
-  display: block;
-  color: var(--medium-text-color);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-/* Six to a row across columns 2 to 4, two to a column, as the file types'
-   tiles */
-@media (min-width: 1081px) {
-  .documentation-article > ul.card-grid.home-people {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-right: var(--wide-overhang);
-  }
-}
-
-/* On phones, two rows of three */
-@media (max-width: 640px) {
-  .home-people li:nth-child(n + 7) {
-    display: none;
   }
 }
 
