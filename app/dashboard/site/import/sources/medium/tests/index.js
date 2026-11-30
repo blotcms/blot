@@ -71,6 +71,16 @@ ${body}
 
       const result = await medium(source, output, () => {});
       expect(result.imported).toBe(2);
+      const written = require("../../../helper/walk")(output)
+        .map((file) => path.relative(output, file))
+        .sort();
+      expect(written).toContain(
+        path.relative(
+          output,
+          dated(output, "2019-01-02T10:00:00.000Z", "hello-world-1a2b3c4d5e6f")
+            .file
+        )
+      );
 
       const story = await fs.readFile(
         dated(output, "2019-01-02T10:00:00.000Z", "hello-world-1a2b3c4d5e6f")
