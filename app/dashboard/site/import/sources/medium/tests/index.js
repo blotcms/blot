@@ -77,13 +77,13 @@ ${body}
       expect(written).toContain(
         path.relative(
           output,
-          dated(output, "2019-01-02T10:00:00.000Z", "hello-world-1a2b3c4d5e6f")
+          dated(output, "2019-01-02T10:00:00.000Z", "Hello-World-1a2b3c4d5e6f")
             .file
         )
       );
 
       const story = await fs.readFile(
-        dated(output, "2019-01-02T10:00:00.000Z", "hello-world-1a2b3c4d5e6f")
+        dated(output, "2019-01-02T10:00:00.000Z", "Hello-World-1a2b3c4d5e6f")
           .file,
         "utf8"
       );
@@ -101,7 +101,7 @@ ${body}
       expect(story).not.toContain("Exported from");
 
       const draft = await fs.readFile(
-        path.join(output, "Drafts", "later-9f8e7d6c5b4a.txt"),
+        path.join(output, "Drafts", "Later-9f8e7d6c5b4a.txt"),
         "utf8"
       );
       expect(draft).toContain("Not yet.");
