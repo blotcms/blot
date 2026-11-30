@@ -4,13 +4,10 @@
    the card twice to outrank them. The borders are a translucent mid grey, so
    a card reads on light and dark templates alike.
 
-   The layout is the template's to choose, in CSS, so it changes without
-   rebuilding the entries. By default the image is a wide band above the
-   text; a template with class="link-cards-compact" on an ancestor (its
-   <body>, or the element around its posts) gets the image beside the text.
-   Anything else is the template's own CSS: {{{app_css}}} comes before the
-   template's rules, which win at equal specificity, and the custom
-   properties below change the common things. */
+   This is one layout, the image as a wide band above the text. Any other is
+   the template's own CSS, so it changes without rebuilding the entries:
+   {{{app_css}}} comes before the template's rules, which win at equal
+   specificity, and the custom properties below change the common things. */
 
 .link-card {
   display: block;
@@ -142,44 +139,4 @@
   border-radius: 3px;
   box-shadow: none;
   object-fit: contain;
-}
-
-/* Compact: the text, then the image in a column to its right, as tall as
-   the text. Phones keep the band above the text. */
-
-@media (min-width: 600px) {
-  .link-cards-compact .link-card .link-card__anchor {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 30%;
-  }
-
-  .link-cards-compact .link-card .link-card__thumbnail {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-    min-height: 6em;
-    padding: 0;
-    border-bottom: 0;
-    border-left: 1px solid var(--link-card-border, rgba(128, 128, 128, 0.35));
-  }
-
-  .link-cards-compact .link-card .link-card__content {
-    grid-column: 1;
-    grid-row: 1;
-    padding: 1em;
-  }
-
-  .link-cards-compact .link-card .link-card__title {
-    font-size: 1em;
-  }
-
-  .link-cards-compact .link-card .link-card__description {
-    font-size: 0.85em;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-
-  .link-cards-compact .link-card .link-card__url {
-    font-size: 0.75em;
-  }
 }

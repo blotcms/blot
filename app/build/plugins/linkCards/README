@@ -85,10 +85,8 @@ div.link-card
       span.link-card__url > img.link-card__icon, span.link-card__url-text
 ```
 
-By default the image is a band (2.5:1, cropped) above the text. A template
-puts the image in a column to the right of the text by adding
-`class="link-cards-compact"` to an ancestor, such as its `<body>` or the
-element around its posts. Any other layout is the template's own CSS, using
+The plugin's one layout is the image as a band (2.5:1, cropped) above the
+text. Any other layout is the template's own CSS, using
 the same selectors as `public.css` (`.link-card .link-card__title`):
 `{{{app_css}}}` comes before the template's rules, which win at equal
 specificity. A grid on `.link-card .link-card__anchor` with the two spans
