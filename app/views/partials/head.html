@@ -2,7 +2,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script>document.documentElement.dataset.auth = document.cookie.includes("signed_into_blot") ? "in" : "out";</script>
 <script>(function(d){var e=d.documentElement;if(!e.dataset.os){var u=navigator.userAgent;e.dataset.os=/Android|Windows/.test(u)?"win":/Mac|iPhone|iPad/.test(u)?"mac":/Linux|X11/.test(u)?"linux":"mac"}})(document)</script>
+{{#selected.dashboard}}
 <meta name="description" content="{{ description }}" />
+{{/selected.dashboard}}
+{{^selected.dashboard}}
+<!-- The public pages' description, the page's own or Blot's, and the Open
+     Graph and Twitter tags that link previews read, from the same title,
+     description and address (documentation/index.js sets canonicalURL) -->
+{{#description}}
+<meta name="description" content="{{ description }}" />
+<meta property="og:description" content="{{ description }}" />
+<meta name="twitter:description" content="{{ description }}" />
+{{/description}}
+{{^description}}
+<meta name="description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+<meta property="og:description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+<meta name="twitter:description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+{{/description}}
+<meta property="og:title" content="{{ title }}" />
+<meta name="twitter:title" content="{{ title }}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Blot" />
+{{#canonicalURL}}
+<meta property="og:url" content="{{ canonicalURL }}" />
+{{/canonicalURL}}
+<meta property="og:image" content="{{#cdn}}/web-app-manifest-512x512.png{{/cdn}}" />
+<meta name="twitter:card" content="summary" />
+{{/selected.dashboard}}
 <title>{{ title }}{{^hide_title_suffix}} - Blot{{/hide_title_suffix}}</title>
 {{#cdnURL}}
 <link rel="preconnect" href="{{{cdnURL}}}" />

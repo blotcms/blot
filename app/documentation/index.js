@@ -70,6 +70,13 @@ for (const path of directories) {
 
 documentation.use(require("./questions/related"));
 
+// The page's address, for the Open Graph tags (partials/head.html)
+documentation.use((req, res, next) => {
+  res.locals.canonicalURL =
+    config.protocol + config.host + req.originalUrl.split("?")[0];
+  next();
+});
+
 documentation.get("/contact", (req, res, next) => {
   res.locals.fullWidth = true;
   next();
