@@ -10,8 +10,9 @@ const POSTS_PER_PAGE = 50;
 const MAX_PAGE = 1000;
 const getListIDs = Entries.getListIDs;
 const getListTotal = Entries.getListTotal;
-// A failed read is the same as no entries
-const getEntries = (blogID, ids) => Entry.get(blogID, ids).catch(() => []);
+// A failed read rejects, so the page shows no posts this time but nothing
+// empty is cached until the next sync
+const getEntries = (blogID, ids) => Entry.get(blogID, ids);
 const collator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
