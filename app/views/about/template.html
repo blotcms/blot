@@ -1,36 +1,24 @@
-<!-- The documentation's layout, as on Pricing (css/public-pages.css): the
-     page's title in the left column, and on /about its first paragraph
-     (documentation/about.js); the page in the column, and the sections on
-     the right as a plain list. Narrower, the sections follow the page. -->
+<!-- The documentation's layout, as on Documentation: the About pages in the
+     left sidebar, as the documentation lists its guides, and the page in
+     the column under its title, which on /about is for screen readers only
+     (the list starts with About). Narrower, the pages go in a Contents
+     disclosure at the top of the column. .has-intro lets the sidebar stick
+     (css/documentation-layout.css). -->
 <div class="documentation-layout has-intro public-page about-page">
-  <aside class="documentation-sidebar documentation-intro">
-    <h1>{{{aboutTitle}}}</h1>
-    {{#aboutIntro}}
-    <p>{{{aboutIntro}}}</p>
-    {{/aboutIntro}}
+  <aside class="documentation-sidebar">
+    <nav aria-label="About">
+      {{> about-links}}
+    </nav>
   </aside>
 
   <div class="documentation-article about-content">
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="About contents">
+        {{> about-links}}
+      </nav>
+    </details>
+    <h1 class="{{aboutTitleClass}}">{{{aboutTitle}}}</h1>
 {{{body}}}
   </div>
-
-  <aside class="documentation-toc public-page-nav public-page-nav-after">
-    <nav aria-label="About">
-      <ul class="toc-list">
-        <li><a class="{{selected.aboutIndex}}" href="/about">About</a></li>
-        {{#toc}}
-        <li>
-          <a class="{{className}}" href="{{slug}}">{{name}}</a>
-          {{#isSelected}}{{#items.length}}
-          <ul class="toc-list">
-            {{#items}}
-            <li><a class="{{className}}" href="{{slug}}">{{name}}</a></li>
-            {{/items}}
-          </ul>
-          {{/items.length}}{{/isSelected}}
-        </li>
-        {{/toc}}
-      </ul>
-    </nav>
-  </aside>
 </div>

@@ -60,8 +60,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
     --wide-overhang: calc(-50% - var(--page-gutter) / 2);
   }
 
-  .documentation-layout .documentation-article.js-toc-content,
-  .documentation-layout.about-page .documentation-article {
+  .documentation-layout .documentation-article.js-toc-content {
     --wide-overhang: 0px;
   }
 

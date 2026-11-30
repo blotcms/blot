@@ -27,12 +27,13 @@
 }
 
 /* The column's first line level with the title; a heading there (About's
-   notes) without the hairline over it */
+   notes, under their title) without the hairline over it */
 .public-page .documentation-article > :first-child {
   margin-top: 0;
 }
 
-.public-page .documentation-article > h2:first-child {
+.public-page .documentation-article > h2:first-child,
+.public-page .documentation-article > h1 + h2 {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
@@ -137,10 +138,9 @@
 }
 
 /* Narrower, the documentation hides its sidebars. The list goes over the
-   column on one wrapping line (Questions, People), or with
-   .public-page-nav-after, follows it under a hairline in two columns, as
-   Discover's people do (About). A layout whose list goes over the column
-   has .has-nav-above, which moves the column down a row. */
+   column on one wrapping line (Questions, People). A layout whose list
+   goes over the column has .has-nav-above, which moves the column down a
+   row. */
 @media (max-width: 1080px) {
   .documentation-layout.has-intro > .documentation-toc.public-page-nav {
     display: block;
@@ -162,32 +162,14 @@
     grid-row: 3;
   }
 
-  .documentation-toc.public-page-nav:not(.public-page-nav-after) .toc-list {
+  .documentation-toc.public-page-nav .toc-list {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
   }
 
-  .documentation-toc.public-page-nav:not(.public-page-nav-after)
-    .toc-list
-    > li {
+  .documentation-toc.public-page-nav .toc-list > li {
     margin: 0;
-  }
-
-  .documentation-layout.has-intro > .documentation-toc.public-page-nav-after {
-    grid-row: 3;
-    margin: 64px var(--documentation-gutter) 0;
-    padding-top: 24px;
-    border-top: 1px solid var(--border-color);
-  }
-
-  .documentation-toc.public-page-nav-after > nav > .toc-list {
-    columns: 2;
-    column-gap: 16px;
-  }
-
-  .documentation-toc.public-page-nav-after > nav > .toc-list > li {
-    break-inside: avoid;
   }
 }
 

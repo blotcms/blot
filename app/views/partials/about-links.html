@@ -1,0 +1,19 @@
+<!-- The About pages (documentation/about.js), as the documentation's guides
+     are listed (partials/links.html): in the sidebar, and narrower in the
+     Contents disclosure. The open section lists its notes. The current
+     page's link is a tag of its own, so no Mustache sits inside a tag -->
+<ol class="path doc-nav">
+  <li class="{{selected.aboutIndex}}">{{#aboutIndexCurrent}}<a href="/about" aria-current="page">About</a>{{/aboutIndexCurrent}}{{^aboutIndexCurrent}}<a href="/about">About</a>{{/aboutIndexCurrent}}</li>
+  {{#toc}}
+  <li class="{{className}}">
+    {{#current}}<a href="{{slug}}" aria-current="{{current}}">{{name}}</a>{{/current}}{{^current}}<a href="{{slug}}">{{name}}</a>{{/current}}
+    {{#isSelected}}{{#items.length}}
+    <ul>
+      {{#items}}
+      <li class="{{className}}">{{#current}}<a href="{{slug}}" aria-current="{{current}}">{{name}}</a>{{/current}}{{^current}}<a href="{{slug}}">{{name}}</a>{{/current}}</li>
+      {{/items}}
+    </ul>
+    {{/items.length}}{{/isSelected}}
+  </li>
+  {{/toc}}
+</ol>
