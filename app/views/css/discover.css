@@ -8,9 +8,11 @@
 
 /* The people scroll away with the page, unlike On this page, in a column a
    fixed 220px wide rather than as wide as the longest name (the narrow
-   layout below sets its own width) */
+   layout below sets its own width), in a grey card
+   (css/public-pages.css, .public-page-card) */
 .discover-layout .documentation-toc.discover-people {
   position: static;
+  box-sizing: border-box;
   width: 220px;
   max-width: calc(100% - 32px);
   max-height: none;
@@ -56,7 +58,7 @@
 
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
    the title goes over the posts, and the people follow the
-   posts, under a hairline, in two columns */
+   posts, in their card, in two columns */
 @media (max-width: 1080px) {
   .discover-layout .documentation-toc.discover-people {
     display: block;
@@ -68,9 +70,7 @@
     max-width: none;
     max-height: none;
     margin: 64px var(--documentation-gutter) 0;
-    padding-top: 24px;
     overflow: visible;
-    border-top: 1px solid var(--border-color);
   }
 
   .discover-people h2 {
