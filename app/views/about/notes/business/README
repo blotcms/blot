@@ -15,7 +15,7 @@ No, I plan to work on Blot for the rest of my life. I've made various decisions,
 
 ## Leave money on the table
 
-Blot is not optimized to generate as much revenue as possible in the next quarter. We try to take a long-term view where we can. For example, we do lots of things which might hurt our short-term customer churn-rate. We're serious about making Blot a long-term business and view these short-term sacrifices as investments.
+Blot is not optimized to generate as much revenue as possible in the next quarter. We try to take a long-term view where we can. For example, we do lots of things which might hurt our short-term customer churn rate. We're serious about making Blot a long-term business and view these short-term sacrifices as investments.
 
 ## Allow customers to leave with ease
 
@@ -57,7 +57,7 @@ We don't gather analytics data. There are no metrics and there are no A/B tests.
 
 ### Task tracking
 
-We use [a text-file](https://github.com/blotcms/blot/blob/master/TODO) to keep track of tasks. If somebody needs to be notified when a task is complete, we include a link to the appropriate email thread in the text file, along with a description of the task. This text-file is checked into version control which means we can easily summarize our completed tasks – the [updates page](/news) is generated from this file. 
+We use [a text file](https://github.com/blotcms/blot/blob/master/TODO) to keep track of tasks. If somebody needs to be notified when a task is complete, we include a link to the appropriate email thread in the text file, along with a description of the task. This text-file is checked into version control which means we can easily summarize our completed tasks – the [updates page](/news) is generated from this file. 
 
 ### Accounting
 
