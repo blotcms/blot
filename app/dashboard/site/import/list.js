@@ -82,12 +82,7 @@ module.exports = async function (req, res, next) {
           id: i,
           name,
           icon: name
-            ? "/images/configure/" +
-              (["blogger", "wordpress", "are.na", "squarespace"].includes(
-                name.toLowerCase()
-              )
-                ? name.toLowerCase() + ".svg"
-                : name.toLowerCase() + ".png")
+            ? "/images/configure/" + name.toLowerCase() + ".svg"
             : undefined,
           identifier,
           cancelled,

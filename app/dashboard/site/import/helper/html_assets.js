@@ -58,4 +58,52 @@ async function markdown(html) {
   return (await run({ op: "markdown" }, html)).output;
 }
 
-module.exports = { scan, rewrite, markdown };
+// The fields and body of a post in an export's own page, by the name of the
+// sandbox's reader for it (app/sandbox/jobs/html.js: "medium-post")
+async function read(document, html) {
+  const { meta, output } = await run({ op: "read", document }, html);
+  if (!meta.fields || typeof meta.fields !== "object")
+    throw new Error("parse-html: invalid answer");
+  return { fields: meta.fields, html: output };
+}
+
+// The post's HTML with its relative links and media made absolute against
+// base, the post's own address
+async function resolve(html, base) {
+  return (await run({ op: "resolve", base }, html)).output;
+}
+
+// What an RSS, Atom or JSON feed holds, read in the sandbox
+// (app/sandbox/jobs/feed.js): { title, site, entries }. A source that isn't a
+// feed rejects with an Error that says so.
+async function feed(source) {
+  lifecycle.check();
+  let reply;
+  try {
+    reply = await sandbox.run(
+      "parse-html",
+      { op: "feed" },
+      Buffer.from(source)
+    );
+  } catch (err) {
+    if (
+      /^SANDBOX_(INPUT_TOO_LARGE|OUTPUT_TOO_LARGE|KILLED|FAILED)$/.test(
+        err.code
+      )
+    )
+      throw new Error("This feed is too large to import.", { cause: err });
+    throw err;
+  }
+  lifecycle.check();
+  const { meta, outputs } = reply;
+  if (!meta || typeof meta !== "object")
+    throw new Error("parse-html: invalid answer");
+  if (meta.error) throw new Error(String(meta.error).slice(0, 200));
+  if (outputs.length !== 1) throw new Error("parse-html: invalid answer");
+  const parsed = JSON.parse(outputs[0].toString("utf8"));
+  if (!parsed || !Array.isArray(parsed.entries))
+    throw new Error("parse-html: invalid answer");
+  return parsed;
+}
+
+module.exports = { scan, rewrite, markdown, read, resolve, feed };
