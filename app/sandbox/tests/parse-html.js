@@ -620,10 +620,12 @@ describe("sandbox parse-html job", function () {
           '<p class="button-wrapper"><a href="https://x.example/?action=share">Share</a></p>' +
           '<p class="button-wrapper"><a href="https://shop.example/">Shop</a></p>' +
           '<div class="embedded-post-wrap" data-attrs="{&quot;url&quot;:&quot;javascript:alert(1)&quot;}"></div>' +
-          '<a class="image-link" href="https://cdn.example/a.jpg"><picture><source srcset="x"><img src="https://s3.example/a.heic" srcset="y"></picture></a>'
+          '<a class="image-link" href="https://cdn.example/a.jpg"><picture><source srcset="x"><img src="https://s3.example/a.heic" srcset="y"></picture></a>' +
+          '<a class="image-link" href="https://cdn.example/full.jpg"><picture><source type="image/webp" srcset="https://cdn.example/w_424.webp 424w, https://cdn.example/w_1456.webp 1456w"><img src="https://s3.example/b_8064x6048.jpeg" srcset="https://cdn.example/w_424.jpeg 424w, https://cdn.example/w_1456.jpeg 1456w"></picture></a>'
       );
       expect(outputs[0].toString()).toBe(
-        '<p>Hi</p><p><a href="https://shop.example/">Shop</a></p><img src="https://cdn.example/a.jpg">'
+        '<p>Hi</p><p><a href="https://shop.example/">Shop</a></p><img src="https://cdn.example/a.jpg">' +
+          '<img src="https://cdn.example/w_1456.jpeg">'
       );
     });
 
@@ -635,6 +637,26 @@ describe("sandbox parse-html job", function () {
       );
       expect(outputs[0].toString()).toBe(
         '<figure><img src="https://64.media.tumblr.com/s1280/a.jpg"></figure><img src="https://example.com/b.png">'
+      );
+    });
+
+    it("reads srcset URLs that hold commas, as Substack's CDN's do", async function () {
+      const cdn = (w) =>
+        `https://substackcdn.com/image/fetch/w_${w},c_limit,f_auto/https%3A%2F%2Fs3.example%2Fa.heic`;
+      const { outputs } = await read(
+        "tumblr-post",
+        `<img src="https://s3.example/a.heic" srcset="${cdn(424)} 424w, ${cdn(1456)} 1456w, ${cdn(848)} 848w">`
+      );
+      expect(outputs[0].toString()).toBe(`<img src="${cdn(1456)}">`);
+    });
+
+    it("reads a srcset without a space after its commas", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<img src="https://cdn.example/a.jpg" srcset="https://cdn.example/a.jpg 400w,https://cdn.example/b.jpg 1280w">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<img src="https://cdn.example/b.jpg">'
       );
     });
 

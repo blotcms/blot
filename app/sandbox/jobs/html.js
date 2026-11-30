@@ -460,10 +460,16 @@ function substackPost($) {
   $("a.image-link").each((i, el) => {
     const img = $(el).find("img").first();
     if (!img.length) return void $(el).remove();
-    // Substack keeps the original upload (a HEIC from a phone) as the image's
-    // source and links to a copy its CDN converts, which is the one to keep
+    // Substack keeps the original upload (a HEIC or a 8064px photo from a
+    // phone) as the image's source. Its srcset lists the copies its CDN
+    // makes, up to the 1456px it shows; the widest is the one to keep, else
+    // the CDN's full-size copy the image links to.
     const href = $(el).attr("href");
-    if (/\.(heic|heif)$/i.test(img.attr("src") || "") && isHTTP(href))
+    const copy =
+      widest(img.attr("srcset")) ||
+      widest($(el).find("source").first().attr("srcset"));
+    if (copy) img.attr("src", copy);
+    else if (/\.(heic|heif)$/i.test(img.attr("src") || "") && isHTTP(href))
       img.attr("src", href);
     $(el).replaceWith(img);
   });
@@ -481,16 +487,25 @@ function substackPost($) {
   return { fields: {}, html: $("body").html() || "" };
 }
 
-// The widest copy an image's srcset lists ("url 640w, url 1280w"), if any
+// The widest copy an image's srcset lists ("url 640w, url 1280w"), if any.
+// A URL may hold commas (Substack's CDN: w_424,c_limit,f_auto), so the list
+// is read as runs of non-spaces: a URL, then the width after it.
 function widest(srcset) {
   if (typeof srcset !== "string" || srcset.length > 64 * 1024) return;
+  // A comma straight after a width ("400w,https://...") still ends the
+  // candidate, though a comma in a URL doesn't
+  const tokens = srcset
+    .replace(/(\s\d{1,5}w),(?=\S)/g, "$1, ")
+    .trim()
+    .split(/\s+/);
   let best;
-  for (const candidate of srcset.split(",").slice(0, 64)) {
-    const [url, size] = candidate.trim().split(/\s+/);
-    const width = /^(\d{1,5})w$/.exec(size || "");
-    if (!width || !isHTTP(url)) continue;
-    if (!best || Number(width[1]) > best.width)
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const width = /^(\d{1,5})w,?$/.exec(tokens[i + 1]);
+    if (!width) continue;
+    const url = tokens[i].replace(/^,+/, "");
+    if (isHTTP(url) && (!best || Number(width[1]) > best.width))
       best = { url, width: Number(width[1]) };
+    i++;
   }
   return best && best.url;
 }
