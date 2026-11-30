@@ -25,7 +25,7 @@ module.exports = async function importEntries(
     lifecycle.check();
     const entry = entries[index];
     status(
-      `(${index + 1}/${entries.length}) Processing ${entry.title || "untitled"}`
+      `(${index + 1}/${entries.length}) Processing ${entry.title || entry.slug || "untitled"}`
     );
 
     try {

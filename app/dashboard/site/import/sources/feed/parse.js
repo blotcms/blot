@@ -81,8 +81,15 @@ function build({
         .pop()
         .replace(/\.[a-z]+$/i, "")
     : undefined;
+  let absolute;
+  try {
+    absolute = link ? new URL(link, site || undefined).href : undefined;
+  } catch (e) {
+    absolute = undefined;
+  }
   return {
     slug,
+    link: http(absolute),
     title: String(title || "")
       .replace(/\s+/g, " ")
       .trim(),

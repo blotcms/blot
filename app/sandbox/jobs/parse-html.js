@@ -8,6 +8,8 @@
 //   rewrite   { op, kind, replacements: [[url, name], ...] } outputs[0] is the
 //             HTML with each URL changed to its name.
 //   markdown  { op } outputs[0] is the HTML as Markdown.
+//   resolve   { op, base } outputs[0] is the HTML with its relative links and
+//             media made absolute against base, an http(s) URL.
 //   read      { op, document } document names a page an export holds for one
 //             post ("medium-post"). meta.fields is what it found (plain,
 //             capped strings) and outputs[0] the post's body as HTML.
@@ -17,7 +19,7 @@
 
 const html = require("./html");
 
-const OPS = ["scan", "rewrite", "markdown", "read"];
+const OPS = ["scan", "rewrite", "markdown", "read", "resolve"];
 
 async function run(args, input) {
   args = args && typeof args === "object" ? args : {};
@@ -37,6 +39,12 @@ async function run(args, input) {
         outputs: [
           Buffer.from(html.rewrite(args.kind, text, args.replacements)),
         ],
+      };
+    }
+    if (args.op === "resolve") {
+      return {
+        meta: {},
+        outputs: [Buffer.from(html.resolve(text, args.base))],
       };
     }
     if (args.op === "read") {

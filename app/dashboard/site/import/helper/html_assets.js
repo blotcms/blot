@@ -67,4 +67,10 @@ async function read(document, html) {
   return { fields: meta.fields, html: output };
 }
 
-module.exports = { scan, rewrite, markdown, read };
+// The post's HTML with its relative links and media made absolute against
+// base, the post's own address
+async function resolve(html, base) {
+  return (await run({ op: "resolve", base }, html)).output;
+}
+
+module.exports = { scan, rewrite, markdown, read, resolve };

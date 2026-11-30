@@ -633,4 +633,28 @@ describe("sandbox parse-html job", function () {
       expect(outputs).toEqual([]);
     });
   });
+
+  describe("resolve", function () {
+    it("makes a post's relative links and media absolute against its address", async function () {
+      const { outputs } = await run(
+        { op: "resolve", base: "https://ada.example/2024/11/30/post.html" },
+        '<p><a href="/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="uploads/a.png" srcset="uploads/a@2x.png 2x"><img src="https://cdn.example/b.png">' +
+          '<audio src="../ep.mp3"></audio></p>'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://ada.example/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="https://ada.example/2024/11/30/uploads/a.png"><img src="https://cdn.example/b.png">' +
+          '<audio src="https://ada.example/2024/11/ep.mp3"></audio></p>'
+      );
+    });
+
+    it("refuses a base that isn't an http(s) address", async function () {
+      const { meta } = await run(
+        { op: "resolve", base: "file:///etc/" },
+        "<p>x</p>"
+      );
+      expect(meta.error).toBe("invalid base");
+    });
+  });
 });

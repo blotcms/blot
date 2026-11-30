@@ -310,6 +310,42 @@ function rewrite(kind, html, replacements) {
   });
 }
 
+// ---- Relative links (for the parse-html job) ----
+
+// The attributes that hold a post's links and media
+const LINKS = [
+  ["a", "href"],
+  ["img", "src"],
+  ["audio", "src"],
+  ["video", "src"],
+  ["source", "src"],
+  ["iframe", "src"],
+];
+
+// The post's HTML with each relative link made absolute against base, the
+// post's own address, so its images can be downloaded and its links still
+// work once the post is somewhere else. Anchors (#note) stay as they are.
+function resolve(html, base) {
+  if (!isHTTP(base)) throw new MarkupError("invalid base");
+  return guard(() => {
+    const $ = load(html);
+    for (const [tag, attribute] of LINKS)
+      $(tag).each((i, el) => {
+        const value = $(el).attr(attribute);
+        if (typeof value !== "string" || !value.trim()) return;
+        if (value.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(value)) return;
+        try {
+          $(el).attr(attribute, new URL(value, base).href);
+        } catch (e) {
+          // Not a URL: left as it is
+        }
+      });
+    // srcset lists further copies of an image, which this doesn't rewrite
+    $("img, source").removeAttr("srcset");
+    return $("body").html() || "";
+  });
+}
+
 // ---- Named documents (for the parse-html job) ----
 
 // An export's own page for one post, read into plain fields and the post's
@@ -498,6 +534,7 @@ module.exports = {
   MarkupError,
   extract,
   read,
+  resolve,
   scan,
   rewrite,
   markdown,

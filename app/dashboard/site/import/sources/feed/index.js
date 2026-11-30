@@ -2,6 +2,7 @@ const fs = require("fs-extra");
 const download = require("dashboard/site/import/helper/download");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const readZip = require("dashboard/site/import/helper/read_zip");
+const htmlAssets = require("dashboard/site/import/helper/html_assets");
 const parse = require("./parse");
 
 // Where a Micro.blog archive keeps its feed
@@ -75,6 +76,12 @@ async function main(outputDirectory, status, { feedURL, file, archive } = {}) {
 
   if (!feed.entries.length)
     throw new Error("No posts with any writing found in this feed.");
+
+  // Feeds often link to a site's images by their path ("/uploads/a.jpg")
+  for (const entry of feed.entries) {
+    const base = entry.link || feed.site;
+    if (base) entry.html = await htmlAssets.resolve(entry.html, base);
+  }
 
   return importEntries(feed.entries, outputDirectory, status, { audio: true });
 }
