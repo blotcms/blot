@@ -4,18 +4,18 @@ Engineering
 When I started working on Blot, I did not know how to program. I did less research than I ought to have done. I wasted time creating tools that others had already made.
 
 ## Infrastructure
-- I avoid using tools that have been around for less than a decade.
-- I try to understand the environment in which Blot's code runs.
+- We avoid using tools that have been around for less than a decade.
+- We try to understand the environment in which Blot's code runs.
 
 ## Back-end
-- Reliability is the most important attribute of your software. I dislike software that is not dependable. 
-- Speed is the second most important attribute. I dislike software that is slow. Blot involves lots of i/o, like reading files from a disk or syncing a file over a network. Because of this, most of what really needs to be optimized is i/o. Nothing is especially computationally intensive. Avoiding even one external HTTP request from a function saves much more time than endless language-level performance optimizations.
+- Reliability is the most important attribute of your software. We dislike software that is not dependable. 
+- Speed is the second most important attribute. We dislike software that is slow. Blot involves lots of i/o, like reading files from a disk or syncing a file over a network. Because of this, most of what really needs to be optimized is i/o. Nothing is especially computationally intensive. Avoiding even one external HTTP request from a function saves much more time than endless language-level performance optimizations.
 
 ## Front-end
 
-- **Speed above everything**. I run almost everything send to the client through as many build-time minifiers and compressors as is reasonable. I want to improve the speed of Blot. I also use a neat script called [instant.page](https://instant.page/) to begin fetching a page when the user hovers over a link.
+- **Speed above everything**. We run almost everything send to the client through as many build-time minifiers and compressors as is reasonable. We want to improve the speed of Blot. We also use a neat script called [instant.page](https://instant.page/) to begin fetching a page when the user hovers over a link.
 
-- **As little JavaScript as possible**. In general, I want to do as much computation as possible on the server, as little as possible on the client. This is because I control the server, but not the client.
+- **As little JavaScript as possible**. In general, we want to do as much computation as possible on the server, as little as possible on the client. This is because we control the server, but not the client.
 
 <h2 id="tools">Tools</h2>
 
@@ -25,11 +25,11 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ### Database
 
-- [Redis](https://redis.io/) for all data that isn't efficient to store on disk. Redis runs on a seperate machine to the reverse proxy and application servers. It's backed up every hour to S3 and backups are retained for a week. Originally I selected redis as a database because I found the simplicity of a key-value store appealing. 
+- [Redis](https://redis.io/) for all data that isn't efficient to store on disk. Redis runs on a seperate machine to the reverse proxy and application servers. It's backed up every hour to S3 and backups are retained for a week. Originally we selected redis as a database because we found the simplicity of a key-value store appealing. 
 
 ### Content Delivery Network
 
-- [Bunny](https://bunny.net/) is faster and cheaper than [Cloudfront](https://aws.amazon.com/cloudfront/). I was burnt with a bad Cloudfront bill due to a configuration issue with the video on Blot's homepage and was annoyed enough to take my business elsewhere.
+- [Bunny](https://bunny.net/) is faster and cheaper than [Cloudfront](https://aws.amazon.com/cloudfront/). We were burnt with a bad Cloudfront bill due to a configuration issue with the video on Blot's homepage and were annoyed enough to take our business elsewhere.
 
 ### Version control
 
@@ -47,23 +47,23 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ### Development environment
 
-- [macOS]() is the operating system on which I write Blot's source code.
+- [macOS]() is the operating system on which we write Blot's source code.
 - [Docker]()
-- [Visual Studio Code]() is the text editor in which I write the code. I still aspire to learn how to use vim.
+- [Visual Studio Code]() is the text editor in which we write the code. We still aspire to learn how to use vim.
 - [GitHub CoPilot]()
-- [iTerm]() is where I run the code.
-- [JSHint]() and [Prettier]() lint the code I write.
+- [iTerm]() is where we run the code.
+- [JSHint]() and [Prettier]() lint the code we write.
 - All of this runs on a 12-inch [MacBook]() with an Intel 1.2 GHz m3 processor and 8 GB of RAM. I do not have an external monitor since it is important to be able to put my desk into a state with no visible technology.
 
 <h2 id="mistakes">Mistakes</h2>
 
-This page describes some of the poor decisions I have made.
+This page describes some of the poor decisions we have made.
 
 ### Not using a CDN
 
-I stopped using a CDN (AWS Cloudfront in front of an S3 bucket) recently, instead opting to use Blot's server and attached SSD harddrive to serve all the static files for each site. The purpose of this was to reduce the build latency for new posts and the number of moving parts in Blot's infrastructure. I'd also like to learn more about serving static files effectively at scale.
+We stopped using a CDN (AWS Cloudfront in front of an S3 bucket) recently, instead opting to use Blot's server and attached SSD harddrive to serve all the static files for each site. The purpose of this was to reduce the build latency for new posts and the number of moving parts in Blot's infrastructure. We'd also like to learn more about serving static files effectively at scale.
 
-A few weeks after this change I noticed that images were loading slowly when served by Blot. Even small ones. Really slowly. To verify slow load times I used curl. Here are a few numbers from Blot:
+A few weeks after this change we noticed that images were loading slowly when served by Blot. Even small ones. Really slowly. To verify slow load times we used curl. Here are a few numbers from Blot:
 
 ```
 curl -Lo /dev/null -skw "%{speed_download}\n" http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg
@@ -88,7 +88,7 @@ curl -Lo /dev/null -skw "%{speed_download}" https://farm9.staticflickr.com/8624/
 - 1097168.000
 ```
 
-Where to begin to diagnose this problem? It seems like there's a bottleneck. I needed to work out where the bottleneck is. First, I used fio to measure disk read/write:
+Where to begin to diagnose this problem? It seems like there's a bottleneck. We needed to work out where the bottleneck is. First, we used fio to measure disk read/write:
 
 ```
 aggrb=8639KB/s, minb=8639KB/s, maxb=8639KB/s
@@ -99,36 +99,36 @@ I used iperf to measure network throughput out of AWS instance to my machine on 
 35.9 Mbits/sec
 28.4 Mbits/sec
 
-I installed iftop to visualize bandwidth
+We installed iftop to visualize bandwidth
 
-I thought it might be something to do with proxy buffering but since NGINX was serving the image (and not node) the proxying was not the culprit
+We thought it might be something to do with proxy buffering but since NGINX was serving the image (and not node) the proxying was not the culprit
 
-Content download for [an image on Blot](http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg) is about 424.657534247 KB/s. What gives? Imgur is giving me 2989.071038251KB/s for a js file.
+Content download for [an image on Blot](http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg) is about 424.657534247 KB/s. What gives? Imgur is giving us 2989.071038251KB/s for a js file.
 
-Finally I discovered that AWS offers a service called [enhanced networking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html). It was installed but not activated on my instance:
+Finally we discovered that AWS offers a service called [enhanced networking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html). It was installed but not activated on our instance:
 
-I read more about [enhanced networking](https://www.reddit.com/r/aws/comments/4m2p1y/enhanced_networking_expected_instance_to_instance/
+We read more about [enhanced networking](https://www.reddit.com/r/aws/comments/4m2p1y/enhanced_networking_expected_instance_to_instance/
 ) on reddit. Then AWS's [guide to determining whether it is enabled](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html#enable-enhanced-networking-ena-AL
 ).
 
-I installed the aws cli and created a new user 'aws-cli' to manage the instances, I configured it for oregon (us-west-2). modinfo needed to be run as root.
+We installed the aws cli and created a new user 'aws-cli' to manage the instances, we configured it for oregon (us-west-2). modinfo needed to be run as root.
 
 Will enhanced networking help? What are the downsides? Why isn't it enabled by default?
 
-I tried [adjusting the MTU](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/network_mtu.html#set_mtu) (MAXIMUM TRANSFER UNIT) size.
+We tried [adjusting the MTU](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/network_mtu.html#set_mtu) (MAXIMUM TRANSFER UNIT) size.
 
-Initially, the instance had jumbo frames enabled (mtu=9001), which I reduced to 1500, then did not observe any improved throughput.
+Initially, the instance had jumbo frames enabled (mtu=9001), which we reduced to 1500, then did not observe any improved throughput.
 
-Finally I span up a linode in California to see if the issue might be latency related. From CA
+Finally we span up a linode in California to see if the issue might be latency related. From CA
 - 4057573.000
 - 4070404.000
 - 4065736.000
 - 4077597.000
 - 4024071.000
 
-I then used iperf to verify the differnce:
+We then used iperf to verify the differnce:
 
 west-coast linode -> oregon-ec2 instance: 251 Mbits/sec
 east-coast linode -> oregon-ec2 instance:  59 Mbits/sec
 
-Aparently latency affects bandwidth for TCP. Ah. Back to using a CDN... and I need to read the RFC for TCP. Oh well, at least I now have some concrete numbers for why people use CDNS. The [Bandwidth-delay product](https://en.wikipedia.org/wiki/Bandwidth-delay_product) seems to be the mathematics underpinning the problem I encountered:
+Aparently latency affects bandwidth for TCP. Ah. Back to using a CDN... and we need to read the RFC for TCP. Oh well, at least we now have some concrete numbers for why people use CDNS. The [Bandwidth-delay product](https://en.wikipedia.org/wiki/Bandwidth-delay_product) seems to be the mathematics underpinning the problem we encountered:
