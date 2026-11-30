@@ -199,17 +199,24 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 64px 0 0;
 }
 
-/* The documentation's own pages hold the footer in the grid: a short page
-   grows to the window under the header, so the footer sits at its foot */
+/* The documentation's own pages hold the footer in the grid. Its first
+   row, with the 96px header, the space above the row and the footer's
+   64px margin, fills the window at least, so the footer is never on the
+   first screen (lvh: see css/home.css) */
 body > .documentation-layout {
-  box-sizing: border-box;
-  min-height: calc(100vh - 96px);
-  grid-template-rows: 1fr auto;
+  --above-footer: calc(96px + 24px + 64px);
+  grid-template-rows: minmax(calc(100vh - var(--above-footer)), auto) auto;
+}
+
+@supports (height: 100lvh) {
+  body > .documentation-layout {
+    grid-template-rows: minmax(calc(100lvh - var(--above-footer)), auto) auto;
+  }
 }
 
 @media (min-width: 1081px) {
   body > .documentation-layout {
-    min-height: calc(100vh - 136px);
+    --above-footer: calc(96px + 40px + 64px);
   }
 }
 

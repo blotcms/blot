@@ -1,19 +1,24 @@
 /* The public pages that sit in the general layout (documentation/index.js
-   gives them this main class): the page's own margins, and the footer at
-   the foot of the window when the page is short */
+   gives them this main class): the page's own margins. The page above the
+   footer, with the 96px header and the footer's 64px margin, fills the
+   window at least, so the footer is never on the first screen. lvh, where
+   it's known, is the window with a phone browser's toolbars hidden, so
+   none of the footer shows when they go */
 .content.home-content {
   --home-gutter: var(--page-margin);
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-height: calc(100vh - 96px);
+  min-height: 0;
   padding: 0;
 }
 
 .home-content > .main-section {
-  flex: 1 0 auto;
-  min-height: 0;
+  min-height: calc(100vh - 160px);
   padding-bottom: 0;
+}
+
+@supports (height: 100lvh) {
+  .home-content > .main-section {
+    min-height: calc(100lvh - 160px);
+  }
 }
 
 /* The footer's links on the same gutter as the hairlines above */
