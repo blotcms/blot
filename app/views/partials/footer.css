@@ -135,7 +135,7 @@ footer.site-footer .site-footer-brand {
   height: 37px;
 }
 
-/* When Blot began, in the headings' grey, and the status */
+/* When Blot began, a link to the Updates page, and the status */
 .site-footer-base {
   display: flex;
   flex-wrap: wrap;
@@ -151,15 +151,16 @@ footer.site-footer .site-footer-note {
   font: inherit;
 }
 
-/* Quiet, as the intros' links: the grey, underlined */
-footer.site-footer .site-footer-note a {
+/* When Blot began and the status: links in the row's grey, blue when
+   pointed at (footer.site-footer a) */
+footer.site-footer .site-footer-note a,
+footer.site-footer .site-footer-status {
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-footer.site-footer .site-footer-note a:hover {
-  color: rgba(0, 0, 0, 0.9);
+footer.site-footer .site-footer-note a:hover,
+footer.site-footer .site-footer-status:hover {
+  color: var(--accent-color);
 }
 
 /* The status: a green dot and its words */
@@ -167,7 +168,6 @@ footer.site-footer .site-footer-status {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: inherit;
   white-space: nowrap;
 }
 
