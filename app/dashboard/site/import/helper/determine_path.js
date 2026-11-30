@@ -17,10 +17,11 @@ module.exports = function (output_directory) {
     name = name.split("/").join("-");
     name = name.slice(0, 150);
 
-    if (entry.page) {
-      relative_path_without_extension = join("Pages", name);
-    } else if (entry.draft) {
+    // An unpublished page is a draft first: a file in Pages/ is published
+    if (entry.draft) {
       relative_path_without_extension = join("Drafts", name);
+    } else if (entry.page) {
+      relative_path_without_extension = join("Pages", name);
     } else if (entry.dateStamp) {
       relative_path_without_extension = join(
         moment(entry.dateStamp).format("YYYY"),

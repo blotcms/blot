@@ -575,4 +575,97 @@ describe("sandbox parse-html job", function () {
       }
     });
   });
+
+  describe("read", function () {
+    const read = (document, input) => run({ op: "read", document }, input);
+
+    it("reads a Medium story's fields and its body without the repeated title", async function () {
+      const page =
+        '<html><body><article><h1 class="p-name"> Hello\n World </h1>' +
+        '<section data-field="subtitle">A first story</section>' +
+        '<section data-field="body"><div class="section-divider"><hr></div>' +
+        '<h3 class="graf--title">Hello World</h3><h4 class="graf--subtitle">A first story</h4>' +
+        "<p>It begins.</p></section>" +
+        '<footer><time class="dt-published" datetime="2019-01-02T10:00:00.000Z">x</time>' +
+        '<a class="p-canonical" href="https://medium.com/@ada/hello-1a2b">link</a></footer>' +
+        "</article></body></html>";
+
+      const { meta, outputs } = await read("medium-post", page);
+
+      expect(meta.fields).toEqual({
+        title: "Hello World",
+        subtitle: "A first story",
+        published: "2019-01-02T10:00:00.000Z",
+        canonical: "https://medium.com/@ada/hello-1a2b",
+      });
+      expect(outputs[0].toString()).toBe("<p>It begins.</p>");
+    });
+
+    it("leaves out a Medium date or link that isn't one", async function () {
+      const { meta, outputs } = await read(
+        "medium-post",
+        '<time class="dt-published" datetime="soon"></time><a class="p-canonical" href="javascript:alert(1)"></a>' +
+          '<section data-field="body"><div class="section-inner"></div></section>'
+      );
+      expect(meta.fields.published).toBe("");
+      expect(meta.fields.canonical).toBe("");
+      expect(outputs[0].toString()).toBe("");
+    });
+
+    it("takes Substack's widgets out of a post", async function () {
+      const { outputs } = await read(
+        "substack-post",
+        '<p>Hi</p><div data-component-name="SubscribeWidgetToDOM"><p>Subscribe for free</p><form></form></div>' +
+          '<p class="button-wrapper"><a href="https://x.substack.com/subscribe?">Subscribe now</a></p>' +
+          '<p class="button-wrapper"><a href="https://x.example/?action=share">Share</a></p>' +
+          '<p class="button-wrapper"><a href="https://shop.example/">Shop</a></p>' +
+          '<div class="embedded-post-wrap" data-attrs="{&quot;url&quot;:&quot;javascript:alert(1)&quot;}"></div>' +
+          '<a class="image-link" href="https://cdn.example/a.jpg"><picture><source srcset="x"><img src="https://s3.example/a.heic" srcset="y"></picture></a>'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<p>Hi</p><p><a href="https://shop.example/">Shop</a></p><img src="https://cdn.example/a.jpg">'
+      );
+    });
+
+    it("gives a Tumblr post's images at the largest size listed", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<figure><img src="https://64.media.tumblr.com/s640/a.jpg" srcset="https://64.media.tumblr.com/s400/a.jpg 400w, https://64.media.tumblr.com/s1280/a.jpg 1280w, javascript:x 9999w, https://64.media.tumblr.com/s640/a.jpg 640w" sizes="100vw"></figure>' +
+          '<img src="https://example.com/b.png">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<figure><img src="https://64.media.tumblr.com/s1280/a.jpg"></figure><img src="https://example.com/b.png">'
+      );
+    });
+
+    it("answers a document it doesn't know with an error", async function () {
+      const { meta, outputs } = await read("nope", "<p>x</p>");
+      expect(meta.error).toBe("unknown document");
+      expect(outputs).toEqual([]);
+    });
+  });
+
+  describe("resolve", function () {
+    it("makes a post's relative links and media absolute against its address", async function () {
+      const { outputs } = await run(
+        { op: "resolve", base: "https://ada.example/2024/11/30/post.html" },
+        '<p><a href="/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="uploads/a.png" srcset="uploads/a@2x.png 2x"><img src="https://cdn.example/b.png">' +
+          '<audio src="../ep.mp3"></audio></p>'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://ada.example/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="https://ada.example/2024/11/30/uploads/a.png"><img src="https://cdn.example/b.png">' +
+          '<audio src="https://ada.example/2024/11/ep.mp3"></audio></p>'
+      );
+    });
+
+    it("refuses a base that isn't an http(s) address", async function () {
+      const { meta } = await run(
+        { op: "resolve", base: "file:///etc/" },
+        "<p>x</p>"
+      );
+      expect(meta.error).toBe("invalid base");
+    });
+  });
 });

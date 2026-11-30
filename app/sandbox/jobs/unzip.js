@@ -36,6 +36,11 @@ const yauzl = require("yauzl");
 const MiB = 1024 * 1024;
 const MAX_ONLY = 10 * 1000;
 
+// With only, a record that isn't wanted costs one central directory entry to
+// walk past and is never read, so an archive may hold this many times more
+// (a Substack export keeps two logs beside each post it has)
+const ONLY_WALK = 10;
+
 // What no caller may raise: the jail's output limit (proxy/unit/sandbox/jail.js)
 // less room for the paths, and what a reply may hold (app/sandbox/index.js)
 const HARD = { maxEntries: 10 * 1000, maxBytes: 56 * MiB, maxRatio: 1000 };
@@ -161,7 +166,8 @@ async function extract(input, { maxEntries, maxBytes, maxRatio, only }) {
     for (let entry = await next(zipfile); entry; entry = await next(zipfile)) {
       // Every record counts, not only files: a tree of empty directories
       // costs almost nothing to store but still has to be walked
-      if (++scanned > maxEntries) throw new Refusal("count");
+      if (++scanned > (only ? maxEntries * ONLY_WALK : maxEntries))
+        throw new Refusal("count");
 
       checkPath(entry.fileName);
       if (entry.fileName.endsWith("/")) continue;

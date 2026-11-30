@@ -1,0 +1,41 @@
+{{> close-button}}
+{{> message}}
+
+<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
+  <h1>Import from Tumblr</h1>
+
+  <a class="import-info" href="/how/configure/import/tumblr">
+    <img class="import-info__logo" src="/images/configure/tumblr.svg" alt="">
+    <div class="import-info__body">
+      <p class="import-info__title">How do I import from Tumblr?</p>
+      <p class="import-info__text">Enter your blog’s address. Blot reads every public post, with its images, from Tumblr.</p>
+    </div>
+    <span class="import-info__action">View guide</span>
+  </a>
+
+  <form method="POST">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+
+    <label for="tumblr-blog">Tumblr blog address</label><br>
+    <input
+      type="text"
+      id="tumblr-blog"
+      name="blog"
+      placeholder="example.tumblr.com"
+      inputmode="url"
+      autocomplete="url"
+      style="width:100%;box-sizing:border-box;max-width:600px;"
+      required
+    />
+
+    <label style="display:flex;align-items:center;gap:8px;margin:16px 0 0;font-weight:normal">
+      <input type="checkbox" name="reblogs" value="on">
+      Include reblogs
+    </label>
+    <div class="buttons">
+      <button type="submit">Start import</button>
+      <a href="{{{importBase}}}">Cancel</a>
+    </div>
+  </form>
+
+</div>

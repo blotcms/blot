@@ -15,6 +15,38 @@
     </a>
   </li>
   {{/selected.squarespace}}
+  {{^selected.substack}}
+  <li>
+    <a href="/how/configure/import/substack">
+      <img src="{{#cdn}}/images/configure/substack.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">Substack</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.substack}}
+  {{^selected.ghost}}
+  <li>
+    <a href="/how/configure/import/ghost">
+      <img src="{{#cdn}}/images/configure/ghost.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">Ghost</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.ghost}}
+  {{^selected.medium}}
+  <li>
+    <a href="/how/configure/import/medium">
+      <img src="{{#cdn}}/images/configure/medium.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">Medium</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.medium}}
+  {{^selected.tumblr}}
+  <li>
+    <a href="/how/configure/import/tumblr">
+      <img src="{{#cdn}}/images/configure/tumblr.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">Tumblr</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.tumblr}}
   {{^selected.blogger}}
   <li>
     <a href="/how/configure/import/blogger">
@@ -31,4 +63,12 @@
     </a>
   </li>
   {{/selected.arena}}
+  {{^selected.feed}}
+  <li>
+    <a href="/how/configure/import/feed">
+      <img src="{{#cdn}}/images/configure/feed.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">RSS, Atom and JSON feeds</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.feed}}
 </ul>
