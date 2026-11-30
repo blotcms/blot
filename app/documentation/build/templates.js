@@ -337,6 +337,12 @@ const loadTemplates = async () => {
     }));
 };
 
+// The lists, most popular first (they had a Latest/Popular switch, which
+// sorted in the browser). The homepage's carousel (../home.js) uses the same
+// order as /templates.
+const popular = (list) =>
+  [...list].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
 const renderView = async (viewName, data, destination, partials) => {
   const template = await fs.readFile(
     path.join(viewsDirectory, viewName),
@@ -411,11 +417,6 @@ module.exports = async () => {
   await fs.copy(viewsDirectory, outputDirectory, {
     filter: (src) => path.relative(viewsDirectory, src) !== "index.html",
   });
-
-  // The lists, most popular first (they had a Latest/Popular switch, which
-  // sorted in the browser)
-  const popular = (list) =>
-    [...list].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
 
   await renderView(
     "index.html",
@@ -505,4 +506,5 @@ module.exports = async () => {
 module.exports.sanitizePreviewTree = sanitizePreviewTree;
 module.exports.formatTreeForPreview = formatTreeForPreview;
 module.exports.loadTemplates = loadTemplates;
+module.exports.popular = popular;
 module.exports.categories = categories;

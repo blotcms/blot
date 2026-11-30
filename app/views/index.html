@@ -22,29 +22,46 @@
 
     <p>Files in the folder become posts and pages. To update your site, add, edit, or remove a file. Keep the editor and tools you already use, and pick a template for almost any kind of site.</p>
 
-    <!-- Four templates across the page's four columns -->
-    <div class="home-templates">
-      <ul class="home-template-grid">
-        {{#homeTemplates}}
-        <li>
-          <a class="home-template" href="/templates/{{slug}}">
-            <div class="home-template-stage" aria-hidden="true" inert>
-              <img class="home-template-screenshot"
-                src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
-                srcset="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}} 320w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
-                sizes="(max-width: 768px) calc((100vw - 52px) / 2), calc((100vw - 132px) / 4)"
-                width="1200" height="883" loading="lazy" decoding="async" alt="">
-              <div class="home-template-folder">{{{folder_html}}}</div>
-            </div>
-            <div class="home-template-caption">
-              <span>{{name}}</span>
-            </div>
-          </a>
-        </li>
-        {{/homeTemplates}}
-      </ul>
+    <!-- Every template, in /templates' order (documentation/home.js), in a
+         carousel across the page's four columns: four cards to a view, three
+         narrower, and one with the next peeking on phones. Without a script
+         it scrolls sideways; js/home-carousel.js adds .is-carousel, the drag
+         and the arrows (css/home.css) -->
+    <div class="home-templates" data-home-carousel>
+      <div class="home-carousel-viewport">
+        <ul class="home-template-grid home-carousel-track">
+          {{#homeTemplates}}
+          <li>
+            <a class="home-template" href="/templates/{{slug}}">
+              <div class="home-template-stage" aria-hidden="true" inert>
+                <img class="home-template-screenshot"
+                  src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
+                  srcset="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}} 320w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
+                  sizes="(max-width: 768px) 80vw, (max-width: 1080px) calc((100vw - 80px) / 3), calc((100vw - 120px) / 4)"
+                  width="1200" height="883" loading="lazy" decoding="async" alt="">
+                <div class="home-template-folder">{{{folder_html}}}</div>
+              </div>
+              <div class="home-template-caption">
+                <span>{{name}}</span>
+              </div>
+            </a>
+          </li>
+          {{/homeTemplates}}
+        </ul>
+      </div>
+      <div class="home-carousel-foot">
+        <p class="home-onward"><a href="/templates">See all templates</a></p>
+        <div class="home-carousel-arrows">
+          <button class="home-carousel-arrow" type="button" data-home-carousel-prev aria-label="Previous templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
+          </button>
+          <button class="home-carousel-arrow" type="button" data-home-carousel-next aria-label="Next templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
-    <p class="home-onward"><a href="/templates">See all templates</a></p>
+    <script defer src="{{#cdn}}/home-carousel.min.js{{/cdn}}"></script>
 
     <h2>Overview</h2>
     <div class="steps steps-progress">

@@ -16,6 +16,18 @@ module.exports =
 
     console.log(clfdate(), "built documentation.min.js");
 
+    // The homepage's templates carousel, in its own bundle so only the
+    // homepage (index.html) loads it
+    await build({
+      entryPoints: [join(source, "js/home-carousel.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      outfile: join(destination, "home-carousel.min.js"),
+    });
+
+    console.log(clfdate(), "built home-carousel.min.js");
+
     await build({
       entryPoints: [join(source, "js/dashboard.js")],
       bundle: true,

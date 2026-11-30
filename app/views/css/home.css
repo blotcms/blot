@@ -578,43 +578,149 @@
   margin-top: 16px;
 }
 
-/* Under the cards, in their names' size */
-.documentation-article > .home-templates + .home-onward {
-  font-size: 14px;
-  line-height: 20px;
-}
-
-/* Four templates, 32px under the introduction: two across, and across
-   the page's four columns, one to a column, where it has them */
+/* The templates' carousel (index.html, js/home-carousel.js), 32px under
+   the introduction: four cards to a view across the page's four columns,
+   three narrower, and on phones one with the next peeking. Without a
+   script, the row scrolls sideways and snaps to the cards */
 .home-templates {
+  --carousel-gap: 16px;
+  --carousel-cards: 3;
   margin: 32px 0 0;
 }
 
-.home-templates .home-template-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.home-carousel-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.home-templates .home-carousel-track {
+  display: flex;
+  gap: var(--carousel-gap);
   max-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.home-carousel-track > li {
+  flex: 0 0 calc((100% - (var(--carousel-cards) - 1) * var(--carousel-gap)) / var(--carousel-cards));
+  scroll-snap-align: start;
+}
+
+/* With the script: the track moves under a clipped window, dragged or
+   paged by the arrows; vertical swipes still scroll the page */
+.home-templates.is-carousel .home-carousel-viewport {
+  overflow: hidden;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.home-templates.is-dragging .home-carousel-viewport {
+  cursor: grabbing;
+}
+
+.home-templates.is-carousel .home-carousel-track {
+  will-change: transform;
+}
+
+.home-templates.is-carousel .home-template-screenshot {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.home-templates.is-dragging .home-template {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* See all templates on the article's edge, the arrows at the right */
+.home-carousel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--page-gutter);
+  margin-top: 16px;
+}
+
+.home-carousel-foot > .home-onward {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.home-carousel-arrows {
+  display: none;
+  gap: 8px;
+}
+
+.home-templates.is-carousel .home-carousel-arrows {
+  display: flex;
+}
+
+/* Small grey pills, the cards' grey */
+.home-carousel-arrow {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.home-carousel-arrow svg {
+  display: block;
+  fill: currentColor;
+}
+
+.home-carousel-arrow:hover {
+  background: #ecebe8;
+}
+
+.home-carousel-arrow:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.home-carousel-arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.home-carousel-arrow:disabled:hover {
+  background: #f4f3f1;
+}
+
 @media (min-width: 1081px) {
   .home-templates {
+    --carousel-gap: var(--page-gutter);
+    --carousel-cards: 4;
     margin-right: var(--wide-overhang);
     margin-left: var(--wide-overhang);
   }
 
-  .home-templates .home-template-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--page-gutter);
+  /* See all templates on column 2, as the article: a column and a gutter
+     in from the carousel's left edge */
+  .home-carousel-foot > .home-onward {
+    padding-left: calc((100% - 3 * var(--page-gutter)) / 4 + var(--page-gutter));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-templates {
+    --carousel-cards: 1.2;
   }
 }
 
 @media (max-width: 640px) {
-  .home-templates .home-template-grid {
-    gap: 12px;
+  .home-templates {
+    --carousel-gap: 12px;
   }
 }
 

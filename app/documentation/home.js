@@ -1,34 +1,6 @@
-const { loadTemplates } = require("./build/templates");
+const { loadTemplates, popular } = require("./build/templates");
 const moment = require("moment");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
-
-const audiences = new Map([
-  ["album", "artists and photographers"],
-  ["blog", "writers"],
-  ["cv", "artists, researchers, developers and designers"],
-  ["documentation", "researchers and developers"],
-  ["event", "photographers and designers"],
-  ["fieldnotes", "writers, researchers and developers"],
-  ["gallery", "artists and photographers"],
-  ["hypertext", "researchers and developers"],
-  ["index", "writers, researchers and developers"],
-  ["journal", "writers"],
-  ["links", "writers, researchers and developers"],
-  ["magazine", "writers"],
-  ["notebook", "writers, researchers and developers"],
-  ["organization", "designers"],
-  ["portfolio", "artists, photographers and designers"],
-  ["profile", "designers"],
-  ["studio", "artists and designers"],
-  ["text", "writers"],
-  ["wireframe", "designers"],
-  ["zine", "writers and artists"],
-  ["keynote", "researchers, developers and designers"],
-]);
-
-const position = new Map(
-  [...audiences.keys()].map((slug, index) => [slug, index])
-);
 
 // The homepage's tools section: file types, ways to sync and apps, mixed
 // and in rough order of popularity: four rows of three. Each links to
@@ -48,9 +20,6 @@ const tools = [
   ["/how/tools/bear", "Bear", "/how/tools/icons/bear.png"],
   ["/how/tools/ulysses", "Ulysses", "/how/tools/icons/ulysses.png"],
 ].map(([href, name, icon]) => ({ href, name, icon }));
-
-// How many templates the homepage shows: one row of four
-const TEMPLATES = 4;
 
 // How many days of work the homepage's timeline shows
 const DONE = 4;
@@ -90,21 +59,13 @@ const PEOPLE = 8;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
-  const order = (slug) => position.get(slug) ?? position.size;
 
   res.locals.title = "Blot";
   res.locals.description = "Turns a folder into a website";
   res.locals.hide_title_suffix = true;
   res.locals.mainClass = "home-content";
-  res.locals.homeTemplates = templates
-    .sort(
-      (a, b) => order(a.slug) - order(b.slug) || a.name.localeCompare(b.name)
-    )
-    .map((template) => ({
-      ...template,
-      audience: audiences.get(template.slug),
-    }))
-    .slice(0, TEMPLATES);
+  // Every template, in /templates' order, for the carousel (index.html)
+  res.locals.homeTemplates = popular(templates);
   const featured = res.locals.featured || {};
   // Each person's card: the avatar, the name, and the role, which is the
   // bio from featured/sites.txt (a word or two, capitalised by ./featured)
