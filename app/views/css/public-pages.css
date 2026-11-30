@@ -284,6 +284,15 @@
   }
 }
 
+/* Who made Blot? (partials/about-people.html): six to a row across
+   columns 2 to 4, two to a column, as the homepage's people */
+@media (min-width: 1081px) {
+  .documentation-article > ul.card-grid.about-people {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang);
+  }
+}
+
 /* -- Questions (questions/) --------------------------------------------- */
 
 /* The search over the questions: the field and a grey button */

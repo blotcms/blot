@@ -10,6 +10,24 @@ const aboutWork = require("./tools/about-work");
 
 let TOC = buildTOC(NOTES_DIRECTORY);
 
+// Who has worked on Blot's code, in order, for the About index's "Who made
+// Blot?" (partials/about-people.html). Updated by hand as pull requests
+// merge; bots are left out
+const CONTRIBUTORS = [
+  ["David", "davidmerfield", 747928],
+  ["Rakhim", "freetonik", 2665931],
+  ["Paul", "Pinjasaur", 6335792],
+  ["Luke", "worm-emoji", 1691179],
+  ["Stefan", "stefan-yas", 52251483],
+  ["Aurnik", "aurnik", 3023219],
+  ["Roy", "aupiff", 804266],
+  ["Nick", "nicktoumpelis", 72731],
+].map(([name, login, id]) => ({
+  name,
+  url: `https://github.com/${login}`,
+  avatar: `https://avatars.githubusercontent.com/u/${id}?v=4&s=96`,
+}));
+
 const chokidar = require("chokidar");
 const config = require("config");
 
@@ -200,6 +218,7 @@ notes.get(
         res.locals.aboutWork = null;
       }
       const headings = [...res.locals.body.matchAll(/<h2[\s>]/g)];
+      res.locals.aboutPeople = CONTRIBUTORS;
       if (headings.length >= 3) {
         res.locals.bodyAfter = res.locals.body.slice(headings[2].index);
         res.locals.body = res.locals.body.slice(0, headings[2].index);

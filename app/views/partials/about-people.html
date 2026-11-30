@@ -1,0 +1,14 @@
+<!-- The About index's people (documentation/about.js, CONTRIBUTORS): who
+     has worked on Blot's code, each with their GitHub picture, as the
+     homepage's people (css/home.css, css/public-pages.css) -->
+<h2 id="who-made-blot">Who made Blot?</h2>
+<ul class="card-grid about-people" role="list">
+  {{#aboutPeople}}
+  <li>
+    <a href="{{{url}}}">
+      <img class="card-grid-icon home-person-avatar" src="{{{avatar}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
+      <span class="card-grid-name">{{name}}</span>
+    </a>
+  </li>
+  {{/aboutPeople}}
+</ul>
