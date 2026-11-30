@@ -610,14 +610,17 @@
 }
 
 /* The heading a link on to Discover that looks no different, but for the
-   focus ring */
+   focus ring; the templates' heading too (.home-carousel-heading) */
 .home-people-strip h2 a,
-.home-people-strip h2 a:hover {
+.home-people-strip h2 a:hover,
+.home-carousel-heading a,
+.home-carousel-heading a:hover {
   color: inherit;
   text-decoration: none;
 }
 
-.home-people-strip h2 a:focus-visible {
+.home-people-strip h2 a:focus-visible,
+.home-carousel-heading a:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
@@ -729,6 +732,22 @@
   margin: 32px 0 0;
 }
 
+/* Templates under the cards, as People who use Blot beside the people: on
+   See all templates' 20px line, so their words sit level */
+.home-carousel-heading {
+  flex-shrink: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  /* Black, as the People heading outside the layout, whose text is #111
+     (css/documentation-layout.css) */
+  color: #000;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
 .home-carousel-viewport {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -775,13 +794,18 @@
   user-select: none;
 }
 
-/* See all templates on the article's edge, the arrows at the right */
+/* Under the cards, 16px down: Templates on the carousel's left edge, See
+   all templates beside it (on column 2 where the page has four), and the
+   arrows at the right, as the People strip's heading */
 .home-carousel-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--page-gutter);
   margin-top: 16px;
+}
+
+.home-carousel-foot > .home-carousel-arrows {
+  margin-left: auto;
 }
 
 .home-carousel-foot > .home-onward {
@@ -837,10 +861,10 @@
     margin-left: var(--wide-overhang);
   }
 
-  /* See all templates on column 2, as the article: a column and a gutter
-     in from the carousel's left edge */
-  .home-carousel-foot > .home-onward {
-    padding-left: calc((100% - 3 * var(--page-gutter)) / 4 + var(--page-gutter));
+  /* Templates on column 1, so See all templates starts on column 2, as
+     the article: a column and a gutter in from the carousel's left edge */
+  .home-carousel-heading {
+    width: calc((100% - 3 * var(--page-gutter)) / 4);
   }
 }
 
