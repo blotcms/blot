@@ -52,6 +52,8 @@
     "build/*": ["app/build/*"],
     "dashboard": ["app/dashboard"],
     "dashboard/*": ["app/dashboard/*"],
+    "export": ["app/export"],
+    "export/*": ["app/export/*"],
     "site": ["app/site"],
     "site/*": ["app/site/*"],
     "models/*": ["app/models/*"],
