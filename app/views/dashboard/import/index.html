@@ -36,6 +36,31 @@
 <div class="dashboard-form-panel" data-import-base="{{{importBase}}}" style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
         <h1>Import</h1>
 
+<style type="text/css">
+  .import-request {margin: 0 0 24px;padding: 16px 20px;border: 1px solid var(--border-color);border-radius: var(--border-radius);background: var(--light-background-color);}
+  .import-request h2 {margin: 0 0 4px;font-size: 16px;}
+  .import-request p {margin: 0 0 12px;color: var(--medium-text-color);font-size: 14px;max-width: 600px;}
+  .import-request__row {display: flex;gap: 8px;flex-wrap: wrap;max-width: 600px;}
+  .import-request__row input {flex: 1 1 240px;min-width: 0;box-sizing: border-box;background-color: var(--background-color);}
+  .import-request__row button {flex: 0 0 auto;}
+</style>
+
+<form class="import-request" method="post" action="{{{importBase}}}/request">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <h2><label for="import-request-site">Let us move your site for you</label></h2>
+  {{#importRequest}}
+  <p>We have your request to import <strong>{{importRequest}}</strong> and will email you at {{user.email}} once it's done.</p>
+  {{/importRequest}}
+  {{^importRequest}}
+  <p>Enter your current site's address and we'll import it by hand: posts, pages, images and the design. We'll email you when it's ready.</p>
+  <div class="import-request__row">
+    <input type="text" id="import-request-site" name="site" placeholder="example.com" autocomplete="url" inputmode="url" maxlength="500" required>
+    <button type="submit">Request import</button>
+  </div>
+  {{/importRequest}}
+</form>
+
+
 {{#imports.length}}
 <div class="live-updates">
 <p><span style="color:var(--medium-text-color);font-size:var(--small-font-size)">Your imports</strong></p>
@@ -166,9 +191,7 @@
 {{/imports.length}}
 
 
-{{#imports.length}}
-<p><span style="color:var(--medium-text-color);font-size:var(--small-font-size)">Start import</strong></p>
-  {{/imports.length}}
+<p><span style="color:var(--medium-text-color);font-size:var(--small-font-size)">Or import an export yourself</span></p>
 
 <ul class="imports">
   <li><a href="{{{importBase}}}/wordpress"><img width="100" height="100" src="/images/configure/wordpress.svg" alt=""> <span class="a">WordPress</span></a></li>

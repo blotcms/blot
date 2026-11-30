@@ -1,0 +1,9 @@
+Import request: {{{requestedSite}}}
+
+{{email}} would like their site imported into Blot.
+
+Site to import: [{{requestedSite}}]({{{requestedURL}}})
+
+Blot site: [{{blogTitle}}]({{{blogURL}}}) ({{blogHandle}}, {{blogID}})
+
+Reply to this email to reach them.
