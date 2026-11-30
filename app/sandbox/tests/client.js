@@ -282,10 +282,12 @@ describe("sandbox client", function () {
       const net = require("net");
       if (server) await new Promise((resolve) => server.close(resolve));
       const socketFile = path.join(directory, "refusing.sock");
-      // Refuses at once, without reading the input
+      // Refuses at once, before reading the input, then reads and throws it
+      // away as the broker does, so it sees the client go
       server = net.createServer((conn) => {
         conn.on("error", () => {});
         conn.end('{"ok":false,"error":"busy"}\n');
+        conn.resume();
       });
       await new Promise((resolve) => server.listen(socketFile, resolve));
       config.sandbox.socket = socketFile;
