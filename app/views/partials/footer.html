@@ -55,7 +55,9 @@
     </nav>
   </div>
   <div class="site-footer-base">
-    <p class="site-footer-note">Established in 2014. <a href="/source-code">View source</a>.</p>
+    <!-- When the code was last changed (documentation/tools/last-commit.js):
+         the date, which js/footer-updated.js turns into how long ago -->
+    <p class="site-footer-note">{{#updated}}<span data-footer-updated>Updated <time datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Established in 2014. <a href="/source-code">View source</a>.</p>
     <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems online</a>
   </div>
 </footer>

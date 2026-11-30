@@ -61,6 +61,8 @@ site.locals.date = require("documentation/dates");
 site.locals.price = "$" + plan.split("_").pop();
 site.locals.interval = plan.startsWith("monthly") ? "month" : "year";
 site.locals.cacheID = cacheID;
+// The public footer's "Updated …" (partials/footer.html)
+site.locals.updated = require("documentation/tools/last-commit");
 
 site.locals.cdnURL = config.cdn.origin;
 site.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });

@@ -36,3 +36,4 @@ package-lock.json
 node_modules/*
 app/clients/icloud/macserver/node_modules
 app/documentation/latest-commits.json
+app/documentation/last-commit.json
