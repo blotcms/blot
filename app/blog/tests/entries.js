@@ -39,6 +39,31 @@ describe("entries", function () {
     expect(body2).toContain("Hello, C!");
   });
 
+  it("pages a listing that checks each entry's tags with {{#tagged.x}}", async function () {
+    await this.write({ path: "/c.txt", content: "Hello, C!" });
+    await this.write({ path: "/b.txt", content: "Tags: Journal\n\nHello, B!" });
+    await this.write({ path: "/a.txt", content: "Hello, A!" });
+
+    await this.template(
+      {
+        "entries.html":
+          "{{#entries}}{{#tagged.journal}}[J]{{/tagged.journal}}{{{html}}}{{/entries}}",
+      },
+      { locals: { page_size: 1 } }
+    );
+
+    const page2 = await this.get("/page/2");
+    expect(page2.status).toBe(200);
+    expect(await page2.text()).toContain("[J]<p>Hello, B!</p>");
+
+    const page3 = await this.get("/page/3");
+    expect(page3.status).toBe(200);
+    expect(await page3.text()).toContain("Hello, C!");
+
+    // The posts listing still 404s past its own last page
+    expect((await this.get("/page/4")).status).toBe(404);
+  });
+
   it("respects the sort_order property in templates", async function () {
     await this.write({ path: "/c.txt", content: "Hello, C!" });
     await this.write({ path: "/b.txt", content: "Hello, B!" });
