@@ -1,5 +1,23 @@
+const fs = require("fs-extra");
+const config = require("config");
 const Discover = require("models/discover");
+const { formatDate } = require("models/discover/list");
 const blogForHost = require("./featured/blogForHost");
+
+// In development, blot.im/discover's newest posts, copied by
+// scripts/discover/snapshot.js into data/discover-snapshot.json, stand in
+// for the local database's, which references blogs that only exist on
+// production. Delete the file to see the local posts again.
+const SNAPSHOT = config.data_directory + "/discover-snapshot.json";
+
+async function snapshot() {
+  if (config.environment !== "development") return null;
+  const posts = await fs.readJson(SNAPSHOT).catch(() => null);
+  if (!posts) return null;
+  for (const post of posts)
+    post.date = post.datetime ? formatDate(Date.parse(post.datetime)) : "";
+  return { posts, next: "" };
+}
 
 // blot.im/discover (#2639): the posts the maintainer has added, newest
 // first, in the documentation's layout: the title in the left sidebar, the
@@ -155,9 +173,9 @@ async function people(featured, count) {
 
 async function page(req, res, next) {
   try {
-    const { posts, next: more } = await Discover.list({
-      before: req.query.before,
-    });
+    const { posts, next: more } =
+      (!req.query.before && (await snapshot())) ||
+      (await Discover.list({ before: req.query.before }));
 
     const featured = res.locals.featured || { sites: [] };
 
