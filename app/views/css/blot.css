@@ -1095,8 +1095,8 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-/* On Pricing, under the note about funding */
-.pricing-page .documentation-article > p + .pricing-plan {
+/* On Pricing, the note about funding a gutter under the plan */
+.pricing-page .documentation-article > .pricing-plan + p {
   margin-top: 24px;
 }
 
