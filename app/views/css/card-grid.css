@@ -66,7 +66,10 @@
   width: 48px;
   height: 48px;
   margin: 0 auto 10px;
-  padding: 8px;
+  /* The logo up to 40px: a brand mark has no square behind it, so it
+     takes most of the box to weigh as much as a file type's glyph in its
+     square */
+  padding: 4px;
 }
 
 .card-grid-logo img {
@@ -94,6 +97,6 @@
   }
 
   .card-grid-logo {
-    padding: 6px;
+    padding: 3px;
   }
 }
