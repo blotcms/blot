@@ -245,6 +245,45 @@ const LATEST_COMMITS_PATH = path.join(__dirname, "../latest-commits.json");
 
 let latestCommits;
 
+// Each template's newest commit, from one git log of the templates' source
+// rather than one per template: twenty-odd synchronous git runs took over a
+// second of the first request after a restart in development
+const readLatestCommits = () => {
+  const latest = {};
+  try {
+    const output = execFileSync(
+      "git",
+      [
+        "log",
+        "--format=%x00%ct",
+        "--name-only",
+        "--",
+        templatesSourceDirectory,
+      ],
+      {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      }
+    );
+    // Newest first: each commit is \0<time>, then the files it changed
+    for (const commit of output.split("\0").slice(1)) {
+      const [time, ...files] = commit.trim().split("\n");
+      for (const file of files) {
+        const match = /templates\/source\/([^/]+)\//.exec(file);
+        if (match && latest[match[1]] === undefined)
+          latest[match[1]] = parseInt(time, 10) * 1000;
+      }
+    }
+  } catch (e) {
+    // No .git directory or git isn't installed: "unknown", sorted last
+  }
+  return latest;
+};
+
+let gitLatestCommits;
+
 const getLatestCommitTimestamp = (slug) => {
   if (!latestCommits) {
     try {
@@ -255,27 +294,8 @@ const getLatestCommitTimestamp = (slug) => {
   }
 
   if (latestCommits[slug] === undefined) {
-    try {
-      const output = execFileSync(
-        "git",
-        [
-          "log",
-          "-1",
-          "--format=%ct",
-          "--",
-          path.join(templatesSourceDirectory, slug),
-        ],
-        {
-          cwd: REPO_ROOT,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
-        }
-      ).trim();
-      latestCommits[slug] = output ? parseInt(output, 10) * 1000 : 0;
-    } catch (e) {
-      // No .git directory or git isn't installed - "unknown", sorted last.
-      latestCommits[slug] = 0;
-    }
+    if (!gitLatestCommits) gitLatestCommits = readLatestCommits();
+    latestCommits[slug] = gitLatestCommits[slug] || 0;
   }
 
   return latestCommits[slug];
