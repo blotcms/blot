@@ -68,4 +68,15 @@ async function remove(blog, path) {
   else await client.remove(blog.id, path);
 }
 
-module.exports = { write, writeFrom, remove };
+// Creates a directory, and its parents. Only a blog with no client: the
+// clients have no way to make an empty directory, and one with something in
+// it is made by writing the file.
+async function mkdir(blog, path) {
+  blog = await resolve(blog);
+
+  if (clientFor(blog)) return;
+
+  await require("storage/folder").mkdir(blog.id, path);
+}
+
+module.exports = { write, writeFrom, remove, mkdir };
