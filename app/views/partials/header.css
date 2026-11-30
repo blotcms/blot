@@ -200,31 +200,41 @@ html[data-auth="in"] .signed-in {
 }
 
 /* The header stays at the top as the page scrolls, white behind the logo
-   and links, and fades to clear over the 32px below them, so the page
-   slips under it. Sticky, so it still takes its place above the page */
+   and links to 72px, then fading to clear by 100px (below), so the page
+   slips under it. Sticky, so it still takes its 96px above the page. Only
+   its links catch the pointer: the page shows through the rest */
 .public-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #fff;
+  background: linear-gradient(to bottom, #fff 72px, rgba(255, 255, 255, 0) 72px);
+  pointer-events: none;
 }
 
-/* The fade: drawn below the header, so it covers the page without
-   catching its clicks */
+/* The fade, 72px to 100px, a little past the header's foot, under the
+   logo's name */
 .public-header::after {
   position: absolute;
-  top: 100%;
+  z-index: -1;
+  top: 72px;
   right: 0;
   left: 0;
-  height: 32px;
+  height: 28px;
   background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0));
-  pointer-events: none;
   content: "";
 }
 
 body.is-watching .public-header::after,
 body.watch-page .public-header::after {
   display: none;
+}
+
+body:not(.is-watching):not(.watch-page) .public-header .site-brand,
+body:not(.is-watching):not(.watch-page) .public-header .public-navigation,
+body:not(.is-watching):not(.watch-page) .public-header .public-account,
+body:not(.is-watching):not(.watch-page) .public-header .public-close,
+body:not(.is-watching):not(.watch-page) .public-header .public-menu {
+  pointer-events: auto;
 }
 
 .public-header .public-masthead {
