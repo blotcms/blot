@@ -39,6 +39,13 @@ module.exports = function configureViews(app) {
   app.locals.date = require("documentation/dates");
   app.locals.price = "$" + plan.split("_").pop();
   app.locals.interval = plan.startsWith("monthly") ? "month" : "year";
+  // The plan on the other interval (config.stripe.plan_map), for the
+  // pricing page's answer about annual billing
+  app.locals.annualPrice =
+    "$" +
+    (plan.startsWith("yearly") ? plan : config.stripe.plan_map[plan])
+      .split("_")
+      .pop();
   app.locals.cacheID = cacheID;
   // The public footer's "Updated …" (partials/footer.html)
   app.locals.updated = require("documentation/tools/last-commit");
