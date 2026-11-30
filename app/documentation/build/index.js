@@ -85,6 +85,7 @@ function computeViewsHash() {
     // This file's own copy step (handle) and the thumbnails it makes
     __filename,
     join(__dirname, "generate-thumbnail.js"),
+    join(__dirname, "favicon.js"),
     join(__dirname, "home-tools-sprite.js"),
     join(__dirname, "featured-avatar.js"),
     join(__dirname, "../home-tools.js"),
