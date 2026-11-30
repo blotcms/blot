@@ -158,51 +158,28 @@ footer.site-footer .site-footer-status {
   color: inherit;
 }
 
+/* The status: a blue dot and a small, light word */
+footer.site-footer .site-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #767676;
+  font: 400 12px / 16px var(--font-family);
+  white-space: nowrap;
+}
+
 footer.site-footer .site-footer-note a:hover,
 footer.site-footer .site-footer-status:hover {
   color: var(--accent-color);
 }
 
-/* The status: a green dot and its words */
-footer.site-footer .site-footer-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
+/* The Create a website buttons' blue (css/home.css, .home-intro-cta) */
 .site-footer-dot {
-  position: relative;
   flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #1f9d55;
-}
-
-/* A slow, faint ring while online, only with motion allowed */
-@media (prefers-reduced-motion: no-preference) {
-  .is-ok .site-footer-dot::after {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: rgba(31, 157, 85, 0.28);
-    animation: site-footer-pulse 3.2s ease-out infinite;
-    content: "";
-  }
-}
-
-@keyframes site-footer-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  70%,
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
+  background: rgb(0, 113, 227);
 }
 
 .site-footer-sr {
