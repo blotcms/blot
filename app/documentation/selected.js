@@ -32,6 +32,7 @@ var TITLES = {
   ifttt: "IFTTT",
   soundcloud: "SoundCloud",
   youtube: "YouTube",
+  blot: "Blot export",
   wordpress: "WordPress",
   squarespace: "Squarespace",
   blogger: "Blogger",

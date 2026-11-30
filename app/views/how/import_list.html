@@ -1,4 +1,12 @@
 <ul class="clients">
+  {{^selected.blot}}
+  <li>
+    <a href="/how/configure/import/blot">
+      <img src="{{#cdn}}/images/logo.svg{{/cdn}}" alt="" aria-hidden="true" />
+      <span class="a">Blot export</span>{{> chevron}}
+    </a>
+  </li>
+  {{/selected.blot}}
   {{^selected.wordpress}}
   <li>
     <a href="/how/configure/import/wordpress">
