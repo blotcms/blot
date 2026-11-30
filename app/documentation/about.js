@@ -7,6 +7,8 @@ const rootDir = require("helper/rootDir");
 const NOTES_DIRECTORY = rootDir + "/app/views/about/notes";
 let buildTOC = require("./tools/toc");
 const aboutWork = require("./tools/about-work");
+const typeset = require("./tools/typeset");
+const cheerio = require("cheerio");
 
 let TOC = buildTOC(NOTES_DIRECTORY);
 
@@ -166,6 +168,12 @@ notes.get(
   async function (req, res, next) {
     // For some reason we couldn't find the file
     if (!res.locals.body) return next();
+
+    // Curly quotes and the other typography the documentation's pages get
+    // when they are built (build/html.js), for the notes rendered here
+    const $ = cheerio.load(res.locals.body, { decodeEntities: false }, false);
+    typeset($);
+    res.locals.body = $.html();
 
     // The page's title heads the column (about/template.html), for screen
     // readers only on the index, whose list of pages starts with About. The
