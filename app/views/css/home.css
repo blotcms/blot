@@ -727,7 +727,7 @@
 /* Files: the six types in one row of half-column tiles across columns 2
    to 4 */
 @media (min-width: 1081px) {
-  .documentation-article > .home-files-heading + ul.card-grid {
+  .documentation-article > .home-files-heading + p + ul.card-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     margin-right: var(--wide-overhang);
   }
