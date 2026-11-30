@@ -41,7 +41,7 @@ Recent posts:
 
 <p>We call it "logic-less" because there are no if statements, else
 clauses, or for loops. Instead there are only tags. Some tags are
-replaced with a value, some nothing, and others a series of
+replaced with a value, some nothing and others a series of
 values. This document explains the different types of Mustache tags.</p>
 
 <h2 id="TAG-TYPES">Tag types</h2>
@@ -226,7 +226,7 @@ slash. That is <code>{{^person}}</code> begins a "person" inverted section while
 <p>While sections can be used to render text one or more times based on the
 value of the key, inverted sections may render text once based
 on the inverse value of the key. That is, they will be rendered
-if the key doesn't exist, is false, or is an empty list.</p>
+if the key doesn't exist, is false or is an empty list.</p>
 
 <p>Template:</p>
 
@@ -286,7 +286,7 @@ this:</p>
 <code>start</code> methods from the calling context.</p>
 
 <p>In this way you may want to think of partials as includes, imports, template
-expansion, nested templates, or subtemplates, even though those aren't literally the case here.</p>
+expansion, nested templates or subtemplates, even though those aren't literally the case here.</p>
 
 <p>For example, this template and partial:</p>
 

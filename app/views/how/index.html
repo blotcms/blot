@@ -1,37 +1,40 @@
-<h1>Documentation</h1>
+<!-- The sidebar shows the title (partials/documentation-layout.html) -->
+<h1 class="visually-hidden">Documentation</h1>
 
-<p style="margin-top: 0;">Blot creates a website from a folder. Files in the folder become posts or pages on your site. Update your site by adding, removing, or editing files directly.</p>
+<p style="margin-top: 0;">Blot turns a folder into a website. Files in the folder become posts or pages on your site. Update your site by adding, removing or editing files directly.</p>
 
 
-<p>You can use Blot to build <a href="/templates">many types of sites</a>, including photo galleries, portfolios, and other sites. </p>
+<p>Because Blot uses a file-based workflow, it already works with your favorite <a href="/how/tools">tools</a>, including <a href="/how/tools/all-text-editors">your favorite text editor</a>. You can use Blot to build <a href="/templates">many types of sites</a>.</p>
 
-<p>Because Blot uses a file-based workflow, it already works with your favorite <a href="/how/tools">tools</a>, including <a href="/how/tools/all-text-editors">your favorite text editor</a>.
-</p>
-
-<p class="home-video-link">
-  <a href="/watch"><span class="icon-play icon-inline" aria-hidden="true"></span>Watch the video</a>
-</p>
+<div class="docs-video">
+<a class="video-link" href="/watch" data-watch-trigger>
+  <span class="video-link-play" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg></span>
+  <span class="video-link-text">See how it works</span>
+  <span class="video-link-time"><span class="visually-hidden">Length </span>6:26</span>
+</a>
+{{> video-thumbnail}}
+</div>
 
 <h2>Overview</h2>
-<div class="steps">
+<div class="steps steps-progress">
 <ol>
-<li><a href="/sign-up">Sign up</a> and create a site.</li>
+<li><a href="/sites/sign-up">Create a website</a>.</li>
 <li> <a href="/how/sync">Sync the folder</a> for your site. Blot publishes <a href="/how/files">files</a> inside your folder.</li>
 <li>Select <a href="/templates">a template</a> and finish <a href="/how/configure">setting up your site</a>.</li>
 </ol>
 </div>
 
-<h2>Sync the folder</h2>
+<h2><a href="/how/files">Files</a></h2>
+{{> supported_file_grid}}
+
+<h2>Sync folder</h2>
 {{> client_list}}
-
-<h2><a href="/how/posts">Files</a></h2>
-{{> supported_file_list}}
-
-{{> ignore_file}}
 
 <h2>Subfolders</h2>
 <p>You can organize your folder however you like. By default, files inside becomes posts. However, Blot treats files in the following folders differently:</p>
 {{> sub_folder_list}}
+
+{{> ignore_file}}
 
 <h2>Your folder is public</h2>
 
@@ -52,15 +55,14 @@ Posts
 <h2>Formatting posts</h2>
 
 <ul class="clients">
-  <li><a href="/how/posts/markdown"><span class="a">Markdown</span><br>  A lightweight plain text markup language.  {{> chevron}}</a> </li>
-  <li><a href="/how/formatting/math"><span class="a">\(\TeX\)</span><br> A math typesetting library with powerful formatting features. {{> chevron}}</a> </li>
-  <li><a href="/how/posts/layout-tags"><span class="a">Layout</span><br> A custom Markdown extension which offers simple layout directives. {{> chevron}}</a> </li>
-  <li><a href="/how/posts/embedding"><span class="a">Embedding</span><br> Automatically generate embedded widgets from Youtube urls and other links. {{> chevron}}</a> </li>
-  <li><a href="/how/posts/citations"><span class="a">Citations</span><br>  For external citations and bibliographies. {{> chevron}}</a> </li>
-  <li><a href="/how/posts/wikilinks"><span class="a">Wikilinks</span><br>  For simple internal links between posts. {{> chevron}}</a> </li>
+  <li><a href="/how/math"><span class="a">Math</span><br>Typeset equations with TeX, in Markdown, Google Docs, HTML and Org files. {{> chevron}}</a></li>
+  <li><a href="/how/files/markdown#layout"><span class="a">Layout</span><br>Place text in columns and the margins, in Markdown. {{> chevron}}</a></li>
+  <li><a href="/how/files/markdown#embedding"><span class="a">Embedding</span><br>Turn links to YouTube, Vimeo, Bandcamp and more into players. {{> chevron}}</a></li>
+  <li><a href="/how/files/markdown#citations"><span class="a">Citations</span><br>Cite sources and add a bibliography, in Markdown. {{> chevron}}</a></li>
+  <li><a href="/how/files/markdown#wikilinks"><span class="a">Wikilinks</span><br>Link between posts with [[double brackets]], in Markdown. {{> chevron}}</a></li>
 </ul>
 
-<h2>Set up your site</h2>
+<h2>Set up site</h2>
 
 <ul class="clients">
   <li><a href="/how/configure/import"><span class="a">Import</span><br>Import posts and pages from an existing site. {{> chevron}}</a></li>
@@ -70,3 +72,5 @@ Posts
   <li><a href="/how/configure/redirects"><span class="a">Redirects</span><br>Set up redirects and prevent broken links. {{> chevron}}</a></li>
   <li><a href="/how/configure/link-format"><span class="a">Link format</span><br>Change the format of your post URLs. {{> chevron}}</a></li>
 </ul>
+
+{{> page-cta}}

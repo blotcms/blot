@@ -60,7 +60,7 @@ describe("documentation windows (pane)", function () {
     expect(out).toContain(`data-os="win">${m}/${d}/${y} `); // some row is dated today (Explorer writes the full date)
   });
 
-  it("ships the head script that picks the skin, and the stylesheet is in the docs bundle", async function () {
+  it("ships the head script that picks the skin, and pane's stylesheet with the docs CSS", async function () {
     const head = await fs.readFile(
       path.join(__dirname, "../../views/partials/head.html"),
       "utf8"
@@ -70,7 +70,8 @@ describe("documentation windows (pane)", function () {
       path.join(__dirname, "../build/css.js"),
       "utf8"
     );
-    expect(css).toContain("pane.assets().css");
+    // its own file, documentation-pane.min.css, built by css.js
+    expect(css).toContain("paneStyles.build()");
   });
 
   it("writes the editor windows' line breaks as references, so an indented {{> body}} can't shift them", async function () {

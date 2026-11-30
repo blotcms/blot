@@ -1,72 +1,27 @@
-<br>
-<div class="pricing-page">
-<div class="pricing-layout">
+<!-- The documentation's layout (css/documentation-layout.css), as on
+     Contact (css/public-pages.css): everything in the column, column 1
+     empty as on the homepage. The title, the plan in a grey card
+     (css/blot.css), the note about funding, then each question as a section -->
+<div class="documentation-layout public-page pricing-page">
+  <div class="documentation-article">
+    <h1>Pricing</h1>
+{{> pricing-plan}}
+    <p>Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.</p>
 
-<section class="pricing-panel" aria-label="Blot pricing plan">
-  <h1 class="pricing-panel__title">Pricing</h1>
+    <h2 id="free-trial">Can I try Blot first?</h2>
+    <p>Yes. If you close your account in your first month, we refund your payment in full, automatically.</p>
 
-  <a href="/sign-up" class="pricing-price">
-    <span class="pricing-price__amount">{{price}}</span>
-    <span class="pricing-price__period">per month per site</span>
-  </a>
-  <div class="pricing-includes">
-    <ul class="feature-list">
-      <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
-      <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
-      <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL </li>
-      <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
-    </ul>
+    <h2 id="annual">Can I pay annually?</h2>
+    <p>Yes. After you <a href="/sites/sign-up">create a website</a>, you can switch to annual billing on the <a href="/sites/account/subscription">subscription page</a>.</p>
+
+    <h2 id="cancel">How do I cancel?</h2>
+    <p>You can cancel on the <a href="/sites/account/subscription">subscription page</a> at any point. Annual subscribers receive an email one week before renewal.</p>
+    <p>Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.</p>
+
+    <h2 id="limits">Bandwidth and storage limits?</h2>
+    <p>There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you to cover the cost of hosting your site or help you <a href="/source-code">self-host Blot</a>.</p>
+
+    <h2 id="questions">Questions?</h2>
+    <p><a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.</p>
   </div>
-
-  <a href="/sites/sign-up" class="brochure-create-button">
-    Create site
-  </a>
-</section>
-
-<div class="faq faq--chevron pricing-faq">
-  <br><br>
-  <details>
-    <summary>Is there a free trial?</summary>
-    <p>Your payment is refunded in full automatically if you close your account during your first month.</p>
-  </details>
-
-  <details>
-    <summary>Can I pay annually?</summary>
-    <p>
-      Yes. After you <a href="/sign-up">sign up</a>, you can switch to annual billing on the
-      <a href="/account/subscription">subscription page</a>.
-    </p>
-  </details>
-
-  <details>
-    <summary>How do I cancel?</summary>
-    <p>
-      You can cancel on the <a href="/account/subscription">subscription page</a> at any point.
-      Annual subscribers receive an email one week before renewal.</p>
-      <p>
-      Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.
-    </p>
-  </details>
-
-  <details>
-    <summary>Bandwidth and storage limits?</summary>
-    <p>
-      There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you
-      to cover the cost of hosting your site or help you
-      <a href="/source-code">self-host Blot</a>.
-    </p>
-  </details>
-
-  <details>
-    <summary>Questions?</summary>
-    <p>
-      <a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.
-    </p>
-  </details>
-
-  <p class="pricing-note">
-    Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.
-
-  </p>
-</div>
 </div>

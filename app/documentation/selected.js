@@ -5,16 +5,17 @@ var TITLES = {
   terms: "Terms of use",
   privacy: "Privacy policy",
   posts: "Files and posts",
-  sync: "Sync",
+  sync: "Sync folder",
   org: "Org Mode",
   configure: "Set up site",
   "google-drive": "Google Drive",
-  "sub-folders": "Sub-folders",
+  "sub-folders": "Subfolders",
   "google-docs": "Google Docs",
   icloud: "iCloud",
   cv: "CV",
-  examples: "Example sites",
+  discover: "Discover",
   markdown: "Markdown",
+  math: "Math",
   "word-documents": "Word Documents",
   html: "HTML",
   "how-blot-works": "How Blot works",
@@ -48,6 +49,7 @@ module.exports = function (req, res, next) {
       return {
         label: TITLES[slug] || titleFromSlug(slug),
         url: "/" + arr.slice(0, i + 1).join("/"),
+        first: i === 0,
         last: i === arr.length - 1,
       };
     });
@@ -77,6 +79,22 @@ module.exports = function (req, res, next) {
 
   // Handle index page of site.
   if (req.originalUrl === "/") res.locals.selected.index = "selected";
+
+  // The header's section links (partials/navigation.html): the current
+  // section's link carries aria-current (a whole element in the partial,
+  // since a Mustache section can't sit inside a tag)
+  res.locals.current = {};
+  ["templates", "how", "about", "pricing", "discover", "contact"].forEach(
+    function (section) {
+      if (res.locals.selected[section]) res.locals.current[section] = true;
+    }
+  );
+
+  // The Updates page (/news) is part of About
+  if (res.locals.selected.news) res.locals.current.about = true;
+
+  // A plain value for the layout's <body class>
+  res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";
 
   let slug = slugs.pop() || "Blot";
   let title = TITLES[slug] || titleFromSlug(slug);

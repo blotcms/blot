@@ -1,59 +1,67 @@
-<h1>Templates</h1>
+<!-- /templates, its type pages and search results, laid out like the
+     homepage's Templates row (css/home.css): the title on the left, the
+     dashboard's list controls (css/list-controls.css) on the right, then the
+     homepage's cards. A type page's notes sit between the title and the cards. -->
+<div class="home wide-page">
+  <section class="home-row home-grid" aria-labelledby="templates-heading">
+    <h1 id="templates-heading">Templates</h1>
 
-<div class="templates-toolbar">
-  <ul class="pill-navigation">
-    <li><a href="/templates" class="{{^category}}selected{{/category}}">All</a></li>
-    {{#categories}}
-    <li><a href="/templates/for-{{slug}}" class="{{selected}}">{{name}}</a></li>
-    {{/categories}}
-  </ul>
+    <div class="templates-controls">
+      {{^category}}
+      <nav class="folder-filters" aria-label="Template types">
+        <a class="folder-filters__item is-selected" href="/templates" aria-current="page">All</a>
+        {{#categories}}<a class="folder-filters__item" href="/templates/for-{{slug}}">{{name}}</a>{{/categories}}
+      </nav>
+      {{/category}}
+      {{#category}}
+      <nav class="folder-filters" aria-label="Template types">
+        <a class="folder-filters__item" href="/templates">All</a>
+        {{#categories}}{{#selected}}<a class="folder-filters__item is-selected" href="/templates/for-{{slug}}" aria-current="page">{{name}}</a>{{/selected}}{{^selected}}<a class="folder-filters__item" href="/templates/for-{{slug}}">{{name}}</a>{{/selected}}{{/categories}}
+      </nav>
+      {{/category}}
 
-  <div class="templates-toolbar-right">
-    <div class="template-search">
-      <input
-        type="search"
-        id="template-search-input"
-        placeholder="Search templates"
-        aria-label="Search templates"
-        autocomplete="off"
-        value="{{searchQuery}}"
-      />
+      <div class="site-dashboard-search">
+        <input
+          type="search"
+          id="template-search-input"
+          placeholder="Search"
+          aria-label="Search templates"
+          autocomplete="off"
+          value="{{searchQuery}}"
+        />
+      </div>
     </div>
 
-    <div class="toggle-tabs" id="template-sort" data-default-sort="{{^searchQuery}}popular{{/searchQuery}}">
-      <ul>
-        <li><a href="#" data-sort="latest">Latest</a></li>
-        <li><a href="#" data-sort="popular" class="{{^searchQuery}}selected{{/searchQuery}}">Popular</a></li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
-
-    <div class="{{#sidebar}}templates-with-sidebar{{/sidebar}}">
-    <ul class="clients templates" id="template-grid">
-    {{#allTemplates}}
-    <li class="template-item" data-popularity="{{popularity}}" data-latest="{{latest_commit}}" data-slug="{{slug}}">
-      <a href="/templates/{{slug}}" class="template-link">
-        <img
-          src="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}}"
-          class="template-image"
-          width="80" height="59" />
-        <span class="template-name">
-          {{name}}
-        </span>
-        {{#updated_label}}
-        <span class="template-updated">Updated {{updated_label}}</span>
-        {{/updated_label}}
-      </a>
-    </li>
-    {{/allTemplates}}
-    </ul>
+    <p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
 
     {{#sidebar}}
     <aside class="template-category-sidebar">
       {{{sidebar}}}
     </aside>
     {{/sidebar}}
-    </div>
+
+    <ul class="home-template-grid">
+      {{#allTemplates}}
+      <li>
+        <a class="home-template" href="/templates/{{slug}}">
+          <div class="home-template-stage" aria-hidden="true" inert>
+            <!-- sizes is half again the card's width: a copy no more than a
+                 little wider than the card looks softer than the 840px one
+                 scaled down, so the browser picks the next size up. The
+                 widths are made by documentation/build/index.js -->
+            <img class="home-template-screenshot"
+              src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
+              srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
+              sizes="(max-width: 1000px) calc(52.5vw - 30px), (max-width: 1080px) calc(35.25vw - 33px), calc(26.25vw - 30px)"
+              width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade>
+            <div class="home-template-folder">{{{folder_html}}}</div>
+          </div>
+          <div class="home-template-caption">
+            <span>{{name}}</span>
+          </div>
+        </a>
+      </li>
+      {{/allTemplates}}
+    </ul>
+  </section>
+</div>

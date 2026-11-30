@@ -1,0 +1,102 @@
+/*
+  Cards of icons: grey, four across (three on phones), each with an icon
+  and a name, centred. Used for the supported file types
+  (how/supported_file_grid.html), the sync clients (how/client_list.html)
+  and the special subfolders (how/sub_folder_list.html).
+
+  .card-grid-icon   a 48px icon: the file types' are inline SVG
+  .card-grid-logo   a client's logo, in a 48px box
+  --card-grid-tint   the card's colour when pointed at, set on the link
+*/
+
+.card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  /* The cards 16px under the heading, as a paragraph would be (each sits
+     4px inside its li) */
+  margin: 12px -4px -4px;
+  padding: 0;
+  list-style: none;
+}
+
+.card-grid li {
+  box-sizing: border-box;
+  width: 25%;
+  margin: 0;
+  padding: 4px;
+}
+
+.card-grid a {
+  --card-grid-tint: #ecebe8;
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 20px 6px 14px;
+  border-radius: 8px;
+  background: #f4f3f1;
+  color: #343433;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.card-grid a:hover {
+  background: #ecebe8;
+  background: var(--card-grid-tint);
+  text-decoration: none;
+}
+
+.card-grid a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.card-grid-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+}
+
+.card-grid-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+  /* The logo up to 40px: a brand mark has no square behind it, so it
+     takes most of the box to weigh as much as a file type's glyph in its
+     square */
+  padding: 4px;
+}
+
+.card-grid-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.card-grid-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+@media (max-width: 640px) {
+  .card-grid li {
+    width: 33.333%;
+  }
+
+  .card-grid-icon,
+  .card-grid-logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .card-grid-logo {
+    padding: 3px;
+  }
+}

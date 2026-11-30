@@ -1,8 +1,40 @@
 <meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<meta name="viewport" content="width=device-width; initial-scale=1.0;" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <script>document.documentElement.dataset.auth = document.cookie.includes("signed_into_blot") ? "in" : "out";</script>
 <script>(function(d){var e=d.documentElement;if(!e.dataset.os){var u=navigator.userAgent;e.dataset.os=/Android|Windows/.test(u)?"win":/Mac|iPhone|iPad/.test(u)?"mac":/Linux|X11/.test(u)?"linux":"mac"}})(document)</script>
+{{#selected.dashboard}}
 <meta name="description" content="{{ description }}" />
+{{/selected.dashboard}}
+{{^selected.dashboard}}
+<!-- Images marked data-fade fade in as they load (css/fade.css): js-fade
+     makes them transparent until then, so without a script they show as
+     usual, and one listener for the whole page marks each loaded. One that
+     loads while the page is still being read (from the cache, say) shows
+     at once, as partials/footer.html shows those loaded by its end. -->
+<script>(function(d){d.documentElement.classList.add("js-fade");function f(v){var t=v.target,c=t.classList;if(t.tagName!=="IMG"||!t.hasAttribute("data-fade")||c.contains("is-loaded"))return;if(d.readyState=="loading"){c.add("is-loaded","is-instant");requestAnimationFrame(function(){requestAnimationFrame(function(){c.remove("is-instant")})})}else c.add("is-loaded","is-fade-in")}d.addEventListener("load",f,true);d.addEventListener("error",f,true)})(document)</script>
+<!-- The public pages' description, the page's own or Blot's, and the Open
+     Graph and Twitter tags that link previews read, from the same title,
+     description and address (documentation/index.js sets canonicalURL) -->
+{{#description}}
+<meta name="description" content="{{ description }}" />
+<meta property="og:description" content="{{ description }}" />
+<meta name="twitter:description" content="{{ description }}" />
+{{/description}}
+{{^description}}
+<meta name="description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+<meta property="og:description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+<meta name="twitter:description" content="Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it." />
+{{/description}}
+<meta property="og:title" content="{{ title }}" />
+<meta name="twitter:title" content="{{ title }}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Blot" />
+{{#canonicalURL}}
+<meta property="og:url" content="{{ canonicalURL }}" />
+{{/canonicalURL}}
+<meta property="og:image" content="{{#cdn}}/web-app-manifest-512x512.png{{/cdn}}" />
+<meta name="twitter:card" content="summary" />
+{{/selected.dashboard}}
 <title>{{ title }}{{^hide_title_suffix}} - Blot{{/hide_title_suffix}}</title>
 {{#cdnURL}}
 <link rel="preconnect" href="{{{cdnURL}}}" />
@@ -13,23 +45,67 @@
 <link rel="apple-touch-icon" sizes="180x180" href="{{#cdn}}/apple-touch-icon.png{{/cdn}}" />
 <meta name="apple-mobile-web-app-title" content="Blot" />
 <link rel="manifest" href="{{#cdn}}/site.webmanifest{{/cdn}}" />
-<link rel="preload" as="style" href="{{#cdn}}/documentation.min.css{{/cdn}}" />
-{{#selected.dashboard}}
-<link rel="preload" as="style" href="{{#cdn}}/dashboard.min.css{{/cdn}}" />
-{{/selected.dashboard}}
-<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation.min.css{{/cdn}}" />
 {{#selected.dashboard}}
 <link rel="stylesheet" type="text/css" href="{{#cdn}}/dashboard.min.css{{/cdn}}" />
+{{#templateEditorCSS}}<link rel="stylesheet" type="text/css" href="{{#cdn}}/template-editor.min.css{{/cdn}}" />{{/templateEditorCSS}}
+<script>
+(function () {
+  var root = document.documentElement;
+  var storageKey = "dashboard-sidebar-width";
+  var legacyTemplateWidthKey = "template-editor-sidebar-width";
+  var width = NaN;
+
+  try {
+    width = parseFloat(localStorage.getItem(storageKey));
+    if (!isFinite(width)) {
+      width = parseFloat(localStorage.getItem(legacyTemplateWidthKey));
+      if (isFinite(width)) localStorage.setItem(storageKey, String(width));
+    }
+  } catch (err) {}
+
+  var minWidth = parseFloat(getComputedStyle(root).getPropertyValue("--dashboard-sidebar-min-width")) || 140;
+  var maxWidth = parseFloat(getComputedStyle(root).getPropertyValue("--dashboard-sidebar-max-width")) || 480;
+  var defaultWidth = parseFloat(getComputedStyle(root).getPropertyValue("--dashboard-sidebar-default-width")) || 296;
+  width = isFinite(width) ? width : defaultWidth;
+  width = Math.round(Math.max(minWidth, Math.min(maxWidth, width)));
+
+  root.style.setProperty("--dashboard-sidebar-width", width + "px");
+
+  // Column widths a table was resized to (js/data-table.js saves them), as
+  // variables its <th>s read, e.g. --folder-columns-name: 40%, so the table
+  // is drawn at those widths from the start
+  [
+    "folder-columns",
+    "sites-columns",
+    "filter-columns",
+  ].forEach(function (key) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(key)) || {};
+      Object.keys(saved).forEach(function (column) {
+        if (/^\d+(\.\d+)?%$/.test(saved[column]))
+          root.style.setProperty("--" + key + "-" + column, saved[column]);
+      });
+    } catch (err) {}
+  });
+})();
+</script>
+{{/selected.dashboard}}
+{{^selected.dashboard}}
+<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation.min.css{{/cdn}}" />
+<!-- The finder's and pane's windows, each removed from pages without one
+     (documentation/windows-stylesheet.js) -->
+<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation-finder.min.css{{/cdn}}" data-windows-stylesheet="finder" />
+<link rel="stylesheet" type="text/css" href="{{#cdn}}/documentation-pane.min.css{{/cdn}}" data-windows-stylesheet="pane" />
 {{/selected.dashboard}}
 {{#selected.questions}}
 <link rel="stylesheet" type="text/css" href="{{#cdn}}/questions/tagify.css{{/cdn}}" />
 {{/selected.questions}}
-{{#selected.examples}}
+{{#selected.discover}}
 <link rel="stylesheet" type="text/css" href="{{#cdn}}/examples.css{{/cdn}}" />
-{{/selected.examples}}
+{{/selected.discover}}
 {{#cookie_redirect}}
-<meta http-equiv="refresh" content="0;URL='{{{cookie_redirect}}}'" />
+<meta http-equiv="refresh" content="0;URL='{{cookie_redirect}}'" />
 <script type="text/javascript">
-  window.location = "{{{cookie_redirect}}}";
+  window.location = {{{cookie_redirect_json}}};
 </script>
 {{/cookie_redirect}}

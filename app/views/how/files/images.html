@@ -1,6 +1,8 @@
 <h1>Images</h1>
 
-<p class="supported-extensions">File extensions: <span>.png</span> <span>.jpeg</span> <span>.gif</span> <span>.tiff</span> <span>.webp</span> <span>.avif</span> <span>.heic</span> <span>.heif</span></p>
+<div class="supported-extensions" style="--extension-tint: #DEF2E5; --extension-text: #29774C">
+  <ul role="list" aria-label="File extensions"><li>.png</li><li>.jpeg</li><li>.gif</li><li>.tiff</li><li>.webp</li><li>.avif</li><li>.heic</li><li>.heif</li></ul>
+</div>
 
 <p>
   Put images directly into your site's folder and Blot will publish them as posts. If you prefer to keep image files in your
@@ -11,7 +13,7 @@
 
 <p>
   Images in formats not widely
-  supported on the web, such as TIFF, WebP, and AVIF, are automatically
+  supported on the web, such as TIFF, WebP and AVIF, are automatically
   converted into PNG assets when published; the source file in your folder is
   not modified.
 </p>
@@ -45,10 +47,10 @@ Trip to France
 
 <h2>Ignore a file</h2>
 <p>
-  You can <a href="/how/posts#prevent-a-file-becoming-a-post">prevent a
+  You can <a href="/how#ignore-a-file">prevent a
   file from becoming a post or page</a> if you start its name with an
   underscore. This is useful if you want to embed an image in a
-  <a href="/how/posts/markdown#images">Markdown post</a>.
+  <a href="/how/files/markdown#images">Markdown post</a>.
 </p>
 
 <h2>Captioning an image</h2>
@@ -63,7 +65,7 @@ Trip to France
 
 <p>
   You can use the
-  <a href="/how/metadata#set-the-publish-date-using-your-folder"
+  <a href="/how/metadata#dates-path"
     >image's file name or its path</a
   >
   to set its date.

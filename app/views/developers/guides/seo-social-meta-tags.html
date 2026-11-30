@@ -37,7 +37,7 @@
   On non-entry pages, the <code>description</code> partial is used, which is also not currently documented (see <a href="#missing-docs">Missing documentation</a>).
 </p>
 
-<h3>RSS, favicon, and CDN stylesheet</h3>
+<h3>RSS, favicon and CDN stylesheet</h3>
 <pre class="html"><code>&lt;link rel="alternate" type="application/rss+xml" title="RSS Feed for {{title}}" href="{{{blogURL}}}{{{feedURL}}}"&gt;
 {{#avatar}}&lt;link rel="icon" href="{{{avatar}}}" type="image/x-icon"&gt;{{/avatar}}
 &lt;link rel="preconnect" href="{{{cdn}}}" /&gt;
@@ -140,7 +140,7 @@
 <h2>Entry vs. non-entry behavior</h2>
 
 <ul>
-  <li><code>{{#entry}}</code> switches context to the entry object (see <a href="/developers/reference#entry">entry</a>), so <code>{{title}}</code> refers to the entry title within this block.</li>
+  <li><code>{{#entry}}</code> switches context to the entry object (see <a href="/developers/reference#entry-properties">entry</a>), so <code>{{title}}</code> refers to the entry title within this block.</li>
   <li><code>{{^entry}}</code> is the inverted section used for pages without an entry context (home, lists, etc.).</li>
   <li>Entry pages use <a href="/developers/reference#entry.absoluteURL">entry.absoluteURL</a> for canonical and <code>og:url</code>. Non-entry pages use <code>url</code> if present.</li>
   <li>Open Graph and Twitter descriptions prefer <a href="/developers/reference#entry.summary">entry.summary</a> but fall back to <a href="/developers/reference#entry.title">entry.title</a> to avoid blank metadata.</li>

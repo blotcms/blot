@@ -1,109 +1,65 @@
-{{> close-button}}
+{{> settings-tabs}}
 
-<div class="dashboard-form-panel" style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
-  <h1>Export</h1>
+<div class="dashboard-form-panel settings-page">
 
-  <p>A ZIP archive of your site: your folder, settings, templates, redirects and the dates of your posts. Import it on a new site to restore it as it is now.</p>
+<!-- The site's export (#3035, #3038): built in the background, its progress
+     shown here, the page reloading when it is done; recent exports listed
+     for 7 days -->
+<div class="export-option" id="export-status" data-status-url="{{{base}}}/settings/export/status">
+  {{#current}}
+  <p class="export-progress">
+    <span class="export-spinner" aria-hidden="true"></span>
+    {{#queued}}Your export will start in a moment…{{/queued}}
+    {{#running}}{{phaseLabel}}{{#files}} ({{files}}){{/files}}…{{/running}}
+    {{#notify}}<br>We'll email you when it's ready.{{/notify}}
+  </p>
+  {{/current}}
 
-  <div id="export-status" data-status-url="{{{base}}}/export/status">
-    {{#current}}
-    <p class="export-progress">
-      <span class="export-spinner" aria-hidden="true"></span>
-      {{#queued}}Your export will start in a moment…{{/queued}}
-      {{#running}}{{phaseLabel}}{{#files}} ({{files}}){{/files}}…{{/running}}
-      {{#notify}}<br>We'll email you when it's ready.{{/notify}}
+  {{^current}}
+  <form method="post" action="{{{base}}}/settings/export">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+    {{#slow}}
+    <p>
+      <label class="export-notify">
+        <input type="checkbox" name="notify" value="true" checked />
+        Your site is large, so the export may take a while. Email me when it's ready.
+      </label>
     </p>
-    {{/current}}
+    {{/slow}}
+    <button type="submit" class="btn btn-primary">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M7.47 10.78a.749.749 0 0 0 1.06 0l3.75-3.75a.749.749 0 1 0-1.06-1.06L8.75 8.439V1.75a.75.75 0 0 0-1.5 0v6.689L4.78 5.97a.749.749 0 1 0-1.06 1.06l3.75 3.75ZM3.75 13a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z"></path></svg>
+      Export site
+    </button>
+  </form>
+  {{/current}}
+  <p class="export-option__description">A ZIP archive of your site: your folder, settings, templates, redirects and the dates of your posts. Import it on a new site to restore it as it is now.</p>
 
-    {{^current}}
-    <form method="post" action="{{{base}}}/export">
-      <input type="hidden" name="_csrf" value="{{csrftoken}}" />
-      {{#slow}}
-      <p>
-        <label style="font-weight:normal">
-          <input type="checkbox" name="notify" value="true" checked />
-          Your site is large, so the export may take a while. Email me when it's ready.
-        </label>
-      </p>
-      {{/slow}}
-      <button type="submit" class="export-download-button" style="font-size:14px;border:none;border-radius: var(--border-radius);color:var(--background-color);padding:0.5em 0.75em;font-weight: 600;cursor:pointer">
-        Export site
-      </button>
-    </form>
-    {{/current}}
+  {{#finished.length}}
+  <ul class="export-list">
+    {{#finished}}
+    <li>
+      <a href="{{{downloadURL}}}">{{filename}}</a>
+      <span class="export-meta">{{sizeLabel}} · {{finishedLabel}}</span>
+    </li>
+    {{/finished}}
+  </ul>
+  <p class="export-meta">Exports are kept for 7 days.</p>
+  {{/finished.length}}
 
-    {{#finished.length}}
-    <h2>Recent exports</h2>
-    <ul class="export-list">
-      {{#finished}}
-      <li>
-        <a href="{{{downloadURL}}}">{{filename}}</a>
-        <span class="export-meta">{{sizeLabel}} · {{finishedLabel}}</span>
-      </li>
-      {{/finished}}
-    </ul>
-    <p class="export-meta">Exports are kept for 7 days.</p>
-    {{/finished.length}}
-
-    {{#exports}}{{#failed}}
-    <p class="export-meta">An export {{finishedLabel}} could not be finished. Please try again.</p>
-    {{/failed}}{{/exports}}
-  </div>
-
-  <br>
-
-  <h2>Wordpress export</h2>
-
-  <p>Download an XML file containing your posts and pages.</p>
-  <a href="{{{base}}}/export/wordpress" target="_blank" class="export-download-button" style="font-size:14px;display:  inline-block;border-radius: var(--border-radius);color:var(--background-color);padding:0.5em 0.75em;font-weight: 600;">
-    <svg style="fill:currentColor;vertical-align: middle;position:relative;top:-0.1em;margin-right:4px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M7.47 10.78a.749.749 0 0 0 1.06 0l3.75-3.75a.749.749 0 1 0-1.06-1.06L8.75 8.439V1.75a.75.75 0 0 0-1.5 0v6.689L4.78 5.97a.749.749 0 1 0-1.06 1.06l3.75 3.75ZM3.75 13a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z"></path></svg>
-    Download Wordpress export
-  </a>
-  <br><br>
+  {{#exports}}{{#failed}}
+  <p class="export-meta">An export {{finishedLabel}} could not be finished. Please try again.</p>
+  {{/failed}}{{/exports}}
 </div>
 
-<style>
-  .export-download-button {
-    background-color: var(--accent-color);
-    transition: background-color 0.1s ease;
-  }
+<div class="export-option">
+  <a href="{{{base}}}/settings/export/wordpress" target="_blank" rel="noopener" class="btn">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M7.47 10.78a.749.749 0 0 0 1.06 0l3.75-3.75a.749.749 0 1 0-1.06-1.06L8.75 8.439V1.75a.75.75 0 0 0-1.5 0v6.689L4.78 5.97a.749.749 0 1 0-1.06 1.06l3.75 3.75ZM3.75 13a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z"></path></svg>
+      Download WordPress export
+  </a>
+  <p class="export-option__description">An XML file of your posts, with their titles, dates, tags and HTML, which you can import into WordPress.</p>
+</div>
 
-  .export-download-button:hover {
-    background-color: #1a75e5;
-  }
-
-  .export-list {
-    list-style: none;
-    padding: 0;
-  }
-
-  .export-list li {
-    margin: 0.5em 0;
-  }
-
-  .export-meta {
-    color: var(--light-text-color);
-    font-size: 14px;
-  }
-
-  .export-spinner {
-    display: inline-block;
-    width: 0.8em;
-    height: 0.8em;
-    margin-right: 6px;
-    border: 2px solid var(--border-color);
-    border-top-color: var(--accent-color);
-    border-radius: 50%;
-    animation: export-spin 0.8s linear infinite;
-    vertical-align: -0.05em;
-  }
-
-  @keyframes export-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-</style>
+</div>
 
 {{#current}}
 <script>

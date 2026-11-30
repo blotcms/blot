@@ -1,4 +1,16 @@
-<h1>Edit</h1>
+<!-- The documentation's layout, as on the questions (css/public-pages.css) -->
+<div class="documentation-layout public-page questions-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/questions">Questions</a></li>
+        <li aria-current="page"><span class="truncate">Edit</span></li>
+      </ol>
+    </nav>
+    <h1>Edit</h1>
+
 
   <form method="POST" >
     <input type="hidden" name="_csrf" value="{{csrftoken}}">
@@ -24,6 +36,7 @@
     </div>
     <input type="submit" value="Save changes" onclick="this.classList.add('working')" />
   </form>
+  </div>
 </div>
 
 

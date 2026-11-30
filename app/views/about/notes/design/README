@@ -3,14 +3,14 @@ Design
 
 In lots of ways, Blot is hidden. Most of the time, people who use Blot do so without looking at it. They simply edit the folder. 
 
-Some things however, are visible. The templates, which I am not yet proud of, are an example of this.
+Some things however, are visible. The templates, which we are not yet proud of, are an example of this.
 
-*Aesthetic* considerations  one of my main motivations to work on Blot. 
+*Aesthetic* considerations  one of our main motivations to work on Blot. 
 
-I find almost all of the internet deeply ugly. My interests in type design lead me to study the work of the early printers, and I find their books to be intensely beautiful. It upsets me that though we are decades into the internet, it remains generally ugly.
+We find almost all of the internet deeply ugly. Our interests in type design lead us to study the work of the early printers, and we find their books to be intensely beautiful. It upsets us that though we are decades into the internet, it remains generally ugly.
 
 
-I find old books, especially Italian ones made by early printers, to be very beautiful. I like objects that can age and break and be repaired with dignity. I like medieval buildings and I don't think that ornament is always a crime. I like things which can be handed down, things that have been handed down. Old books taught me that beauty is a prophylactic for destruction.
+We find old books, especially Italian ones made by early printers, to be very beautiful. We like objects that can age and break and be repaired with dignity. We like medieval buildings and we don't think that ornament is always a crime. We like things which can be handed down, things that have been handed down. Old books taught us that beauty is a prophylactic for destruction.
 
 <!--
 <br>
@@ -21,23 +21,23 @@ I find old books, especially Italian ones made by early printers, to be very bea
 -->
 
 
-- **Emojis**: &puncsp; I dislike emojis partly because they look childish but mostly because their design is controlled by a corporation. See the [pistol emoji](https://emojipedia.org/pistol/) for reference: on some platforms it appears as a gun, on others a water pistol. I love text.
+- **Emojis**: &puncsp; We dislike emojis partly because they look childish but mostly because their design is controlled by a corporation. See the [pistol emoji](https://emojipedia.org/pistol/) for reference: on some platforms it appears as a gun, on others a water pistol. We love text.
 
 - **SAAS aesthetic**: &puncsp; Three-column pricing pages, enquire for enterprise rates, live-chat popups: 'How can we help?', a team page filled with grinning teeth at the biannual beach retreat.
 
 ## Calming
 
-A lot of software makes me less calm. I want Blot to make more more calm, or at least not less calm.
+A lot of software makes us less calm. We want Blot to make more more calm, or at least not less calm.
 
 ## Black or white backgrounds
 
-Almost every website has a white or light background. So, Blot has a light background. It feels familiar. However, I do sometimes wonder about inverting the color scheme.
+Almost every website has a white or light background. So, Blot has a light background. It feels familiar. However, we do sometimes wonder about inverting the color scheme.
 
-I like how [David Rudnick](https://davidrudnick.org/) justified the black backgrounds of his work. To paraphrase – the way computer screens work is they emit light, and that digital artifacts are light, in lots of ways.
+We like how [David Rudnick](https://davidrudnick.org/) justified the black backgrounds of his work. To paraphrase – the way computer screens work is they emit light, and that digital artifacts are light, in lots of ways.
 
-I also spend most of my day in a text editor with a dark background, and find it comfortable on the eyes.
+We also spend most of our day in a text editor with a dark background, and find it comfortable on the eyes.
 
-All of Blot's themes can be toggled to from white to black with a single click on the template editor. Perhaps one day I will switch everything from white by default to black by default.
+All of Blot's themes can be toggled to from white to black with a single click on the template editor. Perhaps one day we will switch everything from white by default to black by default.
 
 
 ## Loads quickly
@@ -55,7 +55,7 @@ When you design a website, you should start with a paragraph of text and work ou
 
 ## While the page loads its layout should remain
 
-I dislike when the layout of the page shifts around as it loads. It upsets me when I try to click on a link, only for the page layout to shift under my finger as an image off the screen finally loads. The fix for this problem is easy: block out the space required by content loaded after your page has been rendered. You can almost always determine in advance the aspect ratio of advertising inserts or embedded media. For example, specify the width and height of images in your site's HTML markup. This means the browser doesn't need to adjust the layout of the page as it determines the dimensions of the loaded image. The solution is to work out the width and height of images on the server, and deliver the HTML to the browser with this information. You can use a different strategy for responsive images to achieve the same result: as the image loads, the layout remains the same.
+We dislike when the layout of the page shifts around as it loads. It upsets us when we try to click on a link, only for the page layout to shift under our finger as an image off the screen finally loads. The fix for this problem is easy: block out the space required by images and embeds that load after the page. You can almost always determine in advance the aspect ratio of advertising inserts or embedded media. For example, specify the width and height of images in your site's HTML markup. This means the browser doesn't need to adjust the layout of the page as it determines the dimensions of the loaded image. The solution is to work out the width and height of images on the server, and deliver the HTML to the browser with this information. You can use a different strategy for responsive images to achieve the same result: as the image loads, the layout remains the same.
 
 ## When part of the page is obscured
 
@@ -63,16 +63,16 @@ My screen is small enough as it is, I do not want it further reduced by sticky h
 
 ## When the page tries to cajole me into stuff
 
-No, I probably don't want to subscribe to your newsletter. No, I don't want this, or that. I just want to read your webpage and get on with my life.
+No, I probably don't want to subscribe to your newsletter. No, I don't want this or that. I just want to read your webpage and get on with my life.
 
 
 
 ## Influences
 
-- *Maciej Cegłowski* and [Pinboard](https://pinboard.in/). I respect the transparency, I respect a lot of the choices made in the design of pinboard, the service. The exhortation to only let people use your software if they are paying for it was central to the success of Blot.
+- *Maciej Cegłowski* and [Pinboard](https://pinboard.in/). We respect the transparency, we respect a lot of the choices made in the design of pinboard, the service. The exhortation to only let people use your software if they are paying for it was central to the success of Blot.
 - *Jeffery Vaska* and [Indexhibit](https://www.indexhibit.org/)
-- *Charles Broskoski* and [Are.na](https://are.na). I like the anti-algorithm sentiment. I respect the building of a network of people. I believe in the mantra that goes first build a tool, then build a network.
-- *William Morris* I respect the utopianism combined with strong aesthetic preferences and rigorous craftsmanship. 
+- *Charles Broskoski* and [Are.na](https://are.na). We like the anti-algorithm sentiment. We respect the building of a network of people. We believe in the mantra that goes first build a tool, then build a network.
+- *William Morris* We respect the utopianism combined with strong aesthetic preferences and rigorous craftsmanship. 
 - Laurel Schwulst
 - Robin Sloan
 - Robin Rendle
@@ -82,9 +82,9 @@ No, I probably don't want to subscribe to your newsletter. No, I don't want this
 - Curtis Yarvin
 - *George Orwell* because of his clarity and willingness to bear arms.
 - Marco Arment specifically Overcast
-- Cody Wilson and Defense Distributed because I respect people whose activism involves construction new tools.
+- Cody Wilson and Defense Distributed because we respect people whose activism involves construction new tools.
 - Matthew Carter
-- *Bret Victor* and his concept of direct manipulation contributed to some of the ways I think about Blot.
+- *Bret Victor* and his concept of direct manipulation contributed to some of the ways we think about Blot.
 - *David Rudnick* and his emphasis on attention-to-detail.
 - Folkert Gorter
 - Steph Ango
@@ -92,3 +92,74 @@ No, I probably don't want to subscribe to your newsletter. No, I don't want this
 - redis, Salvatore Sanfilippo
 - nginx, Igor Sysoev
 - pandoc, John MacFarlane
+
+<h2 id="tools">Tools</h2>
+
+Our design workflow builds upon our previous work. We suppress the impulse to start from scratch. Generally, when something complicated needs to be worked out, we make lots of protoypes. We explore different ideas on different branches of our git repo.
+
+- **Pen and paper**
+- **Browser developer tools** 
+- **Git**
+
+We do not use tools like Figma or Photoshop to prototype designs. They exist either on paper or as usable HTML. Nothing in between.
+
+<h2 id="lessons">Lessons</h2>
+
+### Get over yourself
+
+Let's say you have to design around something created by the people who use your software, e.g. a photo, a blog post, a page title.
+
+
+### Respect what people have created
+
+Have they uploaded an image? For god's sake don't crop it to preserve the integrity of your gorgeous grid design. Preserve the integrity of their creation above all!
+
+### Don't think for too long
+
+Better to make a few prototypes than ruminate on a single one. Better to go with a single prototype and change your mind later. Better to act, immediately.
+
+### Learn to code
+
+You will become a more effective design if you understand how to code the software you're working on. 
+
+<h2 id="templates">Templates</h2>
+
+We find the process of designing templates especially difficult. We were trying to design a themes for all blogs and all material. We think the major things which complicate designs. Some sites have many posts (thousands) and are updated frequently. Some sites have few posts (ten) and are updated infrequently. The quantity of posts has a big effect on the design of the archive page in particular.
+
+Some sites post mostly text, some mostly images, some a mix. This affects the design of the index page. For example, should you show a stream of posts in full on the index page? Or just a list of links to view the full post? Or perhaps a truncated preview of the post?
+
+### Variables to consider
+- Titles: long, short, no title at all
+- Thumbnails: wide, tall, no thumbnail at all
+- Text: 
+- Tags: 
+
+### Don't crop thumbnails
+
+It's very tempting to crop thumbnails used on index pages to make the design easier to fit into a grid. Don't do this. There is a reason the original image had its given aspect ratio. Respect this aspect ratio. Is cropping thumbnails justifiable? In our mind it seems like this might fall into the category of trying to make the material fit the form, than the other way around. But perhaps that isn't a bad thing? If we want to see a list of articles, perhaps formatting the thumbnail in a particular way is justified.
+
+### Don't truncate titles
+
+If the title of a blog post is long, it was made so intentionally. It is not up to designer of the template to dictate the length of the title. Respect the title's length.
+
+### Don't truncate subtitles
+
+### Don't distract from the text
+
+### Don't cover the text with any dialog or 
+
+
+Ultimately we must bear in mind a respect for what people publish. We are trying to design a frame for their writing and images to hang on and it is important to avoid the tempation of designing for the frame, instead of the stuff inside (we have no ownership of that so it's hard to be proud of it).
+
+
+---
+
+We've also been struggling with lifting things wholesale from a particular spot. We have been looking at Techcrunch.com far too regularly when making the design for the upcoming magazine theme, for example. This is bad. We're not obsessed with producing original work, we're probably happier than most to lift things from a variety of sources.
+
+We would like to produce a few grid based themes for sites which post mostly photos. Some of cargo's grid ideas are worth exploring.
+
+[New York Times](http://nytimes.com) - Their type treatment of Georgia was ripped and used to design the default theme.
+
+[Subtraction](http://subtraction.com) - The original Blot template was massively influenced by Khoi Vinh's blog.
+
+[Cargo Collective](https://cargocollective.com/) - We think they do some really interesting, thoughtful work. Stolen from their selection of themes to help make Blot's.

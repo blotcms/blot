@@ -1,11 +1,13 @@
-{{> close-button}}
-
 {{> message}}
 
-<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
-  <h1>Restore a Blot export</h1>
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Restore a Blot export</h1>
+    </div>
+  </header>
 
-  <p>Upload a site's export from Blot (Export → Export site) to restore its folder, settings, templates, redirects and the dates of its posts.</p>
+  <p>Upload a site's export from Blot (Settings → Export → Export site) to restore its folder, settings, templates, redirects and the dates of its posts.</p>
 
   {{#restore}}
   <p><a href="{{{importBase}}}/blot/restore">See the restore into this site</a></p>

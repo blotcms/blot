@@ -1,5 +1,19 @@
+<!-- The documentation's layout, as on the questions (css/public-pages.css):
+     Questions and the question's title in the left column, the question,
+     its replies and the reply form in the column -->
+<div class="documentation-layout public-page questions-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/questions">Questions</a></li>
+        <li aria-current="page"><span class="truncate">{{ topic.title }}</span></li>
+      </ol>
+    </nav>
+    <h1>{{ topic.title }}</h1>
+
 {{#topic}}
-<h1>{{ title }}</h1>
 
 <div class="question-container">
   {{{body}}}
@@ -48,8 +62,7 @@
   <h2>No replies yet</h2>
   {{/topics.length}}
 
-  <br />
-  <div style="max-width: 637px">
+  <div class="reply-form">
     <h2 class="reply-form-heading">Your reply</h2>
     <form
       method="POST"
@@ -64,4 +77,6 @@
     </form>
   </div>
 
+</div>
+  </div>
 </div>

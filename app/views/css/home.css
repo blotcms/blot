@@ -1,0 +1,1275 @@
+/* The public pages that sit in the general layout (documentation/index.js
+   gives them this main class): the page's own margins. The page above the
+   footer, with the 96px header and the footer's 64px margin, fills the
+   window at least, so the footer is never on the first screen. lvh, where
+   it's known, is the window with a phone browser's toolbars hidden, so
+   none of the footer shows when they go */
+.content.home-content {
+  --home-gutter: var(--page-margin);
+  min-height: 0;
+  padding: 0;
+}
+
+.home-content > .main-section {
+  min-height: calc(100vh - 160px);
+  padding-bottom: 0;
+}
+
+@supports (height: 100lvh) {
+  .home-content > .main-section {
+    min-height: calc(100lvh - 160px);
+  }
+}
+
+/* The footer's links on the same gutter as the hairlines above */
+.home-content > footer {
+  margin-inline: var(--home-gutter);
+}
+
+/* The homepage's top (index.html): the line, the video thumbnail and the
+   button, on the article's left edge, above the hairline that opens the
+   documentation's layout */
+.home-hero {
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  /* Half the window under the header, as it was before the header took
+     its place in the page */
+  min-height: 344px;
+  min-height: calc(max(50vh, 440px) - 96px);
+  margin: 0 var(--page-margin);
+  padding: 0 0 40px;
+}
+
+.home-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.home-hero h1 {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font: 400 26px / 34px var(--font-family);
+  letter-spacing: normal;
+}
+
+/* The thumbnail 234px wide: the scene (below) drawn at 0.887 of the
+   264px card, as the sketch has it */
+.home-hero .home-video {
+  --home-video-w: 234.26px;
+  margin: 16px 0 0;
+}
+
+/* 234.26 / 1280 */
+.home-hero .home-video-scene {
+  transform: scale(0.18302);
+}
+
+.home-hero .home-intro-cta {
+  margin: 28px 0 0;
+}
+
+/* The page's grid: 60% of the window, from its top edge, behind the
+   header; the line, thumbnail and button on column 2, centred between the
+   foot of the header's links (38px down) and the hairline */
+@media (min-width: 1081px) {
+  .home-hero {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    align-items: center;
+    min-height: 380px;
+    min-height: max(60vh, 380px);
+    margin-top: -96px;
+    /* 80px above the line (under the header's 96px) and 128px under the
+       button, at least, when the hero outgrows the window's 60% */
+    padding: 176px 0 128px;
+  }
+
+  .home-hero-inner {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-hero {
+    margin-inline: 20px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1080px) {
+  /* The line clear of the header's fade */
+  .home-hero {
+    padding-top: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-hero {
+    min-height: 284px;
+    min-height: calc(max(50vh, 380px) - 96px);
+    padding: 16px 0 32px;
+  }
+}
+
+/* Create a website (the homepage's hero, the plan's card, partials/
+   pricing-plan.html): Apple's hero Buy button (apple.com,
+   .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
+   words on phones */
+.home-intro-cta {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 28px;
+  margin: 0;
+  padding: calc(11px * 15 / 17) calc(21px * 15 / 17);
+  border: 1px solid transparent;
+  border-radius: 980px;
+  background: rgb(0, 113, 227);
+  color: rgb(255, 255, 255);
+  font: 400 15px / 1.23536 var(--font-family);
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-intro-cta:hover {
+  background: rgb(0, 119, 237);
+  color: rgb(255, 255, 255);
+  text-decoration: none;
+}
+
+.home-intro-cta:active {
+  background: rgb(0, 110, 219);
+}
+
+.home-intro-cta:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+@media (max-width: 734px) {
+  .home-intro-cta {
+    padding: 6px 21px;
+    font-size: 14px;
+    line-height: 1.28577;
+  }
+}
+
+
+/* The video thumbnail: a Mac desktop scene (documentation/home-video.js)
+   laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
+   it; clicking opens the video. It grows a little on hover. */
+.home-video {
+  --home-video-w: 264px;
+  position: relative;
+  display: block;
+  width: var(--home-video-w);
+  aspect-ratio: 16 / 9;
+  /* 28px, plus the 4px under the heading's words in its 32px line: the
+     same 32px as the button's below */
+  margin: 28px auto 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #4f4f52;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
+  transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
+}
+
+/* A faint dark line just inside the edge, drawn above the scene so the
+   windows don't cover it */
+.home-video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+.home-video:hover {
+  transform: scale(1.08);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
+}
+
+/* On the documentation page, one row in a grey rounded box (the template
+   cards' grey): a line that opens the video, after riff 13's "See it in
+   two minutes" (a round play button, the words, the length), and the
+   thumbnail on the right, smaller than the homepage's (how/index.html) */
+.docs-video {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 24px 0 8px;
+  padding: 16px 16px 16px 20px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.docs-video .home-video {
+  --home-video-w: 80px;
+  flex: 0 0 auto;
+  margin: 0;
+  border-radius: 5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 80 / 1280, the smaller card's width over the scene's */
+.docs-video .home-video-scene {
+  transform: scale(0.0625);
+}
+
+/* The row has its own play button */
+.docs-video .home-video-play {
+  display: none;
+}
+
+/* On phones the thumbnail is smaller still, so the words keep one line */
+@media (max-width: 520px) {
+  .docs-video {
+    gap: 16px;
+    padding-left: 16px;
+  }
+
+  .docs-video .home-video {
+    --home-video-w: 64px;
+  }
+
+  /* 64 / 1280 */
+  .docs-video .home-video-scene {
+    transform: scale(0.05);
+  }
+}
+
+.video-link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: #161615;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.video-link:hover {
+  color: #161615;
+  text-decoration: none;
+}
+
+.video-link-play {
+  display: grid;
+  flex: 0 0 32px;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e4e2dc;
+  transition: background-color .2s cubic-bezier(.645, .045, .355, 1),
+    transform .3s cubic-bezier(.16, 1, .3, 1);
+}
+
+.video-link-play svg {
+  width: 10px;
+  height: 10px;
+  margin-left: 2px;
+  fill: currentColor;
+}
+
+.video-link-time {
+  margin-left: auto;
+  color: #66635d;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.video-link:hover .video-link-play,
+.video-link:focus-visible .video-link-play {
+  background: var(--brochure-accent-color);
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.video-link:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-link-play {
+    transition: none;
+  }
+}
+
+
+.home-video:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+.home-video-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  text-align: left;
+  pointer-events: none;
+  transform-origin: 0 0;
+  /* 264 / 1280, the card's width over the scene's. Not calc(var(...) /
+     1280px): an older browser keeps a var() value it can't compute, and the
+     scene is then not scaled at all. */
+  transform: scale(0.20625);
+}
+
+.home-video-scene .pane {
+  margin: 0;
+}
+
+/* Finder on the left with the desktop icons under it, Safari on the right */
+.home-video-finder {
+  position: absolute;
+  top: 56px;
+  left: 56px;
+}
+
+/* The desktop's icons sit in the same columns as the folder's above */
+.home-video-desktop {
+  position: absolute;
+  top: 452px;
+  left: 78px;
+  width: 300px;
+}
+
+/* (pane's own rule is keyed on html[data-os], hence the long selector) */
+.home-video .home-video-scene .home-video-desktop .pane[data-view="desktop"][data-pin] .pane-tree {
+  column-gap: 24px;
+}
+
+.home-video-browser {
+  position: absolute;
+  top: 56px;
+  left: 412px;
+}
+
+/* The site in Safari, moved by the script to scroll it (pane's own
+   stylesheet comes after this one, hence the extra class) */
+.home-video .home-video-browser .pane-page {
+  overflow: hidden;
+}
+
+.home-video-site {
+  padding: 40px 64px 72px;
+  color: #1a1a1a;
+  font: 17px / 1.55 Georgia, "Times New Roman", serif;
+}
+
+.home-video-site header {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 48px;
+  font: 15px / 1 -apple-system, system-ui, sans-serif;
+}
+
+.home-video-site header b {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.home-video-site header span {
+  color: #777;
+}
+
+.home-video-site h4 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.home-video-site time {
+  display: block;
+  margin-bottom: 22px;
+  color: #888;
+  font: 13px / 1 -apple-system, system-ui, sans-serif;
+}
+
+.home-video-site p {
+  margin: 0 0 20px;
+}
+
+/* Four photos cropped from the album template's screenshot: a five-column
+   grid, each photo about 17% of the image's width */
+.home-video-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 28px 0;
+}
+
+.home-video-photos i {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  background: var(--home-video-photos) no-repeat;
+  background-size: 590% auto;
+}
+
+.home-video-photos i:nth-child(1) {
+  background-position: 4.2% 10.9%;
+}
+
+.home-video-photos i:nth-child(2) {
+  background-position: 27.1% 42.2%;
+}
+
+.home-video-photos i:nth-child(3) {
+  background-position: 27.1% 72.9%;
+}
+
+.home-video-photos i:nth-child(4) {
+  background-position: 95.8% 41.5%;
+}
+
+.home-video-site hr {
+  margin: 44px 0;
+  border: 0;
+  border-top: 1px solid #e5e5e5;
+}
+
+.home-video-pointer {
+  position: absolute;
+  top: 358px;
+  left: 859px;
+  z-index: 5;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
+}
+
+/* A play button, always shown; darker on hover and focus */
+.home-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  transition: background-color 200ms ease;
+}
+
+.home-video-play::after {
+  position: absolute;
+  top: 11px;
+  left: 14px;
+  border-width: 7px 0 7px 11px;
+  border-style: solid;
+  border-color: transparent transparent transparent #fff;
+  content: "";
+}
+
+.home-video:hover .home-video-play,
+.home-video:focus-visible .home-video-play {
+  background: rgb(0 0 0 / 75%);
+}
+
+.home-template-screenshot,
+.home-template-folder {
+  grid-area: 1 / 1;
+  transition: opacity 300ms ease;
+}
+
+.home-template-folder {
+  position: relative;
+  width: 60%;
+  aspect-ratio: 1.6;
+  container-type: inline-size;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The template's folder, a pane window (app/helper/pane) in the visitor's OS look. It is laid
+   out at a desktop window's width and scaled down to the card, so it looks like a real window
+   seen smaller rather than a cramped one. tan(atan2(a, b)) is a/b as a plain number, the
+   card's width over the window's; older browsers get the fixed scale before it. */
+.home-template-folder .pane {
+  --pane-w: 600px;
+  --pane-max: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  aspect-ratio: 1.6;
+  transform-origin: 0 0;
+  transform: scale(0.45);
+  --folder-width: 100cqw;
+  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+}
+
+/* The card's width as a registered length: Chrome before about 135 reads
+   100cqw inside atan2 as 100px (a sixth of the window's scale), but
+   resolves it properly as the value of a registered property. Used by the
+   template page's folder too (css/blot.css) */
+@property --folder-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.home-template-folder .pane-tree {
+  overflow: hidden;
+}
+
+/* Pointing at a card (or focusing it) cross-fades the screenshot into the
+   folder; neither moves */
+.home-template:focus-visible .home-template-screenshot {
+  opacity: 0;
+}
+
+/* Inside the card, so the carousel's clipped viewport doesn't cut the ring */
+.home-template:focus-visible {
+  outline-offset: -2px;
+}
+
+.home-template:focus-visible .home-template-folder {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .home-template:hover .home-template-screenshot {
+    opacity: 0;
+  }
+
+  .home-template:hover .home-template-folder {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .content.home-content {
+    --home-gutter: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-template-screenshot,
+  .home-template-folder {
+    transition: none;
+  }
+
+  .home-video,
+  .home-video-play {
+    transition: none;
+  }
+}
+
+
+/* -- People, under the hero (index.html) ------------------------------- */
+
+/* Across the page on its margins, as the templates carousel is, under a
+   hairline like the one that opens the documentation's layout below it,
+   24px from each: the heading, then the people from Discover's list
+   (css/discover.css, .discover-people) with a button on to Discover at
+   the end of the first row, five to a row and the last cell of the
+   second empty. Narrower, the heading over three people and the button,
+   then three to a row; on phones one person and the button, then two */
+.home-people-strip {
+  box-sizing: border-box;
+  margin: 0 var(--page-margin);
+  padding: 24px 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* In the people's names' size and colour */
+.home-people-strip h2 {
+  max-width: none;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font: inherit;
+}
+
+.home-people-strip ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
+  columns: auto;
+}
+
+.home-people-strip li {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Each picture beside its name and role, the longer ones cut short
+   (css/discover.css, .discover-people-name) */
+.home-people-strip .discover-people-text {
+  font-size: 12px;
+}
+
+/* The heading a link on to Discover that looks no different, but for the
+   focus ring; the templates' heading too (.home-carousel-heading) */
+.home-people-strip h2 a,
+.home-people-strip h2 a:hover,
+.home-carousel-heading a,
+.home-carousel-heading a:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-people-strip h2 a:focus-visible,
+.home-carousel-heading a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The button last in the list but at the end of the first row, on the
+   page's edge, its text on the first row's names' baseline */
+.home-people-strip li.home-people-strip-more {
+  grid-row: 1;
+  grid-column: -2 / -1;
+  align-self: start;
+  justify-self: end;
+  /* The button's text starts 4px down (1px border, 3px padding), the
+     names' at the row's top */
+  margin-top: -4px;
+}
+
+.home-people-strip .small-button {
+  display: inline-block;
+  gap: 0;
+  color: rgb(51, 51, 51);
+}
+
+.home-people-strip .small-button:hover {
+  color: rgb(0, 0, 0);
+}
+
+@media (max-width: 1299px) {
+  .home-people-strip li:nth-child(n + 7):not(.home-people-strip-more) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-people-strip li:nth-child(n + 6):not(.home-people-strip-more) {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) {
+  .home-people-strip ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The page's four columns: the heading on column 1, the people and the
+   button six to a row on columns 2 to 4, two to a column */
+@media (min-width: 1300px) {
+  .home-people-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+  }
+
+  .home-people-strip h2 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .home-people-strip .discover-people {
+    grid-column: 2 / span 3;
+  }
+
+  .home-people-strip ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-people-strip {
+    margin-inline: 20px;
+  }
+}
+
+/* -- The homepage's sections (index.html) ------------------------------- */
+
+/* The documentation's layout under the hero: its hairline across the
+   page, the article 24px under it */
+.documentation-layout.home-layout {
+  margin-top: 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* The templates level with the top of the column, and the introduction
+   under them as far below See all templates as the carousel is below the
+   hairline above it */
+.home-layout .documentation-contents + .home-templates {
+  margin-top: 0;
+}
+
+
+/* The links that close a section (See all templates, All tools…) */
+.documentation-article > .home-onward {
+  margin-top: 16px;
+}
+
+/* In the template carousel's size, as See all templates */
+.documentation-article > .home-onward-quiet {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* How does it work?: the line before the ways to sync, as far below the
+   file types as the section's intro is below its heading's hairline */
+.documentation-article > .home-sync-intro {
+  margin-top: 32px;
+}
+
+/* The templates' carousel (index.html, js/home-carousel.js), at the top
+   of the documentation's layout: four cards to a view across the page's four columns,
+   three narrower, and on phones one with the next peeking. Without a
+   script, the row scrolls sideways and snaps to the cards */
+.home-templates {
+  --carousel-gap: 16px;
+  --carousel-cards: 3;
+  margin: 32px 0 0;
+}
+
+/* Templates under the cards, as Who uses Blot? beside the people: on
+   See all templates' 20px line, so their words sit level */
+.home-carousel-heading {
+  flex-shrink: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  /* Black, as the People heading outside the layout, whose text is #111
+     (css/documentation-layout.css) */
+  color: #000;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.home-carousel-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.home-templates .home-carousel-track {
+  display: flex;
+  gap: var(--carousel-gap);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-carousel-track > li {
+  flex: 0 0 calc((100% - (var(--carousel-cards) - 1) * var(--carousel-gap)) / var(--carousel-cards));
+  scroll-snap-align: start;
+}
+
+/* With the script: the track moves under a clipped window, dragged or
+   paged by the arrows; vertical swipes still scroll the page */
+.home-templates.is-carousel .home-carousel-viewport {
+  overflow: hidden;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.home-templates.is-dragging .home-carousel-viewport {
+  cursor: grabbing;
+}
+
+.home-templates.is-carousel .home-carousel-track > li {
+  will-change: transform;
+}
+
+.home-templates.is-carousel .home-template-screenshot {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.home-templates.is-dragging .home-template {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* Under the cards, 16px down: Templates on the carousel's left edge, See
+   all templates beside it (on column 2 where the page has four), and the
+   arrows at the right, as the People strip's heading */
+.home-carousel-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--page-gutter);
+  margin-top: 16px;
+}
+
+.home-carousel-foot > .home-carousel-arrows {
+  margin-left: auto;
+}
+
+.home-carousel-foot > .home-onward {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.home-carousel-arrows {
+  display: none;
+  gap: 8px;
+}
+
+.home-templates.is-carousel .home-carousel-arrows {
+  display: flex;
+}
+
+/* Small grey pills, the cards' grey */
+.home-carousel-arrow {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.home-carousel-arrow svg {
+  display: block;
+  fill: currentColor;
+}
+
+.home-carousel-arrow:hover {
+  background: #ecebe8;
+}
+
+.home-carousel-arrow:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1081px) {
+  .home-templates {
+    --carousel-gap: var(--page-gutter);
+    --carousel-cards: 4;
+    margin-right: var(--wide-overhang);
+    margin-left: var(--wide-overhang);
+  }
+
+  /* Templates on column 1, so See all templates starts on column 2, as
+     the article: a column and a gutter in from the carousel's left edge */
+  .home-carousel-heading {
+    width: calc((100% - 3 * var(--page-gutter)) / 4);
+  }
+}
+
+@media (max-width: 768px) {
+  .home-templates {
+    --carousel-cards: 1.2;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-templates {
+    --carousel-gap: 12px;
+  }
+}
+
+/* Files: the six types in one row of half-column tiles across columns 2
+   to 4 */
+@media (min-width: 1081px) {
+  .documentation-article > .home-files-heading + p + ul.card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang);
+  }
+}
+
+/* Pricing: the plan's card and how Blot is funded, side by side on
+   columns 2 and 3 */
+.home-pricing {
+  margin-top: 16px;
+}
+
+.home-pricing > p {
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (min-width: 1081px) {
+  .home-pricing {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--page-gutter);
+    align-items: start;
+  }
+
+  .home-pricing > p {
+    margin: 0;
+  }
+}
+
+/* Tools: apps as the people under the hero are laid out (.home-people-
+   strip): a 32px icon beside the name and, in grey under it, the kind;
+   two to a row, four from 641px, and six across columns 2 to 4 where the
+   page has them (documentation/home.js) */
+.documentation-article > .home-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.home-tools li {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.home-tools a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+/* The icon: its 32px slice of the sprite of them all (documentation/
+   home-tools.js), which the <img> inside moves into view */
+.home-tools-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.home-tools-icon img {
+  display: block;
+  max-width: none;
+  height: 32px;
+}
+
+.home-tools-text {
+  display: block;
+  min-width: 0;
+  text-align: left;
+}
+
+.home-tools-name,
+.home-tools-kind {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-tools-kind {
+  color: #767676;
+}
+
+.home-tools a:hover .home-tools-name {
+  text-decoration: underline;
+}
+
+/* Every row full: eight on phones, sixteen at four to a row */
+@media (max-width: 640px) {
+  .home-tools li:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) {
+  .documentation-article > .home-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1299px) {
+  .home-tools li:nth-child(n + 17) {
+    display: none;
+  }
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .home-tools {
+    margin-right: var(--wide-overhang);
+  }
+}
+
+@media (min-width: 1300px) {
+  .documentation-article > .home-tools {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Updates: a timeline, one line per day. A dot on a vertical line, the
+   day, how many changes, then the day's newest change, cut short to its
+   line. The newest day's dot is filled. */
+.documentation-article > .home-done {
+  max-width: none;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-done li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px 84px minmax(0, 1fr);
+  column-gap: 12px;
+  margin: 0;
+  padding: 0 0 12px 24px;
+  line-height: 20px;
+}
+
+/* The line, from this dot down to the next */
+.home-done li::before {
+  position: absolute;
+  top: 10px;
+  bottom: -10px;
+  left: 4px;
+  width: 1px;
+  background: #dcdbd8;
+  content: "";
+}
+
+.home-done li:last-child {
+  padding-bottom: 0;
+}
+
+.home-done li:last-child::before {
+  display: none;
+}
+
+/* The dot */
+.home-done li::after {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #c9c8c4;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+.home-done li.is-latest::after {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px #e5effc;
+}
+
+.home-done-day {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.home-done-count {
+  color: var(--medium-text-color);
+}
+
+.home-done-link {
+  overflow: hidden;
+  color: var(--text-color);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-done-link:hover {
+  color: var(--accent-color);
+}
+
+/* On phones, the day and its count on one line, the change under them */
+@media (max-width: 768px) {
+  .home-done li {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding-bottom: 14px;
+  }
+
+  .home-done-link {
+    grid-column: 1 / -1;
+  }
+}
+
+/* -- The templates index (templates/template-list.html) ----------------- */
+
+/* The title on the left, the list controls on the right, then the cards,
+   as wide as the page */
+.home {
+  --home-margin: 0;
+  --home-gap: var(--home-gutter);
+  color: var(--text-color);
+}
+
+.home h2,
+.home p,
+.home ul {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.home ul {
+  list-style: none;
+}
+
+.home li {
+  margin: 0;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--home-gap);
+  margin-inline: var(--home-margin);
+}
+
+.home-row {
+  align-items: start;
+}
+
+.home .home-template-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The names are inside the cards, so rows are one gutter apart, as the
+     columns are */
+  gap: var(--home-gap);
+  margin-top: 24px;
+}
+
+/* Wide enough for the page's grid, four cards to a row, one to a column */
+@media (min-width: 1081px) {
+  .home .home-template-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .home .home-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-row > * {
+    grid-column: 1 / -1;
+  }
+
+  .home-row {
+    row-gap: 8px;
+  }
+
+  .home .home-template-grid {
+    margin-top: 20px;
+  }
+}
+
+/* A template's card: a rounded grey card with the name inside it */
+.home-template-grid > li {
+  margin: 0;
+  padding: 0;
+}
+
+.home-template {
+  display: block;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.home-template:hover {
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.home-template:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+.home-template-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 4 / 3;
+}
+
+.home-template-screenshot {
+  display: block;
+  width: 70%;
+  height: auto;
+  aspect-ratio: 1200 / 883;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Quiet, but readable on the grey (4.8:1) */
+.home-template-caption {
+  padding: 0 20px 20px;
+  color: #6b6b68;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Questions (index.html): each question in the section headings' weight
+   over a one-line answer, in the columns' width */
+.home-faq {
+  max-width: none;
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.home-faq > div {
+  margin: 0 0 16px;
+}
+
+.home-faq dt {
+  font-weight: 560;
+}
+
+.home-faq dd {
+  max-width: 640px;
+  margin: 0;
+}

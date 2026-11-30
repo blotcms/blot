@@ -1,22 +1,32 @@
-{{> questions-search}}
+<!-- The documentation's layout, as on the questions (css/public-pages.css) -->
+<div class="documentation-layout public-page questions-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/questions">Questions</a></li>
+        <li aria-current="page"><span class="truncate">Search</span></li>
+      </ol>
+    </nav>
+    <h1>Search</h1>
 
-<div class="questions">
+    {{> questions-search}}
 
-{{#query}}
-<br><br>
+    <div class="questions">
+      {{#query}}
+      {{^questions.length}}
+      <p class="questions-count">No questions found</p>
+      {{/questions.length}}
 
-{{^questions.length}}
-<p style="color:var(--light-text-color);font-size:var(--small-font-size)">
-No questions found</p>
-{{/questions.length}}
+      {{#questions.length}}
+      <p class="questions-count">{{questions.length}} questions found</p>
+      {{/questions.length}}
+      {{/query}}
 
-{{#questions.length}}
-<p style="color:var(--light-text-color);font-size:var(--small-font-size)">
-{{questions.length}} questions found</p>
-{{/questions.length}}
-{{/query}}
-
-{{#questions}}
-{{> question-row}}
-{{/questions}}
+      {{#questions}}
+      {{> question-row}}
+      {{/questions}}
+    </div>
+  </div>
 </div>

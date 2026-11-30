@@ -64,41 +64,45 @@ function hiddenBecause(record, blog, entry, shown) {
   return null;
 }
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
-const MONTH = 30 * DAY;
+const DAY = 24 * 60 * 60 * 1000;
 
-// Under a month old: "just now", "5m", "4h", "3d", "2w". Older: "19 November
-// 2026", in the blog's time zone. The page isn't cached, so this is worked
-// out as it is rendered.
+// Within the last week: "today", "yesterday" or "3 days ago", by calendar day
+// in the blog's time zone. Older: "19 Nov 2026". The page isn't cached, so
+// this is worked out as it is rendered.
 function formatDate(dateStamp, timeZone, now = Date.now()) {
   if (!dateStamp) return "";
 
-  const age = now - dateStamp;
+  const parts = (stamp, zone) => {
+    const found = {};
+    for (const { type, value } of new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: zone,
+    }).formatToParts(new Date(stamp)))
+      found[type] = value;
+    return found;
+  };
 
-  if (age >= 0 && age < MONTH) {
-    if (age < MINUTE) return "just now";
-    if (age < HOUR) return Math.floor(age / MINUTE) + "m";
-    if (age < DAY) return Math.floor(age / HOUR) + "h";
-    if (age < WEEK) return Math.floor(age / DAY) + "d";
-    return Math.floor(age / WEEK) + "w";
-  }
-
-  const options = { day: "numeric", month: "long", year: "numeric" };
+  let zone = timeZone || "UTC";
 
   try {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: timeZone || "UTC",
-    }).format(new Date(dateStamp));
+    parts(now, zone);
   } catch (err) {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: "UTC",
-    }).format(new Date(dateStamp));
+    zone = "UTC";
   }
+
+  const then = parts(dateStamp, zone);
+  const today = parts(now, zone);
+  const index = ({ year, month, day }) =>
+    Date.parse(`${month} ${day}, ${year} UTC`) / DAY;
+  const days = Math.round(index(today) - index(then));
+
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+
+  return `${then.day} ${then.month} ${then.year}`;
 }
 
 function site(record, blog, extended) {

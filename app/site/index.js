@@ -1,28 +1,10 @@
 const Express = require("express");
 const dashboard = require("dashboard");
 const documentation = require("documentation");
-const mustache = require("helper/express-mustache");
-const config = require("config");
 const readOnly = require("helper/readOnly");
-const {
-  MAX_EMAIL_LENGTH,
-  MAX_PASSWORD_LENGTH,
-} = require("models/user/auth-limits");
-
-const VIEW_DIRECTORY = config.views_directory;
-
-// Cache ID is used for the static assets
-// eventually remove this when you merge
-// the assets into a single file
-const cacheID = Date.now();
-
-const cdnURLHelper = require("documentation/tools/cdn-url-helper");
+const configureViews = require("./views");
 
 const site = Express();
-
-site.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });
-site.locals.maxEmailLength = MAX_EMAIL_LENGTH;
-site.locals.maxPasswordLength = MAX_PASSWORD_LENGTH;
 
 // Hide the header added by Express
 site.disable("x-powered-by");
@@ -42,28 +24,8 @@ site.set("trust proxy", 1);
 // used: blog templates see req.query as request.query.
 site.set("query parser", "extended");
 
-// Register the engine we will use to
-// render the views.
-site.set("view engine", "html");
-site.set("views", VIEW_DIRECTORY);
-site.engine("html", mustache);
-
-// For when we want to cache templates
-if (config.environment !== "development") {
-  site.enable("view cache");
-}
-
-const { plan } = config.stripe;
-
-site.locals.layout = "partials/layout";
-site.locals.ip = config.ip;
-site.locals.date = require("documentation/dates");
-site.locals.price = "$" + plan.split("_").pop();
-site.locals.interval = plan.startsWith("monthly") ? "month" : "year";
-site.locals.cacheID = cacheID;
-
-site.locals.cdnURL = config.cdn.origin;
-site.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });
+// The view engine and the locals every page renders with
+configureViews(site);
 
 site.get("/health", (req, res) => {
   res.send("OK");

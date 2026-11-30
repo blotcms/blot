@@ -2,7 +2,7 @@
 
 <h1>Folder posts</h1>
 
-<p>A <a href="/how/sub-folders/folder-posts">folder post</a> is a folder whose name ends in <code>+</code>. Blot converts every file inside, concatenates the results in alphabetical order, and publishes them as one entry at the folder&rsquo;s path without the <code>+</code> (for example <code>/Album +</code> is published at <code>/album</code>). This guide covers the HTML Blot generates so you can build a slideshow, gallery, or other custom layout in your template.</p>
+<p>A <a href="/how/sub-folders/folder-posts">folder post</a> is a folder whose name ends in <code>+</code>. Blot converts every file inside, concatenates the results in alphabetical order and publishes them as one entry at the folder&rsquo;s path without the <code>+</code> (for example <code>/Album +</code> is published at <code>/album</code>). This guide covers the HTML Blot generates so you can build a slideshow, gallery or other custom layout in your template.</p>
 
 <h2>Generated markup</h2>
 
@@ -40,14 +40,14 @@
 
 <p>The text is an explicit <code>Title</code> from the merged metadata, or the folder name with the trailing <code>+</code> removed and any percent-encoding decoded. Blot only checks the first three sections because that is as far as it looks when deriving the entry title &mdash; if the first heading appears in a later file you will see both it and the generated <code>.multi-file-title</code>, so target <code>.multi-file-title</code> in CSS if you want to hide or restyle it.</p>
 
-<h2>Merged metadata, dependencies, and stats</h2>
+<h2>Merged metadata, dependencies and stats</h2>
 
 <p><a href="/how/metadata">Metadata</a> from every source file is merged into the entry. Later files override earlier files for a repeated key (matched case-insensitively), except <code>Tags</code>, which are unioned across all files. Dependencies (such as images referenced by a Markdown file) and the entry&rsquo;s size and dates are merged the same way. The list of source files is not exposed to templates as metadata &mdash; read it from the <code>data-file</code> attributes in <code>entry.html</code> if you need it.</p>
 
 <h2>Limits</h2>
 
 <ul>
-  <li>Blot walks sub-folders of the <code>+</code> folder. A folder post is capped at <strong>50</strong> convertible files; above that Blot does not build the post.</li>
+  <li>Blot walks subfolders of the <code>+</code> folder. A folder post is capped at <strong>50</strong> convertible files; above that Blot does not build the post.</li>
   <li>Files Blot cannot convert, and <a href="/how/files">ignored files</a> (names starting with <code>_</code>, files inside <code>_</code> folders), are skipped.</li>
   <li>If a file&rsquo;s converter is disabled for the site (for example image posts), that file is left out of the aggregate.</li>
 </ul>
@@ -100,7 +100,7 @@
 <details>
 <summary>Implementation reference</summary>
 <ol>
-  <li>Aggregation, file collection, and the 50-file cap: <code>app/build/multiple.js</code>.</li>
+  <li>Aggregation, file collection and the 50-file cap: <code>app/build/multiple.js</code>.</li>
   <li>Wrapper markup and injected title: <code>renderHtmlSections</code> / <code>deriveHeading</code> in <code>app/build/multiple.js</code>.</li>
   <li>Resolving a <code>+</code> folder to its published path: <code>findMultiFolder</code> in <code>app/build/index.js</code>.</li>
   <li>User-facing overview: <code>app/views/how/sub-folders/folder-posts.html</code>.</li>

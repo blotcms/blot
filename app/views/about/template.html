@@ -1,27 +1,33 @@
-<div style="display: flex;">
-  <div class="about-content" style="flex-basis: 66.6666%;">
-    {{{body}}}
-  </div>
-  <div style="flex-basis: 33.3333%;padding-left: 4rem;box-sizing: border-box;">
-    
-    
-    <ol class="path doc-nav" style="list-style: none;margin-top: 43px;">
-      <li class="{{selected.aboutIndex}}">
-        <a href="/about">About</a>
-      </li>
-      
-      {{#toc}}
-  <li class="{{#isSelected}}selected{{/isSelected}}">
-    <a href="{{slug}}">
-      <span class="heading">{{name}}</span></a>
-      <ul>
-      {{#items}}
-      <li class="{{#isSelected}}selected{{/isSelected}}"><a href="{{slug}}">{{name}}</a>
-        {{/items}}
-      </ul>
-    </li>
-  {{/toc}}
-  </ol>
+<!-- The documentation's layout, as on Documentation: the About pages in the
+     left sidebar, as the documentation lists its guides, and the page in
+     the column under its title, which on /about is for screen readers only
+     (the list starts with About), with what's done and to do as the
+     index's third section (partials/about-work.html), then who made Blot
+     (partials/about-people.html). Narrower, the pages go in a Contents
+     disclosure at the top of the column. .has-intro lets the sidebar stick
+     (css/documentation-layout.css). -->
+<div class="documentation-layout has-intro public-page about-page">
+  <aside class="documentation-sidebar">
+    <nav aria-label="About">
+      {{> about-links}}
+    </nav>
+  </aside>
+
+  <div class="documentation-article about-content">
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="About contents">
+        {{> about-links}}
+      </nav>
+    </details>
+    <h1 class="{{aboutTitleClass}}">{{{aboutTitle}}}</h1>
+{{{body}}}
+{{#aboutWork}}
+{{> about-work}}
+{{/aboutWork}}
+{{#aboutPeople.length}}
+{{> about-people}}
+{{/aboutPeople.length}}
+{{{bodyAfter}}}
   </div>
 </div>
-

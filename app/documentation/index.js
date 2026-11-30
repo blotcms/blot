@@ -1,15 +1,31 @@
 const config = require("config");
+const trailTitle = require("./trail-title");
 const Express = require("express");
 const redirector = require("./redirector");
-const loadTemplates = require("./build/templates").loadTemplates;
+const home = require("./home");
 const { join } = require("path");
 
 const documentation = Express.Router();
 
 const VIEW_DIRECTORY = config.views_directory;
 
+// The pages built ahead, when the image was built (./prerender.js)
+documentation.use(require("./prerendered"));
+
+// Pages without a pane or finder window skip their stylesheet
+documentation.use(require("./windows-stylesheet"));
+
 documentation.get(
-  ["/how/format/{*splat}", "/how/files/markdown", "/how/formatting/math"],
+  [
+    "/how/format/{*splat}",
+    "/how/files/markdown",
+    "/how/files/google-docs",
+    "/how/files/word-documents",
+    "/how/files/html",
+    "/how/files/org",
+    "/how/math",
+    "/how/metadata",
+  ],
   function (req, res, next) {
     res.locals["show-on-this-page"] = true;
     next();
@@ -58,7 +74,12 @@ for (const path of directories) {
   );
 }
 
-documentation.use(require("./questions/related"));
+// The page's address, for the Open Graph tags (partials/head.html)
+documentation.use((req, res, next) => {
+  res.locals.canonicalURL =
+    config.protocol + config.host + req.originalUrl.split("?")[0];
+  next();
+});
 
 documentation.get("/contact", (req, res, next) => {
   res.locals.fullWidth = true;
@@ -75,29 +96,86 @@ documentation.get(
 
 documentation.use(require("./selected"));
 
-documentation.get("/", require("./featured"), async function (req, res, next) {
-  try {
-    res.locals.title = "Blot";
-    res.locals.description = "Turns a folder into a website";
-    res.locals.allTemplates = await loadTemplates();
-    // otherwise the <title> of the page is 'Blot - Blot'
-    res.locals.hide_title_suffix = true;
+// The other public pages put the documentation's layout inside too, as
+// Pricing does (css/public-pages.css): the title in the left column, so
+// no breadcrumbs over it
+documentation.get(
+  [
+    "/about",
+    "/about/{*splat}",
+    "/support",
+    "/contact",
+    "/status",
+    "/source-code",
+    "/terms",
+    "/privacy",
+    "/developers",
+    "/news",
+    "/news/{*splat}",
+    "/questions",
+    "/questions/{*splat}",
+    "/discover/people",
+    "/discover/people/:category",
+  ],
+  (req, res, next) => {
+    res.locals.mainClass = "home-content";
+    res.locals.hidebreadcrumbs = true;
     next();
-  } catch (error) {
-    next(error);
   }
-});
+);
 
-documentation.get("/examples", require("./featured"));
+// The video thumbnail (partials/video-thumbnail.html) on the homepage and the
+// documentation page
+documentation.get(["/", "/how"], require("./home-video"));
+
+// The homepage lists the latest finished work, as the Updates page does
+documentation.get(
+  "/",
+  require("./tools/git-commits").middleware,
+  require("./featured"),
+  home
+);
+
+// The old examples page, the featured sites with their profession filters,
+// is at /discover/people
+documentation.get(["/examples", "/examples/:category"], (req, res) => {
+  const category = req.params.category;
+  res.redirect(
+    301,
+    "/discover/people" + (category ? "/" + encodeURIComponent(category) : "")
+  );
+});
 
 // Not cached by the proxy (proxy/config/blot-site.conf): it changes
 // whenever the maintainer adds a post or a site turns Discover off
 documentation.get("/discover", require("./featured"), require("./discover"));
 
+documentation.get("/discover/people", require("./featured"), (req, res) => {
+  res.locals.title = "Discover · People";
+  res.render("discover-people");
+});
+
 documentation.get(
-  "/examples/:category",
+  "/discover/people/:category",
   require("./featured"),
   require("./featured/filterByCategory")
+);
+
+// The template lists (templates/template-list.html) and the pricing page are
+// as wide as the homepage: its main class drops the documentation's side
+// padding (css/home.css). Pricing puts the documentation's layout inside,
+// as Discover does, whose margins give the gutters.
+documentation.get(
+  [
+    "/templates",
+    "/templates/for-:type",
+    "/templates/search/:query",
+    "/pricing",
+  ],
+  (req, res, next) => {
+    res.locals.mainClass = "home-content";
+    next();
+  }
 );
 
 documentation.get("/templates", (req, res) => {
@@ -125,7 +203,11 @@ documentation.get("/templates/search", require("./templates-search"));
 
 documentation.get("/templates/search/:query", async (req, res, next) => {
   try {
-    const { loadTemplates, categories } = require("./build/templates");
+    const {
+      loadTemplates,
+      categories,
+      withLoading,
+    } = require("./build/templates");
     const { rank } = require("./templates-search");
 
     const query = req.params.query || "";
@@ -139,9 +221,9 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
     res.locals.hidebreadcrumbs = true;
     res.locals.searchQuery = query;
     res.locals.categories = categories;
-    res.locals.allTemplates = rankedSlugs
-      .map((slug) => bySlug.get(slug))
-      .filter(Boolean);
+    res.locals.allTemplates = withLoading(
+      rankedSlugs.map((slug) => bySlug.get(slug)).filter(Boolean)
+    );
 
     res.render("templates/search");
   } catch (err) {
@@ -195,7 +277,10 @@ documentation.use(function (req, res, next) {
     return next();
   }
 
-  res.render(view);
+  res.render(view, (err, html) => {
+    if (err) return next(err);
+    res.send(trailTitle(html));
+  });
 });
 
 documentation.use((err, req, res, next) => {

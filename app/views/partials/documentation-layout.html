@@ -1,0 +1,49 @@
+<div class="documentation-layout">
+  <aside class="documentation-sidebar">
+    <nav aria-label="Documentation">
+      {{> links}}
+    </nav>
+  </aside>
+
+  <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}} {{^hidebreadcrumbs}}has-trail{{/hidebreadcrumbs}}">
+    <!-- Narrower than the sidebar's breakpoint, its links in a disclosure at
+         the top of the page (css/documentation-layout.css) -->
+    <details class="documentation-contents">
+      <summary>Contents</summary>
+      <nav aria-label="Documentation contents">
+        {{> links}}
+      </nav>
+    </details>
+    <!-- The page's title: the breadcrumb trail (css/trail.css, from
+         documentation/selected.js), in place of the page's own h1, which
+         stays for screen readers. It starts below Documentation (the first
+         crumb is left out), so it's not on /how, the index. -->
+    {{^hidebreadcrumbs}}
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        {{#breadcrumbs}}{{^first}}
+        {{^last}}<li><a href="{{{url}}}">{{label}}</a></li>{{/last}}
+        {{#last}}<li aria-current="page"><span class="truncate">{{label}}</span></li>{{/last}}
+        {{/first}}{{/breadcrumbs}}
+      </ol>
+    </nav>
+    {{/hidebreadcrumbs}}
+<!-- At the start of its line: Mustache indents every line of an indented
+     partial, which shifted each <pre>'s lines after the first -->
+{{> body}}
+  </main>
+
+  <!-- On this page, in the right-hand column (js/documentation.js fills
+       it). After the page in the source, so a screen reader reaches the
+       page's h1 before this heading; the grid places it -->
+  {{#show-toc-or-on-this-page}}
+  <aside class="documentation-toc">
+    <nav id="toc-wrapper" aria-labelledby="documentation-toc-heading">
+      <h2 id="documentation-toc-heading">On this page</h2>
+      <div id="toc"></div>
+    </nav>
+  </aside>
+  {{/show-toc-or-on-this-page}}
+
+  {{> footer}}
+</div>

@@ -1,10 +1,22 @@
-<h1>Ask a question</h1>
+<!-- The documentation's layout, as on the questions (css/public-pages.css) -->
+<div class="documentation-layout public-page questions-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/questions">Questions</a></li>
+        <li aria-current="page"><span class="truncate">Ask a question</span></li>
+      </ol>
+    </nav>
+    <h1>Ask a question</h1>
+
 
   
-  <form method="POST" action="/questions/ask" style="max-width: 680px;">
+  <form method="POST" action="/questions/ask">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
-      <label><strong>Title</strong></label><br>
-      <input type="text" style="width:100%" required name="title" id="title" placeholder="e.g. What text-editors do you recommend for writing Markdown?"></input>
+      <label for="title"><strong>Title</strong></label><br>
+      <input type="text" required name="title" id="title" placeholder="e.g. What text-editors do you recommend for writing Markdown?"></input>
       <br><br>
       <label><strong>Body</strong></label>
       {{> textarea}}
@@ -22,3 +34,5 @@
         value="Ask question"
         onclick="this.classList.add('working')" />
 </form>
+  </div>
+</div>

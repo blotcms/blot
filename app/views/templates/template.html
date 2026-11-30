@@ -9,7 +9,27 @@
     </section>
 
     <section class="template-folder-wrapper">
-        <pre class="folder folder-preview" title="{{name}}"><code>{{folder_preview}}</code></pre>
+        <div class="template-page-actions">
+            <a href="/sites/sign-up" class="template-use-button">Create a website</a>
+            <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
+        </div>
+
+        {{#README}}
+        <div class="template-readme">
+        {{{README}}}
+        </div>
+        {{/README}}
+
+        {{#relatedExampleCategories.length}}
+        <div class="template-related-examples">
+            <h2>Who uses this template</h2>
+            <ul class="pill-navigation">
+                {{#relatedExampleCategories}}
+                <li><a href="{{href}}">{{label}}</a></li>
+                {{/relatedExampleCategories}}
+            </ul>
+        </div>
+        {{/relatedExampleCategories.length}}
 
         {{#zip}}
         <a href="{{{zip}}}" target="_blank" class="template-button template-folder-download">
@@ -17,24 +37,15 @@
             Download folder
         </a>
         {{/zip}}
+
+        <div class="template-folder">
+            <div class="template-folder-scale">
+                <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+            </div>
+        </div>
+
     </section>
 </div>
 
-{{#README}}
-<div class="template-readme">
-{{{README}}}
-</div>
-{{/README}}
-
-{{#relatedExampleCategories.length}}
-<div class="template-related-examples">
-    <h2>Who uses this template</h2>
-    <ul class="pill-navigation">
-        {{#relatedExampleCategories}}
-        <li><a href="{{href}}">{{label}}</a></li>
-        {{/relatedExampleCategories}}
-    </ul>
-</div>
-{{/relatedExampleCategories.length}}
 
 {{/template}}

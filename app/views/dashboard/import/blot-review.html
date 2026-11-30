@@ -1,9 +1,11 @@
-{{> close-button}}
-
 {{> message}}
 
-<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
-  <h1>Restore {{#summary.title}}{{summary.title}}{{/summary.title}}{{^summary.title}}this export{{/summary.title}}</h1>
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Restore {{#summary.title}}{{summary.title}}{{/summary.title}}{{^summary.title}}this export{{/summary.title}}</h1>
+    </div>
+  </header>
 
   <ul class="blot-summary">
     <li>{{summary.counts.entries}} posts and pages</li>

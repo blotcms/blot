@@ -36,15 +36,16 @@
   
 
 
-  a.close-button {
-    color:var(--accent-color);
-    position: absolute;top:1.85rem;right:4rem;z-index: 10;
+/* (in the template page header's row, after the buttons) */
+a.close-button {
+  display: block;
+  color: #666;
 }
 
 a.close-button > span {
     display: flex;flex-direction: column;
     justify-content: center;align-items: center;width: 40px;height: 40px;
-    text-align: center;background: var(--light-background-color);
+    text-align: center;background: #e8e8e8;
     border-radius: 40px;
     transition: background-color 0.2s;
 }
@@ -59,7 +60,7 @@ a.close-button:hover > span,
 }
 
 a.close-button:hover > span {
-  background-color: var(--medium-background-color);
+  background-color: #dcdcdc;
 }
 
 .template-button {

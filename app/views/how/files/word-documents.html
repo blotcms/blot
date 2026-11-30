@@ -1,6 +1,8 @@
 <h1>Word Documents</h1>
 
-<p class="supported-extensions">File extensions: <span>.docx</span> <span>.odt</span></p>
+<div class="supported-extensions" style="--extension-tint: #EBDFF9; --extension-text: #7A44CC">
+  <ul role="list" aria-label="File extensions"><li>.docx</li><li>.odt</li></ul>
+</div>
 
 <p>
   Supports files created by
@@ -43,4 +45,18 @@
 <p>
   Inline styles and unused tags are removed during conversion. This keeps the
   post lightweight and lets your site's theme control the final appearance.
+</p>
+
+{{> embedding_section}}
+
+<p>Word and Pages usually turn a URL into a link as you type. Keep the URL as the link’s text.</p>
+
+<h2>Not supported</h2>
+
+<p>
+  Wikilinks, layout tags and citations work only in
+  <a href="/how/files/markdown">Markdown</a> files. Math works in Markdown,
+  <a href="/how/files/google-docs">Google Docs</a>,
+  <a href="/how/files/html">HTML</a> and <a href="/how/files/org">Org</a>
+  files.
 </p>

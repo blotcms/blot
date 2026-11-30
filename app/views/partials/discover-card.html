@@ -1,70 +1,72 @@
-<li class="discover-card">
-  <a class="discover-avatar-link" href="{{{site.url}}}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-    {{#site.featuredImage}}<img class="discover-avatar" src="{{#cdn}}{{{site.featuredImage}}}{{/cdn}}" alt="" />{{/site.featuredImage}}
-    {{^site.featuredImage}}{{#site.avatar}}<img class="discover-avatar" src="{{{site.avatar}}}" alt="" />{{/site.avatar}}{{^site.avatar}}<span class="discover-avatar discover-initial">{{site.initial}}</span>{{/site.avatar}}{{/site.featuredImage}}
-  </a>
-
-  {{#popover}}{{> discover-popover}}{{/popover}}
-
-  <div class="discover-body">
-    <div class="discover-head">
-      <span class="discover-who">
-        <a class="discover-name" href="{{{site.url}}}" target="_blank" rel="noopener">{{site.name}}</a>
-        {{#date}}<a class="discover-date" href="{{{url}}}" target="_blank" rel="noopener"><time datetime="{{datetime}}">{{date}}</time></a>{{/date}}
-      </span>
-      <a class="discover-visit" href="{{{site.url}}}" target="_blank" rel="noopener">Visit site</a>
-    </div>
-
-    {{#screenshot}}
-    {{#text.length}}
-    <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
-      <span class="discover-text-clip">{{#text}}<p>{{.}}</p>{{/text}}</span>
-      <span class="discover-see-more">See more</span>
+<!-- A post on Discover, and the confirm page's preview (dashboard/discover):
+     a small avatar before the site's name and the date beside it, then the
+     post. A run of posts from one site shows the name on the first only,
+     the later ones just the date in its place (sameSite, which also adds
+     discover-same-site to groupClass), and each but the last drops its
+     hairline (discover-continues); documentation/discover.js (group) sets
+     both. -->
+<li class="discover-card {{groupClass}}">
+  <div class="discover-head">
+    {{^sameSite}}
+    <a class="discover-name" href="{{{site.url}}}" target="_blank" rel="noopener">
+      {{#site.featuredImage}}<img class="discover-avatar" src="{{#cdn}}{{{site.featuredImage}}}{{/cdn}}" alt="" width="24" height="24" data-fade />{{/site.featuredImage}}
+      {{^site.featuredImage}}{{#site.avatar}}<img class="discover-avatar" src="{{{site.avatar}}}" alt="" width="24" height="24" data-fade />{{/site.avatar}}{{^site.avatar}}<span class="discover-avatar discover-initial" aria-hidden="true">{{site.initial}}</span>{{/site.avatar}}{{/site.featuredImage}}
+      <span class="discover-name-text">{{site.name}}</span>
     </a>
-    {{/text.length}}
-    {{#photos}}{{#first}}
-    <a class="discover-screenshot" href="{{{url}}}" target="_blank" rel="noopener">
-      <img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" />
-      <span class="discover-link-site">{{site.address}}</span>
-    </a>
-    {{/first}}{{/photos}}
-    {{/screenshot}}
-
-    {{^screenshot}}
-    {{#photos.length}}
-    {{#text.length}}
-    <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
-      <span class="discover-text-clip">
-        {{^ownText}}<p>{{title}}</p>{{/ownText}}
-        {{#text}}<p>{{.}}</p>{{/text}}
-      </span>
-      <span class="discover-see-more">See more</span>
-    </a>
-    {{/text.length}}
-    {{^text.length}}
-    <a class="discover-title" href="{{{url}}}" target="_blank" rel="noopener">{{title}}</a>
-    {{/text.length}}
-    <div class="discover-carousel discover-photos-{{photos.length}}">
-      <div class="discover-track">
-        {{#photos}}
-        <a href="{{{url}}}" target="_blank" rel="noopener" tabindex="-1"><img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="" loading="lazy" decoding="async" /></a>
-        {{/photos}}
-      </div>
-      <button type="button" class="discover-prev" aria-label="Previous photo" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg></button>
-      <button type="button" class="discover-next" aria-label="Next photo" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg></button>
-    </div>
-    {{/photos.length}}
-
-    {{^photos.length}}
-    <a class="discover-post discover-link-card" href="{{{url}}}" target="_blank" rel="noopener">
-      {{^ownText}}<span class="discover-link-title">{{title}}</span>{{/ownText}}
-      {{#excerpt}}<span class="discover-excerpt">{{excerpt}}</span>{{/excerpt}}
-      <span class="discover-link-site">
-        {{site.address}}
-      </span>
-    </a>
-    {{/photos.length}}
-    {{/screenshot}}
-
+    {{#popover}}{{> discover-popover}}{{/popover}}
+    {{/sameSite}}
+    {{#date}}<a class="discover-date" href="{{{url}}}" target="_blank" rel="noopener"><time datetime="{{datetime}}">{{date}}</time></a>{{/date}}
   </div>
+
+  {{#screenshot}}
+  <!-- A screenshot of a featured site's home page (models/discover/list.js,
+       screenshotCard): the maintainer's text if set, then the screenshot,
+       which links to the site, with its address under it -->
+  {{#text.length}}
+  <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
+    <span class="discover-text-clip">{{#text}}<p>{{.}}</p>{{/text}}</span>
+    <span class="discover-see-more">See more</span>
+  </a>
+  {{/text.length}}
+  {{#photos}}{{#first}}
+  <a class="discover-screenshot" href="{{{url}}}" target="_blank" rel="noopener">
+    <img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" data-fade />
+    <span class="discover-link-site">{{site.address}}</span>
+  </a>
+  {{/first}}{{/photos}}
+  {{/screenshot}}
+
+  {{^screenshot}}
+  {{#photos.length}}
+  {{#text.length}}
+  <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
+    <span class="discover-text-clip">
+      {{^ownText}}<p>{{title}}</p>{{/ownText}}
+      {{#text}}<p>{{.}}</p>{{/text}}
+    </span>
+    <span class="discover-see-more">See more</span>
+  </a>
+  {{/text.length}}
+  {{^text.length}}
+  <a class="discover-title" href="{{{url}}}" target="_blank" rel="noopener">{{title}}</a>
+  {{/text.length}}
+  <!-- The photos in one row across the column, all the same height and
+       each as wide as its shape needs, so none is cropped or scrolled to -->
+  <div class="discover-photos discover-photos-{{photos.length}}">
+    {{#photos}}
+    <a href="{{{url}}}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" style="flex-grow: {{grow}}"><img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="" loading="lazy" decoding="async" /></a>
+    {{/photos}}
+  </div>
+  {{/photos.length}}
+
+  {{^photos.length}}
+  <a class="discover-post discover-link-card" href="{{{url}}}" target="_blank" rel="noopener">
+    {{^ownText}}<span class="discover-link-title">{{title}}</span>{{/ownText}}
+    {{#excerpt}}<span class="discover-excerpt">{{excerpt}}</span>{{/excerpt}}
+    <span class="discover-link-site">
+      {{site.address}}
+    </span>
+  </a>
+  {{/photos.length}}
+  {{/screenshot}}
 </li>

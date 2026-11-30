@@ -1,10 +1,12 @@
-{{> close-button}}
-
 {{> message}}
 
-<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px" data-restore-status="{{{importBase}}}/blot/restore/status">
+<div class="dashboard-form-panel" data-restore-status="{{{importBase}}}/blot/restore/status">
   {{#restore.inProgress}}
-  <h1>Restoring your site</h1>
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Restoring your site</h1>
+    </div>
+  </header>
   <p>
     <span class="restore-spinner" aria-hidden="true"></span>
     {{restore.stepLabel}}{{#restore.files}} ({{restore.files}} files){{/restore.files}}…
@@ -13,7 +15,11 @@
   {{/restore.inProgress}}
 
   {{#restore.done}}
-  <h1>Your site has been restored</h1>
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Your site has been restored</h1>
+    </div>
+  </header>
   <ul>
     <li>{{restore.report.counts.entries}} posts and pages</li>
     <li>{{restore.report.counts.files}} files</li>
@@ -39,7 +45,11 @@
   {{/restore.done}}
 
   {{#restore.failed}}
-  <h1>The restore could not be finished</h1>
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">The restore could not be finished</h1>
+    </div>
+  </header>
   <p>{{restore.error}}</p>
   <p><a href="{{{importBase}}}/blot">Try again</a>, or reply to any email from Blot for help.</p>
   {{/restore.failed}}

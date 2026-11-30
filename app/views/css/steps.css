@@ -42,3 +42,40 @@
 .steps ol li:last-child::after {
   display: none;
 }
+
+/* The documentation's version of the dashboard's setup checklist
+   (dashboard/css/steps-progress.css, the client setup pages): a 16px ring
+   with the step's number small and grey inside it. <div class="steps steps-progress"><ol>…</ol></div> */
+.documentation-article .steps-progress > ol {
+  /* The article's paragraph spacing above (css/documentation-layout.css) */
+  margin: 16px 0 0;
+  padding-left: 26px;
+}
+
+.documentation-article .steps-progress > ol > li {
+  margin: 0 0 12px;
+}
+
+.documentation-article .steps-progress > ol > li:last-child {
+  margin-bottom: 0;
+}
+
+.documentation-article .steps-progress > ol > li::before {
+  top: 3px;
+  left: -26px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--light-text-color);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* No line joining the rings */
+.documentation-article .steps-progress > ol > li::after {
+  display: none;
+}

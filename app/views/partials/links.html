@@ -2,26 +2,6 @@
   <li class="{{ selected.howIndex }}" >
     <a href="/how">Getting started</a>
   </li>
-  <li class="{{ selected.sync}}">
-    <a
-      
-      href="/how/sync"
-      >Sync the folder</a
-    >
-    <ul>
-      <li class="{{ selected.dropbox }}" >
-        <a href="/how/sync/dropbox">Dropbox</a>
-      </li>
-      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
-      <li class="{{selected.google-drive}}">
-        <a  href="/how/sync/google-drive"
-          >Google Drive</a
-        >
-      </li>
-      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
-    </ul>
-  </li>
-    
     <li         class="{{ selected.files }}"
     >
       <a
@@ -47,6 +27,26 @@
          
       </ul>
     </li>
+  <li class="{{ selected.sync}}">
+    <a
+      
+      href="/how/sync"
+      >Sync folder</a
+    >
+    <ul>
+      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
+      <li class="{{ selected.dropbox }}" >
+        <a href="/how/sync/dropbox">Dropbox</a>
+      </li>
+      <li class="{{selected.google-drive}}">
+        <a  href="/how/sync/google-drive"
+          >Google Drive</a
+        >
+      </li>
+      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
+    </ul>
+  </li>
+    
     <li class="{{ selected.metadata }}">
       <a  href="/how/metadata"
         >Metadata</a
@@ -78,14 +78,14 @@
     <li class="{{ selected.sub-folders }}">
       <a  href="/how/sub-folders">Subfolders</a>
       <ul>
-        <li class="{{ selected.drafts }}">
-          <a  href="/how/sub-folders/drafts"
-            >Drafts</a
-          >
-        </li>  
         <li class="{{ selected.pages }}">
           <a  href="/how/sub-folders/pages"
             >Pages</a
+          >
+        </li>
+        <li class="{{ selected.drafts }}">
+          <a  href="/how/sub-folders/drafts"
+            >Drafts</a
           >
         </li>
 
@@ -103,16 +103,6 @@
   
       </ul>
     </li>
-    <li class="{{selected.formatting}}">
-      <a  href="/how/formatting">Formatting</a>
-      <ul>
-        <li class="{{ selected.math }}"><a  href="/how/formatting/math">Math</a> </li>
-        <li class="{{ selected.layout-tags }}"><a  href="/how/formatting/layout-tags">Layout</a> </li>
-        <li class="{{ selected.embedding }}"><a  href="/how/formatting/embedding">Embedding</a> </li>
-        <li class="{{ selected.citations }} "><a href="/how/formatting/citations">Citations</a> </li>
-        <li class="{{ selected.wikilinks }}"><a  href="/how/formatting/wikilinks">Wikilinks</a> </li>
-      </ul>
-    </li>
     
     
     
@@ -120,7 +110,7 @@
       <a
         
         href="/how/configure"
-        >Set up your site</a
+        >Set up site</a
       >
       <ul>
         

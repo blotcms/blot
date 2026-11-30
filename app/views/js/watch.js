@@ -6,7 +6,11 @@ const WATCH_PLAYER_SCRIPT =
   if (!screen) return;
 
   const frame = screen.querySelector("iframe");
-  const trigger = document.querySelector("[data-watch-trigger]");
+  // Every link that opens the video (the homepage's thumbnail and the words
+  // under it, the documentation's line and thumbnail); focus goes back to
+  // the one that was used
+  const triggers = [...document.querySelectorAll("[data-watch-trigger]")];
+  let trigger = triggers[0];
   const close = screen.querySelector("[data-watch-close]");
   const standalone = document.body.classList.contains("watch-page");
 
@@ -37,6 +41,10 @@ const WATCH_PLAYER_SCRIPT =
     if (player) return Promise.resolve(player);
     if (playerPromise) return playerPromise;
     if (!frame) return Promise.resolve();
+
+    // The video is fetched only now: the iframe holds its address in
+    // data-src until someone opens it
+    if (!frame.getAttribute("src")) frame.src = frame.dataset.src;
 
     playerPromise = loadPlayerScript()
       .then(function (playerjs) {
@@ -79,6 +87,25 @@ const WATCH_PLAYER_SCRIPT =
     document.body.classList.toggle("is-watching", isActive);
     screen.classList.toggle("is-active", isActive);
     screen.setAttribute("aria-hidden", isActive ? "false" : "true");
+    // Closed, its close button and the player are out of the tab order
+    if (!standalone) screen.inert = !isActive;
+    setPageInert(isActive);
+  }
+
+  // While the video is open, the page behind it can't be reached with Tab
+  // or a screen reader: every sibling of the screen and of each of its
+  // ancestors is inert, the header too (its logo stays visible, in white)
+  function setPageInert(isInert) {
+    if (standalone) return;
+    for (let node = screen; node && node !== document.body;) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling === node || sibling.matches("script, style")) continue;
+        sibling.inert = isInert;
+      }
+      node = parent;
+    }
   }
 
   function openWatch(updateUrl) {
@@ -106,40 +133,52 @@ const WATCH_PLAYER_SCRIPT =
 
     window.history.replaceState({}, "", "/");
     setScreenState(false);
+    unloadVideo();
     if (trigger) trigger.focus();
   }
 
-  function preloadPlayer() {
-    // The eager iframe starts fetching the video immediately. Initialize the
-    // Player.js bridge during idle time so opening the overlay only has to play.
-    if (window.requestIdleCallback) {
-      window.requestIdleCallback(createPlayer, { timeout: 2000 });
-    } else {
-      window.setTimeout(createPlayer, 0);
-    }
+  // Closed, the iframe is emptied again, so the video stops downloading
+  function unloadVideo() {
+    if (standalone || !frame) return;
+    player = null;
+    playerPromise = null;
+    frame.removeAttribute("src");
   }
 
-  if (trigger) {
-    trigger.addEventListener("click", function (event) {
+  triggers.forEach(function (link) {
+    link.addEventListener("click", function (event) {
       event.preventDefault();
+      // The words under the homepage's thumbnail are out of the tab order,
+      // so focus returns to a link that can hold it
+      trigger =
+        link.tabIndex < 0
+          ? triggers.find((t) => t.tabIndex >= 0) || link
+          : link;
       openWatch(true);
     });
-  }
+  });
 
   if (close) close.addEventListener("click", closeWatch);
+
+  // A click on the black around the video closes it too
+  screen.addEventListener("click", function (event) {
+    if (event.target === screen && active && !standalone) closeWatch(event);
+  });
+
+  // Escape closes it, as the close button does
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && active && !standalone) closeWatch(event);
+  });
 
   window.addEventListener("popstate", function () {
     if (window.location.pathname === "/watch") {
       openWatch(false);
     } else if (!standalone) {
       setScreenState(false);
+      unloadVideo();
       if (trigger) trigger.focus();
     }
   });
 
-  if (standalone) {
-    openWatch(false);
-  } else {
-    preloadPlayer();
-  }
+  if (standalone) openWatch(false);
 })();

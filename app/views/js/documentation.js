@@ -1,15 +1,20 @@
 require("./relativeDate.js");
 require("./truncate.js");
-require("./sync_status.js");
 require("./instant.page.js");
-require("./tagify.js");
+// Tagify (55 KB) was removed: bundled here, its UMD wrapper exported it
+// rather than setting window.Tagify, so questions-edit.js never used it
 require("./examples.js");
+require("./home-video.js");
 require("./home-folder-carousel.js");
 require("./templates.js");
+require("./template-thumbs.js");
 require("./questions-ask.js");
 require("./questions-textarea.js");
 require("./questions-edit.js");
 require("./watch.js");
+require("./details-dismiss.js");
+require("./public-menu.js");
+require("./relative-dates.js");
 require("./discover.js");
 
 require("../../build/plugins/callouts/public.js");
@@ -59,6 +64,8 @@ function initToc() {
     headingSelector: "h2, h3, h4",
     scrollSmooth: true,
     scrollSmoothOffset: 24,
+    // Every heading shown, none folding open and shut as the page scrolls
+    collapseDepth: 6,
   });
 
   const wrapper = document.getElementById("toc-wrapper");

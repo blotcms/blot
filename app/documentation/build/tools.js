@@ -263,14 +263,21 @@ const loadTool = async (category, tool) => {
   }
 
   // transform specific properties
-  if (result.platforms)
+  if (result.platforms) {
     result.platforms = result.platforms.split(",").map((p) => {
       return { name: p.trim() };
     });
+    // One line on the tool's page: "Linux, macOS, Microsoft Windows"
+    result.platformList = result.platforms.map((p) => p.name).join(", ");
+  }
 
   if (result.files) {
-    result.files = result.files.split(",").map((f) => {
-      return { name: f, slug: f.trim().toLowerCase().replace(/\s/g, "-") };
+    result.files = result.files.split(",").map((f, i, all) => {
+      return {
+        name: f.trim(),
+        slug: f.trim().toLowerCase().replace(/\s/g, "-"),
+        last: i === all.length - 1,
+      };
     });
   }
 

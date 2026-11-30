@@ -1,0 +1,14 @@
+<!-- The About index's people (documentation/about.js, CONTRIBUTORS): who
+     has worked on Blot's code, each their picture over their first name
+     (css/public-pages.css) -->
+<h2 id="who-made-blot">Who made Blot?</h2>
+<ul class="about-people" role="list">
+  {{#aboutPeople}}
+  <li>
+    <a href="{{{url}}}">
+      <img class="about-people-avatar" src="{{{avatar}}}" alt="" width="40" height="40" loading="lazy" decoding="async">
+      <span class="about-people-name">{{name}}</span>
+    </a>
+  </li>
+  {{/aboutPeople}}
+</ul>

@@ -1,4 +1,4 @@
-<h1>Sync the folder</h1>
+<h1>Sync folder</h1>
 <p>
   You can use any of the following tools and
   services to sync your site's folder:
@@ -12,11 +12,37 @@
 <p>
   You can switch your site's folder from one method to another at any point. For
   example, if you want to use <a href="/how/sync/git">Git</a> instead of
-  <a href="/how/sync/dropbox">Dropbox</a>, Blot will seamlessly transition
-  your folder's contents from one to the other, and you can pick up in
+  <a href="/how/sync/dropbox">Dropbox</a>, Blot will seamlessly move
+  your folder from one to the other, and you can pick up in
   <a href="/how/sync/git">Git</a> where you left off in
   <a href="/how/sync/dropbox">Dropbox</a>.
 </p>
+
+<h2>How fast is each method?</h2>
+
+<figure class="sync-speeds">
+<table>
+  <tbody>
+    <tr>
+      <td><a href="/how/sync/git"><img src="{{#cdn}}/images/sync/git.svg{{/cdn}}" alt="" aria-hidden="true" width="16" height="16">Git</a></td>
+      <td>1.7 seconds</td>
+    </tr>
+    <tr>
+      <td><a href="/how/sync/google-drive"><img src="{{#cdn}}/images/sync/google-drive.svg{{/cdn}}" alt="" aria-hidden="true" width="16" height="16">Google Drive</a></td>
+      <td>2.4 seconds</td>
+    </tr>
+    <tr>
+      <td><a href="/how/sync/dropbox"><img src="{{#cdn}}/images/sync/dropbox.svg{{/cdn}}" alt="" aria-hidden="true" width="16" height="16">Dropbox</a></td>
+      <td>2.8 seconds</td>
+    </tr>
+    <tr>
+      <td><a href="/how/sync/icloud"><img src="{{#cdn}}/images/sync/icloud.svg{{/cdn}}" alt="" aria-hidden="true" width="16" height="16">iCloud</a></td>
+      <td>8.3 seconds</td>
+    </tr>
+  </tbody>
+</table>
+<figcaption class="light"><small>The median time from a change to it appearing on your site. Git is measured from the push; the others from when the file was saved. Measured on Blot's servers in November 2026.</small></figcaption>
+</figure>
 
 <h2>Multiple sites</h2>
 

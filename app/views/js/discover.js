@@ -40,7 +40,6 @@ function init() {
 
       const cards = page.querySelectorAll("#discover-grid > li");
       for (const card of cards) grid.appendChild(document.adoptNode(card));
-      updateAllArrows();
       markClamped();
 
       const next = page.getElementById("discover-more");
@@ -69,73 +68,12 @@ if (document.readyState === "loading") {
   init();
 }
 
-// Photo carousels on cards with more than one photo. The arrows scroll by
-// most of a view and hide at either end. Listeners are on the document, so
-// cards added by the infinite scroll work too.
-function updateArrows(carousel) {
-  const track = carousel.querySelector(".discover-track");
-  const prev = carousel.querySelector(".discover-prev");
-  const next = carousel.querySelector(".discover-next");
-  if (!track || !prev || !next) return;
-
-  const end = track.scrollWidth - track.clientWidth - 2;
-  prev.hidden = track.scrollLeft <= 2;
-  next.hidden = track.scrollLeft >= end;
-}
-
-function updateAllArrows() {
-  document.querySelectorAll(".discover-carousel").forEach(updateArrows);
-}
-
-document.addEventListener("click", (event) => {
-  const button = event.target.closest(".discover-prev, .discover-next");
-  if (!button) return;
-
-  const carousel = button.closest(".discover-carousel");
-  const track = carousel.querySelector(".discover-track");
-  const direction = button.classList.contains("discover-next") ? 1 : -1;
-
-  track.scrollBy({
-    left: direction * track.clientWidth * 0.8,
-    behavior: "smooth",
-  });
-});
-
-document.addEventListener(
-  "scroll",
-  (event) => {
-    const carousel =
-      event.target.closest && event.target.closest(".discover-carousel");
-    if (carousel) updateArrows(carousel);
-  },
-  true
-);
-
-// Photos change the track's width as they load
-document.addEventListener(
-  "load",
-  (event) => {
-    const carousel =
-      event.target.closest && event.target.closest(".discover-carousel");
-    if (carousel) updateArrows(carousel);
-  },
-  true
-);
-
-window.addEventListener("resize", updateAllArrows);
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", updateAllArrows);
-} else {
-  updateAllArrows();
-}
-
-// The popover shown on hovering a name, date or avatar, in the feed or the sites
-// box. It is centred under the name, 8px below it (above it when there is no
-// room below), and kept inside the window. It opens after a short pause and
-// stays open while the pointer is on it. Only for pointers which hover.
-const POPOVER_TRIGGERS =
-  ".discover-card .discover-name, .discover-card .discover-date, .discover-card .discover-avatar-link, .discover-sites li > a";
+// The popover shown on hovering a site's name in the feed, or a person in
+// the People list. It is centred
+// under the name, 8px below it (above it when there is no room below), and
+// kept inside the window. It opens after a short pause and stays open while
+// the pointer is on it. Only for pointers which hover.
+const POPOVER_TRIGGERS = ".discover-card .discover-name, .discover-people a";
 const POPOVER_GAP = 8;
 const POPOVER_MARGIN = 8;
 const OPEN_DELAY = 300;
@@ -146,13 +84,12 @@ let openTimer = null;
 let closeTimer = null;
 
 function popoverFor(trigger) {
-  const item = trigger.closest(".discover-card, .discover-sites li");
+  const item = trigger.closest(".discover-card, .discover-people li");
   if (!item) return null;
 
   return {
     popover: item.querySelector(".discover-popover"),
-    anchor:
-      item.querySelector(".discover-name, .discover-site-name") || trigger,
+    anchor: item.querySelector(".discover-name") || trigger,
   };
 }
 
@@ -231,6 +168,38 @@ if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
   window.addEventListener("resize", closePopover);
 }
 
+// The keyboard: focusing a name opens its popover at once, and it closes
+// when focus moves on (unless into the popover) or on Escape. Not for a
+// click, which leaves focus on the link as it navigates away.
+document.addEventListener("focusin", (event) => {
+  const trigger =
+    event.target.closest && event.target.closest(POPOVER_TRIGGERS);
+  if (!trigger || !trigger.matches(":focus-visible")) return;
+  const found = popoverFor(trigger);
+  if (!found || !found.popover) return;
+  clearTimeout(openTimer);
+  showPopover(found.popover, found.anchor);
+});
+
+document.addEventListener("focusout", (event) => {
+  if (!openPopover) return;
+  const next = event.relatedTarget;
+  if (
+    next &&
+    next.closest &&
+    (next.closest(".discover-popover") === openPopover ||
+      (next.closest(POPOVER_TRIGGERS) &&
+        popoverFor(next).popover === openPopover))
+  )
+    return;
+  if (event.target.closest(POPOVER_TRIGGERS + ", .discover-popover"))
+    closePopover();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openPopover) closePopover();
+});
+
 // A post's text above its photos shows "See more" only when it's clipped
 function markClamped() {
   document.querySelectorAll(".discover-text").forEach((text) => {
@@ -299,7 +268,6 @@ function initPreview() {
       // Copied first: moving each node out of fresh changes its childNodes
       section.replaceChildren(...Array.from(fresh.childNodes));
       window.history.replaceState(null, "", url);
-      updateAllArrows();
       markClamped();
     } catch (err) {
       // Leave the old preview, and the button to load the page instead

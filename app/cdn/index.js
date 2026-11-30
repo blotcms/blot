@@ -48,7 +48,21 @@ cdn.use("/plugins", static(GLOBAL_STATIC_FILES + "/plugins"));
 // Brochure and dashboard related static files, e.g.
 // /documentation/v-8d7d9d72/favicon-180x180.png
 // /documentation/v-76e1992c/documentation.min.css
-cdn.use("/documentation/v-:version", static(config.views_directory));
+// The version is a hash of the file's contents (documentation/tools/
+// cdn-url-helper), so the bytes at a URL never change: immutable spares
+// browsers the revalidation they otherwise send on reload. "missing" is the
+// version of a file that couldn't be hashed, so it isn't.
+const documentationStatic = static(config.views_directory);
+const documentationStaticImmutable = express.static(config.views_directory, {
+  maxAge: "1y",
+  immutable: true,
+  fallthrough: false,
+});
+cdn.use("/documentation/v-:version", (req, res, next) =>
+  req.params.version === "missing"
+    ? documentationStatic(req, res, next)
+    : documentationStaticImmutable(req, res, next)
+);
 
 // The download ZIPs of the demo folders, e.g. /folders/bees-0123456789abcdef.zip,
 // from the storage bucket's private folders/ prefix (templates/demo/

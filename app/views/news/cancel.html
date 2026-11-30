@@ -1,11 +1,23 @@
-<h1>Cancel newsletter subscription</h1>
+<!-- The documentation's layout, as on Updates (css/public-pages.css) -->
+<div class="documentation-layout public-page news-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/news">Updates</a></li>
+        <li aria-current="page"><span class="truncate">Cancel newsletter subscription</span></li>
+      </ol>
+    </nav>
+    <h1>Cancel newsletter subscription</h1>
+
 {{^email}}
 <p>
   You can immediately cancel your subscription to Blot's quarterly newsletter.
   You will not receive any future newsletters.
 </p>
 
-<div class="form-container" style="max-width: 24em">
+<div class="form-container">
   <form action="/news/cancel" method="POST">
     <p>
       <label for="email">Your email</label>
@@ -23,3 +35,5 @@
   newsletter.
 </p>
 {{/email}}
+  </div>
+</div>

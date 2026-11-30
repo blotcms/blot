@@ -1,6 +1,6 @@
 <h1>Customize callouts</h1>
 
-<p>Callouts inherit a set of default styles from Blot, but you can change their colors, borders, spacing, typography, and icons in your template’s CSS. First, <a href="/how/files/markdown#callouts">add a callout to a Markdown file</a>, then open your site’s template in the dashboard and edit <code>style.css</code>.</p>
+<p>Callouts inherit a set of default styles from Blot, but you can change their colors, borders, spacing, typography and icons in your template’s CSS. First, <a href="/how/files/markdown#callouts">add a callout to a Markdown file</a>, then open your site’s template in the dashboard and edit <code>style.css</code>.</p>
 
 <h2>Style every callout</h2>
 
@@ -18,7 +18,7 @@
   letter-spacing: 0.02em;
 }</code></pre>
 
-<p>Blot defines <code>--callout-color</code> as three comma-separated RGB values. The default stylesheet uses it for the border, background, title, and keyboard-focus outline, so changing the variable keeps those parts coordinated.</p>
+<p>Blot defines <code>--callout-color</code> as three comma-separated RGB values. The default stylesheet uses it for the border, background, title and keyboard-focus outline, so changing the variable keeps those parts coordinated.</p>
 
 <h2>Customize a callout type</h2>
 
@@ -65,7 +65,7 @@
   margin-right: 0.5rem;
 }</code></pre>
 
-<p>The icon container is hidden from assistive technology because it is decorative, so the callout title should still describe the callout. You can use a Unicode character, as above, or replace <code>content</code> with an empty string and use a CSS background image or mask for a custom SVG icon.</p>
+<p>The icon container is hidden from assistive technology because it is decorative, so the callout title should still describe the callout. You can use a Unicode character, as above or replace <code>content</code> with an empty string and use a CSS background image or mask for a custom SVG icon.</p>
 
 <h2>Other useful selectors</h2>
 
@@ -84,4 +84,4 @@
 /* A foldable callout in its collapsed state */
 .callout.is-collapsed { }</code></pre>
 
-<p>Keep your rules after any existing callout rules in <code>style.css</code> so that your overrides take precedence. For more about callout syntax, titles, types, and folding, see the <a href="/how/files/markdown#callouts">Markdown guide</a>.</p>
+<p>Keep your rules after any existing callout rules in <code>style.css</code> so that your overrides take precedence. For more about callout syntax, titles, types and folding, see the <a href="/how/files/markdown#callouts">Markdown guide</a>.</p>

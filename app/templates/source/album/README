@@ -1,6 +1,6 @@
-The _Photo_ template is designed to display photos. Its navigation should get out of the way when you are looking at photos. The homepage shows a feed a of recently published photos.
+The _Album_ template is designed to display photos. Its navigation should get out of the way when you are looking at photos. The homepage shows a feed of recently published photos.
 
-Georgia Kareola’s [website](https://notapipe.today) is the source of the layout for this template. I like the menu’s grid and the typography of the subpages in particular.
+Georgia Kareola’s [website](https://notapipe.today) is the source of the layout for this template. We like the menu’s grid and the typography of the subpages in particular.
 
 Gavin Atkinson’s [compilation of image user interfaces](https://www.are.na/gavin-atkinson-1489764520/image-ui) was a useful source of interesting techniques to navigate and index images.
 
@@ -8,13 +8,12 @@ Hofstede’s [archives page](http://www.hofstede.com.au/) has a really pleasing 
 
 The good work of the people at [Are.na](https://are.na) and [Cargo Collective](https://cargocollective.com/) is a constant source of motivation.
 
-I tried to keep things as quiet as possible. When designing a theme, it’s easy to get lost in the ornamentation of the theme’s _chrome_, its menu bar, its search field. I tried to focus on the details. Here are a few things which I have done to this template which might not meet the eye:
+We tried to keep things as quiet as possible. When designing a theme, it’s easy to get lost in the ornamentation of the theme’s _chrome_, its menu bar, its search field. We tried to focus on the details. Here are a few things we have done to this template which might not meet the eye:
 
-- Thumbnails are never cropped. They are always displayed in the aspect ratio chosen by the photographer. To do otherwise seemes rude. Of course, this complicates the layout but that is my job. I think that layouts which do not respect the aspect ratio chosen by the photographer are lazy.
+- Thumbnails are never cropped. They are always displayed in the aspect ratio chosen by the photographer. To do otherwise seems rude. Of course, this complicates the layout, but that is our job. We think that layouts which do not respect the aspect ratio chosen by the photographer are lazy.
 - The pagination on the index page uses your system typeface’s [tabular numbers](https://www.fonts.com/content/learning/fontology/level-3/numbers/proportional-vs-tabular-figures) feature, where possible. This prevents the width of the page indicator changing.
-- The years in the footer indicate the range of published works. It sometimes looks a little silly if you have only published this year but just be patient!
+- The years in the footer indicate the range of published works. It sometimes looks a little silly if you have only published this year, but just be patient!
 - When there is no pagination, we instead list the number of entries displayed on the page to maintain the balance of the navigation’s layout.
-
-- This template just hides all of Blot’s search functionality, since it’s not as useful for photos.
-- The thumbnail’s computed width and height is used to block out the layout of the index page before the images load. This means that nothing has to be recalculated as each image makes its way down the tubes. This prevents the layout ‘shifting’, something I think makes websites feel flimsy.
-- The fade-on-load feature for the grid of images uses a tiny amount of JavaScript and a css class.
+- This template hides all of Blot’s search functionality, since it’s not as useful for photos.
+- The thumbnail’s computed width and height is used to block out the layout of the index page before the images load. This means that nothing has to be recalculated as each image makes its way down the tubes. This prevents the layout ‘shifting’, something we think makes websites feel flimsy.
+- The fade-on-load feature for the grid of images uses a tiny amount of JavaScript and a CSS class.

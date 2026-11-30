@@ -69,39 +69,6 @@ html[data-auth="in"] .signed-in {
   margin-right: 2px;
 }
 
-.dashboard-breadcrumbs {
-  display: flex;
-  align-items: center;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 16px;
-}
-
-.dashboard-breadcrumbs a {
-  display: block;
-  box-sizing: border-box;
-  height: var(--header-control-height);
-  padding: var(--header-control-padding);
-  border-radius: var(--header-control-radius);
-  min-width: 0;
-  max-width: 240px;
-  overflow: hidden;
-  color: var(--medium-text-color);
-  line-height: var(--header-control-line-height);
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.dashboard-breadcrumbs a:hover,
-.dashboard-breadcrumbs a:focus-visible {
-  background-color: #efefef;
-  color: var(--accent-color);
-}
-
-.dashboard-breadcrumbs span,
 .dashboard-breadcrumb-separator {
   flex-shrink: 0;
   color: var(--border-color);
@@ -109,15 +76,6 @@ html[data-auth="in"] .signed-in {
   margin: 0;
   position: relative;
   top: 0.05em;
-}
-
-.dashboard-breadcrumbs span:last-child {
-  display: none;
-}
-
-.dashboard-breadcrumbs a:first-child,
-.dashboard-breadcrumbs a:first-child + span {
-  display: none;
 }
 
 .site-navigation {
@@ -239,4 +197,527 @@ html[data-auth="in"] .signed-in {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* The header stays at the top as the page scrolls, white behind the logo
+   and links to 72px, then fading to clear by 100px (below), so the page
+   slips under it. Sticky, so it still takes its 96px above the page. Only
+   its links catch the pointer: the page shows through the rest */
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: linear-gradient(to bottom, #fff 72px, rgba(255, 255, 255, 0) 72px);
+  pointer-events: none;
+}
+
+/* The fade, 72px to 100px, a little past the header's foot, under the
+   logo's name */
+.public-header::after {
+  position: absolute;
+  z-index: -1;
+  top: 72px;
+  right: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0));
+  content: "";
+}
+
+body.is-watching .public-header::after,
+body.watch-page .public-header::after {
+  display: none;
+}
+
+body:not(.is-watching):not(.watch-page) .public-header .site-brand,
+body:not(.is-watching):not(.watch-page) .public-header .public-navigation,
+body:not(.is-watching):not(.watch-page) .public-header .public-account,
+body:not(.is-watching):not(.watch-page) .public-header .public-close,
+body:not(.is-watching):not(.watch-page) .public-header .public-menu {
+  pointer-events: auto;
+}
+
+.public-header .public-masthead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  /* The folder on the page's margin: the 44px folder sits 13px inside the
+     70px brand */
+  padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
+}
+
+.public-header .site-brand,
+.template-page-header .site-brand {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 70px;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: 400 12px / 1 var(--font-family);
+}
+
+.public-header .site-brand-folder,
+.template-page-header .site-brand-folder {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 37px;
+}
+
+.public-header .site-brand-folder::before,
+.template-page-header .site-brand-folder::before {
+  position: absolute;
+  inset: -9px -5px;
+  border-radius: 6px;
+  /* The section links' hover pill's grey (below) */
+  background: #f9f9f9;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  content: "";
+}
+
+.public-header .site-brand-logo,
+.template-page-header .site-brand-logo {
+  z-index: 1;
+  width: 44px;
+  height: 37px;
+  margin: 0;
+}
+
+.public-header .site-brand-label,
+.template-page-header .site-brand-label {
+  padding: 1.5px 3.5px;
+  border-radius: 4px;
+  line-height: 14px;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.public-header .site-brand:hover .site-brand-folder::before,
+.public-header .site-brand:focus-visible .site-brand-folder::before,
+.template-page-header .site-brand:hover .site-brand-folder::before,
+.template-page-header .site-brand:focus-visible .site-brand-folder::before {
+  opacity: 1;
+}
+
+/* Templates, Documentation, About, Pricing, Discover and Contact beside
+   the logo; the account links (Sign up and Log in, or Dashboard) on the
+   right, their edge on the page's margin */
+.public-header .public-navigation,
+.public-header .public-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.public-header .public-navigation {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 20px;
+}
+
+.public-header .public-account {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* The links and the 24px buttons on one line, 18px down: level with the
+   folder's top edge, a little above it; on phones they keep their own
+   rows (below) */
+@media (min-width: 761px) {
+  .public-header .public-navigation,
+  .public-header .public-account {
+    height: 24px;
+    margin-top: -2px;
+  }
+}
+
+/* The sections are small grey words, the one you're in (aria-current,
+   documentation/selected.js) and the one pointed at dark. The grey is the
+   lightest that reads at 4.5:1 on the header's white (WCAG AA) */
+.public-header .public-navigation a {
+  display: block;
+  color: #767676;
+  font: 400 13px / 16px var(--font-family);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.public-header .public-navigation a:hover,
+.public-header .public-navigation a[aria-current] {
+  color: var(--text-color);
+}
+
+/* Wide enough for the page's four columns (css/documentation-layout.css):
+   the links start on column 2's left edge, above the column. The header is
+   the page's width, so the sum is the grid's: the margin, a column
+   and a gutter */
+@media (min-width: 1081px) {
+  .public-header .public-navigation {
+    position: absolute;
+    top: 18px;
+    left: calc(var(--page-margin) + (100% - 2 * var(--page-margin) - 3 * var(--page-gutter)) / 4 + var(--page-gutter));
+    margin: 0;
+  }
+}
+
+/* Sign up and Log in (or Dashboard), sized as Apple's local navigation's
+   Buy button (apple.com, #ac-localnav .ac-ln-button): a 24px pill with
+   12px regular words. Sign up and Dashboard in Apple's blue; Log in keeps
+   its grey, gaining a hairline border when pointed at.
+   rgba(), not rgb( / ): the minifier drops slash colours in shorthands. */
+.public-header .public-account a {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 45px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 980px;
+  background: rgb(247, 247, 247);
+  color: rgb(51, 51, 51);
+  font: 400 12px / 1.33337 var(--font-family);
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.public-header .public-account a:hover {
+  border-color: rgb(222, 222, 222);
+  background: rgb(247, 247, 247);
+  color: rgb(0, 0, 0);
+}
+
+.public-header .public-account a:active {
+  border-color: rgb(0, 0, 0);
+}
+
+.public-header .public-account a.public-account-primary {
+  background: rgb(0, 113, 227);
+  color: rgb(255, 255, 255);
+}
+
+.public-header .public-account a.public-account-primary:hover {
+  border-color: transparent;
+  background: #0076df;
+  color: rgb(255, 255, 255);
+}
+
+.public-header .public-account a.public-account-primary:active {
+  border-color: transparent;
+  background: #006edb;
+}
+
+/* The same small grey button elsewhere on the brochure, as Discover more
+   under the homepage's People strip (css/home.css) */
+.small-button {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 45px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 980px;
+  background: rgb(247, 247, 247);
+  color: rgb(51, 51, 51);
+  font: 400 12px / 1.33337 var(--font-family);
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.small-button:hover {
+  border-color: rgb(222, 222, 222);
+  background: rgb(247, 247, 247);
+  color: rgb(0, 0, 0);
+}
+
+.small-button:active {
+  border-color: rgb(0, 0, 0);
+}
+
+.small-button:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+/* The rule above that shows signed-in links (display: block !important)
+   would undo the buttons' flex centring, leaving Dashboard's word at the
+   top of its box */
+/* Hidden until the script in head.html says the visitor is signed in, so
+   without JavaScript a signed-out visitor never sees Dashboard */
+.public-header .public-account a.signed-in {
+  display: none;
+}
+
+html[data-auth="in"] .public-header .public-account a.signed-in {
+  display: inline-block !important;
+}
+
+.public-header .public-navigation a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.public-header .public-account a:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .header.public-header {
+    margin-bottom: 0;
+  }
+
+  /* The folder on the phone gutter, 20px */
+  .public-header .public-masthead {
+    padding-right: 20px;
+    padding-left: 7px;
+  }
+
+  /* css/mobile.css moves the dashboard's navigation to a row of its own
+     (order: 10); here it stays between the logo and the account links */
+  .header.public-header .public-navigation {
+    display: flex;
+    order: 0;
+    flex: 1;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* The menu button and its links are for phones only (below) */
+.public-header .public-menu {
+  display: none;
+}
+
+/* Too narrow for one row of links: they collapse behind a menu button, so
+   the header stays one row: the logo, the account buttons, then the button.
+   Opened, the links push the page down in a list under the header. They
+   don't cover the page, so nothing needs a script to dismiss it */
+@media (max-width: 760px) {
+  .public-header .public-masthead {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .header.public-header .public-navigation {
+    display: none;
+  }
+
+  /* Room on the right for the 40px menu button and the 8px gap before it */
+  .public-header .public-account {
+    margin-right: 48px;
+    margin-left: auto;
+  }
+
+  /* One call to action, the same small Sign up as on wider screens: Log in
+     moves into the menu */
+  .public-header .public-account a.signed-out:not(.public-account-primary) {
+    display: none;
+  }
+
+  /* A row of its own under the logo, empty while closed: the button is
+     lifted out of it to the header's top right corner */
+  .public-header .public-menu {
+    display: block;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* A bare icon, no button behind it, with a 40px target */
+  .public-header .public-menu > summary {
+    position: absolute;
+    /* level with Sign up's centre */
+    top: 12px;
+    right: 18px;
+    display: block;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: #111;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .public-header .public-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .public-header .public-menu > summary:hover {
+    color: #000;
+  }
+
+  .public-header .public-menu > summary:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+
+  /* Three thin lines, wider than tall; the outer two cross into an X
+     while the menu is open */
+  .public-header .public-menu-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22px;
+    height: 16px;
+    margin: -8px 0 0 -11px;
+  }
+
+  .public-header .public-menu-icon span {
+    position: absolute;
+    top: 7px;
+    left: 0;
+    width: 22px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+
+  .public-header .public-menu-icon span:first-child {
+    transform: translateY(-7px);
+  }
+
+  .public-header .public-menu-icon span:last-child {
+    transform: translateY(7px);
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span {
+    opacity: 0;
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span:first-child {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+
+  .public-header .public-menu[open] .public-menu-icon span:last-child {
+    opacity: 1;
+    transform: rotate(-45deg);
+  }
+
+  /* Opened, the menu is a white sheet over the whole window, as Notion's:
+     the logo, Sign up and the close button stay on top of it */
+  .public-header .site-brand,
+  .public-header .public-account,
+  .public-header .public-menu > summary {
+    position: relative;
+    z-index: 51;
+  }
+
+  .public-header .public-menu > summary {
+    position: absolute;
+  }
+
+  .public-header .public-menu-sheet {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 112px 20px 20px;
+    overflow-y: auto;
+    background: #fff;
+  }
+
+  /* While it's open (js/public-menu.js): the page behind stays still, and
+     the header's Sign up gives way to the sheet's Create a website */
+  html.public-menu-open,
+  html.public-menu-open body {
+    overflow: hidden;
+  }
+
+  html.public-menu-open .public-header .public-account {
+    visibility: hidden;
+  }
+
+  /* The links, large */
+  .public-header .public-menu-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .public-header .public-menu-links a {
+    display: block;
+    padding: 2px 0;
+    color: #111;
+    font: 600 30px / 1.25 var(--font-family);
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .public-header .public-menu-links a:active {
+    color: #555;
+  }
+
+  /* At the foot, full width: Create a website, then Log in */
+  /* under a hairline across the sheet, as Notion's */
+  .public-header .public-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: auto -20px 0;
+    padding: 16px 20px 0;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .public-header .public-menu-actions a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border-radius: 9999px;
+    font: 600 16px / 1 var(--font-family);
+    text-decoration: none;
+  }
+
+  .public-header .public-menu-primary {
+    background: var(--brochure-accent-color);
+    color: #fff;
+  }
+
+  .public-header .public-menu-secondary {
+    background: #f4f3f1;
+    color: #111;
+  }
+
+  .public-header .public-menu-links a:focus-visible,
+  .public-header .public-menu-actions a:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+}
+
+/* The narrowest phones: slimmer buttons keep the header to one row */
+@media (max-width: 360px) {
+  .public-header .public-masthead {
+    column-gap: 12px;
+  }
+}
+
+/* While the video is open the menu fades with the header's other links
+   (body.is-watching in css/blot.css) */
+body.is-watching .public-menu,
+body.watch-page .public-menu {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }

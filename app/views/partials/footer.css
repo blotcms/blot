@@ -42,3 +42,188 @@ footer a {
 footer a:hover {
     color: var(--accent-color);
 }
+
+/* The public pages' footer (footer.html), after Notion's: on a barely
+   off-white band across the window, the logo, then the links in groups,
+   each a small grey heading over its links; below them, when Blot began
+   and the status. Wide enough for the page's four columns
+   (css/documentation-layout.css), the logo in column 1 and a group in
+   each of columns 2 to 4, so they line up with the header's links and the
+   article above. */
+/* The band is painted past the footer's box with a box-shadow and
+   clip-path, so it reaches the window's edges without widening the page,
+   while the footer's contents stay on the page's margins */
+footer.site-footer {
+  display: block;
+  margin-top: 64px;
+  padding: 40px 0 32px;
+  background: #fafaf9;
+  box-shadow: 0 0 0 100vmax #fafaf9;
+  clip-path: inset(0 -100vmax);
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 14px / 20px var(--font-family);
+}
+
+.site-footer-main {
+  display: grid;
+  gap: 32px var(--page-gutter);
+}
+
+.site-footer-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px var(--page-gutter);
+}
+
+/* A heading 24px tall with its gap, then the links 26px apart */
+footer.site-footer h2 {
+  max-width: none;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+  letter-spacing: 0;
+}
+
+footer.site-footer ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer.site-footer li {
+  margin: 0;
+  padding: 0;
+}
+
+footer.site-footer a {
+  padding: 0;
+  color: rgba(0, 0, 0, 0.9);
+  font: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+footer.site-footer a:hover {
+  color: var(--accent-color);
+}
+
+footer.site-footer a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The logo: the header's folder and name (partials/public-header.html) */
+footer.site-footer .site-footer-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  align-self: start;
+  color: var(--text-color);
+  font: 400 12px / 14px var(--font-family);
+}
+
+.site-footer-logo {
+  display: block;
+  width: 44px;
+  height: 37px;
+}
+
+/* When Blot began, a link to the Updates page, and the status */
+.site-footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px var(--page-gutter);
+  margin-top: 48px;
+}
+
+footer.site-footer .site-footer-note {
+  max-width: none;
+  margin: 0;
+  font: inherit;
+}
+
+/* When Blot began and the status: links in the row's grey, blue when
+   pointed at (footer.site-footer a) */
+footer.site-footer .site-footer-note a,
+footer.site-footer .site-footer-status {
+  color: inherit;
+}
+
+/* The status: a blue dot and a small, light word */
+footer.site-footer .site-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #767676;
+  font: 400 12px / 16px var(--font-family);
+  white-space: nowrap;
+}
+
+footer.site-footer .site-footer-note a:hover,
+footer.site-footer .site-footer-status:hover {
+  color: var(--accent-color);
+}
+
+/* The Create a website buttons' blue (css/home.css, .home-intro-cta) */
+.site-footer-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(0, 113, 227);
+}
+
+.site-footer-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The page's four columns: the logo in column 1, the groups across 2 to
+   4, one to a column; below, when Blot began on column 2 and the status
+   at the right edge */
+@media (min-width: 1081px) {
+  .site-footer-main,
+  .site-footer-base {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+  }
+
+  .site-footer-groups {
+    grid-column: 2 / span 3;
+  }
+
+  .site-footer-note {
+    grid-column: 2 / span 2;
+  }
+
+  footer.site-footer .site-footer-status {
+    grid-column: 4;
+    justify-self: end;
+  }
+}
+
+/* Phones: the groups two across, then when Blot began over the status */
+@media (max-width: 640px) {
+  .site-footer-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer-base {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

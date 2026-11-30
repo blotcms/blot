@@ -36,7 +36,7 @@ describe("zip export", function () {
     await this.blog.write({ path: "/notes/nested/a.txt", content: "a" });
     await this.blog.write({ path: "/b.txt", content: "b" });
 
-    await this.submit(`/sites/${this.blog.handle}/export`, {});
+    await this.submit(`/sites/${this.blog.handle}/settings/export`, {});
 
     const [queued] = await job.list(this.blog.id);
     expect(queued.state).toBe("queued");
@@ -45,7 +45,7 @@ describe("zip export", function () {
     // What the alarm does in whichever process claims it
     await job.run(this.blog.id + ":" + queued.id);
 
-    const page = await this.text(`/sites/${this.blog.handle}/export`);
+    const page = await this.text(`/sites/${this.blog.handle}/settings/export`);
     expect(page).toContain(`/export/download/${queued.id}`);
 
     const res = await this.fetch(

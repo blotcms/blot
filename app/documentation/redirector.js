@@ -7,58 +7,82 @@ const internal = {
   "/settings": "/sites/default",
   "/log-in": "/sites/log-in",
   "/sign-up": "/sites/sign-up",
-  "/notes": "/about/notes",
+  "/notes": "/about",
   "/about/news": "/news",
   "/about/source-code": "/source-code",
   "/help": "/how",
-  "/how/drafts": "/how/posts/drafts",
-  "/how/pages": "/how/posts/pages",
-  "/how/metadata": "/how/posts/metadata",
+  "/how/drafts": "/how/sub-folders/drafts",
+  "/how/pages": "/how/sub-folders/pages",
   "/how/import": "/how/configure/import",
   "/how/configure/import/are.na": "/how/configure/import/arena",
   "/how/configure/import/aredotna": "/how/configure/import/arena",
-  "/how/tags": "/how/posts/metadata",
-  "/how/files/embedding": "/how/formatting/embedding",
-  "/how/files/citations": "/how/formatting/citations",
-  "/how/formatting/tex": "/how/formatting/math",
-  "/how/files/tex": "/how/formatting/math",
-  "/how/files/wikilinks": "/how/formatting/wikilinks",
-  "/how/files/layout-tags": "/how/formatting/layout-tags",
+  "/how/tags": "/how/metadata#tags",
+  // The formatting guides are sections of the file guides, and Math is
+  // its own page beside Files. These come before "/how/formatting", which
+  // would otherwise match them first.
+  "/how/formatting/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/formatting/embedding": "/how/files/markdown#embedding",
+  "/how/formatting/layout-tags": "/how/files/markdown#layout",
+  "/how/formatting/citations": "/how/files/markdown#citations",
+  "/how/formatting/math": "/how/math",
+  "/how/formatting/tex": "/how/math",
+  "/how/files/embedding": "/how/files/markdown#embedding",
+  "/how/files/citations": "/how/files/markdown#citations",
+  "/how/files/tex": "/how/math",
+  "/how/files/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/files/layout-tags": "/how/files/markdown#layout",
+  "/how/posts/embedding": "/how/files/markdown#embedding",
+  "/how/posts/citations": "/how/files/markdown#citations",
+  "/how/posts/wikilinks": "/how/files/markdown#wikilinks",
+  "/how/posts/layout-tags": "/how/files/markdown#layout",
+  // Old pages under /how/posts, before "/how/posts" itself, which would
+  // otherwise match them first and send them to /how/files/...
+  "/how/posts/tex": "/how/math",
+  "/how/posts/text-and-markdown": "/how/files/markdown",
+  "/how/posts/domain": "/how/configure/domain",
+  "/how/posts/comments": "/how/configure/comments",
+  "/how/posts/drafts": "/how/sub-folders/drafts",
+  "/how/posts/pages": "/how/sub-folders/pages",
+  "/how/posts/metadata": "/how/metadata",
   "/how/posts": "/how/files",
   "/about/contact": "/contact",
   "/about/programming": "/about/engineering",
-  "/about/notes/business/unlimited-bandwidth":
-    "/about/notes/business/principles",
-  "/about/notes/business/technique": "/about/notes/business/tools",
-  "/about/notes/programming/technique": "/about/engineering/tools",
-  "/about/notes/design/technique": "/about/notes/design/tools",
-  "/about/notes/business/project-management": "/about/notes/business/tools",
-  "/about/notes/design/aesthetic": "/about/notes/design/principles",
-  "/about/notes/design/irritating-websites": "/about/notes/design/principles",
+  "/about/notes/business/unlimited-bandwidth": "/about/business",
+  "/about/notes/business/technique": "/about/business",
+  "/about/notes/programming/technique": "/about/engineering#tools",
+  "/about/notes/design/technique": "/about/design#tools",
+  "/about/notes/business/project-management": "/about/business",
+  "/about/notes/design/aesthetic": "/about/design",
+  "/about/notes/design/irritating-websites": "/about/design",
   "/updates": "/news",
   "/developers/support": "/contact",
   "/source": "/about/source-code",
-  "/metadata": "/how/posts/metadata",
+  "/metadata": "/how/metadata",
   "/publishing": "/how",
   "/404s": "/how/configure/redirects",
   "/howto": "/how",
   "/support": "/contact",
   "/templates/diary": "/templates/blog",
   "/templates/essay": "/templates/portfolio",
-  "/templates/picture": "/templates/photo",
-  "/templates/scrapbook": "/templates/reference",
+  "/templates/picture": "/templates/album",
+  "/templates/scrapbook": "/templates",
   "/templates/for-blogging": "/templates/for-writing",
-  "/templates/for-organizations": "/templates/for-design",
+  "/templates/for-organizations": "/templates",
   "/templates/for-editorial": "/templates/for-writing",
   "/templates/for-notes": "/templates/for-research",
   "/templates/for-documentation": "/templates/for-research",
   // Categories retired when Templates was realigned to mirror the
   // Examples audience filters (Writing/Art/Research/Photography/Design).
-  "/templates/for-portfolio": "/templates/for-design",
+  "/templates/for-portfolio": "/templates/for-images",
   "/templates/for-publication": "/templates/for-writing",
-  "/templates/for-archive": "/templates/for-photography",
+  "/templates/for-archive": "/templates/for-images",
   "/templates/for-personal": "/templates",
-  "/templates/for-organization": "/templates/for-design",
+  "/templates/for-organization": "/templates",
+  // Art and Photography merged into Images; Design retired (its templates
+  // are under All)
+  "/templates/for-art": "/templates/for-images",
+  "/templates/for-photography": "/templates/for-images",
+  "/templates/for-design": "/templates",
   "/templates/developers/guides": "/developers/guides",
   "/templates/developers/reference/blog": "/developers/reference",
   "/templates/developers/reference/lists": "/developers/reference",
@@ -71,7 +95,7 @@ const internal = {
   "/about/notes/programming/development-environment":
     "/developers/guides/set-up-development-environment",
   "/how/templates": "/templates",
-  "/how/dates": "/how/posts/metadata",
+  "/how/dates": "/how/metadata#date",
   "/developers/dashboard-controls": "/developers/guides/dashboard-controls",
   "/developers/documentation": "/developers",
   "/templates/developers/tutorials/json-feed": "/developers/guides",
@@ -95,21 +119,29 @@ const internal = {
   "/templates/developers/tutorials/custom-metadata":
     "/developers/guides/custom-metadata",
   "/templates/developers": "/developers",
-  "/how/guides": "/how/posts",
+  "/how/guides": "/how/files",
   "/how/clients": "/how/sync",
   "/how/publishing-with-blot": "/how",
   "/how/configure/urls": "/how/configure/link-format",
   "/how/configuring": "/how/configure",
-  "/how/formatting": "/how/guides",
-  "/how/format": "/how/posts",
-  "/how/posts/tex": "/how/formatting/math",
-  "/how/posts/text-and-markdown": "/how/posts/markdown",
-  "/how/posts/domain": "/how/configure/domain",
-  "/how/posts/comments": "/how/configure/comments",
-  "/formatting": "/how/posts",
+  "/how/formatting": "/how/files",
+  "/how/format": "/how/files",
+  "/formatting": "/how/files",
   "/redirects": "/how/configure/redirects",
   "/configuring": "/how/configure",
   "/tools": "/how/tools",
+  // About's pages that became sections of their index page
+  "/about/engineering/tools": "/about/engineering#tools",
+  "/about/engineering/mistakes": "/about/engineering#mistakes",
+  "/about/design/tools": "/about/design#tools",
+  "/about/design/lessons": "/about/design#lessons",
+  "/about/design/templates": "/about/design#templates",
+  "/about/business/running-costs": "/about/business#running-costs",
+  "/about/tools": "/about/business#tools",
+  "/about/history": "/about#history",
+  // Last, after the old notes above: the notes moved from /about/notes/...
+  // to /about/...
+  "/about/notes": "/about",
 };
 
 const external = {
@@ -118,8 +150,12 @@ const external = {
 
 Object.keys(internal).forEach((from) => {
   redirector.use(from, function (req, res) {
-    let to = internal[from];
+    // A target's #fragment goes after the rest of the old URL (its
+    // query), so /how/formatting/citations?x=1 reaches
+    // /how/files/markdown?x=1#citations
+    let [to, fragment] = internal[from].split("#");
     let redirect = req.originalUrl.replace(from, to);
+    if (fragment) redirect += "#" + fragment;
     // By default, res.redirect returns a 302 status
     // code (temporary) rather than 301 (permanent)
     res.redirect(301, redirect);

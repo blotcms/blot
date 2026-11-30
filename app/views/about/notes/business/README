@@ -5,7 +5,7 @@ We sell a hosted service to people who want to use Blot. We do not make money an
 
 ## Why isn't Blot free? 
 
-We have to pay for the servers which host your sites somehow. These servers cost money, they sit in a room which costs money and they require power and attention, which cost money. How come so much of the internet is free then? Well instead of paying to use these services, you use them for free and in turn you and your data are sold to others. Though this business model is obviously successful I believe it is deceptive and undignified and I will not participate.
+We have to pay for the servers which host your sites somehow. These servers cost money, they sit in a room which costs money and they require power and attention, which cost money. How come so much of the internet is free then? Well instead of paying to use these services, you use them for free and in turn you and your data are sold to others. Though this business model is obviously successful we believe it is deceptive and undignified and we will not participate.
 
 Instead, we offer a straightforward proposition: we provide hosting for your websites; you pay us a fee in return.
 
@@ -15,30 +15,81 @@ No, I plan to work on Blot for the rest of my life. I've made various decisions,
 
 ## Leave money on the table
 
-Blot is not optimized to generate as much revenue as possible in the next quarter. I try to take a long-term view where I can. For example, I do lots of things which might hurt my short-term customer churn-rate. I'm serious about making Blot a long-term business and view these short-term sacrifices as investments.
+Blot is not optimized to generate as much revenue as possible in the next quarter. We try to take a long-term view where we can. For example, we do lots of things which might hurt our short-term customer churn rate. We're serious about making Blot a long-term business and view these short-term sacrifices as investments.
 
 ## Allow customers to leave with ease
 
-Many subscription businesses make it hard for customers to cancel their subscription. It is easy to leave Blot. This is not because I am a good person, it is because someone who wants to stop using our service can still recommend us to others, or might return in future. Adding irritating hurdles to a process that should be a single click might help in the short-term but hurts in the long-term.
+Many subscription businesses make it hard for customers to cancel their subscription. It is easy to leave Blot. This is not because we are good people, it is because someone who wants to stop using our service can still recommend us to others, or might return in future. Adding irritating hurdles to a process that should be a single click might help in the short-term but hurts in the long-term.
 
 ## Sell to individuals rather than organizations
 
-I have chosen to aim the product toward people, rather than business customers in order to reduce the stress involved in running the project. I've also watched a number of services gradually drift in focus over the years as they realize that more money is made in selling to businesses.
+We have chosen to aim the product toward people, rather than business customers in order to reduce the stress involved in running the project. We've also watched a number of services gradually drift in focus over the years as they realize that more money is made in selling to businesses.
 
 ## Treat our customers equally
 
-There's something about tiered services which I find tacky, redolent of time poorly spent on an MBA. On Blot, everyone pays the same and everyone receives the same service.
+There's something about tiered services which we find tacky, redolent of time poorly spent on an MBA. On Blot, everyone pays the same and everyone receives the same service.
 
 ## Avoid investment and stay profitable
 
-I do not plan to raise investment in Blot. The main concern I'd have with bringing in investors would be the risk of compromising the aesthetic. It's important that I love Blot and I know from experience that when you raise money you are forced to compromise. Since I opened Blot to the public, it has been profitable and it remains profitable. 
+We do not plan to raise investment in Blot. The main concern we'd have with bringing in investors would be the risk of compromising the aesthetic. It's important that we love Blot and we know from experience that when you raise money you are forced to compromise. Since we opened Blot to the public, it has been profitable and it remains profitable. 
 
 ## Set the price at what we'd pay
 
-I set the price of Blot at whatever I would be comfortable paying myself. When I started Blot, it cost $1 a month. I've improved Blot since then and now a site costs $6 a month. I feel that's still a fair price since I provide web hosting and personal support. 
+We set the price of Blot at whatever we would be comfortable paying ourselves. When we started Blot, it cost $1 a month. We've improved Blot since then and now a site costs $6 a month. We feel that's still a fair price since we provide web hosting and personal support. 
 
-I know I could charge more for Blot. However, I'm interested in having Blot in the hands of more people, even if it means generating less revenue. 
+We know we could charge more for Blot. However, we're interested in having Blot in the hands of more people, even if it means generating less revenue. 
 
 ## Work from home
 
 There is no reason for Blot to have an office. The Roman empire managed without office buildings and so can we.
+
+<h2 id="tools">Tools</h2>
+
+Not much software is needed to run the day-to-day operation of Blot. 
+
+### Email
+
+We communicate amongst ourselves and with our customers using email. Email is good because it is asynchronous and decentralized.
+
+### Analytics
+
+We don't gather analytics data. There are no metrics and there are no A/B tests. When we make design or engineering decisions we rely on our judgement and trust in our taste.
+
+### Task tracking
+
+We use [a text file](https://github.com/blotcms/blot/blob/master/TODO) to keep track of tasks. If somebody needs to be notified when a task is complete, we include a link to the appropriate email thread in the text file, along with a description of the task. This text-file is checked into version control which means we can easily summarize our completed tasks – the [updates page](/news) is generated from this file. 
+
+### Accounting
+
+We use a spreadsheet which we update once per month with revenue and costs. Every company we pay is listed under [running costs](#running-costs). In short:
+- Hosting (AWS, Bunny, MacinCloud)
+- Backups (Backblaze, Arq Backup)
+- Payment processing fees (Stripe and PayPal)
+- Domain registration (AWS)
+- Email hosting (Google Workspace)
+- Status monitoring (updown.io)
+- Writing and reviewing code (Anthropic, OpenAI)
+- Other software (iCloud)
+
+### Payment processing
+
+We use Stripe and PayPal to process payments. 
+
+<h2 id="running-costs">Running costs</h2>
+
+All of the companies we pay in order to run Blot. We try and keep this list as short as possible.
+
+| Service | Description | Annual cost |
+| --- | --- | ---: |
+| [updown.io](https://updown.io/) | Used to [monitor our servers](https://status.blot.im/) and issue alerts when they become unavailable. Excellent service and support.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $40.84 |
+| [Arq Backup](https://www.arqbackup.com/) | Used in combination with Backblaze to back up the computers we work on.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $69.99 |
+| [Anthropic](https://www.anthropic.com/) | Used to <a href="/about/engineering#tools">generate code</a>, fix bugs, identify problems with running infrastructure.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $240.00 |
+| [Bunny](https://bunny.net/) | Our CDN, which serves images and files. The cost of data egress from AWS is outrageous and probably what will cause us to eventually move Blot off AWS. Bunny does a good job of mitigating this pain for now.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | Varies |
+| [iCloud](https://www.apple.com/icloud/) | Used in order to sync your folder from iCloud. | $93.95 |
+| [Backblaze](https://www.backblaze.com/) | We use their cloud storage service B2 to store backups of our work machines and for offsite backups of production data. | $61.32 |
+| [Google Workspace](https://workspace.google.com/) | Google's email, document, storage and collaboration tools. | $109.80 |
+| [OpenAI](https://openai.com/) | Primarily used to review the code generated by Claude Code. | $240.00 |
+| [Stripe](https://stripe.com/) | Used to process card payments. The cost of processing payments pains us greatly. It really ought not to be so expensive. | Varies |
+| [PayPal](https://www.paypal.com/) | Used to process payments from customers who would rather pay with PayPal than by card. | Varies |
+| [AWS](https://aws.amazon.com/) | Cloud computing and infrastructure services used to run applications and store data. | Varies |
+| [MacinCloud](https://www.macincloud.com/) | The Mac that syncs your folder from iCloud. | Varies |

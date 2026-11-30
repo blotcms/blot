@@ -12,7 +12,7 @@ if (!reset || !email) {
 }
 
 var updateReset = function () {
-  reset.href = "/log-in/reset?email=" + encodeURIComponent(email.value);
+  reset.href = "/sites/log-in/reset?email=" + encodeURIComponent(email.value);
 };
 
 email.addEventListener("change", updateReset);

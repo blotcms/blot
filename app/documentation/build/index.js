@@ -1,6 +1,7 @@
 const config = require("config");
 const { join, dirname, basename, extname } = require("path");
 const fs = require("fs-extra");
+const sharp = require("sharp");
 const chokidar = require("chokidar");
 const html = require("./html");
 const favicon = require("./favicon");
@@ -25,12 +26,24 @@ const buildJS = require("./js")({
   source: SOURCE_DIRECTORY,
   destination: DESTINATION_DIRECTORY,
 });
+const buildHomeToolsSprite = require("./home-tools-sprite")({
+  source: SOURCE_DIRECTORY,
+  destination: DESTINATION_DIRECTORY,
+});
 
 const zip = require("templates/demo/zip");
 const tools = require("./tools");
 const templates = require("./templates");
 const generateThumbnail = require("./generate-thumbnail");
+const featuredAvatar = require("./featured-avatar");
+
+// The longer side of the video thumbnail's photos, in px
+const HOME_VIDEO_ICON = 80;
+
+// The template cards' screenshots, 0-<width>.webp, beside 0-card.webp (840)
+const CARD_WIDTHS = [240, 360, 480, 640];
 const gitCommits = require("../tools/git-commits").build;
+const prerender = require("../prerender");
 
 // Build fingerprint (development only).
 //
@@ -53,11 +66,10 @@ const BUILD_HASH_PATH = join(DESTINATION_DIRECTORY, ".build-hash");
 // fingerprint from such a build (the specs') only satisfies another.
 const NO_ZIP_PREFIX = "no-zip:";
 
-function computeViewsHash() {
-  return fingerprintFiles([
-    // All files in the views directory
-    SOURCE_DIRECTORY,
-
+// Every input but the views themselves: the build scripts and what they
+// read. A change to one of these rebuilds everything.
+function scriptInputs() {
+  return [
     // templates.js also reads from here (see loadTemplates in templates.js),
     // so it must affect the fingerprint too.
     TEMPLATES_SOURCE_DIRECTORY,
@@ -69,14 +81,119 @@ function computeViewsHash() {
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
     join(__dirname, "pageSpecificAssets.js"),
+    // This file's own copy step (handle) and the thumbnails it makes
+    __filename,
+    join(__dirname, "generate-thumbnail.js"),
+    join(__dirname, "favicon.js"),
+    join(__dirname, "home-tools-sprite.js"),
+    join(__dirname, "featured-avatar.js"),
+    join(__dirname, "../home-tools.js"),
     join(__dirname, "../tools/git-commits.js"),
     join(__dirname, "../tools/hljs.js"),
+    join(__dirname, "../tools/inline-icons.js"),
     join(__dirname, "../tools/finder/build.js"),
     // pane renders the docs windows and its stylesheet is in the docs bundle
     ...recursiveReadDir(join(__dirname, "../../helper/pane")).filter((f) =>
       /\/helper\/pane\/(index\.js|lib\/|css\/|icons\/)/.test(f)
     ),
-  ]);
+  ];
+}
+
+function computeViewsHash() {
+  // All files in the views directory, and every other input
+  return fingerprintFiles([SOURCE_DIRECTORY, ...scriptInputs()]);
+}
+
+// Incremental development builds. Beside the fingerprint, each build records
+// the other inputs' fingerprint and each view's size and modification time.
+// When only views have changed since (a branch switch, edits while the server
+// was down), the next start rebuilds just those, as the watcher would,
+// rather than all 800 or so files and every step.
+const BUILD_STATE_PATH = join(DESTINATION_DIRECTORY, ".build-state.json");
+
+async function viewSignatures() {
+  const signatures = {};
+  await Promise.all(
+    recursiveReadDir(SOURCE_DIRECTORY).map(async (file) => {
+      const stat = await fs.stat(file).catch(() => null);
+      if (stat)
+        signatures[file.slice(SOURCE_DIRECTORY.length + 1)] =
+          stat.mtimeMs + ":" + stat.size;
+    })
+  );
+  return signatures;
+}
+
+async function recordBuildState(skipZip) {
+  await fs.outputJson(BUILD_STATE_PATH, {
+    scripts:
+      (skipZip ? NO_ZIP_PREFIX : "") + (await fingerprintFiles(scriptInputs())),
+    views: await viewSignatures(),
+  });
+}
+
+// The views added, changed or removed since the last build, or null when
+// something else changed too (or nothing was recorded), which needs a full
+// build
+async function changedViews(skipZip) {
+  const state = await fs.readJson(BUILD_STATE_PATH).catch(() => null);
+  if (!state || !state.views) return null;
+
+  const scripts = await fingerprintFiles(scriptInputs());
+  if (
+    state.scripts !== scripts &&
+    !(skipZip && state.scripts === NO_ZIP_PREFIX + scripts)
+  )
+    return null;
+
+  const now = await viewSignatures();
+  return {
+    changed: Object.keys(now).filter((file) => state.views[file] !== now[file]),
+    removed: Object.keys(state.views).filter((file) => !(file in now)),
+  };
+}
+
+// Rebuilds the views changed since the last build, as the watcher does,
+// but each bundle and page set once however many of its files changed.
+// Resolves to false if a file could not be built.
+async function rebuildChanged({ changed, removed }) {
+  const handler = handle();
+  const results = [];
+  let css = false;
+  let js = false;
+
+  for (const path of removed) {
+    await fs.remove(join(DESTINATION_DIRECTORY, path));
+    if (path.endsWith(".css")) css = true;
+    if (path.endsWith(".js")) js = true;
+  }
+
+  const rest = [];
+  for (const path of changed) {
+    if (path.endsWith(".css") || path.endsWith(".js")) {
+      await fs.copy(
+        join(SOURCE_DIRECTORY, path),
+        join(DESTINATION_DIRECTORY, path)
+      );
+      if (path.endsWith(".css")) css = true;
+      else js = true;
+    } else if (path.includes("tools/") || path.startsWith("templates/")) {
+      rest.push(path);
+    } else {
+      results.push(await handler(path));
+    }
+  }
+
+  // The tools' and templates' pages are each rebuilt once, from all their
+  // sources
+  if (rest.some((path) => path.includes("tools/")))
+    results.push(await handler("how/tools/"));
+  if (rest.some((path) => path.startsWith("templates/")))
+    results.push(await handler("templates/"));
+  if (css) await buildCSS();
+  if (js) await buildJS();
+
+  return !results.includes(false);
 }
 
 async function isUpToDate(hash, skipZip) {
@@ -97,8 +214,20 @@ const BUILD_LOCK_TIMEOUT_MS = 10 * 60 * 1000;
 const BUILD_LOCK_FRESH_MS = 1000;
 const BUILD_LOCK_LOG_INTERVAL_MS = 10 * 1000;
 
+// One lock per checkout: the tmp directory is shared by the main checkout
+// and the worktree previews, each in its own container, where another
+// container's holder looks dead (its pid isn't ours to see) and its lock
+// would be taken over, or a live one waited on for nothing
 function documentationBuildLockPath() {
-  return join(config.tmp_directory, "documentation-build.lock");
+  const checkout = require("crypto")
+    .createHash("sha1")
+    .update(DESTINATION_DIRECTORY)
+    .digest("hex")
+    .slice(0, 12);
+  return join(
+    config.tmp_directory,
+    "documentation-build-" + checkout + ".lock"
+  );
 }
 
 function processIsAlive(pid) {
@@ -378,10 +507,18 @@ const handle =
         return;
       }
 
+      // pane's stylesheets and icons (watched below): its stylesheet only
+      if (path.startsWith("helper/pane/")) {
+        if (initial) return;
+        await buildCSS(path);
+        return;
+      }
+
       if (path.includes("tools/")) {
         if (initial) return;
         console.log("Rebuilding tools");
         await tools();
+        await buildHomeToolsSprite();
         return;
       }
 
@@ -414,6 +551,49 @@ const handle =
           ),
           { width: 48 }
         );
+        if (basename(path) === "0.png") {
+          await generateThumbnail(
+            join(SOURCE_DIRECTORY, path),
+            join(DESTINATION_DIRECTORY, dirname(path), "0-card.webp"),
+            { width: 840 }
+          );
+          // The template cards' srcset (index.html, templates/
+          // template-list.html): the cards show at 90 to 430px wide, so
+          // a browser picks the nearest of these for its screen instead
+          // of downscaling the 840px copy
+          for (const width of CARD_WIDTHS) {
+            await generateThumbnail(
+              join(SOURCE_DIRECTORY, path),
+              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.webp`),
+              { width }
+            );
+          }
+        }
+      } else if (
+        path.startsWith("images/home-video/") &&
+        path.endsWith(".jpg")
+      ) {
+        // The video thumbnail's photos show as icons about 10px across
+        // (documentation/home-video.js): 80px is enough for a screen with
+        // three pixels to the point, on hover
+        await fs.copy(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path)
+        );
+        await sharp(join(SOURCE_DIRECTORY, path))
+          .resize(HOME_VIDEO_ICON, HOME_VIDEO_ICON, { fit: "inside" })
+          .webp({ quality: 85 })
+          .toFile(join(DESTINATION_DIRECTORY, path.replace(/\.jpg$/, ".webp")));
+      } else if (path.startsWith("images/featured/") && path.endsWith(".jpg")) {
+        // The pages show the WebP copy (documentation/featured/index.js)
+        await fs.copy(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path)
+        );
+        await featuredAvatar(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path.replace(/\.jpg$/, ".webp"))
+        );
       } else if (path.endsWith(".html") && !path.includes("dashboard/")) {
         await buildHTML(path);
       } else if (path.endsWith(".css") && !initial) {
@@ -421,7 +601,8 @@ const handle =
           join(SOURCE_DIRECTORY, path),
           join(DESTINATION_DIRECTORY, path)
         );
-        await buildCSS();
+        // Only the bundles this file goes into
+        await buildCSS(path);
       } else if (path.endsWith(".js") && !initial) {
         await fs.copy(
           join(SOURCE_DIRECTORY, path),
@@ -471,6 +652,23 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     );
   }
 
+  // Only the views changed: rebuild those
+  if (!upToDate && config.environment === "development") {
+    const changes = await changedViews(skipZip);
+    if (changes) {
+      await fs.remove(BUILD_HASH_PATH);
+      const built = await logBuildStep(
+        `rebuilding ${changes.changed.length + changes.removed.length} changed documentation files`,
+        () => rebuildChanged(changes)
+      );
+      if (built) {
+        await recordBuildHash(hash, skipZip);
+        await recordBuildState(skipZip);
+      }
+      upToDate = true;
+    }
+  }
+
   // Only run expensive build steps if the output is stale
   if (!upToDate) {
     // A build cut short must not pass for a finished one
@@ -482,7 +680,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
 
     await logBuildStep("generating favicon", () =>
       favicon(
-        join(SOURCE_DIRECTORY, "images/logo.svg"),
+        join(SOURCE_DIRECTORY, "favicon.svg"),
         join(DESTINATION_DIRECTORY, "favicon.ico")
       )
     );
@@ -499,6 +697,10 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     );
 
     await logBuildStep("building tool pages", tools);
+    await logBuildStep(
+      "building the homepage's tools sprite",
+      buildHomeToolsSprite
+    );
     await logBuildStep("building documentation template pages", templates);
 
     await logBuildStep("building documentation and dashboard CSS", buildCSS);
@@ -525,11 +727,25 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
       console.error(e);
     }
 
+    // The pages built ahead, which the server sends as files
+    // (documentation/prerender.js). Not in development, where the views
+    // change under the server and each request renders afresh.
+    // A failure leaves every page to the server, as before, rather than
+    // failing the image.
+    if (config.environment !== "development") {
+      try {
+        await logBuildStep("prerendering the public pages", prerender);
+      } catch (e) {
+        await fs.remove(join(DESTINATION_DIRECTORY, prerender.DIRECTORY));
+      }
+    }
+
     // The hash from before the build: a source edited during it (the watcher
     // isn't running yet) then makes the next start build again. A file that
     // failed does the same, rather than staying broken until it next changes.
     if (config.environment === "development" && !copied.includes(false)) {
       await recordBuildHash(hash, skipZip);
+      await recordBuildState(skipZip);
     }
   }
 
@@ -552,6 +768,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
         for (const filePath of batch) results.push(await handler(filePath));
         if (config.environment === "development" && !results.includes(false)) {
           await recordBuildHash(await computeViewsHash(), skipZip);
+          await recordBuildState(skipZip);
         }
       });
       // The local proxy caches the site's pages, as in production, where a
@@ -567,6 +784,16 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
       })
       .on("all", (event, filePath) => {
         enqueue(filePath);
+      });
+
+    // pane's stylesheets and icons, which nodemon leaves to this watcher
+    // (scripts/development/unit/node.sh, docker-compose.worktree.yml): an
+    // edit rebuilds pane's stylesheet without restarting the server
+    const PANE_DIRECTORY = join(__dirname, "../../helper/pane");
+    chokidar
+      .watch(["css", "icons"], { cwd: PANE_DIRECTORY, ignoreInitial: true })
+      .on("all", (event, filePath) => {
+        enqueue("helper/pane/" + filePath);
       });
   }
 }
@@ -626,3 +853,4 @@ if (require.main === module) {
 module.exports.computeViewsHash = computeViewsHash;
 module.exports.rebuildTools = () => withDocumentationBuildLock(tools);
 module.exports.createWatchQueue = createWatchQueue;
+module.exports.documentationBuildLockPath = documentationBuildLockPath;
