@@ -8,6 +8,7 @@
 const fs = require("fs-extra");
 const { join } = require("path");
 const { marked } = require("marked");
+const cheerio = require("cheerio");
 const root = require("helper/rootDir");
 
 // [[{ html, text }, ...], ...]: each group's headlines, in order
@@ -34,15 +35,11 @@ function parse(source) {
   return groups.filter((group) => group.length);
 }
 
+// The headline as HTML for the Updates page, and as plain text for the
+// About index's summaries
 function item(markdown) {
   const html = marked.parseInline(markdown.trim());
-  const text = html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  const text = cheerio.load(html, null, false).text();
   return { html, text };
 }
 
