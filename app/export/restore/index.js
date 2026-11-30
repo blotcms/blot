@@ -210,7 +210,7 @@ async function restoreTemplates(blog, data, archive, report) {
 
       if (typeof extra.url === "string" || Array.isArray(extra.url))
         update.url = extra.url;
-      else update.url = "/" + view.name;
+      else update.url = await urlFrom(template.urlsFrom, view.name);
 
       if (source.isObject(extra.locals)) update.locals = extra.locals;
       if (source.isObject(extra.partials)) update.partials = extra.partials;
@@ -233,6 +233,22 @@ async function restoreTemplates(blog, data, archive, report) {
 
     report.counts.templates++;
   }
+}
+
+// A view's URL when the export has none: the URL of the view of the same
+// name in the site template it was cloned from, or else its own name
+async function urlFrom(siteTemplateID, name) {
+  if (siteTemplateID) {
+    const view = await Template.getView(siteTemplateID, name).catch(() => null);
+
+    if (view) {
+      if (Array.isArray(view.urlPatterns) && view.urlPatterns.length)
+        return view.urlPatterns;
+      if (view.url) return view.url;
+    }
+  }
+
+  return "/" + name;
 }
 
 async function restoreAssets(blog, data, archive, report) {

@@ -9,10 +9,13 @@ const { ArchiveError } = require("./archive");
 //     notFound: { log: [{ url, at }], ignored: [url] },
 //     entries: { <path>: { guid, created, updated, contentHash, formerURLs } },
 //     templates: [{ id, slug, name, description, localEditing, package,
-//                   views: [{ name, entry }] }],
+//                   views: [{ name, entry }], urlsFrom }],
 //     assets: [{ relPath, entry }],
 //     folder: [{ relPath, entry, isDirectory }],
 //     lost: [what this format can't restore] }
+//
+// urlsFrom names a site template whose views' URLs stand in for ones the
+// export doesn't have (format 1).
 //
 // entry is the name of the file in the archive. Anything of the wrong shape
 // is left out rather than trusted: the archive came from a person's upload.
@@ -165,6 +168,84 @@ async function format2(archive, manifest) {
   };
 }
 
+// The zip Blot made before format 2: blog.json (the blog as the dashboard
+// had it), folder/ (files only, .git directories included), static/ (every
+// generated asset) and templates/<slug>/ with each view's content beside the
+// template's raw metadata as package.json. It has no redirects, 404s or
+// entry dates, and no view URLs: those are taken from the site template a
+// template was cloned from, where there is one.
+async function format1(archive) {
+  const blog = await archive.json("blog.json", {});
+
+  if (!isObject(blog))
+    throw new ArchiveError("This export's blog.json can't be read");
+
+  const sourceBlogID = typeof blog.id === "string" ? blog.id : undefined;
+  const settings = {};
+
+  for (const name of Object.keys(require("models/blog").scheme.TYPE))
+    if (blog[name] !== undefined) settings[name] = blog[name];
+
+  const slugs = new Set();
+
+  for (const entry of archive.names("templates/")) {
+    const slug = entry.slice("templates/".length).split("/")[0];
+    if (safeName(slug)) slugs.add(slug);
+  }
+
+  const templates = [];
+
+  for (const slug of slugs) {
+    const base = "templates/" + slug + "/";
+    const metadata = await archive.json(base + "package.json", {});
+
+    if (!isObject(metadata)) continue;
+
+    const template = {
+      id: typeof metadata.id === "string" ? metadata.id : "",
+      slug,
+      name:
+        typeof metadata.name === "string" && metadata.name
+          ? metadata.name
+          : slug,
+      description:
+        typeof metadata.description === "string" ? metadata.description : "",
+      localEditing: metadata.localEditing === true,
+      package: { locals: isObject(metadata.locals) ? metadata.locals : {} },
+      views: [],
+      urlsFrom:
+        typeof metadata.cloneFrom === "string" &&
+        metadata.cloneFrom.startsWith("SITE:")
+          ? metadata.cloneFrom
+          : "",
+    };
+
+    // A local-editing template is in the folder too, which builds it
+    if (!template.localEditing) {
+      template.views = archive
+        .names(base)
+        .filter((entry) => !entry.endsWith("/"))
+        .map((entry) => ({ name: entry.slice(base.length), entry }))
+        .filter(({ name }) => name !== "package.json" && safeName(name));
+    }
+
+    templates.push(template);
+  }
+
+  return {
+    format: 1,
+    sourceBlogID,
+    settings,
+    redirects: [],
+    notFound: { log: [], ignored: [] },
+    entries: {},
+    templates,
+    assets: assetEntries(archive, "static/"),
+    folder: folderEntries(archive, "folder/"),
+    lost: ["dates", "redirects", "404s", "view URLs"],
+  };
+}
+
 // Resolves to the export's contents, or rejects with an ArchiveError when the
 // archive isn't an export Blot can restore
 async function read(archive) {
@@ -176,6 +257,8 @@ async function read(archive) {
 
     return format2(archive, manifest);
   }
+
+  if (archive.has("blog.json")) return format1(archive);
 
   throw new ArchiveError(
     "This isn't a Blot export. It may have been cut short while downloading."
