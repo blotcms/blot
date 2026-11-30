@@ -44,13 +44,9 @@ function timeline(days) {
     .map((day, i) => {
       const latest = day.commits[0];
       const date = moment(latest.date);
-      const daysAgo = moment()
-        .startOf("day")
-        .diff(date.clone().startOf("day"), "days");
-      let label = date.format("MMM D");
-      if (daysAgo === 0) label = "Today";
-      else if (daysAgo === 1) label = "Yesterday";
-      else if (daysAgo < 7) label = date.format("dddd");
+      // In full: js/relative-dates.js says "Today", "Yesterday" or "3 days
+      // ago" in the viewer's own calendar, as the page is cached
+      const label = date.format("D MMM YYYY");
       const count = day.commits.length;
       return {
         label,

@@ -64,47 +64,45 @@ function hiddenBecause(record, blog, entry, shown) {
   return null;
 }
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
-const MONTH = 30 * DAY;
-const YEAR = 365 * DAY;
+const DAY = 24 * 60 * 60 * 1000;
 
-// "3 days ago", "1 week ago"
-const ago = (count, unit) => `${count} ${unit}${count === 1 ? "" : "s"} ago`;
-
-// Under a year old: "just now", "5 minutes ago", "4 hours ago", "3 days
-// ago", "2 weeks ago", "1 month ago". Older: "19 November 2026", in the
-// blog's time zone. The page isn't cached, so this is worked out as it is
-// rendered.
+// Within the last week: "today", "yesterday" or "3 days ago", by calendar day
+// in the blog's time zone. Older: "19 Nov 2026". The page isn't cached, so
+// this is worked out as it is rendered.
 function formatDate(dateStamp, timeZone, now = Date.now()) {
   if (!dateStamp) return "";
 
-  const age = now - dateStamp;
+  const parts = (stamp, zone) => {
+    const found = {};
+    for (const { type, value } of new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: zone,
+    }).formatToParts(new Date(stamp)))
+      found[type] = value;
+    return found;
+  };
 
-  if (age >= 0 && age < YEAR) {
-    if (age < MINUTE) return "just now";
-    if (age < HOUR) return ago(Math.floor(age / MINUTE), "minute");
-    if (age < DAY) return ago(Math.floor(age / HOUR), "hour");
-    if (age < WEEK) return ago(Math.floor(age / DAY), "day");
-    if (age < MONTH) return ago(Math.floor(age / WEEK), "week");
-    return ago(Math.floor(age / MONTH), "month");
-  }
-
-  const options = { day: "numeric", month: "long", year: "numeric" };
+  let zone = timeZone || "UTC";
 
   try {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: timeZone || "UTC",
-    }).format(new Date(dateStamp));
+    parts(now, zone);
   } catch (err) {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: "UTC",
-    }).format(new Date(dateStamp));
+    zone = "UTC";
   }
+
+  const then = parts(dateStamp, zone);
+  const today = parts(now, zone);
+  const index = ({ year, month, day }) =>
+    Date.parse(`${month} ${day}, ${year} UTC`) / DAY;
+  const days = Math.round(index(today) - index(then));
+
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+
+  return `${then.day} ${then.month} ${then.year}`;
 }
 
 function site(record, blog, extended) {

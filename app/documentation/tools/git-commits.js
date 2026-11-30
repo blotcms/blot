@@ -56,27 +56,22 @@ const middleware = async (req, res, next) => {
   try {
     const { recent_commits, days } = await load();
 
-    // Update commit `time` and `fromNow` on each request for accuracy
-    const dateFormat = "MMM D, YYYY";
-    const today = moment().format(dateFormat);
-    const yesterday = moment().subtract(1, "days").format(dateFormat);
+    // Each day's heading is the date in full, as the page is cached;
+    // js/relative-dates.js says "Today", "Yesterday" or "3 days ago" in the
+    // viewer's own calendar
+    const dateFormat = "D MMM YYYY";
 
     const updatedDays = days.map((dayGroup) => {
-      // Update each commit within the group
       const updatedCommits = dayGroup.commits.map((commit) => {
         commit.time = moment(commit.date).format(dateFormat);
-
-        if (commit.time === today) commit.time = "Today";
-        else if (commit.time === yesterday) commit.time = "Yesterday";
-        else if (
-          moment(commit.date).valueOf() > moment().subtract(6, "days").valueOf()
-        )
-          commit.time = moment(commit.date).fromNow();
-
         return commit;
       });
 
-      return { day: updatedCommits[0].time, commits: updatedCommits };
+      return {
+        day: updatedCommits[0].time,
+        datetime: moment(updatedCommits[0].date).format("YYYY-MM-DD"),
+        commits: updatedCommits,
+      };
     });
 
     const updatedRecentCommits = recent_commits.map((commit) => ({

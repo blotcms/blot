@@ -42,7 +42,7 @@
       <section class="news-column" aria-labelledby="done">
         <h2 id="done">Done</h2>
         {{#days}}
-        <h3 class="news-day">{{day}}</h3>
+        <h3 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h3>
         <ul class="news-done">
           {{#commits}}
           <li>
