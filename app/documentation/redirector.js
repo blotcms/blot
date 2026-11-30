@@ -50,7 +50,7 @@ const internal = {
   "/about/notes/business/unlimited-bandwidth": "/about/business",
   "/about/notes/business/technique": "/about/business",
   "/about/notes/programming/technique": "/about/engineering/tools",
-  "/about/notes/design/technique": "/about/design/tools",
+  "/about/notes/design/technique": "/about/design#tools",
   "/about/notes/business/project-management": "/about/business",
   "/about/notes/design/aesthetic": "/about/design",
   "/about/notes/design/irritating-websites": "/about/design",
@@ -131,6 +131,9 @@ const internal = {
   "/configuring": "/how/configure",
   "/tools": "/how/tools",
   // About's pages that became sections of their index page
+  "/about/design/tools": "/about/design#tools",
+  "/about/design/lessons": "/about/design#lessons",
+  "/about/design/templates": "/about/design#templates",
   "/about/business/running-costs": "/about/business#running-costs",
   "/about/tools": "/about/business#tools",
   "/about/history": "/about#history",
