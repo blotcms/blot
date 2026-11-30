@@ -13,7 +13,7 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ## Front-end
 
-- **Speed above everything**. We run almost everything send to the client through as many build-time minifiers and compressors as is reasonable. We want to improve the speed of Blot. We also use a neat script called [instant.page](https://instant.page/) to begin fetching a page when the user hovers over a link.
+- **Speed above everything**. We run almost everything send to the client through as many build-time minifiers and compressors as is reasonable. We want to improve the speed of Blot. We also use a neat script called [instant.page](https://instant.page/) to begin fetching a page when a reader hovers over a link.
 
 - **As little JavaScript as possible**. In general, we want to do as much computation as possible on the server, as little as possible on the client. This is because we control the server, but not the client.
 
@@ -27,7 +27,7 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 - [Redis](https://redis.io/) for all data that isn't efficient to store on disk. Redis runs on a seperate machine to the reverse proxy and application servers. It's backed up every hour to S3 and backups are retained for a week. Originally we selected redis as a database because we found the simplicity of a key-value store appealing. 
 
-### Content Delivery Network
+### CDN
 
 - [Bunny](https://bunny.net/) is faster and cheaper than [Cloudfront](https://aws.amazon.com/cloudfront/). We were burnt with a bad Cloudfront bill due to a configuration issue with the video on Blot's homepage and were annoyed enough to take our business elsewhere.
 
@@ -103,7 +103,7 @@ We installed iftop to visualize bandwidth
 
 We thought it might be something to do with proxy buffering but since NGINX was serving the image (and not node) the proxying was not the culprit
 
-Content download for [an image on Blot](http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg) is about 424.657534247 KB/s. What gives? Imgur is giving us 2989.071038251KB/s for a js file.
+Download speed for [an image on Blot](http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg) is about 424.657534247 KB/s. What gives? Imgur is giving us 2989.071038251KB/s for a js file.
 
 Finally we discovered that AWS offers a service called [enhanced networking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html). It was installed but not activated on our instance:
 

@@ -55,7 +55,7 @@ When you design a website, you should start with a paragraph of text and work ou
 
 ## While the page loads its layout should remain
 
-We dislike when the layout of the page shifts around as it loads. It upsets us when we try to click on a link, only for the page layout to shift under our finger as an image off the screen finally loads. The fix for this problem is easy: block out the space required by content loaded after your page has been rendered. You can almost always determine in advance the aspect ratio of advertising inserts or embedded media. For example, specify the width and height of images in your site's HTML markup. This means the browser doesn't need to adjust the layout of the page as it determines the dimensions of the loaded image. The solution is to work out the width and height of images on the server, and deliver the HTML to the browser with this information. You can use a different strategy for responsive images to achieve the same result: as the image loads, the layout remains the same.
+We dislike when the layout of the page shifts around as it loads. It upsets us when we try to click on a link, only for the page layout to shift under our finger as an image off the screen finally loads. The fix for this problem is easy: block out the space required by images and embeds that load after the page. You can almost always determine in advance the aspect ratio of advertising inserts or embedded media. For example, specify the width and height of images in your site's HTML markup. This means the browser doesn't need to adjust the layout of the page as it determines the dimensions of the loaded image. The solution is to work out the width and height of images on the server, and deliver the HTML to the browser with this information. You can use a different strategy for responsive images to achieve the same result: as the image loads, the layout remains the same.
 
 ## When part of the page is obscured
 
@@ -149,7 +149,7 @@ If the title of a blog post is long, it was made so intentionally. It is not up 
 ### Don't cover the text with any dialog or 
 
 
-Ultimately we must bear in mind a respect for content. We are trying to design a frame for this content to hang on and it is important to avoid the tempation of designing for the frame, instead of the stuff inside (we have no ownership of that so it's hard to be proud of it).
+Ultimately we must bear in mind a respect for what people publish. We are trying to design a frame for their writing and images to hang on and it is important to avoid the tempation of designing for the frame, instead of the stuff inside (we have no ownership of that so it's hard to be proud of it).
 
 
 ---
