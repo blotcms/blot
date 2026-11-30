@@ -71,6 +71,23 @@
     <h2>Sync folder</h2>
     {{> client_list}}
 
+    <!-- People who publish with Blot (./featured), as the documentation's
+         grey cards with the avatar round and the role under the name -->
+    <h2>Discover</h2>
+    <p>Some of the people who publish with Blot.</p>
+    <ul class="card-grid home-people" role="list">
+      {{#homePeople}}
+      <li>
+        <a href="{{{link}}}" target="_blank" rel="noopener">
+          <img class="card-grid-icon home-person-avatar" src="{{{image_url}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
+          <span class="card-grid-name">{{name}}</span>
+          <span class="home-person-role">{{role}}</span>
+        </a>
+      </li>
+      {{/homePeople}}
+    </ul>
+    <p class="home-onward"><a href="/discover">Discover more sites</a></p>
+
     <!-- The plan on column 2, how Blot is funded on column 3 -->
     <h2>Pricing</h2>
     <div class="home-pricing">
@@ -92,23 +109,6 @@
       <li><a href="/how/configure/link-format"><span class="a">Link format</span><br>Change the format of your post URLs. {{> chevron}}</a></li>
     </ul>
 
-    <!-- People who publish with Blot (./featured), as the documentation's
-         grey cards with the avatar round and the role under the name -->
-    <h2>Discover</h2>
-    <p>Some of the people who publish with Blot.</p>
-    <ul class="card-grid home-people" role="list">
-      {{#homePeople}}
-      <li>
-        <a href="{{{link}}}" target="_blank" rel="noopener">
-          <img class="card-grid-icon home-person-avatar" src="{{{image_url}}}" alt="" width="48" height="48" loading="lazy" decoding="async">
-          <span class="card-grid-name">{{name}}</span>
-          <span class="home-person-role">{{role}}</span>
-        </a>
-      </li>
-      {{/homePeople}}
-    </ul>
-    <p class="home-onward"><a href="/discover">Discover more sites</a></p>
-
     <!-- File types, ways to sync and apps, in three columns across
          columns 2 to 4 (documentation/home.js) -->
     <h2>Tools</h2>
@@ -122,7 +122,6 @@
 
     {{#homeHasDone}}
     <h2>Updates</h2>
-    <p>Blot is an active project.</p>
     <!-- A timeline: a row per day, newest first, with how many changes
          that day had and the newest of them (documentation/home.js) -->
     <ol class="home-done">
