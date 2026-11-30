@@ -2,15 +2,34 @@ const { loadTemplates, popular } = require("./build/templates");
 const { people } = require("./discover");
 const moment = require("moment");
 
-// The homepage's tools section: apps people write in, in rough order of
-// popularity. Each links to its guide; the icons are in
-// views/how/tools/icons.
+// The homepage's tools section: three rows of six apps, each with its kind
+// under its name, the kinds mixed. Each links to its guide in
+// views/how/tools; the icons are in views/how/tools/icons.
 const tools = [
-  ["/how/tools/obsidian", "Obsidian", "/how/tools/icons/obsidian.png"],
-  ["/how/tools/ia-writer", "iA Writer", "/how/tools/icons/ia-writer.png"],
-  ["/how/tools/bear", "Bear", "/how/tools/icons/bear.png"],
-  ["/how/tools/ulysses", "Ulysses", "/how/tools/icons/ulysses.png"],
-].map(([href, name, icon]) => ({ href, name, icon }));
+  ["obsidian", "Obsidian", "Writing", "png"],
+  ["ia-writer", "iA Writer", "Writing", "png"],
+  ["word", "Microsoft Word", "Writing", "png"],
+  ["lightroom", "Lightroom", "Photos", "png"],
+  ["google-docs", "Google Docs", "Writing", "png"],
+  ["ulysses", "Ulysses", "Writing", "png"],
+  ["bear", "Bear", "Writing", "png"],
+  ["soundcloud", "SoundCloud", "Audio", "png"],
+  ["typora", "Typora", "Writing", "png"],
+  ["mailchimp", "Mailchimp", "Newsletter", "png"],
+  ["shortcuts", "Shortcuts", "Automation", "png"],
+  ["disqus", "Disqus", "Comments", "png"],
+  ["bandcamp", "Bandcamp", "Audio", "png"],
+  ["plausible", "Plausible", "Analytics", "png"],
+  ["buttondown", "Buttondown", "Newsletter", "png"],
+  ["zapier", "Zapier", "Automation", "png"],
+  ["fathom", "Fathom", "Analytics", "png"],
+  ["ifttt", "IFTTT", "Automation", "svg"],
+].map(([slug, name, kind, extension]) => ({
+  href: "/how/tools/" + slug,
+  name,
+  kind,
+  icon: "/how/tools/icons/" + slug + "." + extension,
+}));
 
 // How many days of work the homepage's timeline shows
 const DONE = 4;

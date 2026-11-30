@@ -49,7 +49,7 @@
 
 .home-hero h1 {
   max-width: none;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   border: 0;
   color: var(--text-color);
@@ -61,7 +61,7 @@
    264px card, as the sketch has it */
 .home-hero .home-video {
   --home-video-w: 234.26px;
-  margin: 24px 0 0;
+  margin: 16px 0 0;
 }
 
 /* 234.26 / 1280 */
@@ -70,7 +70,7 @@
 }
 
 .home-hero .home-intro-cta {
-  margin: 24px 0 0;
+  margin: 28px 0 0;
 }
 
 /* The page's grid: 60% of the window, from its top edge, behind the
@@ -85,9 +85,9 @@
     min-height: 380px;
     min-height: max(60vh, 380px);
     margin-top: -96px;
-    /* 48px above the line (under the header's 96px) and 96px under the
+    /* 80px above the line (under the header's 96px) and 128px under the
        button, at least, when the hero outgrows the window's 60% */
-    padding: 144px 0 96px;
+    padding: 176px 0 128px;
   }
 
   .home-hero-inner {
@@ -98,24 +98,6 @@
 @media (max-width: 768px) {
   .home-hero {
     margin-inline: 20px;
-  }
-}
-
-/* The introduction under the line, above the thumbnail, in the
-   documentation's paragraphs' type; on the page's grid, one column wide */
-.home-hero .home-intro {
-  max-width: 680px;
-  margin: 0;
-  color: #111;
-  font: 400 16px / 24px var(--font-family);
-  letter-spacing: -0.09008px;
-}
-
-@media (min-width: 1081px) {
-  .home-hero .home-intro {
-    /* One column plus a gutter: half the inner box (columns 2 and 3) and
-       half a gutter */
-    max-width: calc((100% + var(--page-gutter)) / 2);
   }
 }
 
@@ -943,20 +925,24 @@
   }
 }
 
-/* Tools: file types, ways to sync and apps in ruled rows, two columns,
-   and three across columns 2 to 4 where the page has them
-   (documentation/home.js) */
+/* Tools: apps as the people under the hero are laid out (.home-people-
+   strip): a 32px icon beside the name and, in grey under it, the kind;
+   two to a row, four from 641px, and six across columns 2 to 4 where the
+   page has them (documentation/home.js) */
 .documentation-article > .home-tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--page-gutter);
+  gap: 16px var(--page-gutter);
   max-width: none;
-  margin: 16px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .home-tools li {
+  min-width: 0;
   margin: 0;
   padding: 0;
 }
@@ -964,27 +950,69 @@
 .home-tools a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--border-color);
+  gap: 8px;
   color: var(--text-color);
   text-decoration: none;
 }
 
-.home-tools a:hover {
-  color: var(--accent-color);
+.home-tools img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  object-fit: contain;
 }
 
-.home-tools img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
+.home-tools-text {
+  display: block;
+  min-width: 0;
+  text-align: left;
+}
+
+.home-tools-name,
+.home-tools-kind {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-tools-kind {
+  color: #767676;
+}
+
+.home-tools a:hover .home-tools-name {
+  text-decoration: underline;
+}
+
+/* Every row full: eight on phones, sixteen at four to a row */
+@media (max-width: 640px) {
+  .home-tools li:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) {
+  .documentation-article > .home-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1299px) {
+  .home-tools li:nth-child(n + 17) {
+    display: none;
+  }
 }
 
 @media (min-width: 1081px) {
   .documentation-article > .home-tools {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-right: var(--wide-overhang);
+  }
+}
+
+@media (min-width: 1300px) {
+  .documentation-article > .home-tools {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

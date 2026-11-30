@@ -6,7 +6,6 @@
 <section class="home-hero">
   <div class="home-hero-inner">
     <h1>Blot turns a folder into a website.</h1>
-    <p class="home-intro">Add a file to your folder and it becomes a post. There's no publishing interface, just your files.</p>
     {{> video-thumbnail}}
     <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
   </div>
@@ -99,13 +98,13 @@
       <p>Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.</p>
     </div>
 
-    <!-- File types, ways to sync and apps, in three columns across
-         columns 2 to 4 (documentation/home.js) -->
+    <!-- Apps, six to a row across columns 2 to 4 as the people under the
+         hero, each icon beside its name and kind (documentation/home.js) -->
     <h2>Tools</h2>
     <p>Blot publishes files, so it works with your favorite text editor, word processor and photo app.</p>
     <ul class="home-tools" role="list">
       {{#homeTools}}
-      <li><a href="{{href}}"><img src="{{#cdn}}{{{icon}}}{{/cdn}}" alt="" width="16" height="16" loading="lazy">{{name}}</a></li>
+      <li><a href="{{href}}"><img src="{{#cdn}}{{{icon}}}{{/cdn}}" alt="" width="32" height="32" loading="lazy"><span class="home-tools-text"><span class="home-tools-name">{{name}}</span><span class="home-tools-kind">{{kind}}</span></span></a></li>
       {{/homeTools}}
     </ul>
     <p class="home-onward"><a href="/how/tools">All tools</a></p>
