@@ -484,7 +484,8 @@ const handle =
           join(SOURCE_DIRECTORY, path),
           join(DESTINATION_DIRECTORY, path)
         );
-        await buildCSS();
+        // Only the bundles this file goes into
+        await buildCSS(path);
       } else if (path.endsWith(".js") && !initial) {
         await fs.copy(
           join(SOURCE_DIRECTORY, path),
