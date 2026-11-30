@@ -341,7 +341,8 @@ async function saveBlog(req, res, next) {
         err.handle &&
         err.handle.message === "That username was already in use."
       ) {
-        newBlog.handle += randomChars(5);
+        // Handles are at most 70 characters (models/blog/validate/handle.js)
+        newBlog.handle = newBlog.handle.slice(0, 65) + randomChars(5);
         continue;
       }
 

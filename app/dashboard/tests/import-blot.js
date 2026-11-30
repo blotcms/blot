@@ -205,6 +205,38 @@ describe("restoring a Blot export from the dashboard", function () {
     }
   }, 30000);
 
+  it("creates the new site when the export's title makes a long handle that is taken", async function () {
+    const User = require("models/user");
+    const title = "a".repeat(68);
+    const handleFromTitle = require("dashboard/account/util/handleFromTitle");
+
+    await User.set(this.user.uid, { paypal: activePayPal() });
+    // The source site has the handle the title makes
+    await Blog.set(this.source.id, { handle: handleFromTitle(title) });
+    expect((await Blog.get({ id: this.source.id })).handle).toBe(
+      handleFromTitle(title)
+    );
+
+    const created = await post(this, "/sites/account/create-site", {
+      _csrf: await token(this, "/sites/account/create-site"),
+      title,
+    });
+    expect(created.status).toBeLessThan(400);
+
+    const user = await User.getById(this.user.uid);
+    const newBlogID = user.blogs.find(
+      (id) => id !== this.blog.id && id !== this.source.id
+    );
+
+    try {
+      expect(newBlogID).toBeDefined();
+      const blog = await Blog.get({ id: newBlogID });
+      expect(blog.handle.length).toBeLessThan(71);
+    } finally {
+      if (newBlogID) await Blog.remove(newBlogID).catch(() => {});
+    }
+  });
+
   it("doesn't restore into a site created later without asking", async function () {
     const User = require("models/user");
 
