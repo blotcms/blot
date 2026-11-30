@@ -216,7 +216,7 @@ documentation.get(
 // The pages documentation/build/templates.js builds leave the host in their
 // links to the demo sites and the CDN for the served page to fill in, since
 // the build runs in the image build, which doesn't know it
-documentation.get(["/templates", "/templates/*"], (req, res, next) => {
+documentation.use("/templates", (req, res, next) => {
   res.locals.host = config.host;
   next();
 });
