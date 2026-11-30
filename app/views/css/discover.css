@@ -97,10 +97,22 @@
 /* A post: the site's name with a small avatar, then its title and photos,
    or a box with the title and excerpt. A run of posts from one site shows
    the name once, and only the run's last post has a hairline under it. */
+/* Half the window wide, from column 2's edge, where the column has the
+   room (the People card is in column 4); the base list cap
+   (css/base.css, ul max-width: 600px) doesn't apply */
 .discover-grid {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 769px) {
+  .discover-grid {
+    width: min(50vw, 100%);
+  }
 }
 
 .discover-card {
