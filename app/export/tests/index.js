@@ -145,6 +145,7 @@ describe("export", function () {
 
     expect(read(files, "templates.json")).toEqual([
       {
+        id: template.id,
         slug: "mine",
         name: "mine",
         description: "",

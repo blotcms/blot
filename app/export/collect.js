@@ -132,7 +132,7 @@ function safeName(name) {
   );
 }
 
-// [{ slug, name, description, localEditing, package, views: [{ name,
+// [{ id, slug, name, description, localEditing, package, views: [{ name,
 // content }] }] for every template the blog owns. A local-editing template's
 // views and package.json are in the blog's folder (Templates/<slug>), which
 // the restore builds them from, so only its listing is carried here.
@@ -154,6 +154,7 @@ async function templates(blogID) {
       continue;
 
     const template = {
+      id: metadata.id,
       slug: metadata.slug,
       name: metadata.name,
       description: metadata.description || "",

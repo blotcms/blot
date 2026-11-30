@@ -112,7 +112,8 @@ async function write(blogID, archive, options = {}) {
   archive.append(json(data.entries), { name: "entries.json" });
   archive.append(
     json(
-      data.templates.map(({ slug, name, description, localEditing }) => ({
+      data.templates.map(({ id, slug, name, description, localEditing }) => ({
+        id,
         slug,
         name,
         description,

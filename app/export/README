@@ -16,8 +16,9 @@ Layout (format 2):
   entries.json       { <path>: { guid, created, updated, dateStamp,
                      contentHash, url, formerURLs } } for every entry which
                      isn't deleted
-  templates.json     [{ slug, name, description, localEditing }] for every
-                     template the blog owns
+  templates.json     [{ id, slug, name, description, localEditing }] for
+                     every template the blog owns (id is the template's ID
+                     here, which settings.template may name)
   templates/<slug>/package.json, templates/<slug>/views/<view>
                      a dashboard template (not local-editing), with
                      package.json in the folder format (models/template/
