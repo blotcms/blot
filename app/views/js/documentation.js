@@ -13,7 +13,6 @@ require("./questions-edit.js");
 require("./watch.js");
 require("./details-dismiss.js");
 require("./public-menu.js");
-require("./footer-updated.js");
 require("./relative-dates.js");
 require("./discover.js");
 

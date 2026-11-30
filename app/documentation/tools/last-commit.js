@@ -1,5 +1,5 @@
 // When the running code was last changed, for the public footer's "Updated
-// …" (partials/footer.html, js/footer-updated.js): the newest commit's time.
+// …" (partials/footer.html, js/relative-dates.js): the newest commit's time.
 // Production images have no .git, so CI records it in last-commit.json
 // (build/latest-commits.js) before the image is built; without that file
 // (local development, preview slots) git is asked. Read once per process,
@@ -30,12 +30,16 @@ function read() {
 function lastCommit() {
   const date = new Date(read() || NaN);
   if (isNaN(date)) return null;
-  const label = date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  // In full, as 23 Nov 2026: the browser says today, yesterday or how many
+  // days ago (js/relative-dates.js)
+  const label = date
+    .toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .replace("Sept", "Sep");
   const time = date.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
