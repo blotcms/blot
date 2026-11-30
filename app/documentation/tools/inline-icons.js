@@ -11,19 +11,33 @@ const MAX_BYTES = 2048;
 
 const cache = new Map();
 
+// Cuts out each comment, from "<!--" to the next "-->" or "--!>", and
+// everything after a "<!--" that never closes, until no "<!--" is left
+function stripComments(text) {
+  let start;
+  while ((start = text.indexOf("<!--")) !== -1) {
+    const ends = ["-->", "--!>"]
+      .map((marker) => {
+        const at = text.indexOf(marker, start + 4);
+        return at === -1 ? -1 : at + marker.length;
+      })
+      .filter((at) => at !== -1);
+    text = ends.length
+      ? text.slice(0, start) + text.slice(Math.min(...ends))
+      : text.slice(0, start);
+  }
+  return text;
+}
+
 function dataURI(path) {
   if (cache.has(path)) return cache.get(path);
 
   let uri = null;
 
   try {
-    const svg = fs
-      .readFileSync(join(VIEWS, path), "utf8")
-      .replace(/<\?xml[^>]*\?>/, "")
-      // Comments out, then any stray marker left over, so a removal can't
-      // join two halves into a new one
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<!--|-->/g, "")
+    const svg = stripComments(
+      fs.readFileSync(join(VIEWS, path), "utf8").replace(/<\?xml[^>]*\?>/, "")
+    )
       .replace(/>\s+</g, "><")
       .trim();
 
