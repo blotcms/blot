@@ -4,8 +4,6 @@
 
 <p>Blot turns a folder into a website. Instead of a traditional CMS, Blot uses files and folders: to update your website, you add, edit or remove a file. No forms to fill out, no publishing text boxes.</p>
 
-<p>Blot is <a href="/source-code">open source</a> and has served thousands of customers for the last {{yearsRunning}} years.</p>
-
 <h2>Why does Blot exist?</h2>
 
 <p>

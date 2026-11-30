@@ -173,12 +173,7 @@ notes.get(
     // when they are built (build/html.js), for the notes rendered here
     const $ = cheerio.load(res.locals.body, { decodeEntities: false }, false);
     typeset($);
-    // The years since Blot began in 2014, for the index's {{yearsRunning}}
-    // (the notes are Markdown, which Mustache doesn't render)
-    res.locals.body = $.html().replace(
-      /\{\{yearsRunning\}\}/g,
-      new Date().getFullYear() - 2014
-    );
+    res.locals.body = $.html();
 
     // The page's title heads the column (about/template.html), for screen
     // readers only on the index, whose list of pages starts with About. The
