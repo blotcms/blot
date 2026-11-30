@@ -44,9 +44,9 @@ html {
   --max-width: 840px;
 
   /* The public pages' grid (css/documentation-layout.css): four columns
-     between 30px margins, a gutter apart */
-  --page-margin: 30px;
+     a gutter apart, with a gutter's margin at each edge of the window */
   --page-gutter: 24px;
+  --page-margin: var(--page-gutter);
 }
 
 html,

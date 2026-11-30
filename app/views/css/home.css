@@ -2,7 +2,7 @@
    gives them this main class): the page's own margins, and the footer at
    the foot of the window when the page is short */
 .content.home-content {
-  --home-gutter: 30px;
+  --home-gutter: var(--page-margin);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

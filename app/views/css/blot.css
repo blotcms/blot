@@ -169,8 +169,8 @@ background {
 /* The page's margins and, wide enough for its four columns, its gutter
    (main.home-content sets --home-gutter) */
 .home.wide-page {
-  --home-gap: var(--home-gutter, 30px);
-  padding-inline: var(--home-gutter, 30px);
+  --home-gap: var(--home-gutter, var(--page-margin));
+  padding-inline: var(--home-gutter, var(--page-margin));
 }
 
 @media (min-width: 1081px) {
@@ -369,7 +369,7 @@ a.bordered-button {
    then the breadcrumbs; the close button on the right */
 .template-page-header {
   position: relative;
-  padding: 20px 30px 12px 17px;
+  padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
 }
 
 .template-page-header-row {
@@ -425,7 +425,7 @@ a.bordered-button {
   grid-template-areas: "preview folder";
   gap: 3rem;
   align-items: start;
-  padding: 0 30px;
+  padding: 0 var(--page-margin);
   margin-bottom: 3rem;
 }
 
@@ -1536,11 +1536,11 @@ body.watch-page .main-section {
 }
 
 /* The other public pages (about, questions and the rest) on the wide
-   pages' gutters, under the header's edges: 30px, 20px on phones. Only the
+   pages' margins, under the header's edges: 24px, 20px on phones. Only the
    public bundle loads this file, so the dashboard keeps its own. */
 .content:not(.home-content) {
-  padding-left: 30px;
-  padding-right: 30px;
+  padding-left: var(--page-margin);
+  padding-right: var(--page-margin);
 }
 
 @media (max-width: 768px) {

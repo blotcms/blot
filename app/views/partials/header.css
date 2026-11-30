@@ -232,8 +232,9 @@ body.watch-page .public-header::after {
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  /* The folder 30px from the edge, on the pages' gutter (css/home.css) */
-  padding: 20px 30px 12px 17px;
+  /* The folder on the page's margin: the 44px folder sits 13px inside the
+     70px brand */
+  padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
 }
 
 .public-header .site-brand,
@@ -295,7 +296,7 @@ body.watch-page .public-header::after {
 
 /* Templates, Documentation, About, Pricing and Discover beside the logo;
    the account links (Sign up and Log in, or Dashboard) on the right, their
-   edge on the pages' 30px gutter (css/home.css) */
+   edge on the page's margin */
 .public-header .public-navigation,
 .public-header .public-account {
   display: flex;
@@ -343,7 +344,7 @@ body.watch-page .public-header::after {
 
 /* Wide enough for the page's four columns (css/documentation-layout.css):
    the links start on column 2's left edge, above the column. The header is
-   the page's width, so the sum is the grid's: the 30px margin, a column
+   the page's width, so the sum is the grid's: the margin, a column
    and a gutter */
 @media (min-width: 1081px) {
   .public-header .public-navigation {
