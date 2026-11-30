@@ -636,6 +636,7 @@
    button of Pricing's card */
 .news-sign-up {
   position: relative;
+  margin-top: 32px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -782,64 +783,12 @@
   text-decoration: underline;
 }
 
-/* To do: the root TODO file as Markdown, an empty box beside each item,
-   a dash beside each point under it */
-.news-page .todo {
-  margin-top: 0;
-}
-
-.news-page .todo hr {
-  margin: 24px 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.news-page .todo > *,
-.news-page .todo li {
-  position: relative;
-  padding-left: 24px;
-}
-
-.news-page .todo ul,
-.news-page .todo ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.news-page .todo > ul > li,
-.news-page .todo > ol > li {
-  margin: 0 0 8px;
-}
-
-.news-page .todo > p:before,
-.news-page .todo > ul > li:before,
-.news-page .todo > ol > li:before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 0;
-  width: 16px;
-  height: 16px;
-  background-color: var(--text-color);
-  mask-image: var(--icon-checkbox-empty-mask);
-  mask-repeat: no-repeat;
-  mask-position: 0 0;
-  mask-size: 16px 16px;
-}
-
-.news-page .todo > ul,
-.news-page .todo > ol {
-  padding-left: 0;
-}
-
-.news-page .todo li li:before {
-  content: "–";
-  position: absolute;
-  top: 0;
-  left: 0;
-  color: var(--medium-text-color);
+/* To do: the TODO file's headlines (documentation/tools/todo.js), an
+   empty box beside each, a hairline between its groups */
+.news-todo + .news-todo {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
 }
 
 /* The pages titled in the middle column (Contact, Status, Terms, the

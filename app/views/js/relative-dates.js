@@ -34,3 +34,13 @@ document.querySelectorAll("time[data-relative]").forEach(function (time) {
     text = text.charAt(0).toUpperCase() + text.slice(1);
   time.textContent = text;
 });
+
+// The Updates page's Done list: "Done today" over today's changes, rather
+// than "Done" with a "Today" heading under it. Earlier days keep theirs
+const done = document.querySelector("[data-done-heading]");
+const first = done && done.nextElementSibling;
+const firstTime = first && first.querySelector("time[data-relative]");
+if (firstTime && firstTime.textContent === "Today") {
+  done.textContent = "Done today";
+  first.hidden = true;
+}

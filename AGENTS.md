@@ -11,6 +11,17 @@
 - When you change a callback API, convert every caller in the same PR (`app/`, `scripts/`, `proxy/` and specs). Nothing checks for a leftover callback, so a caller still passing one hangs silently.
 - Callbacks that a library or Node requires stay: Express middleware's `next`, stream and event handlers, `child_process`, and SDK hooks.
 
+# Commit messages and pull request titles
+
+A squash merge makes the PR title the first line of the commit on `master`, and `/news` lists that line under Done (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
+
+- Start with a verb in the third person, then say what changed as a finished task: "Adds Substack, Ghost, Medium, Tumblr and feed importers", "Extends the importer to create a new site from an export", "Fixes pages that wrongly show 'not found' past a list's last page". `/news` turns the first word into the past tense ("Added", "Fixed"), so use one it knows: Adds, Extends, Fixes, Improves, Removes, Replaces, Moves, Stops, Speeds up, Simplifies, Restores, Documents, Updates, Makes.
+- No colons and no area prefixes (`Import:`, `pane:`, `TODO:`). No issue or PR numbers: GitHub appends the PR number to the squash commit, and `/news` strips it.
+- Plain words over file names, function names and code. Keep it under about 70 characters.
+- Details, reasons, issue references and anything technical go in the commit body or the PR description.
+- A PR that finishes a `TODO` entry can reuse its headline: "Fix the overdue payment form" becomes "Fixes the overdue payment form".
+- Commits made straight to `master` (notes, `TODO`, docs) follow the same rules.
+
 # Pull request descriptions
 
 When opening a pull request in this repo:
@@ -35,6 +46,18 @@ When you open a pull request in this repo, once you have reviewed it and are hap
 - Subagents that open PRs open them as drafts and leave draft state alone. Whoever supervises them marks the PR ready once their own review is done. Nobody turns a ready PR back into a draft.
 - Never merge a PR without the maintainer's explicit approval.
 - Auto-merge is allowed. Once the maintainer has approved a merge, `gh pr merge <n> --squash --auto` (or the app's auto-merge switch) merges it when the `master` ruleset's required checks pass: `node ok`, `build (arm64, linux/arm64, ubuntu-24.04-arm)` and `app-e2e`. Turning it on still counts as merging, so it needs the same approval.
+
+# The TODO file
+
+`/news` publishes the root `TODO` as its To do list (`loadToDo` in `app/documentation/news.js`). A paragraph followed directly by a list becomes one collapsible item: the paragraph is its headline and the list its details.
+
+- Write each entry as a headline on one line, then its details as a list starting on the next line, with no blank line between. Separate entries with a blank line.
+- The headline says what the task achieves, in plain words for someone who uses Blot, starting with a verb: "Fix the overdue payment form", "Let people transfer a site to another account", "Check that Google Drive folder records are cleaned up". No colons, issue or PR numbers, dates, file names, code or people's names; those go in the details.
+- The details keep everything else. The first point usually carries the date, the issue or PR it came from and the technical description.
+- Never start an entry with a bare `- ` point. Markdown joins a list to the list before it even across a blank line, so the point shows up inside the entry above. Give it a headline.
+- Entries are grouped, separated by `---`, in this order: checks due by a date, security and privacy, reliability and operations, bugs people who use Blot can see, speed and architecture, features and ideas, maintenance. Within a group, most important first. Add a new entry to its group, not to the top of the file.
+- The file is public: no customer names, email addresses, Gmail links or other private details, and percentages rather than absolute figures (see Public numbers).
+- The "Flaky specs" list at the end keeps its heading, since the next section points to it.
 
 # Flaky specs
 
@@ -125,7 +148,7 @@ Any session or subagent working on that goal reads the Grant first and acts only
 - Don't write to another session's or subagent's worktree, even through a shell. Message its owner, or check its branch out in your own worktree.
 - Don't add files or dot-directories at the repo root. Put tool config in a `package.json` key, or under `scripts/` or `config/`.
 - To reprocess existing records, ship a resumable backfill script and a Deployment plan step. Don't add per-record version or marker fields to models.
-- When you notice an out-of-scope bug or improvement, add a short entry to the top of `TODO`, and tell the maintainer at the end of the session.
+- When you notice an out-of-scope bug or improvement, add an entry to its group in `TODO` (see The TODO file), and tell the maintainer at the end of the session.
 - When working from a plan issue, keep its body up to date as you go. Overwriting it is fine.
 - Ignore the benchmark bot's PR comments unless asked. Its runners are noisy; check production after deploy instead.
 - The Docker image builds `sharp` from source against Alpine's libvips (`SHARP_FORCE_GLOBAL_LIBVIPS=1`), because the prebuilt libvips can't decode HEIC. When changing the sharp or vips packages, check `sharp.versions.vips` matches the system libvips and run the whole `app/build` shard: its `car.heic` spec is the only one that catches this.

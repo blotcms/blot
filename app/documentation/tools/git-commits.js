@@ -21,27 +21,39 @@ const bannedWords = [
 ];
 const bannedWordsRegEx = new RegExp(bannedWords.join("|"), "i");
 
-// Adjust the tense of verbs in commit message
+// Commit titles start with a verb in the third person ("Adds", "Fixes";
+// see "Commit messages and pull request titles" in AGENTS.md). Done lists
+// finished work, so the first word becomes the past tense
 const commitMessageMap = {
   Adds: "Added",
   Cleans: "Cleaned",
   Changes: "Changed",
+  Documents: "Documented",
+  Extends: "Extended",
   Fixes: "Fixed",
   Finishes: "Finished",
   Improves: "Improved",
+  Makes: "Made",
   Modifies: "Modified",
+  Moves: "Moved",
   Removes: "Removed",
+  Replaces: "Replaced",
+  Restores: "Restored",
+  Simplifies: "Simplified",
+  "Speeds up": "Sped up",
+  Stops: "Stopped",
   Tweaks: "Tweaked",
   "Updates to": "Updated",
   Updates: "Updated",
 };
 
+// Only the first word: "Fixes a page that adds..." keeps its "adds"
 const commitMessageMapRegEx = new RegExp(
-  Object.keys(commitMessageMap)
-    .sort((a, b) => b.length - a.length) // Sort to match longer keys first
-    .map((key) => `\\b${key}\\b`) // Add word boundaries
-    .join("|"),
-  "g"
+  "^(?:" +
+    Object.keys(commitMessageMap)
+      .sort((a, b) => b.length - a.length) // Sort to match longer keys first
+      .join("|") +
+    ")\\b"
 );
 
 const load = async () => {
