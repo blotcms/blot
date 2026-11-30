@@ -12,20 +12,18 @@
 
 <!-- A few people who publish with Blot, as Discover's People card lists
      them (partials/discover-people-items.html, css/discover.css), across
-     the page under the hero, between two hairlines -->
+     the page under the hero, between two hairlines: the heading on column
+     1, the people in two rows of six on columns 2 to 4, and a button on to
+     Discover under them (css/home.css) -->
 {{#stripPeople.sites.length}}
-<aside class="home-people-strip discover-people" aria-labelledby="home-people-strip-heading">
-  <ul>
-    <!-- The heading in the first cell and the link to Discover in the last,
-         each on the people's names: eight cells, so every row is full -->
-    <li class="home-people-strip-cell">
-      <h2 id="home-people-strip-heading">People who use Blot</h2>
-    </li>
-    {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
-    <li class="home-people-strip-cell">
-      <a href="/discover">Discover more</a>
-    </li>
-  </ul>
+<aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
+  <h2 id="home-people-strip-heading">People who use Blot</h2>
+  <div class="discover-people">
+    <ul>
+      {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
+    </ul>
+  </div>
+  <p class="home-people-strip-more"><a class="small-button" href="/discover">Discover more</a></p>
 </aside>
 {{/stripPeople.sites.length}}
 

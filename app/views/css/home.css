@@ -567,38 +567,27 @@
 
 /* Across the page on its margins, as the templates carousel is, under a
    hairline like the one that opens the documentation's layout below it,
-   24px from each: the people from Discover's list (css/discover.css,
-   .discover-people), eight cells to a row where their names fit, four
-   narrower and two on phones */
+   24px from each: the heading, the people from Discover's list
+   (css/discover.css, .discover-people) and a button on to Discover, 16px
+   apart. Narrower, the heading over four people to a row, and two on
+   phones, where only the first six show */
 .home-people-strip {
   box-sizing: border-box;
   margin: 0 var(--page-margin);
   padding: 24px 0;
   border-top: 1px solid var(--border-color);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-/* The heading's cell and the link's, in the people's 12px lines, each on
-   the line of their names */
-.home-people-strip-cell {
   font-size: 12px;
   line-height: 16px;
 }
 
+/* In the people's names' size and colour */
 .home-people-strip h2 {
   max-width: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
   border: 0;
   color: var(--text-color);
   font: inherit;
-}
-
-.home-people-strip-cell a {
-  display: inline;
-  color: var(--accent-color);
-  text-decoration: underline;
 }
 
 .home-people-strip ul {
@@ -614,10 +603,22 @@
   margin: 0;
 }
 
-/* Each picture beside its name and role, at 12px so eight fit, the
-   longer ones cut short (css/discover.css, .discover-people-name) */
+/* Each picture beside its name and role, the longer ones cut short
+   (css/discover.css, .discover-people-name) */
 .home-people-strip .discover-people-text {
   font-size: 12px;
+}
+
+.home-people-strip-more {
+  max-width: none;
+  margin: 16px 0 0;
+  font: inherit;
+}
+
+@media (max-width: 640px) {
+  .home-people-strip li:nth-child(n + 7) {
+    display: none;
+  }
 }
 
 @media (min-width: 641px) {
@@ -626,9 +627,28 @@
   }
 }
 
+/* The page's four columns: the heading on column 1, the people six to a
+   row on columns 2 to 4, two to a column, and the button under them */
 @media (min-width: 1300px) {
+  .home-people-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+  }
+
+  .home-people-strip h2 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .home-people-strip .discover-people,
+  .home-people-strip-more {
+    grid-column: 2 / span 3;
+  }
+
   .home-people-strip ul {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

@@ -414,6 +414,40 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   background: #006edb;
 }
 
+/* The same small grey button elsewhere on the brochure, as Discover more
+   under the homepage's People strip (css/home.css) */
+.small-button {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 45px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 980px;
+  background: rgb(247, 247, 247);
+  color: rgb(51, 51, 51);
+  font: 400 12px / 1.33337 var(--font-family);
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.small-button:hover {
+  border-color: rgb(222, 222, 222);
+  background: rgb(247, 247, 247);
+  color: rgb(0, 0, 0);
+}
+
+.small-button:active {
+  border-color: rgb(0, 0, 0);
+}
+
+.small-button:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
 /* The rule above that shows signed-in links (display: block !important)
    would undo the buttons' flex centring, leaving Dashboard's word at the
    top of its box */
