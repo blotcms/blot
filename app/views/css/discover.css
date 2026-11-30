@@ -357,7 +357,6 @@
 .discover-screenshot {
   display: block;
   overflow: hidden;
-  padding: 32px 32px 0;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
   color: var(--text-color);
@@ -374,9 +373,17 @@
   outline-offset: 4px;
 }
 
+/* The template card's proportions: a 4:3 stage, the screenshot centred
+   in it at 70% of the card's width */
+.discover-screenshot-stage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+}
+
 .discover-screenshot img {
   display: block;
-  width: 100%;
+  width: 70%;
   height: auto;
   border-radius: 5px;
   background: var(--background-color);
@@ -385,8 +392,8 @@
 
 /* As a template card's caption: quiet, but readable on the grey */
 .discover-screenshot .discover-link-site {
-  margin: 0 -12px;
-  padding: 20px 0;
+  margin: 0;
+  padding: 0 20px 20px;
   border-top: 0;
   color: #6b6b68;
   font-size: 14px;
