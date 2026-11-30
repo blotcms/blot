@@ -6,6 +6,7 @@ const rootDir = require("helper/rootDir");
 
 const NOTES_DIRECTORY = rootDir + "/app/views/about/notes";
 let buildTOC = require("./tools/toc");
+const aboutWork = require("./tools/about-work");
 
 let TOC = buildTOC(NOTES_DIRECTORY);
 
@@ -142,53 +143,73 @@ notes.get("/:section/:article", function (req, res, next) {
   next();
 });
 
-notes.get(["/", "/:section/:article", "/:section"], function (req, res, next) {
-  // For some reason we couldn't find the file
-  if (!res.locals.body) return next();
+notes.get(
+  ["/", "/:section/:article", "/:section"],
+  async function (req, res, next) {
+    // For some reason we couldn't find the file
+    if (!res.locals.body) return next();
 
-  // The page's title heads the column (about/template.html), for screen
-  // readers only on the index, whose list of pages starts with About. The
-  // index's first paragraph, the intro, isn't shown
-  const title = /^\s*<h1[^>]*>([\s\S]*?)<\/h1>\s*/.exec(res.locals.body);
+    // The page's title heads the column (about/template.html), for screen
+    // readers only on the index, whose list of pages starts with About. The
+    // index's first paragraph, the intro, isn't shown
+    const title = /^\s*<h1[^>]*>([\s\S]*?)<\/h1>\s*/.exec(res.locals.body);
 
-  if (title) {
-    res.locals.aboutTitle = title[1];
-    res.locals.body = res.locals.body.slice(title[0].length);
-  } else {
-    res.locals.aboutTitle = res.locals.title;
-  }
-
-  const intro =
-    req.path === "/" && /^<p>([\s\S]*?)<\/p>\s*/.exec(res.locals.body);
-
-  if (intro) res.locals.body = res.locals.body.slice(intro[0].length);
-  res.locals.aboutTitleClass = req.path === "/" ? "visually-hidden" : "";
-
-  // Plain values for the section list's attributes (partials/
-  // about-links.html): the class, and aria-current's value on the page
-  // itself ("page") and the section it's in ("true")
-  res.locals.aboutIndexCurrent = req.path === "/" ? "page" : "";
-  res.locals.toc = (res.locals.toc || []).map((section) => {
-    const items = (section.items || []).map((item) => ({
-      ...item,
-      className: item.isSelected ? "selected" : "",
-      current: item.isSelected ? "page" : "",
-    }));
-    const inside = items.some((item) => item.className);
-    let current = "";
-    if (section.isSelected) {
-      current = inside ? "true" : "page";
+    if (title) {
+      res.locals.aboutTitle = title[1];
+      res.locals.body = res.locals.body.slice(title[0].length);
+    } else {
+      res.locals.aboutTitle = res.locals.title;
     }
-    return {
-      ...section,
-      className: section.isSelected ? "selected" : "",
-      current,
-      items,
-    };
-  });
 
-  res.render("about/template");
-});
+    const intro =
+      req.path === "/" && /^<p>([\s\S]*?)<\/p>\s*/.exec(res.locals.body);
+
+    if (intro) res.locals.body = res.locals.body.slice(intro[0].length);
+    res.locals.aboutTitleClass = req.path === "/" ? "visually-hidden" : "";
+
+    // Plain values for the section list's attributes (partials/
+    // about-links.html): the class, and aria-current's value on the page
+    // itself ("page") and the section it's in ("true")
+    res.locals.aboutIndexCurrent = req.path === "/" ? "page" : "";
+    res.locals.toc = (res.locals.toc || []).map((section) => {
+      const items = (section.items || []).map((item) => ({
+        ...item,
+        className: item.isSelected ? "selected" : "",
+        current: item.isSelected ? "page" : "",
+      }));
+      const inside = items.some((item) => item.className);
+      let current = "";
+      if (section.isSelected) {
+        current = inside ? "true" : "page";
+      }
+      return {
+        ...section,
+        className: section.isSelected ? "selected" : "",
+        current,
+        items,
+      };
+    });
+
+    // The index's third section, what's done and what's to do
+    // (partials/about-work.html), goes after the second: the page is split
+    // before its third heading
+    if (req.path === "/") {
+      try {
+        res.locals.aboutWork = await aboutWork();
+      } catch (e) {
+        res.locals.aboutWork = null;
+      }
+      const headings = [...res.locals.body.matchAll(/<h2[\s>]/g)];
+      if (headings.length >= 3) {
+        res.locals.bodyAfter = res.locals.body.slice(headings[2].index);
+        res.locals.body = res.locals.body.slice(0, headings[2].index);
+      }
+    }
+
+    res.render("about/template");
+  }
+);
+
 // The About pages in a sidebar for a page outside this router (the Updates
 // page, ./news.js), which comes last in the list (partials/about-links.html)
 function sidebar(res) {

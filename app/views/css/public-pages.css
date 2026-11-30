@@ -202,6 +202,88 @@
   line-height: 20px;
 }
 
+/* What we're working on (partials/about-work.html): To do and Done side
+   by side across columns 2 to 4, each a single column cut to about a
+   third of the window with a fade, a link under each. On phones, one above
+   the other, a few of each */
+.about-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px var(--page-gutter);
+  margin-top: 16px;
+}
+
+.about-work-part h3 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+}
+
+.about-work-clip {
+  position: relative;
+  max-height: 240px;
+  max-height: max(33vh, 240px);
+  overflow: hidden;
+}
+
+.about-work-clip::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+  content: "";
+}
+
+.documentation-article .about-work-list {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article .about-work-list li {
+  margin: 0;
+  padding: 0 0 8px;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-article .about-work-more {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (min-width: 1081px) {
+  .about-work {
+    margin-right: var(--wide-overhang);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-work-clip {
+    max-height: none;
+  }
+
+  .about-work-clip::after {
+    display: none;
+  }
+
+  .documentation-article .about-work-list li:nth-child(n + 6) {
+    display: none;
+  }
+}
+
 /* -- Questions (questions/) --------------------------------------------- */
 
 /* The search over the questions: the field and a grey button */

@@ -1,7 +1,8 @@
 <!-- The documentation's layout, as on Documentation: the About pages in the
      left sidebar, as the documentation lists its guides, and the page in
      the column under its title, which on /about is for screen readers only
-     (the list starts with About). Narrower, the pages go in a Contents
+     (the list starts with About), with what's done and to do as the
+     index's third section (partials/about-work.html). Narrower, the pages go in a Contents
      disclosure at the top of the column. .has-intro lets the sidebar stick
      (css/documentation-layout.css). -->
 <div class="documentation-layout has-intro public-page about-page">
@@ -20,5 +21,9 @@
     </details>
     <h1 class="{{aboutTitleClass}}">{{{aboutTitle}}}</h1>
 {{{body}}}
+{{#aboutWork}}
+{{> about-work}}
+{{/aboutWork}}
+{{{bodyAfter}}}
   </div>
 </div>
