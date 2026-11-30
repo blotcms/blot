@@ -179,6 +179,42 @@ describe("restore", function () {
     );
   });
 
+  it("keeps a renamed template's identity, and installs it", async function () {
+    const template = await Template.create(this.blog.id, "original", {});
+    await Template.setView(template.id, { name: "entry.html", content: "x" });
+    await Template.setMetadata(template.id, { name: "Renamed" });
+    await this.blog.update({ template: template.id });
+
+    const zip = await exportOf(this.blog.id);
+    await restore(this.target.id, zip);
+
+    const restored = await Blog.get({ id: this.target.id });
+    expect(restored.template).toBe(this.target.id + ":original");
+
+    const metadata = await Template.getMetadata(restored.template);
+    expect(metadata.name).toBe("Renamed");
+  });
+
+  it("rewrites the old ID in a local template's files", async function () {
+    const logo = assets.url(this.blog.id, "_template_assets/logo.png");
+    await this.blog.write({
+      path: "/Templates/local/style.css",
+      content: "body { background: url(" + logo + "); }",
+    });
+    await this.blog.write({ path: "/Templates/local/photo.jpg", content: "x" });
+
+    const zip = await exportOf(this.blog.id);
+    await restore(this.target.id, zip);
+
+    const css = (
+      await folder.read(this.target.id, "/Templates/local/style.css")
+    ).toString();
+    expect(css).toContain(
+      assets.url(this.target.id, "_template_assets/logo.png")
+    );
+    expect(css).not.toContain(this.blog.id);
+  });
+
   it("can run again from any step without harm", async function () {
     const { post } = await populate(this.blog);
     const zip = await exportOf(this.blog.id);

@@ -169,25 +169,31 @@ async function restoreTemplates(blog, data, archive, report) {
 
     const pkg = rewriteID(template.package, data.sourceBlogID, blog.id);
     const metadata = {
-      slug: template.slug,
       description: template.description,
       locals: source.isObject(pkg.locals) ? pkg.locals : {},
     };
 
-    let id;
+    // The template keeps its identity: a renamed template's ID still comes
+    // from the name it was created with, and settings.template names that
+    // ID. So it is created under the old ID's suffix, then given its name.
+    const suffix =
+      template.id && template.id.indexOf(":") > -1
+        ? template.id.slice(template.id.indexOf(":") + 1)
+        : template.slug;
+    const id = Template.makeID(blog.id, suffix);
 
     try {
-      ({ id } = await Template.create(blog.id, template.name, metadata));
+      await Template.create(blog.id, suffix, metadata);
     } catch (err) {
-      if (err.code !== "EEXISTS") throw err;
-
       // The template the blog started with, or one a run cut short made
-      id = Template.makeID(blog.id, template.name);
-      await Template.setMetadata(id, {
-        locals: metadata.locals,
-        description: metadata.description,
-      });
+      if (err.code !== "EEXISTS") throw err;
     }
+
+    await Template.setMetadata(id, {
+      name: template.name,
+      locals: metadata.locals,
+      description: metadata.description,
+    });
 
     const settings = source.isObject(pkg.views) ? pkg.views : {};
 
@@ -243,8 +249,13 @@ async function restoreHints(blog, data) {
   await Entry.restoreHints.set(blog.id, data.entries);
 }
 
-function isTemplatePackage(relPath) {
-  return /^\/templates\/[^/]+\/package\.json$/i.test(relPath);
+// A local-editing template's text files: its package.json and views may link
+// its uploaded images under the old blog's ID
+const TEMPLATE_TEXT = /\.(json|html?|css|js|txt|xml|rss|svg)$/i;
+const MAX_REWRITE_BYTES = 2 * 1024 * 1024;
+
+function isTemplateText(relPath) {
+  return /^\/templates\/[^/]+\//i.test(relPath) && TEMPLATE_TEXT.test(relPath);
 }
 
 // The folder, FOLDER_BATCH entries at a time, each batch in a sync of its
@@ -269,9 +280,11 @@ async function restoreFolder(blog, data, archive, state, save, report) {
       await archive.each([...files.keys()], async (entry, local) => {
         const relPath = files.get(entry);
 
-        // A template's settings may link its uploaded images, under the old
-        // blog's ID
-        if (isTemplatePackage(relPath) && data.sourceBlogID) {
+        if (
+          isTemplateText(relPath) &&
+          data.sourceBlogID &&
+          (await fs.stat(local)).size <= MAX_REWRITE_BYTES
+        ) {
           const text = await fs.readFile(local, "utf8");
           const rewritten = rewriteID(text, data.sourceBlogID, blog.id);
           if (rewritten !== text) await fs.writeFile(local, rewritten);
