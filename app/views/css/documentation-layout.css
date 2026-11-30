@@ -188,6 +188,49 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   overflow-x: auto;
 }
 
+/* Sync folder's speeds (how/sync/index.html): the table 16px under its
+   heading, with the rule between its rows (css/base.css, td) over the
+   first and none under the last, its note 12px under it as a caption in
+   the footer's small type, and each client's logo, as its tile has it
+   (how/client_list.html), small before its name */
+.documentation-article > .sync-speeds {
+  margin: 16px 0 0;
+}
+
+.sync-speeds > .documentation-table {
+  margin-bottom: 12px;
+}
+
+.sync-speeds tr:first-child td {
+  border-top: 1px solid var(--border-color);
+}
+
+.sync-speeds tr:last-child td {
+  border-bottom: 0;
+}
+
+.sync-speeds figcaption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sync-speeds figcaption small {
+  font-size: inherit;
+}
+
+.sync-speeds a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-speeds img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
 .documentation-table > table {
   margin-bottom: 0;
 }
