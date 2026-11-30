@@ -338,10 +338,11 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 }
 
 /* The sections are small grey words, the one you're in (aria-current,
-   documentation/selected.js) and the one pointed at dark */
+   documentation/selected.js) and the one pointed at dark. The grey is the
+   lightest that reads at 4.5:1 on the header's white (WCAG AA) */
 .public-header .public-navigation a {
   display: block;
-  color: rgb(18 18 18 / 58%);
+  color: #767676;
   font: 400 13px / 16px var(--font-family);
   text-decoration: none;
   white-space: nowrap;
