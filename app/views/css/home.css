@@ -532,6 +532,11 @@
   opacity: 0;
 }
 
+/* Inside the card, so the carousel's clipped viewport doesn't cut the ring */
+.home-template:focus-visible {
+  outline-offset: -2px;
+}
+
 .home-template:focus-visible .home-template-folder {
   opacity: 1;
 }
