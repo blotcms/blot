@@ -213,6 +213,14 @@ documentation.get(
   }
 );
 
+// The pages documentation/build/templates.js builds leave the host in their
+// links to the demo sites and the CDN for the served page to fill in, since
+// the build runs in the image build, which doesn't know it
+documentation.get(["/templates", "/templates/*"], (req, res, next) => {
+  res.locals.host = config.host;
+  next();
+});
+
 documentation.get("/templates", (req, res) => {
   res.render("templates/index");
 });
@@ -269,7 +277,6 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
 documentation.get("/templates/:template", (req, res, next) => {
   if (!SAFE_VIEW_NAME.test(req.params.template)) return next();
   res.locals.layout = "partials/layout-full-screen";
-  res.locals.host = config.host;
   const view = `templates/${req.params.template}/index`;
   res.render(view, (err, html) => {
     if (err) return next();
