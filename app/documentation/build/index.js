@@ -89,6 +89,7 @@ function computeViewsHash() {
     join(__dirname, "../home-tools.js"),
     join(__dirname, "../tools/git-commits.js"),
     join(__dirname, "../tools/hljs.js"),
+    join(__dirname, "../tools/inline-icons.js"),
     join(__dirname, "../tools/finder/build.js"),
     // pane renders the docs windows and its stylesheet is in the docs bundle
     ...recursiveReadDir(join(__dirname, "../../helper/pane")).filter((f) =>
