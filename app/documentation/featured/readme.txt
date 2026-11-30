@@ -18,6 +18,17 @@ example.com.png
 npm run featured
 
 
+Sites that turn Discover off
+----------------------------
+
+npm run featured asks each site whether it is on Discover (/verify/discover)
+and records the answer in featured.json as inDiscover. A site that has turned
+Discover off is left off the homepage's people strip and Discover's People
+list. The pages read only featured.json, so a site that opts out drops off
+them after the next npm run featured, once that featured.json is committed
+and deployed. A site that doesn't answer stays on, with a warning.
+
+
 Ideas
 -----
 
