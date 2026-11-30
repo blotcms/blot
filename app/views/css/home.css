@@ -583,6 +583,18 @@
   margin-top: 16px;
 }
 
+/* In the template carousel's size, as See all templates */
+.documentation-article > .home-onward-quiet {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* How does it work?: the line before the ways to sync, as far below the
+   file types as the section's intro is below its heading's hairline */
+.documentation-article > .home-sync-intro {
+  margin-top: 32px;
+}
+
 /* The templates' carousel (index.html, js/home-carousel.js), 32px under
    the introduction: four cards to a view across the page's four columns,
    three narrower, and on phones one with the next peeking. Without a
