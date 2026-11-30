@@ -99,6 +99,7 @@ function blotRoute(path) {
   if (path === "/verify/domain-setup") return "checking your domain's setup";
   if (path === "/verify/subscription-duration")
     return "checking your subscription";
+  if (path === "/verify/discover") return "checking your Discover setting";
   if (/^\/page\/[^/]+$/.test(path)) return "the list of posts on your site";
   if (/^\/tagged\/[^/]+(\/page\/[^/]+)?$/.test(path))
     return "the list of posts with a given tag";

@@ -11,6 +11,19 @@ module.exports = function register(blog) {
     res.send(req.blog.handle);
   });
 
+  // Whether the site appears on Discover (its includeInDiscover setting),
+  // for the featured sites' build (documentation/featured/build.js), which
+  // leaves a site that has opted out off the homepage's people strip
+  blog.get("/verify/discover", function (req, res, next) {
+    if (!req.blog) return next();
+
+    res.set("Cache-Control", "no-cache");
+    res.set("Content-Type", "application/json; charset=utf-8");
+    res.send({
+      inDiscover: req.blog.includeInDiscover === true && !req.blog.isDisabled,
+    });
+  });
+
   blog.get("/verify/subscription-duration", async function (req, res, next) {
     try {
       if (!req.blog || !req.blog.owner) return res.status(404).end();
