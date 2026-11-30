@@ -568,8 +568,8 @@
 /* Across the page on its margins, as the templates carousel is, under a
    hairline like the one that opens the documentation's layout below it,
    24px from each: the people from Discover's list (css/discover.css,
-   .discover-people), eight to a row where their names fit, four narrower
-   and two on phones */
+   .discover-people), eight cells to a row where their names fit, four
+   narrower and two on phones */
 .home-people-strip {
   box-sizing: border-box;
   margin: 0 var(--page-margin);
@@ -579,12 +579,11 @@
   line-height: 20px;
 }
 
-.home-people-strip-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+/* The heading's cell and the link's, in the people's 12px lines, each on
+   the line of their names */
+.home-people-strip-cell {
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .home-people-strip h2 {
@@ -596,15 +595,7 @@
   font: inherit;
 }
 
-/* As See all templates under the carousel */
-.home-people-strip-more {
-  max-width: none;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.home-people-strip-more a {
+.home-people-strip-cell a {
   display: inline;
   color: var(--accent-color);
   text-decoration: underline;

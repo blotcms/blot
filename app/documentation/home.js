@@ -58,8 +58,9 @@ function timeline(days) {
 // two rows of six cards on a wide screen
 const PEOPLE = 12;
 
-// How many people the strip under the hero shows: one row of eight
-const STRIP_PEOPLE = 8;
+// How many people the strip under the hero shows: with its heading and
+// link, eight cells, so the rows of eight, four and two are all full
+const STRIP_PEOPLE = 6;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
@@ -83,7 +84,7 @@ module.exports = async function home(req, res) {
     }));
   res.locals.homeTools = tools;
   // A few people under the hero, as Discover's People card shows them
-  // (partials/discover-people-list.html)
+  // (partials/discover-people-items.html)
   res.locals.stripPeople = { sites: await people(featured, STRIP_PEOPLE) };
   // The file types' grid (views/how/supported_file_grid.html) without Org
   // Mode

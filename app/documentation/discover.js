@@ -136,8 +136,8 @@ function sample(sites, count) {
 }
 
 // A random few of the featured sites that are on Discover, each with the
-// popover shown on hovering them (partials/discover-people-list.html): on
-// Discover and in the homepage's hero (./home.js)
+// popover shown on hovering them (partials/discover-people-items.html): on
+// Discover and in the strip under the homepage's hero (./home.js)
 async function people(featured, count) {
   const sites = (featured && featured.sites) || [];
   const hosts = await includedHosts(sites);

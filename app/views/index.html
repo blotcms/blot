@@ -11,15 +11,21 @@
 </section>
 
 <!-- A few people who publish with Blot, as Discover's People card lists
-     them (partials/discover-people-list.html, css/discover.css), across
+     them (partials/discover-people-items.html, css/discover.css), across
      the page under the hero, between two hairlines -->
 {{#stripPeople.sites.length}}
 <aside class="home-people-strip discover-people" aria-labelledby="home-people-strip-heading">
-  <div class="home-people-strip-head">
-    <h2 id="home-people-strip-heading">People</h2>
-    <p class="home-people-strip-more"><a href="/discover">Discover more</a></p>
-  </div>
-  {{#stripPeople}}{{> discover-people-list}}{{/stripPeople}}
+  <ul>
+    <!-- The heading in the first cell and the link to Discover in the last,
+         each on the people's names: eight cells, so every row is full -->
+    <li class="home-people-strip-cell">
+      <h2 id="home-people-strip-heading">People who use Blot</h2>
+    </li>
+    {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
+    <li class="home-people-strip-cell">
+      <a href="/discover">Discover more</a>
+    </li>
+  </ul>
 </aside>
 {{/stripPeople.sites.length}}
 
