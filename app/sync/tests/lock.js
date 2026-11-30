@@ -83,3 +83,45 @@ describe("sync lock heartbeat", function () {
     await handle.release().catch(() => {});
   });
 });
+
+describe("sync lock in a serving-only process", function () {
+  const syncLock = require("sync/lock");
+  const config = require("config");
+
+  let workerSocket, workerChild;
+
+  beforeEach(function () {
+    workerSocket = config.worker_socket;
+    workerChild = config.worker_child;
+    spyOn(console, "error");
+  });
+
+  afterEach(function () {
+    config.worker_socket = workerSocket;
+    config.worker_child = workerChild;
+  });
+
+  it("refuses the lock in node-a", async function () {
+    config.worker_socket = "/tmp/blot-lock-spec.sock";
+    config.worker_child = false;
+
+    const blogID = "blog_lock_serves_only_" + Date.now();
+    let error;
+    try {
+      await syncLock.lock(blogID);
+    } catch (e) {
+      error = e;
+    }
+
+    expect(error && error.code).toBe("ESERVESONLY");
+    expect((await syncLock.inspect(blogID)).held).toBe(false);
+  });
+
+  it("takes the lock in node-b", async function () {
+    config.worker_socket = "/tmp/blot-lock-spec.sock";
+    config.worker_child = true;
+
+    const handle = await syncLock.lock("blog_lock_worker_" + Date.now());
+    await handle.release();
+  });
+});

@@ -208,6 +208,24 @@ async function lock(blogID, options = {}) {
   const cancelLockKey = cancelKey(blogID);
   const token = randomUUID() + ":" + Date.now();
 
+  // node-a in a unit only serves (helper/servesOnly, #2990), so a build that
+  // blocks or crashes can't hold up published sites. Whatever wants a folder
+  // lock there is a path that should have gone to node-b: refuse it, and log
+  // the stack so it can be found and moved.
+  if (servesOnly()) {
+    const err = new Error(
+      "Not taking a folder lock in a serving-only process: " + lockKey
+    );
+    err.code = "ESERVESONLY";
+    console.error(
+      clfdate(),
+      "[LOCK] refused in a serving-only process",
+      blogID,
+      err.stack
+    );
+    throw err;
+  }
+
   setupProbe();
 
   let acquired = false;
@@ -381,18 +399,6 @@ async function lock(blogID, options = {}) {
       throw cancelledError(lockKey, reason);
     }
   }
-
-  // node-a in a unit only serves (helper/servesOnly, #2990): whatever takes
-  // a folder lock there is a path that should have gone to node-b. Logged
-  // with its stack, so it can be found and moved; to be refused once none
-  // remain.
-  if (servesOnly())
-    console.error(
-      clfdate(),
-      "[LOCK] taken in a serving-only process",
-      blogID,
-      new Error("Folder lock taken here").stack
-    );
 
   held.add(handle);
   return handle;
