@@ -19,7 +19,8 @@
   overflow: visible;
 }
 
-/* The people: a small avatar and the name */
+/* The people: the avatar, as tall as the name and the role (the bio from
+   featured/sites.txt, as the popover and the homepage show it) beside it */
 .discover-people ul {
   margin: 0;
   padding: 0;
@@ -40,16 +41,29 @@
 
 .discover-people-avatar {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   background: var(--light-background-color);
 }
 
-.discover-people-name {
+.discover-people-text {
   display: block;
-  line-height: 20px;
+  min-width: 0;
+}
+
+.discover-people-name,
+.discover-people-bio {
+  display: block;
+  overflow: hidden;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discover-people-bio {
+  color: #767676;
 }
 
 .discover-people a:hover .discover-people-name {
