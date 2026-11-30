@@ -309,6 +309,12 @@ body > .documentation-layout {
   text-decoration: none;
 }
 
+/* The sidebar's links in the header's grey (partials/header.css), the
+   lightest that reads at 4.5:1 on white */
+.documentation-sidebar .doc-nav a {
+  color: #767676;
+}
+
 .documentation-sidebar .doc-nav a:hover,
 .documentation-toc .toc-list a:hover,
 .documentation-sidebar .doc-nav .selected > a,
