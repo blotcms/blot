@@ -1,64 +1,133 @@
 const config = require("config");
 const express = require("express");
 const Export = express.Router();
-const archiver = require("archiver");
-const blogExport = require("export");
+const { pipeline } = require("stream/promises");
+const job = require("export/job");
+const moment = require("moment");
 const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 
-Export.get("/", function (req, res) {
-  res.locals.breadcrumbs.add("Export");
-  res.render("dashboard/site/export");
+const READABLE_PHASES = {
+  settings: "Reading settings",
+  assets: "Adding images",
+  folder: "Adding files",
+};
+
+function present(record, handle, base) {
+  const finished = record.finishedAt ? new Date(record.finishedAt) : null;
+
+  return Object.assign({}, record, {
+    queued: record.state === "queued",
+    running: record.state === "running",
+    done: record.state === "done",
+    failed: record.state === "failed",
+    inProgress: record.state === "queued" || record.state === "running",
+    phaseLabel: READABLE_PHASES[record.phase] || "Starting",
+    sizeLabel: record.size ? prettySize(record.size) : "",
+    finishedLabel: finished ? moment(finished).fromNow() : "",
+    downloadURL: base + "/export/download/" + record.id,
+    filename: filename(handle, record),
+  });
+}
+
+function prettySize(bytes) {
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  if (bytes < 1024 * 1024 * 1024)
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+}
+
+function filename(handle, record) {
+  const date = moment
+    .utc(record.finishedAt || record.queuedAt)
+    .format("YYYY-MM-DD");
+  return handle + "-export-" + date + ".zip";
+}
+
+async function exportsFor(req) {
+  const records = await job.list(req.blog.id);
+  return records.map((record) =>
+    present(record, req.blog.handle, baseFor(req))
+  );
+}
+
+function baseFor(req) {
+  return "/sites/" + req.blog.handle;
+}
+
+Export.get("/", async function (req, res, next) {
+  try {
+    const [exports, estimate] = await Promise.all([
+      exportsFor(req),
+      job.estimate(req.blog.id),
+    ]);
+
+    res.locals.breadcrumbs.add("Export");
+    res.locals.exports = exports;
+    res.locals.current = exports.find((record) => record.inProgress);
+    res.locals.finished = exports.filter((record) => record.done);
+    res.locals.slow = estimate.slow;
+    res.render("dashboard/site/export");
+  } catch (err) {
+    next(err);
+  }
 });
 
-Export.get("/download", async function (req, res, next) {
-  const controller = new AbortController();
-  const hangUp = () => controller.abort();
-
-  let data;
-
-  // Read from Redis before any header is set or byte is piped, so an
-  // outage can still become an error page rather than a truncated zip
+// Queues an export, emailing its owner when it's done if they asked
+Export.post("/", async function (req, res, next) {
   try {
-    data = await blogExport.collect(req.blog.id);
-  } catch (err) {
-    return next(err);
-  }
-
-  const archive = archiver("zip", { zlib: { level: 9 } });
-
-  archive.on("error", function (err) {
-    console.log("Error while sending zip file to the user", err);
-    res.destroy();
-  });
-
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename=${req.blog.handle}-export.zip`
-  );
-  res.setHeader("Content-Type", "application/zip");
-  res.once("close", hangUp);
-  archive.pipe(res);
-
-  try {
-    await blogExport.write(req.blog.id, archive, {
-      data,
-      signal: controller.signal,
+    await job.start(req.blog.id, {
+      uid: req.user.uid,
+      notify: !!(req.body && req.body.notify),
     });
-    await archive.finalize();
+    res.redirect(baseFor(req) + "/export");
   } catch (err) {
-    // The zip is already on its way: cut it off rather than end it cleanly,
-    // so it can't be mistaken for a whole one
-    console.log("Error while sending zip file to the user", err);
-    archive.abort();
-    res.destroy();
-  } finally {
-    res.removeListener("close", hangUp);
+    next(err);
+  }
+});
+
+// The exports, for the page to follow one in progress
+Export.get("/status", async function (req, res, next) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ exports: await exportsFor(req) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The old link to a zip built while you waited
+Export.get("/download", function (req, res) {
+  res.redirect(baseFor(req) + "/export");
+});
+
+Export.get("/download/:exportID", async function (req, res, next) {
+  try {
+    const opened = job.validID(req.params.exportID)
+      ? await job.open(req.blog.id, req.params.exportID)
+      : null;
+
+    if (!opened) return next();
+
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=" + filename(req.blog.handle, opened.record)
+    );
+    res.setHeader("Content-Type", "application/zip");
+    if (opened.size) res.setHeader("Content-Length", opened.size);
+
+    await pipeline(opened.body, res);
+  } catch (err) {
+    if (res.headersSent) {
+      console.log("Error while sending an export", err);
+      res.destroy();
+    } else {
+      next(err);
+    }
   }
 });
 
 const Entries = require("models/entries");
 const mustache = require("mustache");
-const moment = require("moment");
 
 require("moment-timezone");
 
