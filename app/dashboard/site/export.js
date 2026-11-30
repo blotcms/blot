@@ -2,11 +2,7 @@ const config = require("config");
 const express = require("express");
 const Export = express.Router();
 const archiver = require("archiver");
-const path = require("path");
-const { finished } = require("stream/promises");
-const folder = require("storage/folder");
-const assets = require("storage/assets");
-const Template = require("models/template");
+const blogExport = require("export");
 const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 
 Export.get("/", function (req, res) {
@@ -15,124 +11,50 @@ Export.get("/", function (req, res) {
 });
 
 Export.get("/download", async function (req, res, next) {
+  const controller = new AbortController();
+  const hangUp = () => controller.abort();
+
+  let data;
+
+  // Read from Redis before any header is set or byte is piped, so an
+  // outage can still become an error page rather than a truncated zip
   try {
-    // Read from Redis before any header is set or byte is piped, so an
-    // outage can still become a 503 rather than a truncated zip
-    const templates = await getAllTemplates(req.blog.id);
-
-    // create a zip file of the template on the fly and send it to the user
-    // then in a streaming fashion, append the files to the zip file
-    // then send the zip file to the user
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${req.blog.handle}-export.zip`
-    );
-    res.setHeader("Content-Type", "application/zip");
-
-    const archive = archiver("zip", {
-      zlib: { level: 9 }, // Sets the compression level.
-    });
-
-    // Handle errors
-    archive.on("error", function (err) {
-      if (res.headersSent) {
-        console.log("Error while sending zip file to the user", err);
-      } else {
-        res.status(400).send({ error: err.message });
-      }
-    });
-
-    // Pipe the archive data to the response.
-    archive.pipe(res);
-
-    // create a json file with path 'blog.json' to the archive which contains req.blog
-    const blogJSON = JSON.stringify(req.blog, null, 2);
-    archive.append(blogJSON, { name: "blog.json" });
-
-    // iterate over all of the blog's templates and add them to the archive in a file called 'templates.json'
-
-    // If the client hangs up, the stream being added never finishes:
-    // destroying it makes finished() reject, into the catch below
-    let current = null;
-    const hangUp = () => {
-      if (current) current.destroy();
-    };
-    res.once("close", hangUp);
-
-    try {
-      // walk the blog folder and add all the files to the archive
-      // inside a subfolder called 'folder'
-      // one file at a time, since each stream opens its file and buffers
-      // ahead as soon as it is created
-      for await (const relPath of folder.walk(req.blog.id, "/")) {
-        if (res.destroyed) break;
-        current = folder.createReadStream(req.blog.id, relPath);
-        archive.append(current, { name: path.join("folder", relPath) });
-        await finished(current);
-        current = null;
-      }
-
-      // add all of the blog's generated assets to the archive
-      // inside a subfolder called 'static'
-      for await (const relPath of assets.walk(req.blog.id)) {
-        archive.append(assets.createReadStream(req.blog.id, relPath), {
-          name: path.join("static", relPath),
-        });
-      }
-    } catch (err) {
-      console.log("error", err);
-      if (res.headersSent) {
-        console.log("Error while sending zip file to the user", err);
-      } else if (!res.destroyed) {
-        res.status(400).send({ error: err.message });
-      }
-    }
-
-    res.removeListener("close", hangUp);
-
-    for (const template of templates) {
-      await addTemplate(template.id, archive);
-    }
-
-    // Finalize the archive
-    archive.finalize();
+    data = await blogExport.collect(req.blog.id);
   } catch (err) {
-    // The zip headers were set before Redis was touched; drop them so the
-    // error page is not offered as a download
-    if (!res.headersSent) {
-      res.removeHeader("Content-Disposition");
-      res.removeHeader("Content-Type");
-    }
-    next(err);
+    return next(err);
+  }
+
+  const archive = archiver("zip", { zlib: { level: 9 } });
+
+  archive.on("error", function (err) {
+    console.log("Error while sending zip file to the user", err);
+    res.destroy();
+  });
+
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename=${req.blog.handle}-export.zip`
+  );
+  res.setHeader("Content-Type", "application/zip");
+  res.once("close", hangUp);
+  archive.pipe(res);
+
+  try {
+    await blogExport.write(req.blog.id, archive, {
+      data,
+      signal: controller.signal,
+    });
+    await archive.finalize();
+  } catch (err) {
+    // The zip is already on its way: cut it off rather than end it cleanly,
+    // so it can't be mistaken for a whole one
+    console.log("Error while sending zip file to the user", err);
+    archive.abort();
+    res.destroy();
+  } finally {
+    res.removeListener("close", hangUp);
   }
 });
-
-const getAllTemplates = async (blogID) => {
-  const templates = await Template.getTemplateList(blogID);
-  // filter out templates which are not owned by the blog
-  return templates.filter((t) => t.owner === blogID);
-};
-
-const addTemplate = async (templateID, archive) => {
-  const result = await Template.getAllViews(templateID);
-  var views = result && result.views;
-  var template = result && result.metadata;
-
-  if (!views || !template) throw new Error("No views or template found");
-
-  // Add the views to the archive
-  for (const view in views) {
-    if (!views[view].content) continue;
-    archive.append(views[view].content, {
-      name: "templates/" + template.slug + "/" + view,
-    });
-  }
-
-  // append the template JSON as 'package.json'
-  archive.append(JSON.stringify(template, null, 2), {
-    name: "templates/" + template.slug + "/package.json",
-  });
-};
 
 const Entries = require("models/entries");
 const mustache = require("mustache");
