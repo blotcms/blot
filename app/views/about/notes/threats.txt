@@ -14,7 +14,7 @@ We use Stripe and PayPal to process payments. If Stripe or PayPal refused to con
 AWS provides the hardware on which Blot runs. If AWS decides something published on Blot violates their intricate terms of use, we would need to move to another provider. Losing access to AWS would be a disaster. All of our backups are stored within AWS.
 
 *Solutions*:
-- Make off-site backups.
+- Make off-site backups
 - Control our own hardware.
 - Run our own hardware in our own building.
 
@@ -30,7 +30,7 @@ We do no prohibit the publication of anything on our platform, provided it is le
 We could get sued by a well-resourced customer, or someone who reads a customer's site.
 
 *Solutions*:
-- Have enough money in reserve to hire competent lawyers.
+- Have enough money in reserve to hire competent lawyers
 
 
 ## Personnel issues
@@ -38,14 +38,14 @@ We could get sued by a well-resourced customer, or someone who reads a customer'
 Blot's bus factor is still 1 – if I get hit by a bus the show stops. Since the source code is public, it would be possible for those who liked Blot to keep it going on a different server, but coordinating the switch might be tough.
 
 *Solutions*: 
-- Hire a full-time employee who is capable of running the site without us.
-- Write a succession protocol.
+- Hire a full-time employee who is capable of running the site without us
+- Write a succession protocol
 
 ## Competitors
 
 Someone could come along and produce a superior product to Blot.
 
 *Solutions*: 
-- Keep working hard on Blot.
+- Keep working hard on Blot
 
 
