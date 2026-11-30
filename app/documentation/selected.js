@@ -80,19 +80,17 @@ module.exports = function (req, res, next) {
   if (req.originalUrl === "/") res.locals.selected.index = "selected";
 
   // The header's section links (partials/navigation.html): the current
-  // section's carries aria-current, a whole attribute, since a Mustache
-  // section can't sit inside a tag
+  // section's link carries aria-current (a whole element in the partial,
+  // since a Mustache section can't sit inside a tag)
   res.locals.current = {};
   ["templates", "how", "about", "pricing", "discover", "contact"].forEach(
     function (section) {
-      if (res.locals.selected[section])
-        res.locals.current[section] = 'aria-current="true"';
+      if (res.locals.selected[section]) res.locals.current[section] = true;
     }
   );
 
   // The Updates page (/news) is part of About
-  if (res.locals.selected.news)
-    res.locals.current.about = 'aria-current="true"';
+  if (res.locals.selected.news) res.locals.current.about = true;
 
   // A plain value for the layout's <body class>
   res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";
