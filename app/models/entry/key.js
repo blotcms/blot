@@ -23,6 +23,13 @@ module.exports = {
     );
   },
 
+  // Hash of normalized entry path to JSON { guid, created, updated,
+  // contentHash }: what an entry had on the site a restore came from, used
+  // by its first build here (see restoreHints.js)
+  restoreHints: function (blogID) {
+    return "blog:" + blogID + ":restore:entries";
+  },
+
   search: function (blogID) {
     return "blog:" + blogID + ":search";
   },

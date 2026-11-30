@@ -202,10 +202,19 @@ async function buildWith(blog, path, multiInfo) {
     () => undefined
   );
 
+  // A file a restore wrote (app/export) keeps what its entry had on the
+  // site it came from, the first time it is built here. A failed read is the
+  // same as no hint.
+  var hint = existingEntry
+    ? undefined
+    : await Entry.restoreHints.get(blog.id, entryPath).catch(() => undefined);
+
   var previousCreated =
     existingEntry && typeof existingEntry.created === "number"
       ? existingEntry.created
-      : Date.now();
+      : hint
+        ? hint.created
+        : Date.now();
 
   // A multi-file/folder post is built from several source files
   // (see multiple.js, which sets metadata._sourcePaths); everything
@@ -292,6 +301,19 @@ async function buildWith(blog, path, multiInfo) {
     contentHash: contentHash,
     updated: contentUnchanged ? existingEntry.updated : mtimeUpdated,
   };
+
+  if (hint) {
+    entry.guid = hint.guid;
+    entry.created = hint.created;
+
+    // The file's time here is when the restore wrote it
+    if (
+      !hashErr &&
+      typeof hint.updated === "number" &&
+      hint.contentHash === contentHash
+    )
+      entry.updated = hint.updated;
+  }
 
   if (entry.dateStamp === undefined) {
     entry.dateStampWasRemoved = true;
