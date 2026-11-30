@@ -1,6 +1,5 @@
 const { LRUCache } = require("lru-cache");
 const Discover = require("models/discover");
-const blogForHost = require("./featured/blogForHost");
 
 // blot.im/discover (#2639): the posts the maintainer has added, newest
 // first, in the documentation's layout: the title in the left sidebar, the
@@ -11,12 +10,6 @@ const blogForHost = require("./featured/blogForHost");
 //
 // ?before=<cursor> renders the next page. The page's script fetches it and
 // moves its cards into the grid, so there is one card template, not two.
-
-// The people column leaves out featured sites which have turned Discover
-// off. The list barely changes, so which sites are included is cached for a
-// while.
-const SIDEBAR_TTL = 10 * 60 * 1000;
-let sidebar = { at: 0, hosts: null };
 
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
@@ -78,30 +71,6 @@ function decorate(posts, featuredSites) {
   return posts;
 }
 
-// Resolves to the set of featured hosts whose site has includeInDiscover on
-async function includedHosts(sites) {
-  if (sidebar.hosts && Date.now() - sidebar.at < SIDEBAR_TTL)
-    return sidebar.hosts;
-
-  const hosts = new Set();
-  let failed = false;
-
-  for (const site of sites) {
-    try {
-      const blog = await blogForHost(site.host);
-      if (blog && !blog.isDisabled && blog.includeInDiscover === true)
-        hosts.add(site.host);
-    } catch (err) {
-      // leave the site out of this page, but don't remember that: a Redis
-      // timeout (as when a unit starts) would hide it for the whole TTL
-      failed = true;
-    }
-  }
-
-  if (!failed) sidebar = { at: Date.now(), hosts };
-  return hosts;
-}
-
 // Consecutive posts from one site read as one block: the site's name shows
 // on the first (sameSite marks the others), and each post but the last
 // drops its hairline (discover-continues)
@@ -139,11 +108,13 @@ function sample(sites, count) {
 // A random few of the featured sites that are on Discover, each with the
 // popover shown on hovering them (partials/discover-people-items.html): on
 // Discover and in the strip under the homepage's hero (./home.js)
+// A site that has turned Discover off is left out: featured.json records
+// it (inDiscover), as featured/build.js found it when the maintainer last
+// ran npm run featured, so no request reads Redis for it.
 async function people(featured, count) {
   const sites = (featured && featured.sites) || [];
-  const hosts = await includedHosts(sites);
   return sample(
-    sites.filter((site) => hosts.has(site.host)),
+    sites.filter((site) => site.inDiscover !== false),
     count
   ).map((site) => ({
     ...site,
