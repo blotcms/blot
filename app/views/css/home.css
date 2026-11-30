@@ -64,16 +64,8 @@
   margin: 16px 0 0;
 }
 
-/* A circle on the homepage: as tall as it is wide, the scene centred in
-   it (720 x 0.18302 is 132px tall) and its corners cut by the circle */
-.home-hero .home-video {
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-}
-
 /* 234.26 / 1280 */
 .home-hero .home-video-scene {
-  top: calc(50% - 66px);
   transform: scale(0.18302);
 }
 
@@ -183,8 +175,8 @@
   margin: 28px auto 0;
   overflow: hidden;
   border-radius: 12px;
-  /* A blue-grey vignette: lightest low in the middle, darkest at the
-     edges, most at the top right; a flat blue-grey for browsers without
+  /* A blue vignette: near white low in the middle, deepening to blue at
+     the edges, most at the top right; a flat blue for browsers without
      gradients */
   background: #4c5564;
   background: radial-gradient(
@@ -354,16 +346,14 @@
 /* Finder on the left with the desktop icons under it, Safari on the right */
 .home-video-finder {
   position: absolute;
-  /* A little lower than Safari (56px) */
-  top: 112px;
+  top: 56px;
   left: 56px;
 }
 
 /* The desktop's icons sit in the same columns as the folder's above */
 .home-video-desktop {
   position: absolute;
-  /* Under the folder, which sits 56px lower than Safari */
-  top: 508px;
+  top: 452px;
   left: 78px;
   width: 300px;
 }
