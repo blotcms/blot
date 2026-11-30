@@ -43,6 +43,7 @@ const HOME_VIDEO_ICON = 80;
 // The template cards' screenshots, 0-<width>.webp, beside 0-card.webp (840)
 const CARD_WIDTHS = [240, 360, 480, 640];
 const gitCommits = require("../tools/git-commits").build;
+const prerender = require("../prerender");
 
 // Build fingerprint (development only).
 //
@@ -591,6 +592,19 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
         "Failed to generate list of recent activity for the news page"
       );
       console.error(e);
+    }
+
+    // The pages built ahead, which the server sends as files
+    // (documentation/prerender.js). Not in development, where the views
+    // change under the server and each request renders afresh.
+    // A failure leaves every page to the server, as before, rather than
+    // failing the image.
+    if (config.environment !== "development") {
+      try {
+        await logBuildStep("prerendering the public pages", prerender);
+      } catch (e) {
+        await fs.remove(join(DESTINATION_DIRECTORY, prerender.DIRECTORY));
+      }
     }
 
     // The hash from before the build: a source edited during it (the watcher

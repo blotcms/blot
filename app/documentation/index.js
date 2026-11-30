@@ -9,6 +9,9 @@ const documentation = Express.Router();
 
 const VIEW_DIRECTORY = config.views_directory;
 
+// The pages built ahead, when the image was built (./prerender.js)
+documentation.use(require("./prerendered"));
+
 // Pages without a pane or finder window skip their stylesheet
 documentation.use(require("./windows-stylesheet"));
 
