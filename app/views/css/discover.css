@@ -338,14 +338,12 @@
 /* Its border, which the People card (discover.html) has too, in place of
    the grey card's background (css/public-pages.css, .public-page-card) */
 .discover-link-card,
-.discover-layout .discover-people,
-.home-hero .discover-people {
+.discover-layout .discover-people {
   border: 1px solid var(--border-color);
   border-radius: 12px;
 }
 
-.discover-layout .discover-people,
-.home-hero .discover-people {
+.discover-layout .discover-people {
   background: none;
 }
 

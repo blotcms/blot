@@ -41,62 +41,10 @@
   padding: 0 0 40px;
 }
 
-.home-hero-row {
-  width: 100%;
-}
-
 .home-hero-inner {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-}
-
-/* The hero's People card (index.html), in Discover's card
-   (css/discover.css, .discover-people): under the button, as wide as the
-   hero's words, then beside them on column 4 */
-.home-hero .home-hero-people {
-  box-sizing: border-box;
-  margin-top: 32px;
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.home-hero-people-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.home-hero-people h2 {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--text-color);
-  font: inherit;
-}
-
-/* As See all templates under the carousel */
-.home-hero-people-more {
-  max-width: none;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.home-hero-people-more a {
-  display: inline;
-  color: var(--accent-color);
-  text-decoration: underline;
-}
-
-/* On phones, the people one to a row, so their names fit */
-@media (max-width: 640px) {
-  .home-hero-people ul {
-    columns: 1;
-  }
 }
 
 .home-hero h1 {
@@ -140,23 +88,8 @@
     padding: 38px 0 0;
   }
 
-  /* The line, thumbnail and button on columns 2 and 3, the People card
-     on column 4, their feet level */
-  .home-hero-row {
-    display: grid;
-    grid-column: 2 / span 3;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--page-gutter);
-    align-items: end;
-  }
-
   .home-hero-inner {
-    grid-column: 1 / span 2;
-  }
-
-  .home-hero .home-hero-people {
-    grid-column: 3;
-    margin-top: 0;
+    grid-column: 2 / span 2;
   }
 }
 
@@ -629,6 +562,90 @@
   }
 }
 
+
+/* -- People, under the hero (index.html) ------------------------------- */
+
+/* Across the page on its margins, as the templates carousel is, under a
+   hairline like the one that opens the documentation's layout below it,
+   24px from each: the people from Discover's list (css/discover.css,
+   .discover-people), eight to a row where their names fit, four narrower
+   and two on phones */
+.home-people-strip {
+  box-sizing: border-box;
+  margin: 0 var(--page-margin);
+  padding: 24px 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.home-people-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.home-people-strip h2 {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font: inherit;
+}
+
+/* As See all templates under the carousel */
+.home-people-strip-more {
+  max-width: none;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.home-people-strip-more a {
+  display: inline;
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
+.home-people-strip ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
+  columns: auto;
+}
+
+.home-people-strip li {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Each picture beside its name and role, at 12px so eight fit, the
+   longer ones cut short (css/discover.css, .discover-people-name) */
+.home-people-strip .discover-people-text {
+  font-size: 12px;
+}
+
+@media (min-width: 641px) {
+  .home-people-strip ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1300px) {
+  .home-people-strip ul {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-people-strip {
+    margin-inline: 20px;
+  }
+}
 
 /* -- The homepage's sections (index.html) ------------------------------- */
 
