@@ -80,6 +80,41 @@ function stillInEntry(blogID, entry, source) {
   );
 }
 
+// background flattens transparency onto that colour: a screenshot is a PNG
+// with a transparent background wherever the page has none of its own, which
+// JPEG would make black
+function resize(input, background) {
+  const image = sharp(input).rotate();
+  if (background) image.flatten({ background });
+  return image
+    .resize({
+      width: SIZE,
+      height: SIZE,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .jpeg({ quality: JPEG_QUALITY })
+    .toBuffer({ resolveWithObject: true });
+}
+
+// Resizes an image (a Buffer), such as a screenshot of a site, into the
+// blog's _discover directory. Resolves to { source: "", path, width, height }.
+async function deriveData(blogID, postID, input) {
+  ensure(blogID, "string").and(postID, "string");
+
+  const { data, info } = await resize(input, "#ffffff");
+  const name = crypto
+    .createHash("sha1")
+    .update(data)
+    .digest("hex")
+    .slice(0, 16);
+  const path = DIRECTORY + "/" + postID + "/" + name + ".jpg";
+
+  await assets.write(blogID, path, data);
+
+  return { source: "", path, width: info.width, height: info.height };
+}
+
 // Resizes each source into the blog's _discover directory. Resolves to
 // [{ source, path, width, height }] in the order given.
 async function derive(blogID, postID, sources) {
@@ -89,17 +124,7 @@ async function derive(blogID, postID, sources) {
 
   for (const source of sources) {
     const input = await assets.read(blogID, source);
-
-    const { data, info } = await sharp(input)
-      .rotate()
-      .resize({
-        width: SIZE,
-        height: SIZE,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .jpeg({ quality: JPEG_QUALITY })
-      .toBuffer({ resolveWithObject: true });
+    const { data, info } = await resize(input);
 
     const name = crypto
       .createHash("sha1")
@@ -129,6 +154,7 @@ async function remove(blogID, photos) {
 module.exports = {
   candidates,
   derive,
+  deriveData,
   remove,
   stillInEntry,
   url,

@@ -4,6 +4,8 @@ module.exports = {
   add: post.add,
   setShowText: post.setShowText,
   setText: post.setText,
+  addScreenshot: post.addScreenshot,
+  scoreBelow: post.scoreBelow,
   get: post.get,
   has: post.has,
   remove: post.remove,

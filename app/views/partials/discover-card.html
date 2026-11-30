@@ -18,6 +18,25 @@
     {{#date}}<a class="discover-date" href="{{{url}}}" target="_blank" rel="noopener"><time datetime="{{datetime}}">{{date}}</time></a>{{/date}}
   </div>
 
+  {{#screenshot}}
+  <!-- A screenshot of a featured site's home page (models/discover/list.js,
+       screenshotCard): the maintainer's text if set, then the screenshot,
+       which links to the site, with its address under it -->
+  {{#text.length}}
+  <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
+    <span class="discover-text-clip">{{#text}}<p>{{.}}</p>{{/text}}</span>
+    <span class="discover-see-more">See more</span>
+  </a>
+  {{/text.length}}
+  {{#photos}}{{#first}}
+  <a class="discover-screenshot" href="{{{url}}}" target="_blank" rel="noopener">
+    <img src="{{{src}}}" width="{{width}}" height="{{height}}" alt="The home page of {{site.address}}" loading="lazy" decoding="async" />
+    <span class="discover-link-site">{{site.address}}</span>
+  </a>
+  {{/first}}{{/photos}}
+  {{/screenshot}}
+
+  {{^screenshot}}
   {{#photos.length}}
   {{#text.length}}
   <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
@@ -49,4 +68,5 @@
     </span>
   </a>
   {{/photos.length}}
+  {{/screenshot}}
 </li>

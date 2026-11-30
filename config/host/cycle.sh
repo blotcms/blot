@@ -19,7 +19,8 @@
 #   switch     freeze the app, promote, wipe the cache, move the Elastic IP,
 #              stop the old units, import permabans, unfreeze
 #   settle     rolling deploy of the same image, verify, deploys resume
-#   finish     after a day or so: terminate the old hosts (by explicit ID only)
+#   finish     once the new host has run smoothly for ~15 minutes after settle:
+#              terminate the old hosts (by explicit ID only)
 #
 # restore is not part of a cycle: it is disaster recovery (#2261) for when the
 # host is gone, with no old host to read from. See "Recovery" in README.md.
@@ -94,7 +95,8 @@ OFFSITE_PROFILE=""; OFFSITE_BUCKET=""
 STAGE=""; IMAGE=""; EIP_SSH_DIR=""
 
 die() { echo "error: $*" >&2; exit 1; }
-say() { printf '\n==> %s\n' "$*"; }
+# Each step line carries the UTC time, so a log shows how long each part took.
+say() { printf '\n==> [%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -823,7 +825,7 @@ EOF
     wait_public_health "$eip_address" "$host"
   fi
   act unfreeze
-  echo "Writes resumed $(($(date +%s) - t0))s after the freeze"
+  echo "Writes resumed at $(date -u +%H:%M:%S) UTC, $(($(date +%s) - t0))s after the freeze"
 
   # None of this needs writes stopped. The old units get no traffic once the
   # Elastic IP has moved, and any write they still try fails on what is now a
@@ -872,7 +874,7 @@ phase_settle() {
   say "Deploys can resume"
   act on "$NEW" "sudo rm -f $PAUSE_FILE"
   act on "$OLD_NOW" "sudo rm -f $PAUSE_FILE"
-  say "Settled. Keep the old host for about a day as the rollback, then: finish"
+  say "Settled. Keep the old host as the rollback until the new one has served ~15 minutes of traffic smoothly, then: finish"
 }
 
 # ---- finish --------------------------------------------------------------

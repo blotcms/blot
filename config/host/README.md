@@ -377,8 +377,12 @@ looking at the hosts, so after a failure fix the cause and run it again. Check
   on the replica. Then deploys resume.
 - **`finish`** terminates only the instances named with `--old-instance`, never
   `<new>` or the holder of the Elastic IP, and only once `settle` has run. Run
-  it about a day after `settle`. It stops at termination protection and prints
-  the command that lifts it; that is your decision.
+  it once the new host has served production smoothly for about 15 minutes
+  after `settle`: both units healthy with no restarts (`scripts/prod/read.sh
+  ps`), no rise in 5xx (`read.sh access`), no new error patterns (`read.sh
+  errors app-log --since 15m`), `/redis-health` fine and Redis taking writes.
+  Until then the old host is the rollback (below). It stops at termination
+  protection and prints the command that lifts it; that is your decision.
 - **Hours.** Every phase refuses from 15 minutes before the 01:00 and 05:00 UTC
   hours until they end (wildcard renewal, file cleanup), unless `--any-time`.
 - **Traffic.** There is no real quiet time. Over a week of access logs in late
@@ -387,6 +391,36 @@ looking at the hosts, so after a failure fix the cause and run it again. Check
   at about 10% under it. The busiest hour moved around from day to day, so pick a
   time for the jobs above, not for traffic. To measure it again, count requests per
   hour in `/var/instance-ssd/logs/access.log*`.
+
+### ssh aliases and host keys, step by step
+
+`cycle.sh` takes ssh names but never edits `~/.ssh/config` or `known_hosts`.
+Here `blot` is the production alias (an alias of the Elastic IP), `<new>` and
+`<old-direct>` are names you choose (for example `blot-new` and
+`blot-old-direct`), and `<port>` is `BLOT_SSH_PORT`. Do these by hand:
+
+1. **After `launch`**, check the new host's key against the one cloud-init
+   printed before trusting it: `ssh-keyscan -p <port> -t ed25519 <launch address>`
+   and the `ED25519` line of `aws ec2 get-console-output --instance-id <new id> --latest`.
+   The two `SHA256:` fingerprints must match (`ssh-keygen -lf` prints the keyscan's).
+2. Add the keyscan line to `~/.ssh/known_hosts` (after `ssh-keygen -R
+   '[<launch address>]:<port>'`), and a `Host <new>` block with the launch
+   address, `User ec2-user`, the port and the key.
+3. Add a `Host <old-direct>` block: the old host's private IP, the same user,
+   port and key, and `ProxyJump <new>`. Its key is the old host's, already in
+   `known_hosts` under the Elastic IP: copy that line to
+   `[<old private IP>]:<port>` (`ssh-keygen -F '[<Elastic IP>]:<port>'`).
+4. Check both with `ssh -n -o StrictHostKeyChecking=yes <new> 'uname -r'` and
+   the same for `<old-direct>` before `replicate`. `uname -r` on `<new>` is
+   also the moment to confirm the new host boots the kernel the cycle is for.
+5. **After `switch`**, change `HostName` for `<new>` to the Elastic IP, and
+   replace the Elastic IP's line in `known_hosts` with the new host's key
+   (`ssh-keygen -R '[<Elastic IP>]:<port>'`, then the keyscan line with the
+   address swapped). `ssh blot` now reaches the new host; check it with
+   `ssh -n blot hostname`, which prints the new host's private name.
+6. Pass `<old-direct> <new>` to `finish`, since `blot` is the new host by
+   then. **After `finish`**, delete both blocks and their `known_hosts` lines
+   (`ssh-keygen -R` for the private IP and the launch address).
 
 **Rollback** before the promotion: lift the freeze, `read-only.js off` in
 `blot-blue` on the old host (`switch` does this itself when the lock wait

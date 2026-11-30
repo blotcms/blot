@@ -9,7 +9,7 @@ are not under any blog.
 | Key | Type | What |
 |-----|------|------|
 | `discover:posts` | sorted set | Post IDs, scored by each post's date (ms), or when it was added if it has none. The page reads it newest first. |
-| `discover:post:<id>` | hash | `blogID`, `entryID` (the entry's path), `photos` (JSON), `added`, `showText` and `text`, the card's own text if the maintainer set one. |
+| `discover:post:<id>` | hash | `blogID`, `entryID` (the entry's path), `photos` (JSON), `added`, `showText` and `text`, the card's own text if the maintainer set one. A screenshot has `type` `screenshot` and no `entryID`. |
 | `discover:blog:<blogID>` | set | A blog's post IDs, so they can be removed together. |
 | `discover:profile:<blogID>` | hash | `name`, `bio` and `avatar` (an asset path) shown in place of the site's own. |
 | `discover:token:<token>` | string | `{ blogID, entryID }` for an "Add to Discover" link, expiring after 24 hours. |
@@ -36,6 +36,18 @@ Discover only reads those, from the storage bucket, and never fetches a URL
 from a post. `photos.derive` resizes each chosen one to at most 1200px into
 `{blogID}/_discover/<postID>/`, served from cdn.blot.im. No sweep lists
 `_discover`, and blog deletion removes it with the rest of the blog's assets.
+
+## Screenshots
+
+To fill out the timeline and show off a featured site now and then, the
+maintainer can add a screenshot of a site's home page from
+`app/documentation/featured/sites.txt`. Its card has the site's name and
+avatar, no date, and the screenshot (resized like a post's photos, under
+`_discover/<id>/`) linking to the site, with the card's own text above it if
+`set-text` gave it one. It sits in `discover:posts` like a post: at the top
+when added, or just below a given post with `--below`, scored between it
+and the next one down. It is hidden while its site is disabled, gone or has
+Discover off, and `remove` and `remove-site` take it off with the posts.
 
 ## Profiles
 
@@ -68,6 +80,7 @@ needs the maintainer's go-ahead; `blot-node-<slot>` for a local preview):
     node scripts/discover/add.js <post URL> [...] [--photos <n>] [--text]
     node scripts/discover/add.js <post URL> --list-photos
     node scripts/discover/add.js <post URL> --pick 2,4
+    node scripts/discover/screenshot.js <featured host> [--below <post URL or ID>] [--file <image>]
     node scripts/discover/manage.js list [--all]
     node scripts/discover/manage.js remove <post URL or ID> [...]
     node scripts/discover/manage.js text <post URL or ID> on|off
