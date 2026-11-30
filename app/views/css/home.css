@@ -49,7 +49,7 @@
 
 .home-hero h1 {
   max-width: none;
-  margin: 0 0 16px;
+  margin: 0 0 8px;
   padding: 0;
   border: 0;
   color: var(--text-color);
@@ -85,11 +85,9 @@
     min-height: 380px;
     min-height: max(60vh, 380px);
     margin-top: -96px;
-    /* 40px under the button where the hero outgrows the window's 60%, as
-       on phones */
-    /* The header's 96px plus 40px, so the line never slides under the
-       header when the hero outgrows the window's 60% */
-    padding: 136px 0 40px;
+    /* 48px above the line (under the header's 96px) and 96px under the
+       button, at least, when the hero outgrows the window's 60% */
+    padding: 144px 0 96px;
   }
 
   .home-hero-inner {
