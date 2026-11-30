@@ -66,11 +66,10 @@ const BUILD_HASH_PATH = join(DESTINATION_DIRECTORY, ".build-hash");
 // fingerprint from such a build (the specs') only satisfies another.
 const NO_ZIP_PREFIX = "no-zip:";
 
-function computeViewsHash() {
-  return fingerprintFiles([
-    // All files in the views directory
-    SOURCE_DIRECTORY,
-
+// Every input but the views themselves: the build scripts and what they
+// read. A change to one of these rebuilds everything.
+function scriptInputs() {
+  return [
     // templates.js also reads from here (see loadTemplates in templates.js),
     // so it must affect the fingerprint too.
     TEMPLATES_SOURCE_DIRECTORY,
@@ -97,7 +96,104 @@ function computeViewsHash() {
     ...recursiveReadDir(join(__dirname, "../../helper/pane")).filter((f) =>
       /\/helper\/pane\/(index\.js|lib\/|css\/|icons\/)/.test(f)
     ),
-  ]);
+  ];
+}
+
+function computeViewsHash() {
+  // All files in the views directory, and every other input
+  return fingerprintFiles([SOURCE_DIRECTORY, ...scriptInputs()]);
+}
+
+// Incremental development builds. Beside the fingerprint, each build records
+// the other inputs' fingerprint and each view's size and modification time.
+// When only views have changed since (a branch switch, edits while the server
+// was down), the next start rebuilds just those, as the watcher would,
+// rather than all 800 or so files and every step.
+const BUILD_STATE_PATH = join(DESTINATION_DIRECTORY, ".build-state.json");
+
+async function viewSignatures() {
+  const signatures = {};
+  await Promise.all(
+    recursiveReadDir(SOURCE_DIRECTORY).map(async (file) => {
+      const stat = await fs.stat(file).catch(() => null);
+      if (stat)
+        signatures[file.slice(SOURCE_DIRECTORY.length + 1)] =
+          stat.mtimeMs + ":" + stat.size;
+    })
+  );
+  return signatures;
+}
+
+async function recordBuildState(skipZip) {
+  await fs.outputJson(BUILD_STATE_PATH, {
+    scripts:
+      (skipZip ? NO_ZIP_PREFIX : "") + (await fingerprintFiles(scriptInputs())),
+    views: await viewSignatures(),
+  });
+}
+
+// The views added, changed or removed since the last build, or null when
+// something else changed too (or nothing was recorded), which needs a full
+// build
+async function changedViews(skipZip) {
+  const state = await fs.readJson(BUILD_STATE_PATH).catch(() => null);
+  if (!state || !state.views) return null;
+
+  const scripts = await fingerprintFiles(scriptInputs());
+  if (
+    state.scripts !== scripts &&
+    !(skipZip && state.scripts === NO_ZIP_PREFIX + scripts)
+  )
+    return null;
+
+  const now = await viewSignatures();
+  return {
+    changed: Object.keys(now).filter((file) => state.views[file] !== now[file]),
+    removed: Object.keys(state.views).filter((file) => !(file in now)),
+  };
+}
+
+// Rebuilds the views changed since the last build, as the watcher does,
+// but each bundle and page set once however many of its files changed.
+// Resolves to false if a file could not be built.
+async function rebuildChanged({ changed, removed }) {
+  const handler = handle();
+  const results = [];
+  let css = false;
+  let js = false;
+
+  for (const path of removed) {
+    await fs.remove(join(DESTINATION_DIRECTORY, path));
+    if (path.endsWith(".css")) css = true;
+    if (path.endsWith(".js")) js = true;
+  }
+
+  const rest = [];
+  for (const path of changed) {
+    if (path.endsWith(".css") || path.endsWith(".js")) {
+      await fs.copy(
+        join(SOURCE_DIRECTORY, path),
+        join(DESTINATION_DIRECTORY, path)
+      );
+      if (path.endsWith(".css")) css = true;
+      else js = true;
+    } else if (path.includes("tools/") || path.startsWith("templates/")) {
+      rest.push(path);
+    } else {
+      results.push(await handler(path));
+    }
+  }
+
+  // The tools' and templates' pages are each rebuilt once, from all their
+  // sources
+  if (rest.some((path) => path.includes("tools/")))
+    results.push(await handler("how/tools/"));
+  if (rest.some((path) => path.startsWith("templates/")))
+    results.push(await handler("templates/"));
+  if (css) await buildCSS();
+  if (js) await buildJS();
+
+  return !results.includes(false);
 }
 
 async function isUpToDate(hash, skipZip) {
@@ -549,6 +645,23 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     );
   }
 
+  // Only the views changed: rebuild those
+  if (!upToDate && config.environment === "development") {
+    const changes = await changedViews(skipZip);
+    if (changes) {
+      await fs.remove(BUILD_HASH_PATH);
+      const built = await logBuildStep(
+        `rebuilding ${changes.changed.length + changes.removed.length} changed documentation files`,
+        () => rebuildChanged(changes)
+      );
+      if (built) {
+        await recordBuildHash(hash, skipZip);
+        await recordBuildState(skipZip);
+      }
+      upToDate = true;
+    }
+  }
+
   // Only run expensive build steps if the output is stale
   if (!upToDate) {
     // A build cut short must not pass for a finished one
@@ -625,6 +738,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     // failed does the same, rather than staying broken until it next changes.
     if (config.environment === "development" && !copied.includes(false)) {
       await recordBuildHash(hash, skipZip);
+      await recordBuildState(skipZip);
     }
   }
 
@@ -647,6 +761,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
         for (const filePath of batch) results.push(await handler(filePath));
         if (config.environment === "development" && !results.includes(false)) {
           await recordBuildHash(await computeViewsHash(), skipZip);
+          await recordBuildState(skipZip);
         }
       });
       // The local proxy caches the site's pages, as in production, where a
