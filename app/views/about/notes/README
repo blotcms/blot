@@ -2,15 +2,14 @@
 
 <p>Blot turns a folder into a website. It's an open source website builder, or publishing platform, or CMS.</p>
 
+<p>Blot turns a folder into a website. Instead of a traditional CMS, Blot uses files and folders: to update your website, you add, edit or remove a file. No forms to fill out, no publishing text boxes.</p>
+
+<p>Blot is <a href="/source-code">open source</a> and has served thousands of customers for the last {{yearsRunning}} years.</p>
+
 <h2>Why does Blot exist?</h2>
 
 <p>
   We want to make it possible for people to contribute to the internet, to create their own website. Although Blot is simple – you can start with just a Word document or a text file, it is also powerful: you can eventually use all the full power of HTML, CSS and JavaScript. One of our goals is to revive the gentle on-ramp to the web that existed in the early days of the internet – on myspace, geocities, etc. We want to make it easy for people to start sharing their work with the world, and then give them the tools to grow their skills as they learn more about building for the web. We would like the internet to be more beautiful, more interesting, more human.</p>
-
-  <h2>Why does Blot cost money?</h2>
-  <p>
-    We have to meet the cost of hosting your website and providing support. Some services pay for this by selling your data, or by showing you ads, or by spending the money of investors.  We are entirely funded by our customers. There is no advertising and we have no investors. So we charge a small monthly fee per site per month to ensure we can continue to run.
-  </p>
 
 <h2 id="history">History</h2>
 
