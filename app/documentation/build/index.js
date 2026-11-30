@@ -118,8 +118,20 @@ const BUILD_LOCK_TIMEOUT_MS = 10 * 60 * 1000;
 const BUILD_LOCK_FRESH_MS = 1000;
 const BUILD_LOCK_LOG_INTERVAL_MS = 10 * 1000;
 
+// One lock per checkout: the tmp directory is shared by the main checkout
+// and the worktree previews, each in its own container, where another
+// container's holder looks dead (its pid isn't ours to see) and its lock
+// would be taken over, or a live one waited on for nothing
 function documentationBuildLockPath() {
-  return join(config.tmp_directory, "documentation-build.lock");
+  const checkout = require("crypto")
+    .createHash("sha1")
+    .update(DESTINATION_DIRECTORY)
+    .digest("hex")
+    .slice(0, 12);
+  return join(
+    config.tmp_directory,
+    "documentation-build-" + checkout + ".lock"
+  );
 }
 
 function processIsAlive(pid) {
@@ -709,3 +721,4 @@ if (require.main === module) {
 module.exports.computeViewsHash = computeViewsHash;
 module.exports.rebuildTools = () => withDocumentationBuildLock(tools);
 module.exports.createWatchQueue = createWatchQueue;
+module.exports.documentationBuildLockPath = documentationBuildLockPath;
