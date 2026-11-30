@@ -5,7 +5,10 @@ services:
   node:
     image: blot
     container_name: blot-node-${SLOT}
-    cpus: 0.25
+    # A ceiling, not a reservation: an idle sidecar uses next to nothing.
+    # Loading the app's modules on a nodemon restart is CPU bound, and at a
+    # quarter of a CPU a restart took four times as long as at one.
+    cpus: 1
     mem_limit: 768m
     labels:
       blot.worktree: ${WORKTREE_ROOT}
