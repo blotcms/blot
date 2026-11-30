@@ -129,6 +129,12 @@
 }
 
 @media (min-width: 769px) {
+  /* Four gutters of room on the right, for a narrower column */
+  .discover-layout .discover-article {
+    box-sizing: border-box;
+    padding-right: calc(4 * var(--page-gutter));
+  }
+
   .discover-intro,
   .discover-grid {
     width: min(50vw, 100%);
