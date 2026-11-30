@@ -10,9 +10,15 @@
     const card = target.closest(".home-template");
     if (!card) return;
     card.querySelectorAll("img[data-pane-src]").forEach(function (img) {
-      const src = img.getAttribute("data-pane-src");
-      // Only a URL the build wrote: a path or an https address
-      if (/^(\/|https:\/\/)/.test(src)) img.src = src;
+      // Only a URL the build wrote: this site's own, or an https address
+      let url;
+      try {
+        url = new URL(img.getAttribute("data-pane-src"), location.href);
+      } catch (e) {
+        url = null;
+      }
+      if (url && (url.protocol === "https:" || url.origin === location.origin))
+        img.src = url.href;
       img.removeAttribute("data-pane-src");
     });
   }
