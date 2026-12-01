@@ -148,7 +148,12 @@ const saveOutage = async (outage) => {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-    outages.push(outage);
+    // An outage is saved after each round of diagnostics and again when it
+    // ends, so a restart mid-outage keeps what was gathered: replace the
+    // earlier copy of the same outage rather than add another
+    const index = outages.findIndex((o) => o.startedAt === outage.startedAt);
+    if (index === -1) outages.push(outage);
+    else outages[index] = outage;
     await fs.outputJson(OUTAGE_FILE, outages.slice(-KEEP_OUTAGES), {
       spaces: 2,
     });
@@ -189,6 +194,7 @@ const runDiagnostics = async (outage) => {
   try {
     outage.diagnostics.push(await diagnose());
     outage.lastDiagnosedAt = Date.now();
+    await saveOutage(outage);
   } catch (error) {
     console.error(clfdate(), "Network diagnostics failed:", error);
   } finally {
