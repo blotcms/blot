@@ -96,7 +96,11 @@ const walkTree = async (blogID, top, { onDirectory, onFile }) => {
       });
     } catch (error) {
       if (error.code !== "ENOENT" && error.code !== "ENOTDIR") {
-        console.warn(clfdate(), `Could not list ${blogID}/${dir}:`, error.code);
+        console.warn(
+          clfdate(),
+          `Could not list ${blogID}/${dir}:`,
+          error.code || error.message
+        );
       }
       unlisted.push(dir);
       return;
@@ -679,8 +683,11 @@ const sweepAll = async () => {
       if (!blogID || !isActive(blogID)) continue;
       blogs++;
       try {
-        // A rename FSEvents missed is found here (and reported to Blot)
-        await blogFolderPresent(blogID);
+        // A rename FSEvents missed is found here (and reported to Blot). A
+        // blog whose shared folder is gone has nothing to sweep: Blot was
+        // told when it went, and it stays active only so the folder syncs
+        // again if it comes back.
+        if (!(await blogFolderPresent(blogID))) continue;
         await sweepBlog(blogID);
       } catch (error) {
         console.error(clfdate(), `Sweep failed for ${blogID}:`, error);
