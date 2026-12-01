@@ -192,9 +192,18 @@ const syncDirectoryContents = async (blogID, pathInBlogDirectory, appeared) => {
 // each file changed since its last push. readdir and stat only, so nothing
 // is downloaded. Never rejects.
 const countWalk = async (blogID, pathInBlogDirectory) => {
-  // Reads only inside the blog's own folder, whatever the path says
-  const root = resolve(rootOf(blogID));
-  const dir = resolve(buildBlogPath(blogID, pathInBlogDirectory));
+  // Reads only inside iCloud Drive and the blog's own folder, whatever the
+  // path says. rootOf throws for a blog whose folder is gone.
+  const drive = resolve(iCloudDriveDirectory) + sep;
+  let root;
+  let dir;
+  try {
+    root = resolve(rootOf(blogID));
+    dir = resolve(buildBlogPath(blogID, pathInBlogDirectory));
+  } catch {
+    return 0;
+  }
+  if (!dir.startsWith(drive)) return 0;
   if (dir !== root && !dir.startsWith(root + sep)) return 0;
 
   let entries;
@@ -218,7 +227,7 @@ const countWalk = async (blogID, pathInBlogDirectory) => {
       count += 1 + (await countWalk(blogID, childPath));
     } else {
       const file = resolve(dir, entry.name);
-      if (!file.startsWith(root + sep)) continue;
+      if (!file.startsWith(drive) || !file.startsWith(root + sep)) continue;
       const stat = await fs.stat(file).catch(() => null);
       if (!(stat && isUnchanged(blogID, childPath, stat))) count++;
     }
