@@ -196,9 +196,9 @@ describe("removal confirmRemoval and deleteAccount", function () {
   it("keeps the blogs when Stripe fails, and finishes the removal next time", async function () {
     const user = (await removal.confirmRemoval(this.user.uid)).user;
 
-    this.stripe.customers.del.and.returnValue(
-      Promise.reject(new Error("Stripe is down"))
-    );
+    this.stripe.customers.del.and.callFake(async () => {
+      throw new Error("Stripe is down");
+    });
 
     await expectAsync(removal.deleteAccount(user)).toBeRejected();
 
@@ -219,6 +219,28 @@ describe("removal confirmRemoval and deleteAccount", function () {
 
     expect(await User.getById(user.uid)).toBeFalsy();
     expect(await removal.unfinished()).not.toContain(user.uid);
+  });
+
+  it("keeps an account paused after its removal was cut short", async function () {
+    const user = (await removal.confirmRemoval(this.user.uid)).user;
+
+    this.stripe.customers.del.and.callFake(async () => {
+      throw new Error("Stripe is down");
+    });
+
+    await expectAsync(removal.deleteAccount(user)).toBeRejected();
+
+    // The maintainer pauses it (scripts/user/pause-account.js) before the
+    // next run
+    await User.set(user.uid, {
+      subscription: Object.assign({}, user.subscription, {
+        pause_collection: { behavior: "void" },
+      }),
+    });
+
+    expect((await removal.confirmRemoval(user.uid)).keep).toContain("paused");
+    expect(await User.getById(user.uid)).toBeTruthy();
+    expect(await Blog.get({ id: this.blog.id })).toBeTruthy();
   });
 
   it("cancels a PayPal subscription PayPal says is already cancelled", async function () {

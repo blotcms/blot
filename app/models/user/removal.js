@@ -107,8 +107,21 @@ async function confirmRemoval(uid) {
   // Only an account that is already closed is ever removed
   if (!user.isDisabled) return { keep: "the account is open" };
 
-  if (resuming)
+  // A removal cut short is finished whatever its subscription now looks
+  // like, since the Stripe or PayPal step may already have run. It is still
+  // kept if the account was paused since, or the providers show a live
+  // subscription: the attempt may have failed before anything was deleted.
+  if (resuming) {
+    if (isPaused(user)) return { keep: "the subscription is paused" };
+
+    var resumeReason = await module.exports.providerCheck(user, {
+      reason: "resuming",
+    });
+
+    if (resumeReason) return { keep: resumeReason };
+
     return { user: user, description: "finishing a removal cut short" };
+  }
 
   var overdue = await module.exports.overdueFor(user);
   var candidate = removalCandidate(user, overdue);

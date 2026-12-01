@@ -102,7 +102,7 @@ describe("scheduler subscription-lifecycle", function () {
       const user = await User.getById(uid);
       if (!user) return { keep: "the account no longer exists" };
       if (!user.isDisabled) return { keep: "the account is open" };
-      if (context.unfinished.includes(uid))
+      if (context.unfinished.includes(uid) && !removal.isPaused(user))
         return { user: user, description: "finishing a removal cut short" };
       const candidate = removal.removalCandidate(
         user,
@@ -301,7 +301,9 @@ describe("scheduler subscription-lifecycle", function () {
 
   it("does not fail when the summary email fails", async function () {
     this.users.a = cancelled("a");
-    email.USERS_REMOVED.and.returnValue(Promise.reject(new Error("mailgun")));
+    email.USERS_REMOVED.and.callFake(async () => {
+      throw new Error("mailgun");
+    });
 
     await expectAsync(job()).toBeResolved();
     expect(removedUids(this)).toEqual(["a"]);
