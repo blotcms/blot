@@ -162,6 +162,24 @@ async function runPostListenTasks() {
   }
 
   try {
+    // Paths a sync mirrored and left to build (sync/buildQueue), and any a
+    // killed process left part built. Any process that runs jobs may build
+    // them; previews share the dev Redis and skip them.
+    if (!config.preview && runsJobs) {
+      log("Starting the build queue");
+      const buildQueue = require("sync/buildQueue");
+      buildQueue.start();
+      require("helper/drain").onStart(() => {
+        buildQueue
+          .stop()
+          .catch((err) => logError("Failed to stop the build queue", err));
+      });
+    }
+  } catch (err) {
+    logError("Failed to start the build queue", err);
+  }
+
+  try {
     // Site exports (app/export/job) and restores (app/export/restore/job)
     // queued from the dashboard. Any process
     // that runs jobs may build one; previews share the dev Redis and skip them.

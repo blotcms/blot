@@ -1,12 +1,21 @@
 const Entries = require("models/entries");
 const Entry = require("models/entry");
 const storage = require("storage/folder");
+const buildQueue = require("sync/buildQueue");
+const pathNormalizer = require("helper/pathNormalizer");
 
 // A folder post is synthesized at a "+"-stripped path with no file behind it
 // (the aggregate for "/Album +" is stored at "/album"). resolvePath would
 // never find a file there and drop it as a ghost on every sync/restart, so
 // these entries are checked against their source "+" folder instead.
 const folderPostFolder = require("sync/update/folderPostSourceFolder");
+
+// The paths under which an entry's pending build may be in the build queue:
+// its own, and its lowercased form, as Dropbox names a deleted file in lower
+// case (clients/dropbox/delta.js)
+function candidates(...paths) {
+  return paths.flatMap((path) => [path, path.toLowerCase()]);
+}
 
 // Whether a path is on disk, for deciding that an entry has lost its file.
 // Only a missing path is a no. Any other error (the disk failing, say) is
@@ -103,7 +112,11 @@ async function main(blog) {
     var multiFolder = folderPostFolder(_entry);
     if (multiFolder) {
       if (!(await presentDirectory(blog.id, multiFolder))) {
-        missing.push({ id: _entry.id, path: _entry.path });
+        missing.push({
+          id: _entry.id,
+          path: _entry.path,
+          queued: candidates(_entry.path, multiFolder),
+        });
       }
       return done();
     }
@@ -113,7 +126,11 @@ async function main(blog) {
     if (path && path !== _entry.path) {
       edit.push({ oldPath: _entry.path, path: path });
     } else if (!path) {
-      missing.push({ id: _entry.id, path: _entry.path });
+      missing.push({
+        id: _entry.id,
+        path: _entry.path,
+        queued: candidates(_entry.path),
+      });
     }
     return done();
   }
@@ -121,6 +138,20 @@ async function main(blog) {
   await Entries.each(blog.id, async function (_entry) {
     await inspect(_entry);
   });
+
+  // A file deleted from the folder whose path is still in the build queue
+  // has an entry the build will drop: it is pending, not a ghost
+  if (missing.length) {
+    const queued = await buildQueue.has(
+      blog.id,
+      missing.flatMap((item) => item.queued)
+    );
+    missing = missing
+      .filter(
+        (item) => !item.queued.some((path) => queued.has(pathNormalizer(path)))
+      )
+      .map(({ id, path }) => ({ id, path }));
+  }
 
   if (!missing.length && !edit.length) return;
 

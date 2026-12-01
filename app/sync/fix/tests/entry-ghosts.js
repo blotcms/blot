@@ -161,6 +161,59 @@ describe("sync/fix/entry-ghosts", function () {
     expect(Entry.drop).not.toHaveBeenCalled();
   });
 
+  describe("with paths waiting in the build queue", function () {
+    var buildQueue = require("sync/buildQueue");
+    var blogID = "blog-entry-ghosts-queue";
+
+    afterEach(async function () {
+      await buildQueue.clear(blogID);
+      await buildQueue.alarm.cancel(blogID);
+    });
+
+    it("leaves an entry whose file's deletion is still to be built", async function () {
+      spyOn(Entries, "each").and.callFake(async function (id, iterator) {
+        await iterator({ id: "/Queued.txt", path: "/Queued.txt" });
+        await iterator({ id: "/gone.txt", path: "/gone.txt" });
+      });
+      spyOn(storage, "stat").and.callFake(async function () {
+        throw missingError();
+      });
+      spyOn(Entry, "drop").and.callFake(async function () {});
+
+      // Dropbox names a deleted file in lower case
+      await buildQueue.add(blogID, ["/queued.txt"]);
+
+      const { err, report } = await settle_fixEntryGhosts({ id: blogID });
+      expect(err).toBeNull();
+      expect(report).toEqual([
+        ["MISSING", { id: "/gone.txt", path: "/gone.txt" }],
+      ]);
+      expect(Entry.drop).toHaveBeenCalledTimes(1);
+      expect(Entry.drop).toHaveBeenCalledWith(blogID, "/gone.txt");
+    });
+
+    it("leaves a folder post whose source folder is still to be built", async function () {
+      spyOn(Entries, "each").and.callFake(async function (id, iterator) {
+        await iterator({
+          id: "/album",
+          path: "/album",
+          html: folderPostHTML("/Album +"),
+        });
+      });
+      spyOn(storage, "stat").and.callFake(async function () {
+        throw missingError();
+      });
+      spyOn(Entry, "drop");
+
+      await buildQueue.queueUnlocked(blogID, ["/Album +"]);
+
+      const { err, report } = await settle_fixEntryGhosts({ id: blogID });
+      expect(err).toBeNull();
+      expect(report).toBeUndefined();
+      expect(Entry.drop).not.toHaveBeenCalled();
+    });
+  });
+
   it("drops a folder post whose source folder no longer exists", async function () {
     var entry = {
       id: "/album",
