@@ -26,8 +26,9 @@
   padding: 4px;
 }
 
-/* Each card square, as wide as its column, the icon and name centred in
-   it; a browser without aspect-ratio keeps the padding's height */
+/* Each card as wide as its column and three quarters as tall, the icon
+   and name centred in it; a browser without aspect-ratio keeps the
+   padding's height */
 .card-grid a {
   --card-grid-tint: #ecebe8;
   display: flex;
@@ -35,7 +36,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   padding: 20px 6px 14px;
   border-radius: 8px;
   background: #f4f3f1;
@@ -95,16 +96,26 @@
     width: 33.333%;
   }
 
-  /* Little padding, so a name on two lines (Word Documents) still fits the
-     square; the contents are centred in it anyway */
+  /* The same 4:3, so little padding, a smaller icon and gap under it, and
+     a tighter line, so a name on two lines (Word Documents) still fits;
+     the contents are centred in it anyway */
   .card-grid a {
-    padding: 8px 4px;
+    padding: 0 4px;
   }
 
   .card-grid-icon,
   .card-grid-logo {
-    width: 40px;
-    height: 40px;
+    margin-bottom: 6px;
+  }
+
+  .card-grid-name {
+    line-height: 16px;
+  }
+
+  .card-grid-icon,
+  .card-grid-logo {
+    width: 32px;
+    height: 32px;
   }
 
   .card-grid-logo {
