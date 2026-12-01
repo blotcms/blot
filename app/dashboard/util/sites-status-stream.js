@@ -8,6 +8,7 @@
 
 const redisSubscriber = require("helper/redisSubscriber");
 const drain = require("helper/drain");
+const syncProgress = require("sync/progress");
 const { HEARTBEAT_INTERVAL_MS } = require("helper/sse");
 
 module.exports = function (req, res) {
@@ -45,6 +46,26 @@ module.exports = function (req, res) {
       onError: (err) => console.log("Redis Error: " + err),
     })
   );
+
+  // Each site's stored progress once subscribed, so a connection which
+  // reopens after a drop clears a bar whose end it missed and shows one
+  // which is running (messages published meanwhile are lost). One round trip.
+  Promise.all(subscriptions.map((subscription) => subscription.setupPromise))
+    .then(() => syncProgress.getMany(blogs.map((blog) => blog.id)))
+    .then((states) => {
+      states.forEach((state, i) => {
+        write(
+          "data: " +
+            JSON.stringify({
+              handle: blogs[i].handle,
+              message:
+                syncProgress.PREFIX + JSON.stringify(syncProgress.shown(state)),
+            }) +
+            "\n\n"
+        );
+      });
+    })
+    .catch((err) => console.log("Could not send sync progress: " + err));
 
   const offDrain = drain.onStart(() => {
     try {

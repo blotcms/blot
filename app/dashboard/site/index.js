@@ -186,8 +186,13 @@ site.use((req, res, next) => {
     .then((state) => {
       res.locals.syncProgress = syncProgress.forPage(state);
       res.locals.syncProgressClass = state ? "" : "is-idle";
+      // Only site pages have a bar (partials/dashboard-trail.html)
+      res.locals.syncProgressEnabled = true;
     })
-    .catch(() => {});
+    .catch(() => {
+      res.locals.syncProgressClass = "is-idle";
+      res.locals.syncProgressEnabled = true;
+    });
 
   Promise.all([loadSwitcherBlogs(req, res), progress]).then(() => {
     // In name order, like the Sites list
