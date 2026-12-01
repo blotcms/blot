@@ -64,7 +64,7 @@ describe("sync/seize", function () {
     expect((await lock.inspect(blogID)).held).toBe(false);
   });
 
-  it("clears the build queue of a disconnect, but not of another reason", async function () {
+  it("keeps the build queue through a disconnect", async function () {
     const blogID = this.blog.id;
     const buildQueue = require("../buildQueue");
 
@@ -76,7 +76,7 @@ describe("sync/seize", function () {
       expect(await buildQueue.size(blogID)).toBe(2);
 
       await seize(blogID, async () => {}, { reason: "disconnect" });
-      expect(await buildQueue.size(blogID)).toBe(0);
+      expect(await buildQueue.size(blogID)).toBe(2);
     } finally {
       await buildQueue.clear(blogID);
       await buildQueue.alarm.cancel(blogID);
