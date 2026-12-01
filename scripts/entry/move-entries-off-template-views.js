@@ -37,7 +37,9 @@ async function hiddenEntries(blog) {
     totals.entries++;
     if (entry.deleted || entry.draft || !entry.url) return;
     if (hasURLMetadata(entry)) return;
-    entries.push(entry);
+    // Only what is needed below: a whole entry holds its HTML, and a large
+    // blog's would not fit in a script's heap
+    entries.push({ url: entry.url, path: entry.path });
   });
 
   if (!entries.length) return [];
