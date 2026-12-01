@@ -35,6 +35,15 @@ const RENDER_GRACE = 8000;
 // Resets, refusals and network changes can be transient, so they are retried.
 const PERMANENT_NAVIGATION_ERROR =
   /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
+// The sandbox's browser jail refuses a destination it must not reach, and the
+// page never loads for anyone: as final as an unresolvable hostname.
+const BLOCKED_NAVIGATION_ERROR = /net::ERR_BLOCKED_BY_CLIENT\b/;
+// What puppeteer says when the page's HTML did not arrive in PAGE_TIMEOUT.
+// The sandbox hands back only the message, and retry.js wraps it ("Failed
+// after 1 attempts. Last error: ..."), so this is matched anywhere in the
+// text. Other timeouts (screenshot, closing the page, a stalled job) are not
+// the site's.
+const NAVIGATION_TIMEOUT = /\bNavigation timeout of \d+ ?ms exceeded/;
 // Per-screenshot budgets, sized for one screenshot at a time. See configure().
 const CLOSE_PAGE_TIMEOUT = 2000;
 const SCREENSHOT_TIMEOUT = 2000;
@@ -622,6 +631,20 @@ const screenshot = async (site, path, options = {}) => {
   }
 };
 
+// Why a screenshot failed, for callers that remember failures: "permanent"
+// (the same on every attempt), "timeout" (the site sent no page in time, which
+// may pass) or null (anything else, including Blot's own failures, which say
+// nothing about the link).
+screenshot.failureKind = function (error) {
+  const message = String((error && error.message) || "");
+  if (
+    PERMANENT_NAVIGATION_ERROR.test(message) ||
+    BLOCKED_NAVIGATION_ERROR.test(message)
+  )
+    return "permanent";
+  if (NAVIGATION_TIMEOUT.test(message)) return "timeout";
+  return null;
+};
 module.exports = screenshot;
 module.exports.configure = configure;
 module.exports.MIN_TIME_BETWEEN_OPS = MIN_TIME_BETWEEN_OPS;
