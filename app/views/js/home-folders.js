@@ -31,7 +31,7 @@ if (carousel) {
   };
 
   const url = (slug, name, version) =>
-    `${new URL(manifest).origin}/documentation/v-${version}/images/folders/${slug}/${name}.avif`;
+    `${new URL(manifest, location.href).origin}/documentation/v-${version}/images/folders/${slug}/${name}.avif`;
 
   const show = async (folder) => {
     const slug = folder.getAttribute("data-folder");
