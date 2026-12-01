@@ -1,9 +1,10 @@
 <!-- The About index's third section (documentation/about.js): the start
      of each entry in the to-do list, then the latest changes
      (documentation/tools/about-work.js), in two columns across columns 2
-     to 4, each cut short with a fade and a link to the Updates page, which
-     has them in full (css/public-pages.css). Each item has the Updates
-     page's box beside it, empty or ticked (.news-done) -->
+     to 4, each cut short with a fade; under To do, the brochure's small
+     grey pill (partials/header.css) to the Updates page, which has the list
+     in full (css/public-pages.css). Each item has the Updates page's box
+     beside it, empty or ticked (.news-done) -->
 <h2 id="working-on">What we’re working on</h2>
 <div class="about-work">
   <section class="about-work-part" aria-labelledby="about-work-todo">
@@ -15,7 +16,7 @@
         {{/todo}}
       </ul>
     </div>
-    <p class="about-work-more"><a href="/news#to-do">Full list</a></p>
+    <p class="about-work-more"><a class="small-button" href="/news">View updates</a></p>
   </section>
   <section class="about-work-part" aria-labelledby="about-work-done">
     <h3 id="about-work-done">Done</h3>
@@ -26,6 +27,5 @@
         {{/done}}
       </ul>
     </div>
-    <p class="about-work-more"><a href="/news#done">All updates</a></p>
   </section>
 </div>

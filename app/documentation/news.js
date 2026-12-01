@@ -17,7 +17,7 @@ const { sidebar } = require("./about");
 // we send a newsletter on the solstices and equinoxes
 // use moment to calculate the next one and return
 // the season e.g. "spring" and the time from now until
-// the next newsletter e.g. "in 3 days" or "in 1 month"
+// the next newsletter, "soon" or e.g. "in 2 months"
 const nextNewsletter = () => {
   const now = moment();
   const year = now.year();
@@ -27,22 +27,12 @@ const nextNewsletter = () => {
     return now.isBefore(date);
   });
 
-  // instead of moment fromNow, we want to say either
-  // "in X months" where X is the number of months from now
-  // "in a few weeks"
-  // "in a few days"
-  // "tomorrow"
-  let modifiedFromNow;
-
-  if (now.isSame(date, "day")) {
-    modifiedFromNow = "tomorrow";
-  } else if (now.isSame(date, "week")) {
-    modifiedFromNow = "in a few days";
-  } else if (now.isSame(date, "month")) {
-    modifiedFromNow = "in a few weeks";
-  } else {
-    modifiedFromNow = moment(date).fromNow();
-  }
+  // Under a month away it's "soon", rather than a count of days or weeks
+  // that the cached page would soon get wrong; further off, "in 2 months"
+  const modifiedFromNow =
+    moment(date).diff(now, "months", true) < 1
+      ? "soon"
+      : moment(date).fromNow();
 
   return { season, fromNow: modifiedFromNow };
 };

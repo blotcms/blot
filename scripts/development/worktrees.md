@@ -24,8 +24,9 @@ Requires `npm start` to be running. Refuses to run in the main checkout.
 
 Five fixed sibling hosts, `a-blot.localhost` … `e-blot.localhost`. Each claimed slot is
 one extra container, `blot-node-<slot>`, with this worktree's `app`, `config`,
-`scripts` and `tests` mounted (nodemon reloads on edit), and its `TODO`
-read-only. The main stack's
+`scripts` and `tests` mounted (nodemon reloads on edit), and the worktree's
+folder read-only at `/usr/src/checkout`, where it reads `TODO`
+(`BLOT_TODO_PATH`): a mount of the file itself loses it when git replaces it. The main stack's
 proxy (OpenResty in `node-app`), Redis and `data/` are shared with it. Sidecars
 are plain Node: requests to a slot skip the proxy's cache and routing.
 

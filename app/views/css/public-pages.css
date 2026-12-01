@@ -201,8 +201,8 @@
 
 /* What we're working on (partials/about-work.html): To do and Done side
    by side across columns 2 to 4, each a single column cut to about a
-   third of the window with a fade, a link under each. On phones, one above
-   the other, a few of each */
+   third of the window with a fade, a pill under To do. On phones, one
+   above the other, a few of each */
 .about-work {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -878,4 +878,115 @@
 .page-cta-wide .page-cta {
   margin: 0;
   border-top: 0;
+}
+
+/* About's History (about/notes/README): a rail of dots, each year in black
+   with what happened under it in grey. Narrow, the rail runs down the left
+   edge; from 1081px, where the page has its four columns, the five events
+   sit on the page's half-columns across the article and column 4 (six of
+   them), the rail running through their dots and on across the last,
+   fading out at the right edge */
+.timeline-rail {
+  max-width: none;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.timeline-rail li {
+  position: relative;
+  padding: 0 0 20px 24px;
+}
+
+.timeline-rail li:last-child {
+  padding-bottom: 0;
+}
+
+/* The rail: down from each dot to the next */
+.timeline-rail li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: -12px;
+  left: 3px;
+  width: 1px;
+  background: var(--dark-border-color);
+}
+
+.timeline-rail li:last-child::before {
+  display: none;
+}
+
+/* The dot, on the year's line */
+.timeline-rail li::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.timeline-rail time {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-rail span {
+  display: block;
+}
+
+/* A link out, as the 2014 launch's thread: the brochure's small grey pill
+   (partials/header.css), on its own line under the event */
+.timeline-rail .small-button {
+  margin-top: 8px;
+}
+
+@media (min-width: 1081px) {
+  .timeline-rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-top: 28px;
+    margin-right: var(--wide-overhang, 0px);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .timeline-rail li,
+  .timeline-rail li:last-child {
+    padding: 20px 0 0;
+  }
+
+  /* The rail: across from each dot to the next, through the gutter */
+  .timeline-rail li::before,
+  .timeline-rail li:last-child::before {
+    display: block;
+    top: 3px;
+    right: calc(-1 * var(--page-gutter));
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 1px;
+  }
+
+  /* Past the last dot the rail runs on across the empty half-column (as
+     wide as the event's, a gutter on) to the right edge, and fades to white */
+  .timeline-rail li:last-child::before {
+    right: calc(-100% - var(--page-gutter));
+    background: linear-gradient(to right, var(--dark-border-color), #fff);
+  }
+
+  .timeline-rail li::after {
+    top: 0;
+  }
+
+  .timeline-rail span {
+    color: var(--medium-text-color);
+  }
 }
