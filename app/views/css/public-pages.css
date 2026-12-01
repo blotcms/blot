@@ -201,8 +201,8 @@
 
 /* What we're working on (partials/about-work.html): To do and Done side
    by side across columns 2 to 4, each a single column cut to about a
-   third of the window with a fade, a link under each. On phones, one above
-   the other, a few of each */
+   third of the window with a fade, a pill under To do. On phones, one
+   above the other, a few of each */
 .about-work {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
