@@ -879,3 +879,100 @@
   margin: 0;
   border-top: 0;
 }
+
+/* About's History (about/notes/README): a rail of dots, each year in black
+   with what happened under it in grey. Narrow, the rail runs down the left
+   edge; from 1081px, where the page has its four columns, the five events
+   sit in equal columns across the article and column 4, the rail running
+   through their dots */
+.timeline-rail {
+  max-width: none;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.timeline-rail li {
+  position: relative;
+  padding: 0 0 20px 24px;
+}
+
+.timeline-rail li:last-child {
+  padding-bottom: 0;
+}
+
+/* The rail: down from each dot to the next */
+.timeline-rail li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: -12px;
+  left: 3px;
+  width: 1px;
+  background: var(--dark-border-color);
+}
+
+.timeline-rail li:last-child::before {
+  display: none;
+}
+
+/* The dot, on the year's line */
+.timeline-rail li::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.timeline-rail time {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1081px) {
+  .timeline-rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-top: 28px;
+    margin-right: var(--wide-overhang, 0px);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .timeline-rail li,
+  .timeline-rail li:last-child {
+    padding: 20px 0 0;
+  }
+
+  /* The rail: across from each dot to the next, through the gutter */
+  .timeline-rail li::before,
+  .timeline-rail li:last-child::before {
+    display: block;
+    top: 3px;
+    right: calc(-1 * var(--page-gutter));
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 1px;
+  }
+
+  .timeline-rail li:last-child::before {
+    right: 0;
+  }
+
+  .timeline-rail li::after {
+    top: 0;
+  }
+
+  .timeline-rail span {
+    color: var(--medium-text-color);
+  }
+}
