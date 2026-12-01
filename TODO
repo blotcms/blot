@@ -82,6 +82,12 @@ Finish the host cycle follow-ups
 - `cycle.sh` deploys the old host's image, so it could set `SKIP_BRANCH_CHECK=true` for `units.sh` itself instead of failing from a worktree.
 - The Deploy workflow's `commit` input fails on a short hash ("could not resolve commit") although its description says short codes work: fetch enough history, or say full hash only.
 
+Keep iCloud sync running when the Mac's host has an outage
+- 1 Dec 2026: the macserver's Mac lost all network connectivity at its provider for about an hour (02:20-03:24 UTC). The Mac was up, but nothing got in or out. A support ticket asks the provider what happened, whether there is an SLA, and about a status page. #3059 adds diagnostics from both sides for next time.
+- Look into a cheap standby Mac at a second provider. HostMyApple's Mac VPS (Cloud Lite at $24.99/mo, 3 GB, 4 vCPU, 60 GB, macOS 26, dedicated IP; Cloud Basic at $34.99/mo, 4 GB, 80 GB) is the best candidate. Its pages don't say whether iCloud Drive sign-in works. On Apple silicon an Apple ID only works in a VM installed fresh from macOS 15+ on a macOS 15+ host (Apple support article 120468), so ask whether the VM is a fresh 15+ install, and whether `brctl`, admin/SSH, launch daemons and an inbound port on the dedicated IP are allowed. Ask through its support ticket form, then trial one month: sign into the iCloud account, check the shared blog folders appear, and run the macserver passively for a few days.
+- Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
+- Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
