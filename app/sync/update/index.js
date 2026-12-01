@@ -54,36 +54,10 @@ module.exports = function (blog, log, status) {
   // the proxies when the cacheID changes. The sync still bumps once more at
   // the end (sync/index.js), for its template work. A failed bump is
   // ignored here: bumpCacheID retries a Redis outage in the background.
-  //
-  // Callers which arrive while a bump is running share one more bump, which
-  // starts after it ends, so a burst of changes doesn't bump (and purge the
-  // proxies) once each. Each caller still waits for a bump that started
-  // after it asked.
-  var bumping = null;
-  var bumpNext = null;
-
-  function startBump() {
-    var current = (async function () {
-      try {
-        await Blog.bumpCacheID(blog.id);
-      } catch (err) {}
-      if (bumping === current) bumping = null;
-    })();
-    bumping = current;
-    return current;
-  }
-
-  function publish() {
-    if (!bumping) return startBump();
-
-    if (!bumpNext) {
-      bumpNext = bumping.then(function () {
-        bumpNext = null;
-        return startBump();
-      });
-    }
-
-    return bumpNext;
+  async function publish() {
+    try {
+      await Blog.bumpCacheID(blog.id);
+    } catch (err) {}
   }
 
   // Updates overlap their builds, one file's code at a time otherwise, in
