@@ -1,3 +1,9 @@
+Refresh templates' CDN stylesheets when a plugin's CSS changes
+- Noticed on #1075 (1 Dec 2026): a template's stylesheet on the CDN (`cdn.blot.im/template/...`) bakes in `{{{app_css}}}` when its manifest is made (`models/template/util/updateCdnManifest.js`), which happens on a template change or a change to the blog's plugins, not on a deploy. So when a release changes a plugin's `public.css` (link cards, KaTeX, code highlighting...), sites that already have the plugin on keep the old CSS until their template or plugins next change. Check whether a deploy step regenerates manifests already; if not, regenerate them for blogs with that plugin on, or key the manifest hash on the plugins' CSS.
+
+Typeset turns "--" in a bare URL's text into an en dash
+- Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
+
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
