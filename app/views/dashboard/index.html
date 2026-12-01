@@ -57,6 +57,10 @@
                 </button>
               </div>
             </div>
+            <div class="sites-progress" data-sites-progress{{^syncProgress}} hidden{{/syncProgress}}>
+              <progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}"{{#syncProgress}}{{^indeterminate}} value="{{value}}" max="{{max}}"{{/indeterminate}}{{/syncProgress}}></progress>
+              <span class="sites-progress__text">{{#syncProgress}}{{label}}{{/syncProgress}}</span>
+            </div>
             <a class="sites-table__cover-link" href="/sites/{{handle}}" aria-hidden="true" tabindex="-1"></a>
           </td>
         </tr>

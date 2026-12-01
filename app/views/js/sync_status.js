@@ -1,4 +1,5 @@
 const ReconnectingEventSource = require("./reconnecting-event-source.js");
+const syncProgress = require("./sync-progress.js");
 
 var THROTTLE_DELAY = 2000; // ms
 
@@ -424,6 +425,17 @@ function attachSSE() {
 
   evtSource.onmessage = function (event) {
     var message = event.data || "";
+
+    // The progress bar's state, not a status (js/sync-progress.js)
+    if (syncProgress.isProgress(message)) {
+      document.dispatchEvent(
+        new CustomEvent("blot:sync-progress", {
+          detail: syncProgress.parse(message),
+        })
+      );
+      return;
+    }
+
     messageCount++;
 
     document.dispatchEvent(

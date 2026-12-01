@@ -141,6 +141,7 @@ async function loadSwitcherBlogs(req, res) {
   req.blogs = res.locals.blogs = blogs;
 }
 const syncSummary = require("dashboard/util/sync-summary");
+const syncProgress = require("sync/progress");
 // One collator, not one per comparison (localeCompare with options builds one
 // each time)
 const byName = new Intl.Collator(undefined, { sensitivity: "base" });
@@ -177,7 +178,17 @@ site.use((req, res, next) => {
       ? "error"
       : "syncing";
 
-  loadSwitcherBlogs(req, res).then(() => {
+  // The progress bar, if a sync or build is under way (partials/
+  // sync-progress.html): one read, alongside the switcher's. A failed read
+  // shows no bar.
+  const progress = syncProgress
+    .get(req.blog.id)
+    .then((state) => {
+      res.locals.syncProgress = syncProgress.describe(state);
+    })
+    .catch(() => {});
+
+  Promise.all([loadSwitcherBlogs(req, res), progress]).then(() => {
     // In name order, like the Sites list
     (res.locals.blogs || []).sort((a, b) =>
       byName.compare(a.pretty.label, b.pretty.label)

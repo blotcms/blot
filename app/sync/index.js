@@ -2,6 +2,7 @@ const buildFromFolder = require("models/template").buildFromFolder;
 const Blog = require("models/blog");
 const Update = require("./update");
 const buildQueue = require("./buildQueue");
+const progress = require("./progress");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const renames = require("./renames");
 const { isTemplatePath } = require("./update/set");
@@ -145,6 +146,8 @@ async function acquire(blogID) {
   // The paths this sync queued to build (folder.queue), in order, with the
   // options each was queued with, for logLag when it is built
   const queued = new Map();
+  // When this sync queued its first path, for the progress bar
+  let queuingStartedAt = 0;
   // When renames' window starts: when the lock was taken, or earlier when a
   // slice of the build queue builds paths queued before (folder.renamesSince)
   let renamesStartedAt;
@@ -301,6 +304,11 @@ async function acquire(blogID) {
 
       await buildQueue.add(blogID, [path]);
       queued.set(pathNormalizer(path), options);
+
+      // The progress bar counts the paths queued so far. Not waited for, and
+      // it never rejects.
+      queuingStartedAt = queuingStartedAt || Date.now();
+      progress.syncing(blogID, queued.size, queuingStartedAt);
     },
     // For a slice of the build queue: pairs renames from as far back as ms,
     // when the queue began, not just since this sync took the lock
