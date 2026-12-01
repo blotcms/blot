@@ -76,13 +76,16 @@ describe("models/discover", function () {
     await Blog.set(this.blog.id, { includeInDiscover: true });
   });
 
-  it("shows the last week by calendar day and older dates in full", function () {
+  it("shows the last week as time ago and older dates in full", function () {
     const { formatDate } = require("models/discover/list");
     const now = Date.UTC(2026, 10, 19, 12);
     const hour = 60 * 60 * 1000;
 
-    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("today");
-    expect(formatDate(now - 13 * hour, "UTC", now)).toBe("yesterday");
+    expect(formatDate(now - 20 * 1000, "UTC", now)).toBe("1 minute ago");
+    expect(formatDate(now - 0.5 * hour, "UTC", now)).toBe("30 minutes ago");
+    expect(formatDate(now - 1 * hour, "UTC", now)).toBe("1 hour ago");
+    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("4 hours ago");
+    expect(formatDate(now - 25 * hour, "UTC", now)).toBe("1 day ago");
     expect(formatDate(now - 3 * 24 * hour, "UTC", now)).toBe("3 days ago");
     expect(formatDate(now - 6 * 24 * hour, "UTC", now)).toBe("6 days ago");
     expect(formatDate(now - 7 * 24 * hour, "UTC", now)).toBe("12 Nov 2026");

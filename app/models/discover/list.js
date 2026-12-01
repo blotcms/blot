@@ -64,7 +64,9 @@ function hiddenBecause(record, blog, entry, shown) {
   return null;
 }
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 // Within the last week: "today", "yesterday" or "3 days ago", by calendar day
 // in the blog's time zone. Older: "19 Nov 2026". The page isn't cached, so
@@ -93,14 +95,16 @@ function formatDate(dateStamp, timeZone, now = Date.now()) {
   }
 
   const then = parts(dateStamp, zone);
-  const today = parts(now, zone);
-  const index = ({ year, month, day }) =>
-    Date.parse(`${month} ${day}, ${year} UTC`) / DAY;
-  const days = Math.round(index(today) - index(then));
 
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days > 1 && days < 7) return `${days} days ago`;
+  // Within the last week, how long ago by the clock: "5 minutes ago",
+  // "3 hours ago", "1 day ago", "6 days ago"
+  const ago = now - dateStamp;
+  const count = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+
+  if (ago >= 0 && ago < HOUR)
+    return count(Math.max(1, Math.floor(ago / MINUTE)), "minute");
+  if (ago >= 0 && ago < DAY) return count(Math.floor(ago / HOUR), "hour");
+  if (ago >= 0 && ago < 7 * DAY) return count(Math.floor(ago / DAY), "day");
 
   return `${then.day} ${then.month} ${then.year}`;
 }
@@ -122,8 +126,8 @@ function site(record, blog, extended) {
   };
 }
 
-// The card for a screenshot of a site's home page: no date, and the
-// screenshot links to the site. The maintainer's own text, if set, is shown
+// The card for a screenshot of a site's home page, dated when the
+// maintainer added it, and the screenshot links to the site. The maintainer's own text, if set, is shown
 // above it.
 function screenshotCard(record, blog) {
   const extended = blog ? Blog.extend(blog) : null;
@@ -144,8 +148,8 @@ function screenshotCard(record, blog) {
     added: record.added,
     hidden,
     site: site(record, blog, extended),
-    date: "",
-    datetime: "",
+    date: formatDate(record.added, blog && blog.timeZone),
+    datetime: record.added ? new Date(record.added).toISOString() : "",
     photos: record.photos.map((photo, index) => ({
       src: photos.url(record.blogID, photo.path),
       srcset: photos.srcset(record.blogID, photo),
