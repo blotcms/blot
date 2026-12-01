@@ -388,7 +388,7 @@ async function acquire(blogID) {
     if (changes) {
       log("Checking for renamed files");
       try {
-        await renames(blogID);
+        await renames(blogID, { startedAt: lockAcquiredAt });
       } catch (err) {
         folder.status("Error checking file renames");
         log("Error checking file renames");
@@ -466,7 +466,7 @@ async function acquire(blogID) {
       }
     }
 
-    // After renames, which only pair up deletions from the last few seconds,
+    // After renames, which pair up moves made at any point in this sync,
     // and the templates, before their CDN manifests
     log("Rebuilding dependent entries");
     await drainDependents();
