@@ -13,6 +13,7 @@ var site = Express.Router();
 var clfdate = require("helper/clfdate");
 var followUpSync = require("clients/util/followUpSync");
 var host = require("config").host;
+var client = require("models/client");
 
 // Syncs a blog after a push, or leaves a follow-up for any process to run
 // once a sync already running (here or in another container) has finished.
@@ -61,6 +62,7 @@ dashboard.get("/", async function (req, res, next) {
 dashboard.get("/", async function (req, res, next) {
   // A failed lookup renders the page without it, as before
   var token;
+  var progress;
 
   try {
     token = await database.getToken(req.blog.owner);
@@ -68,11 +70,20 @@ dashboard.get("/", async function (req, res, next) {
     token = undefined;
   }
 
+  // A failed lookup shows the steps from the start
+  try {
+    progress = await database.getProgress(req.blog.id);
+  } catch (err) {
+    progress = { cloned: false, pushed: false };
+  }
+
   try {
     res.render(__dirname + "/views/index.html", {
       title: "Git",
       token: token,
       host,
+      cloned: progress.cloned,
+      pushed: progress.pushed,
     });
   } catch (err) {
     next(err);
@@ -273,6 +284,21 @@ site.get("/syncs-finished/:blogID", async function (req, res, next) {
   }
 });
 
+// Records the owner's first fetch of the repository (a clone), for the
+// dashboard's setup steps. The first one sends the blog's current status
+// again, unchanged, so a dashboard page showing the steps re-renders. Never
+// fails the request.
+async function noteFetch(blog) {
+  try {
+    if (!(await database.markCloned(blog.id))) return;
+
+    var message = (blog.status && blog.status.message) || "Synced";
+    await client.publish("sync:status:" + blog.id, message);
+  } catch (err) {
+    debug("Could not record a fetch", err);
+  }
+}
+
 // The follow-up is written before the push is acknowledged (prepare), so a
 // crash between the acknowledgement and the sync can't lose the push. Once
 // the sync has run it takes the follow-up back.
@@ -280,6 +306,12 @@ repo.onPush(
   function (blogID, old, current, armed) {
     // Used for testing purposes only
     started(blogID);
+
+    // For the dashboard's setup steps. The sync's statuses re-render a page
+    // showing them.
+    database.markPushed(blogID).catch(function (err) {
+      debug("Could not record a push", err);
+    });
 
     followUps.run(blogID, armed).then(
       function () {
@@ -343,6 +375,9 @@ site.use(
 
       debug("Git response error", err);
     });
+
+    if (req.method === "POST" && /\/git-upload-pack$/.test(req.url))
+      noteFetch(req.blog);
 
     repo.handleSmartHttp(req, res, req.blog.id, req.blog);
   }
