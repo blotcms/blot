@@ -159,6 +159,8 @@ async function acquire(blogID, options = {}) {
   // The paths this sync queued to build (folder.queue), in order, with the
   // options each was queued with, for logLag when it is built
   const queued = new Map();
+  // Whether this sync gave the progress bar a total (folder.expect)
+  let expectedTotal = false;
   // When renames' window starts: when the lock was taken, or earlier when a
   // slice of the build queue builds paths queued before (folder.renamesSince)
   let renamesStartedAt;
@@ -323,8 +325,14 @@ async function acquire(blogID, options = {}) {
     // A client tells how many paths this transfer will queue in all (the
     // progress bar reads "x of y"), or, with expectMore, that it has learned
     // of n more. Neither rejects.
-    expect: (total) => progress.expect(blogID, total),
-    expectMore: (more) => progress.expectMore(blogID, more),
+    expect: (total) => {
+      expectedTotal = true;
+      return progress.expect(blogID, total);
+    },
+    expectMore: (more) => {
+      expectedTotal = true;
+      return progress.expectMore(blogID, more);
+    },
     // For a slice of the build queue: pairs renames from as far back as ms,
     // when the queue began, not just since this sync took the lock
     renamesSince(ms) {
@@ -435,8 +443,22 @@ async function acquire(blogID, options = {}) {
   // they are a backlog like any other. Not after a cancellation, nor when
   // Redis is unavailable. Never rejects: what is left stays queued.
   async function buildOwnSlice(syncError) {
-    if (!buildQueued || !queued.size || signal.aborted) return;
+    if (!buildQueued || signal.aborted) return;
     if (syncError && isRedisUnavailableError(syncError)) return;
+
+    // A total was given but nothing came of it (every download failed or
+    // changed nothing): no slice will run to end the transfer, so end it
+    if (!queued.size) {
+      if (expectedTotal) {
+        await progress.settle(blogID);
+        await progress.endSyncing(blogID, await progress.read(blogID));
+      }
+      return;
+    }
+
+    // This sync's transfer is over: a total above what it queued came down
+    // to the count, so the slice below ends the transfer
+    await progress.settle(blogID);
 
     const first =
       queued.size <= buildQueue.SLICE_FILES ? [...queued.keys()] : [];

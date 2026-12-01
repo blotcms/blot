@@ -17,7 +17,7 @@ import {
   MAX_ENTRIES_PER_BLOG,
 } from "../pushedFiles.js";
 import { iCloudDriveDirectory } from "../config.js";
-import { join } from "path";
+import { join, resolve, sep } from "path";
 import * as brctl from "../brctl/index.js";
 import { itemAt } from "../birdState.js";
 import { openJournal, startJournal, trackReplay } from "../journal.js";
@@ -192,11 +192,14 @@ const syncDirectoryContents = async (blogID, pathInBlogDirectory, appeared) => {
 // each file changed since its last push. readdir and stat only, so nothing
 // is downloaded. Never rejects.
 const countWalk = async (blogID, pathInBlogDirectory) => {
+  // Reads only inside the blog's own folder, whatever the path says
+  const root = resolve(rootOf(blogID));
+  const dir = resolve(buildBlogPath(blogID, pathInBlogDirectory));
+  if (dir !== root && !dir.startsWith(root + sep)) return 0;
+
   let entries;
   try {
-    entries = await fs.readdir(buildBlogPath(blogID, pathInBlogDirectory), {
-      withFileTypes: true,
-    });
+    entries = await fs.readdir(dir, { withFileTypes: true });
   } catch {
     return 0;
   }
@@ -214,9 +217,9 @@ const countWalk = async (blogID, pathInBlogDirectory) => {
       if (isKnownDirectory(blogID, childPath)) continue;
       count += 1 + (await countWalk(blogID, childPath));
     } else {
-      const stat = await fs
-        .stat(buildBlogPath(blogID, childPath))
-        .catch(() => null);
+      const file = resolve(dir, entry.name);
+      if (!file.startsWith(root + sep)) continue;
+      const stat = await fs.stat(file).catch(() => null);
       if (!(stat && isUnchanged(blogID, childPath, stat))) count++;
     }
   }

@@ -162,6 +162,12 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
   publish = publish || function () {};
   queue = queue || function () {};
   const onError = options.onError || function () {};
+  // Tells the progress bar that n more paths are about to be queued (the
+  // folder's expectMore), so its total runs ahead of its count. Always
+  // called before the queue() calls it covers, never while detecting.
+  const expectMore = async (n) => {
+    if (options.expectMore && n > 0) await options.expectMore(n);
+  };
 
   // With options.detectOnly the walk changes nothing: no folder, mapping or
   // record writes, no downloads. Wherever it would have changed something it
@@ -356,6 +362,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
     forgetLocal(from);
 
     const movedPaths = descendants.map((path) => to + path.slice(from.length));
+    await expectMore(2 + 2 * descendants.length);
     try {
       await queue(from);
       for (const path of descendants) await queue(path);
@@ -447,6 +454,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
         progress.publish("Removing ignored", path, false, removedCount);
         await folder.remove(blogID, path);
         summary.removed += 1;
+        await expectMore(1);
         await queue(path);
         const id = await getByPath(path);
         if (id) await remove(id);
@@ -490,6 +498,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
           : [];
         await folder.remove(blogID, path);
         summary.removed += 1;
+        await expectMore(1 + descendants.length);
         await queue(path);
         for (const descendant of descendants) await queue(descendant);
         await remove(await getByPath(path));
@@ -687,6 +696,23 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
     }
 
     try {
+      // The downloads this directory starts are the paths it will queue (a
+      // download which finds the file unchanged may queue nothing, so this
+      // errs high, never low), so the progress bar's total takes them in
+      // before the first one is queued, a directory ahead of the count. The
+      // plans are quick (a lookup each) and the downloads run meanwhile.
+      if (!detecting) {
+        let starting = 0;
+        for (const planned of plans.values()) {
+          try {
+            if ((await planned).started) starting += 1;
+          } catch (e) {
+            // thrown by the loop below, when it reaches that file
+          }
+        }
+        await expectMore(starting);
+      }
+
       for (const entry of remoteContents) {
         await maybeYield();
         const { id, name, isDirectory, modifiedTime } = entry;
@@ -725,6 +751,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
             const descendants = await localDescendants(blogID, path);
             await folder.remove(blogID, path);
             summary.removed += 1;
+            await expectMore(1 + descendants.length);
             await queue(path);
             for (const descendant of descendants) await queue(descendant);
             const staleId = await getByPath(path);
@@ -840,6 +867,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
             publish("Creating directory", path);
             await folder.mkdir(blogID, path);
             summary.createdDirs += 1;
+            await expectMore(1);
             await queue(path);
           } else if (!existsLocally) {
             // A folder moved here from elsewhere in the blog, which this
@@ -859,6 +887,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               console.log("Creating directory locally", path);
               await folder.mkdir(blogID, path);
               summary.createdDirs += 1;
+              await expectMore(1);
               await queue(path);
             }
           }

@@ -294,6 +294,24 @@ async function expectRemaining(blogID, remaining, options = {}) {
   }
 }
 
+// A client has finished its transfer: the total it expected comes down to
+// the count, so a transfer which queued fewer paths than it said (a download
+// which found its file unchanged) ends at the next slice rather than waiting
+// out IDLE_MS. Does nothing without a total above the count. Never rejects.
+async function settle(blogID) {
+  try {
+    const [total, count] = await client.hmGet(key(blogID), [
+      "syncingTotal",
+      "syncing",
+    ]);
+    if (total === null || total === undefined || count === null) return;
+    if (!(Number(total) > Number(count))) return;
+    await client.hSet(key(blogID), "syncingTotal", String(Number(count)));
+  } catch (err) {
+    log(blogID, "could not settle", err.message || err);
+  }
+}
+
 // While the build queue is worked through: done paths are built and total is
 // those plus the ones still queued. A backlog of THRESHOLD or fewer shows
 // nothing: resolves to false then, so the caller can clear what a sync's
@@ -452,6 +470,7 @@ module.exports = {
   expect,
   expectMore,
   expectRemaining,
+  settle,
   building,
   endSyncing,
   clear,
