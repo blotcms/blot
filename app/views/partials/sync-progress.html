@@ -1,4 +1,4 @@
-<div class="sync-progress" data-sync-progress{{^syncProgress}} hidden{{/syncProgress}}>
-  <progress class="sync-progress__bar" aria-label="Sync progress"{{#syncProgress}}{{^indeterminate}} value="{{value}}" max="{{max}}"{{/indeterminate}}{{/syncProgress}}></progress>
+<div class="sync-progress{{^syncProgress}} is-idle{{/syncProgress}}" data-sync-progress>
+  {{#syncProgress}}{{#indeterminate}}<progress class="sync-progress__bar" aria-label="Sync progress"></progress>{{/indeterminate}}{{^indeterminate}}<progress class="sync-progress__bar" aria-label="Sync progress" value="{{value}}" max="{{max}}"></progress>{{/indeterminate}}{{/syncProgress}}{{^syncProgress}}<progress class="sync-progress__bar" aria-label="Sync progress"></progress>{{/syncProgress}}
   <p class="sync-progress__text" aria-live="polite" aria-atomic="true">{{#syncProgress}}{{label}}{{/syncProgress}}</p>
 </div>

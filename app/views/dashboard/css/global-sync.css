@@ -321,8 +321,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.sync-progress[hidden],
-.sites-progress[hidden] {
+.sync-progress.is-idle,
+.sites-progress.is-idle {
   display: none;
 }
 

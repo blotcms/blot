@@ -96,7 +96,7 @@ function applyPage(state) {
   var text = root.querySelector(".sync-progress__text");
 
   if (!state) {
-    root.hidden = true;
+    root.classList.add("is-idle");
     lastText = { phase: null, at: 0 };
     return;
   }
@@ -108,7 +108,7 @@ function applyPage(state) {
 
   if (
     text &&
-    (root.hidden ||
+    (root.classList.contains("is-idle") ||
       lastText.phase !== state.phase ||
       now - lastText.at >= TEXT_MS)
   ) {
@@ -116,7 +116,7 @@ function applyPage(state) {
     lastText = { phase: state.phase, at: now };
   }
 
-  root.hidden = false;
+  root.classList.remove("is-idle");
 }
 
 // One row of the Sites list: its text isn't a live region (the list would
@@ -128,14 +128,14 @@ function applyRow(row, state) {
   var text = row.querySelector(".sites-progress__text");
 
   if (!state) {
-    row.hidden = true;
+    row.classList.add("is-idle");
     return;
   }
 
   var shown = summary(state);
   if (bar) setBar(bar, shown);
   if (text) text.textContent = shown.label;
-  row.hidden = false;
+  row.classList.remove("is-idle");
 }
 
 document.addEventListener("blot:sync-progress", function (event) {
@@ -151,6 +151,6 @@ module.exports = {
   // Whether the page shows a bar now, so a stream stays open for it
   isShown: function () {
     var root = document.querySelector("[data-sync-progress]");
-    return !!root && !root.hidden;
+    return !!root && !root.classList.contains("is-idle");
   },
 };
