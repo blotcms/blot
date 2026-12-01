@@ -202,4 +202,20 @@ describe("sync/update/sequence", function () {
 
     expect(later.overlapped).toBe(false);
   });
+
+  it("says when another ticket's serial code ran during a build", async function () {
+    var seq = Sequence({ max: 4 });
+    var first;
+
+    await Promise.all([
+      seq.run(async (turn) => {
+        first = turn;
+        await turn.outside(() => sleep(30));
+      }),
+      // A later ticket with no build (a drop) finishes while the first builds
+      seq.run(() => sleep(1)),
+    ]);
+
+    expect(first.overlapped).toBe(true);
+  });
 });

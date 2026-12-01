@@ -25,10 +25,14 @@ function Sequence({ max = 4 } = {}) {
   // The mutex: the ticket holding it is the one running serial code
   let held = false;
   const waiting = [];
+  // How many times the mutex has been taken, by any ticket, so a build can
+  // tell whether other serial code ran while it did (see overlapped)
+  let entries = 0;
 
   function acquire() {
     if (!held) {
       held = true;
+      entries++;
       return Promise.resolve();
     }
     return new Promise((resolve) => waiting.push(resolve));
@@ -37,8 +41,10 @@ function Sequence({ max = 4 } = {}) {
   function release() {
     const next = waiting.shift();
     // Passed on without being freed, so nobody jumps the queue
-    if (next) next();
-    else held = false;
+    if (next) {
+      entries++;
+      next();
+    } else held = false;
   }
 
   // The slots for work running outside the mutex. First in, first out, so
@@ -88,20 +94,18 @@ function Sequence({ max = 4 } = {}) {
 
     let holding = false;
 
-    // Whether every earlier ticket has finished, for overlapped below
-    let earlierDone = false;
-    earlier.then(() => (earlierDone = true));
-
     const turn = {
-      // Set once work of this turn starts before every earlier ticket has
-      // finished: it may read what an earlier file is about to change (its
-      // stored entry), so what it built can't count as built from the new
-      // files (see dependents.saved in ./set.js)
+      // Set once other tickets' serial code (an earlier file's save, a later
+      // file's drop) ran at any time between the start of this turn's work
+      // and its return to the mutex: the work may have read what that code
+      // changed as it was before, so what it built can't count as built
+      // from the new files (see dependents.saved in ./set.js)
       overlapped: false,
 
       async outside(work, { alone = false } = {}) {
         let result;
         let failure = null;
+        let mark = null;
 
         if (holding) {
           holding = false;
@@ -111,7 +115,9 @@ function Sequence({ max = 4 } = {}) {
         try {
           const free = await slot(alone);
 
-          if (!earlierDone) turn.overlapped = true;
+          // Another ticket is in its serial code as the work starts
+          if (held) turn.overlapped = true;
+          mark = entries;
 
           try {
             result = await work();
@@ -126,6 +132,9 @@ function Sequence({ max = 4 } = {}) {
           await earlier;
           await acquire();
           holding = true;
+
+          // Taken by anyone but this turn's own return since the work began
+          if (mark !== null && entries - mark > 1) turn.overlapped = true;
         }
 
         if (failure) throw failure.err;
