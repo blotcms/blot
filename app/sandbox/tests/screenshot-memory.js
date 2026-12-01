@@ -104,15 +104,19 @@ describe("sandbox screenshot memory watchdog", function () {
             "/proc/10/cgroup": jail,
             "/proc/10/smaps_rollup": rollup(100),
             "/proc/11/cgroup": jail,
-            "/proc/11/smaps_rollup": "permission denied is thrown, not this",
+            // No smaps_rollup: reading it is denied, as in production
             "/proc/11/status": status(1000, 24),
+            "/proc/13/cgroup": jail,
+            // A kernel before Pss_Anon and Pss_Shmem were in smaps_rollup
+            "/proc/13/smaps_rollup": "Rss: 9000 kB\nPss: 9000 kB\n",
+            "/proc/13/status": status(2000, 0),
             "/proc/12/cgroup": jail,
             "/proc/12/status": "Name:\tkthreadd\n", // no memory of its own
           },
-          { "/proc": ["10", "11", "12"] }
+          { "/proc": ["10", "11", "12", "13"] }
         ),
       });
-      expect(await meter.read()).toBe(100 * 1024 + 1024 * 1024);
+      expect(await meter.read()).toBe((100 + 1024 + 2000) * 1024);
       expect(meter.source).toBe("rss");
     });
   });

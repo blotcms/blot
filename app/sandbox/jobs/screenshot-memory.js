@@ -10,7 +10,10 @@ const fs = require("fs/promises");
 const MiB = 1024 * 1024;
 
 // A page is given up on at this share of the cgroup's limit, which leaves the
-// rest for Chromium's own growth between two polls and for re-encoding the PNG
+// rest for Chromium's own growth between two polls and for re-encoding the PNG,
+// and for what the cgroup is charged that the meter doesn't count (page
+// tables, kernel stacks, socket buffers). If the browser cgroup is OOM-killed
+// without a page reported too heavy first, lower this.
 const THRESHOLD_SHARE = 0.85;
 // Where the cgroup's limit isn't known
 const FALLBACK_THRESHOLD = 430 * MiB;

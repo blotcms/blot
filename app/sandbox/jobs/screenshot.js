@@ -114,8 +114,9 @@ function isAllowed(url) {
 }
 
 // Run in every page before its own scripts: videos never play, so each shows
-// its poster, or else its first frame (a video with no poster is made to load
-// enough to show one; one with a poster isn't loaded at all, see media()). A
+// its poster, or else its first frame (a video with no poster and preload
+// "none" is raised to "metadata", which loads enough to paint one; one with a
+// poster isn't loaded at all, see media()). A
 // playing decoder keeps a queue of decoded frames, and a page with a large
 // muted background video (which autoplays whatever the autoplay policy) can
 // pass the browser's limit faster than the watchdog reads. play() resolves
@@ -131,8 +132,8 @@ const STILL_VIDEOS = `(() => {
   };
   const still = (video) => {
     if (video.hasAttribute("autoplay")) video.removeAttribute("autoplay");
-    if (!video.poster && video.getAttribute("preload") !== "auto")
-      video.setAttribute("preload", "auto");
+    if (!video.poster && video.getAttribute("preload") === "none")
+      video.setAttribute("preload", "metadata");
   };
   const visit = (node) => {
     if (node.nodeType !== 1) return;
@@ -224,21 +225,26 @@ async function capture(
 // showing any of them. The page that asked is the one asked which video wants
 // the URL; a request it can't answer for is refused. A redirect is judged by
 // the URL the video asked for, the first of its chain, which is the one the
-// page knows.
-async function media(request) {
-  let wanted = false;
+// page knows, and the URL it led to is let through from then on (passed in
+// allowed, one per page): Chromium sends the video's later range requests
+// there directly. The check runs in the page's own JavaScript, so a page can
+// make it say yes, which costs only its own screenshot.
+async function media(request, allowed) {
+  let wanted = allowed.has(request.url());
   try {
     const frame = request.frame();
     const [first] = request.redirectChain();
     const asked = first ? first.url() : request.url();
-    if (frame)
-      wanted = await within(
-        frame.evaluate(`(${WANTS_FIRST_FRAME})(${JSON.stringify(asked)})`),
-        1000
-      );
+    if (!wanted && frame)
+      wanted =
+        (await within(
+          frame.evaluate(`(${WANTS_FIRST_FRAME})(${JSON.stringify(asked)})`),
+          2000
+        )) === true;
+    if (wanted && first) allowed.add(request.url());
   } catch (e) {}
   try {
-    await (wanted === true ? request.continue() : request.abort());
+    await (wanted ? request.continue() : request.abort());
   } catch (e) {} // the page or its context is gone
 }
 
@@ -263,13 +269,14 @@ async function render(context, puppeteer, url, viewport) {
   await page.evaluateOnNewDocument(STILL_VIDEOS);
 
   await page.setRequestInterception(true);
+  const allowedMedia = new Set();
   page.on("request", (request) => {
     let pathname = "";
     try {
       pathname = new URL(request.url()).pathname;
     } catch (e) {}
     if (pathname === PREVIEW_RELOAD_PATH) return request.abort();
-    if (request.resourceType() === "media") return media(request);
+    if (request.resourceType() === "media") return media(request, allowedMedia);
     return request.continue();
   });
 
