@@ -284,10 +284,10 @@ site.get("/syncs-finished/:blogID", async function (req, res, next) {
   }
 });
 
-// Records the owner's first fetch of the repository (a clone), for the
-// dashboard's setup steps. The first one sends the blog's current status
-// again, unchanged, so a dashboard page showing the steps re-renders. Never
-// fails the request.
+// Records the owner's first fetch of the repository (a clone), once it has
+// been served, for the dashboard's setup steps. The first one sends the
+// blog's current status again, unchanged, so a dashboard page showing the
+// steps re-renders. Never fails the request.
 async function noteFetch(blog) {
   try {
     if (!(await database.markCloned(blog.id))) return;
@@ -376,8 +376,14 @@ site.use(
       debug("Git response error", err);
     });
 
-    if (req.method === "POST" && /\/git-upload-pack$/.test(req.url))
-      noteFetch(req.blog);
+    // Only a fetch which was served in full: one refused (the limiter, an
+    // unreadable store) or cut off doesn't count as a clone
+    if (req.method === "POST" && /\/git-upload-pack$/.test(req.url)) {
+      var blog = req.blog;
+      res.on("finish", function () {
+        if (res.statusCode === 200) noteFetch(blog);
+      });
+    }
 
     repo.handleSmartHttp(req, res, req.blog.id, req.blog);
   }
