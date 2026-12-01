@@ -77,9 +77,19 @@ function sync(blogID, fn) {
 // took the lock. Resolves to { folder, done }, or rejects as sync() does.
 // Call await done(err) once: it finishes the sync as sync() does, then
 // rejects with err (or else with the error releasing the lock) or resolves.
-async function establishSyncLock(blogID) {
+//
+// options:
+//   buildQueued  false to leave the paths this sync queued (folder.queue) to
+//                the build queue's alarm instead of building them before the
+//                lock is released, for a caller which has answered a request
+//                whose client sends the next one at once: that request would
+//                find the lock held. Default true.
+//   retries      { retries, minTimeout } for taking the lock (see hold.js),
+//                for a caller which can wait longer than the default for a
+//                build slice to give the lock up
+async function establishSyncLock(blogID, options = {}) {
   checkBlogID(blogID);
-  return logContext.run({ blog: blogID }, () => acquire(blogID));
+  return logContext.run({ blog: blogID }, () => acquire(blogID, options));
 }
 
 function checkBlogID(blogID) {
@@ -89,7 +99,9 @@ function checkBlogID(blogID) {
 }
 
 // Runs in the sync's logContext
-async function acquire(blogID) {
+async function acquire(blogID, options = {}) {
+  const { buildQueued = true, retries } = options;
+
   // While the data directory is read-only, wait rather than fail, so the
   // sync runs as soon as the freeze lifts. Nothing is held while waiting,
   // and the blog is loaded afterwards so the sync sees current settings.
@@ -125,11 +137,12 @@ async function acquire(blogID) {
     const lock = await take(blogID, {
       syncID,
       acquiredAt: () => lockAcquiredAt,
+      retries,
     });
 
     if (!lock) {
       log("Data directory became read-only, waiting");
-      return acquire(blogID);
+      return acquire(blogID, options);
     }
 
     release = lock.release;
@@ -412,7 +425,7 @@ async function acquire(blogID) {
   // they are a backlog like any other. Not after a cancellation, nor when
   // Redis is unavailable. Never rejects: what is left stays queued.
   async function buildOwnSlice(syncError) {
-    if (!queued.size || signal.aborted) return;
+    if (!buildQueued || !queued.size || signal.aborted) return;
     if (syncError && isRedisUnavailableError(syncError)) return;
 
     const first =

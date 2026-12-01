@@ -281,7 +281,7 @@ npm test -- app/clients/icloud
 All mutable operations (upload, download, sync) acquire a sync lock via `establishSyncLock(blogID)`, which returns a `{ folder, done }` object. The `folder` object provides:
 
 - `folder.status(message)` - Updates the user-facing sync status message.
-- `folder.update(path)` - Registers a file change for blog indexing.
+- `folder.queue(path)` - Queues a changed path to be built afterwards by the build queue (`sync/buildQueue.js`), once the request is answered.
 
 Calling `await done()` releases the lock. If the lock expires during an operation, `checkWeCanContinue()` will throw and abort the operation. This prevents concurrent modifications and data loss.
 
