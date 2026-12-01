@@ -118,6 +118,9 @@ async function sync(blogID, folder) {
   folder.log(`Found ${paths.length} changes to git repo`);
   paths.forEach((path) => folder.log("/" + path, "changed"));
 
+  // The progress bar reads "x of y" while they are queued
+  if (folder.expect) await folder.expect(paths.length);
+
   const committed = await committerTime(reader, commit);
 
   // The files are on disk already: each path is queued to be built, and the

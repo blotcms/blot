@@ -16,6 +16,12 @@ describe("sync progress", function () {
     await buildQueue.alarm.cancel(this.blog.id);
   });
 
+  // Queues n paths as a sync does, a second apart so each is written
+  async function queueMany(blogID, n, start = 5000) {
+    for (let i = 0; i < n; i++)
+      await progress.syncing(blogID, { now: start + i * progress.THROTTLE_MS });
+  }
+
   function fakeFolder() {
     return {
       signal: new AbortController().signal,
@@ -27,7 +33,7 @@ describe("sync progress", function () {
   it("shows nothing for a handful of paths", async function () {
     const blogID = this.blog.id;
 
-    await progress.syncing(blogID, progress.THRESHOLD, 1000, 5000);
+    await queueMany(blogID, progress.THRESHOLD);
     expect(await progress.get(blogID)).toBe(null);
 
     expect(
@@ -43,26 +49,133 @@ describe("sync progress", function () {
   it("counts the paths a sync has queued, with no total", async function () {
     const blogID = this.blog.id;
 
-    await progress.syncing(blogID, progress.THRESHOLD + 1, 1000, 5000);
+    await queueMany(blogID, progress.THRESHOLD + 1, 1000);
 
     expect(await progress.get(blogID)).toEqual({
       phase: "syncing",
       done: progress.THRESHOLD + 1,
       startedAt: 1000,
+      syncAt: 1000 + progress.THRESHOLD * progress.THROTTLE_MS,
       build: null,
     });
     expect(await client.ttl(progress.key(blogID))).toBeGreaterThan(3500);
   });
 
+  it("shows a determinate bar when the client gave a total, from the first path", async function () {
+    const blogID = this.blog.id;
+
+    await progress.expect(blogID, 5000, { now: 1000 });
+    await progress.syncing(blogID, { now: 3000 });
+
+    const state = await progress.get(blogID);
+    expect(state.phase).toBe("syncing");
+    expect(state.done).toBe(1);
+    expect(state.total).toBe(5000);
+    expect(progress.forPage(state)).toEqual({
+      indeterminate: false,
+      value: 1,
+      max: 5000,
+      label: "Syncing changes — 1 of 5,000",
+    });
+  });
+
+  it("never shows more done than the total", async function () {
+    const blogID = this.blog.id;
+
+    await progress.expect(blogID, 25, { now: 1000 });
+    await queueMany(blogID, 30);
+
+    const state = await progress.get(blogID);
+    expect(state.done).toBe(30);
+    expect(state.total).toBe(30);
+  });
+
+  it("only raises the total", async function () {
+    const blogID = this.blog.id;
+
+    await progress.expect(blogID, 100, { now: 1000 });
+    await progress.expect(blogID, 50, { now: 1000 });
+    expect((await progress.read(blogID)).total).toBe(100);
+
+    await progress.expectMore(blogID, 40, { now: 1000 });
+    expect((await progress.read(blogID)).total).toBe(140);
+  });
+
+  it("keeps counting across separate syncs, and ends when building starts", async function () {
+    const blogID = this.blog.id;
+
+    // Two syncs, each its own lock, each with 15 paths: neither passes the
+    // threshold alone
+    await queueMany(blogID, 15, 1000);
+    expect(await progress.get(blogID)).toBe(null);
+    await queueMany(blogID, 15, 100000);
+
+    const state = await progress.get(blogID);
+    expect(state.phase).toBe("syncing");
+    expect(state.done).toBe(30);
+
+    // A slice starting ends the transfer
+    await buildQueue.add(blogID, ["/a.txt"]);
+    await buildQueue.buildSlice(blogID, fakeFolder());
+    expect(await progress.get(blogID)).toBe(null);
+    expect(await progress.read(blogID)).toBe(null);
+  });
+
+  it("carries on across slices while the client expects more, until it goes quiet", async function () {
+    const blogID = this.blog.id;
+    const now = Date.now();
+
+    await progress.expect(blogID, 100, { now });
+    await progress.syncing(blogID, { now });
+
+    expect(
+      await progress.endSyncing(blogID, await progress.read(blogID), now)
+    ).toBe(false);
+    expect((await progress.get(blogID)).done).toBe(1);
+
+    // Nothing queued for a minute: the client gave up
+    expect(
+      await progress.endSyncing(
+        blogID,
+        await progress.read(blogID),
+        now + progress.IDLE_MS
+      )
+    ).toBe(true);
+    expect(await progress.read(blogID)).toBe(null);
+  });
+
+  it("ends a transfer left open once it goes quiet, even with nothing queued", async function () {
+    const blogID = this.blog.id;
+    const now = Date.now();
+
+    // The client expected more, then stopped: with nothing queued, no slice
+    // would look at it again, so the queue's alarm is set for when it is idle
+    await progress.expect(blogID, 100, { now });
+    await progress.syncing(blogID, { now });
+    await buildQueue.run(blogID);
+
+    const due = await buildQueue.alarm.when(blogID);
+    expect(due).toBeGreaterThan(now + progress.IDLE_MS - 1000);
+    expect((await progress.read(blogID)).phase).toBe("syncing");
+
+    // A minute later the alarm's run ends it
+    await progress.clear(blogID);
+    const quietSince = now - progress.IDLE_MS - 1000;
+    await progress.expect(blogID, 100, { now: quietSince });
+    await progress.syncing(blogID, { now: quietSince });
+    await buildQueue.run(blogID);
+
+    expect(await progress.read(blogID)).toBe(null);
+  });
+
   it("writes at most once a second", async function () {
     const blogID = this.blog.id;
 
-    await progress.syncing(blogID, 30, 1000, 5000);
-    await progress.syncing(blogID, 40, 1000, 5500);
-    expect((await progress.get(blogID)).done).toBe(30);
-
-    await progress.syncing(blogID, 50, 1000, 5000 + progress.THROTTLE_MS);
-    expect((await progress.get(blogID)).done).toBe(50);
+    await progress.expect(blogID, 100, { now: 5000 });
+    await progress.syncing(blogID, { now: 5500 });
+    await progress.syncing(blogID, { now: 5600 });
+    // The count is kept for every path, the publishes are throttled
+    expect((await progress.get(blogID)).done).toBe(2);
 
     // The end of a slice is written whatever the time
     await progress.building(
@@ -90,7 +203,7 @@ describe("sync progress", function () {
     try {
       await subscription.setupPromise;
 
-      await progress.syncing(blogID, 30, 1000, 5000);
+      await progress.expect(blogID, 30, { now: 1000 });
       await progress.clear(blogID);
       // Nothing to end now
       await progress.clear(blogID);
@@ -105,7 +218,7 @@ describe("sync progress", function () {
     }
 
     expect(messages).toEqual([
-      'progress:{"phase":"syncing","done":30,"startedAt":1000}',
+      'progress:{"phase":"syncing","done":0,"startedAt":1000,"total":30}',
       "progress:null",
     ]);
   });
@@ -147,6 +260,20 @@ describe("sync progress", function () {
       label: "Building posts — 37 of 512, about 13 min left",
     });
 
+    expect(
+      progress.forPage({
+        phase: "syncing",
+        done: 340,
+        total: 1200,
+        startedAt: start,
+      })
+    ).toEqual({
+      indeterminate: false,
+      value: 340,
+      max: 1200,
+      label: "Syncing changes — 340 of 1,200",
+    });
+
     expect(progress.forPage(null)).toBe(null);
   });
 
@@ -181,13 +308,15 @@ describe("sync progress", function () {
       { done: 200, total: 500, startedAt: 1000 },
       { force: true }
     );
-    await progress.syncing(blogID, 21, 2000, Date.now() + 5000);
+    await progress.expect(blogID, 21, { now: 2000 });
 
     // The mirroring shows, with the build kept beside it
     expect(await progress.get(blogID)).toEqual({
       phase: "syncing",
-      done: 21,
+      done: 0,
+      total: 21,
       startedAt: 2000,
+      syncAt: 2000,
       build: { done: 200, total: 500, startedAt: 1000 },
     });
 
@@ -217,7 +346,7 @@ describe("sync progress", function () {
   it("replaces a sync's count with the build's, and clears it when little is left", async function () {
     const blogID = this.blog.id;
 
-    await progress.syncing(blogID, 30, 1000, 5000);
+    await progress.expect(blogID, 30, { now: 1000 });
     await buildQueue.add(blogID, ["/a.txt", "/b.txt"]);
     await buildQueue.buildSlice(blogID, fakeFolder(), { files: 1 });
 

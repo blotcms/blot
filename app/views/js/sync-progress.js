@@ -50,6 +50,19 @@ function timeLeft(state, now) {
 function summary(state, now) {
   now = now || Date.now();
 
+  if (state.phase === "syncing" && state.total) {
+    return {
+      indeterminate: false,
+      value: state.done,
+      max: state.total,
+      label:
+        "Syncing changes — " +
+        number(state.done) +
+        " of " +
+        number(state.total),
+    };
+  }
+
   if (state.phase === "syncing") {
     return {
       indeterminate: true,
