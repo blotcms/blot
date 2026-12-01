@@ -244,7 +244,7 @@ describe("models/discover", function () {
     expect(second.next).toBe(null);
   });
 
-  it("places a dateless screenshot of a site below a post, and removes it with the blog's posts", async function () {
+  it("places a screenshot of a site below a post, dated when it was added, and removes it with the blog's posts", async function () {
     const blogID = this.blog.id;
     const data = await sharp({
       create: {
@@ -296,7 +296,9 @@ describe("models/discover", function () {
       "old",
     ]);
     expect(posts[1].screenshot).toBe(true);
-    expect(posts[1].date).toBe("");
+    // Dated when the maintainer added it, just now
+    expect(posts[1].date).toBe("1 minute ago");
+    expect(posts[1].datetime).not.toBe("");
     expect(posts[1].url).toBe(posts[1].site.url);
     expect(posts[1].text).toEqual(["A lovely site."]);
 
