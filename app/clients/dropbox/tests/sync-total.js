@@ -18,9 +18,11 @@ describe("dropbox sync transfer total", function () {
     });
   });
 
+  // Deletions, so nothing is downloaded from the stub client (as in
+  // sync-delta-calls.js): each still gets exactly one queue call
   function entries(n, prefix) {
     return Array.from({ length: n }, (_, i) => ({
-      ".tag": "file",
+      ".tag": "deleted",
       name: prefix + i,
       relative_path: prefix + i,
     }));
@@ -143,7 +145,7 @@ describe("dropbox delta count", function () {
         entries: [
           { path_display: "/Blog/a.txt" },
           { path_display: "/Other/b.txt" },
-          { path_display: "/Blog/.hidden" },
+          { path_display: "/Blog/.DS_Store" },
         ],
         cursor: "c2",
         has_more: true,
