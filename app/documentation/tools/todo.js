@@ -11,6 +11,11 @@ const { marked } = require("marked");
 const cheerio = require("cheerio");
 const root = require("helper/rootDir");
 
+// The root TODO file. In development the compose files point
+// BLOT_TODO_PATH at it through a mount of the checkout's folder, which,
+// unlike a mount of the file itself, sees the new file when git replaces it
+const PATH = process.env.BLOT_TODO_PATH || join(root, "TODO");
+
 // [[{ html, text }, ...], ...]: each group's headlines, in order
 function parse(source) {
   const groups = [[]];
@@ -46,7 +51,7 @@ function item(markdown) {
 module.exports = async function todo() {
   let source;
   try {
-    source = await fs.readFile(join(root, "TODO"), "utf-8");
+    source = await fs.readFile(PATH, "utf-8");
   } catch (e) {
     return [];
   }
