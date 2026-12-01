@@ -149,14 +149,20 @@ const sanitizePreviewTree = (nodes = []) => {
   return sanitizedNodes;
 };
 
-// thumbs: a picture with a thumbnail (templates/demo/zip.js) shows it as its
-// icon, as the cards' icons view does ([img=...], helper/pane)
-const formatTreeForPreview = (nodes = [], indent = "", thumbs = false) =>
+// The CDN's origin in pages this file builds. The build runs in the image
+// build, where config.cdn.origin is cdn.localhost, so the host is left for the
+// served page to fill in, like preview_host below.
+const SERVED_CDN_ORIGIN = `${config.protocol}cdn.{{host}}`;
+
+// thumbs: the CDN origin for the pictures' thumbnails (templates/demo/zip.js),
+// which show as their icons, as the cards' icons view does ([img=...],
+// helper/pane). Without one, pictures get the usual icon.
+const formatTreeForPreview = (nodes = [], indent = "", thumbs = null) =>
   nodes
     .map((node) => {
       const collapse = node.collapsed ? "" : "";
       const thumb =
-        thumbs && node.thumb ? ` | [img=${cdnURL(node.thumb)}]` : "";
+        thumbs && node.thumb ? ` | [img=${cdnURL(node.thumb, thumbs)}]` : "";
       const line = `${indent}${node.name}${collapse}${thumb}`;
       const children = (node.children || []).length
         ? `\n${formatTreeForPreview(node.children, `${indent}  `, thumbs)}`
@@ -178,7 +184,7 @@ const loadManifest = () => {
 const folderPreviewForTemplate = (
   template,
   manifest = loadManifest(),
-  thumbs = false
+  thumbs = null
 ) => {
   const treeEntry = manifest[template.demo_folder] || {};
   const previewTree = sanitizePreviewTree(
@@ -196,10 +202,15 @@ const BUILD_NOW = pane.isoNow();
 // The homepage card's folder window (shown on hover over the template's screenshot).
 // The pictures' thumbnails wait for the hover: their src is kept in
 // data-pane-src until js/template-thumbs.js sets it, so the cards cost no
-// requests until someone points at one
-const folderHTMLForTemplate = (template, manifest) =>
+// requests until someone points at one. origin: the thumbnails' CDN origin,
+// SERVED_CDN_ORIGIN in a built page
+const folderHTMLForTemplate = (
+  template,
+  manifest,
+  origin = config.cdn.origin
+) =>
   pane
-    .folder(folderPreviewForTemplate(template, manifest, true), {
+    .folder(folderPreviewForTemplate(template, manifest, origin), {
       title: template.name,
       // The homepage shows it on hover: the folder's top level as icons
       view: "icons",
@@ -450,7 +461,12 @@ const pruneEmptyDirectories = async (root) => {
 module.exports = async () => {
   const manifest = loadManifest();
   const partials = await loadPartials();
-  const templates = await loadTemplates();
+  // loadTemplates' folder windows are for the homepage, rendered when it's
+  // served; the built pages' leave the host to the served page
+  const templates = (await loadTemplates()).map((template) => ({
+    ...template,
+    folder_html: folderHTMLForTemplate(template, manifest, SERVED_CDN_ORIGIN),
+  }));
 
   // The generic copier in build/index.js does not publish anything under
   // templates/: the initial pass returns immediately, and the watcher only
@@ -554,7 +570,7 @@ module.exports = async () => {
     templateData.folder_preview = folderPreviewForTemplate(
       template,
       manifest,
-      true
+      SERVED_CDN_ORIGIN
     );
     templateData.relatedExampleCategories = relatedExampleCategoriesForTemplate(
       template.slug
