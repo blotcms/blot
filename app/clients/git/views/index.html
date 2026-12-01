@@ -49,7 +49,7 @@
             <span class="step-title">Creating your repository</span>
             <span class="step-text">This page updates when it’s ready.</span>
           </li>
-          <li data-step="clone" class="todo"><span class="step-title">Clone it to your computer</span></li>
+          <li data-step="clone" class="todo"><span class="step-title">Clone it, using these credentials</span></li>
           <li data-step="add" class="todo"><span class="step-title">Add your files</span></li>
           <li data-step="push" class="todo"><span class="step-title">Push to publish</span></li>
           {{/createInProgress}}
@@ -63,7 +63,7 @@
           </li>
 
           <li data-step="clone"{{#cloned}} class="done"{{/cloned}}>
-            <span class="step-title">Clone it to your computer</span>
+            <span class="step-title">Clone it, using these credentials</span>
             <span class="copy-box">
               <span class="copy-box-value code" id="repo_url">git clone https://{{host}}/clients/git/end/{{blog.handle}}.git</span>
               <button class="copy" data-copy="git clone https://{{host}}/clients/git/end/{{blog.handle}}.git"><span class="icon-copy"></span> Copy</button>
