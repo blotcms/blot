@@ -167,6 +167,82 @@ describe("build queue", function () {
     expect(await buildQueue.next(blogID, 10)).toEqual(paths.slice(0, 8));
   });
 
+  describe("with another blog's slice", function () {
+    const progress = require("../progress");
+    const otherID = "blog_build_queue_other";
+
+    afterEach(async function () {
+      await buildQueue.clear(otherID);
+      await buildQueue.alarm.cancel(otherID);
+      await folderLock.clearWanted(otherID);
+      await progress.clear(otherID);
+      await progress.clear(this.blog.id);
+    });
+
+    it("builds both at once, within the process's builds", async function () {
+      const blogIDs = [this.blog.id, otherID];
+      const paths = Array.from({ length: 8 }, (_, i) => "/f" + i + ".txt");
+      const inFlight = { [blogIDs[0]]: 0, [blogIDs[1]]: 0 };
+      let most = 0;
+      let overlapped = false;
+
+      const folders = blogIDs.map((blogID) =>
+        fakeFolder(async () => {
+          inFlight[blogID]++;
+          const total = inFlight[blogIDs[0]] + inFlight[blogIDs[1]];
+          most = Math.max(most, total);
+          if (inFlight[blogIDs[0]] && inFlight[blogIDs[1]]) overlapped = true;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          inFlight[blogID]--;
+        })
+      );
+
+      for (const blogID of blogIDs) await buildQueue.add(blogID, paths);
+
+      const results = await Promise.all(
+        blogIDs.map((blogID, i) => buildQueue.buildSlice(blogID, folders[i]))
+      );
+
+      for (const [i, result] of results.entries()) {
+        expect(result).toEqual({ built: 8, remaining: 0, wanted: false });
+        expect(folders[i].built.slice().sort()).toEqual(paths);
+      }
+      expect(most).toBe(buildQueue.PROCESS_BUILDS);
+      expect(overlapped).toBe(true);
+    });
+
+    it("stops waiting for a build once the process is draining", async function () {
+      const drain = require("helper/drain");
+      const blogID = this.blog.id;
+      const paths = Array.from({ length: 8 }, (_, i) => "/f" + i + ".txt");
+      let draining = false;
+      let release;
+      const gate = new Promise((resolve) => (release = resolve));
+      spyOn(drain, "isDraining").and.callFake(() => draining);
+
+      // This blog's slice takes every one of the process's builds
+      const busy = fakeFolder(() => gate);
+      await buildQueue.add(blogID, paths);
+      const first = buildQueue.buildSlice(blogID, busy);
+
+      for (let i = 0; i < 200 && busy.built.length < 4; i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(busy.built.length).toBe(buildQueue.PROCESS_BUILDS);
+
+      // The other waits for one, until the deploy begins
+      const waiting = fakeFolder();
+      await buildQueue.add(otherID, ["/a.txt", "/b.txt"]);
+      const second = buildQueue.buildSlice(otherID, waiting);
+      draining = true;
+
+      expect(await second).toEqual({ built: 0, remaining: 2, wanted: false });
+      expect(waiting.built).toEqual([]);
+
+      release();
+      expect(await first).toEqual({ built: 4, remaining: 4, wanted: false });
+    });
+  });
+
   it("leaves the rest queued and throws when Redis is unavailable", async function () {
     const blogID = this.blog.id;
     class ClientOfflineError extends Error {}

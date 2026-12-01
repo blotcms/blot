@@ -15,7 +15,9 @@ const progress = require("./progress");
 // survives a deploy. The paths are built in short slices under the folder
 // lock: at the end of the sync which queued them (a small sync's own paths
 // first, so a single edit is live before the lock is released), then by the
-// alarm below, which any process that runs jobs claims.
+// alarm below, which any process that runs jobs claims. Each process builds
+// slices of up to ALARM_CONCURRENCY blogs at once, so a backlog in one blog
+// doesn't keep the others waiting, and its slices share PROCESS_BUILDS builds.
 //
 // Keys, under the blog's namespace so deleting the blog removes them:
 //   blog:<id>:build:queue     sorted set: path -> when it was queued (ms), or
@@ -42,9 +44,23 @@ const progress = require("./progress");
 // everything but the build itself)
 const CONCURRENCY = 4;
 
+// How many builds the slices of one process run at once, between them. The
+// alarm runs slices of up to ALARM_CONCURRENCY blogs at once, so one blog's
+// backlog doesn't hold up the others', and a sync builds its own slice too;
+// this cap keeps the memory builds take to what one slice used before.
+const PROCESS_BUILDS = 4;
+
+// How many blogs' slices the alarm runs at once in each process
+const ALARM_CONCURRENCY = 3;
+
+// How often a slice waiting for one of the process's builds looks at whether
+// it should stop instead (a deploy's drain, its time, someone wanting the lock)
+const SLOT_CHECK_MS = 1000;
+
 // A slice stops starting builds after this long, or this many files, and
-// waits for those in flight, so the lock is given up regularly
-const SLICE_MS = 30 * 1000;
+// waits for those in flight, so the lock is given up regularly and another
+// blog's slice gets its turn
+const SLICE_MS = 15 * 1000;
 const SLICE_FILES = 200;
 
 // A slice counts what is left in the queue for the progress bar only after
@@ -101,14 +117,50 @@ function normalize(paths) {
   return [...new Set(paths.map((path) => pathNormalizer(path)))];
 }
 
+// The builds the process's slices may start between them (PROCESS_BUILDS),
+// handed out in the order they were asked for
+const slots = { free: PROCESS_BUILDS, waiting: [] };
+
+// Resolves true once the caller holds one of the process's builds, which it
+// must give back with releaseSlot, or false if none came free within ms
+function acquireSlot(ms) {
+  if (slots.free > 0) {
+    slots.free--;
+    return Promise.resolve(true);
+  }
+
+  return new Promise((resolve) => {
+    const waiter = { resolve };
+    waiter.timer = setTimeout(() => {
+      slots.waiting.splice(slots.waiting.indexOf(waiter), 1);
+      resolve(false);
+    }, ms);
+    slots.waiting.push(waiter);
+  });
+}
+
+function releaseSlot() {
+  const waiter = slots.waiting.shift();
+
+  if (!waiter) {
+    slots.free++;
+    return;
+  }
+
+  // Handed straight to the next in line
+  clearTimeout(waiter.timer);
+  waiter.resolve(true);
+}
+
 const alarms = alarm(
   "build-queue",
   async function (blogID) {
     await run(blogID);
   },
   // A slice renews its claim every 5 s, so a process killed part way (an
-  // OOM kill, a crash) leaves the rest to another within about 15 s
-  { pollMs: 2000, leaseMs: 15 * 1000 }
+  // OOM kill, a crash) leaves the rest to another within about 15 s. Up to
+  // ALARM_CONCURRENCY blogs' slices run at once, sharing PROCESS_BUILDS.
+  { pollMs: 2000, leaseMs: 15 * 1000, concurrency: ALARM_CONCURRENCY }
 );
 
 // Queues paths of the blog to build. Only call it while holding the blog's
@@ -249,7 +301,8 @@ async function clear(blogID) {
 }
 
 // Builds queued paths of the blog with folder.update, at most CONCURRENCY at
-// once, inside a sync (the caller holds the folder lock; call it inside
+// once and within the process's PROCESS_BUILDS shared by every slice, inside
+// a sync (the caller holds the folder lock; call it inside
 // folder.run). Paths in options.first go first. Each path is removed from the
 // queue once its update has settled, whether it built or failed, except when
 // Redis is unavailable or the sync was cancelled: then no new build starts,
@@ -366,6 +419,47 @@ async function buildSlice(blogID, folder, options = {}) {
     }
   }
 
+  // A path read while it was in flight is still listed, or was until its
+  // build settled and it was removed
+  function unstarted(path) {
+    return !inFlight.has(path) && !settled.has(path);
+  }
+
+  // Whether any path is left to start: one read or unstarted, else the queue
+  // is read again. A slice with nothing left mustn't wait for one of the
+  // process's builds, which would keep the lock (and, at the end of a sync,
+  // the edit it built) until the slice's time ran out.
+  async function hasWork() {
+    if (buffer.some(unstarted)) return true;
+    const paths = await next(blogID, BATCH + inFlight.size, {
+      first: [...first],
+    });
+    buffer = paths.filter(unstarted);
+    return buffer.length > 0;
+  }
+
+  // While the slice waits for one of the process's builds: whether it should
+  // start nothing more, for the reasons take() would stop it
+  async function shouldStop() {
+    if (stopError || drain.isDraining()) return true;
+    if (folder.signal && folder.signal.aborted) {
+      stopError = folder.signal.reason;
+      return true;
+    }
+    if (built >= files || Date.now() - startedAt >= ms) return true;
+
+    // The paths asked for first are built whoever wants the lock
+    const path = buffer.find(unstarted);
+    if (path === undefined ? first.size : first.has(path)) return false;
+
+    if (await folderLock.isWanted(blogID)) {
+      wanted = true;
+      return true;
+    }
+
+    return false;
+  }
+
   // The next path to build, or undefined once the slice should stop
   async function take() {
     if (stopError) return;
@@ -379,10 +473,6 @@ async function buildSlice(blogID, folder, options = {}) {
       stopError = folder.signal.reason;
       return;
     }
-
-    // A path read while it was in flight is still listed, or was until its
-    // build settled and it was removed
-    const unstarted = (path) => !inFlight.has(path) && !settled.has(path);
 
     buffer = buffer.filter(unstarted);
 
@@ -413,22 +503,43 @@ async function buildSlice(blogID, folder, options = {}) {
     return path;
   }
 
+  // Set once the slice, waiting for one of the process's builds, finds that
+  // it should start nothing more
+  let stopped = false;
+
   for (;;) {
-    while (inFlight.size < CONCURRENCY) {
+    while (!stopped && inFlight.size < CONCURRENCY) {
       let path;
+      let slot = false;
 
       try {
+        // Each build takes one of the process's PROCESS_BUILDS, shared with
+        // other blogs' slices. While none is free, look every SLOT_CHECK_MS
+        // at whether to stop waiting.
+        if (!(await hasWork())) break;
+
+        slot = await acquireSlot(SLOT_CHECK_MS);
+
+        if (!slot) {
+          if (await shouldStop()) stopped = true;
+          continue;
+        }
+
         path = await take();
       } catch (err) {
         stopError = stopError || err;
       }
 
-      if (path === undefined) break;
+      if (path === undefined) {
+        if (slot) releaseSlot();
+        break;
+      }
 
       built++;
       inFlight.set(
         path,
         build(path).finally(() => {
+          releaseSlot();
           inFlight.delete(path);
           settled.add(path);
         })
@@ -577,6 +688,9 @@ module.exports = {
   sinceKey,
   incomingKey,
   CONCURRENCY,
+  PROCESS_BUILDS,
+  ALARM_CONCURRENCY,
+  SLOT_CHECK_MS,
   SLICE_MS,
   SLICE_FILES,
   RETRY_MS,
