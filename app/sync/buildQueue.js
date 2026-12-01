@@ -425,6 +425,19 @@ async function buildSlice(blogID, folder, options = {}) {
     return !inFlight.has(path) && !settled.has(path);
   }
 
+  // Whether any path is left to start: one read or unstarted, else the queue
+  // is read again. A slice with nothing left mustn't wait for one of the
+  // process's builds, which would keep the lock (and, at the end of a sync,
+  // the edit it built) until the slice's time ran out.
+  async function hasWork() {
+    if (buffer.some(unstarted)) return true;
+    const paths = await next(blogID, BATCH + inFlight.size, {
+      first: [...first],
+    });
+    buffer = paths.filter(unstarted);
+    return buffer.length > 0;
+  }
+
   // While the slice waits for one of the process's builds: whether it should
   // start nothing more, for the reasons take() would stop it
   async function shouldStop() {
@@ -503,6 +516,8 @@ async function buildSlice(blogID, folder, options = {}) {
         // Each build takes one of the process's PROCESS_BUILDS, shared with
         // other blogs' slices. While none is free, look every SLOT_CHECK_MS
         // at whether to stop waiting.
+        if (!(await hasWork())) break;
+
         slot = await acquireSlot(SLOT_CHECK_MS);
 
         if (!slot) {
