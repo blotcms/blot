@@ -294,7 +294,8 @@ async function buildSlice(blogID, folder, options = {}) {
 
       if (prior.phase === "syncing") {
         backlogStartedAt = prior.startedAt;
-        await progress.endSyncing(blogID, prior);
+        if (!(await progress.endSyncing(blogID, prior)))
+          await recheckTransfer(blogID, prior);
       }
 
       if (build) {
@@ -459,7 +460,7 @@ async function run(blogID) {
   // Required when used: sync/index requires this module
   const sync = require("./index");
 
-  if (!(await size(blogID))) return;
+  if (!(await size(blogID))) return endIdleTransfer(blogID);
 
   // Skips sync's own retries while the lock is visibly held
   if ((await folderLock.inspect(blogID)).held) return later(blogID, RETRY_MS);
@@ -494,6 +495,32 @@ async function run(blogID) {
 
   if (result && result.remaining)
     await later(blogID, result.wanted ? YIELD_MS : 0);
+}
+
+// A transfer kept open because its client said more was coming
+// (progress.endSyncing) is only looked at again when a slice starts. With the
+// queue empty no slice would, so the alarm is set for when it goes idle, and
+// run() ends it then (endIdleTransfer). Never rejects.
+async function recheckTransfer(blogID, state) {
+  try {
+    const idleAt = (state.syncAt || Date.now()) + progress.IDLE_MS;
+    await later(blogID, Math.max(1000, idleAt - Date.now() + 1000));
+  } catch (err) {
+    log(blogID, "could not set the transfer check", err.message || err);
+  }
+}
+
+// The queue is empty: ends a transfer that has gone idle, or looks again
+// when it will have. Never rejects.
+async function endIdleTransfer(blogID) {
+  try {
+    const state = await progress.read(blogID);
+    if (!state || state.phase !== "syncing") return;
+    if (!(await progress.endSyncing(blogID, state)))
+      await recheckTransfer(blogID, state);
+  } catch (err) {
+    log(blogID, "could not end the transfer", err.message || err);
+  }
 }
 
 // Setting the alarm again while it is being handled keeps the new time, so

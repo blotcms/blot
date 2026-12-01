@@ -144,6 +144,30 @@ describe("sync progress", function () {
     expect(await progress.read(blogID)).toBe(null);
   });
 
+  it("ends a transfer left open once it goes quiet, even with nothing queued", async function () {
+    const blogID = this.blog.id;
+    const now = Date.now();
+
+    // The client expected more, then stopped: with nothing queued, no slice
+    // would look at it again, so the queue's alarm is set for when it is idle
+    await progress.expect(blogID, 100, { now });
+    await progress.syncing(blogID, { now });
+    await buildQueue.run(blogID);
+
+    const due = await buildQueue.alarm.when(blogID);
+    expect(due).toBeGreaterThan(now + progress.IDLE_MS - 1000);
+    expect((await progress.read(blogID)).phase).toBe("syncing");
+
+    // A minute later the alarm's run ends it
+    await progress.clear(blogID);
+    const quietSince = now - progress.IDLE_MS - 1000;
+    await progress.expect(blogID, 100, { now: quietSince });
+    await progress.syncing(blogID, { now: quietSince });
+    await buildQueue.run(blogID);
+
+    expect(await progress.read(blogID)).toBe(null);
+  });
+
   it("writes at most once a second", async function () {
     const blogID = this.blog.id;
 
