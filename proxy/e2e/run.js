@@ -242,7 +242,10 @@ async function waitForUpstream(timeoutMs = 60000) {
       `dashboard ${page} renders`,
       res.status === 200 && res.body.includes(text),
       `got ${res.status}, ${res.body.includes(text) ? "" : "no "}"${text}" in body ` +
-        res.body.replace(/\s+/g, " ").slice(0, 600)
+        res.body
+          .replace(/<style>[\s\S]*?<\/style>/g, "")
+          .replace(/\s+/g, " ")
+          .slice(0, 600)
     );
   }
 
