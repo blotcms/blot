@@ -53,15 +53,18 @@
 }
 
 .documentation-article .steps-progress > ol > li {
-  margin: 0 0 12px;
+  margin: 0 0 6px;
 }
 
 .documentation-article .steps-progress > ol > li:last-child {
   margin-bottom: 0;
 }
 
+/* Centred on the first line's lowercase letters rather than its line box:
+   at 16px on a 24px line the x-height's middle is about 13.8px down and
+   the capitals' 12.4px, so the ring's centre sits at 13px */
 .documentation-article .steps-progress > ol > li::before {
-  top: 3px;
+  top: 5px;
   left: -26px;
   box-sizing: border-box;
   width: 16px;
