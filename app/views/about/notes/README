@@ -12,7 +12,6 @@
 <h2 id="history">History</h2>
 
 <ol class="timeline-rail">
-  <li><time datetime="2013">2013</time> <span>Blot begins as an idea.</span></li>
   <li><time datetime="2014">2014</time> <span>Blot <a href="https://news.ycombinator.com/item?id=8183498">launches on Hacker News</a> and receives its first customer.</span></li>
   <li><time datetime="2017">2017</time> <span>Blot supports its first full-time maintainer.</span></li>
   <li><time datetime="2018">2018</time> <span>Blot receives its first volunteer contributor to the source code.</span></li>

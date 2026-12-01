@@ -882,9 +882,9 @@
 
 /* About's History (about/notes/README): a rail of dots, each year in black
    with what happened under it in grey. Narrow, the rail runs down the left
-   edge; from 1081px, where the page has its four columns, the five events
+   edge; from 1081px, where the page has its four columns, the four events
    sit in equal columns across the article and column 4, the rail running
-   through their dots */
+   through their dots and on past the last, fading out at the right edge */
 .timeline-rail {
   max-width: none;
   margin: 20px 0 0;
@@ -939,7 +939,7 @@
 @media (min-width: 1081px) {
   .timeline-rail {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: var(--page-gutter);
     margin-top: 28px;
     margin-right: var(--wide-overhang, 0px);
@@ -964,8 +964,10 @@
     height: 1px;
   }
 
+  /* Past the last dot the rail runs to the right edge and fades to white */
   .timeline-rail li:last-child::before {
     right: 0;
+    background: linear-gradient(to right, var(--dark-border-color), #fff);
   }
 
   .timeline-rail li::after {
