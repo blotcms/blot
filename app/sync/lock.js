@@ -180,6 +180,34 @@ function seizedKey(blogID) {
 
 const SEIZED_TTL_MS = 10 * 60 * 1000;
 
+// Set for a short while by anything that finds the lock held and will try
+// again: a take() whose first attempt failed, and a webhook which left a
+// follow-up sync (clients/util/followUpSync.js). The build queue's slices
+// (./buildQueue.js) read it between builds and give the lock up early, so a
+// new change isn't stuck behind a backlog of builds.
+function wantedKey(blogID) {
+  return "blog:" + blogID + ":lock:wanted";
+}
+
+const WANTED_TTL_MS = 30 * 1000;
+
+// Never rejects: the marker only makes a slice end sooner
+async function want(blogID) {
+  try {
+    await client.set(wantedKey(blogID), "1", { PX: WANTED_TTL_MS });
+  } catch (err) {
+    console.log(clfdate(), "[LOCK] could not mark as wanted", blogID, err);
+  }
+}
+
+async function isWanted(blogID) {
+  return (await client.exists(wantedKey(blogID))) > 0;
+}
+
+async function clearWanted(blogID) {
+  await client.del(wantedKey(blogID));
+}
+
 function cancelledError(lockKey, reason) {
   const err = new Error("Lock is wanted for " + reason + ": " + lockKey);
   err.code = "ELOCKED";
@@ -237,6 +265,8 @@ async function lock(blogID, options = {}) {
       arguments: [token, String(ttl)],
     });
     if (acquired) break;
+    // Someone holds it: ask them to let go soon, if they are a build slice
+    if (attempt === 0 && retries > 0) await want(blogID);
   }
 
   if (!acquired) {
@@ -479,6 +509,11 @@ module.exports = {
   seizedKey,
   wasSeized,
   forceRelease,
+  wantedKey,
+  want,
+  isWanted,
+  clearWanted,
+  WANTED_TTL_MS,
   heldCount,
   releaseAll,
   stopAcquiring,

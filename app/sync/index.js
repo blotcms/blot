@@ -1,6 +1,8 @@
 const buildFromFolder = require("models/template").buildFromFolder;
 const Blog = require("models/blog");
 const Update = require("./update");
+const buildQueue = require("./buildQueue");
+const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const renames = require("./renames");
 const { isTemplatePath } = require("./update/set");
 const pathNormalizer = require("helper/pathNormalizer");
@@ -140,6 +142,13 @@ async function acquire(blogID) {
     throw new Error("Failed to acquire folder lock", { cause: err });
   }
 
+  // The paths this sync queued to build (folder.queue), in order, with the
+  // options each was queued with, for logLag when it is built
+  const queued = new Map();
+  // When renames' window starts: when the lock was taken, or earlier when a
+  // slice of the build queue builds paths queued before (folder.renamesSince)
+  let renamesStartedAt;
+
   // we want to know if folder.update or folder.rename is called
   let changes = false;
   // and whether any updated path was in the templates folder: the names of
@@ -249,6 +258,9 @@ async function acquire(blogID) {
 
       signal.throwIfAborted();
 
+      if (options === undefined && typeof path === "string")
+        options = queued.get(pathNormalizer(path));
+
       addPendingUpdate(blogID, syncID, path);
       if (isTemplatePath(path)) {
         templatesTouched = true;
@@ -273,6 +285,28 @@ async function acquire(blogID) {
         if (!result || !result.error) logLag(path, options, updateStartedAt);
       }
       return result;
+    },
+    // Queues the path to be built after this sync has mirrored its changes
+    // (./buildQueue.js): resolves once the queue has it, so the client may
+    // then save its cursor, and rejects if Redis can't take it. The sync
+    // builds a slice of the queue before it releases the lock, this sync's
+    // own paths first, and the build queue's alarm builds the rest. options
+    // are update's, for logLag when the path is built in this sync.
+    queue: async function queue(path, options) {
+      signal.throwIfAborted();
+
+      // As update does, before the path can be built: a deploy can kill the
+      // sync once the client has saved its cursor
+      if (isTemplatePath(path)) await markTemplatesNeedBuild();
+
+      await buildQueue.add(blogID, [path]);
+      queued.set(pathNormalizer(path), options);
+    },
+    // For a slice of the build queue: pairs renames from as far back as ms,
+    // when the queue began, not just since this sync took the lock
+    renamesSince(ms) {
+      if (typeof ms !== "number" || !Number.isFinite(ms)) return;
+      renamesStartedAt = Math.min(renamesStartedAt || lockAcquiredAt, ms);
     },
     status(...args) {
       if (!signal.aborted) status(...args);
@@ -334,6 +368,8 @@ async function acquire(blogID) {
     // The steps before the release log their own failures, so the lock is
     // released even if something unexpected throws
     try {
+      await buildOwnSlice(syncError);
+
       // A cancelled sync gives the lock up straight away. The templates key
       // is set already (markTemplatesNeedBuild), so the next sync builds
       // them. A file it moved isn't paired up as a rename, so its entry
@@ -355,6 +391,10 @@ async function acquire(blogID) {
       try {
         await release();
         log("Finished sync");
+        // What the slice left, for the build queue's alarm. Set when the
+        // paths were queued, but the alarm may have been put off since by a
+        // run which found this sync holding the lock.
+        if (queued.size) await buildQueue.request(blogID);
       } catch (err) {
         // Redis unreachable or the lock was already lost. Never leave the
         // caller waiting; surface the failure instead.
@@ -364,6 +404,25 @@ async function acquire(blogID) {
     }
 
     if (syncError || releaseError) throw syncError || releaseError;
+  }
+
+  // Builds a slice of the build queue under the lock this sync holds, if it
+  // queued anything, so the paths of a small sync are live before it ends.
+  // Its own paths go first, unless it queued more than a slice builds: then
+  // they are a backlog like any other. Not after a cancellation, nor when
+  // Redis is unavailable. Never rejects: what is left stays queued.
+  async function buildOwnSlice(syncError) {
+    if (!queued.size || signal.aborted) return;
+    if (syncError && isRedisUnavailableError(syncError)) return;
+
+    const first =
+      queued.size <= buildQueue.SLICE_FILES ? [...queued.keys()] : [];
+
+    try {
+      await folder.run(() => buildQueue.buildSlice(blogID, folder, { first }));
+    } catch (err) {
+      log("Stopped building queued paths", err.message || err);
+    }
   }
 
   async function bumpCacheID() {
@@ -388,7 +447,9 @@ async function acquire(blogID) {
     if (changes) {
       log("Checking for renamed files");
       try {
-        await renames(blogID, { startedAt: lockAcquiredAt });
+        await renames(blogID, {
+          startedAt: renamesStartedAt || lockAcquiredAt,
+        });
       } catch (err) {
         folder.status("Error checking file renames");
         log("Error checking file renames");

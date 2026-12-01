@@ -6,6 +6,7 @@ describe("pending rebuilds", function () {
   const folderLock = require("../lock");
   const client = require("models/client");
   const Entry = require("models/entry");
+  const buildQueue = require("../buildQueue");
 
   global.test.blog();
 
@@ -22,6 +23,8 @@ describe("pending rebuilds", function () {
 
   afterEach(async function () {
     await pendingRebuilds.alarm.cancel(this.blog.id);
+    await buildQueue.clear(this.blog.id);
+    await buildQueue.alarm.cancel(this.blog.id);
     await client.del([
       pendingRebuilds.pendingKey(this.blog.id),
       pendingRebuilds.runningKey(this.blog.id),
@@ -54,23 +57,20 @@ describe("pending rebuilds", function () {
     expect(await pendingRebuilds.pending(this.blog.id)).toEqual([]);
   });
 
-  it("rebuilds only the paths queued, and skips one no longer in the folder", async function () {
+  it("queues single paths on the build queue, which builds only them", async function () {
     const other = "/other.txt";
 
     await this.blog.write({ path: other, content: "Title: Other" });
-    await pendingRebuilds.queuePaths(this.blog.id, [path, "/gone.txt"]);
+    await pendingRebuilds.queuePaths(this.blog.id, [path]);
 
-    expect(await pendingRebuilds.pending(this.blog.id)).toEqual([
-      "path:/gone.txt",
-      "path:" + path,
-    ]);
+    expect(await pendingRebuilds.pending(this.blog.id)).toEqual([]);
+    expect(await buildQueue.size(this.blog.id)).toBe(1);
 
-    await pendingRebuilds.run(this.blog.id);
+    await buildQueue.run(this.blog.id);
 
     expect(await this.built()).toBe(true);
     expect(await Entry.get(this.blog.id, other)).toBeFalsy();
-    expect(await Entry.get(this.blog.id, "/gone.txt")).toBeFalsy();
-    expect(await pendingRebuilds.pending(this.blog.id)).toEqual([]);
+    expect(await buildQueue.size(this.blog.id)).toBe(0);
   });
 
   it("rejects a queued path that isn't one", async function () {
@@ -82,6 +82,7 @@ describe("pending rebuilds", function () {
     }
     expect(error instanceof TypeError).toBe(true);
     expect(await pendingRebuilds.pending(this.blog.id)).toEqual([]);
+    expect(await buildQueue.size(this.blog.id)).toBe(0);
   });
 
   it("rebuilds the blog and clears the record", async function () {

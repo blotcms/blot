@@ -61,6 +61,7 @@ describe("dropbox sync/index with a file over the download size limit", function
           log: (...args) => logs.push(args.join(" ")),
           status: function () {},
           update: async () => {},
+          queue: async () => {},
         });
       },
     };
