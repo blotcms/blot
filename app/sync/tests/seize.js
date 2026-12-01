@@ -64,6 +64,25 @@ describe("sync/seize", function () {
     expect((await lock.inspect(blogID)).held).toBe(false);
   });
 
+  it("clears the build queue of a disconnect, but not of another reason", async function () {
+    const blogID = this.blog.id;
+    const buildQueue = require("../buildQueue");
+
+    try {
+      await buildQueue.add(blogID, ["/a.txt"]);
+      await buildQueue.queueUnlocked(blogID, ["/b.txt"]);
+
+      await seize(blogID, async () => {}, { reason: "something else" });
+      expect(await buildQueue.size(blogID)).toBe(2);
+
+      await seize(blogID, async () => {}, { reason: "disconnect" });
+      expect(await buildQueue.size(blogID)).toBe(0);
+    } finally {
+      await buildQueue.clear(blogID);
+      await buildQueue.alarm.cancel(blogID);
+    }
+  });
+
   it("waits for a sync that stops, then runs fn with the lock", async function () {
     const blogID = this.blog.id;
     let started;

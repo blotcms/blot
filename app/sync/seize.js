@@ -4,6 +4,7 @@ const readOnly = require("helper/readOnly");
 const guard = require("storage/folder/guard");
 const folderLock = require("./lock");
 const { take } = require("./hold");
+const buildQueue = require("./buildQueue");
 
 // seize(blogID, fn, { reason, wait }) runs async fn({ signal }) holding the
 // blog's folder lock, taking it from whatever holds it, and resolves to what
@@ -128,6 +129,13 @@ async function seize(blogID, fn, options = {}) {
     const { signal } = lock;
 
     try {
+      // A disconnect (or the client switch that follows one) removes the
+      // folder's files and records. The paths still queued to build
+      // (./buildQueue.js) are from the folder that is going, so they are
+      // dropped, under the lock: a slice builds only under it, and any
+      // slice that held it was stopped above.
+      if (reason === "disconnect") await buildQueue.clear(blogID);
+
       return await guard.run(blogID, signal, () => fn({ signal }));
     } finally {
       await lock.release();

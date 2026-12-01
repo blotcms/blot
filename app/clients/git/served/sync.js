@@ -2,9 +2,11 @@
 // so its folder lock: the blog folder is brought from the commit Blot last
 // applied (blog:<id>:git:applied) to master in the store's newest manifest,
 // by ./materialize.js, and each changed path is passed to Blot
-// (folder.update, in series). The applied commit is moved on once every path
-// has been processed; a Redis outage stops it, so the next sync applies the
-// same range again. Applying a path twice is harmless.
+// (folder.queue, in series), which puts it in the blog's build queue
+// (sync/buildQueue.js) to be built after the sync, not before it returns. The
+// applied commit is moved on once every path is queued; a Redis outage stops
+// it, so the next sync applies the same range again. Applying a path twice is
+// harmless.
 //
 // If no commit has been applied, or the store does not have the applied
 // commit (a force push, then a rewrite), the sync starts from the empty tree:
@@ -61,7 +63,7 @@ function stopIfCancelled(folder) {
   if (folder.signal) folder.signal.throwIfAborted();
 }
 
-// folder is what the sync lock gives: { log, update(path), signal }
+// folder is what the sync lock gives: { log, queue(path), signal }
 async function sync(blogID, folder) {
   const store = context.storeFor(blogID);
   const cache = context.cache();
@@ -118,21 +120,22 @@ async function sync(blogID, folder) {
 
   const committed = await committerTime(reader, commit);
 
-  // In series until entry.set is atomic: changes to the blog's menu cannot be
-  // made concurrently
+  // The files are on disk already: each path is queued to be built, and the
+  // builds run afterwards (a slice at the end of this sync, then the build
+  // queue's alarm), so the commit below no longer waits for them
   for (const path of paths) {
     let err = null;
 
     stopIfCancelled(folder);
 
     try {
-      await folder.update(path, { modified: committed, since: "git-commit" });
+      await folder.queue(path, { modified: committed, since: "git-commit" });
     } catch (e) {
       err = e;
     }
 
     // Redis cannot take the write, so this path and those after it are not
-    // in the database. Stop before recording the commit as applied: the next
+    // queued. Stop before recording the commit as applied: the next
     // sync starts from the old one.
     if (err && isRedisUnavailableError(err)) {
       folder.log(
@@ -145,7 +148,7 @@ async function sync(blogID, folder) {
     if (err) console.log("Git client:", err);
   }
 
-  folder.log(`Processed ${paths.length} changes`);
+  folder.log(`Queued ${paths.length} changes`);
   stopIfCancelled(folder);
   await setApplied(blogID, commit);
 }

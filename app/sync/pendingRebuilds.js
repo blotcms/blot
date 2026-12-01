@@ -172,6 +172,12 @@ async function work(blogID, flags, folder) {
   if (rebuild) {
     if (flags.has("fix")) status("Rebuilding your site");
 
+    // The rebuild builds every file, so the paths queued to build
+    // (./buildQueue.js) are covered. Cleared under the lock, before it
+    // starts: a path queued while it runs is queued under the lock too,
+    // which this sync holds, so none can arrive in between.
+    await require("./buildQueue").clear(blogID);
+
     try {
       await require("./rebuild")(blogID, {
         thumbnails: flags.has("thumbnails"),
