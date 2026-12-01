@@ -53,13 +53,14 @@ const helper = ({ cacheID, viewDirectory }) => {
 // The same URL for code that builds markup itself rather than through the
 // {{#cdn}} lambda (which is on the app's locals, so it reaches res.locals only
 // at render). Hashed once per process outside development, like the lambda.
-const urls = {};
+// origin: the documentation build runs in the image build, where the host
+// isn't known, so it passes an origin the served page fills in.
+const identifiers = {};
 
-helper.url = (path) => {
-  if (config.environment !== "development" && urls[path]) return urls[path];
-  const identifier = versionOf(config.views_directory, path) || MISSING;
-  urls[path] = `${config.cdn.origin}/documentation/v-${identifier}${path}`;
-  return urls[path];
+helper.url = (path, origin = config.cdn.origin) => {
+  if (config.environment === "development" || !identifiers[path])
+    identifiers[path] = versionOf(config.views_directory, path) || MISSING;
+  return `${origin}/documentation/v-${identifiers[path]}${path}`;
 };
 
 helper.versionOf = versionOf;
