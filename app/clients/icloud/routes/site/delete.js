@@ -1,6 +1,6 @@
 const establishSyncLock = require("sync/establishSyncLock");
 const storage = require("storage/folder");
-const { handleSyncLockError } = require("../lock");
+const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");
 const stampLastSync = require("./stampLastSync");
@@ -27,7 +27,7 @@ module.exports = async function (req, res) {
     console.log(`Deleting file for blogID: ${blogID}, path: ${filePath}`);
 
     // Establish sync lock to allow safe file operations
-    const { done, folder } = await establishSyncLock(blogID);
+    const { done, folder } = await establishSyncLock(blogID, QUICK_LOCK);
 
     try {
       // Inside run, a write to the folder throws once a disconnect has
@@ -72,14 +72,10 @@ module.exports = async function (req, res) {
 
         // Call the folder's update method to register the file deletion
         for (const pathToUpdate of pathsToUpdate) {
-          await folder.update(pathToUpdate);
+          await folder.queue(pathToUpdate);
           // Set the folder status to reflect the delete action
           folder.status("Removed " + pathToUpdate);
         }
-
-        // What depended on it is rebuilt before the answer, as when that
-        // was part of the update: the macserver's next request waits on it
-        await folder.drainDependents();
 
         console.log(`Successfully deleted: ${filePath}`);
         return res

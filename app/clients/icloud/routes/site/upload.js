@@ -1,7 +1,7 @@
 const establishSyncLock = require("sync/establishSyncLock");
 const storage = require("storage/folder");
 const config = require("config");
-const { handleSyncLockError } = require("../lock");
+const { handleSyncLockError, UPLOAD_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
@@ -17,9 +17,9 @@ const database = require("../../database");
 // it compares sizes, which an edit can leave unchanged.
 // modifiedTime is the file's mtime on the macserver (an ISO string), so the
 // sync can log how long the change took to go live.
-async function updateOrRollBack(blogID, folder, filePath, modifiedTime) {
+async function queueOrRollBack(blogID, folder, filePath, modifiedTime) {
   try {
-    await folder.update(filePath, {
+    await folder.queue(filePath, {
       modified: modifiedTime,
       since: "icloud-mtime",
     });
@@ -90,7 +90,7 @@ module.exports = async function (req, res) {
     }
 
     // Establish sync lock to allow safe file operations
-    const { done, folder } = await establishSyncLock(blogID);
+    const { done, folder } = await establishSyncLock(blogID, UPLOAD_LOCK);
 
     try {
       // Inside run, a write to the folder throws once a disconnect has
@@ -120,9 +120,8 @@ module.exports = async function (req, res) {
             limit: config.icloud.maxFileSize,
           });
 
-          await updateOrRollBack(blogID, folder, filePath, modifiedTime);
+          await queueOrRollBack(blogID, folder, filePath, modifiedTime);
           await database.clearUploadPending(blogID, filePath);
-          await folder.drainDependents();
           folder.status("Updated placeholder " + filePath);
 
           console.warn(
@@ -150,16 +149,15 @@ module.exports = async function (req, res) {
         await storage.write(blogID, filePath, incomingContents);
 
         // Call the folder's update method to register the file change
-        await updateOrRollBack(blogID, folder, filePath, modifiedTime);
+        await queueOrRollBack(blogID, folder, filePath, modifiedTime);
         await database.clearUploadPending(blogID, filePath);
-
-        // What depends on it is rebuilt before the answer, as when that
-        // was part of the update: the macserver's next request waits on it
-        await folder.drainDependents();
 
         // Set the folder status to reflect the upload action
         folder.status("Updated " + filePath);
-        // A moved or copied-in folder's files keep their old mtimes, so
+        // Measures how long Blot took to take the file, up to its being queued:
+        // the build is separate, see sync/buildQueue.js (logged as "Built n").
+        // This measures how long Blot took to take the file, up to its being
+        // queued: the build comes after, from the build queue's alarm. A moved or copied-in folder's files keep their old mtimes, so
         // mtime-to-now isn't how late they are
         if (req.header("fromDirectoryWalk") !== "true")
           await liveLag.record(modifiedTime);

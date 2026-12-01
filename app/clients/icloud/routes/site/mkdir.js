@@ -1,6 +1,6 @@
 const establishSyncLock = require("sync/establishSyncLock");
 const storage = require("storage/folder");
-const { handleSyncLockError } = require("../lock");
+const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
@@ -38,7 +38,7 @@ module.exports = async function (req, res) {
     }
 
     // Establish sync lock to allow safe file operations
-    const { done, folder } = await establishSyncLock(blogID);
+    const { done, folder } = await establishSyncLock(blogID, QUICK_LOCK);
 
     try {
       // Inside run, a write to the folder throws once a disconnect has
@@ -63,7 +63,7 @@ module.exports = async function (req, res) {
           // If Redis cannot take it, remove the directory again: the macserver
           // will ask again, and would be told it already exists.
           try {
-            await folder.update(dirPath);
+            await folder.queue(dirPath);
           } catch (err) {
             if (isRedisUnavailableError(err))
               await storage.rmdir(blogID, dirPath).catch(() => {});
@@ -73,10 +73,6 @@ module.exports = async function (req, res) {
           // Set the folder status to reflect the mkdir action
           folder.status("Created " + dirPath);
         }
-
-        // What depends on it is rebuilt before the answer, as when that
-        // was part of the update: the macserver's next request waits on it
-        await folder.drainDependents();
 
         console.log(`Directory successfully created: ${dirPath}`);
         res
