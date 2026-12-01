@@ -39,9 +39,11 @@ const PERMANENT_NAVIGATION_ERROR =
 // page never loads for anyone: as final as an unresolvable hostname.
 const BLOCKED_NAVIGATION_ERROR = /net::ERR_BLOCKED_BY_CLIENT\b/;
 // What puppeteer says when the page's HTML did not arrive in PAGE_TIMEOUT.
-// The sandbox hands back only the message, so this is matched on text. Other
-// timeouts (screenshot, closing the page, a stalled job) are not the site's.
-const NAVIGATION_TIMEOUT = /^Navigation timeout of \d+ ?ms exceeded/;
+// The sandbox hands back only the message, and retry.js wraps it ("Failed
+// after 1 attempts. Last error: ..."), so this is matched anywhere in the
+// text. Other timeouts (screenshot, closing the page, a stalled job) are not
+// the site's.
+const NAVIGATION_TIMEOUT = /\bNavigation timeout of \d+ ?ms exceeded/;
 // Per-screenshot budgets, sized for one screenshot at a time. See configure().
 const CLOSE_PAGE_TIMEOUT = 2000;
 const SCREENSHOT_TIMEOUT = 2000;

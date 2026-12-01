@@ -231,7 +231,10 @@ describe("linkScreenshot plugin, on rebuilds", function () {
     });
 
     it("is remembered when permanent, so the link isn't tried again", async function () {
-      failWith = new Error("net::ERR_NAME_NOT_RESOLVED at " + href);
+      failWith = new Error(
+        "Failed after 1 attempts. Last error: net::ERR_NAME_NOT_RESOLVED at " +
+          href
+      );
 
       await build(this.blog.id, href);
       await build(this.blog.id, href);
@@ -241,7 +244,10 @@ describe("linkScreenshot plugin, on rebuilds", function () {
     });
 
     it("is remembered for a shorter time when the page timed out", async function () {
-      failWith = new Error("Navigation timeout of 10000 ms exceeded");
+      // As screenshot() throws it, wrapped by helper/screenshot/retry.js
+      failWith = new Error(
+        "Failed after 1 attempts. Last error: Navigation timeout of 10000 ms exceeded"
+      );
 
       await build(this.blog.id, href);
       await build(this.blog.id, href);
