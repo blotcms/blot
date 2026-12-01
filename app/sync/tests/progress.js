@@ -144,6 +144,28 @@ describe("sync progress", function () {
     expect(await progress.read(blogID)).toBe(null);
   });
 
+  it("ends at the slice a transfer which expected 30 and queued 25, once settled", async function () {
+    const blogID = this.blog.id;
+    const now = Date.now();
+
+    await progress.expect(blogID, 30, { now });
+    for (let i = 0; i < 25; i++) await progress.syncing(blogID, { now });
+
+    // Still expecting more, and a path was just queued
+    expect((await progress.read(blogID)).total).toBe(30);
+    expect(
+      await progress.endSyncing(blogID, await progress.read(blogID), now)
+    ).toBe(false);
+
+    // The sync is over: no wait for the idle minute
+    await progress.settle(blogID);
+    expect((await progress.read(blogID)).total).toBe(25);
+    expect(
+      await progress.endSyncing(blogID, await progress.read(blogID), now)
+    ).toBe(true);
+    expect(await progress.read(blogID)).toBe(null);
+  });
+
   it("ends a transfer left open once it goes quiet, even with nothing queued", async function () {
     const blogID = this.blog.id;
     const now = Date.now();

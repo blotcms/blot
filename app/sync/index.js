@@ -438,6 +438,10 @@ async function acquire(blogID, options = {}) {
     if (!buildQueued || !queued.size || signal.aborted) return;
     if (syncError && isRedisUnavailableError(syncError)) return;
 
+    // This sync's transfer is over: a total above what it queued came down
+    // to the count, so the slice below ends the transfer
+    await progress.settle(blogID);
+
     const first =
       queued.size <= buildQueue.SLICE_FILES ? [...queued.keys()] : [];
 
