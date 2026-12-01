@@ -1,0 +1,17 @@
+Removed {{{count}}} overdue and cancelled account{{^singular}}s{{/singular}}
+
+{{#removed.length}}
+The following accounts passed their grace period and were removed:
+
+{{#removed}}
+- {{email}} ({{reason}})
+{{/removed}}
+{{/removed.length}}
+{{#failed.length}}
+
+The following accounts could not be removed. The job will try them again tomorrow:
+
+{{#failed}}
+- {{email}} ({{reason}}): {{error}}
+{{/failed}}
+{{/failed.length}}

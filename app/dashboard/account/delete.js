@@ -606,6 +606,7 @@ Delete.exports = {
   blogs: deleteBlogs,
   user: deleteUser,
   subscription: deleteSubscription,
+  clearRemovalBilling: clearRemovalBilling,
   refund: issueDeletionRefund,
   email: emailUser,
   ensureRefund: ensureIssueDeletionRefund,

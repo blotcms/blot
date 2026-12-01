@@ -5,34 +5,49 @@ var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var removal = require("models/user/removal");
 
-async function deleteUserAccount(user) {
-  void user;
-  // Safety rollout: temporarily keep this as a no-op so we can verify
-  // subscription lifecycle behavior in production before permanently
-  // deleting user data.
+// A run that finds more accounts than this to remove deletes none of them and
+// emails the list instead, in case a bug (or a Stripe outage that makes
+// everyone look overdue) has picked accounts that should stay. Removals then
+// need scripts/user/delete-users-to-remove.js.
+var MAX_REMOVALS_PER_RUN = 25;
+
+// Re-reads the account and checks it again just before deleting it: the scan
+// over every user takes a while, and the customer may have paid, resubscribed
+// or been re-enabled since it was looked at. Resolves to the fresh removal
+// candidate, or null to leave the account alone.
+async function recheck(uid) {
+  var user = await User.getById(uid);
+
+  if (!user) return null;
+
+  // Only an account that is already closed is ever removed
+  if (!user.isDisabled) return null;
+
+  var overdue = await removal.overdueFor(user);
+
+  return removal.removalCandidate(user, overdue);
 }
 
 module.exports = async function processSubscriptionLifecycle() {
   var disabled = 0;
-  var deleted = 0;
-  var usersToRemove = [];
+  var candidates = [];
 
   // Records the user as due for removal if they've passed their grace period.
   // The decision lives in models/user/removal so it matches
-  // scripts/user/delete-users-to-remove.js.
-  async function queueRemoval(user, overdue) {
+  // scripts/user/delete-users-to-remove.js. wasDisabled says whether the
+  // account was closed before this run: one this run has only just closed is
+  // left until the next run, so the customer has at least a day between the
+  // closure email and the removal.
+  function queueRemoval(user, overdue, wasDisabled) {
     var candidate = removal.removalCandidate(user, overdue);
 
-    if (!candidate) return;
+    if (!candidate || !wasDisabled) return;
 
-    usersToRemove.push({
+    candidates.push({
+      uid: user.uid,
       email: user.email,
       reason: candidate.description,
     });
-
-    await deleteUserAccount(user);
-
-    deleted += 1;
   }
 
   async function processUser(user, overdue) {
@@ -82,7 +97,9 @@ module.exports = async function processSubscriptionLifecycle() {
         "startedAt=" + overdueStartedAtISO
       );
 
-      if (!user.isDisabled) {
+      var wasDisabled = Boolean(user.isDisabled);
+
+      if (!wasDisabled) {
         await User.disable(user);
         disabled += 1;
         // This user skipped disabled_grace (e.g. the job failed to reach
@@ -91,14 +108,16 @@ module.exports = async function processSubscriptionLifecycle() {
         email.OVERDUE_CLOSURE(user.uid);
       }
 
-      return await queueRemoval(user, overdue);
+      return queueRemoval(user, overdue, wasDisabled);
     }
 
     var details = subscriptionLifecycle.cancellationDetails(user);
 
     if (!details.cancelled || !details.periodEnded) return;
 
-    if (!user.isDisabled) {
+    var closedBefore = Boolean(user.isDisabled);
+
+    if (!closedBefore) {
       await User.disable(user);
       disabled += 1;
       // PayPal stays CANCELLED through the end of the paid period, so the
@@ -112,7 +131,7 @@ module.exports = async function processSubscriptionLifecycle() {
         email.CLOSED(user.uid);
     }
 
-    await queueRemoval(user, overdue);
+    queueRemoval(user, overdue, closedBefore);
   }
 
   // Never rejects, so the iteration over users carries on whatever happens
@@ -156,27 +175,94 @@ module.exports = async function processSubscriptionLifecycle() {
     throw err;
   }
 
+  var removed = [];
+  var failed = [];
+
+  if (candidates.length > MAX_REMOVALS_PER_RUN) {
+    console.log(
+      clfdate(),
+      "Subscription lifecycle found",
+      candidates.length,
+      "accounts to remove, over the limit of",
+      MAX_REMOVALS_PER_RUN,
+      "- removing none"
+    );
+  } else {
+    // One at a time, after the scan, so deleting users doesn't change the
+    // list eachUser is walking
+    for (const candidate of candidates) {
+      try {
+        var fresh = await recheck(candidate.uid);
+
+        if (!fresh) {
+          console.log(
+            clfdate(),
+            "Subscription lifecycle no longer removing",
+            candidate.email,
+            candidate.uid
+          );
+          continue;
+        }
+
+        await removal.deleteAccount(fresh.user);
+
+        console.log(
+          clfdate(),
+          "Subscription lifecycle removed",
+          candidate.email,
+          candidate.uid,
+          fresh.description
+        );
+
+        removed.push({ email: candidate.email, reason: fresh.description });
+      } catch (err) {
+        console.log(
+          clfdate(),
+          "Subscription lifecycle could not remove",
+          candidate.email,
+          candidate.uid,
+          err
+        );
+
+        failed.push({
+          email: candidate.email,
+          reason: candidate.reason,
+          error: (err && err.message) || String(err),
+        });
+      }
+    }
+  }
+
   console.log(
     clfdate(),
     "Subscription lifecycle job complete",
     "disabled=" + disabled,
-    "deleted=" + deleted
+    "removed=" + removed.length,
+    "failed=" + failed.length
   );
 
-  if (!usersToRemove.length) return;
-
   try {
-    await email.USERS_DUE_FOR_REMOVAL("", {
-      users: usersToRemove,
-      count: usersToRemove.length,
-      singular: usersToRemove.length === 1,
-    });
+    if (candidates.length > MAX_REMOVALS_PER_RUN) {
+      await email.USERS_DUE_FOR_REMOVAL("", {
+        users: candidates,
+        count: candidates.length,
+        singular: candidates.length === 1,
+        limit: MAX_REMOVALS_PER_RUN,
+      });
+    } else if (removed.length || failed.length) {
+      await email.USERS_REMOVED("", {
+        removed: removed,
+        failed: failed,
+        count: removed.length,
+        singular: removed.length === 1,
+      });
+    }
   } catch (emailErr) {
     // Log and swallow: the lifecycle work already succeeded by this
     // point, so a transient email failure shouldn't fail the job.
     console.log(
       clfdate(),
-      "Subscription lifecycle job failed to send users-to-remove summary",
+      "Subscription lifecycle job failed to send removal summary",
       emailErr
     );
   }

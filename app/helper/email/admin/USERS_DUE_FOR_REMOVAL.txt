@@ -1,11 +1,11 @@
 {{{count}}} account{{^singular}}s{{/singular}} due for removal
 
-The following accounts have passed their grace period and are due to be removed:
+The daily job found more accounts to remove than its limit of {{limit}}, so it removed none of them. Check the list before removing them:
 
 {{#users}}
 - {{email}} ({{reason}})
 {{/users}}
 
-To remove these users, run:
+To remove these accounts, run:
 
 node scripts/user/delete-users-to-remove.js -fast
