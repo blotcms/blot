@@ -71,6 +71,7 @@ describe("removal confirmRemoval and deleteAccount", function () {
     global.fetch = jasmine.createSpy("fetch");
     spyOn(Email, "DELETED");
     spyOn(Email, "DELETED_FIRST_PERIOD");
+    spyOn(Email, "ACCOUNT_REMOVED").and.returnValue(Promise.resolve());
     spyOn(console, "log");
     spyOn(console, "warn");
   });
@@ -176,7 +177,7 @@ describe("removal confirmRemoval and deleteAccount", function () {
     expect(result.keep).toContain("paid through");
   });
 
-  it("removes the account, its blogs and its Stripe customer without a refund or email", async function () {
+  it("removes the account, its blogs and its Stripe customer, without a refund, and tells the customer", async function () {
     const user = (await removal.confirmRemoval(this.user.uid)).user;
 
     await removal.deleteAccount(user);
@@ -188,6 +189,11 @@ describe("removal confirmRemoval and deleteAccount", function () {
     expect(this.stripe.refunds.create).not.toHaveBeenCalled();
     expect(Email.DELETED).not.toHaveBeenCalled();
     expect(Email.DELETED_FIRST_PERIOD).not.toHaveBeenCalled();
+    expect(Email.ACCOUNT_REMOVED).toHaveBeenCalledTimes(1);
+    expect(Email.ACCOUNT_REMOVED).toHaveBeenCalledWith(
+      "",
+      jasmine.objectContaining({ email: user.email })
+    );
     expect(await User.getById(user.uid)).toBeFalsy();
     expect(await Blog.get({ id: this.blog.id })).toBeFalsy();
     expect(await client.sIsMember(key.removing, user.uid)).toBeFalsy();
@@ -205,6 +211,7 @@ describe("removal confirmRemoval and deleteAccount", function () {
     expect(await User.getById(user.uid)).toBeTruthy();
     expect(await Blog.get({ id: this.blog.id })).toBeTruthy();
     expect(await removal.unfinished()).toContain(user.uid);
+    expect(Email.ACCOUNT_REMOVED).not.toHaveBeenCalled();
 
     // The next run finishes it whatever its subscription now says
     await User.set(user.uid, { subscription: {} });

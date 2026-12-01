@@ -143,8 +143,8 @@ async function confirmRemoval(uid) {
 //
 // Unlike the dashboard's own deletion route this never issues the
 // first-period refund (the account stopped paying or ran out its paid
-// period) and does not email the customer, who was already told when the
-// account was closed.
+// period), and it sends its own email, ACCOUNT_REMOVED, which says Blot
+// removed the account rather than DELETED's "You deleted your Blot account".
 async function deleteAccount(user) {
   // Required here rather than at the top: the dashboard module loads
   // models/user, which this file must not depend on at load time.
@@ -167,6 +167,19 @@ async function deleteAccount(user) {
   }
 
   await client.sRem(key.removing, user.uid);
+
+  // The account is gone, so the email takes the address from the user object
+  // rather than a uid. A failed send is logged and doesn't undo the removal.
+  try {
+    await require("helper/email").ACCOUNT_REMOVED("", user);
+  } catch (err) {
+    console.log(
+      "Could not email",
+      user.email,
+      "that their account was removed",
+      err
+    );
+  }
 }
 
 module.exports = {
