@@ -63,6 +63,7 @@ describe("dropbox sync/index overlapping downloads", function () {
             events.push("queue " + path);
             if (queue) await queue(path);
           },
+          expect: async () => {},
         });
       },
     };
