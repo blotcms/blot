@@ -19,8 +19,13 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 // There is no payload; the handler re-reads state when it fires.
 //
 // Delivery is at-least-once, so handlers must be idempotent. A poll claims
-// one due id at a time, moving its score to now + leaseMs and storing a
-// fresh random token, so each id's lease starts when its handling begins.
+// due ids one at a time in a loop, handling each before it claims the next,
+// up to batch ids. With the concurrency option above 1 (the default is 1),
+// a loop that claims an id starts another loop, up to concurrency of them,
+// so that many handlers run at once while that many ids are due and an idle
+// poll still costs one claim. A claim moves the id's score to now + leaseMs
+// and stores a fresh random token, so each id's lease starts when its
+// handling begins.
 // While the handler runs the lease is renewed every renewMs. If the handler
 // throws, or the process dies, renewal stops and the id becomes due again
 // once the lease runs out, to be retried by whichever process polls next.
@@ -93,6 +98,7 @@ module.exports = function alarm(name, handler, options = {}) {
     leaseMs = 60000,
     renewMs = Math.max(1, Math.floor(leaseMs / 3)),
     batch = 10,
+    concurrency = 1,
     now = () => Date.now(),
   } = options;
 
@@ -103,13 +109,14 @@ module.exports = function alarm(name, handler, options = {}) {
     ["pollMs", pollMs],
     ["renewMs", renewMs],
     ["batch", batch],
+    ["concurrency", concurrency],
   ]) {
     if (!Number.isFinite(value) || value <= 0) {
       throw new TypeError("alarm: " + label + " must be a positive number");
     }
   }
-  if (!Number.isInteger(batch)) {
-    throw new TypeError("alarm: batch must be an integer");
+  if (!Number.isInteger(batch) || !Number.isInteger(concurrency)) {
+    throw new TypeError("alarm: batch and concurrency must be integers");
   }
   if (renewMs >= leaseMs) {
     throw new TypeError("alarm: renewMs must be less than leaseMs");
@@ -118,7 +125,10 @@ module.exports = function alarm(name, handler, options = {}) {
   const key = "alarm:due:" + name;
   const claimsKey = "alarm:claims:" + name;
   let timer = null;
+  // The poll underway, { promise, resolve, reject, handled, error }, and the
+  // claim loops it runs
   let inFlight = null;
+  const loops = new Set();
   let stopping = false;
 
   function log(message, err) {
@@ -197,7 +207,9 @@ module.exports = function alarm(name, handler, options = {}) {
     }
   }
 
-  async function run() {
+  // One claim loop of a poll: claims a due id, handles it, completes it and
+  // claims again, until nothing is due or it has claimed batch ids
+  async function work() {
     let handled = 0;
 
     for (let i = 0; i < batch && !stopping; i++) {
@@ -224,6 +236,9 @@ module.exports = function alarm(name, handler, options = {}) {
       // stop() was called while the claim was in flight: start nothing new.
       // The lease runs out and the id is claimed again later.
       if (stopping) break;
+
+      // More may be due: another loop claims it while this one handles id
+      spawn();
 
       // The lease started when Redis ran the claim. If the reply took so long
       // that the first renewal could no longer land before it runs out, another
@@ -258,14 +273,56 @@ module.exports = function alarm(name, handler, options = {}) {
     return handled;
   }
 
+  // Starts another claim loop in the poll underway, if it has room for one.
+  // The poll settles once its last loop has.
+  function spawn() {
+    if (!inFlight || stopping || loops.size >= concurrency) return;
+
+    const current = inFlight;
+    const loop = work()
+      .then(
+        (handled) => {
+          current.handled += handled;
+        },
+        (err) => {
+          current.error = current.error || err;
+        }
+      )
+      .finally(() => {
+        loops.delete(loop);
+        if (loops.size) return;
+        inFlight = null;
+        if (current.error) current.reject(current.error);
+        else current.resolve(current.handled);
+      });
+
+    loops.add(loop);
+  }
+
   // Resolves to the number of ids handled successfully. Calls made while a
-  // poll is running share that poll rather than starting another.
+  // poll is running share that poll rather than starting another. With
+  // concurrency above 1 they also start a claim loop if the poll has room for
+  // one, so an id that falls due while the other loops are busy is handled.
   function poll() {
-    if (inFlight) return inFlight;
-    inFlight = run().finally(() => {
+    if (!inFlight) {
+      const created = { handled: 0, error: null };
+      created.promise = new Promise((resolve, reject) => {
+        created.resolve = resolve;
+        created.reject = reject;
+      });
+      inFlight = created;
+    }
+
+    const current = inFlight;
+    spawn();
+
+    // Stopping, so no loop started: nothing to wait for
+    if (!loops.size && inFlight === current) {
       inFlight = null;
-    });
-    return inFlight;
+      current.resolve(0);
+    }
+
+    return current.promise;
   }
 
   function start() {
@@ -276,14 +333,14 @@ module.exports = function alarm(name, handler, options = {}) {
     timer.unref();
   }
 
-  // Waits for the handler underway, but claims nothing more in its batch
+  // Waits for every handler underway, but claims nothing more
   async function stop() {
     if (timer) clearInterval(timer);
     timer = null;
     if (!inFlight) return;
     stopping = true;
     try {
-      await inFlight.catch(() => {});
+      await inFlight.promise.catch(() => {});
     } finally {
       stopping = false;
     }
