@@ -4,7 +4,7 @@ const { join } = require("path");
 // The sync clients' logos (views/images/sync) appear on the homepage, the
 // documentation and the sync guides, each its own request. The small ones
 // go into the page instead, as data: URIs on the same <img>, so they draw
-// exactly as before. google-drive.svg (38 KB) is left as a file.
+// exactly as before. One over MAX_BYTES is left as a file.
 const VIEWS = join(__dirname, "../../views");
 const ICON = /^\{\{#cdn\}\}(\/images\/sync\/[\w-]+\.svg)\{\{\/cdn\}\}$/;
 const MAX_BYTES = 2048;
