@@ -247,7 +247,24 @@ describe("update", function () {
 
       for (var move of moves) {
         var base = {
+          url: "",
+          permalink: "",
           title: move.title,
+          titleTag: "",
+          body: "",
+          summary: "",
+          teaser: "",
+          teaserBody: "",
+          more: false,
+          html: "",
+          slug: "",
+          tags: [],
+          thumbnail: {},
+          draft: false,
+          menu: false,
+          page: false,
+          deleted: false,
+          scheduled: false,
           size: move.size,
           dateStamp: then,
           created: then,
@@ -257,7 +274,15 @@ describe("update", function () {
         await Entry.set(
           blogID,
           move.oldPath,
-          Object.assign({ guid: "guid-" + move.oldPath }, base)
+          Object.assign(
+            {
+              guid: "guid-" + move.oldPath,
+              id: move.oldPath,
+              path: move.oldPath,
+              name: move.oldPath.slice(1),
+            },
+            base
+          )
         );
         await Entry.set(blogID, move.oldPath, { deleted: true });
         await redis.zAdd("blog:" + blogID + ":deleted", {
@@ -267,7 +292,15 @@ describe("update", function () {
         await Entry.set(
           blogID,
           move.newPath,
-          Object.assign({ guid: "guid-" + move.newPath }, base)
+          Object.assign(
+            {
+              guid: "guid-" + move.newPath,
+              id: move.newPath,
+              path: move.newPath,
+              name: move.newPath.slice(1),
+            },
+            base
+          )
         );
       }
     }
