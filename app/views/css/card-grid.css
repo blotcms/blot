@@ -26,11 +26,16 @@
   padding: 4px;
 }
 
+/* Each card square, as wide as its column, the icon and name centred in
+   it; a browser without aspect-ratio keeps the padding's height */
 .card-grid a {
   --card-grid-tint: #ecebe8;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  height: 100%;
+  aspect-ratio: 1 / 1;
   padding: 20px 6px 14px;
   border-radius: 8px;
   background: #f4f3f1;
@@ -88,6 +93,12 @@
 @media (max-width: 640px) {
   .card-grid li {
     width: 33.333%;
+  }
+
+  /* Little padding, so a name on two lines (Word Documents) still fits the
+     square; the contents are centred in it anyway */
+  .card-grid a {
+    padding: 8px 4px;
   }
 
   .card-grid-icon,
