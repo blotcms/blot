@@ -283,7 +283,11 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
   );
 
   var result = await Entry.set(blog.id, entry.path, entry);
-  dependents.saved(track, entry.path);
+
+  // A build which started before every earlier file of the sync was saved
+  // may have read one of them as it was, so its entry isn't known to be
+  // built from the new files: leave it to the rebuild at the end of the sync
+  if (!turn || !turn.overlapped) dependents.saved(track, entry.path);
 
   // Only a plain published entry: dropping other sources changed
   // something, and a draft rewrites its preview file

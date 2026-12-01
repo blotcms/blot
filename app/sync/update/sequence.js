@@ -88,7 +88,17 @@ function Sequence({ max = 4 } = {}) {
 
     let holding = false;
 
+    // Whether every earlier ticket has finished, for overlapped below
+    let earlierDone = false;
+    earlier.then(() => (earlierDone = true));
+
     const turn = {
+      // Set once work of this turn starts before every earlier ticket has
+      // finished: it may read what an earlier file is about to change (its
+      // stored entry), so what it built can't count as built from the new
+      // files (see dependents.saved in ./set.js)
+      overlapped: false,
+
       async outside(work, { alone = false } = {}) {
         let result;
         let failure = null;
@@ -100,6 +110,8 @@ function Sequence({ max = 4 } = {}) {
 
         try {
           const free = await slot(alone);
+
+          if (!earlierDone) turn.overlapped = true;
 
           try {
             result = await work();

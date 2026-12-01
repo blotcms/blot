@@ -174,4 +174,32 @@ describe("sync/update/sequence", function () {
 
     expect(seen).toEqual(["0a0b", "1a1b", "2a2b"]);
   });
+
+  it("says when a build started before every earlier ticket finished", async function () {
+    var seq = Sequence({ max: 4 });
+    var turns = [];
+
+    await Promise.all(
+      [30, 1].map((ms) =>
+        seq.run(async (turn) => {
+          turns.push(turn);
+          await turn.outside(() => sleep(ms));
+        })
+      )
+    );
+
+    // The first had nothing before it; the second built while the first did
+    expect(turns[0].overlapped).toBe(false);
+    expect(turns[1].overlapped).toBe(true);
+
+    var alone = Sequence({ max: 4 });
+    var later;
+    await alone.run((turn) => turn.outside(() => sleep(1)));
+    await alone.run(async (turn) => {
+      later = turn;
+      await turn.outside(() => sleep(1));
+    });
+
+    expect(later.overlapped).toBe(false);
+  });
 });
