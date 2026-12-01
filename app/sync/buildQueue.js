@@ -5,6 +5,7 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const client = require("models/client");
 const Blog = require("models/blog");
 const folderLock = require("./lock");
+const progress = require("./progress");
 
 // The paths of a blog's folder which have changed and still need building. A
 // client mirrors its changes into the folder and queues each changed path
@@ -44,6 +45,10 @@ const CONCURRENCY = 4;
 // waits for those in flight, so the lock is given up regularly
 const SLICE_MS = 30 * 1000;
 const SLICE_FILES = 200;
+
+// A slice counts what is left in the queue for the progress bar only after
+// building this many paths, so an ordinary edit never reads it
+const MIN_COUNTED = 5;
 
 // How many paths a slice reads from the queue at a time
 const BATCH = 20;
@@ -266,11 +271,41 @@ async function buildSlice(blogID, folder, options = {}) {
   let built = 0;
   let stopError = null;
   let wanted = false;
+  // The progress bar (./progress.js): paths built in this backlog, counting
+  // earlier slices', and when the backlog began
+  let finished = 0;
+  let base = 0;
+  let backlogStartedAt = startedAt;
+  let shown = false;
 
   // Whoever wanted the lock before this slice has had their chance: they
   // set it again if they still find it held
   await folderLock.clearWanted(blogID);
   await moveIncoming(blogID);
+
+  // Never fails the slice
+  try {
+    const prior = await progress.get(blogID);
+
+    if (prior) {
+      // The mirroring a sync did is over, and the build carries on from its
+      // own count (if the sync only began the backlog, there is none)
+      const build = prior.phase === "building" ? prior : prior.build;
+
+      if (prior.phase === "syncing") {
+        backlogStartedAt = prior.startedAt;
+        await progress.endSyncing(blogID, prior);
+      }
+
+      if (build) {
+        base = build.done;
+        backlogStartedAt = build.startedAt;
+      }
+      shown = !!build;
+    }
+  } catch (err) {
+    log(blogID, "could not read progress", err.message || err);
+  }
 
   const queuedSince = await since(blogID);
   if (queuedSince !== null && folder.renamesSince)
@@ -292,6 +327,38 @@ async function buildSlice(blogID, folder, options = {}) {
       await remove(blogID, path);
     } catch (err) {
       stopError = stopError || err;
+      return;
+    }
+
+    finished++;
+    await reportProgress();
+  }
+
+  // The bar: how many are built and how many are left. Reads the queue's
+  // length only when a write is due. Never fails the slice.
+  async function reportProgress(force) {
+    if (!force && !progress.due(blogID)) return;
+
+    // An ordinary edit builds a few paths: no reason to count the queue
+    if (!force && !shown && base + finished < MIN_COUNTED) return;
+
+    try {
+      const done = base + finished;
+      const left = await size(blogID);
+      const show = await progress.building(
+        blogID,
+        { done, total: done + left, startedAt: backlogStartedAt },
+        { force }
+      );
+
+      if (show) {
+        shown = true;
+      } else if (shown) {
+        shown = false;
+        await progress.clear(blogID);
+      }
+    } catch (err) {
+      log(blogID, "could not report progress", err.message || err);
     }
   }
 
@@ -368,7 +435,12 @@ async function buildSlice(blogID, folder, options = {}) {
 
   // The queue is empty: the next path queued starts a new rename window.
   // Nothing else adds to it while this slice holds the lock.
-  if (!remaining) await client.del(sinceKey(blogID));
+  if (!remaining) {
+    await client.del(sinceKey(blogID));
+    if (shown) await progress.clear(blogID);
+  } else if (shown || finished) {
+    await reportProgress(true);
+  }
 
   if (built)
     folder.log(

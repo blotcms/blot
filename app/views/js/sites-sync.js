@@ -5,6 +5,7 @@
 var ReconnectingEventSource = require("./reconnecting-event-source.js");
 
 var summarise = require("./sync-summarise.js");
+var syncProgress = require("./sync-progress.js");
 
 function span(className, text) {
   var el = document.createElement("span");
@@ -77,7 +78,20 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (e) {
       return;
     }
-    if (byHandle[data.handle]) render(byHandle[data.handle], data.message);
+    var cell = byHandle[data.handle];
+    if (!cell) return;
+
+    // The progress bar's state, not a status (js/sync-progress.js)
+    if (syncProgress.isProgress(data.message)) {
+      var td = cell.closest("td");
+      syncProgress.applyRow(
+        td && td.querySelector("[data-sites-progress]"),
+        syncProgress.parse(data.message)
+      );
+      return;
+    }
+
+    render(cell, data.message);
   };
 
   window.addEventListener("beforeunload", function () {

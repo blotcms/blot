@@ -6,6 +6,7 @@ const message = require("dashboard/util/message");
 const cookieParser = require("cookie-parser");
 const moment = require("moment");
 const syncSummary = require("dashboard/util/sync-summary");
+const syncProgress = require("sync/progress");
 const Blog = require("models/blog");
 const getStatuses = Blog.getStatuses;
 const formatDashboardDate = require("dashboard/util/format-dashboard-date");
@@ -153,8 +154,18 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
   const blogs = req.blogs || [];
   res.locals.siteCount = blogs.length;
   res.locals.siteCountNoun = blogs.length === 1 ? "site" : "sites";
+
+  // Which sites are syncing or building, for a progress bar in their row: one
+  // round trip for all of them. A failed read shows no bars.
+  const progressStates = await syncProgress
+    .getMany(blogs.map((blog) => blog.id))
+    .catch(() => []);
+
   await Promise.all(
-    blogs.map(async (blog) => {
+    blogs.map(async (blog, i) => {
+      blog.syncProgress = syncProgress.forPage(progressStates[i]);
+      blog.progressClass = progressStates[i] ? "" : "is-idle";
+
       let lastPublishedStatus = null;
       try {
         lastPublishedStatus = await findLastSynced(blog);
