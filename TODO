@@ -112,7 +112,7 @@ Make syncing faster
 Stop wide equations pushing pages sideways
 - KaTeX plugin (20 Nov 2026): a very wide display equation pushes the page sideways on narrow templates (torture's `/markdown-edge-cases` on wireframe). Add `.katex-display { overflow-x: auto; }` to the plugin's CSS (`app/build/plugins/katex`) so every template gets it.
 
-Fix two font quirks: small caps and hanging punctuation
+Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
 
 ---
@@ -747,7 +747,7 @@ Improve Markdown
 Improve webloc bookmarks
 - If the bookmark file points to a google doc, can we support google docs even from Dropbox? if the doc is public?
 
-Improve images:
+Improve images
 - Use avif/webp in responsive <picture> tags with jpg fallback for images in posts
   - use webp for image post conversion format app/build/converters/img/index.js
   - use for image caching module
@@ -1557,7 +1557,7 @@ Add password protection for blogs
 - adding a simple on/off input button to the dashboard, possibly under a new section. 
 - creating a password form view common to all sites, or able to be overwritten (password.html in a template perhaps).
 
-Add server-side analytics:
+Add server-side analytics
 - Tell [Tom](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDNMCtRwGccFxfVKcwlcqfMpg) 
 - Tell [John](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMjqlPTxhSXLNBDCmqXLQHdvX) 
 - Tell [Romain](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKjKngCZjbxTNvLQLRMLfzwHxG)
