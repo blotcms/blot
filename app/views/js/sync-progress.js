@@ -138,6 +138,30 @@ function applyRow(row, state) {
   row.classList.remove("is-idle");
 }
 
+// Applies the stored progress the page's /sync-status reports, after a stream
+// reconnects: a message published while it was down is lost, which would
+// leave a finished bar up or an ongoing one missing. callback gets the
+// response's parsed JSON, if there is one.
+function refresh(callback) {
+  var el = document.querySelector("[data-sync-summary-url]");
+  if (!el) return;
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", el.getAttribute("data-sync-summary-url"));
+  xhr.setRequestHeader("Accept", "application/json");
+  xhr.onload = function () {
+    try {
+      if (xhr.status !== 200) return;
+      var data = JSON.parse(xhr.responseText);
+      document.dispatchEvent(
+        new CustomEvent("blot:sync-progress", { detail: data.progress || null })
+      );
+      if (callback) callback(data);
+    } catch (e) {}
+  };
+  xhr.send();
+}
+
 document.addEventListener("blot:sync-progress", function (event) {
   applyPage(event.detail);
 });
@@ -148,6 +172,7 @@ module.exports = {
   summary: summary,
   applyPage: applyPage,
   applyRow: applyRow,
+  refresh: refresh,
   // Whether the page shows a bar now, so a stream stays open for it
   isShown: function () {
     var root = document.querySelector("[data-sync-progress]");

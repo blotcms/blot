@@ -5,13 +5,15 @@ const clfdate = require("helper/clfdate");
 // the Sites list. A small hash, replaced as the work moves on:
 //
 //   blog:<id>:sync:progress
-//     phase      "syncing" (a client is mirroring its changes into the
-//                folder: paths are being queued, the total is not known) or
-//                "building" (the build queue is being worked through)
-//     total      building only: the paths built so far plus those still queued
-//     done       syncing: paths queued so far in this sync;
-//                building: paths built so far in this backlog
-//     startedAt  when the backlog began (ms), for the time left
+//     done, total, startedAt
+//                the build queue being worked through: paths built so far in
+//                this backlog, those plus the ones still queued, and when the
+//                backlog began (ms), for the time left
+//     syncing, syncStartedAt
+//                a client mirroring its changes into the folder: paths
+//                queued so far in this sync (no total is known), and when
+//                it began. Shown in preference to the build while it lasts,
+//                and kept apart so a sync can't reset the build's count.
 //
 // The hash expires an hour after its last write, so a process killed mid-sync
 // can't leave a bar up for good. Each change is also published on the blog's
@@ -51,25 +53,34 @@ function log(...args) {
 // The hash as { phase, done, total?, startedAt }, or null if it holds no
 // progress
 function parse(hash) {
-  if (!hash || (hash.phase !== "syncing" && hash.phase !== "building"))
-    return null;
+  if (!hash) return null;
 
+  const mirrored = Number(hash.syncing);
+  const total = Number(hash.total);
+  const hasBuild = hash.total !== undefined && Number.isFinite(total);
   const done = Number(hash.done);
   const startedAt = Number(hash.startedAt);
-  const progress = {
-    phase: hash.phase,
-    done: Number.isFinite(done) ? done : 0,
-    startedAt: Number.isFinite(startedAt) ? startedAt : Date.now(),
-  };
 
-  if (hash.phase === "building") {
-    const total = Number(hash.total);
-    progress.total = Number.isFinite(total)
-      ? Math.max(total, progress.done)
-      : progress.done;
+  // The backlog's build, kept while a sync mirrors more into the folder
+  const build = hasBuild
+    ? {
+        done: Number.isFinite(done) ? done : 0,
+        total: Math.max(total, Number.isFinite(done) ? done : 0),
+        startedAt: Number.isFinite(startedAt) ? startedAt : Date.now(),
+      }
+    : null;
+
+  if (hash.syncing !== undefined && Number.isFinite(mirrored)) {
+    const syncStartedAt = Number(hash.syncStartedAt);
+    return {
+      phase: "syncing",
+      done: mirrored,
+      startedAt: Number.isFinite(syncStartedAt) ? syncStartedAt : Date.now(),
+      build,
+    };
   }
 
-  return progress;
+  return build ? { phase: "building", ...build } : null;
 }
 
 async function get(blogID) {
@@ -95,18 +106,26 @@ function due(blogID, now = Date.now()) {
 async function write(blogID, progress, now) {
   lastWrite.set(blogID, now);
 
-  const fields = {
-    phase: progress.phase,
-    done: String(progress.done),
-    startedAt: String(progress.startedAt),
-  };
   const multi = client.multi();
 
-  if (progress.phase === "building") fields.total = String(progress.total);
-  else multi.hDel(key(blogID), "total");
+  // A sync's mirroring and the build keep their own fields, so neither
+  // resets the other's count
+  if (progress.phase === "building") {
+    multi
+      .hSet(key(blogID), {
+        done: String(progress.done),
+        total: String(progress.total),
+        startedAt: String(progress.startedAt),
+      })
+      .hDel(key(blogID), ["syncing", "syncStartedAt"]);
+  } else {
+    multi.hSet(key(blogID), {
+      syncing: String(progress.done),
+      syncStartedAt: String(progress.startedAt),
+    });
+  }
 
   multi
-    .hSet(key(blogID), fields)
     .expire(key(blogID), TTL_SECONDS)
     .publish(channel(blogID), PREFIX + JSON.stringify(progress));
 
@@ -156,6 +175,28 @@ async function building(blogID, progress, options = {}) {
   }
 
   return true;
+}
+
+// A sync has finished mirroring (the build queue's slice runs under the same
+// lock): drops its count, and shows the build's again if there is one, else
+// nothing. progress is what get() read. Never rejects.
+async function endSyncing(blogID, progress) {
+  if (!progress || progress.phase !== "syncing") return;
+
+  try {
+    if (!progress.build) return await clear(blogID);
+
+    await client
+      .multi()
+      .hDel(key(blogID), ["syncing", "syncStartedAt"])
+      .publish(
+        channel(blogID),
+        PREFIX + JSON.stringify({ phase: "building", ...progress.build })
+      )
+      .exec();
+  } catch (err) {
+    log(blogID, "could not end syncing", err.message || err);
+  }
 }
 
 // The work is over: deletes the hash and, if there was one, tells the
@@ -224,12 +265,22 @@ function forPage(progress, now = Date.now()) {
   };
 }
 
+// What get() read, as the state the dashboard shows and the channel carries:
+// without the build kept beside a sync's count. null if there is none.
+function shown(state) {
+  if (!state) return null;
+  const { build, ...rest } = state;
+  return rest;
+}
+
 module.exports = {
+  shown,
   get,
   getMany,
   due,
   syncing,
   building,
+  endSyncing,
   clear,
   forPage,
   parse,

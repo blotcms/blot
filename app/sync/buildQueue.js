@@ -288,10 +288,20 @@ async function buildSlice(blogID, folder, options = {}) {
     const prior = await progress.get(blogID);
 
     if (prior) {
-      shown = true;
-      backlogStartedAt = prior.startedAt;
-      // A sync's mirroring began this backlog, but built none of it yet
-      if (prior.phase === "building") base = prior.done;
+      // The mirroring a sync did is over, and the build carries on from its
+      // own count (if the sync only began the backlog, there is none)
+      const build = prior.phase === "building" ? prior : prior.build;
+
+      if (prior.phase === "syncing") {
+        backlogStartedAt = prior.startedAt;
+        await progress.endSyncing(blogID, prior);
+      }
+
+      if (build) {
+        base = build.done;
+        backlogStartedAt = build.startedAt;
+      }
+      shown = !!build;
     }
   } catch (err) {
     log(blogID, "could not read progress", err.message || err);

@@ -164,7 +164,17 @@ document.addEventListener("DOMContentLoaded", function () {
     xhr.setRequestHeader("Accept", "application/json");
     xhr.onload = function () {
       try {
-        if (xhr.status === 200) follow(JSON.parse(xhr.responseText).message);
+        if (xhr.status === 200) {
+          var data = JSON.parse(xhr.responseText);
+          // The stored progress too: a message missed while the stream was
+          // down would leave a bar up, or hide one that is running
+          document.dispatchEvent(
+            new CustomEvent("blot:sync-progress", {
+              detail: data.progress || null,
+            })
+          );
+          follow(data.message);
+        }
       } catch (e) {}
     };
     xhr.send();

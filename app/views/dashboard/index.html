@@ -57,9 +57,9 @@
                 </button>
               </div>
             </div>
-            <div class="sites-progress{{^syncProgress}} is-idle{{/syncProgress}}" data-sites-progress>
-              {{#syncProgress}}{{#indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}"></progress>{{/indeterminate}}{{^indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}" value="{{value}}" max="{{max}}"></progress>{{/indeterminate}}{{/syncProgress}}{{^syncProgress}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}"></progress>{{/syncProgress}}
-              <span class="sites-progress__text">{{#syncProgress}}{{label}}{{/syncProgress}}</span>
+            <div class="sites-progress {{progressClass}}" data-sites-progress>
+              {{#syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}"></progress>{{/syncProgress.indeterminate}}{{^syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}" value="{{syncProgress.value}}" max="{{syncProgress.max}}"></progress>{{/syncProgress.indeterminate}}
+              <span class="sites-progress__text">{{syncProgress.label}}</span>
             </div>
             <a class="sites-table__cover-link" href="/sites/{{handle}}" aria-hidden="true" tabindex="-1"></a>
           </td>

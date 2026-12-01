@@ -164,6 +164,7 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
   await Promise.all(
     blogs.map(async (blog, i) => {
       blog.syncProgress = syncProgress.forPage(progressStates[i]);
+      blog.progressClass = progressStates[i] ? "" : "is-idle";
 
       let lastPublishedStatus = null;
       try {

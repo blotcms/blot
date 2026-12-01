@@ -185,6 +185,7 @@ site.use((req, res, next) => {
     .get(req.blog.id)
     .then((state) => {
       res.locals.syncProgress = syncProgress.forPage(state);
+      res.locals.syncProgressClass = state ? "" : "is-idle";
     })
     .catch(() => {});
 
@@ -369,13 +370,22 @@ const linkFormat = require("./link-format");
 
 site.get("/status", sse);
 
-// The stored sync status, which js/global-sync.js reads when its stream opens
-// (the stream only sends what is published after that)
-site.get("/sync-status", (req, res) => {
+// The stored sync status and progress, which the page's scripts read when a
+// stream opens (it only sends what is published after that): a progress
+// message missed while it was down would leave a bar up, or hide one
+// (js/global-sync.js, js/sync-progress.js)
+site.get("/sync-status", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
-  res.json({
-    message: (req.blog.status && req.blog.status.message) || "Synced",
-  });
+
+  try {
+    const state = await syncProgress.get(req.blog.id);
+    res.json({
+      message: (req.blog.status && req.blog.status.message) || "Synced",
+      progress: syncProgress.shown(state),
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // allow the download of files directly

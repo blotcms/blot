@@ -419,6 +419,7 @@ function attachSSE() {
     if (hasOpened) {
       adoptFetchedStatus = true;
       scheduleLoad();
+      syncProgress.refresh();
     }
     hasOpened = true;
   };

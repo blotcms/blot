@@ -310,7 +310,6 @@
 
 .sites-progress {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   position: relative;
@@ -345,10 +344,9 @@
   color: var(--medium-text-color);
 }
 
-/* Under the bar, wrapping, so the counts and time left stay readable in
-   the narrow Synced column */
 .sites-progress__text {
-  flex: 1 1 100%;
   min-width: 0;
-  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

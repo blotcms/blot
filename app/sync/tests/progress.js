@@ -49,6 +49,7 @@ describe("sync progress", function () {
       phase: "syncing",
       done: progress.THRESHOLD + 1,
       startedAt: 1000,
+      build: null,
     });
     expect(await client.ttl(progress.key(blogID))).toBeGreaterThan(3500);
   });
@@ -170,6 +171,38 @@ describe("sync progress", function () {
     const second = await buildQueue.buildSlice(blogID, fakeFolder());
     expect(second.remaining).toBe(0);
     expect(await progress.get(blogID)).toBe(null);
+  });
+
+  it("keeps the build's count while a sync mirrors more into the folder", async function () {
+    const blogID = this.blog.id;
+
+    await progress.building(
+      blogID,
+      { done: 200, total: 500, startedAt: 1000 },
+      { force: true }
+    );
+    await progress.syncing(blogID, 21, 2000, Date.now() + 5000);
+
+    // The mirroring shows, with the build kept beside it
+    expect(await progress.get(blogID)).toEqual({
+      phase: "syncing",
+      done: 21,
+      startedAt: 2000,
+      build: { done: 200, total: 500, startedAt: 1000 },
+    });
+
+    // The build carries on from 200, with the same start
+    const paths = [];
+    for (let i = 0; i < 40; i++) paths.push("/post-" + i + ".txt");
+    await buildQueue.add(blogID, paths);
+    await buildQueue.buildSlice(blogID, fakeFolder(), { files: 25 });
+
+    expect(await progress.get(blogID)).toEqual({
+      phase: "building",
+      done: 225,
+      total: 240,
+      startedAt: 1000,
+    });
   });
 
   it("shows no bar while a small backlog builds", async function () {
