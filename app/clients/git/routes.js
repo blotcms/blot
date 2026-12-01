@@ -84,6 +84,9 @@ dashboard.get("/", async function (req, res, next) {
       host,
       cloned: progress.cloned,
       pushed: progress.pushed,
+      // A repository being set up again (after a disconnect whose clean-up
+      // failed part way) shows its setup, whatever was recorded before
+      showSteps: !progress.pushed || res.locals.createInProgress,
     });
   } catch (err) {
     next(err);
@@ -284,16 +287,24 @@ site.get("/syncs-finished/:blogID", async function (req, res, next) {
   }
 });
 
-// Records the owner's first fetch of the repository (a clone), once it has
-// been served, for the dashboard's setup steps. The first one sends the
-// blog's current status again, unchanged, so a dashboard page showing the
-// steps re-renders. Never fails the request.
-async function noteFetch(blog) {
+// Records the owner's first fetch of the repository (a clone), for the
+// dashboard's setup steps: only one which sent the owner a pack. A refused
+// one (a shallow or partial clone answers 200 with an ERR line), a busy or
+// failed one, or one cut off, doesn't count. The first one sends the blog's
+// current status again, unchanged, so a dashboard page showing the steps
+// re-renders. Never fails the request.
+async function noteFetch(blogID, read) {
   try {
-    if (!(await database.markCloned(blog.id))) return;
+    if (!read || read.outcome !== "ok") return;
+    if (read.op !== "clone" && read.op !== "fetch") return;
+    if (!(await database.markCloned(blogID))) return;
 
-    var message = (blog.status && blog.status.message) || "Synced";
-    await client.publish("sync:status:" + blog.id, message);
+    // Read again: a long clone may have outlasted the status it began with
+    var blog = await Blog.get({ id: blogID });
+    var message = blog && blog.status && blog.status.message;
+    if (!message) return;
+
+    await client.publish("sync:status:" + blogID, message);
   } catch (err) {
     debug("Could not record a fetch", err);
   }
@@ -376,16 +387,16 @@ site.use(
       debug("Git response error", err);
     });
 
-    // Only a fetch which was served in full: one refused (the limiter, an
-    // unreadable store) or cut off doesn't count as a clone
-    if (req.method === "POST" && /\/git-upload-pack$/.test(req.url)) {
-      var blog = req.blog;
-      res.on("finish", function () {
-        if (res.statusCode === 200) noteFetch(blog);
-      });
-    }
+    var blogID = req.blog.id;
 
-    repo.handleSmartHttp(req, res, req.blog.id, req.blog);
+    Promise.resolve(repo.handleSmartHttp(req, res, blogID, req.blog)).then(
+      function (read) {
+        return noteFetch(blogID, read);
+      },
+      function (err) {
+        debug("Git request failed", err);
+      }
+    );
   }
 );
 

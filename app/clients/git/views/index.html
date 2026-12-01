@@ -2,7 +2,7 @@
 
 <div class="live-updates">
   {{#repo}}
-  {{#pushed}}
+  {{^createInProgress}}{{#pushed}}
   {{! Pushed at least once: just what another computer needs to connect }}
   <div class="line git-setup-line">
     <span class="label">Repository</span>
@@ -34,9 +34,9 @@
       </span>
     </span>
   </div>
-  {{/pushed}}
+  {{/pushed}}{{/createInProgress}}
 
-  {{^pushed}}
+  {{#showSteps}}
   <div class="line git-setup-line">
     <span class="label">Repository</span>
     <div class="center">
@@ -64,11 +64,11 @@
 
           <li data-step="clone"{{#cloned}} class="done"{{/cloned}}>
             <span class="step-title">Clone it to your computer</span>
-            {{^cloned}}
             <span class="copy-box">
               <span class="copy-box-value code" id="repo_url">git clone https://{{host}}/clients/git/end/{{blog.handle}}.git</span>
               <button class="copy" data-copy="git clone https://{{host}}/clients/git/end/{{blog.handle}}.git"><span class="icon-copy"></span> Copy</button>
             </span>
+            {{^cloned}}
             <span class="step-text">Git asks for a username and password the first time:</span>
             {{/cloned}}
             {{#cloned}}
@@ -116,7 +116,7 @@
       </div>
     </div>
   </div>
-  {{/pushed}}
+  {{/showSteps}}
   {{/repo}}
 
   {{> disconnect-line}}
