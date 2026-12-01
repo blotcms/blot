@@ -106,8 +106,7 @@ describe("icloud upload route", function () {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async (path) => {
+        queue: async (path) => {
           updateCalls.push(path);
         },
         updateCalls,
@@ -122,7 +121,7 @@ describe("icloud upload route", function () {
     await client.del(database._pendingUploadsKey(blogID));
   });
 
-  it("builds a file already on disk whose earlier upload never built it", async () => {
+  it("builds a file already on disk whose earlier upload never queued it", async () => {
     const filePath = "/post.txt";
     const contents = "hello world";
     // The process died after writing the file and before building it
@@ -141,17 +140,16 @@ describe("icloud upload route", function () {
     expect(await database.isUploadPending(blogID, filePath)).toBe(false);
   });
 
-  it("marks an upload only until it is built", async () => {
+  it("marks an upload only until it is queued", async () => {
     const filePath = "/new.txt";
-    let pendingDuringUpdate = null;
+    let pendingDuringQueue = null;
     mockModule(establishSyncLockPath, async () => ({
       folder: {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async (path) => {
-          pendingDuringUpdate = await database.isUploadPending(blogID, path);
+        queue: async (path) => {
+          pendingDuringQueue = await database.isUploadPending(blogID, path);
           updateCalls.push(path);
         },
       },
@@ -165,20 +163,19 @@ describe("icloud upload route", function () {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(pendingDuringUpdate).toBe(true);
+    expect(pendingDuringQueue).toBe(true);
     expect(updateCalls).toEqual([filePath]);
     expect(await database.isUploadPending(blogID, filePath)).toBe(false);
   });
 
-  it("leaves the mark when the build fails, so a retry builds the file", async () => {
+  it("leaves the mark when queueing fails, so a retry queues the file", async () => {
     const filePath = "/fails.txt";
     mockModule(establishSyncLockPath, async () => ({
       folder: {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async () => {
+        queue: async () => {
           throw new Error("process died");
         },
       },
