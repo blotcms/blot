@@ -1,4 +1,5 @@
 const establishSyncLock = require("sync/establishSyncLock");
+const statusPath = require("clients/util/statusPath");
 const storage = require("storage/folder");
 const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
@@ -74,7 +75,7 @@ module.exports = async function (req, res) {
           }
 
           // Set the folder status to reflect the mkdir action
-          folder.status("Created " + dirPath);
+          folder.status("Created " + statusPath(dirPath));
         }
 
         console.log(`Directory successfully created: ${dirPath}`);
