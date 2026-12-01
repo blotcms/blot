@@ -7,6 +7,7 @@ var pathNormalizer = require("helper/pathNormalizer");
 var Blog = require("models/blog");
 var build = require("build");
 var Entry = require("models/entry");
+var Sequence = require("./sequence");
 var folderPostSourceFolder = require("./folderPostSourceFolder");
 var isRedisUnavailableError =
   require("helper/redisUnavailable").isRedisUnavailableError;
@@ -36,6 +37,10 @@ function fingerprint(stat) {
   return stat.size + ":" + stat.modified;
 }
 
+// How many files of one sync build at once. Memory (images, Pandoc) and the
+// sandbox's one-job-at-a-time browser bound it.
+var MAX_CONCURRENT_BUILDS = 4;
+
 module.exports = function (blog, log, status) {
   // What this sync changed, for rebuilding what depends on it once the sync
   // ends (./dependents.js)
@@ -49,14 +54,46 @@ module.exports = function (blog, log, status) {
   // the proxies when the cacheID changes. The sync still bumps once more at
   // the end (sync/index.js), for its template work. A failed bump is
   // ignored here: bumpCacheID retries a Redis outage in the background.
-  async function publish() {
-    try {
-      await Blog.bumpCacheID(blog.id);
-    } catch (err) {}
+  //
+  // Callers which arrive while a bump is running share one more bump, which
+  // starts after it ends, so a burst of changes doesn't bump (and purge the
+  // proxies) once each. Each caller still waits for a bump that started
+  // after it asked.
+  var bumping = null;
+  var bumpNext = null;
+
+  function startBump() {
+    var current = (async function () {
+      try {
+        await Blog.bumpCacheID(blog.id);
+      } catch (err) {}
+      if (bumping === current) bumping = null;
+    })();
+    bumping = current;
+    return current;
   }
 
-  // The re-syncs below call this one directly, not the guarded export.
-  async function update(path) {
+  function publish() {
+    if (!bumping) return startBump();
+
+    if (!bumpNext) {
+      bumpNext = bumping.then(function () {
+        bumpNext = null;
+        return startBump();
+      });
+    }
+
+    return bumpNext;
+  }
+
+  // Updates overlap their builds, one file's code at a time otherwise, in
+  // the order update() was called (./sequence.js)
+  var seq = Sequence({ max: MAX_CONCURRENT_BUILDS });
+
+  // update() for one path, inside the turn it was given. The re-syncs below
+  // call this with the same turn, never run() again, which would wait for
+  // the turn they are part of.
+  async function inner(path, turn) {
     // if typeof path is not string, return error
     if (typeof path !== "string") {
       throw new Error("sync.update: path must be a string");
@@ -116,7 +153,7 @@ module.exports = function (blog, log, status) {
         // published, and the sync its cacheID bump
         var changedHere = !(result && result.changed === false);
 
-        var retried = await update(path);
+        var retried = await inner(path, turn);
 
         if (changedHere && retried && retried.changed === false) {
           await publish();
@@ -183,7 +220,7 @@ module.exports = function (blog, log, status) {
           var folderResult;
 
           try {
-            folderResult = await update(rebuildTarget);
+            folderResult = await inner(rebuildTarget, turn);
           } catch (err) {
             folderErr = err;
           }
@@ -203,7 +240,7 @@ module.exports = function (blog, log, status) {
       log(rebuildTarget, "Rebuilding multi-folder in database");
 
       try {
-        await set(blog, rebuildTarget, track);
+        await set(blog, rebuildTarget, track, turn);
         log(rebuildTarget, "Rebuilding multi-folder in database succeeded");
       } catch (err) {
         log(rebuildTarget, "Error rebuilding multi-folder in database", err);
@@ -226,7 +263,7 @@ module.exports = function (blog, log, status) {
       log(path, "Saving multi-folder in database");
 
       try {
-        await set(blog, targetPath, track);
+        await set(blog, targetPath, track, turn);
         log(targetPath, "Saving multi-folder in database succeeded");
       } catch (err) {
         log(targetPath, "Error saving multi-folder in database", err);
@@ -242,7 +279,7 @@ module.exports = function (blog, log, status) {
     var setError;
 
     try {
-      setResult = await set(blog, path, track);
+      setResult = await set(blog, path, track, turn);
       log(path, "Saving file in database succeeded");
     } catch (err) {
       setError = err;
@@ -250,6 +287,10 @@ module.exports = function (blog, log, status) {
     }
 
     return done(setError, setResult);
+  }
+
+  function update(path) {
+    return seq.run((turn) => inner(path, turn));
   }
 
   update.track = track;

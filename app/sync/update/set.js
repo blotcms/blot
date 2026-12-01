@@ -160,7 +160,11 @@ async function dropStaleAggregate(blog, multiInfo, finalErr) {
 
 // state.unchanged is set when the build stored exactly the entry that was
 // already there (see Entry.set's changed), so nothing derived from it differs
-async function buildAndSet(blog, path, multiInfo, state, track) {
+//
+// turn is the update's turn in the sync's sequence (./sequence.js), if it has
+// one: only the build runs outside it, so several files build at once while
+// all the rest stays in order.
+async function buildAndSet(blog, path, multiInfo, state, track, turn) {
   var entry;
 
   // A placeholder's bytes aren't the file's (Blot couldn't fetch it), so it
@@ -171,14 +175,28 @@ async function buildAndSet(blog, path, multiInfo, state, track) {
 
   var found;
 
+  // A file in a "+" folder builds the whole folder post, so its attempts
+  // are counted against the folder, whichever file changed
+  var attemptsPath = multiInfo ? multiInfo.folderPath : path;
+
+  function buildIt() {
+    return buildFlags.collect(() =>
+      stalledBuilds(blog, attemptsPath, () => build(blog, path))
+    );
+  }
+
   try {
-    ({ result: entry, flags: found } = await buildFlags.collect(() =>
-      // A file in a "+" folder builds the whole folder post, so its attempts
-      // are counted against the folder, whichever file changed
-      stalledBuilds(blog, multiInfo ? multiInfo.folderPath : path, () =>
-        build(blog, path)
-      )
-    ));
+    if (turn) {
+      // A file whose last build crashed or stalled builds alone, so a repeat
+      // is blamed on it and not on whatever else was building
+      var alone = (await stalledBuilds.attempts(blog, attemptsPath)) > 0;
+
+      ({ result: entry, flags: found } = await turn.outside(buildIt, {
+        alone,
+      }));
+    } else {
+      ({ result: entry, flags: found } = await buildIt());
+    }
   } catch (err) {
     if (err && err.code === "WRONGTYPE") {
       await setFlags(blog.id, path, "build", []);
@@ -321,8 +339,10 @@ async function buildAndSet(blog, path, multiInfo, state, track) {
 }
 
 // track is the sync's dependents tracker (./dependents.js), which the rebuild
-// at the end of the sync reads
-module.exports = async function set(blog, path, track) {
+// at the end of the sync reads. turn is the caller's turn in the sync's
+// sequence (./sequence.js), which lets the build overlap others'; without
+// one the build runs inline.
+module.exports = async function set(blog, path, track, turn) {
   // if typeof blog is not object, return error
   if (typeof blog !== "object") {
     throw new Error("sync.set: blog must be an object");
@@ -361,7 +381,7 @@ module.exports = async function set(blog, path, track) {
     await Entry.drop(blog.id, path);
   } else if (!isTemplate(path) && !is_preview) {
     // This file should become a blog post or page!
-    await buildAndSet(blog, path, multiInfo, state, track);
+    await buildAndSet(blog, path, multiInfo, state, track, turn);
   }
 
   // Resolves to { changed: false } when the file built exactly the

@@ -26,6 +26,13 @@ var hold = require("sync/hold");
 // edit gets a fresh count; a folder post's folder has neither, so its edits
 // share one. It expires an hour after the last attempt, so the next sync or
 // rebuild after that tries the file again.
+//
+// A sync may build several files at once (./sequence.js), so a crash or a
+// stall caused by one file leaves an attempt behind for each build in flight
+// at the time, and the count alone can't say which file did it. A file with
+// an attempt already behind it is therefore built alone: the caller reads
+// attempts() before the build, and gives a file with any a build to itself,
+// so a repeat is blamed on that file only.
 
 var MAX_ATTEMPTS = 2;
 var ATTEMPT_TTL_SECONDS = 60 * 60;
@@ -139,6 +146,17 @@ async function alert(blog, path, attempts) {
   }
 }
 
+// How many attempts are recorded for path, which is how many of its last
+// builds crashed or blocked the event loop. 0 when it can't be read.
+async function attempts(blog, path) {
+  try {
+    var key = attemptsKey(blog.id, path, await versionOf(blog.id, path));
+    return Number(await client.get(key)) || 0;
+  } catch (err) {
+    return 0;
+  }
+}
+
 // Runs fn(), the build of path on blog, unless its last builds crashed or
 // stalled (see above). Resolves or rejects as fn does, or rejects with
 // BUILD_STALLED without running it. A Redis failure here never stops the
@@ -192,6 +210,7 @@ async function run(blog, path, fn) {
 }
 
 module.exports = run;
+module.exports.attempts = attempts;
 module.exports.MAX_ATTEMPTS = MAX_ATTEMPTS;
 module.exports.options = options;
 module.exports.attemptsKey = attemptsKey;

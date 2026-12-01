@@ -28,6 +28,10 @@ var isRedisUnavailableError =
 // How many files are downloaded from Dropbox at once
 const MAX_CONCURRENT_DOWNLOADS = 4;
 
+// How many files are reported to Blot (and so built) at once. The updates
+// still apply in order (sync/update/sequence.js).
+const UPDATE_CONCURRENCY = 4;
+
 // Runs functions at most max at a time, starting them in the order they are
 // given. limit(fn) resolves, or rejects, with what fn does.
 function Limiter(max) {
@@ -187,73 +191,105 @@ async function sync(blog, folder, stampLastSync) {
     // we have successfully applied this batch of changes
     // to the blog folder on disk. Now we report back to Blot about
     // them, which builds (or drops) the entries in the database.
-    // We must do this in series until entry.set becomes
-    // atomic. Right now, making changes to the blog's
-    // menu cannot be done concurrently, hence one at a time!
+    // Up to UPDATE_CONCURRENCY files are in flight at once, started in the
+    // order of the changes, so their builds overlap (several bookmark
+    // screenshots fill one sandbox batch). The sync serialises the rest of
+    // each update and applies it in the order the updates were started
+    // (sync/update/sequence.js): entry.set and the changes to the blog's
+    // menu cannot be done concurrently.
     // Before this returns or throws, every download started above has
     // finished, so nothing writes into the folder after the lock is released
     try {
-      for (const item of result.entries) {
-        debug("Updating on Blot:", item.relative_path);
+      // The first error which must stop the sync, to throw once the files in
+      // flight are done, and the first download error which must be stored
+      let stopped = null;
+      let downloadError = null;
+      const limit = Limiter(UPDATE_CONCURRENCY);
 
-        // The items's relative path is computed by delta, based on the
-        // current path to the blog's folder in the user's Dropbox.
-        // The relative path is also lowercase. This is because Dropbox
-        // is case-insensitive but the file system for Blot's server is not.
-        // We therefore pass the name of the file, which has its case preserved
-        // to update, so things like automatic title generation based on the
-        // file can be computed nicely, along with the display path, which also
-        // has case-preserved, for things like extracting tags from tag folders.
-        // Use resolved_relative_path if available (set by determinePathOnDisk),
-        // otherwise fall back to relative_path
-        const download = batch.downloads.get(item);
+      await Promise.all(
+        result.entries.map((item) =>
+          limit(async function () {
+            // Nothing new starts once the sync must stop
+            if (stopped || downloadError) return;
 
-        if (download) {
-          try {
-            await download;
-          } catch (err) {
-            if (cancelled(err, signal)) throw err;
-            // Revoked access fails every remaining file and must not advance
-            // the cursor past changes we never downloaded.
-            console.log("Blog", blog.id, "Dropbox Error:", err);
-            return persistError(blog.id, err, SOURCES.APPLY);
-          }
-        }
+            debug("Updating on Blot:", item.relative_path);
 
-        // resolved_relative_path is set by the download, so it is read after it
-        const pathToUpdate = item.resolved_relative_path || item.relative_path;
-        folder.log(pathToUpdate, "Updating path");
+            // The items's relative path is computed by delta, based on the
+            // current path to the blog's folder in the user's Dropbox.
+            // The relative path is also lowercase. This is because Dropbox
+            // is case-insensitive but the file system for Blot's server is not.
+            // We therefore pass the name of the file, which has its case preserved
+            // to update, so things like automatic title generation based on the
+            // file can be computed nicely, along with the display path, which also
+            // has case-preserved, for things like extracting tags from tag folders.
+            // Use resolved_relative_path if available (set by determinePathOnDisk),
+            // otherwise fall back to relative_path
+            const download = batch.downloads.get(item);
 
-        try {
-          // A file's server_modified is when Dropbox stored this version,
-          // so the sync can log how long it took to go live
-          await folder.update(pathToUpdate, {
-            modified: item.server_modified,
-            since: "dropbox-server-modified",
-          });
-        } catch (err) {
-          // A disconnect: update refuses every path from now on
-          if (cancelled(err, signal)) throw err;
+            if (download) {
+              try {
+                await download;
+              } catch (err) {
+                if (cancelled(err, signal)) {
+                  stopped = stopped || err;
+                  return;
+                }
+                // Revoked access fails every remaining file and must not advance
+                // the cursor past changes we never downloaded.
+                console.log("Blog", blog.id, "Dropbox Error:", err);
+                downloadError = downloadError || err;
+                return;
+              }
+            }
 
-          // Redis cannot take writes (a host cutover, an outage), so
-          // this change and those after it are not in the database.
-          // Stop here. The cursor below is not saved, so the next
-          // sync (a webhook, or the hourly catch-up) fetches the same
-          // changes again and applies them: the files already on
-          // disk hash-match and are not downloaded again.
-          if (isRedisUnavailableError(err)) {
-            folder.log(
-              "Redis unavailable, leaving cursor so changes are fetched again",
-              err
-            );
-            throw err;
-          }
+            // Stopped while this file downloaded
+            if (stopped || downloadError) return;
 
-          // We don't want any other error here to block other
-          // changes from being applied.
-          console.log("Dropbox client:", err);
-        }
-      }
+            // resolved_relative_path is set by the download, so it is read after it
+            const pathToUpdate =
+              item.resolved_relative_path || item.relative_path;
+            folder.log(pathToUpdate, "Updating path");
+
+            try {
+              // A file's server_modified is when Dropbox stored this version,
+              // so the sync can log how long it took to go live
+              await folder.update(pathToUpdate, {
+                modified: item.server_modified,
+                since: "dropbox-server-modified",
+              });
+            } catch (err) {
+              // A disconnect: update refuses every path from now on
+              if (cancelled(err, signal)) {
+                stopped = stopped || err;
+                return;
+              }
+
+              // Redis cannot take writes (a host cutover, an outage), so
+              // this change and those after it are not in the database.
+              // Stop here. The cursor below is not saved, so the next
+              // sync (a webhook, or the hourly catch-up) fetches the same
+              // changes again and applies them: the files already on
+              // disk hash-match and are not downloaded again.
+              if (isRedisUnavailableError(err)) {
+                folder.log(
+                  "Redis unavailable, leaving cursor so changes are fetched again",
+                  err
+                );
+                stopped = stopped || err;
+                return;
+              }
+
+              // We don't want any other error here to block other
+              // changes from being applied.
+              console.log("Dropbox client:", err);
+            }
+          })
+        )
+      );
+
+      if (stopped) throw stopped;
+      if (downloadError)
+        return persistError(blog.id, downloadError, SOURCES.APPLY);
     } finally {
       batch.abort();
       await batch.settled();
