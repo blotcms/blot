@@ -21,12 +21,9 @@ function ago(when, now = Date.now()) {
 
 const number = (n) => Number(n).toLocaleString("en-US");
 
-// "Syncing /Essays/Imagination.md" -> "Syncing Imagination.md"
-function shorten(text) {
-  return text
-    .replace(/^(\w+) \/.*\/([^/]+)$/, "$1 $2")
-    .replace(/^(\w+) \/([^/]+)$/, "$1 $2");
-}
+// "Syncing /Essays/Imagination.md" -> "Syncing Imagination.md", the same
+// rule the live pill uses
+const { shorten } = require("../../views/js/sync-summarise");
 
 module.exports = function syncSummary(blog) {
   if (!blog.client) return { state: "off", label: "No folder connected" };

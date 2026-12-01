@@ -1,5 +1,6 @@
 const ReconnectingEventSource = require("./reconnecting-event-source.js");
 const syncProgress = require("./sync-progress.js");
+const shortenPaths = require("./sync-summarise.js").shorten;
 
 var THROTTLE_DELAY = 2000; // ms
 
@@ -47,30 +48,25 @@ function parseSyncStatusMessage(message) {
 }
 
 // Status messages that name a file carry its whole path; the status line
-// shows just the file's name, with a plainer verb where the message has
-// one. The activity log keeps the full message.
-var SHORT_VERBS = [
-  ["Transferring to iCloud ", "Copying "],
-  ["Creating directory in iCloud ", "Creating folder "],
-  ["Removing from iCloud ", "Removing "],
-  ["Removing local item ", "Removing "],
-  ["Syncing ", "Syncing "],
-  ["Transferring ", "Copying "],
-  ["Downloading ", "Downloading "],
-  ["Checking ", "Checking "],
-  ["Removing ", "Removing "],
+// shows just the file's name (js/sync-summarise.js), with a plainer verb
+// where the message has one. The activity log keeps the full message.
+var PLAINER_VERBS = [
+  ["Transferring to iCloud /", "Copying /"],
+  ["Creating directory in iCloud /", "Creating folder /"],
+  ["Removing from iCloud /", "Removing /"],
+  ["Removing local item /", "Removing /"],
+  ["Transferring /", "Copying /"],
 ];
 
 function shortenSyncingFilename(message) {
-  for (var i = 0; i < SHORT_VERBS.length; i++) {
-    var prefix = SHORT_VERBS[i][0];
-    if (message.startsWith(prefix + "/")) {
-      var path = message.slice(prefix.length).replace(/\/+$/, "");
-      return SHORT_VERBS[i][1] + path.split("/").pop();
+  for (var i = 0; i < PLAINER_VERBS.length; i++) {
+    if (message.startsWith(PLAINER_VERBS[i][0])) {
+      message = PLAINER_VERBS[i][1] + message.slice(PLAINER_VERBS[i][0].length);
+      break;
     }
   }
 
-  return message;
+  return shortenPaths(message);
 }
 
 function renderSyncStatusMessage(message) {

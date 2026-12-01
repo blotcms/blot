@@ -5,6 +5,23 @@
 
 var PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
 
+// A path in a message starts with a space, a slash and a name
+// (clients/util/statusPath), so "A / B" is not one. This matches its
+// folders: each part up to a slash, which may hold spaces but not the " /"
+// which starts the next path ("Renamed /a/b.md -> /a/B.md").
+var FOLDERS = / \/(?=[^\s/])(?:(?:[^/ ]| (?!\/))*\/)*/g;
+
+// Each path in a message cut to its file's name, so the dashboard shows
+// "Downloading Imagination.md" for "Downloading /Essays/Imagination.md",
+// "Created Essays" for "Created /Essays/" and keeps any words after it:
+// "Skipping notes.md (name too long)". The full message stays in the
+// tooltip and the activity log.
+function shorten(message) {
+  return String(message || "")
+    .replace(/(\S)\/+(?=\s|$)/g, "$1")
+    .replace(FOLDERS, " ");
+}
+
 function number(n) {
   return Number(n).toLocaleString("en-US");
 }
@@ -33,11 +50,10 @@ function summarise(message) {
 
   return {
     state: "syncing",
-    label: message
-      .replace(/^(\w+) \/.*\/([^/]+)$/, "$1 $2")
-      .replace(/^(\w+) \/([^/]+)$/, "$1 $2"),
+    label: shorten(message),
     title: message,
   };
 }
 
 module.exports = summarise;
+module.exports.shorten = shorten;

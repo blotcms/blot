@@ -1,4 +1,5 @@
 const establishSyncLock = require("sync/establishSyncLock");
+const statusPath = require("clients/util/statusPath");
 const storage = require("storage/folder");
 const config = require("config");
 const { handleSyncLockError, UPLOAD_LOCK } = require("../lock");
@@ -116,7 +117,7 @@ module.exports = async function (req, res) {
         await database.markUploadPending(blogID, filePath);
 
         if (isPlaceholderUpload) {
-          folder.status("Saving placeholder " + filePath);
+          folder.status("Saving placeholder " + statusPath(filePath));
 
           await storage.writePlaceholder(blogID, filePath, {
             code: "SYNC_TOO_LARGE",
@@ -126,7 +127,7 @@ module.exports = async function (req, res) {
 
           await queueOrRollBack(blogID, folder, filePath, modifiedTime);
           await database.clearUploadPending(blogID, filePath);
-          folder.status("Updated placeholder " + filePath);
+          folder.status("Updated placeholder " + statusPath(filePath));
           await reportPending(req, blogID);
 
           console.warn(
@@ -147,7 +148,7 @@ module.exports = async function (req, res) {
             );
         }
 
-        folder.status("Saving " + filePath);
+        folder.status("Saving " + statusPath(filePath));
 
         // Ensure the directory exists and write the binary data to the file
         // Write the binary data (req.body is raw binary)
@@ -158,7 +159,7 @@ module.exports = async function (req, res) {
         await database.clearUploadPending(blogID, filePath);
 
         // Set the folder status to reflect the upload action
-        folder.status("Updated " + filePath);
+        folder.status("Updated " + statusPath(filePath));
         // Measures how long Blot took to take the file, up to its being queued:
         // the build is separate, see sync/buildQueue.js (logged as "Built n").
         // This measures how long Blot took to take the file, up to its being
