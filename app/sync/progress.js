@@ -246,6 +246,54 @@ async function expectMore(blogID, more, options = {}) {
   }
 }
 
+// A client which knows how many paths it has still to send (iCloud's
+// macserver says so with each change, as it sends them one request at a
+// time) sets the total to the count so far plus those. Unlike expect(), this
+// can lower the total: the client's figure shrinks when a change turns out to
+// need no path (a file already current), and the bar must not wait for paths
+// that never come. With none left the transfer ends now, rather than when the
+// build queue next looks. A small batch, which would show no bar, starts no
+// total. Never rejects.
+async function expectRemaining(blogID, remaining, options = {}) {
+  const now = options.now || Date.now();
+  if (!Number.isFinite(remaining) || remaining < 0) return;
+
+  try {
+    const [total, count] = await client.hmGet(key(blogID), [
+      "syncingTotal",
+      "syncing",
+    ]);
+    const expecting = total !== null && total !== undefined;
+    const next = (Number(count) || 0) + Math.floor(remaining);
+
+    if (!remaining) {
+      if (!expecting) return;
+      const state = await read(blogID);
+      if (state && state.phase === "syncing")
+        await endSyncing(blogID, { ...state, total: state.done }, now);
+      return;
+    }
+
+    if (!expecting && next <= THRESHOLD) return;
+    if (expecting && Number(total) === next) return;
+
+    const results = await client
+      .multi()
+      .hSet(key(blogID), "syncingTotal", String(next))
+      // Starts the transfer, with nothing counted yet
+      .hSetNX(key(blogID), "syncing", "0")
+      .hSetNX(key(blogID), "syncStartedAt", String(now))
+      .hSet(key(blogID), "syncAt", String(now))
+      .expire(key(blogID), TTL_SECONDS)
+      .hGetAll(key(blogID))
+      .exec();
+
+    await publishSyncing(blogID, results[results.length - 1], now);
+  } catch (err) {
+    log(blogID, "could not write", err.message || err);
+  }
+}
+
 // While the build queue is worked through: done paths are built and total is
 // those plus the ones still queued. A backlog of THRESHOLD or fewer shows
 // nothing: resolves to false then, so the caller can clear what a sync's
@@ -403,6 +451,7 @@ module.exports = {
   syncing,
   expect,
   expectMore,
+  expectRemaining,
   building,
   endSyncing,
   clear,
