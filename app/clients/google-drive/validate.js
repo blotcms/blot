@@ -127,6 +127,7 @@ const walkWithLock = async (blogID, publish, options) => {
       sync(blogID, publish, folder.queue, {
         ...options,
         signal: folder.signal,
+        expectMore: folder.expectMore,
       })
     );
     return folder.signal.aborted ? NOT_ELIGIBLE : summary;

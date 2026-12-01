@@ -260,6 +260,7 @@ async function applyLocked(blogID, sync, { full = false } = {}) {
     return await folder.run(() =>
       sync(blogID, folder.status, folder.queue, {
         signal: folder.signal,
+        expectMore: folder.expectMore,
         fullWalk: full ? "always" : "if-asked",
         dirty: {
           FULL: database.dirty.FULL,
