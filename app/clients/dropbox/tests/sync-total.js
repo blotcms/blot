@@ -92,13 +92,14 @@ describe("dropbox sync transfer total", function () {
     expect(events.filter((e) => e.startsWith("expect"))).toEqual(["expect 5"]);
   });
 
-  it("makes no extra calls for a one-page change", async function () {
+  it("sets the total from the page itself for a one-page change", async function () {
     const { events, counts } = await run(
-      [{ entries: entries(3, "a"), cursor: "c1", has_more: false }],
+      [{ entries: entries(25, "a"), cursor: "c1", has_more: false }],
       async () => 0
     );
     expect(counts).toEqual(0);
-    expect(events.filter((e) => e.startsWith("expect"))).toEqual([]);
+    expect(events.slice(0, 2)).toEqual(["expect 25", "queue a0"]);
+    expect(events.filter((e) => e.startsWith("expect"))).toEqual(["expect 25"]);
   });
 
   it("raises the total when a page is bigger than counted", async function () {

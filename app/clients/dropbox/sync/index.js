@@ -199,6 +199,17 @@ async function sync(blog, folder, stampLastSync) {
       }
     }
 
+    // A change which fits in one page needs no count: the page is the total
+    if (
+      !expected &&
+      !counted &&
+      !result.has_more &&
+      queued + result.entries.length > 0
+    ) {
+      expected = queued + result.entries.length;
+      await folder.expect(expected);
+    }
+
     // Changes which arrive later, and the deletes added for a case-only
     // rename, make a page larger than counted: the bar must not pass its
     // total
