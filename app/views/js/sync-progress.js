@@ -8,7 +8,7 @@
 //
 // The bar moves with every message. Its text is read aloud (aria-live), so
 // the page's text changes at most every TEXT_MS, and when the work starts,
-// changes phase or ends. describe() mirrors sync/progress.js.
+// changes phase or ends. summary() mirrors sync/progress.js.
 
 var PREFIX = "progress:";
 var TEXT_MS = 12 * 1000;
@@ -47,7 +47,7 @@ function timeLeft(state, now) {
   return "about " + hours + (hours === 1 ? " hour" : " hours") + " left";
 }
 
-function describe(state, now) {
+function summary(state, now) {
   now = now || Date.now();
 
   if (state.phase === "syncing") {
@@ -101,7 +101,7 @@ function applyPage(state) {
     return;
   }
 
-  var shown = describe(state);
+  var shown = summary(state);
   var now = Date.now();
 
   if (bar) setBar(bar, shown);
@@ -132,7 +132,7 @@ function applyRow(row, state) {
     return;
   }
 
-  var shown = describe(state);
+  var shown = summary(state);
   if (bar) setBar(bar, shown);
   if (text) text.textContent = shown.label;
   row.hidden = false;
@@ -145,7 +145,7 @@ document.addEventListener("blot:sync-progress", function (event) {
 module.exports = {
   isProgress: isProgress,
   parse: parse,
-  describe: describe,
+  summary: summary,
   applyPage: applyPage,
   applyRow: applyRow,
   // Whether the page shows a bar now, so a stream stays open for it
