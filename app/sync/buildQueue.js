@@ -5,6 +5,7 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const client = require("models/client");
 const Blog = require("models/blog");
 const folderLock = require("./lock");
+const drain = require("helper/drain");
 const progress = require("./progress");
 
 // The paths of a blog's folder which have changed and still need building. A
@@ -105,7 +106,9 @@ const alarms = alarm(
   async function (blogID) {
     await run(blogID);
   },
-  { pollMs: 2000 }
+  // A slice renews its claim every 5 s, so a process killed part way (an
+  // OOM kill, a crash) leaves the rest to another within about 15 s
+  { pollMs: 2000, leaseMs: 15 * 1000 }
 );
 
 // Queues paths of the blog to build. Only call it while holding the blog's
@@ -366,6 +369,12 @@ async function buildSlice(blogID, folder, options = {}) {
   // The next path to build, or undefined once the slice should stop
   async function take() {
     if (stopError) return;
+
+    // A deploy's drain (helper/drain) waits a limited time for this slice
+    // before the process is killed. Starting nothing new from here, the slice
+    // ends once the builds in flight do, the lock is released, and run()
+    // leaves the alarm due now, so the next process carries on at once.
+    if (drain.isDraining()) return;
     if (folder.signal && folder.signal.aborted) {
       stopError = folder.signal.reason;
       return;

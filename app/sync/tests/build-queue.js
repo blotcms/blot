@@ -126,6 +126,28 @@ describe("build queue", function () {
     expect(await buildQueue.since(blogID)).not.toBe(null);
   });
 
+  it("starts nothing more once the process is draining for a deploy", async function () {
+    const blogID = this.blog.id;
+    const drain = require("helper/drain");
+    const paths = Array.from({ length: 10 }, (_, i) => "/f" + i + ".txt");
+    let draining = false;
+    spyOn(drain, "isDraining").and.callFake(() => draining);
+    // The deploy begins while the first file builds
+    const folder = fakeFolder(async () => {
+      draining = true;
+    });
+
+    await buildQueue.add(blogID, paths);
+
+    const result = await buildQueue.buildSlice(blogID, folder, {
+      first: ["/f0.txt", "/f1.txt"],
+    });
+
+    expect(folder.built).toEqual(["/f0.txt"]);
+    expect(result.remaining).toBe(9);
+    expect(await buildQueue.next(blogID, 10)).toEqual(paths.slice(1));
+  });
+
   it("stops a slice when someone else wants the lock, but builds the paths asked for first", async function () {
     const blogID = this.blog.id;
     const paths = Array.from({ length: 10 }, (_, i) => "/f" + i + ".txt");
