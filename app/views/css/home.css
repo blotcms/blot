@@ -698,6 +698,21 @@
   }
 }
 
+/* The homepage's folder is a picture loaded on the first hover
+   (js/home-folders.js): its screenshot stays until the picture has loaded,
+   and stays for good without a script or if the picture can't load */
+.home-template[data-folder-picture]:not(.is-folder-ready):focus-visible
+  .home-template-screenshot {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .home-template[data-folder-picture]:not(.is-folder-ready):hover
+    .home-template-screenshot {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 768px) {
   .content.home-content {
     --home-gutter: 20px;

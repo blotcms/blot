@@ -58,8 +58,13 @@ if (carousel) {
           `${url(slug, name, files[name])} ${name.slice(prefix.length)}w`
       )
       .join(", ");
-    // Fades in as it loads (partials/head.html, css/fade.css)
+    // Fades in as it loads (partials/head.html, css/fade.css), and only
+    // then does the card's screenshot give way to it (css/home.css)
     img.setAttribute("data-fade", "");
+    img.addEventListener("load", () => {
+      const card = folder.closest(".home-template");
+      if (card) card.classList.add("is-folder-ready");
+    });
     folder.append(img);
   };
 
