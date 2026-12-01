@@ -1,4 +1,4 @@
-Removed {{{count}}} overdue and cancelled account{{^singular}}s{{/singular}}
+{{#count}}Removed {{{count}}} overdue and cancelled account{{^singular}}s{{/singular}}{{/count}}{{^count}}{{#failedCount}}Could not remove {{{failedCount}}} overdue and cancelled account{{^failedSingular}}s{{/failedSingular}}{{/failedCount}}{{^failedCount}}Kept {{{keptCount}}} overdue and cancelled account{{^keptSingular}}s{{/keptSingular}}{{/failedCount}}{{/count}}
 
 {{#removed.length}}
 The following accounts passed their grace period and were removed:
@@ -15,3 +15,11 @@ The following accounts could not be removed. The job will try them again tomorro
 - {{email}} ({{reason}}): {{error}}
 {{/failed}}
 {{/failed.length}}
+{{#kept.length}}
+
+The following accounts looked due for removal but were kept after checking them again:
+
+{{#kept}}
+- {{email}}: {{reason}}
+{{/kept}}
+{{/kept.length}}

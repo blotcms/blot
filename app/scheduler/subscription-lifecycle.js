@@ -1,4 +1,5 @@
 var clfdate = require("helper/clfdate");
+var config = require("config");
 var User = require("models/user");
 var eachUser = require("../../scripts/each/user");
 var email = require("helper/email");
@@ -10,23 +11,6 @@ var removal = require("models/user/removal");
 // everyone look overdue) has picked accounts that should stay. Removals then
 // need scripts/user/delete-users-to-remove.js.
 var MAX_REMOVALS_PER_RUN = 25;
-
-// Re-reads the account and checks it again just before deleting it: the scan
-// over every user takes a while, and the customer may have paid, resubscribed
-// or been re-enabled since it was looked at. Resolves to the fresh removal
-// candidate, or null to leave the account alone.
-async function recheck(uid) {
-  var user = await User.getById(uid);
-
-  if (!user) return null;
-
-  // Only an account that is already closed is ever removed
-  if (!user.isDisabled) return null;
-
-  var overdue = await removal.overdueFor(user);
-
-  return removal.removalCandidate(user, overdue);
-}
 
 module.exports = async function processSubscriptionLifecycle() {
   var disabled = 0;
@@ -175,34 +159,72 @@ module.exports = async function processSubscriptionLifecycle() {
     throw err;
   }
 
+  // Removals a kill or an error cut short on an earlier run are finished
+  // first. confirmRemoval decides what happens to each.
+  try {
+    var seen = new Set(candidates.map((candidate) => candidate.uid));
+    for (const uid of await removal.unfinished()) {
+      if (seen.has(uid)) continue;
+      candidates.unshift({
+        uid: uid,
+        email: uid,
+        reason: "finishing a removal cut short",
+      });
+    }
+  } catch (err) {
+    console.log(
+      clfdate(),
+      "Subscription lifecycle could not list unfinished removals",
+      err
+    );
+  }
+
   var removed = [];
   var failed = [];
+  var kept = [];
 
-  if (candidates.length > MAX_REMOVALS_PER_RUN) {
+  // Why this run removes nothing, if it doesn't. Only production removes
+  // accounts: a development stack runs this job too, against its own Redis
+  // and whatever Stripe and PayPal keys its .env holds.
+  var held = null;
+
+  if (config.environment !== "production") {
+    held = "Only production removes accounts, so this run removed none.";
+  } else if (candidates.length > MAX_REMOVALS_PER_RUN) {
+    held =
+      "This run found more accounts to remove than its limit of " +
+      MAX_REMOVALS_PER_RUN +
+      ", so it removed none. Check the list before removing them.";
+  }
+
+  if (candidates.length && held) {
     console.log(
       clfdate(),
       "Subscription lifecycle found",
       candidates.length,
-      "accounts to remove, over the limit of",
-      MAX_REMOVALS_PER_RUN,
-      "- removing none"
+      "accounts to remove -",
+      held
     );
   } else {
     // One at a time, after the scan, so deleting users doesn't change the
     // list eachUser is walking
     for (const candidate of candidates) {
       try {
-        var fresh = await recheck(candidate.uid);
+        var fresh = await removal.confirmRemoval(candidate.uid);
 
-        if (!fresh) {
+        if (fresh.keep) {
           console.log(
             clfdate(),
-            "Subscription lifecycle no longer removing",
+            "Subscription lifecycle keeping",
             candidate.email,
-            candidate.uid
+            candidate.uid,
+            fresh.keep
           );
+          kept.push({ email: candidate.email, reason: fresh.keep });
           continue;
         }
+
+        candidate.email = fresh.user.email;
 
         await removal.deleteAccount(fresh.user);
 
@@ -238,23 +260,29 @@ module.exports = async function processSubscriptionLifecycle() {
     "Subscription lifecycle job complete",
     "disabled=" + disabled,
     "removed=" + removed.length,
-    "failed=" + failed.length
+    "failed=" + failed.length,
+    "kept=" + kept.length
   );
 
   try {
-    if (candidates.length > MAX_REMOVALS_PER_RUN) {
+    if (candidates.length && held) {
       await email.USERS_DUE_FOR_REMOVAL("", {
         users: candidates,
         count: candidates.length,
         singular: candidates.length === 1,
-        limit: MAX_REMOVALS_PER_RUN,
+        held: held,
       });
-    } else if (removed.length || failed.length) {
+    } else if (removed.length || failed.length || kept.length) {
       await email.USERS_REMOVED("", {
         removed: removed,
         failed: failed,
+        kept: kept,
         count: removed.length,
         singular: removed.length === 1,
+        failedCount: failed.length,
+        failedSingular: failed.length === 1,
+        keptCount: kept.length,
+        keptSingular: kept.length === 1,
       });
     }
   } catch (emailErr) {

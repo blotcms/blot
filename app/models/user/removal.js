@@ -1,6 +1,10 @@
 var moment = require("moment");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var overdueSince = require("./overdueSince");
+var providerCheck = require("./providerCheck");
+var getById = require("./getById");
+var key = require("./key");
+var client = require("models/client");
 
 // True when Stripe reports the subscription's collection is paused (e.g. an
 // admin paused it by hand on Stripe to keep a site around without billing
@@ -79,8 +83,47 @@ function runStep(step, req, res) {
   });
 }
 
-// Deletes an account that removalCandidate picked: cancels what is left of
-// the subscription (deleting the Stripe customer or cancelling the PayPal
+// Accounts whose removal started but didn't finish: deleteAccount adds the
+// uid before its first step and takes it out after its last. The Stripe or
+// PayPal step may already have run for these, so they no longer look
+// cancelled or overdue and are finished without the usual checks.
+async function unfinished() {
+  return await client.sMembers(key.removing);
+}
+
+// Re-reads the account and checks it again just before it is removed, this
+// time asking Stripe and PayPal too. Resolves to { user, description } to go
+// ahead, or { keep: reason } to leave the account alone. Rejects when a
+// provider can't be reached.
+async function confirmRemoval(uid) {
+  var user = await getById(uid);
+  var resuming = await client.sIsMember(key.removing, uid);
+
+  if (!user) {
+    if (resuming) await client.sRem(key.removing, uid);
+    return { keep: "the account no longer exists" };
+  }
+
+  // Only an account that is already closed is ever removed
+  if (!user.isDisabled) return { keep: "the account is open" };
+
+  if (resuming)
+    return { user: user, description: "finishing a removal cut short" };
+
+  var overdue = await module.exports.overdueFor(user);
+  var candidate = removalCandidate(user, overdue);
+
+  if (!candidate) return { keep: "no longer due for removal" };
+
+  var reason = await module.exports.providerCheck(user, candidate);
+
+  if (reason) return { keep: reason };
+
+  return { user: user, description: candidate.description };
+}
+
+// Deletes an account that confirmRemoval cleared: cancels what is left of
+// the subscription (deleting the Stripe customer and cancelling the PayPal
 // subscription), clears any pending site-removal billing, removes the blogs,
 // then the user. Shared by the daily scheduler job and
 // scripts/user/delete-users-to-remove.js.
@@ -99,6 +142,8 @@ async function deleteAccount(user) {
   var req = { user: user, issueDeletionRefundHandled: true };
   var res = {};
 
+  await client.sAdd(key.removing, user.uid);
+
   for (const step of [
     Delete.exports.subscription,
     Delete.exports.clearRemovalBilling,
@@ -107,11 +152,16 @@ async function deleteAccount(user) {
   ]) {
     await runStep(step, req, res);
   }
+
+  await client.sRem(key.removing, user.uid);
 }
 
 module.exports = {
+  confirmRemoval: confirmRemoval,
   deleteAccount: deleteAccount,
   isPaused: isPaused,
   overdueFor: overdueFor,
+  providerCheck: providerCheck,
   removalCandidate: removalCandidate,
+  unfinished: unfinished,
 };

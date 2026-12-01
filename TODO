@@ -82,6 +82,12 @@ Finish the host cycle follow-ups
 - `cycle.sh` deploys the old host's image, so it could set `SKIP_BRANCH_CHECK=true` for `units.sh` itself instead of failing from a worktree.
 - The Deploy workflow's `commit` input fails on a short hash ("could not resolve commit") although its description says short codes work: fetch enough history, or say full hash only.
 
+Stop removing a closed site from briefly republishing it
+- From the review of the automatic account removal (1 Dec 2026). `models/blog/remove.js` sets `isDisabled: false` on a disabled blog with a sync client so it can disconnect it, so every closed account's site is public again for the length of the Dropbox or Drive disconnect, and longer if a deploy kills the process in that gap (until `resume-blog-removal` finishes it). Disconnect without re-enabling the blog.
+
+Delete a removed site's Redis keys in batches
+- From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -120,6 +126,9 @@ Stop wide equations pushing pages sideways
 
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
+
+Check that accounts left past due are removed in the end
+- From the review of the automatic account removal (1 Dec 2026). For a `past_due` subscription `models/user/overdueSince.js` returns null, so `overdueDetails` dates the start from the cached `current_period_end`. If Stripe keeps rolling that forward while it retries, a past-due account may never reach the deletion phase. Check what Stripe does with `current_period_end` on past-due subscriptions and, if needed, look up the oldest open invoice for them too.
 
 ---
 

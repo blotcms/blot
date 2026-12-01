@@ -1,6 +1,9 @@
 module.exports = {
   uids: "uids",
 
+  // uids whose removal has started (models/user/removal deleteAccount)
+  removing: "users:removing",
+
   user: function (uid) {
     return "user:" + uid + ":info";
   },

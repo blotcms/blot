@@ -85,8 +85,14 @@ function logUserError(user, action, err) {
   );
 }
 
-function deleteAccount(user) {
-  return removal.deleteAccount(user);
+// The same checks as the daily job just before it removes an account: still
+// closed, still due, and Stripe and PayPal agree
+async function deleteAccount(user) {
+  var fresh = await removal.confirmRemoval(user.uid);
+
+  if (fresh.keep) throw new Error("kept, " + fresh.keep);
+
+  await removal.deleteAccount(fresh.user);
 }
 
 async function collectCandidates() {

@@ -1,6 +1,8 @@
 {{{count}}} account{{^singular}}s{{/singular}} due for removal
 
-The daily job found more accounts to remove than its limit of {{limit}}, so it removed none of them. Check the list before removing them:
+{{held}}
+
+The following accounts have passed their grace period and are due to be removed:
 
 {{#users}}
 - {{email}} ({{reason}})
