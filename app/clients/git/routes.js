@@ -14,6 +14,7 @@ var clfdate = require("helper/clfdate");
 var followUpSync = require("clients/util/followUpSync");
 var host = require("config").host;
 var client = require("models/client");
+var buildQueue = require("sync/buildQueue");
 
 // Syncs a blog after a push, or leaves a follow-up for any process to run
 // once a sync already running (here or in another container) has finished.
@@ -277,11 +278,16 @@ function finishedAllSyncs(blogID) {
 // Used for testing purposes only to determine when a sync has finished
 // Redlock means we can't reliably determine this just by calling
 // Blot.sync();
-// A follow-up still queued in Redis counts as a sync to come.
+// A follow-up still queued in Redis counts as a sync to come, and a path
+// still in the build queue (sync/buildQueue) as a build to come.
 site.get("/syncs-finished/:blogID", async function (req, res, next) {
   try {
     var blogID = req.params.blogID;
-    res.send(finishedAllSyncs(blogID) && !(await followUps.pending(blogID)));
+    res.send(
+      finishedAllSyncs(blogID) &&
+        !(await followUps.pending(blogID)) &&
+        !(await buildQueue.pending(blogID))
+    );
   } catch (err) {
     next(err);
   }

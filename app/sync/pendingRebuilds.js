@@ -172,6 +172,10 @@ async function work(blogID, flags, folder) {
   if (rebuild) {
     if (flags.has("fix")) status("Rebuilding your site");
 
+    // The paths queued to build (./buildQueue.js) are left queued: the
+    // rebuild walks only the files that exist, so a queued deletion is
+    // applied only by the queue. Building a path again is harmless.
+
     try {
       await require("./rebuild")(blogID, {
         thumbnails: flags.has("thumbnails"),

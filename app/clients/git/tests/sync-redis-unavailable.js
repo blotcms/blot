@@ -9,6 +9,7 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 // to apply the same paths again.
 describe("Git sync when Redis is unavailable", function () {
   let updates;
+  let built;
   let released;
   let failing;
   let logs;
@@ -30,6 +31,7 @@ describe("Git sync when Redis is unavailable", function () {
 
   beforeEach(function () {
     updates = [];
+    built = [];
     released = 0;
     failing = {};
     logs = [];
@@ -104,7 +106,11 @@ describe("Git sync when Redis is unavailable", function () {
               log(message) {
                 logs.push(message);
               },
+              // Nothing is built by the sync itself: the paths are queued
               async update(path) {
+                built.push(path);
+              },
+              async queue(path) {
                 updates.push(path);
                 // A crash never settles
                 if (crash === path) {
@@ -199,6 +205,15 @@ describe("Git sync when Redis is unavailable", function () {
 
     expect(await run({ push: false })).toBe(null);
     expect(updates).toEqual(["a.txt", "b.txt"]);
+    expect(applied).toBe("new");
+  });
+
+  it("queues the changed paths and records the commit before they are built", async function () {
+    expect(await run({ push: true })).toBe(null);
+
+    // Queued in order (sync/buildQueue builds them after the sync)
+    expect(updates).toEqual(["a.txt", "b.txt"]);
+    expect(built).toEqual([]);
     expect(applied).toBe("new");
   });
 
