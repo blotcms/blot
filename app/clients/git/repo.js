@@ -78,6 +78,8 @@ async function exists(blogID) {
 // repository, from the store (served/reads.js; a push goes to
 // served/receive.js). The request has been authenticated as having access to
 // the blog, and its URL names the blog's current handle (req.gitHandle).
+// Resolves with what served/reads.js resolves with: for a read from the
+// store, the fields of its log line, among them op and outcome.
 function handleSmartHttp(req, res, blogID, blog) {
   req.blogID = blogID;
 

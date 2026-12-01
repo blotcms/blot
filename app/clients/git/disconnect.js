@@ -58,6 +58,7 @@ async function removeRepository(blog) {
   await database.removeStatus(blog.owner);
   await database.clearCreating(blog.id);
   await database.clearFailed(blog.id);
+  await database.clearProgress(blog.id);
 
   await removeLiveClone(blog);
 }
