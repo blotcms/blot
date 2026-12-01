@@ -5,7 +5,6 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const client = require("models/client");
 const Blog = require("models/blog");
 const folderLock = require("./lock");
-const { isTemplatePath } = require("./update/set");
 
 // The paths of a blog's folder which have changed and still need building. A
 // client mirrors its changes into the folder and queues each changed path
@@ -109,6 +108,10 @@ const alarms = alarm(
 // place. Sets the alarm due now, so some process builds the paths even if
 // this one dies first. Rejects if Redis can't take them.
 async function add(blogID, paths) {
+  // Required when used: update/set leads back to sync/update, whose modules
+  // would be read half loaded by whatever required this module first
+  const { isTemplatePath } = require("./update/set");
+
   paths = normalize(paths);
   if (!paths.length) return;
 
