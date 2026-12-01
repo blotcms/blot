@@ -76,13 +76,16 @@ describe("models/discover", function () {
     await Blog.set(this.blog.id, { includeInDiscover: true });
   });
 
-  it("shows the last week by calendar day and older dates in full", function () {
+  it("shows the last week as time ago and older dates in full", function () {
     const { formatDate } = require("models/discover/list");
     const now = Date.UTC(2026, 10, 19, 12);
     const hour = 60 * 60 * 1000;
 
-    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("today");
-    expect(formatDate(now - 13 * hour, "UTC", now)).toBe("yesterday");
+    expect(formatDate(now - 20 * 1000, "UTC", now)).toBe("1 minute ago");
+    expect(formatDate(now - 0.5 * hour, "UTC", now)).toBe("30 minutes ago");
+    expect(formatDate(now - 1 * hour, "UTC", now)).toBe("1 hour ago");
+    expect(formatDate(now - 4 * hour, "UTC", now)).toBe("4 hours ago");
+    expect(formatDate(now - 25 * hour, "UTC", now)).toBe("1 day ago");
     expect(formatDate(now - 3 * 24 * hour, "UTC", now)).toBe("3 days ago");
     expect(formatDate(now - 6 * 24 * hour, "UTC", now)).toBe("6 days ago");
     expect(formatDate(now - 7 * 24 * hour, "UTC", now)).toBe("12 Nov 2026");
@@ -241,7 +244,7 @@ describe("models/discover", function () {
     expect(second.next).toBe(null);
   });
 
-  it("places a dateless screenshot of a site below a post, and removes it with the blog's posts", async function () {
+  it("places a screenshot of a site below a post, dated when it was added, and removes it with the blog's posts", async function () {
     const blogID = this.blog.id;
     const data = await sharp({
       create: {
@@ -293,7 +296,9 @@ describe("models/discover", function () {
       "old",
     ]);
     expect(posts[1].screenshot).toBe(true);
-    expect(posts[1].date).toBe("");
+    // Dated when the maintainer added it, just now
+    expect(posts[1].date).toBe("1 minute ago");
+    expect(posts[1].datetime).not.toBe("");
     expect(posts[1].url).toBe(posts[1].site.url);
     expect(posts[1].text).toEqual(["A lovely site."]);
 
