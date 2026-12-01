@@ -658,14 +658,16 @@
 }
 
 /* The homepage's folder is a picture of the window (js/home-folders.js),
-   with a transparent margin for its shadow: 24px around the 600 x 375
-   window, so 4% of its width to the sides and 6.4% of its height above */
+   with a transparent margin for its whole shadow (scripts/documentation/
+   render-windows.js): 32px above the 600 x 375 window, 48px to the sides
+   and 72px below, so 8% of its width to the sides and 8.533% of its
+   height above */
 .home-template-folder > img {
   position: absolute;
-  top: -6.4%;
-  left: -4%;
+  top: -8.533%;
+  left: -8%;
   display: block;
-  width: 108%;
+  width: 116%;
   height: auto;
 }
 

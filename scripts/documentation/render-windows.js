@@ -29,12 +29,15 @@ const VIEWS = join(__dirname, "../../app/views");
 
 // The window's own size (css/home.css lays it out at 600px and scales it
 // down to the card), and the transparent margin around it that holds its
-// shadow (css/home.css places the picture to match)
+// whole shadow: pane's is 0 18px 40px (--sh), so it reaches about 22px
+// above, 40px to the sides and 58px below. css/home.css places the
+// picture to match
 const WINDOW = { width: 600, height: 375 };
-const MARGIN = 24;
-// The folder shows at about 110 to 290px wide (index.html's sizes): these
-// cover one, two and three pixels to the point
-const FOLDER_WIDTHS = [324, 486, 648];
+const MARGIN = { top: 32, side: 48, bottom: 72 };
+// The picture, 696px wide with its margin, shows at about 120 to 330px
+// (js/home-folders.js's sizes): these cover one, two and three pixels to
+// the point
+const FOLDER_WIDTHS = [348, 522, 696];
 // pane's icons view has only the mac skin so far (DESIGN.md): win and
 // linux show it too, so their images would be the mac ones. Add them here
 // once pane builds css/win-icons.css or css/linux-icons.css
@@ -138,7 +141,7 @@ async function folders(browser) {
             const folder = folders[i].cloneNode(true);
             const stage = document.createElement("div");
             stage.setAttribute("data-capture", "");
-            stage.style.cssText = `position:fixed;top:0;left:0;z-index:99999;padding:${MARGIN}px;visibility:visible`;
+            stage.style.cssText = `position:fixed;top:0;left:0;z-index:99999;padding:${MARGIN.top}px ${MARGIN.side}px ${MARGIN.bottom}px;visibility:visible`;
             folder.style.cssText = `width:${WINDOW.width}px;opacity:1;transition:none`;
             stage.append(folder);
             document.body.append(stage);
