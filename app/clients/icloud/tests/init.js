@@ -16,6 +16,7 @@ describe("icloud init validateAllBlogs", function () {
     redis: require.resolve("models/client"),
     validateBlog: require.resolve("../sync/validateBlog"),
     init: require.resolve("../init"),
+    macServerDown: require.resolve("../util/macServerDown"),
     lockHelper: require.resolve("helper/lock"),
     scheduleExclusive: require.resolve("clients/util/scheduleExclusive"),
   };
@@ -24,9 +25,12 @@ describe("icloud init validateAllBlogs", function () {
   // What the digest remembers having reported (see syncReport), as a fake of
   // the Redis set it lives in. Kept across sweeps within a test.
   let reported;
+  // Whether the macserver is down (monitorMacServerStats' marker in Redis)
+  let macDown;
 
   beforeEach(function () {
     reported = new Set();
+    macDown = false;
     Object.keys(paths).forEach((name) => {
       originals[name] = require.cache[paths[name]];
     });
@@ -119,6 +123,7 @@ describe("icloud init validateAllBlogs", function () {
       calls.walked.push(blogID);
       const behavior = behaviors[blogID];
       if (behavior.gate) await behavior.gate;
+      if (behavior.macDownDuringWalk) macDown = true;
       if (behavior.walkError) throw behavior.walkError;
       return Object.assign({ failed: 0, firstError: null }, behavior.summary);
     });
@@ -149,6 +154,7 @@ describe("icloud init validateAllBlogs", function () {
       return issue ? health.error([issue]) : health.ok();
     });
     stub("redis", {
+      exists: async () => (macDown ? 1 : 0),
       sMembers: async () => Array.from(reported),
       multi: function () {
         const ops = [];
@@ -189,6 +195,7 @@ describe("icloud init validateAllBlogs", function () {
     delete require.cache[paths.scheduleExclusive];
     delete require.cache[paths.validateBlog];
     delete require.cache[paths.init];
+    delete require.cache[paths.macServerDown];
     return require("../init");
   }
 
@@ -472,6 +479,30 @@ describe("icloud init validateAllBlogs", function () {
     expect(Object.keys(byID(sentEmails[0])).sort()).toEqual(
       [id("changes"), id("repaired"), id("threw"), id("stuck")].sort()
     );
+  });
+
+  it("skips the whole run while the macserver is down", async function () {
+    macDown = true;
+    const { init, sentEmails, calls } = setup({
+      [id("downA")]: { walkError: new Error("The user aborted a request.") },
+      [id("downB")]: { summary: { downloaded: 1 } },
+    });
+
+    await init.validateAllBlogs();
+
+    expect(calls.locked).toEqual([]);
+    expect(sentEmails.length).toEqual(0);
+  });
+
+  it("stops walking once the macserver goes down mid-run", async function () {
+    const { init, calls } = setup({
+      [id("firstWalk")]: { summary: {}, macDownDuringWalk: true },
+      [id("afterDown")]: { summary: { downloaded: 1 } },
+    });
+
+    await init.validateAllBlogs();
+
+    expect(calls.walked).toEqual([id("firstWalk")]);
   });
 
   it("doesn't start a second sweep while one is running", async function () {
