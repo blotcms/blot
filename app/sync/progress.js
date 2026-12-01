@@ -9,11 +9,20 @@ const clfdate = require("helper/clfdate");
 //                the build queue being worked through: paths built so far in
 //                this backlog, those plus the ones still queued, and when the
 //                backlog began (ms), for the time left
-//     syncing, syncStartedAt
+//     syncing, syncStartedAt, syncingTotal, syncAt
 //                a client mirroring its changes into the folder: paths
-//                queued so far in this sync (no total is known), and when
-//                it began. Shown in preference to the build while it lasts,
-//                and kept apart so a sync can't reset the build's count.
+//                queued so far (counted across every sync lock until the
+//                transfer ends, so a client which sends each change as its
+//                own request still adds up), when it began, the total the
+//                client expects (optional: set by expect(), raised by
+//                expectMore(), absent when the client can't tell), and when
+//                a path was last queued (ms). Shown in preference to the
+//                build while it lasts, and kept apart so a sync can't reset
+//                the build's count.
+//                The transfer ends when a slice of the build queue starts
+//                (endSyncing), unless the client said more is coming (the
+//                total is above the count) and a path was queued in the
+//                last IDLE_MS. A build which shows its own bar replaces it.
 //
 // The hash expires an hour after its last write, so a process killed mid-sync
 // can't leave a bar up for good. Each change is also published on the blog's
@@ -33,7 +42,13 @@ const THROTTLE_MS = 1000;
 
 const TTL_SECONDS = 60 * 60;
 
+// A transfer which expects more paths is over once none has been queued for
+// this long, as when its client gave up
+const IDLE_MS = 60 * 1000;
+
 const PREFIX = "progress:";
+
+const SYNCING_FIELDS = ["syncing", "syncStartedAt", "syncingTotal", "syncAt"];
 
 // When each blog's progress was last written by this process
 const lastWrite = new Map();
@@ -72,19 +87,44 @@ function parse(hash) {
 
   if (hash.syncing !== undefined && Number.isFinite(mirrored)) {
     const syncStartedAt = Number(hash.syncStartedAt);
-    return {
+    const syncAt = Number(hash.syncAt);
+    const expected = Number(hash.syncingTotal);
+    const state = {
       phase: "syncing",
       done: mirrored,
       startedAt: Number.isFinite(syncStartedAt) ? syncStartedAt : Date.now(),
+      syncAt: Number.isFinite(syncAt) ? syncAt : 0,
       build,
     };
+
+    // Never less than the count
+    if (hash.syncingTotal !== undefined && Number.isFinite(expected))
+      state.total = Math.max(expected, mirrored);
+
+    return state;
   }
 
   return build ? { phase: "building", ...build } : null;
 }
 
-async function get(blogID) {
+// What is worth showing: a transfer of THRESHOLD paths or fewer (counting
+// the total the client expects) shows no bar, so an ordinary edit never
+// flashes one, though its count is kept for the next path. The build kept
+// beside it shows instead.
+function visible(state) {
+  if (!state || state.phase !== "syncing") return state;
+  if (Math.max(state.done, state.total || 0) > THRESHOLD) return state;
+  return state.build ? { phase: "building", ...state.build } : null;
+}
+
+// The hash as stored, including a small transfer's count, for the build
+// queue to end it
+async function read(blogID) {
   return parse(await client.hGetAll(key(blogID)));
+}
+
+async function get(blogID) {
+  return visible(await read(blogID));
 }
 
 // The progress of each blog, in order, in one round trip
@@ -94,7 +134,7 @@ async function getMany(blogIDs) {
   const multi = client.multi();
   for (const blogID of blogIDs) multi.hGetAll(key(blogID));
 
-  return (await multi.exec()).map(parse);
+  return (await multi.exec()).map((hash) => visible(parse(hash)));
 }
 
 // Whether a write for the blog is allowed now, so callers can skip work
@@ -117,12 +157,7 @@ async function write(blogID, progress, now) {
         total: String(progress.total),
         startedAt: String(progress.startedAt),
       })
-      .hDel(key(blogID), ["syncing", "syncStartedAt"]);
-  } else {
-    multi.hSet(key(blogID), {
-      syncing: String(progress.done),
-      syncStartedAt: String(progress.startedAt),
-    });
+      .hDel(key(blogID), SYNCING_FIELDS);
   }
 
   multi
@@ -132,17 +167,80 @@ async function write(blogID, progress, now) {
   await multi.exec();
 }
 
-// While a sync queues its paths: done is how many it has queued so far. Shows
-// nothing until there are more than THRESHOLD. Never rejects.
-async function syncing(blogID, done, startedAt, now = Date.now()) {
-  if (done <= THRESHOLD || !due(blogID, now)) return;
+// Publishes the transfer's state, at most once a second
+async function publishSyncing(blogID, hash, now) {
+  const state = visible(parse(hash));
+  if (!state || state.phase !== "syncing" || !due(blogID, now)) return;
+
+  lastWrite.set(blogID, now);
+  await client.publish(channel(blogID), PREFIX + JSON.stringify(shown(state)));
+}
+
+// A sync has queued one more path. The count is kept in Redis, so it carries
+// on across sync locks (iCloud sends each change as its own request) until
+// the transfer ends (endSyncing). One round trip for the count; the dashboard
+// is told at most once a second, and nothing shows until there are more than
+// THRESHOLD paths (or a total above it). Never rejects.
+async function syncing(blogID, options = {}) {
+  const now = options.now || Date.now();
 
   try {
-    await write(
-      blogID,
-      { phase: "syncing", done, startedAt: startedAt || now },
-      now
-    );
+    const results = await client
+      .multi()
+      .hIncrBy(key(blogID), "syncing", 1)
+      .hSetNX(key(blogID), "syncStartedAt", String(now))
+      .hSet(key(blogID), "syncAt", String(now))
+      .expire(key(blogID), TTL_SECONDS)
+      .hGetAll(key(blogID))
+      .exec();
+
+    await publishSyncing(blogID, results[4], now);
+  } catch (err) {
+    log(blogID, "could not write", err.message || err);
+  }
+}
+
+// A client tells how many paths the transfer will have in all: the total
+// becomes n if that is more than it was, so the bar reads "x of y" and a big
+// transfer shows from its first path. May be called again as the client
+// learns more. Never rejects.
+async function expect(blogID, total, options = {}) {
+  const now = options.now || Date.now();
+  if (!Number.isFinite(total) || total <= 0) return;
+
+  try {
+    const current = Number(await client.hGet(key(blogID), "syncingTotal"));
+
+    const multi = client.multi();
+    if (!(current >= total))
+      multi.hSet(key(blogID), "syncingTotal", String(Math.floor(total)));
+    // Starts the transfer, with nothing counted yet
+    multi
+      .hSetNX(key(blogID), "syncing", "0")
+      .hSetNX(key(blogID), "syncStartedAt", String(now))
+      .hSet(key(blogID), "syncAt", String(now))
+      .expire(key(blogID), TTL_SECONDS)
+      .hGetAll(key(blogID));
+
+    const results = await multi.exec();
+    await publishSyncing(blogID, results[results.length - 1], now);
+  } catch (err) {
+    log(blogID, "could not write", err.message || err);
+  }
+}
+
+// A client has learned of n more paths than it had told of: raises the total
+// by n (from the larger of the total and the count). Never rejects.
+async function expectMore(blogID, more, options = {}) {
+  if (!Number.isFinite(more) || more <= 0) return;
+
+  try {
+    const [total, count] = await client.hmGet(key(blogID), [
+      "syncingTotal",
+      "syncing",
+    ]);
+    const base = Math.max(Number(total) || 0, Number(count) || 0);
+    await expect(blogID, base + Math.floor(more), options);
   } catch (err) {
     log(blogID, "could not write", err.message || err);
   }
@@ -177,25 +275,35 @@ async function building(blogID, progress, options = {}) {
   return true;
 }
 
-// A sync has finished mirroring (the build queue's slice runs under the same
-// lock): drops its count, and shows the build's again if there is one, else
-// nothing. progress is what get() read. Never rejects.
-async function endSyncing(blogID, progress) {
-  if (!progress || progress.phase !== "syncing") return;
+// A slice of the build queue has started: the transfer is over, so drops its
+// count and shows the build's again if there is one, else nothing. Not when
+// the client said more is coming (the total is above the count) and a path
+// was queued in the last IDLE_MS: the count then carries on across slices.
+// progress is what read() gave. Resolves to whether it ended. Never rejects.
+async function endSyncing(blogID, progress, now = Date.now()) {
+  if (!progress || progress.phase !== "syncing") return false;
+
+  if (progress.total > progress.done && now - (progress.syncAt || 0) < IDLE_MS)
+    return false;
 
   try {
-    if (!progress.build) return await clear(blogID);
+    if (!progress.build) {
+      await clear(blogID);
+      return true;
+    }
 
     await client
       .multi()
-      .hDel(key(blogID), ["syncing", "syncStartedAt"])
+      .hDel(key(blogID), SYNCING_FIELDS)
       .publish(
         channel(blogID),
         PREFIX + JSON.stringify({ phase: "building", ...progress.build })
       )
       .exec();
+    return true;
   } catch (err) {
     log(blogID, "could not end syncing", err.message || err);
+    return false;
   }
 }
 
@@ -240,6 +348,19 @@ function timeLeft(progress, now) {
 function forPage(progress, now = Date.now()) {
   if (!progress) return null;
 
+  if (progress.phase === "syncing" && progress.total) {
+    return {
+      indeterminate: false,
+      value: progress.done,
+      max: progress.total,
+      label:
+        "Syncing changes — " +
+        number(progress.done) +
+        " of " +
+        number(progress.total),
+    };
+  }
+
   if (progress.phase === "syncing") {
     return {
       indeterminate: true,
@@ -269,16 +390,19 @@ function forPage(progress, now = Date.now()) {
 // without the build kept beside a sync's count. null if there is none.
 function shown(state) {
   if (!state) return null;
-  const { build, ...rest } = state;
+  const { build, syncAt, ...rest } = state;
   return rest;
 }
 
 module.exports = {
   shown,
   get,
+  read,
   getMany,
   due,
   syncing,
+  expect,
+  expectMore,
   building,
   endSyncing,
   clear,
@@ -288,6 +412,7 @@ module.exports = {
   channel,
   PREFIX,
   THRESHOLD,
+  IDLE_MS,
   THROTTLE_MS,
   TTL_SECONDS,
 };

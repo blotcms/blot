@@ -159,8 +159,6 @@ async function acquire(blogID, options = {}) {
   // The paths this sync queued to build (folder.queue), in order, with the
   // options each was queued with, for logLag when it is built
   const queued = new Map();
-  // When this sync queued its first path, for the progress bar
-  let queuingStartedAt = 0;
   // When renames' window starts: when the lock was taken, or earlier when a
   // slice of the build queue builds paths queued before (folder.renamesSince)
   let renamesStartedAt;
@@ -318,11 +316,15 @@ async function acquire(blogID, options = {}) {
       await buildQueue.add(blogID, [path]);
       queued.set(pathNormalizer(path), options);
 
-      // The progress bar counts the paths queued so far. Not waited for, and
-      // it never rejects.
-      queuingStartedAt = queuingStartedAt || Date.now();
-      progress.syncing(blogID, queued.size, queuingStartedAt);
+      // The progress bar counts the paths queued so far, across sync locks
+      // until the transfer ends. Not waited for, and it never rejects.
+      progress.syncing(blogID);
     },
+    // A client tells how many paths this transfer will queue in all (the
+    // progress bar reads "x of y"), or, with expectMore, that it has learned
+    // of n more. Neither rejects.
+    expect: (total) => progress.expect(blogID, total),
+    expectMore: (more) => progress.expectMore(blogID, more),
     // For a slice of the build queue: pairs renames from as far back as ms,
     // when the queue began, not just since this sync took the lock
     renamesSince(ms) {

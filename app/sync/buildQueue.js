@@ -285,7 +285,7 @@ async function buildSlice(blogID, folder, options = {}) {
 
   // Never fails the slice
   try {
-    const prior = await progress.get(blogID);
+    const prior = await progress.read(blogID);
 
     if (prior) {
       // The mirroring a sync did is over, and the build carries on from its

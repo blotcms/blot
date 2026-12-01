@@ -22,6 +22,7 @@ describe("Git sync when Redis is unavailable", function () {
   let crash;
   let materialized;
   let materializeError;
+  let expected;
 
   // The commits the store has
   const known = ["old", "new"];
@@ -44,6 +45,7 @@ describe("Git sync when Redis is unavailable", function () {
     crash = null;
     materialized = [];
     materializeError = null;
+    expected = [];
   });
 
   // Loads a module of the git client in a context of its own, with some of
@@ -109,6 +111,10 @@ describe("Git sync when Redis is unavailable", function () {
               // Nothing is built by the sync itself: the paths are queued
               async update(path) {
                 built.push(path);
+              },
+              // The progress bar's total
+              async expect(total) {
+                expected.push(total);
               },
               async queue(path) {
                 updates.push(path);
@@ -215,6 +221,11 @@ describe("Git sync when Redis is unavailable", function () {
     expect(updates).toEqual(["a.txt", "b.txt"]);
     expect(built).toEqual([]);
     expect(applied).toBe("new");
+  });
+
+  it("tells the progress bar how many paths are coming before it queues them", async function () {
+    expect(await run({ push: true })).toBe(null);
+    expect(expected).toEqual([2]);
   });
 
   it("keeps going past other errors, and records the commit", async function () {
