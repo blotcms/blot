@@ -388,6 +388,24 @@ async function endSyncing(blogID, progress, now = Date.now()) {
   }
 }
 
+// The build is over (its queue emptied, or what is left is too small to
+// show): an active transfer stays, as does what the dashboard shows of it,
+// and only the build's fields go; with none, the hash goes and the bar ends.
+// Never rejects.
+async function endBuild(blogID) {
+  try {
+    const state = await read(blogID);
+    if (state && state.phase === "syncing") {
+      await client.hDel(key(blogID), BUILD_FIELDS);
+      return;
+    }
+  } catch (err) {
+    log(blogID, "could not end the build", err.message || err);
+  }
+
+  await clear(blogID);
+}
+
 // The work is over: deletes the hash and, if there was one, tells the
 // dashboard. Never rejects.
 async function clear(blogID) {
@@ -476,6 +494,7 @@ function shown(state) {
 }
 
 module.exports = {
+  endBuild,
   shown,
   get,
   read,

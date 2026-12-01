@@ -359,7 +359,7 @@ async function buildSlice(blogID, folder, options = {}) {
         shown = true;
       } else if (shown) {
         shown = false;
-        await progress.clear(blogID);
+        await progress.endBuild(blogID);
       }
     } catch (err) {
       log(blogID, "could not report progress", err.message || err);
@@ -447,7 +447,7 @@ async function buildSlice(blogID, folder, options = {}) {
   // Nothing else adds to it while this slice holds the lock.
   if (!remaining) {
     await client.del(sinceKey(blogID));
-    if (shown) await progress.clear(blogID);
+    if (shown) await progress.endBuild(blogID);
   } else if (shown || finished) {
     await reportProgress(true);
   }

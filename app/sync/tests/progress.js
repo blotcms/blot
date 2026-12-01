@@ -443,6 +443,27 @@ describe("sync progress", function () {
     });
   });
 
+  it("keeps a transfer still expecting more when the build queue empties", async function () {
+    const blogID = this.blog.id;
+    const now = Date.now();
+
+    // An iCloud transfer: 25 of 100 so far, more to come
+    await progress.expect(blogID, 100, { now });
+    for (let i = 0; i < 25; i++) await progress.syncing(blogID, { now });
+
+    const paths = [];
+    for (let i = 0; i < 30; i++) paths.push("/post-" + i + ".txt");
+    await buildQueue.add(blogID, paths);
+
+    const slice = await buildQueue.buildSlice(blogID, fakeFolder());
+    expect(slice.remaining).toBe(0);
+
+    const state = await progress.read(blogID);
+    expect(state.phase).toBe("syncing");
+    expect(state.done).toBe(25);
+    expect(state.total).toBe(100);
+  });
+
   it("shows no bar while a small backlog builds", async function () {
     const blogID = this.blog.id;
 
