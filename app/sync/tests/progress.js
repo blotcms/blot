@@ -417,14 +417,16 @@ describe("sync progress", function () {
       expect(state.total).toBe(40);
     }
 
-    // A small backlog beside the transfer doesn't ask for it to be cleared
+    // A small backlog beside the transfer shows nothing, and ending the
+    // build's part (as the build queue does) keeps the transfer
     expect(
       await progress.building(
         blogID,
         { done: 40, total: progress.THRESHOLD },
         { force: true }
       )
-    ).toBe(true);
+    ).toBe(false);
+    await progress.endBuild(blogID);
     expect((await progress.get(blogID)).done).toBe(40);
 
     await progress.building(

@@ -323,19 +323,9 @@ async function settle(blogID) {
 async function building(blogID, progress, options = {}) {
   const now = options.now || Date.now();
 
-  if (progress.total <= THRESHOLD) {
-    // Not while a transfer is active: the caller would clear its count. A
-    // build too small to show is dropped from beside it.
-    try {
-      if (await client.hExists(key(blogID), "syncing")) {
-        await client.hDel(key(blogID), BUILD_FIELDS);
-        return true;
-      }
-    } catch (err) {
-      log(blogID, "could not write", err.message || err);
-    }
-    return false;
-  }
+  // Too small to show: the caller ends the build's part with endBuild, which
+  // keeps an active transfer
+  if (progress.total <= THRESHOLD) return false;
   if (!options.force && !due(blogID, now)) return true;
 
   try {

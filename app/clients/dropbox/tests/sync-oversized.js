@@ -62,6 +62,7 @@ describe("dropbox sync/index with a file over the download size limit", function
           status: function () {},
           update: async () => {},
           queue: async () => {},
+          expect: async () => {},
         });
       },
     };
