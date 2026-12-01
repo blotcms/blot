@@ -10,8 +10,10 @@
      makes them transparent until then, so without a script they show as
      usual, and one listener for the whole page marks each loaded. One that
      loads while the page is still being read (from the cache, say) shows
-     at once, as partials/footer.html shows those loaded by its end. -->
-<script>(function(d){d.documentElement.classList.add("js-fade");function f(v){var t=v.target,c=t.classList;if(t.tagName!=="IMG"||!t.hasAttribute("data-fade")||c.contains("is-loaded"))return;if(d.readyState=="loading"){c.add("is-loaded","is-instant");requestAnimationFrame(function(){requestAnimationFrame(function(){c.remove("is-instant")})})}else c.add("is-loaded","is-fade-in")}d.addEventListener("load",f,true);d.addEventListener("error",f,true)})(document)</script>
+     at once, as partials/footer.html shows those loaded by its end. An
+     image inside data-fade-group (a person or a tool on the homepage)
+     brings the whole group in with it, its name and words too. -->
+<script>(function(d){d.documentElement.classList.add("js-fade");function f(v){var t=v.target;if(t.tagName!=="IMG"||!t.hasAttribute("data-fade")||t.classList.contains("is-loaded"))return;var l=[t],g=t.closest("[data-fade-group]");g&&l.push(g);l.forEach(function(e){var c=e.classList;if(d.readyState=="loading"){c.add("is-loaded","is-instant");requestAnimationFrame(function(){requestAnimationFrame(function(){c.remove("is-instant")})})}else c.add("is-loaded","is-fade-in")})}d.addEventListener("load",f,true);d.addEventListener("error",f,true)})(document)</script>
 <!-- The public pages' description, the page's own or Blot's, and the Open
      Graph and Twitter tags that link previews read, from the same title,
      description and address (documentation/index.js sets canonicalURL) -->

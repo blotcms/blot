@@ -71,7 +71,8 @@
 {{^selected.dashboard}}
 <!-- Images that finished before this point (cached, or quick) show at
      once, without the fade (partials/head.html, css/fade.css): is-instant
-     holds off their own opacity transitions until the next frames -->
-<script>(function(l){[].forEach.call(document.querySelectorAll("img[data-fade]:not(.is-loaded)"),function(i){if(i.complete&&i.naturalWidth){i.classList.add("is-loaded","is-instant");l.push(i)}});l.length&&requestAnimationFrame(function(){requestAnimationFrame(function(){l.forEach(function(i){i.classList.remove("is-instant")})})})})([])</script>
+     holds off their own opacity transitions until the next frames. An
+     image's data-fade-group shows with it -->
+<script>(function(l){[].forEach.call(document.querySelectorAll("img[data-fade]:not(.is-loaded)"),function(i){if(i.complete&&i.naturalWidth){var g=i.closest("[data-fade-group]");[i].concat(g?[g]:[]).forEach(function(e){e.classList.add("is-loaded","is-instant");l.push(e)})}});l.length&&requestAnimationFrame(function(){requestAnimationFrame(function(){l.forEach(function(i){i.classList.remove("is-instant")})})})})([])</script>
 <script defer src="{{#cdn}}/documentation.min.js{{/cdn}}"></script>
 {{/selected.dashboard}}

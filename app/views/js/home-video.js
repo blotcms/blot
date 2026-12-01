@@ -7,13 +7,19 @@
 // It plays only while the card is on screen; with reduced motion it stays
 // a still frame. Clicking the card opens the video (js/watch.js,
 // data-watch-trigger).
+//
+// The page first shows a picture of the opening frame, with the scene in a
+// <template> (partials/video-thumbnail.html), so neither the scene nor
+// pane's stylesheet holds up the first paint. Once the page has loaded,
+// this fetches the stylesheet and the scene's pictures, puts the scene in
+// place of the picture, and plays it. With reduced motion the picture stays.
 
 const springValue = require("./spring.js");
 
 const card = document.querySelector(".home-video");
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-if (card && !motion.matches) {
+const start = () => {
   const scene = card.querySelector(".home-video-scene");
   const pointer = card.querySelector("[data-home-video-pointer]");
   const files = [...card.querySelectorAll(".home-video-finder .pane-tree li")];
@@ -230,4 +236,71 @@ if (card && !motion.matches) {
       update();
     }).observe(card);
   } else update();
+};
+
+// Resolves once the stylesheet at href has loaded, whether this adds it or
+// the page already links it; rejects if it can't be loaded
+const stylesheet = (href) =>
+  new Promise((resolve, reject) => {
+    let link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(
+      (link) => link.href === href
+    );
+    if (link && link.sheet) return resolve();
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.append(link);
+    }
+    link.addEventListener("load", resolve);
+    link.addEventListener("error", reject);
+  });
+
+// Every picture the scene shows, as <img> or as a background, loaded and
+// decoded, so it draws complete in place of the poster. One that fails is
+// left out rather than holding the scene back
+const pictures = (fragment) => {
+  const urls = new Set();
+  fragment.querySelectorAll("img").forEach((img) => urls.add(img.src));
+  fragment.querySelectorAll("[style]").forEach((el) => {
+    for (const [, url] of el.getAttribute("style").matchAll(/url\(([^)]+)\)/g))
+      urls.add(url.replace(/^["']|["']$/g, ""));
+  });
+  return Promise.all(
+    [...urls].map((url) => {
+      const img = new Image();
+      img.src = url;
+      return img.decode().catch(() => {});
+    })
+  );
+};
+
+const loaded = new Promise((resolve) =>
+  document.readyState === "complete"
+    ? resolve()
+    : window.addEventListener("load", resolve, { once: true })
+);
+
+if (card && !motion.matches) {
+  const scene = card.querySelector(".home-video-scene");
+  const template = scene.querySelector("template");
+  const poster = card.querySelector(".home-video-poster");
+
+  if (!template) start();
+  else
+    loaded
+      .then(() =>
+        Promise.all([
+          stylesheet(template.dataset.stylesheet),
+          pictures(template.content),
+        ])
+      )
+      .then(() => {
+        scene.replaceChildren(template.content);
+        if (poster) poster.remove();
+        start();
+      })
+      // Without the stylesheet the scene would draw unstyled: the poster
+      // stays, as with reduced motion
+      .catch(() => {});
 }

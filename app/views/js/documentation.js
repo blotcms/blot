@@ -5,6 +5,7 @@ require("./instant.page.js");
 // rather than setting window.Tagify, so questions-edit.js never used it
 require("./examples.js");
 require("./home-video.js");
+require("./home-folders.js");
 require("./home-folder-carousel.js");
 require("./templates.js");
 require("./template-thumbs.js");

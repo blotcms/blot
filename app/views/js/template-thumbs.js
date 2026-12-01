@@ -1,8 +1,9 @@
-// The template cards' folder windows (homepage and /templates) show the demo
+// The template cards' folder windows on /templates show the demo
 // folder's first pictures as thumbnails on hover. The build keeps each
 // picture's URL in data-pane-src (documentation/build/templates.js), so the
 // cards cost no requests until someone points at, or tabs to, one: then that
-// card's thumbnails load.
+// card's thumbnails load. The homepage shows pictures of the windows
+// instead (js/home-folders.js).
 (function () {
   function load(event) {
     const target = event.target;

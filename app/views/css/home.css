@@ -333,6 +333,17 @@
   margin: 0;
 }
 
+/* A picture of the scene's opening frame, over it until js/home-video.js
+   has put the live scene in place (partials/video-thumbnail.html) */
+.home-video-poster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Finder on the left with the desktop icons under it, Safari on the right */
 .home-video-finder {
   position: absolute;
@@ -644,6 +655,18 @@
 
 .home-template-folder .pane-tree {
   overflow: hidden;
+}
+
+/* The homepage's folder is a picture of the window (js/home-folders.js),
+   with a transparent margin for its shadow: 24px around the 600 x 375
+   window, so 4% of its width to the sides and 6.4% of its height above */
+.home-template-folder > img {
+  position: absolute;
+  top: -6.4%;
+  left: -4%;
+  display: block;
+  width: 108%;
+  height: auto;
 }
 
 /* Pointing at a card (or focusing it) cross-fades the screenshot into the
