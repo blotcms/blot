@@ -7,6 +7,7 @@ const { handleRedisUnavailable } = require("../unavailable");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const stampLastSync = require("./stampLastSync");
+const reportPending = require("./reportPending");
 const liveLag = require("../../util/liveLag");
 const database = require("../../database");
 
@@ -47,6 +48,7 @@ module.exports = async function (req, res) {
     }
 
     if (shouldIgnoreFile(filePath)) {
+      await reportPending(req, blogID);
       return res.sendStatus(204);
     }
 
@@ -84,6 +86,7 @@ module.exports = async function (req, res) {
     );
 
     if (await isFileAlreadyCurrent()) {
+      await reportPending(req, blogID);
       return res
         .status(200)
         .send(`File already up to date for blogID: ${blogID}`);
@@ -104,6 +107,7 @@ module.exports = async function (req, res) {
         }
 
         if (await isFileAlreadyCurrent()) {
+          await reportPending(req, blogID);
           return res
             .status(200)
             .send(`File already up to date for blogID: ${blogID}`);
@@ -123,6 +127,7 @@ module.exports = async function (req, res) {
           await queueOrRollBack(blogID, folder, filePath, modifiedTime);
           await database.clearUploadPending(blogID, filePath);
           folder.status("Updated placeholder " + filePath);
+          await reportPending(req, blogID);
 
           console.warn(
             "Placeholder created for oversized source file at:",
@@ -163,6 +168,7 @@ module.exports = async function (req, res) {
           await liveLag.record(modifiedTime);
 
         console.log(`File successfully written to: ${filePath}`);
+        await reportPending(req, blogID);
         res
           .status(200)
           .send(`File successfully uploaded for blogID: ${blogID}`);

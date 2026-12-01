@@ -190,6 +190,43 @@ describe("sync progress", function () {
     expect(await progress.read(blogID)).toBe(null);
   });
 
+  it("sets the total to the count plus what the client has left, raising or lowering it", async function () {
+    const blogID = this.blog.id;
+
+    // A small batch starts no total
+    await progress.expectRemaining(blogID, 3, { now: 1000 });
+    expect(await progress.read(blogID)).toBe(null);
+
+    await progress.syncing(blogID, { now: 1000 });
+    await progress.expectRemaining(blogID, 99, { now: 1000 });
+    expect((await progress.read(blogID)).total).toBe(100);
+
+    // A change which needed no path: one fewer to come
+    await progress.expectRemaining(blogID, 98, { now: 2000 });
+    expect((await progress.read(blogID)).total).toBe(99);
+
+    await queueMany(blogID, 10, 3000);
+    await progress.expectRemaining(blogID, 100, { now: 20000 });
+    expect((await progress.read(blogID)).total).toBe(111);
+  });
+
+  it("ends the transfer when the client has nothing left", async function () {
+    const blogID = this.blog.id;
+
+    await progress.expectRemaining(blogID, 50, { now: Date.now() });
+    await queueMany(blogID, 30);
+    expect((await progress.get(blogID)).total).toBe(50);
+
+    // The rest turned out to need no path
+    await progress.expectRemaining(blogID, 0);
+    expect(await progress.read(blogID)).toBe(null);
+
+    // Nothing was expected: counted as before
+    await queueMany(blogID, 5);
+    await progress.expectRemaining(blogID, 0);
+    expect((await progress.read(blogID)).done).toBe(5);
+  });
+
   it("writes at most once a second", async function () {
     const blogID = this.blog.id;
 

@@ -9,6 +9,7 @@ import { fileVersion, diskMatches } from "../birdState.js";
 import downloadBirdsVersion from "../downloadBirdsVersion.js";
 import { join } from "path";
 import { pushInTurn } from "../limiters.js";
+import { pendingHeader } from "../pathOrder.js";
 
 class FileTooLargeError extends Error {
   constructor({ path, size, maxFileSize, mtime }) {
@@ -48,8 +49,9 @@ const evictAfterPush = (filePath) => {
 
 // fromWalk: pushed by the walk of a directory that appeared (a folder moved
 // or copied in), whose files keep their old mtimes, so Blot doesn't count
-// mtime-to-now as sync delay (app/clients/icloud/util/liveLag.js)
-export default async (blogID, path, { fromWalk = false } = {}) => {
+// mtime-to-now as sync delay (app/clients/icloud/util/liveLag.js). turn: the
+// action's turn (pathOrder.js), to tell Blot how many changes are left.
+export default async (blogID, path, { fromWalk = false, turn } = {}) => {
   // Input validation
   if (!blogID || typeof blogID !== "string") {
     console.error(clfdate(), "Invalid blogID for upload client request", {
@@ -92,6 +94,7 @@ export default async (blogID, path, { fromWalk = false } = {}) => {
             modifiedTime,
             "x-placeholder": "true",
             "x-original-size": String(size),
+            ...pendingHeader(turn),
           },
         })
       );
@@ -247,6 +250,7 @@ export default async (blogID, path, { fromWalk = false } = {}) => {
           pathBase64,
           modifiedTime,
           ...(fromWalk && { fromDirectoryWalk: "true" }),
+          ...pendingHeader(turn),
         },
         body: fileBuffer,
       });

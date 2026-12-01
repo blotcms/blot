@@ -6,6 +6,7 @@ const { handleRedisUnavailable } = require("../unavailable");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const stampLastSync = require("./stampLastSync");
+const reportPending = require("./reportPending");
 
 module.exports = async function (req, res) {
   try {
@@ -20,6 +21,7 @@ module.exports = async function (req, res) {
     }
 
     if (shouldIgnoreFile(dirPath)) {
+      await reportPending(req, blogID);
       return res.sendStatus(204);
     }
 
@@ -31,6 +33,7 @@ module.exports = async function (req, res) {
 
     if (directoryExists) {
       console.log(`Directory already exists at: ${dirPath}`);
+      await reportPending(req, blogID);
       return res
         .status(200)
         .set("directory-created", "false")
@@ -75,6 +78,7 @@ module.exports = async function (req, res) {
         }
 
         console.log(`Directory successfully created: ${dirPath}`);
+        await reportPending(req, blogID);
         res
           .status(200)
           .set("directory-created", String(!directoryExistsInLock))

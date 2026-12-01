@@ -4,6 +4,7 @@ const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");
 const stampLastSync = require("./stampLastSync");
+const reportPending = require("./reportPending");
 
 module.exports = async function (req, res) {
   try {
@@ -21,6 +22,7 @@ module.exports = async function (req, res) {
 
     if (!(await storage.exists(blogID, filePath))) {
       console.warn(`File not found (pre-lock): ${filePath}`);
+      await reportPending(req, blogID);
       return res.sendStatus(204);
     }
 
@@ -42,6 +44,7 @@ module.exports = async function (req, res) {
 
         if (!(await storage.exists(blogID, filePath))) {
           console.warn(`File not found (locked): ${filePath}`);
+          await reportPending(req, blogID);
           return res.sendStatus(204);
         }
 
@@ -78,6 +81,7 @@ module.exports = async function (req, res) {
         }
 
         console.log(`Successfully deleted: ${filePath}`);
+        await reportPending(req, blogID);
         return res
           .status(200)
           .send(`Successfully deleted for blogID: ${blogID}`);
