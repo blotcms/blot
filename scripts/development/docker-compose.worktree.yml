@@ -29,6 +29,8 @@ services:
       - NODE_COMPILE_CACHE=/tmp/node-compile-cache
       # Skips the scheduler, sync clients and the start email
       - BLOT_PREVIEW=true
+      # The To do list, through the worktree's folder (volumes, below)
+      - BLOT_TODO_PATH=/usr/src/checkout/TODO
       # Slots build and watch SITE templates from this worktree's
       # app/templates/source. Templates live in the shared dev Redis, so
       # this overwrites what the main stack (and other slots) built.
@@ -47,8 +49,10 @@ services:
       - ${WORKTREE_ROOT}/tests:/usr/src/app/tests
       - ${WORKTREE_ROOT}/scripts:/usr/src/app/scripts
       - ${WORKTREE_ROOT}/config:/usr/src/app/config
-      # The Updates page and the About section read the To do list from it
-      - ${WORKTREE_ROOT}/TODO:/usr/src/app/TODO:ro
+      # The Updates page and the About section read the To do list (TODO)
+      # through the worktree's folder, read-only: git replaces TODO rather
+      # than writing into it, which a single-file mount doesn't follow
+      - ${WORKTREE_ROOT}:/usr/src/checkout:ro
     # The image is the main stack's unit (Dockerfile target dev-unit), whose
     # health check needs the proxy this container doesn't run
     healthcheck:
