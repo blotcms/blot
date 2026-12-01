@@ -6,6 +6,7 @@ import notifyServerStarted from "./httpClient/notifyServerStarted.js";
 import clfdate from "./util/clfdate.js";
 import monitorer from "./monitorer.js";
 import permissionCheck from "./permissionCheck.js";
+import networkCheck from "./networkCheck.js";
 import uploadRoute from "./routes/upload.js";
 import deleteRoute from "./routes/delete.js";
 import mkdirRoute from "./routes/mkdir.js";
@@ -107,6 +108,9 @@ const startServer = async () => {
 
     // Report folders shared View only after setup (permissionCheck.js)
     permissionCheck();
+
+    // Check the network both ways and record it when it fails
+    networkCheck();
 
     console.log(clfdate(), "Macserver started successfully");
   } catch (error) {

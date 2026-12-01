@@ -1,3 +1,9 @@
 iCloud server recovered
 
 The mac server is responding again after a failed stats request.
+
+{{#network}}
+- {{.}}
+{{/network}}
+
+"offline" means the Mac could reach neither Blot nor the control site, so its own connection or its provider's network was down. "blot_unreachable" means it could reach the control site but not Blot: the route between them, or a block on Blot's address. The Mac's diagnostics for the outage are in `~/Library/Application Support/blot-macserver/network-outages.json` on the macserver, ready to send to the provider.

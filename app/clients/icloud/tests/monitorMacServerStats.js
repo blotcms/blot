@@ -6,6 +6,7 @@ describe("icloud monitorMacServerStats", function () {
   const paths = {
     monitor: require.resolve("../util/monitorMacServerStats"),
     liveLag: require.resolve("../util/liveLag"),
+    probe: require.resolve("../util/probeMacServer"),
     fetch: require.resolve("../util/rateLimitedFetchWithRetriesAndTimeout"),
     email: require.resolve("helper/email"),
     redis: require.resolve("models/client"),
@@ -51,6 +52,10 @@ describe("icloud monitorMacServerStats", function () {
       },
     });
     stub("scheduleExclusive", { schedule: () => ({ cancel() {} }) });
+    stub("probe", async () => ({
+      lines: ["tcp mac:3000: timed out"],
+      verdict: "down",
+    }));
     stub("fetch", async () => {
       if (response instanceof Error) throw response;
       return Buffer.from(JSON.stringify(response ?? null));
@@ -68,6 +73,7 @@ describe("icloud monitorMacServerStats", function () {
       ICLOUD_APPROACHING_QUOTA_LIMIT: record("quota-warning"),
       ICLOUD_SYNC_DELAYED: record("delayed"),
       ICLOUD_SYNC_RECOVERED: record("caught-up"),
+      ICLOUD_MACSERVER_NETWORK: record("mac-network"),
     });
 
     delete require.cache[paths.monitor];
@@ -230,5 +236,64 @@ describe("icloud monitorMacServerStats", function () {
       name: "icloud-macserver-stats",
       rule: "* * * * *",
     });
+  });
+  it("emails once when the Mac reports it can't reach Blot, and again after it recovers", async function () {
+    const { check } = require(paths.monitor);
+    const failing = () => ({
+      ...healthy(),
+      network: {
+        state: "blot_unreachable",
+        current_outage: {
+          kind: "blot_unreachable",
+          started_at: "2026-12-01T02:20:00.000Z",
+          minutes: 3,
+          blot_error: "ETIMEDOUT",
+          control_error: null,
+        },
+        last_outage: null,
+      },
+    });
+
+    response = failing();
+    await check();
+    await check();
+    expect(sent).toEqual(["mac-network"]);
+
+    response = { ...healthy(), network: { state: "ok" } };
+    await check();
+    response = failing();
+    await check();
+    expect(sent).toEqual(["mac-network", "mac-network"]);
+  });
+
+  it("does not email that the Mac can't reach Blot straight after it recovers", async function () {
+    const { check } = require(paths.monitor);
+    response = new Error("connection refused");
+    await check();
+
+    response = {
+      ...healthy(),
+      network: {
+        state: "offline",
+        current_outage: { kind: "offline", started_at: "x", minutes: 60 },
+        last_outage: null,
+      },
+    };
+    await check();
+
+    expect(sent).toEqual(["down", "recovered"]);
+  });
+
+  it("emails server down even when the probes fail", async function () {
+    stub("probe", async () => {
+      throw new Error("bad address");
+    });
+    delete require.cache[paths.monitor];
+    const { check } = require(paths.monitor);
+    response = new Error("connection refused");
+
+    await check();
+
+    expect(sent).toEqual(["down"]);
   });
 });
