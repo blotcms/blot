@@ -153,6 +153,12 @@ async function sync(blog, folder, stampLastSync) {
   // blog folder in the user's Dropbox folder.
   folder.status("Fetching changes from Dropbox");
 
+  // How many changes the sync expects to queue in all, once known (0 when
+  // not), and how many it has queued
+  let expected = 0;
+  let queued = 0;
+  let counted = false;
+
   for (;;) {
     let result;
 
@@ -167,6 +173,39 @@ async function sync(blog, folder, stampLastSync) {
     }
 
     folder.log(`Fetched ${result.entries.length} changes from Dropbox`);
+
+    // A big change comes in pages, so the progress bar can only show "x of y"
+    // if the rest are counted first. Only the first page of a sync is asked
+    // about: the real loop below still fetches every page itself, from its
+    // own cursors, and nothing here is stored. A failure only means there is
+    // no total.
+    if (!counted && result.has_more && typeof delta.count === "function") {
+      counted = true;
+
+      try {
+        const more = await delta.count(
+          result.cursor,
+          result.path_display,
+          signal
+        );
+        // Pages queued before the count (a sync which polls again after a
+        // first page with no more) are part of the total too
+        expected = queued + result.entries.length + more;
+        await folder.expect(expected);
+      } catch (err) {
+        if (cancelled(err, signal)) throw err;
+        expected = 0;
+        folder.log("Could not count the changes on Dropbox", err);
+      }
+    }
+
+    // Changes which arrive later, and the deletes added for a case-only
+    // rename, make a page larger than counted: the bar must not pass its
+    // total
+    if (expected && queued + result.entries.length > expected) {
+      expected = queued + result.entries.length;
+      await folder.expect(expected);
+    }
 
     // Now we attempt to apply the changes which occured in the
     // user's folder on Dropbox to the blog folder on Blot's server.
@@ -230,6 +269,7 @@ async function sync(blog, folder, stampLastSync) {
             modified: item.server_modified,
             since: "dropbox-server-modified",
           });
+          queued++;
         } catch (err) {
           // A disconnect: the sync stops
           if (cancelled(err, signal)) throw err;
