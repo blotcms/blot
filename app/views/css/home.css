@@ -668,6 +668,8 @@
   left: -8%;
   display: block;
   width: 116%;
+  /* Wider than the folder, past the pages' max-width: 100% on images */
+  max-width: none;
   height: auto;
 }
 
