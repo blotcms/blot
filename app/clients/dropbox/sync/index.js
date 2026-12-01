@@ -188,7 +188,9 @@ async function sync(blog, folder, stampLastSync) {
           result.path_display,
           signal
         );
-        expected = result.entries.length + more;
+        // Pages queued before the count (a sync which polls again after a
+        // first page with no more) are part of the total too
+        expected = queued + result.entries.length + more;
         await folder.expect(expected);
       } catch (err) {
         if (cancelled(err, signal)) throw err;
