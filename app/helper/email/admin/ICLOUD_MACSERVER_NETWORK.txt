@@ -1,0 +1,9 @@
+iCloud server can't reach Blot
+
+Blot can reach the mac server, but the mac server's own network check is failing ({{state}}), so its pushes to Blot will fail too:
+
+{{#network}}
+- {{.}}
+{{/network}}
+
+"blot_unreachable" means the Mac reaches the control site but not Blot: look for a block on Blot's address at the Mac's provider. "offline" means it reaches neither. The Mac logs diagnostics (routes, pings, traceroute to Blot) as it goes: `ssh macserver "grep -A3 'Network check failed' ~/.pm2/logs/macserver-out.log | tail -40"`. You'll get this email again only after the Mac reports its network fixed.

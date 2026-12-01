@@ -15,6 +15,14 @@ Each blog's shared folder is nested in a folder of Blot's own (`blogFolder.js`, 
 
 A `blog_<id>` without the marker, or holding no folder or more than one, has no shared folder: `rootOf(blogID)` throws for it rather than read or write anything in `blog_<id>` itself. Every path for a blog goes through `rootOf(blogID)`. Never send a `blog_<id>` to the Trash: `util/leaveFolder.js` refuses it and leaves only the shared folder inside.
 
+### Network outages
+
+Blot asks the Mac for `/stats` every minute and emails "iCloud server down" when it gets no answer. The macserver checks the other way too (`networkCheck.js`): every minute it asks Blot (`/clients/icloud/ping`) and, as a control, `captive.apple.com`. When Blot doesn't answer, it logs `Network check failed (offline)` if the control failed too (the Mac's own connection, or its provider's network) or `(blot_unreachable)` if only Blot failed (the route, or a block on Blot's address). It then records the interface, routes, gateway and outside pings, a port check and a traceroute to Blot, and does so again every ten minutes until Blot answers. Each outage is kept, with those diagnostics, in `~/Library/Application Support/blot-macserver/network-outages.json` (the last 20). That is the file to send the hosting provider.
+
+`/stats` reports the check's state, so the "recovered" email says what kind of outage it was, and Blot emails "iCloud server can't reach Blot" when it reaches the Mac but the Mac can't reach it. The "down" email has Blot's side: whether the Mac accepted connections on the macserver's port and on ssh, and whether Blot could reach the control site.
+
+For an outage before this check existed, the macOS log has the Mac's view (`/usr/bin/log`: zsh's `log` builtin hides it): `/usr/bin/log show --start "<local time>" --end "<local time>" --style compact`, then count `tcp connect incoming` lines for port 3000 (Blot reaching the Mac) and `flow:finish_connect` lines (the Mac reaching anywhere) per few minutes. Debug-level lines are only kept for a day or two.
+
 ### Step 1: Create an `.env` File
 
 Create a `.env` file to store your environment variables:
