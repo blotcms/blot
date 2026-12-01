@@ -393,6 +393,54 @@ describe("sync progress", function () {
     });
   });
 
+  it("keeps a transfer's count steady while builds interleave, and shows the build once it ends", async function () {
+    const blogID = this.blog.id;
+
+    await progress.expect(blogID, 40, { now: 1000 });
+
+    for (let i = 1; i <= 40; i++) {
+      await progress.syncing(blogID, { now: 5000 + i * progress.THROTTLE_MS });
+
+      // A slice builds in between, with a big backlog
+      if (i % 5 === 0)
+        await progress.building(
+          blogID,
+          { done: i, total: 300, startedAt: 1000 },
+          { force: true }
+        );
+
+      const state = await progress.get(blogID);
+      expect(state.phase).toBe("syncing");
+      expect(state.done).toBe(i);
+      expect(state.total).toBe(40);
+    }
+
+    // A small backlog beside the transfer doesn't ask for it to be cleared
+    expect(
+      await progress.building(
+        blogID,
+        { done: 40, total: progress.THRESHOLD },
+        { force: true }
+      )
+    ).toBe(true);
+    expect((await progress.get(blogID)).done).toBe(40);
+
+    await progress.building(
+      blogID,
+      { done: 45, total: 300, startedAt: 1000 },
+      { force: true }
+    );
+
+    // The transfer ends: the build shows
+    await progress.endSyncing(blogID, await progress.read(blogID), 1e12);
+    expect(await progress.get(blogID)).toEqual({
+      phase: "building",
+      done: 45,
+      total: 300,
+      startedAt: 1000,
+    });
+  });
+
   it("shows no bar while a small backlog builds", async function () {
     const blogID = this.blog.id;
 

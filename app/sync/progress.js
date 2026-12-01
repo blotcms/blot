@@ -22,7 +22,8 @@ const clfdate = require("helper/clfdate");
 //                The transfer ends when a slice of the build queue starts
 //                (endSyncing), unless the client said more is coming (the
 //                total is above the count) and a path was queued in the
-//                last IDLE_MS. A build which shows its own bar replaces it.
+//                last IDLE_MS. A build never removes or resets it: the page
+//                shows the transfer while it lasts, the build carried beside it.
 //
 // The hash expires an hour after its last write, so a process killed mid-sync
 // can't leave a bar up for good. Each change is also published on the blog's
@@ -47,6 +48,8 @@ const TTL_SECONDS = 60 * 60;
 const IDLE_MS = 60 * 1000;
 
 const PREFIX = "progress:";
+
+const BUILD_FIELDS = ["done", "total", "startedAt"];
 
 const SYNCING_FIELDS = ["syncing", "syncStartedAt", "syncingTotal", "syncAt"];
 
@@ -146,25 +149,24 @@ function due(blogID, now = Date.now()) {
 async function write(blogID, progress, now) {
   lastWrite.set(blogID, now);
 
-  const multi = client.multi();
-
-  // A sync's mirroring and the build keep their own fields, so neither
-  // resets the other's count
-  if (progress.phase === "building") {
-    multi
-      .hSet(key(blogID), {
-        done: String(progress.done),
-        total: String(progress.total),
-        startedAt: String(progress.startedAt),
-      })
-      .hDel(key(blogID), SYNCING_FIELDS);
-  }
-
-  multi
+  // The build and a transfer's mirroring keep their own fields, and only the
+  // transfer's own end removes its fields, so a build slice never resets its
+  // count. While a transfer is active the page keeps showing it, with this
+  // build carried beside it.
+  const results = await client
+    .multi()
+    .hSet(key(blogID), {
+      done: String(progress.done),
+      total: String(progress.total),
+      startedAt: String(progress.startedAt),
+    })
     .expire(key(blogID), TTL_SECONDS)
-    .publish(channel(blogID), PREFIX + JSON.stringify(progress));
+    .hGetAll(key(blogID))
+    .exec();
 
-  await multi.exec();
+  const state = visible(parse(results[2]));
+  const message = state && state.phase === "syncing" ? shown(state) : progress;
+  await client.publish(channel(blogID), PREFIX + JSON.stringify(message));
 }
 
 // Publishes the transfer's state, at most once a second
@@ -315,12 +317,25 @@ async function settle(blogID) {
 // While the build queue is worked through: done paths are built and total is
 // those plus the ones still queued. A backlog of THRESHOLD or fewer shows
 // nothing: resolves to false then, so the caller can clear what a sync's
-// mirroring left. force skips the throttle, for the end of a slice. Never
+// mirroring left (it resolves to true while a transfer is active, which this
+// never ends or resets). force skips the throttle, for the end of a slice. Never
 // rejects.
 async function building(blogID, progress, options = {}) {
   const now = options.now || Date.now();
 
-  if (progress.total <= THRESHOLD) return false;
+  if (progress.total <= THRESHOLD) {
+    // Not while a transfer is active: the caller would clear its count. A
+    // build too small to show is dropped from beside it.
+    try {
+      if (await client.hExists(key(blogID), "syncing")) {
+        await client.hDel(key(blogID), BUILD_FIELDS);
+        return true;
+      }
+    } catch (err) {
+      log(blogID, "could not write", err.message || err);
+    }
+    return false;
+  }
   if (!options.force && !due(blogID, now)) return true;
 
   try {
