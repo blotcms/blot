@@ -236,17 +236,19 @@ describe("sync progress", function () {
     // The count is kept for every path, the publishes are throttled
     expect((await progress.get(blogID)).done).toBe(2);
 
-    // The end of a slice is written whatever the time
+    // The end of a slice is written whatever the time, beside the transfer
     await progress.building(
       blogID,
       { done: 5, total: 60, startedAt: 1000 },
       { force: true, now: 5000 + progress.THROTTLE_MS + 1 }
     );
-    expect(await progress.get(blogID)).toEqual({
-      phase: "building",
-      done: 5,
-      total: 60,
-      startedAt: 1000,
+    expect(await progress.read(blogID)).toEqual({
+      phase: "syncing",
+      done: 2,
+      total: 100,
+      startedAt: 5000,
+      syncAt: 5600,
+      build: { done: 5, total: 60, startedAt: 1000 },
     });
   });
 

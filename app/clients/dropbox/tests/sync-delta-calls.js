@@ -28,6 +28,7 @@ describe("dropbox sync/index delta calls", function () {
           status: function () {},
           update: async () => {},
           queue: async () => {},
+          expect: async () => {},
         });
       },
     };
