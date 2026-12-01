@@ -17,6 +17,11 @@ function toMs(value) {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+// Stripe timestamps are in seconds; 0 when missing
+function secondsToMs(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value * 1000 : 0;
+}
+
 // The plan's billing interval, from the plans in config, or null when the plan
 // isn't one of ours any more
 function paypalIntervalMs(planID) {
@@ -34,7 +39,7 @@ function paypalIntervalMs(planID) {
 
 // Stripe's own view of the customer's subscriptions, not the copy the
 // webhooks cache on the user, which can be stale or name an old subscription
-async function stripeReason(user, candidate) {
+async function stripeReason(user, candidate, now) {
   var customer = user.subscription && user.subscription.customer;
 
   if (!customer) return null;
@@ -61,6 +66,31 @@ async function stripeReason(user, candidate) {
 
     if (status === "active" || status === "trialing" || status === "paused")
       return "Stripe subscription " + subscription.id + " is " + status;
+
+    // Every cancelled subscription gets its own month of grace, not just the
+    // one cached on the user, which may be an older one. The later of when
+    // it ended and the end of the period it paid for, so one cancelled
+    // straight away still waits out the time it was paid for.
+    if (status === "canceled") {
+      var periodEnd = Math.max(
+        secondsToMs(subscription.ended_at),
+        secondsToMs(subscription.current_period_end),
+        secondsToMs(
+          subscription.items &&
+            subscription.items.data &&
+            subscription.items.data[0] &&
+            subscription.items.data[0].current_period_end
+        )
+      );
+
+      if (periodEnd + ONE_MONTH_MS > now)
+        return (
+          "Stripe subscription " +
+          subscription.id +
+          " ended " +
+          new Date(periodEnd).toISOString()
+        );
+    }
 
     // A cancelled account with a subscription Stripe is still trying to
     // collect for is overdue, not cancelled: leave it to the overdue rules
@@ -153,7 +183,8 @@ module.exports = async function providerCheck(user, candidate, now) {
   now = now || Date.now();
 
   return (
-    (await stripeReason(user, candidate)) || (await paypalReason(user, now))
+    (await stripeReason(user, candidate, now)) ||
+    (await paypalReason(user, now))
   );
 };
 

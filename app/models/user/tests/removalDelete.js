@@ -64,7 +64,14 @@ describe("removal confirmRemoval and deleteAccount", function () {
     this.user = await User.getById(this.user.uid);
     await User.disable(this.user);
 
-    this.stripe = stripeWith([{ id: "sub_gone", status: "canceled" }]);
+    this.stripe = stripeWith([
+      {
+        id: "sub_gone",
+        status: "canceled",
+        ended_at: subscription.current_period_end,
+        current_period_end: subscription.current_period_end,
+      },
+    ]);
     providerCheck._setStripe(this.stripe);
     Delete._setStripeClient(this.stripe);
 
@@ -107,6 +114,28 @@ describe("removal confirmRemoval and deleteAccount", function () {
     const result = await removal.confirmRemoval(this.user.uid);
 
     expect(result.keep).toContain("sub_new is active");
+  });
+
+  it("keeps an account with a newer Stripe subscription cancelled within the month", async function () {
+    providerCheck._setStripe(
+      stripeWith([
+        {
+          id: "sub_gone",
+          status: "canceled",
+          current_period_end: seconds(Date.now() - MONTH - 2 * DAY),
+        },
+        {
+          id: "sub_newer",
+          status: "canceled",
+          ended_at: seconds(Date.now() - 2 * DAY),
+          current_period_end: seconds(Date.now() - 2 * DAY),
+        },
+      ])
+    );
+
+    expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
+      "sub_newer ended"
+    );
   });
 
   it("keeps an account whose Stripe subscription is paused", async function () {
