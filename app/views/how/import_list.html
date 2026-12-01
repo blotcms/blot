@@ -1,81 +1,76 @@
-<ul class="clients">
-  {{^selected.blot}}
-  <li>
-    <a href="/how/configure/import/blot">
-      <img src="{{#cdn}}/images/logo.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Blot export</span>{{> chevron}}
-    </a>
-  </li>
-  {{/selected.blot}}
+<!-- The importers as cards (css/card-grid.css), each with its logo, as the
+     sync clients are (how/client_list.html); an importer's own page leaves
+     itself out. On the Import page, each importer's page and Set up site -->
+<ul class="card-grid" role="list">
   {{^selected.wordpress}}
   <li>
     <a href="/how/configure/import/wordpress">
-      <img src="{{#cdn}}/images/configure/wordpress.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">WordPress</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/wordpress.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">WordPress</span>
     </a>
   </li>
   {{/selected.wordpress}}
   {{^selected.squarespace}}
   <li>
     <a href="/how/configure/import/squarespace">
-      <img src="{{#cdn}}/images/configure/squarespace.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Squarespace</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/squarespace.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Squarespace</span>
     </a>
   </li>
   {{/selected.squarespace}}
   {{^selected.substack}}
   <li>
     <a href="/how/configure/import/substack">
-      <img src="{{#cdn}}/images/configure/substack.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Substack</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/substack.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Substack</span>
     </a>
   </li>
   {{/selected.substack}}
   {{^selected.ghost}}
   <li>
     <a href="/how/configure/import/ghost">
-      <img src="{{#cdn}}/images/configure/ghost.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Ghost</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/ghost.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Ghost</span>
     </a>
   </li>
   {{/selected.ghost}}
   {{^selected.medium}}
   <li>
     <a href="/how/configure/import/medium">
-      <img src="{{#cdn}}/images/configure/medium.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Medium</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/medium.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Medium</span>
     </a>
   </li>
   {{/selected.medium}}
   {{^selected.tumblr}}
   <li>
     <a href="/how/configure/import/tumblr">
-      <img src="{{#cdn}}/images/configure/tumblr.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Tumblr</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/tumblr.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Tumblr</span>
     </a>
   </li>
   {{/selected.tumblr}}
   {{^selected.blogger}}
   <li>
     <a href="/how/configure/import/blogger">
-      <img src="{{#cdn}}/images/configure/blogger.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Blogger</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/blogger.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Blogger</span>
     </a>
   </li>
   {{/selected.blogger}}
   {{^selected.arena}}
   <li>
     <a href="/how/configure/import/arena">
-      <img src="{{#cdn}}/images/configure/are.na.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">Are.na</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/are.na.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Are.na</span>
     </a>
   </li>
   {{/selected.arena}}
   {{^selected.feed}}
   <li>
     <a href="/how/configure/import/feed">
-      <img src="{{#cdn}}/images/configure/feed.svg{{/cdn}}" alt="" aria-hidden="true" />
-      <span class="a">RSS, Atom and JSON feeds</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/configure/feed.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Feeds</span>
     </a>
   </li>
   {{/selected.feed}}
