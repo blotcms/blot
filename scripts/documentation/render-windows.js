@@ -18,7 +18,7 @@
 //
 // origin defaults to https://blot.localhost; a worktree's preview slot
 // (https://b-blot.localhost) works too.
-/* global document, requestAnimationFrame -- page.evaluate runs these in the browser */
+/* global document, location, requestAnimationFrame -- page.evaluate runs these in the browser */
 const puppeteer = require("puppeteer");
 const sharp = require("sharp");
 const fs = require("fs-extra");
@@ -98,8 +98,19 @@ async function folders(browser) {
       const slugs = await page.evaluate((os) => {
         document.documentElement.dataset.os = os;
         document.querySelectorAll("img[data-pane-src]").forEach((img) => {
+          // Only a URL the build wrote, as js/template-thumbs.js checks
+          let url;
+          try {
+            url = new URL(img.getAttribute("data-pane-src"), location.href);
+          } catch (e) {
+            url = null;
+          }
           img.loading = "eager";
-          img.src = img.getAttribute("data-pane-src");
+          if (
+            url &&
+            (url.protocol === "https:" || url.origin === location.origin)
+          )
+            img.src = url.href;
           img.removeAttribute("data-pane-src");
         });
         return [...document.querySelectorAll(".home-template-folder")].map(
@@ -113,6 +124,9 @@ async function folders(browser) {
       await settle(page);
 
       for (let i = 0; i < slugs.length; i++) {
+        // The slug names a directory: a template's, never a path
+        if (!/^[a-z0-9-]+$/.test(slugs[i]))
+          throw new Error(`Unexpected template slug: ${slugs[i]}`);
         // One folder at a time, out of its card, at the window's own size
         // with room around it for its shadow, on nothing: css/home.css
         // scales it by the folder's width over 600px, so at 600px it isn't
