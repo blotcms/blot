@@ -34,9 +34,14 @@ describe("sandbox screenshot memory watchdog", function () {
   });
 
   describe("the meter", function () {
-    const pages = (n) => `100 ${n} 0 0 0 0 0`;
-    const rollup = (kb) =>
-      `00400000-ff Rollup\nRss: ${kb * 2} kB\nPss: ${kb} kB\n`;
+    // kB of anon and shmem, and of file pages, which are never counted
+    const rollup = (anon, shmem = 0, file = 5000) =>
+      `00400000-ff Rollup\nRss: ${(anon + shmem + file) * 2} kB\n` +
+      `Pss: ${anon + shmem + file} kB\nPss_Dirty: ${anon} kB\n` +
+      `Pss_Anon: ${anon} kB\nPss_File: ${file} kB\nPss_Shmem: ${shmem} kB\n`;
+    const status = (anon, shmem = 0, file = 5000) =>
+      `Name:\tchromium\nVmRSS:\t${anon + shmem + file} kB\n` +
+      `RssAnon:\t${anon} kB\nRssFile:\t${file} kB\nRssShmem:\t${shmem} kB\n`;
     // As the jail sees them: its own cgroup is the root of its namespace,
     // everything else in the container is outside it
     const jail = "0::/\n";
@@ -53,7 +58,7 @@ describe("sandbox screenshot memory watchdog", function () {
       expect(await meter.read()).toBe(null);
     });
 
-    it("sums the PSS of the processes in the jail's cgroup, not those outside it", async function () {
+    it("sums the anon and shmem PSS of the processes in the jail's cgroup, not their file pages or those outside it", async function () {
       const meter = memory.createMeter({
         env: { BLOT_BROWSER_MEMORY_MAX: "max" },
         io: fakeIO(
@@ -61,7 +66,7 @@ describe("sandbox screenshot memory watchdog", function () {
             "/proc/10/cgroup": jail,
             "/proc/10/smaps_rollup": rollup(100),
             "/proc/11/cgroup": jail,
-            "/proc/11/smaps_rollup": rollup(2000),
+            "/proc/11/smaps_rollup": rollup(1500, 500),
             "/proc/1/cgroup": outside("../docker-x.scope"),
             "/proc/1/smaps_rollup": rollup(50000),
             "/proc/99/cgroup": outside("blue"),
@@ -91,7 +96,7 @@ describe("sandbox screenshot memory watchdog", function () {
       expect(await meter.read()).toBe(null);
     });
 
-    it("uses RSS for a process whose smaps_rollup can't be read, and says so", async function () {
+    it("uses the anon and shmem RSS of a process whose smaps_rollup can't be read, and says so", async function () {
       const meter = memory.createMeter({
         env: { BLOT_BROWSER_MEMORY_MAX: "max" },
         io: fakeIO(
@@ -99,12 +104,15 @@ describe("sandbox screenshot memory watchdog", function () {
             "/proc/10/cgroup": jail,
             "/proc/10/smaps_rollup": rollup(100),
             "/proc/11/cgroup": jail,
-            "/proc/11/statm": pages(1000),
+            "/proc/11/smaps_rollup": "permission denied is thrown, not this",
+            "/proc/11/status": status(1000, 24),
+            "/proc/12/cgroup": jail,
+            "/proc/12/status": "Name:\tkthreadd\n", // no memory of its own
           },
-          { "/proc": ["10", "11"] }
+          { "/proc": ["10", "11", "12"] }
         ),
       });
-      expect(await meter.read()).toBe(100 * 1024 + 1000 * 4096);
+      expect(await meter.read()).toBe(100 * 1024 + 1024 * 1024);
       expect(meter.source).toBe("rss");
     });
   });
