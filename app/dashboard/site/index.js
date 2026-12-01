@@ -184,7 +184,7 @@ site.use((req, res, next) => {
   const progress = syncProgress
     .get(req.blog.id)
     .then((state) => {
-      res.locals.syncProgress = syncProgress.describe(state);
+      res.locals.syncProgress = syncProgress.forPage(state);
     })
     .catch(() => {});
 

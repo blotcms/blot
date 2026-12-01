@@ -196,7 +196,7 @@ function timeLeft(progress, now) {
   return "about " + hours + (hours === 1 ? " hour" : " hours") + " left";
 }
 
-function describe(progress, now = Date.now()) {
+function forPage(progress, now = Date.now()) {
   if (!progress) return null;
 
   if (progress.phase === "syncing") {
@@ -231,7 +231,7 @@ module.exports = {
   syncing,
   building,
   clear,
-  describe,
+  forPage,
   parse,
   key,
   channel,

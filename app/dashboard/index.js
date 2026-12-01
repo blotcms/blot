@@ -163,7 +163,7 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
 
   await Promise.all(
     blogs.map(async (blog, i) => {
-      blog.syncProgress = syncProgress.describe(progressStates[i]);
+      blog.syncProgress = syncProgress.forPage(progressStates[i]);
 
       let lastPublishedStatus = null;
       try {

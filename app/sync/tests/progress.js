@@ -113,7 +113,7 @@ describe("sync progress", function () {
     const start = 1000;
 
     expect(
-      progress.describe({ phase: "syncing", done: 340, startedAt: start })
+      progress.forPage({ phase: "syncing", done: 340, startedAt: start })
     ).toEqual({
       indeterminate: true,
       label: "Syncing changes — 340 files so far",
@@ -121,13 +121,13 @@ describe("sync progress", function () {
 
     // No estimate in the first 10 s, nor before 10 files
     expect(
-      progress.describe(
+      progress.forPage(
         { phase: "building", done: 37, total: 512, startedAt: start },
         start + 9000
       ).label
     ).toBe("Building posts — 37 of 512");
     expect(
-      progress.describe(
+      progress.forPage(
         { phase: "building", done: 9, total: 512, startedAt: start },
         start + 60000
       ).label
@@ -135,7 +135,7 @@ describe("sync progress", function () {
 
     // 37 files in 60 s leave 475 files: about 13 min
     expect(
-      progress.describe(
+      progress.forPage(
         { phase: "building", done: 37, total: 512, startedAt: start },
         start + 60000
       )
@@ -146,7 +146,7 @@ describe("sync progress", function () {
       label: "Building posts — 37 of 512, about 13 min left",
     });
 
-    expect(progress.describe(null)).toBe(null);
+    expect(progress.forPage(null)).toBe(null);
   });
 
   it("follows a backlog across the build queue's slices and clears when it empties", async function () {
