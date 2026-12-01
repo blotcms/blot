@@ -222,16 +222,18 @@ async function capture(
 // video that loads holds a decoder, about 70 MiB for one at 1440p, so a page of
 // large videos with posters would otherwise pass the browser's limit without
 // showing any of them. The page that asked is the one asked which video wants
-// the URL; a request it can't answer for is refused.
+// the URL; a request it can't answer for is refused. A redirect is judged by
+// the URL the video asked for, the first of its chain, which is the one the
+// page knows.
 async function media(request) {
   let wanted = false;
   try {
     const frame = request.frame();
+    const [first] = request.redirectChain();
+    const asked = first ? first.url() : request.url();
     if (frame)
       wanted = await within(
-        frame.evaluate(
-          `(${WANTS_FIRST_FRAME})(${JSON.stringify(request.url())})`
-        ),
+        frame.evaluate(`(${WANTS_FIRST_FRAME})(${JSON.stringify(asked)})`),
         1000
       );
   } catch (e) {}
