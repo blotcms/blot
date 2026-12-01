@@ -101,20 +101,15 @@ describe("dropbox sync/index overlapping downloads", function () {
     return { events, done: sync({ id: "blog_overlapdownloads" }) };
   }
 
-  it("starts later downloads before the first update finishes, with updates in order and one at a time", async function () {
+  it("starts later downloads and updates before the first update finishes, with updates started in order", async function () {
     let releaseFirst;
     const firstUpdate = new Promise((resolve) => (releaseFirst = resolve));
-    let updating = 0;
-    let overlapped = false;
-
     const { events, done } = run({
       entries: files(3),
       download: () => wait(5),
       update: async (path) => {
-        if (++updating > 1) overlapped = true;
         if (path === "f0.txt") await firstUpdate;
         else await wait(1);
-        updating--;
       },
     });
 
@@ -136,7 +131,24 @@ describe("dropbox sync/index overlapping downloads", function () {
       "update start f1.txt",
       "update start f2.txt",
     ]);
-    expect(overlapped).toBe(false);
+  });
+
+  it("reports at most 4 updates at once", async function () {
+    let running = 0;
+    let most = 0;
+
+    const { done } = run({
+      entries: files(10),
+      download: () => wait(1),
+      update: async () => {
+        most = Math.max(most, ++running);
+        await wait(15);
+        running--;
+      },
+    });
+    await done;
+
+    expect(most).toBe(4);
   });
 
   it("downloads at most 4 files at once", async function () {
