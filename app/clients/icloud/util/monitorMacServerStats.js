@@ -41,6 +41,7 @@ const MAC_NETWORK_QUIET_TTL = 5 * 60 * 1000;
 
 const fetch = require("./rateLimitedFetchWithRetriesAndTimeout");
 
+// key("icloud_server_down") is also read by macServerDown.js
 const key = (type) => "icloud:macserver-stats:notified:" + type;
 
 // True the first time within the ttl that a notification of this type is due

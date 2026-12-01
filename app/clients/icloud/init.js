@@ -4,6 +4,7 @@ const clfdate = require("helper/clfdate");
 const drain = require("helper/drain");
 const email = require("helper/email");
 const monitorMacServerStats = require("./util/monitorMacServerStats");
+const macServerDown = require("./util/macServerDown");
 const resumeTransfers = require("./sync/resumeTransfers");
 const database = require("./database");
 const getHealth = require("./getHealth");
@@ -46,20 +47,36 @@ const validateAllBlogs = async ({ idleSlice } = {}) => {
     idleSlice === undefined ? "" : `(idle slice ${idleSlice})`
   );
 
+  // Each walk would time out against the macserver (12 minutes a blog on
+  // 1 Dec 2026) and report errors the outage email already covers. The next
+  // hour's run checks again.
+  if (await macServerDown()) {
+    console.log(
+      clfdate(),
+      "iCloud: Skipped sync validation, the macserver is down"
+    );
+    return;
+  }
+
   const report = syncReport.create();
   let checkedBlogs = 0;
   let stopped = false;
 
   try {
     await database.iterate(async (blogID, account) => {
-      // Every lock is refused while draining; the next hour's run covers the rest
-      if (stopped || drain.isDraining()) {
-        if (!stopped) {
-          console.log(
-            clfdate(),
-            "iCloud: Stopped sync validation for the drain"
-          );
-        }
+      // Every lock is refused while draining, and every walk times out while
+      // the macserver is down; the next hour's run covers the rest
+      if (stopped) return;
+      if (drain.isDraining()) {
+        console.log(clfdate(), "iCloud: Stopped sync validation for the drain");
+        stopped = true;
+        return;
+      }
+      if (await macServerDown()) {
+        console.log(
+          clfdate(),
+          "iCloud: Stopped sync validation, the macserver is down"
+        );
         stopped = true;
         return;
       }
