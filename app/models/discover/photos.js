@@ -61,6 +61,9 @@ function folderSourceOf(blogID, src) {
       ? src.slice(start.length).split("/")[0]
       : src.slice((BLOT_CDN_TOKEN + "/folder/v-").length).split("/")[0];
 
+  // folderAssets bakes v-pending for an image missing from the folder
+  if (version === "pending") return null;
+
   return blogID + "/folder/v-" + version + pathPartOf(linked);
 }
 
@@ -144,6 +147,13 @@ function stillInEntry(blogID, entry, source) {
     rest.slice(slash);
 
   return entry.html.indexOf(old) !== -1;
+}
+
+// Whether a source is still there to derive a photo from
+function exists(blogID, source) {
+  if (isFolderSource(blogID, source))
+    return folder.exists(blogID, folderPathOf(blogID, source));
+  return assets.exists(blogID, source);
 }
 
 // The bytes of a source: a generated asset from the storage bucket, or a
@@ -276,6 +286,7 @@ module.exports = {
   candidates,
   derive,
   deriveData,
+  exists,
   remove,
   sizedPath,
   srcset,

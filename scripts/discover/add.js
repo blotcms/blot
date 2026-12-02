@@ -16,7 +16,6 @@
 const Blog = require("models/blog");
 const Entry = require("models/entry");
 const Discover = require("models/discover");
-const assets = require("storage/assets");
 const blogForHost = require("documentation/featured/blogForHost");
 
 function usage(message) {
@@ -104,14 +103,14 @@ async function addOne(url, options) {
     for (const n of options.pick) {
       const rel = candidates[n - 1];
       if (!rel) throw new Error("The post has no image " + n);
-      if (!(await assets.exists(blog.id, rel)))
-        throw new Error("Image " + n + " is not in the bucket: " + rel);
+      if (!(await Discover.photos.exists(blog.id, rel)))
+        throw new Error("Image " + n + " is missing: " + rel);
       sources.push(rel);
     }
   } else {
     for (const rel of candidates) {
       if (sources.length >= options.photos) break;
-      if (await assets.exists(blog.id, rel)) sources.push(rel);
+      if (await Discover.photos.exists(blog.id, rel)) sources.push(rel);
     }
   }
 

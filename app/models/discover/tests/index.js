@@ -189,6 +189,19 @@ describe("models/discover", function () {
       })
     ).toEqual([]);
 
+    // Nor is an image missing from the folder, which folderAssets bakes as
+    // v-pending
+    expect(
+      Discover.photos.candidates(blogID, {
+        html: `<img src="%%BLOT_CDN%%/${blogID}/folder/v-pending/missing.jpg">`,
+      })
+    ).toEqual([]);
+
+    expect(await Discover.photos.exists(blogID, source)).toBe(true);
+    expect(
+      await Discover.photos.exists(blogID, blogID + "/folder/v-1/gone.jpg")
+    ).toBe(false);
+
     const id = Discover.postID(blogID, post.id);
     const photos = await Discover.photos.derive(blogID, id, [source]);
 
