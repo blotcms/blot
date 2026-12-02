@@ -9,6 +9,7 @@
 var ReconnectingEventSource = require("./reconnecting-event-source.js");
 
 var summarise = require("./sync-summarise.js");
+var syncProgress = require("./sync-progress.js");
 var announce = require("./announce.js");
 
 // Screen readers hear the sync change state (started, done, failed), not
@@ -149,7 +150,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // Close this page's own stream once the site is synced again
   function follow(message) {
     if (render(el, message).state === "syncing") return open();
-    if (stream) {
+    // The stream also carries a progress bar which is still up
+    if (stream && !syncProgress.isShown()) {
       stream.close();
       stream = null;
     }
@@ -162,7 +164,17 @@ document.addEventListener("DOMContentLoaded", function () {
     xhr.setRequestHeader("Accept", "application/json");
     xhr.onload = function () {
       try {
-        if (xhr.status === 200) follow(JSON.parse(xhr.responseText).message);
+        if (xhr.status === 200) {
+          var data = JSON.parse(xhr.responseText);
+          // The stored progress too: a message missed while the stream was
+          // down would leave a bar up, or hide one that is running
+          document.dispatchEvent(
+            new CustomEvent("blot:sync-progress", {
+              detail: data.progress || null,
+            })
+          );
+          follow(data.message);
+        }
       } catch (e) {}
     };
     xhr.send();
@@ -175,6 +187,25 @@ document.addEventListener("DOMContentLoaded", function () {
     );
     stream.onopen = check;
     stream.onmessage = function (event) {
+      // The progress bar's state, not a status (js/sync-progress.js)
+      if (syncProgress.isProgress(event.data)) {
+        document.dispatchEvent(
+          new CustomEvent("blot:sync-progress", {
+            detail: syncProgress.parse(event.data),
+          })
+        );
+        // The work is over and the last status said so
+        if (
+          stream &&
+          !syncProgress.isShown() &&
+          el.getAttribute("data-state") !== "syncing"
+        ) {
+          stream.close();
+          stream = null;
+        }
+        return;
+      }
+
       follow(event.data);
     };
   }
@@ -191,5 +222,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (stream) stream.close();
   });
 
-  if (el.getAttribute("data-state") === "syncing") open();
+  // Also while a progress bar is up: its updates come on the same stream
+  if (el.getAttribute("data-state") === "syncing" || syncProgress.isShown())
+    open();
 });

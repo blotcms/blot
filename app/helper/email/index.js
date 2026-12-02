@@ -40,6 +40,7 @@ var FROM = config.mailgun.from || "admin@" + config.host;
 // a file in /user, it will send it
 // to the user whose uid was passed.
 var MESSAGES = [
+  "ACCOUNT_REMOVED",
   "ALREADY_CANCELLED",
   "BAD_REQUEST",
   "BILLING_INTERVAL",
@@ -69,6 +70,7 @@ var MESSAGES = [
   "ICLOUD_SERVER_DOWN",
   "ICLOUD_SERVER_RECOVERED",
   "ICLOUD_SERVER_PANIC",
+  "ICLOUD_MACSERVER_NETWORK",
   "ICLOUD_SYNC_DELAYED",
   "ICLOUD_SYNC_RECOVERED",
   "IMPORT_REQUEST",
@@ -106,6 +108,7 @@ var MESSAGES = [
   "UPCOMING_EXPIRY",
   "UPDATE_BILLING",
   "USERS_DUE_FOR_REMOVAL",
+  "USERS_REMOVED",
   "WARNING_LOW_DISK_SPACE",
   "WELCOME",
   "WORKER_ERROR",

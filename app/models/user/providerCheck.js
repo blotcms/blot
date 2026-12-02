@@ -1,0 +1,197 @@
+var config = require("config");
+var createStripe = require("stripe");
+
+var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+// Without a version, stripe-node 6 uses the account's default, which predates
+// 2016-07-06 and so rejects status: "all" when listing subscriptions
+var STRIPE_API_VERSION = "2020-08-27";
+
+var stripe;
+
+function getStripe() {
+  stripe = stripe || createStripe(config.stripe.secret, STRIPE_API_VERSION);
+  return stripe;
+}
+
+function toMs(value) {
+  if (!value) return null;
+  var parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+// Stripe timestamps are in seconds; 0 when missing
+function secondsToMs(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value * 1000 : 0;
+}
+
+// The plan's billing interval, from the plans in config, or null when the plan
+// isn't one of ours any more
+function paypalIntervalMs(planID) {
+  var plans = (config.paypal && config.paypal.plans) || {};
+
+  var name = Object.keys(plans).find(function (id) {
+    return plans[id] === planID;
+  });
+
+  if (!name) return null;
+  if (name.indexOf("monthly") !== -1) return ONE_MONTH_MS;
+  if (name.indexOf("yearly") !== -1) return ONE_YEAR_MS;
+  return null;
+}
+
+// Stripe's own view of the customer's subscriptions, not the copy the
+// webhooks cache on the user, which can be stale or name an old subscription
+async function stripeReason(user, candidate, now) {
+  var customer = user.subscription && user.subscription.customer;
+
+  if (!customer) return null;
+
+  var subscriptions = [];
+
+  try {
+    await getStripe()
+      .subscriptions.list({ customer: customer, status: "all", limit: 100 })
+      .autoPagingEach(function (subscription) {
+        subscriptions.push(subscription);
+      });
+  } catch (err) {
+    // A customer that is already gone has nothing left to keep
+    if (err && err.code === "resource_missing") return null;
+    throw err;
+  }
+
+  for (const subscription of subscriptions) {
+    var status = subscription.status;
+
+    if (subscription.pause_collection)
+      return "Stripe subscription " + subscription.id + " is paused";
+
+    if (status === "active" || status === "trialing" || status === "paused")
+      return "Stripe subscription " + subscription.id + " is " + status;
+
+    // Every cancelled subscription gets its own month of grace, not just the
+    // one cached on the user, which may be an older one. The later of when
+    // it ended and the end of the period it paid for, so one cancelled
+    // straight away still waits out the time it was paid for.
+    if (status === "canceled") {
+      var periodEnd = Math.max(
+        secondsToMs(subscription.ended_at),
+        secondsToMs(subscription.current_period_end),
+        secondsToMs(
+          subscription.items &&
+            subscription.items.data &&
+            subscription.items.data[0] &&
+            subscription.items.data[0].current_period_end
+        )
+      );
+
+      if (periodEnd + ONE_MONTH_MS > now)
+        return (
+          "Stripe subscription " +
+          subscription.id +
+          " ended " +
+          new Date(periodEnd).toISOString()
+        );
+    }
+
+    // A cancelled account with a subscription Stripe is still trying to
+    // collect for is overdue, not cancelled: leave it to the overdue rules
+    if (
+      candidate.reason === "cancelled" &&
+      (status === "past_due" || status === "unpaid" || status === "incomplete")
+    )
+      return "Stripe subscription " + subscription.id + " is " + status;
+  }
+
+  if (candidate.reason === "overdue") {
+    var id = user.subscription.id;
+    var live = subscriptions.find(function (subscription) {
+      return subscription.id === id;
+    });
+
+    if (!live || (live.status !== "unpaid" && live.status !== "past_due"))
+      return (
+        "Stripe subscription " +
+        id +
+        " is " +
+        (live ? live.status : "missing") +
+        ", not overdue"
+      );
+  }
+
+  return null;
+}
+
+// PayPal's own view of the subscription. Removed only once it is cancelled,
+// expired or suspended and a month has passed since the period the last
+// payment bought. When the plan isn't in config that period is taken to be a
+// year, so a yearly customer is never removed with time left.
+async function paypalReason(user, now) {
+  var id = user.paypal && user.paypal.id;
+
+  if (!id) return null;
+
+  var response = await fetch(
+    config.paypal.api_base + "/v1/billing/subscriptions/" + id,
+    {
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(
+            config.paypal.client_id + ":" + config.paypal.secret
+          ).toString("base64"),
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  if (response.status === 404) return null;
+
+  if (!response.ok)
+    throw new Error("PayPal subscription lookup failed: " + response.status);
+
+  var live = await response.json();
+  var status = String(live.status || "").toUpperCase();
+
+  if (status !== "CANCELLED" && status !== "EXPIRED" && status !== "SUSPENDED")
+    return "PayPal subscription " + id + " is " + (status || "unknown");
+
+  var lastPayment = toMs(
+    live.billing_info &&
+      live.billing_info.last_payment &&
+      live.billing_info.last_payment.time
+  );
+
+  if (!lastPayment) return null;
+
+  var paidThrough =
+    lastPayment + (paypalIntervalMs(live.plan_id) || ONE_YEAR_MS);
+
+  if (paidThrough + ONE_MONTH_MS > now)
+    return (
+      "PayPal subscription " +
+      id +
+      " was paid through " +
+      new Date(paidThrough).toISOString()
+    );
+
+  return null;
+}
+
+// Asks Stripe and PayPal, just before an account is removed, whether it
+// should stay. Resolves to a reason to keep it, or null to go ahead. Rejects
+// when a provider can't be reached, so the account is left for the next run.
+module.exports = async function providerCheck(user, candidate, now) {
+  now = now || Date.now();
+
+  return (
+    (await stripeReason(user, candidate, now)) ||
+    (await paypalReason(user, now))
+  );
+};
+
+module.exports._setStripe = function (client) {
+  stripe = client;
+};

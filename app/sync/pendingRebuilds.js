@@ -23,8 +23,10 @@ const folderLock = require("./lock");
 //   imageCache  with rebuild, wipe the cached images first
 //   fix         run Fix() afterwards (the dashboard's Rebuild)
 //
-// or, with queuePaths, single paths to build again (members "path:<path>"),
-// which a whole rebuild queued with them already covers.
+// Single paths to build again (queuePaths) go to the build queue
+// (./buildQueue.js). Members "path:<path>" are what queuePaths wrote before
+// that, which a process from before it may still leave: they are rebuilt here
+// as they were, and a whole rebuild queued with them already covers them.
 //
 // Keys, under the blog's namespace so deleting the blog removes them:
 //   blog:<id>:rebuild:pending   flags queued and not yet started
@@ -91,7 +93,10 @@ async function queue(blogID, flags) {
   await alarms.queueSet(multi, blogID, Date.now()).exec();
 }
 
-// Queues single paths of the blog to build again, as queue does flags
+// Queues single paths of the blog to build again, on the build queue. The
+// callers don't hold the folder lock, so the paths wait apart until a slice
+// moves them into the queue under the lock (buildQueue.queueUnlocked): a path
+// queued while a slice builds it is built again, not dropped with it.
 async function queuePaths(blogID, paths) {
   paths = (paths || []).filter(Boolean);
 
@@ -102,11 +107,7 @@ async function queuePaths(blogID, paths) {
 
   if (!paths.length) return;
 
-  const multi = client.multi().sAdd(
-    pendingKey(blogID),
-    paths.map((path) => PATH + path)
-  );
-  await alarms.queueSet(multi, blogID, Date.now()).exec();
+  await require("./buildQueue").queueUnlocked(blogID, paths);
 }
 
 // Takes what is queued for the blog, together with anything a killed run
@@ -171,6 +172,10 @@ async function work(blogID, flags, folder) {
   if (rebuild) {
     if (flags.has("fix")) status("Rebuilding your site");
 
+    // The paths queued to build (./buildQueue.js) are left queued: the
+    // rebuild walks only the files that exist, so a queued deletion is
+    // applied only by the queue. Building a path again is harmless.
+
     try {
       await require("./rebuild")(blogID, {
         thumbnails: flags.has("thumbnails"),
@@ -230,8 +235,12 @@ async function run(blogID) {
   // Already done, by the run that queued it: no need to take the lock
   if (!(await pending(blogID)).length) return;
 
-  // Skips sync's own retries while the lock is visibly held
-  if ((await folderLock.inspect(blogID)).held) return later(blogID);
+  // Skips sync's own retries while the lock is visibly held. Marks it as
+  // wanted, so a slice of the build queue holding it lets go between builds.
+  if ((await folderLock.inspect(blogID)).held) {
+    await folderLock.want(blogID);
+    return later(blogID);
+  }
 
   try {
     await sync(blogID, (folder) => runLocked(blogID, folder));

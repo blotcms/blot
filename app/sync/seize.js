@@ -128,6 +128,9 @@ async function seize(blogID, fn, options = {}) {
     const { signal } = lock;
 
     try {
+      // The paths still queued to build (./buildQueue.js) are kept: a
+      // disconnect leaves the folder's files and posts in place, so the
+      // queue finishes building what was mirrored before it.
       return await guard.run(blogID, signal, () => fn({ signal }));
     } finally {
       await lock.release();

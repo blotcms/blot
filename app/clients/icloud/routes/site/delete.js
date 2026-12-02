@@ -1,9 +1,10 @@
 const establishSyncLock = require("sync/establishSyncLock");
 const storage = require("storage/folder");
-const { handleSyncLockError } = require("../lock");
+const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");
 const stampLastSync = require("./stampLastSync");
+const reportPending = require("./reportPending");
 
 module.exports = async function (req, res) {
   try {
@@ -21,13 +22,14 @@ module.exports = async function (req, res) {
 
     if (!(await storage.exists(blogID, filePath))) {
       console.warn(`File not found (pre-lock): ${filePath}`);
+      await reportPending(req, blogID);
       return res.sendStatus(204);
     }
 
     console.log(`Deleting file for blogID: ${blogID}, path: ${filePath}`);
 
     // Establish sync lock to allow safe file operations
-    const { done, folder } = await establishSyncLock(blogID);
+    const { done, folder } = await establishSyncLock(blogID, QUICK_LOCK);
 
     try {
       // Inside run, a write to the folder throws once a disconnect has
@@ -42,6 +44,7 @@ module.exports = async function (req, res) {
 
         if (!(await storage.exists(blogID, filePath))) {
           console.warn(`File not found (locked): ${filePath}`);
+          await reportPending(req, blogID);
           return res.sendStatus(204);
         }
 
@@ -72,16 +75,13 @@ module.exports = async function (req, res) {
 
         // Call the folder's update method to register the file deletion
         for (const pathToUpdate of pathsToUpdate) {
-          await folder.update(pathToUpdate);
+          await folder.queue(pathToUpdate);
           // Set the folder status to reflect the delete action
           folder.status("Removed " + pathToUpdate);
         }
 
-        // What depended on it is rebuilt before the answer, as when that
-        // was part of the update: the macserver's next request waits on it
-        await folder.drainDependents();
-
         console.log(`Successfully deleted: ${filePath}`);
+        await reportPending(req, blogID);
         return res
           .status(200)
           .send(`Successfully deleted for blogID: ${blogID}`);

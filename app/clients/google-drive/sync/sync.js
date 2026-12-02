@@ -149,13 +149,25 @@ function prefetchListings(list, { ahead = true } = {}) {
   return { take, stop };
 }
 
+// queue(path, options) is the folder's: it puts a changed path in the build
+// queue (sync/buildQueue.js) and resolves once it is there, so the walk saves
+// its records and cursor without waiting for the builds. A resync from the
+// dashboard (resetFromDrive) passes folder.update instead, which builds the
+// path before it resolves.
+//
 // Resolves to a summary of what changed (truthy) when the walk finishes, or
 // false when it fails part way through or the folder lookup fails. In that
 // case options.onError, if given, receives the error that caused it.
-module.exports = async function sync(blogID, publish, update, options = {}) {
+module.exports = async function sync(blogID, publish, queue, options = {}) {
   publish = publish || function () {};
-  update = update || function () {};
+  queue = queue || function () {};
   const onError = options.onError || function () {};
+  // Tells the progress bar that n more paths are about to be queued (the
+  // folder's expectMore), so its total runs ahead of its count. Always
+  // called before the queue() calls it covers, never while detecting.
+  const expectMore = async (n) => {
+    if (options.expectMore && n > 0) await options.expectMore(n);
+  };
 
   // With options.detectOnly the walk changes nothing: no folder, mapping or
   // record writes, no downloads. Wherever it would have changed something it
@@ -350,11 +362,12 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
     forgetLocal(from);
 
     const movedPaths = descendants.map((path) => to + path.slice(from.length));
+    await expectMore(2 + 2 * descendants.length);
     try {
-      await update(from);
-      for (const path of descendants) await update(path);
-      await update(to);
-      for (const path of movedPaths) await update(path);
+      await queue(from);
+      for (const path of descendants) await queue(path);
+      await queue(to);
+      for (const path of movedPaths) await queue(path);
     } catch (err) {
       // Paired by their bytes, the moved files would match on the next walk
       // and never be rebuilt at their new paths. Pairing their SHA-1s with a
@@ -441,7 +454,8 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
         progress.publish("Removing ignored", path, false, removedCount);
         await folder.remove(blogID, path);
         summary.removed += 1;
-        await update(path);
+        await expectMore(1);
+        await queue(path);
         const id = await getByPath(path);
         if (id) await remove(id);
         continue;
@@ -484,8 +498,9 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
           : [];
         await folder.remove(blogID, path);
         summary.removed += 1;
-        await update(path);
-        for (const descendant of descendants) await update(descendant);
+        await expectMore(1 + descendants.length);
+        await queue(path);
+        for (const descendant of descendants) await queue(descendant);
         await remove(await getByPath(path));
       }
     }
@@ -502,7 +517,7 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
 
     // Work out which files need a download, and start those downloads (a few
     // at a time) while earlier files are still being built. The loop below
-    // goes through the entries in order and applies each result, so update()
+    // goes through the entries in order and applies each result, so queue()
     // still runs one file at a time.
     const limit = createLimiter(DOWNLOAD_CONCURRENCY);
     let stopped = false;
@@ -681,6 +696,23 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
     }
 
     try {
+      // The downloads this directory starts are the paths it will queue (a
+      // download which finds the file unchanged may queue nothing, so this
+      // errs high, never low), so the progress bar's total takes them in
+      // before the first one is queued, a directory ahead of the count. The
+      // plans are quick (a lookup each) and the downloads run meanwhile.
+      if (!detecting) {
+        let starting = 0;
+        for (const planned of plans.values()) {
+          try {
+            if ((await planned).started) starting += 1;
+          } catch (e) {
+            // thrown by the loop below, when it reaches that file
+          }
+        }
+        await expectMore(starting);
+      }
+
       for (const entry of remoteContents) {
         await maybeYield();
         const { id, name, isDirectory, modifiedTime } = entry;
@@ -719,8 +751,9 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
             const descendants = await localDescendants(blogID, path);
             await folder.remove(blogID, path);
             summary.removed += 1;
-            await update(path);
-            for (const descendant of descendants) await update(descendant);
+            await expectMore(1 + descendants.length);
+            await queue(path);
+            for (const descendant of descendants) await queue(descendant);
             const staleId = await getByPath(path);
             if (staleId && staleId !== id) await remove(staleId);
           }
@@ -767,16 +800,19 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
                 // change took to go live, and when it was first seen and
                 // downloaded, so the log shows where that time went
                 const sighting = seenDirs.get(dirId);
-                const built = await update(path, {
+                await queue(path, {
                   modified: modifiedTime,
                   since: "drive-modified",
                   seenAt: sighting?.at,
                   seenBy: sighting?.source,
                   downloadedAt: result?.downloadedAt || outcome.downloadedAt,
                 });
-                // Built without an error at this Doc revision (Docs API
-                // only): a fetch of it can skip the write
-                if (result?.revision && !built?.error)
+                // Queued at this Doc revision (Docs API only): a fetch of it
+                // can skip the write. Marked once the path is in the build
+                // queue, which keeps it until it is built, even across a
+                // deploy. A build which then fails with an error of its own
+                // is not tried again by the next fetch of this revision.
+                if (result?.revision)
                   await markBuilt(blogID, id, path, result.revision);
               }
               const verified = !isGoogleAppFile && result?.verifiedContent;
@@ -831,7 +867,8 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
             publish("Creating directory", path);
             await folder.mkdir(blogID, path);
             summary.createdDirs += 1;
-            await update(path);
+            await expectMore(1);
+            await queue(path);
           } else if (!existsLocally) {
             // A folder moved here from elsewhere in the blog, which this
             // walk reached before the folder it left: move it, contents and
@@ -850,7 +887,8 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
               console.log("Creating directory locally", path);
               await folder.mkdir(blogID, path);
               summary.createdDirs += 1;
-              await update(path);
+              await expectMore(1);
+              await queue(path);
             }
           }
 

@@ -1,5 +1,13 @@
 iCloud server down
 
-The mac server did not respond to a request for its statistics:
+The mac server did not respond to a request for its statistics: {{error}}
 
-logs green | grep -i "mac server"
+What Blot saw when it probed the Mac:
+
+{{#probes}}
+- {{.}}
+{{/probes}}
+
+{{verdict}}
+
+The recovery email has the Mac's own view of the outage. Server side: `scripts/prod/read.sh app-log --since 1h --grep "ac server"`. Mac side, once it answers: `ssh macserver "grep -A3 'Network check failed' ~/.pm2/logs/macserver-out.log | tail -40"`, and every outage with its diagnostics (routes, pings, traceroute to Blot) in `~/Library/Application Support/blot-macserver/network-outages.json`.

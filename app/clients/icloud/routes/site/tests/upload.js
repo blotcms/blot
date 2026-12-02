@@ -1,6 +1,7 @@
 const folder = require("storage/folder");
 const client = require("models/client");
 const database = require("../../../database");
+const progress = require("sync/progress");
 
 const uploadPath = require.resolve("../upload");
 const establishSyncLockPath = require.resolve("sync/establishSyncLock");
@@ -55,9 +56,11 @@ describe("icloud upload route", function () {
     body,
     modifiedTime,
     fromDirectoryWalk,
+    pending,
   }) => ({
     header(name) {
       if (name === "fromDirectoryWalk") return fromDirectoryWalk;
+      if (name === "x-blot-pending") return pending;
       if (name === "blogID") return blogID;
       if (name === "pathBase64")
         return Buffer.from(filePath).toString("base64");
@@ -106,8 +109,7 @@ describe("icloud upload route", function () {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async (path) => {
+        queue: async (path) => {
           updateCalls.push(path);
         },
         updateCalls,
@@ -118,11 +120,12 @@ describe("icloud upload route", function () {
 
   afterEach(async () => {
     restoreModules();
+    await progress.clear(blogID);
     await folder.removeAll(blogID);
     await client.del(database._pendingUploadsKey(blogID));
   });
 
-  it("builds a file already on disk whose earlier upload never built it", async () => {
+  it("builds a file already on disk whose earlier upload never queued it", async () => {
     const filePath = "/post.txt";
     const contents = "hello world";
     // The process died after writing the file and before building it
@@ -141,17 +144,16 @@ describe("icloud upload route", function () {
     expect(await database.isUploadPending(blogID, filePath)).toBe(false);
   });
 
-  it("marks an upload only until it is built", async () => {
+  it("marks an upload only until it is queued", async () => {
     const filePath = "/new.txt";
-    let pendingDuringUpdate = null;
+    let pendingDuringQueue = null;
     mockModule(establishSyncLockPath, async () => ({
       folder: {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async (path) => {
-          pendingDuringUpdate = await database.isUploadPending(blogID, path);
+        queue: async (path) => {
+          pendingDuringQueue = await database.isUploadPending(blogID, path);
           updateCalls.push(path);
         },
       },
@@ -165,20 +167,19 @@ describe("icloud upload route", function () {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(pendingDuringUpdate).toBe(true);
+    expect(pendingDuringQueue).toBe(true);
     expect(updateCalls).toEqual([filePath]);
     expect(await database.isUploadPending(blogID, filePath)).toBe(false);
   });
 
-  it("leaves the mark when the build fails, so a retry builds the file", async () => {
+  it("leaves the mark when queueing fails, so a retry queues the file", async () => {
     const filePath = "/fails.txt";
     mockModule(establishSyncLockPath, async () => ({
       folder: {
         status: () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
-        update: async () => {
+        queue: async () => {
           throw new Error("process died");
         },
       },
@@ -300,6 +301,84 @@ describe("icloud upload route", function () {
       await push("true");
 
       expect(recorded).toEqual([]);
+    });
+  });
+
+  // The macserver sends each change as its own request, and says with each
+  // how many it has still to send, counting that one
+  describe("transfer total", function () {
+    const COPY = 30;
+
+    beforeEach(function () {
+      // As sync/index.js's folder.queue counts each path
+      mockModule(establishSyncLockPath, async () => ({
+        folder: {
+          status: () => {},
+          signal: new AbortController().signal,
+          run: (fn) => fn(),
+          queue: async (path) => {
+            updateCalls.push(path);
+            progress.syncing(blogID);
+          },
+        },
+        done: async () => {},
+      }));
+    });
+
+    const upload = async (i, pending) => {
+      const res = fakeRes();
+      await require(uploadPath)(
+        fakeReq({
+          blogID,
+          filePath: "/copy/" + i + ".txt",
+          body: Buffer.from("file " + i),
+          modifiedTime: "2026-11-23T14:00:00.000Z",
+          fromDirectoryWalk: "true",
+          pending,
+        }),
+        res
+      );
+      expect(res.statusCode).toBe(200);
+    };
+
+    it("shows the whole copy's total from its first file and ends after its last", async function () {
+      await upload(0, String(COPY));
+
+      let state = await progress.get(blogID);
+      expect(state.phase).toBe("syncing");
+      expect(state.done).toBe(1);
+      expect(state.total).toBe(COPY);
+
+      for (let i = 1; i < COPY - 1; i++) await upload(i, String(COPY - i));
+
+      state = await progress.get(blogID);
+      expect(state.done).toBe(COPY - 1);
+      expect(state.total).toBe(COPY);
+
+      await upload(COPY - 1, "1");
+
+      expect(updateCalls.length).toBe(COPY);
+      expect(await progress.read(blogID)).toBe(null);
+    });
+
+    it("lowers the total when a change needs no path", async function () {
+      await upload(0, "40");
+      // The same file again: already current, nothing queued
+      await upload(0, "39");
+
+      const state = await progress.get(blogID);
+      expect(state.done).toBe(1);
+      expect(state.total).toBe(39);
+    });
+
+    it("counts as before without the header, or with a bad one", async function () {
+      for (let i = 0; i < COPY; i++)
+        await upload(i, i % 2 ? undefined : "lots");
+
+      const state = await progress.get(blogID);
+      expect(state.phase).toBe("syncing");
+      expect(state.done).toBe(COPY);
+      expect(state.total).toBeUndefined();
     });
   });
 });

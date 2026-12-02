@@ -2067,7 +2067,7 @@ section("12 methods and requests that are never cached", async () => {
     `${php.status} ${adm.status} ${env.status} ${git2.status}`
   );
   const bot = await req(A, host, "/post/bot", {
-    headers: { "User-Agent": "python-requests/2" },
+    headers: { "User-Agent": "libwww-perl/6.72" },
   });
   check(
     "a blocked user agent gets 403 on a cached location, Node not asked",

@@ -1,0 +1,5 @@
+<div class="sync-progress {{syncProgressClass}}" data-sync-progress>
+  {{#syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Sync progress"></progress>{{/syncProgress.indeterminate}}
+  {{^syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Sync progress" value="{{syncProgress.value}}" max="{{syncProgress.max}}"></progress>{{/syncProgress.indeterminate}}
+  <p class="sync-progress__text" aria-live="polite" aria-atomic="true">{{syncProgress.label}}</p>
+</div>

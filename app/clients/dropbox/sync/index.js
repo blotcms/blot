@@ -153,6 +153,12 @@ async function sync(blog, folder, stampLastSync) {
   // blog folder in the user's Dropbox folder.
   folder.status("Fetching changes from Dropbox");
 
+  // How many changes the sync expects to queue in all, once known (0 when
+  // not), and how many it has queued
+  let expected = 0;
+  let queued = 0;
+  let counted = false;
+
   for (;;) {
     let result;
 
@@ -167,6 +173,50 @@ async function sync(blog, folder, stampLastSync) {
     }
 
     folder.log(`Fetched ${result.entries.length} changes from Dropbox`);
+
+    // A big change comes in pages, so the progress bar can only show "x of y"
+    // if the rest are counted first. Only the first page of a sync is asked
+    // about: the real loop below still fetches every page itself, from its
+    // own cursors, and nothing here is stored. A failure only means there is
+    // no total.
+    if (!counted && result.has_more && typeof delta.count === "function") {
+      counted = true;
+
+      try {
+        const more = await delta.count(
+          result.cursor,
+          result.path_display,
+          signal
+        );
+        // Pages queued before the count (a sync which polls again after a
+        // first page with no more) are part of the total too
+        expected = queued + result.entries.length + more;
+        await folder.expect(expected);
+      } catch (err) {
+        if (cancelled(err, signal)) throw err;
+        expected = 0;
+        folder.log("Could not count the changes on Dropbox", err);
+      }
+    }
+
+    // A change which fits in one page needs no count: the page is the total
+    if (
+      !expected &&
+      !counted &&
+      !result.has_more &&
+      queued + result.entries.length > 0
+    ) {
+      expected = queued + result.entries.length;
+      await folder.expect(expected);
+    }
+
+    // Changes which arrive later, and the deletes added for a case-only
+    // rename, make a page larger than counted: the bar must not pass its
+    // total
+    if (expected && queued + result.entries.length > expected) {
+      expected = queued + result.entries.length;
+      await folder.expect(expected);
+    }
 
     // Now we attempt to apply the changes which occured in the
     // user's folder on Dropbox to the blog folder on Blot's server.
@@ -184,17 +234,16 @@ async function sync(blog, folder, stampLastSync) {
       return persistError(blog.id, err, SOURCES.APPLY);
     }
 
-    // we have successfully applied this batch of changes
-    // to the blog folder on disk. Now we report back to Blot about
-    // them, which builds (or drops) the entries in the database.
-    // We must do this in series until entry.set becomes
-    // atomic. Right now, making changes to the blog's
-    // menu cannot be done concurrently, hence one at a time!
+    // We have applied this batch of changes to the blog folder on disk. Now
+    // we queue each changed path to be built (sync/buildQueue.js), in the
+    // order of the changes, once its download has finished. The builds run
+    // afterwards: a slice at the end of this sync, the rest by the build
+    // queue's alarm, so the cursor below no longer waits for them.
     // Before this returns or throws, every download started above has
     // finished, so nothing writes into the folder after the lock is released
     try {
       for (const item of result.entries) {
-        debug("Updating on Blot:", item.relative_path);
+        debug("Queueing on Blot:", item.relative_path);
 
         // The items's relative path is computed by delta, based on the
         // current path to the blog's folder in the user's Dropbox.
@@ -221,37 +270,34 @@ async function sync(blog, folder, stampLastSync) {
         }
 
         // resolved_relative_path is set by the download, so it is read after it
-        const pathToUpdate = item.resolved_relative_path || item.relative_path;
-        folder.log(pathToUpdate, "Updating path");
+        const pathToQueue = item.resolved_relative_path || item.relative_path;
+        folder.log(pathToQueue, "Queueing path to build");
 
         try {
           // A file's server_modified is when Dropbox stored this version,
           // so the sync can log how long it took to go live
-          await folder.update(pathToUpdate, {
+          await folder.queue(pathToQueue, {
             modified: item.server_modified,
             since: "dropbox-server-modified",
           });
+          queued++;
         } catch (err) {
-          // A disconnect: update refuses every path from now on
+          // A disconnect: the sync stops
           if (cancelled(err, signal)) throw err;
 
-          // Redis cannot take writes (a host cutover, an outage), so
-          // this change and those after it are not in the database.
-          // Stop here. The cursor below is not saved, so the next
-          // sync (a webhook, or the hourly catch-up) fetches the same
-          // changes again and applies them: the files already on
-          // disk hash-match and are not downloaded again.
+          // Redis cannot take writes (a host cutover, an outage), so this
+          // change is not queued. Stop here. The cursor below is not saved,
+          // so the next sync (a webhook, or the hourly catch-up) fetches the
+          // same changes again and applies them: the files already on disk
+          // hash-match and are not downloaded again.
           if (isRedisUnavailableError(err)) {
             folder.log(
               "Redis unavailable, leaving cursor so changes are fetched again",
               err
             );
-            throw err;
           }
 
-          // We don't want any other error here to block other
-          // changes from being applied.
-          console.log("Dropbox client:", err);
+          throw err;
         }
       }
     } finally {
@@ -259,11 +305,11 @@ async function sync(blog, folder, stampLastSync) {
       await batch.settled();
     }
 
-    // Every change in this batch is now in the database, so it is
-    // safe to move the cursor on. Saving it any earlier would mean
-    // a failed update is never fetched again. Future webhooks will
-    // invoke calls to delta which return changes made after this
-    // point in time.
+    // Every change in this batch is now on disk and in the build queue, so
+    // it is safe to move the cursor on: the queue keeps what still needs
+    // building across a deploy. Saving it any earlier would mean a change
+    // never queued is never fetched again. Future webhooks will invoke calls
+    // to delta which return changes made after this point in time.
     if (!keepsErrorAfterDownload(account)) {
       account.error_code = 0;
       account.error_source = "";

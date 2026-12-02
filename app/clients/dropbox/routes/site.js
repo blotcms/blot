@@ -9,6 +9,7 @@ const cookieParser = require("cookie-parser");
 const clfdate = require("helper/clfdate");
 const Blog = require("models/blog");
 const followUpSync = require("clients/util/followUpSync");
+const buildQueue = require("sync/buildQueue");
 
 // This is called by Dropbox when the user
 // authorizes Blot's access to their folder
@@ -67,11 +68,16 @@ function finishedAllSyncs(blogID) {
 
 // Used for testing purposes only to determine when a sync has finished
 // Redlock means we can't reliably determine this just by calling sync()
-// A follow-up still queued in Redis counts as a sync to come.
+// A follow-up still queued in Redis counts as a sync to come, and a path
+// still in the build queue (sync/buildQueue) as a build to come.
 site.get("/webhook/syncs-finished/:blogID", async function (req, res, next) {
   try {
     const blogID = req.params.blogID;
-    res.send(finishedAllSyncs(blogID) && !(await followUps.pending(blogID)));
+    res.send(
+      finishedAllSyncs(blogID) &&
+        !(await followUps.pending(blogID)) &&
+        !(await buildQueue.pending(blogID))
+    );
   } catch (err) {
     next(err);
   }

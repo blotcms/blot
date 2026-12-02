@@ -423,11 +423,16 @@ Their jails differ from the others (`networkArgs` in `proxy/unit/sandbox/jail.js
   goes on with the next page. The limit comes from the broker, which reads
   `memory.max` when it spawns the job and passes it in
   `BLOT_BROWSER_MEMORY_MAX` (`jail.js`; no bind is added: the jail can't see
-  the cgroup); `max` (unlimited or unreadable) means 430 MiB, and without the variable (development, specs) the job judges no page. The reading is the sum of
-  PSS (`smaps_rollup`, which splits shared pages between the processes that map
-  them, so it is close to what the cgroup is charged) over the processes in the
-  jail's cgroup; RSS replaces it for a process whose `smaps_rollup` can't be
-  read. The jail's `/proc` is the container's (`--disable_proc` and a bind), in
+  the cgroup); `max` (unlimited or unreadable) means 430 MiB, and without the variable (development, specs) the job judges no page. The reading is the
+  memory the cgroup can't reclaim, anonymous and shared, summed over the
+  processes in the jail's cgroup: `Pss_Anon` and `Pss_Shmem` from
+  `smaps_rollup` (which split shared pages between the processes that map them,
+  so the sum is what the cgroup is charged), or `RssAnon` and `RssShmem` from
+  `status` for a process whose `smaps_rollup` can't be read (Chromium's
+  processes are non-dumpable, so in production that is all of them; within 8%
+  of the cgroup). File pages are left out: the kernel drops them before it
+  kills, and RSS counts Chromium's binary once per process, which made the old
+  RSS reading about twice the cgroup's and gave up on pages that fit. The jail's `/proc` is the container's (`--disable_proc` and a bind), in
   a pid namespace of its own, so the job's `process.pid` is not a pid in it; but
   nsjail also gives the jail a cgroup namespace, whose root is the browser
   cgroup (the job joins it first), so the job's processes are exactly those whose
@@ -439,6 +444,16 @@ Their jails differ from the others (`networkArgs` in `proxy/unit/sandbox/jail.js
   host (never the query), the peak and which meter read it (the job's own stderr
   is not logged). Every screenshot that is taken is unchanged: pages that need
   more than the budget get none.
+- **Videos never play** (`STILL_VIDEOS` in `jobs/screenshot.js`). A script
+  run before the page's own makes `play()` resolve without playing and takes
+  `autoplay` off every video, so each shows its poster, or else its first
+  frame; muted videos autoplay under any autoplay policy, and a playing
+  decoder's frames can pass the cgroup's limit faster than the watchdog reads.
+  A video or audio request goes ahead only when a video with no poster in the
+  page that asked wants that URL: a loaded video holds a decoder (about 70 MiB
+  at 1440p) whether it plays or not, and one with a poster shows the poster
+  anyway. A page of eleven 1440p videos with posters went from the cgroup's
+  OOM kill to 330 MiB.
 - **The Chromium flags change no pixels** (`jobs/screenshot-args.js`). The
   one `--disable-features` flag (Chromium honours only the last) also turns off
   `BackForwardCache`, `MediaRouter`, `OptimizationHints` and `Translate`, and

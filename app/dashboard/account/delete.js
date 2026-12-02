@@ -139,17 +139,32 @@ async function deleteSubscription(req, res, next) {
           }
         );
 
-        if (response.status !== 204) {
-          throw await paypalError(response, "PayPal API error");
-        }
+        if (response.status === 422) {
+          // PayPal refuses to cancel a subscription that is already
+          // cancelled or expired, which happens when the webhook that would
+          // have told us was missed. Nothing is left to cancel.
+          const body = await response.json().catch(() => null);
 
-        console.log("PayPal subscription canceled");
+          if (body?.details?.[0]?.issue !== "SUBSCRIPTION_STATUS_INVALID") {
+            throw await paypalError(response, "PayPal API error", body);
+          }
+
+          console.log("PayPal subscription was already cancelled");
+        } else if (response.status !== 204) {
+          throw await paypalError(response, "PayPal API error");
+        } else {
+          console.log("PayPal subscription canceled");
+        }
       } else {
         console.log(
           `Skipping PayPal cancellation: subscription is already non-cancellable (status: ${paypalStatus || "MISSING"})`
         );
       }
-    } else if (req.user.subscription?.customer) {
+    }
+
+    // Both, not one or the other: an account that moved from PayPal to Stripe
+    // (or back) can still have a live subscription with the other provider
+    if (req.user.subscription?.customer) {
       const client = getStripeClient();
 
       if (!client?.customers?.del) {
@@ -606,6 +621,7 @@ Delete.exports = {
   blogs: deleteBlogs,
   user: deleteUser,
   subscription: deleteSubscription,
+  clearRemovalBilling: clearRemovalBilling,
   refund: issueDeletionRefund,
   email: emailUser,
   ensureRefund: ensureIssueDeletionRefund,

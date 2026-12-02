@@ -7,6 +7,7 @@ const lock = require("helper/lock");
 const { schedule } = require("clients/util/scheduleExclusive");
 const syncDelays = require("./syncDelays");
 const liveLag = require("./liveLag");
+const probeMacServer = require("./probeMacServer");
 
 const MAC_SERVER_ADDRESS = config.icloud.server_address;
 const Authorization = config.icloud.secret;
@@ -34,8 +35,13 @@ const DOWN_NOTIFICATION_TTL = 7 * DAY;
 const DELAY_NOTIFICATION_TTL = 7 * DAY;
 const DELAY_QUIET_TTL = 60 * 60 * 1000;
 
+// How long after the Mac recovers before its own network check, which may not
+// have run again yet, can report a problem of its own
+const MAC_NETWORK_QUIET_TTL = 5 * 60 * 1000;
+
 const fetch = require("./rateLimitedFetchWithRetriesAndTimeout");
 
+// key("icloud_server_down") is also read by macServerDown.js
 const key = (type) => "icloud:macserver-stats:notified:" + type;
 
 // True the first time within the ttl that a notification of this type is due
@@ -74,12 +80,31 @@ const check = async () => {
     }
   } catch (error) {
     console.log(clfdate(), "Error connecting to mac server: ", error);
+    let notify = false;
     try {
-      if (await shouldNotify("icloud_server_down", DOWN_NOTIFICATION_TTL)) {
-        email.ICLOUD_SERVER_DOWN();
-      }
+      notify = await shouldNotify("icloud_server_down", DOWN_NOTIFICATION_TTL);
     } catch (redisError) {
       console.error(clfdate(), "Could not record server down", redisError);
+    }
+    if (notify) {
+      // Probe while the outage is on, so the email says what kind it is
+      let probe = { lines: [], verdict: "" };
+      try {
+        probe = await probeMacServer();
+        console.log(
+          clfdate(),
+          "Mac server probes:",
+          probe.lines,
+          probe.verdict
+        );
+      } catch (probeError) {
+        console.error(clfdate(), "Could not probe the mac server", probeError);
+      }
+      email.ICLOUD_SERVER_DOWN(null, {
+        error: error.message,
+        probes: probe.lines,
+        verdict: probe.verdict,
+      });
     }
     return;
   }
@@ -90,8 +115,15 @@ const check = async () => {
     // Check if server recovered from being down. DEL says whether the marker
     // was there, so exactly one process announces the recovery.
     if (await client.del(key("icloud_server_down"))) {
-      email.ICLOUD_SERVER_RECOVERED();
+      email.ICLOUD_SERVER_RECOVERED(null, {
+        network: describeNetwork(stats.network),
+      });
+      await client.set(key("icloud_server_recovered_quiet"), "1", {
+        PX: MAC_NETWORK_QUIET_TTL,
+      });
     }
+
+    await checkMacNetwork(stats.network);
 
     if (stats.disk_bytes_available < DISK_SPACE_LIMIT) {
       console.log(clfdate(), "Disk space is low");
@@ -131,6 +163,44 @@ const check = async () => {
     await checkDelays(stats);
   } catch (error) {
     console.error(clfdate(), "Could not check iCloud sync delays", error);
+  }
+};
+
+// The macserver's own network check (macserver/networkCheck.js), in lines
+// for an email. An older macserver doesn't report one.
+const describeNetwork = (network) => {
+  if (!network) return ["The macserver did not report its own network check."];
+  const describe = (label, outage) =>
+    `${label}: ${outage.kind} from ${outage.started_at}` +
+    (outage.ended_at ? ` to ${outage.ended_at}` : "") +
+    ` (${outage.minutes} min). Blot: ${outage.blot_error || "ok"}. ` +
+    `Control: ${outage.control_error || "ok"}.`;
+  const lines = [`The Mac's own check now: ${network.state}.`];
+  if (network.current_outage)
+    lines.push(describe("Current outage", network.current_outage));
+  if (network.last_outage)
+    lines.push(describe("Last outage", network.last_outage));
+  return lines;
+};
+
+// Blot reaches the Mac, but the Mac says it can't reach Blot (or anywhere):
+// its pushes are failing. Emails once, and again for the next one after
+// the Mac reports it fixed.
+const checkMacNetwork = async (network) => {
+  if (!network) return;
+  if (network.state === "ok") {
+    await client.del(key("icloud_mac_network"));
+    return;
+  }
+  console.warn(clfdate(), "Mac server reports a network problem:", network);
+  // Straight after an outage the Mac's own check, which runs every minute,
+  // can still be failing: the recovery email already covers that outage
+  if (await client.exists(key("icloud_server_recovered_quiet"))) return;
+  if (await shouldNotify("icloud_mac_network", DOWN_NOTIFICATION_TTL)) {
+    email.ICLOUD_MACSERVER_NETWORK(null, {
+      state: network.state,
+      network: describeNetwork(network),
+    });
   }
 };
 

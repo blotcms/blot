@@ -141,6 +141,7 @@ async function loadSwitcherBlogs(req, res) {
   req.blogs = res.locals.blogs = blogs;
 }
 const syncSummary = require("dashboard/util/sync-summary");
+const syncProgress = require("sync/progress");
 // One collator, not one per comparison (localeCompare with options builds one
 // each time)
 const byName = new Intl.Collator(undefined, { sensitivity: "base" });
@@ -177,7 +178,23 @@ site.use((req, res, next) => {
       ? "error"
       : "syncing";
 
-  loadSwitcherBlogs(req, res).then(() => {
+  // The progress bar, if a sync or build is under way (partials/
+  // sync-progress.html): one read, alongside the switcher's. A failed read
+  // shows no bar.
+  const progress = syncProgress
+    .get(req.blog.id)
+    .then((state) => {
+      res.locals.syncProgress = syncProgress.forPage(state);
+      res.locals.syncProgressClass = state ? "" : "is-idle";
+      // Only site pages have a bar (partials/dashboard-trail.html)
+      res.locals.syncProgressEnabled = true;
+    })
+    .catch(() => {
+      res.locals.syncProgressClass = "is-idle";
+      res.locals.syncProgressEnabled = true;
+    });
+
+  Promise.all([loadSwitcherBlogs(req, res), progress]).then(() => {
     // In name order, like the Sites list
     (res.locals.blogs || []).sort((a, b) =>
       byName.compare(a.pretty.label, b.pretty.label)
@@ -358,13 +375,22 @@ const linkFormat = require("./link-format");
 
 site.get("/status", sse);
 
-// The stored sync status, which js/global-sync.js reads when its stream opens
-// (the stream only sends what is published after that)
-site.get("/sync-status", (req, res) => {
+// The stored sync status and progress, which the page's scripts read when a
+// stream opens (it only sends what is published after that): a progress
+// message missed while it was down would leave a bar up, or hide one
+// (js/global-sync.js, js/sync-progress.js)
+site.get("/sync-status", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
-  res.json({
-    message: (req.blog.status && req.blog.status.message) || "Synced",
-  });
+
+  try {
+    const state = await syncProgress.get(req.blog.id);
+    res.json({
+      message: (req.blog.status && req.blog.status.message) || "Synced",
+      progress: syncProgress.shown(state),
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // allow the download of files directly

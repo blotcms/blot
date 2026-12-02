@@ -706,7 +706,7 @@ function corpus() {
   add("headers", {
     host: BLOG,
     path: "/hdr-ua-bad",
-    headers: { "User-Agent": "python-requests/2.0" },
+    headers: { "User-Agent": "libwww-perl/6.72" },
   });
   add("headers", {
     host: BLOG,

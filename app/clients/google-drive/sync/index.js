@@ -258,8 +258,9 @@ async function applyLocked(blogID, sync, { full = false } = {}) {
   try {
     // Resolves to sync's summary, or false if the walk failed
     return await folder.run(() =>
-      sync(blogID, folder.status, folder.update, {
+      sync(blogID, folder.status, folder.queue, {
         signal: folder.signal,
+        expectMore: folder.expectMore,
         fullWalk: full ? "always" : "if-asked",
         dirty: {
           FULL: database.dirty.FULL,

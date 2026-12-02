@@ -12,6 +12,13 @@ sync/
                             folder interface while it is held, then finishes the sync.
   rebuild.js                Full-folder rebuild: walks every file in the blog directory
                             and calls update on each path in series.
+  buildQueue.js             The paths a sync mirrored into the folder and still has to
+                            build, in Redis, built in short slices under the folder
+                            lock by the sync that queued them and then by an alarm any
+                            process can claim.
+  progress.js               The progress bar's state (blog:<id>:sync:progress): files
+                            transferred and their total while a sync mirrors changes,
+                            files built and their total while the build queue works.
   pendingRebuilds.js        Whole-blog rebuilds and resaves queued in Redis before they
                             start, run under the folder lock, and run again by any
                             process if the one running them is killed.
@@ -39,6 +46,8 @@ sync/
                             dependent rebuilds.
     drop.js                 Handles a removed file: drops the entry; removes the draft
                             preview file; triggers dependent rebuilds.
+    sequence.js             Lets several builds of one sync run at once while
+                            everything else update() does stays in series, in order.
     rebuildDependents.js    Rebuilds all entries that declared a dependency on the
                             changed path. Reads the dependency set from Redis and calls
                             build + Entry.set for each dependent.
@@ -283,6 +292,28 @@ For each matched rename:
 5. `entriesPathIndex` — backfills the `entries:lex` sorted set if its count diverges from the `entries` sorted set.
 
 If any routine produced a non-empty report, bumps `blog.cacheID` to force cache invalidation. Resolves `finalReport`, an object keyed by function name. If a routine fails part way, it rejects with that error, and the repairs made before it are on the error as `err.report`. `options.status` receives "(n/5) Checking ..." messages.
+
+## Mirror first, build afterwards
+
+A client's sync mirrors its changes into the blog's folder and queues each changed path with `folder.queue(path)`, instead of building it there and then (#3062). It saves its own cursor (Dropbox's cursor, Drive's page token, Git's applied commit) once the paths are queued, not once they are built, so a large change is in the folder quickly and survives a deploy.
+
+- **Building.** `buildQueue.buildSlice` builds queued paths with `folder.update`, up to four at once (`update/sequence.js` keeps everything but the build itself in series and in order), for up to 15 s or 200 files. A sync builds its own paths first in a slice before it releases the lock (`done()` → `buildOwnSlice`), so a single edit goes live as quickly as before; iCloud's per-request syncs skip this (`establishSyncLock(blogID, { buildQueued: false })`) and leave the paths to the worker. The `build-queue` alarm (`helper/alarm`) runs further slices in any process that runs jobs, for up to three blogs at once (the alarm's `concurrency`), so one blog's backlog doesn't hold up the others'. All the slices in a process share four builds between them (`PROCESS_BUILDS`), so building several blogs at once takes no more memory than one slice did; a slice waiting for one still stops for a drain, its time limit or someone wanting the lock.
+- **Sharing the lock.** A request that finds the lock held sets `blog:<id>:lock:wanted`; a slice checks it before each new build and ends early, and the worker stays away for a few seconds so a webhook's sync or an iCloud upload gets the lock.
+- **The lock invariant.** Paths are added to the queue only under the folder lock, and a slice removes a path once its build has settled, so a newer request for the path is never lost. Callers without the lock (`pendingRebuilds.queuePaths`) add to `blog:<id>:build:incoming`, which a slice moves into the queue under the lock.
+- **Renames.** A slice gives `renames()` a window from when the queue last went from empty to not empty (`blog:<id>:build:since`), so a move split across a long backlog is still paired; matching is strict outside the last 30 seconds (see `renames.js`).
+- **Fix().** `entry-ghosts` skips entries whose path is still queued: their file is pending, not missing.
+- **Kept, not cleared.** The queue survives a disconnect (the folder and posts stay) and a whole-blog rebuild (which walks only existing files, so it can't apply queued deletions).
+
+### Restarts and crashes
+
+Everything still to do is in Redis: the queue, the client's cursor or applied commit, iCloud's upload-pending marker. A deploy's drain (`helper/drain`, 25 s) stops the slice from starting new builds, so it ends with the builds in flight, releases the lock and leaves the alarm due now; the next process carries on within its 2 s poll. Each process builds up to three blogs' backlogs at once, so after a deploy several blogs resume together rather than each waiting for the slice before it. If a process is killed outright, the folder lock goes stale after 10 s and the alarm's 15 s lease lapses, so another process resumes the backlog within about 15 s. A build that crashed the process leaves an attempt behind (`update/stalledBuilds.js`), and the file is then built alone.
+
+### Progress
+
+`progress.js` keeps one small hash per blog and publishes changes as `progress:` + JSON on `sync:status:<blogID>` (`progress:null` when it ends), which the dashboard's site page and Sites list render as a native `<progress>`. Nothing shows for 20 files or fewer.
+
+- **Transferring.** Each `folder.queue` adds to a running count that spans separate syncs. A client that knows how many to expect gives a total, so the bar reads "x of y": Git from its diff (`folder.expect`), Google Drive as each folder is listed (`folder.expectMore`), Dropbox from a count-only pass over the change list when a change spans more than one page, and iCloud from the `x-blot-pending` header the macserver sends with each change (`progress.expectRemaining`). A sync that returns settles its total to its count (`progress.settle`); a transfer still expecting more ends after 60 s with nothing queued (`IDLE_MS`).
+- **Building.** A slice reports files built and built + still queued, with an estimate of the time left.
 
 ## Sync Pipeline
 

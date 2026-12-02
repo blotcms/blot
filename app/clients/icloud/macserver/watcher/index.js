@@ -17,13 +17,14 @@ import {
   MAX_ENTRIES_PER_BLOG,
 } from "../pushedFiles.js";
 import { iCloudDriveDirectory } from "../config.js";
-import { join } from "path";
+import { join, resolve, sep } from "path";
 import * as brctl from "../brctl/index.js";
 import { itemAt } from "../birdState.js";
 import { openJournal, startJournal, trackReplay } from "../journal.js";
 import status from "../httpClient/status.js";
 import { isNotSyncing } from "../httpClient/notSyncing.js";
 import { performAction } from "./actions.js";
+import { reserve } from "../pathOrder.js";
 import {
   startFsWatch as startFsWatchInternal,
   stopFsWatch as stopFsWatchInternal,
@@ -96,7 +97,11 @@ const walkTree = async (blogID, top, { onDirectory, onFile }) => {
       });
     } catch (error) {
       if (error.code !== "ENOENT" && error.code !== "ENOTDIR") {
-        console.warn(clfdate(), `Could not list ${blogID}/${dir}:`, error.code);
+        console.warn(
+          clfdate(),
+          `Could not list ${blogID}/${dir}:`,
+          error.code || error.message
+        );
       }
       unlisted.push(dir);
       return;
@@ -143,24 +148,37 @@ const syncDirectoryContents = async (blogID, pathInBlogDirectory, appeared) => {
   // they are known by then
   const entered = new Set();
 
-  for (let attempt = 0; attempt <= MAX_WALK_RESTARTS; attempt++) {
-    const interrupted = await walkDirectoryContents(
-      blogID,
-      pathInBlogDirectory,
-      entered,
-      appeared
-    );
+  // A folder moved or copied in: counted first, so Blot knows the whole
+  // copy's size from its first file (pathOrder.js reserve). A walk because a
+  // child of a folder the macserver had changed finds little, and isn't.
+  const reservation = reserve(
+    blogID,
+    appeared ? await countWalk(blogID, pathInBlogDirectory) : 0
+  );
 
-    if (!interrupted) return;
+  try {
+    for (let attempt = 0; attempt <= MAX_WALK_RESTARTS; attempt++) {
+      const interrupted = await walkDirectoryContents(
+        blogID,
+        pathInBlogDirectory,
+        entered,
+        appeared,
+        { reservation, top: true }
+      );
 
-    if (attempt === MAX_WALK_RESTARTS) break;
+      if (!interrupted) return;
 
-    console.log(
-      clfdate(),
-      `Directory contents: eviction suppressed the walk, waiting to restart (${attempt + 1}/${MAX_WALK_RESTARTS}), blogID: ${blogID}, path: ${pathInBlogDirectory}`
-    );
+      if (attempt === MAX_WALK_RESTARTS) break;
 
-    if (!(await waitForEvictionSuppressionToClear(blogID))) break;
+      console.log(
+        clfdate(),
+        `Directory contents: eviction suppressed the walk, waiting to restart (${attempt + 1}/${MAX_WALK_RESTARTS}), blogID: ${blogID}, path: ${pathInBlogDirectory}`
+      );
+
+      if (!(await waitForEvictionSuppressionToClear(blogID))) break;
+    }
+  } finally {
+    reservation.release();
   }
 
   console.error(
@@ -169,12 +187,65 @@ const syncDirectoryContents = async (blogID, pathInBlogDirectory, appeared) => {
   );
 };
 
+// How many changes a walk of the directory would push, by the walk's own
+// rules: each subfolder the macserver doesn't know (and what is in it) and
+// each file changed since its last push. readdir and stat only, so nothing
+// is downloaded. Never rejects.
+const countWalk = async (blogID, pathInBlogDirectory) => {
+  // Reads only inside iCloud Drive and the blog's own folder, whatever the
+  // path says. rootOf throws for a blog whose folder is gone.
+  const drive = resolve(iCloudDriveDirectory) + sep;
+  let root;
+  let dir;
+  try {
+    root = resolve(rootOf(blogID));
+    dir = resolve(buildBlogPath(blogID, pathInBlogDirectory));
+  } catch {
+    return 0;
+  }
+  if (!dir.startsWith(drive)) return 0;
+  if (dir !== root && !dir.startsWith(root + sep)) return 0;
+
+  let entries;
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+
+  let count = 0;
+  for (const entry of entries) {
+    const childPath = `${pathInBlogDirectory}/${entry.name}`;
+    const isDirectory = entry.isDirectory();
+
+    if (!isDirectory && !entry.isFile()) continue;
+    if (shouldIgnore(childPath) || isEvictionSuppressed(blogID, childPath))
+      continue;
+
+    if (isDirectory) {
+      if (isKnownDirectory(blogID, childPath)) continue;
+      count += 1 + (await countWalk(blogID, childPath));
+    } else {
+      const file = resolve(dir, entry.name);
+      if (!file.startsWith(drive) || !file.startsWith(root + sep)) continue;
+      const stat = await fs.stat(file).catch(() => null);
+      if (!(stat && isUnchanged(blogID, childPath, stat))) count++;
+    }
+  }
+  return count;
+};
+
 // Returns true if any entry was skipped because of eviction suppression.
+// reservation: what countWalk counted, taken as each change is handed over
+// and released by the top of the walk once it has handed over everything,
+// before it waits for its own folder's uploads, so the last of them tells
+// Blot the right number.
 const walkDirectoryContents = async (
   blogID,
   pathInBlogDirectory,
   entered,
-  appeared
+  appeared,
+  { reservation, top = false } = {}
 ) => {
   let entries;
   let interrupted = false;
@@ -218,11 +289,15 @@ const walkDirectoryContents = async (
         continue;
 
       if (isDirectory) {
-        await performAction(blogID, childPath, "mkdir");
+        await performAction(blogID, childPath, "mkdir", { reservation });
         entered.add(childPath);
         // a subfolder walked from here is new to the macserver (or was on
         // an earlier attempt of this walk), so it appeared with its files
-        if (await walkDirectoryContents(blogID, childPath, entered, true))
+        if (
+          await walkDirectoryContents(blogID, childPath, entered, true, {
+            reservation,
+          })
+        )
           interrupted = true;
       } else {
         // Files unchanged since their last push are skipped here, without
@@ -238,6 +313,7 @@ const walkDirectoryContents = async (
         uploads.push(
           performAction(blogID, childPath, "upload", {
             fromWalk: appeared,
+            reservation,
           }).catch((error) => logWalkError(blogID, childPath, error))
         );
       }
@@ -245,6 +321,8 @@ const walkDirectoryContents = async (
       logWalkError(blogID, childPath, error);
     }
   }
+
+  if (top && reservation) reservation.release();
 
   await Promise.all(uploads);
   return interrupted;
@@ -552,10 +630,11 @@ const reconcilePath = async (blogID, pathInBlogDirectory) => {
 
   // FSEvents also reports a file evicted or downloaded again, which leaves
   // its size and mtime alone. The upload skips it (after checking bird's
-  // version, see httpClient/upload.js); it is just not logged here.
-  if (!(
-    action === "upload" && isUnchanged(blogID, pathInBlogDirectory, stats)
-  )) {
+  // version, see httpClient/upload.js); it is just not logged here, nor
+  // counted among the changes Blot is told are coming.
+  const likelyUnchanged =
+    action === "upload" && isUnchanged(blogID, pathInBlogDirectory, stats);
+  if (!likelyUnchanged) {
     console.log(
       clfdate(),
       `FS Watch Event: ${action}, blogID: ${blogID}, path: ${pathInBlogDirectory}`
@@ -567,7 +646,9 @@ const reconcilePath = async (blogID, pathInBlogDirectory) => {
   if (action === "mkdir") {
     await mkdirAndSyncContents(blogID, pathInBlogDirectory);
   } else {
-    await performAction(blogID, pathInBlogDirectory, action);
+    await performAction(blogID, pathInBlogDirectory, action, {
+      likelyUnchanged,
+    });
   }
 };
 
@@ -679,8 +760,11 @@ const sweepAll = async () => {
       if (!blogID || !isActive(blogID)) continue;
       blogs++;
       try {
-        // A rename FSEvents missed is found here (and reported to Blot)
-        await blogFolderPresent(blogID);
+        // A rename FSEvents missed is found here (and reported to Blot). A
+        // blog whose shared folder is gone has nothing to sweep: Blot was
+        // told when it went, and it stays active only so the folder syncs
+        // again if it comes back.
+        if (!(await blogFolderPresent(blogID))) continue;
         await sweepBlog(blogID);
       } catch (error) {
         console.error(clfdate(), `Sweep failed for ${blogID}:`, error);
