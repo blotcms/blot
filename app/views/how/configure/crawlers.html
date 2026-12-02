@@ -1,19 +1,11 @@
 {{=[[ ]]=}}
 <h1>Crawlers</h1>
 
-<p>Blot turns away a few kinds of automated visitors before they reach your site. Everyone else, including search engines, link previews on social media, feed readers and site audit tools such as Semrush, can visit. You decide what they may crawl with your site’s <code>robots.txt</code> file.</p>
+<p>Blot turns away a few kinds of automated visitors before they reach your site. Everyone else, including search engines, link previews on social media, feed readers and site audit tools, can visit. You decide what they may crawl with your site’s <code>robots.txt</code> file.</p>
 
 <h2>What Blot blocks</h2>
 
-<p>Blot answers with an error (403) when a request’s user agent:</p>
-
-<ul>
-  <li>is missing or empty</li>
-  <li>belongs to a scraping library or browser automation tool, such as <code>python-requests</code>, <code>wget</code>, Puppeteer or Selenium</li>
-  <li>belongs to a crawler that has sent heavy traffic to Blot sites, such as AhrefsBot, MJ12bot, ClaudeBot, Yandex and Baidu</li>
-</ul>
-
-<p>This applies to every site on Blot and can’t be changed for one site. These rules are a work in progress: we adjust them as crawlers change and as people tell us what they need. If you’d like a crawler unblocked, <a href="/contact">contact us</a> and we’ll take a look.</p>
+<p>Blot turns away requests that don’t identify themselves, scraping and automation tools such as <code>wget</code> and Puppeteer, and a handful of crawlers that have sent heavy traffic to Blot sites, such as AhrefsBot, ClaudeBot and Yandex. This applies to every site on Blot. These rules are a work in progress, so if you’d like a crawler unblocked, <a href="/contact">contact us</a>.</p>
 
 <h2>Edit your robots.txt file</h2>
 
