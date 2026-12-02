@@ -4,10 +4,14 @@ var createStripe = require("stripe");
 var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
+// Without a version, stripe-node 6 uses the account's default, which predates
+// 2016-07-06 and so rejects status: "all" when listing subscriptions
+var STRIPE_API_VERSION = "2020-08-27";
+
 var stripe;
 
 function getStripe() {
-  stripe = stripe || createStripe(config.stripe.secret);
+  stripe = stripe || createStripe(config.stripe.secret, STRIPE_API_VERSION);
   return stripe;
 }
 
