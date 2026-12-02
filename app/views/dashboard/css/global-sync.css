@@ -81,8 +81,8 @@
 
 .global-sync__count:not(:empty)::before,
 .sites-sync .global-sync__count:not(:empty)::before {
-  padding: 0 var(--space-1);
-  content: "\00b7";
+  content: " ";
+  white-space: pre;
 }
 
 .global-sync.is-error {

@@ -8,9 +8,10 @@
 // (app/sync/progress.js), or null. While there is some the state is always
 // "syncing": between slices of a backlog the lock-holder says "Synced". Its
 // count is "3 of 120", or "3 so far" while a transfer's total isn't known.
-// The text is the message's verb and file name ("Removing x.md"); a message
-// that isn't about a file ("Synced", "Syncing") gives "Syncing" for a
-// transfer and "Building" for a build.
+// With a count the text is only what is happening, "Syncing" for a transfer
+// and "Building" for a build, so the pill reads "Building 37 of 512": the
+// file changes too fast to read, and stays in the tooltip. A message with no
+// count shows its verb and file name ("Removing x.md").
 
 var PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
 
@@ -41,13 +42,9 @@ function summarise(message, progress) {
   if (/^error/i.test(message)) return { state: "error", label: "Sync failed" };
 
   if (progress) {
-    // A file message is a verb and what it acts on
+    // A file message is a verb and what it acts on: kept for the tooltip
     var isFile = /^\S+\s+\S/.test(message) && message !== "Synced";
-    var text = isFile
-      ? shorten(message)
-      : progress.phase === "building"
-        ? "Building"
-        : "Syncing";
+    var text = progress.phase === "building" ? "Building" : "Syncing";
     var count = progress.total
       ? number(progress.done) + " of " + number(progress.total)
       : number(progress.done) + " so far";
@@ -71,7 +68,8 @@ function summarise(message, progress) {
   // "(3/120) Rebuilding /Essays/x.md": the text and the count apart
   var counts = message.match(PROGRESS);
   if (counts) {
-    var countedText = shorten(counts[3]) || "Syncing";
+    // The verb alone ("Rebuilding"), as with any count
+    var countedText = counts[3].replace(/\s+\/.*$/, "") || "Syncing";
     var countedCount = number(counts[1]) + " of " + number(counts[2]);
     var percent = Math.round((100 * counts[1]) / Math.max(1, counts[2]));
     return {

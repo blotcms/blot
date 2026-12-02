@@ -23,7 +23,9 @@ describe("sync summary", function () {
       total: 3177,
     });
     expect(summary.state).toBe("syncing");
-    expect(summary.text).toBe("Downloading a.md");
+    expect(summary.text).toBe("Syncing");
+    expect(summary.label).toBe("Syncing 1,234 of 3,177");
+    expect(summary.title).toBe("Downloading /Essays/a.md");
     expect(summary.count).toBe("1,234 of 3,177");
     expect(summary.progress).toBe(39);
   });
@@ -37,7 +39,7 @@ describe("sync summary", function () {
     expect(summary.progress).toBeUndefined();
   });
 
-  it("stays syncing between slices, saying what it is doing", function () {
+  it("says what is happening while counted, between slices too", function () {
     expect(
       syncSummary(blog("Synced"), { phase: "building", done: 5, total: 50 })
         .text
@@ -64,7 +66,7 @@ describe("sync summary", function () {
 
   it("still reads a counted message", function () {
     const summary = syncSummary(blog("(3/120) Rebuilding /Essays/x.md"));
-    expect(summary.text).toBe("Rebuilding x.md");
+    expect(summary.text).toBe("Rebuilding");
     expect(summary.count).toBe("3 of 120");
     expect(summary.progress).toBe(3);
   });
