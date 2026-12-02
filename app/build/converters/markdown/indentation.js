@@ -71,29 +71,97 @@ function indentation(text) {
       continue;
     }
 
-    for (var y = i; y <= closingIndex; y++) lines[y] = trimLeading(lines[y]);
+    trimRange(lines, i, closingIndex);
 
     i = closingIndex; // -1 ? what if the next opens on this line...
   }
 
   text = lines.join("\n");
 
-  if (verify(before, text)) {
-    return text;
-  } else {
-    return before;
+  return onlyWhitespaceChanged(before, text) ? text : before;
+}
+
+// Removes the leading whitespace from lines[start] to lines[end], except
+// inside code: fenced code blocks and <pre> elements keep their indentation,
+// since it is part of the code (a Python block inside <details>, say).
+function trimRange(lines, start, end) {
+  var fence = null;
+  var inPre = false;
+
+  for (var y = start; y <= end; y++) {
+    var line = lines[y];
+
+    if (fence) {
+      lines[y] = removeIndent(line, fence.indent);
+      if (closesFence(line, fence)) fence = null;
+      continue;
+    }
+
+    if (inPre) {
+      if (PRE_CLOSE.test(line)) inPre = false;
+      continue;
+    }
+
+    var opened = opensFence(line);
+
+    if (opened) {
+      fence = opened;
+      lines[y] = trimLeading(line);
+      continue;
+    }
+
+    lines[y] = trimLeading(line);
+
+    if (opensPre(line)) inPre = true;
   }
 }
 
-// ensure the only thing that has changed
-// is whitespace...
-function verify(before, after) {
-  before = before.replace(/\s/g, "");
-  after = after.replace("/s/g", "");
+// A fence is three or more backticks or tildes. Like CommonMark, the
+// indentation before the opening fence is removed from the lines inside it,
+// so the code keeps its indentation relative to the fence.
+var FENCE = /^([ \t]*)(`{3,}|~{3,})/;
 
-  if (after !== before) return before;
+function opensFence(line) {
+  var m = FENCE.exec(line);
+  if (!m) return null;
+  return { indent: m[1].length, char: m[2][0], length: m[2].length };
+}
 
-  return after;
+function closesFence(line, fence) {
+  var m = FENCE.exec(line);
+  return (
+    !!m &&
+    m[2][0] === fence.char &&
+    m[2].length >= fence.length &&
+    line.slice(m[0].length).trim() === ""
+  );
+}
+
+function removeIndent(line, indent) {
+  var n = 0;
+  while (n < indent && (line[n] === " " || line[n] === "\t")) n++;
+  return line.slice(n);
+}
+
+var PRE_OPEN = /<pre[\s>]/gi;
+var PRE_CLOSE = /<\/pre\s*>/i;
+
+// True when the line opens a <pre> element that is still open at its end
+function opensPre(line) {
+  var lastOpen = -1;
+  var m;
+
+  PRE_OPEN.lastIndex = 0;
+  while ((m = PRE_OPEN.exec(line))) lastOpen = m.index;
+
+  if (lastOpen === -1) return false;
+
+  return !PRE_CLOSE.test(line.slice(lastOpen));
+}
+
+// The pass may only remove whitespace
+function onlyWhitespaceChanged(before, after) {
+  return before.replace(/\s/g, "") === after.replace(/\s/g, "");
 }
 
 function hasPreTag(line) {
