@@ -920,12 +920,6 @@
   margin-top: 16px;
 }
 
-/* In the template carousel's size, as See all templates */
-.documentation-article > .home-onward-quiet {
-  font-size: 14px;
-  line-height: 20px;
-}
-
 /* How does it work?: the line before the ways to sync, as far below the
    file types as the section's intro is below its heading's hairline */
 .documentation-article > .home-sync-intro {
@@ -1033,8 +1027,8 @@
   display: flex;
 }
 
-/* See all templates and All tools in a grey pill, as tall as the
-   carousel's arrows */
+/* See all templates, Read the documentation and All tools in a grey
+   pill, as tall as the carousel's arrows */
 .documentation-article .home-pill {
   display: inline-flex;
   align-items: center;
