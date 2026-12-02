@@ -1,4 +1,4 @@
-const folder = require("../folder");
+const folder = require("../folder_legacy");
 const fs = require("fs-extra");
 const os = require("os");
 const storage = require("storage/folder");
