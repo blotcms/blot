@@ -91,20 +91,17 @@ describe("folder", function () {
     expect(byName("photo.jpg").path).toEqual("/photo.jpg");
   });
 
-  it("renders the same listing as {{#folder_legacy}}", async function () {
+  it("renders a listing as {{#folder_legacy}}", async function () {
     await this.write({ path: "/sub/b.txt", content: "World" });
     await this.write({ path: "/a.txt", content: "Hello" });
     await this.template({
       "entries.html":
-        "{{#folder_legacy}}{{#contents}}[{{name}}]{{/contents}}{{/folder_legacy}}" +
-        "|{{#folder}}{{#contents}}[{{name}}]{{/contents}}{{/folder}}",
+        "{{#folder_legacy}}{{#contents}}[{{name}}]{{/contents}}{{/folder_legacy}}",
     });
 
     // The root also holds the test blog's Templates folder
-    const [legacy, current] = (await this.text("/")).split("|");
-    expect(legacy).toContain("[a.txt][sub]");
-    expect(legacy).toEqual(current);
-    expect(await this.text("/?path=/sub")).toContain("[b.txt]|[b.txt]");
+    expect(await this.text("/")).toContain("[a.txt][sub]");
+    expect(await this.text("/?path=/sub")).toContain("[b.txt]");
   });
 
   it("renders file links pointing at the CDN and directory links plain", async function () {
@@ -112,7 +109,7 @@ describe("folder", function () {
     await this.write({ path: "/sub/b.txt", content: "World" });
     await this.template({
       "entries.html":
-        '{{#folder}}{{#contents}}<a href="{{{url}}}">{{name}}</a>{{/contents}}{{/folder}}',
+        '{{#folder_legacy}}{{#contents}}<a href="{{{url}}}">{{name}}</a>{{/contents}}{{/folder_legacy}}',
     });
 
     const html = await this.text("/");

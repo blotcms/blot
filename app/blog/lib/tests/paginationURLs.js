@@ -217,7 +217,8 @@ describe("paginationURLs", function () {
         "/references/*path",
       ],
       originalUrl: "/references/Design/Type%20Specimens/page/2",
-      params: { path: ["Design", "Type%20Specimens"], page: "2" },
+      // As the view router matches it, with decode: false
+      params: { path: "Design/Type%20Specimens", page: "2" },
       query: {},
     };
     expect(urls(req, { current: 2, next: 3, previous: 1 })).toEqual([

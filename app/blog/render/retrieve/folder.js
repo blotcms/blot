@@ -413,7 +413,16 @@ async function folder(req, res) {
     })),
     index: null,
     items,
-    pagination: onRoute ? paginationURLs(req, pagination) : pagination,
+    // Page links spell the folder as it is stored, like the item links,
+    // not as the router lowercased it
+    pagination: onRoute
+      ? paginationURLs(
+          Object.assign(Object.create(req), {
+            params: Object.assign({}, req.params, { path: stored }),
+          }),
+          pagination
+        )
+      : pagination,
   };
 
   // On its own route the folder's list is the one the URL pages
