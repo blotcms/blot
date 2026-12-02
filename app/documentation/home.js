@@ -34,9 +34,9 @@ function timeline(days) {
 }
 
 // How many people the strip under the hero shows: two rows of six, the
-// button on to Discover under the heading; narrower, the first eight, four
-// to a row, and on phones the first six (css/home.css)
-const STRIP_PEOPLE = 12;
+// last cell a button on to Discover; narrower, the first seven, four to a
+// row, and on phones the first five (css/home.css)
+const STRIP_PEOPLE = 11;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();

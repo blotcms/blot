@@ -13,16 +13,16 @@
 
 <!-- A few people who publish with Blot, as Discover's People card lists
      them (partials/discover-people-items.html, css/discover.css), across
-     the page under the hero, between two hairlines: the heading and a
-     button on to Discover under it on column 1, then two rows of people
-     on columns 2 to 4 (css/home.css) -->
+     the page under the hero, between two hairlines: the heading on column
+     1, then two rows of people on columns 2 to 4, the last cell a pill
+     with Octicons' kebab-horizontal on to Discover (css/home.css) -->
 {{#stripPeople.sites.length}}
 <aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
   <h2 id="home-people-strip-heading"><a href="/discover">Who uses Blot?</a></h2>
-  <p class="home-people-strip-more"><a class="small-button" href="/discover">Discover more</a></p>
   <div class="discover-people">
     <ul>
       {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
+      <li class="home-people-strip-more"><a class="small-button" href="/discover" aria-label="More people on Discover"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>
     </ul>
   </div>
 </aside>

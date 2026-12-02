@@ -221,7 +221,18 @@
   }
 }
 
-/* Contact: what to write about, a gutter under the card */
+/* Contact: the address in the body's 16px, and what to write about under
+   it in 14px, a gutter below the card */
+.contact-card .email-card__row {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.documentation-article > .contact-card ~ p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .documentation-article > .contact-card + p {
   margin-top: 24px;
 }
