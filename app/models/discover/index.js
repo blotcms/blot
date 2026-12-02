@@ -3,6 +3,7 @@ const post = require("./post");
 module.exports = {
   add: post.add,
   setShowText: post.setShowText,
+  setShowTitle: post.setShowTitle,
   setText: post.setText,
   addScreenshot: post.addScreenshot,
   scoreBelow: post.scoreBelow,

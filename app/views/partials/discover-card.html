@@ -41,14 +41,14 @@
   {{#text.length}}
   <a class="discover-text" href="{{{url}}}" target="_blank" rel="noopener">
     <span class="discover-text-clip">
-      {{^ownText}}<p>{{title}}</p>{{/ownText}}
+      {{^ownText}}{{^hideTitle}}<p>{{title}}</p>{{/hideTitle}}{{/ownText}}
       {{#text}}<p>{{.}}</p>{{/text}}
     </span>
     <span class="discover-see-more">See more</span>
   </a>
   {{/text.length}}
   {{^text.length}}
-  <a class="discover-title" href="{{{url}}}" target="_blank" rel="noopener">{{title}}</a>
+  <a class="discover-title{{#hideTitle}} discover-title-hidden{{/hideTitle}}" href="{{{url}}}" target="_blank" rel="noopener">{{title}}</a>
   {{/text.length}}
   <!-- The photos in one row across the column, all the same height and
        each as wide as its shape needs, so none is cropped or scrolled to -->
@@ -61,7 +61,7 @@
 
   {{^photos.length}}
   <a class="discover-post discover-link-card" href="{{{url}}}" target="_blank" rel="noopener">
-    {{^ownText}}<span class="discover-link-title">{{title}}</span>{{/ownText}}
+    {{^ownText}}<span class="discover-link-title{{#hideTitle}} discover-title-hidden{{/hideTitle}}">{{title}}</span>{{/ownText}}
     {{#excerpt}}<span class="discover-excerpt">{{excerpt}}</span>{{/excerpt}}
     <span class="discover-link-site">
       {{site.address}}

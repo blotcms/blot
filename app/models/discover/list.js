@@ -208,6 +208,9 @@ function card(record, blog, entry) {
     showText: record.showText,
     // The card's own text stands alone, without the post's title above it
     ownText: !!record.text,
+    // The maintainer left the post's title off the card. The title link
+    // stays for screen readers, since the photos' links are hidden from them.
+    hideTitle: !!record.hideTitle,
     text: shown.length ? cardText(record, entry) : [],
   };
 }

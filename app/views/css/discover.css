@@ -220,6 +220,17 @@
   display: block;
 }
 
+/* A title the maintainer left off the card (manage.js title off): kept for
+   screen readers, and shown while the link has keyboard focus */
+.discover-title-hidden:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* The date small beside the name, on its baseline: the head lines up its
    items' baselines, and the name's is its words' (an avatar has none) */
 .discover-card .discover-date {

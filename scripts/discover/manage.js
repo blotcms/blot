@@ -6,6 +6,7 @@
 //   node scripts/discover/manage.js list [--all]
 //   node scripts/discover/manage.js remove <post URL or ID> [...]
 //   node scripts/discover/manage.js text <post URL or ID> on|off
+//   node scripts/discover/manage.js title <post URL or ID> on|off
 //   node scripts/discover/manage.js set-text <post URL or ID> "<text>"
 //   node scripts/discover/manage.js remove-site <host, handle or blog ID>
 //
@@ -23,6 +24,7 @@ function usage(message) {
     "Usage: node scripts/discover/manage.js list [--all]\n" +
       "       node scripts/discover/manage.js remove <post URL or ID> [...]\n" +
       "       node scripts/discover/manage.js text <post URL or ID> on|off\n" +
+      "       node scripts/discover/manage.js title <post URL or ID> on|off\n" +
       '       node scripts/discover/manage.js set-text <post URL or ID> "<text>"\n' +
       "       node scripts/discover/manage.js remove-site <host, handle or blog ID>"
   );
@@ -74,6 +76,7 @@ async function list(all) {
           post.title,
           post.screenshot ? "screenshot" : post.photos.length + " photos",
           post.showText ? "text" : "",
+          post.hideTitle ? "no title" : "",
           post.hidden ? "hidden" : "",
         ]
           .filter(Boolean)
@@ -107,6 +110,17 @@ async function main(argv) {
       throw new Error("Not on Discover: " + args[0]);
     await Discover.setShowText(id, args[1] === "on");
     console.log("Text", args[1], "for", id);
+    return;
+  }
+
+  // Whether the card shows the post's title
+  if (command === "title") {
+    if (args.length !== 2 || !["on", "off"].includes(args[1])) usage();
+    const id = await postID(args[0]);
+    if (!(await Discover.get(id)))
+      throw new Error("Not on Discover: " + args[0]);
+    await Discover.setShowTitle(id, args[1] === "on");
+    console.log("Title", args[1], "for", id);
     return;
   }
 
