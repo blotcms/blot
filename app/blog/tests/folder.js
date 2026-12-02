@@ -132,4 +132,45 @@ describe("folder", function () {
     expect(items(await this.text("/references"))).toEqual(["public.txt|file"]);
     expect((await this.get("/references/_private")).status).toBe(404);
   });
+  it("opens a folder whose name holds a percent sign", async function () {
+    await this.write({ path: "/References/100%/a.txt", content: "A" });
+    await this.write({ path: "/References/a%20b/b.txt", content: "B" });
+    await this.write({ path: "/References/a b/c.txt", content: "C" });
+    await setup(this);
+
+    const root = await this.text("/references");
+    expect(items(root)).toContain("100%|dir|/references/100%25");
+    expect(items(root)).toContain("a%20b|dir|/references/a%2520b");
+
+    expect(items(await this.text("/references/100%25"))).toEqual([
+      "a.txt|file",
+    ]);
+    expect(items(await this.text("/references/a%2520b"))).toEqual([
+      "b.txt|file",
+    ]);
+  });
+
+  it("works with one pattern for folders and their pages", async function () {
+    for (let i = 1; i <= 3; i++)
+      await this.write({ path: `/References/Big/${i}.txt`, content: "" + i });
+    await this.template(
+      { "references.html": VIEW, "error.html": "ERROR" },
+      {
+        views: {
+          "references.html": {
+            url: "/references{/*path}{/page/:page}",
+            locals: { folder_root: "/References", folder_page_size: 2 },
+          },
+        },
+      }
+    );
+
+    expect(items(await this.text("/references"))).toEqual([
+      "Big|dir|/references/Big",
+    ]);
+
+    const first = await this.text("/references/Big");
+    expect(items(first)).toEqual(["1.txt|file", "2.txt|file"]);
+    expect(first).toContain("<p>1/2 /references/Big/page/2 </p>");
+  });
 });

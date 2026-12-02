@@ -796,11 +796,12 @@ async function setMany(blogID, items) {
 
       var whole = await scan(blogID, dir);
 
-      for (const order of missing)
-        perOrder
-          .get(dir)
-          .get(order.name)
-          .push(...whole);
+      // One at a time: spreading a large directory into push's arguments
+      // overflows the stack
+      for (const order of missing) {
+        var list = perOrder.get(dir).get(order.name);
+        for (const child of whole) list.push(child);
+      }
     })
   );
 

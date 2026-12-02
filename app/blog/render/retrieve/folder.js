@@ -80,8 +80,9 @@ function hidden(name, hideUnderscore) {
   );
 }
 
-// The view's patterns which take a folder's path: those naming a wildcard
-// `path`, plus, for the root, those without any parameter
+// The view's patterns, with the parameters each names. Those naming a
+// wildcard `path` take a folder's path; a pattern which needs :page can't
+// build a folder's own URL, so folderURL skips it when compile throws
 function folderPatterns(req) {
   const patterns = Array.isArray(req.viewURLPatterns)
     ? req.viewURLPatterns.filter((p) => typeof p === "string")
@@ -95,8 +96,7 @@ function folderPatterns(req) {
         return null;
       }
     })
-    .filter(Boolean)
-    .filter(({ names }) => !names.has("page"));
+    .filter(Boolean);
 }
 
 function paramNames(tokens, names = new Set()) {
@@ -137,13 +137,9 @@ function requestedSegments(req, hideUnderscore) {
 
   const segments = [];
 
-  for (const part of raw) {
-    let segment;
-    try {
-      segment = decodeURIComponent(part);
-    } catch (e) {
-      return null;
-    }
+  // routes/view.js decoded the URL before matching it, so the segments are
+  // decoded already: decoding again would break a name holding %
+  for (const segment of raw) {
     if (!segment) continue;
     if (segment === "." || segment === ".." || segment.includes("/"))
       return null;
@@ -418,7 +414,10 @@ async function folder(req, res) {
     pagination: onRoute
       ? paginationURLs(
           Object.assign(Object.create(req), {
-            params: Object.assign({}, req.params, { path: stored }),
+            // Encoded, since paginationURLs decodes params once itself
+            params: Object.assign({}, req.params, {
+              path: stored.map(encodeURIComponent),
+            }),
           }),
           pagination
         )
