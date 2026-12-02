@@ -78,7 +78,7 @@ async function create(blog) {
 
     // A page showing the setup reloads on a status, and now finds the
     // create page with the reason
-    if (failed) messenger(blog).status("Repository setup failed");
+    if (failed) messenger(blog).status("Couldn't set up your repository");
   }
 }
 

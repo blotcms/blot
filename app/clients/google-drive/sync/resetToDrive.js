@@ -8,6 +8,7 @@ const CheckWeCanContinue = require("../util/checkWeCanContinue");
 const driveReaddir = require("./util/driveReaddir");
 const localReaddir = require("./util/localReaddir");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const statusPath = require("clients/util/statusPath");
 
 const truncateToSecond = require("./util/truncateToSecond");
 
@@ -73,7 +74,7 @@ module.exports = async (blogID, publish, options = {}) => {
   let skippedPlaceholders = 0;
 
   const walk = async (dir, dirId) => {
-    if (!progress) publish("Checking", dir);
+    if (!progress) publish("Syncing");
 
     const [remoteContents, localContents] = await Promise.all([
       driveReaddir(drive, dirId),
@@ -87,7 +88,7 @@ module.exports = async (blogID, publish, options = {}) => {
     for (const { name, id } of remoteContents) {
       if (!localContents.find((item) => item.name === name)) {
         await checkWeCanContinue();
-        publish("Removing", join(dir, name));
+        publish("Removing", statusPath(join(dir, name)));
         await drive.files.delete({ fileId: id, supportsAllDrives: true });
       }
     }
@@ -108,18 +109,18 @@ module.exports = async (blogID, publish, options = {}) => {
           existsOnRemote.mimeType !== "application/vnd.google-apps.folder"
         ) {
           await checkWeCanContinue();
-          publish("Removing", path);
+          publish("Removing", statusPath(path));
           await drive.files.delete({
             fileId: existsOnRemote.id,
             supportsAllDrives: true,
           });
-          publishTransferStatus(progress, publish, "Creating directory", path);
+          publishTransferStatus(progress, publish, "Creating folder", path);
           pathId = await mkdir(drive, dirId, name);
         } else if (existsOnRemote && existsOnRemote.id) {
           pathId = existsOnRemote.id;
         } else {
           await checkWeCanContinue();
-          publishTransferStatus(progress, publish, "Creating directory", path);
+          publishTransferStatus(progress, publish, "Creating folder", path);
           pathId = await mkdir(drive, dirId, name);
         }
 
@@ -142,8 +143,9 @@ module.exports = async (blogID, publish, options = {}) => {
             publishTransferStatus(
               progress,
               publish,
-              "Skipping placeholder",
-              path
+              "Skipping",
+              path,
+              "placeholder"
             );
             continue;
           }
@@ -159,7 +161,7 @@ module.exports = async (blogID, publish, options = {}) => {
               blogID,
               path
             );
-            publishTransferStatus(progress, publish, "Checking", path);
+            publishTransferStatus(progress, publish, "Syncing", path);
             continue;
           }
         }
@@ -183,7 +185,7 @@ module.exports = async (blogID, publish, options = {}) => {
 
         if (existsOnRemote && !identicalOnRemote) {
           await checkWeCanContinue();
-          publishTransferStatus(progress, publish, "Updating", path);
+          publishTransferStatus(progress, publish, "Downloading", path);
           await set(existsOnRemote.id, path);
           await drive.files.update({
             fileId: existsOnRemote.id,
@@ -199,7 +201,7 @@ module.exports = async (blogID, publish, options = {}) => {
           await set(existsOnRemote.id, path);
         } else {
           await checkWeCanContinue();
-          publishTransferStatus(progress, publish, "Transferring", path);
+          publishTransferStatus(progress, publish, "Downloading", path);
           const { data } = await drive.files.create({
             resource: {
               name,
@@ -326,12 +328,19 @@ const countLocalItems = async (blogID, dir) => {
   return count;
 };
 
-const publishTransferStatus = (progress, publish, message, path) => {
+// A file being copied to Drive: with a count the message is always
+// "Downloading", as the pill shows only that and the count. Without one it is
+// message and path ("Skipping /a.png (placeholder)"), or just "Syncing" for a
+// file that is left as it is.
+const publishTransferStatus = (progress, publish, message, path, reason) => {
   if (!progress) {
-    publish(message, path);
+    if (message === "Syncing") publish(message);
+    else publish(message, statusPath(path) + (reason ? ` (${reason})` : ""));
     return;
   }
 
   progress.current += 1;
-  publish(`(${progress.current}/${progress.total}) Transferring ${path}`);
+  publish(
+    `(${progress.current}/${progress.total}) Downloading ${statusPath(path)}`
+  );
 };

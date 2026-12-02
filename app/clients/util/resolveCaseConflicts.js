@@ -1,6 +1,7 @@
 const path = require("path");
 const folder = require("storage/folder");
 const clfdate = require("helper/clfdate");
+const statusPath = require("./statusPath");
 
 const prefix = () => `${clfdate()} case-conflict:`;
 
@@ -139,7 +140,7 @@ module.exports = async function resolveCaseConflicts(
       : null;
     await folder.move(blogID, fromRel, toRel);
     console.log(prefix(), "Renamed conflict", fromRel, "->", toRel);
-    publish("Renamed conflict", fromRel, "->", toRel);
+    publish("Moving", statusPath(fromRel), "->", statusPath(toRel));
     await updatePathAndParents(update, fromRel);
     await updatePathAndParents(update, toRel);
     if (fromTreePaths) {

@@ -4,14 +4,14 @@ const Path = require("path");
 const { LRUCache } = require("lru-cache");
 
 const getStatuses = Blog.getStatuses;
-// Status messages look like "Syncing /path". The verbs are published by the
-// sync clients (search for progress.publish / folder.status in app/clients)
-// and the folder sync; if one is reworded, add it here or its files drop out of
-// the activity list.
+// Status messages look like "Building /path". The verbs are the shared
+// vocabulary of sync status messages (clients/util/statusPath.js), published by
+// the sync clients and the folder sync; if one is reworded, add it here or its
+// files drop out of the activity list. Building is what a file's sync was
+// called before, so it is still shown as "synced".
 const verbs = {
   Downloading: "downloaded",
-  Syncing: "synced",
-  Transferring: "transferred",
+  Building: "synced",
   Removing: "removed",
 };
 const PROGRESS_PREFIX = /^\(\d+\/\d+\)\s+/;
@@ -26,7 +26,7 @@ const MAX_VISIBLE_FILES_PER_GROUP = 8;
 // Beyond this a group just says how many more files it has
 const MAX_FILES_PER_GROUP = 30;
 
-// Splits "(2/5) Syncing /a/b.txt" into { verb: "synced", path: "/a/b.txt" },
+// Splits "(2/5) Building /a/b.txt" into { verb: "synced", path: "/a/b.txt" },
 // or returns null for messages that are not file operations.
 function parseFileStatus(rawMessage) {
   const message = String(rawMessage || "").replace(PROGRESS_PREFIX, "");

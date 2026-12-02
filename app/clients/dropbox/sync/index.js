@@ -409,7 +409,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         log(item.resolved_relative_path, "Removed from folder successfully");
       } catch (err) {
         log(item.resolved_relative_path, "Error removing from folder", err);
-        status("Error removing " + shown(item));
+        status("Couldn't remove " + shown(item));
 
         // ENOTDIR happens if you try to remove a non-existent file
         // inside a non-existent folder whose name happens to be the same
@@ -427,7 +427,7 @@ function Apply(client, blogID, log, status, publish, signal) {
       await determinePathOnDisk(blogID, item);
 
       log(item.resolved_relative_path, "Making directory in folder");
-      status("Creating directory " + shown(item));
+      status("Creating folder " + shown(item));
 
       try {
         await storage.mkdir(blogID, item.resolved_relative_path);
@@ -448,7 +448,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           "Error making directory in folder",
           err
         );
-        status("Error making directory " + shown(item));
+        status("Couldn't create folder " + shown(item));
 
         // Swallow errors generally so we can proceed to next file
         // we might want to mark an error somehow
@@ -471,7 +471,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         var unsupportedMessage =
           "Skipping download because file extension is unsupported";
         log(item.resolved_relative_path, unsupportedMessage);
-        status("Skipping unsupported file " + shown(item));
+        status("Skipping " + shown(item) + " (not supported)");
 
         try {
           await publish(() =>
@@ -486,7 +486,7 @@ function Apply(client, blogID, log, status, publish, signal) {
             "Error creating placeholder for unsupported file",
             err
           );
-          status("Error creating placeholder " + shown(item));
+          status("Couldn't create placeholder " + shown(item));
         }
 
         return;
@@ -500,7 +500,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           MAX_FILE_SIZE +
           ")";
         log(item.resolved_relative_path, message);
-        status("Skipping oversized file " + shown(item));
+        status("Skipping " + shown(item) + " (too large)");
 
         // A file we uploaded ourselves (upload sessions allow >100MB) comes
         // back as a change: leave the real local copy alone if it matches.
@@ -534,7 +534,7 @@ function Apply(client, blogID, log, status, publish, signal) {
             "Error creating placeholder for oversized file",
             err
           );
-          status("Error creating placeholder " + shown(item));
+          status("Couldn't create placeholder " + shown(item));
         }
 
         return;
@@ -589,7 +589,7 @@ function Apply(client, blogID, log, status, publish, signal) {
 
       if (err) {
         log(item.resolved_relative_path, "Error downloading from dropbox", err);
-        status("Error downloading " + shown(item));
+        status("Couldn't download " + shown(item));
       } else {
         log(item.resolved_relative_path, "Downloaded to folder successfully");
       }

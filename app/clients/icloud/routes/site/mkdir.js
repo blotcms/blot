@@ -75,7 +75,7 @@ module.exports = async function (req, res) {
           }
 
           // Set the folder status to reflect the mkdir action
-          folder.status("Created " + statusPath(dirPath));
+          folder.status("Creating folder " + statusPath(dirPath));
         }
 
         console.log(`Directory successfully created: ${dirPath}`);

@@ -231,7 +231,7 @@ async function drain(blogID, { track, signal, status, log } = {}) {
 
     done++;
     if (status && (done === 1 || done % 10 === 0 || done === total))
-      status("Rebuilding entries " + done + "/" + total);
+      status("Building entries " + done + "/" + total);
 
     for (const path of sources) {
       const left = remaining.get(path) - 1;

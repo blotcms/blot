@@ -95,7 +95,7 @@ describe("git client: a failed setup", function () {
     var messages = [];
     for (
       var i = 0;
-      i < 20 && !messages.includes("Repository setup failed");
+      i < 20 && !messages.includes("Couldn't set up your repository");
       i++
     ) {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -103,7 +103,7 @@ describe("git client: a failed setup", function () {
         (status) => status.message
       );
     }
-    expect(messages).toContain("Repository setup failed");
+    expect(messages).toContain("Couldn't set up your repository");
   });
 
   it("says to remove a .git folder the blog folder has", async function () {
