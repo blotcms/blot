@@ -242,7 +242,13 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
   const known = await hashes.load(blogID);
   let walkedWhole = false;
   const checkWeCanContinue = CheckWeCanContinue(blogID, account, signal);
-  const progress = createProgress(await countLocalFiles(blogID, "/"), publish);
+  // A resync from the dashboard counts its walk ("(37/3,065) Checking …"). A
+  // regular sync's walk count isn't the work it does, so it sends plain
+  // messages, the dashboard shows its transfer count (expectMore), and the
+  // folder isn't counted first.
+  const progress = options.reset
+    ? createProgress(await countLocalFiles(blogID, "/"), publish)
+    : createProgress(0, publish, { counted: false });
 
   // Downloads run side by side, but each one writes into the blog folder only
   // when no other is: File.setMany() reads and rewrites the directory index,
