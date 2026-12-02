@@ -17,6 +17,8 @@ const LANGUAGE_CLASSES = [
   "sh",
   "mustache",
   "handlebars",
+  "text",
+  "plaintext",
 ];
 
 function getLanguageFromClass(classAttr) {
@@ -28,6 +30,7 @@ function getLanguageFromClass(classAttr) {
       // hljs uses "xml" not "html" for generic markup; "html" is valid
       if (lower === "md") return "markdown";
       if (lower === "yml") return "yaml";
+      if (lower === "text") return "plaintext";
       return lower;
     }
   }
