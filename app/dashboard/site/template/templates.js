@@ -16,9 +16,16 @@ function decorate(template, req, res) {
   // needing a different param name or resolution rule for either.
   var onFolderMount = /\/template-folder$/.test(req.baseUrl);
 
-  template.nameLower = template.name.toLowerCase();
-
   if (template.owner === blog.id) template.isMine = true;
+
+  // remap the slug to be everything after the first colon in the ID
+  template.slug = template.id.split(":").slice(1).join(":");
+
+  // A template the blog edits in its folder is named after the folder, as in
+  // the editor (load/template.js), so renaming the folder renames it here too
+  if (template.isMine && template.localEditing) template.name = template.slug;
+
+  template.nameLower = template.name.toLowerCase();
 
   // The blog's own copy of one of Blot's default templates, so the list can
   // tell it apart from the default it was made from
@@ -30,9 +37,6 @@ function decorate(template, req, res) {
   if (template.id === currentTemplate) template.checked = "checked";
 
   var mySubDomain = template.isMine ? "my-" : "";
-
-  // remap the slug to be everything after the first colon in the ID
-  template.slug = template.id.split(":").slice(1).join(":");
 
   // A template moved into the blog's local editing folder gets its own
   // URL under /template-folder/ instead of /template/ — otherwise it'd
