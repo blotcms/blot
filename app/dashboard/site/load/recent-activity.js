@@ -7,13 +7,16 @@ const getStatuses = Blog.getStatuses;
 // Status messages look like "Building /path". The verbs are the shared
 // vocabulary of sync status messages (clients/util/statusPath.js), published by
 // the sync clients and the folder sync; if one is reworded, add it here or its
-// files drop out of the activity list. Building is what a file's sync was
-// called before, so it is still shown as "synced".
+// files drop out of the activity list. Building a file is shown as "synced".
+// The status log keeps messages as they were written, so the verbs used before
+// 2 Dec 2026 (Syncing, Transferring) are still read.
 const verbs = {
   Downloading: "downloaded",
   Uploading: "uploaded",
   Building: "synced",
   Removing: "removed",
+  Syncing: "synced",
+  Transferring: "transferred",
 };
 const PROGRESS_PREFIX = /^\(\d+\/\d+\)\s+/;
 // The status log holds up to 2000 entries (models/blog/setStatus.js). Read it a
