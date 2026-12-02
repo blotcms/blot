@@ -1033,8 +1033,9 @@
   display: flex;
 }
 
-/* See all templates in a grey pill as tall as the arrows beside it */
-.home-carousel-foot .home-carousel-all {
+/* See all templates and All tools in a grey pill, as tall as the
+   carousel's arrows */
+.documentation-article .home-pill {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
@@ -1047,12 +1048,12 @@
   text-decoration: none;
 }
 
-.home-carousel-foot .home-carousel-all:hover {
+.documentation-article .home-pill:hover {
   background: #ecebe8;
   text-decoration: none;
 }
 
-.home-carousel-foot .home-carousel-all:focus-visible {
+.documentation-article .home-pill:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
