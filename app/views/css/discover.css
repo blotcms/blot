@@ -73,6 +73,19 @@
   text-decoration: underline;
 }
 
+/* On wide windows column 4 is wider than a name and role, so the people
+   go two across, as they do under the posts on narrower ones (below) */
+@media (min-width: 1600px) {
+  .discover-layout .documentation-toc.discover-people ul {
+    columns: 2;
+    column-gap: 16px;
+  }
+
+  .discover-layout .documentation-toc.discover-people li {
+    break-inside: avoid;
+  }
+}
+
 /* Narrower, the documentation's sidebars go (css/documentation-layout.css):
    the people follow the posts, in their card, in two columns */
 @media (max-width: 1080px) {

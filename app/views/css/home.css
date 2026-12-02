@@ -73,6 +73,30 @@
   margin: 28px 0 0;
 }
 
+/* On wide windows the hero fills its column less, so the line and the
+   thumbnail grow by a third: the thumbnail 312px (sizes in partials/
+   video-thumbnail.html) */
+@media (min-width: 1600px) {
+  .home-hero h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .home-hero .home-video {
+    --home-video-w: 312.35px;
+    margin-top: 20px;
+  }
+
+  /* 312.35 / 1280 */
+  .home-hero .home-video-scene {
+    transform: scale(0.24402);
+  }
+
+  .home-hero .home-intro-cta {
+    margin-top: 32px;
+  }
+}
+
 /* The page's grid: 60% of the window, from its top edge, behind the
    header; the line, thumbnail and button on column 2, centred between the
    foot of the header's links (38px down) and the hairline */
@@ -331,6 +355,17 @@
 
 .home-video-scene .pane {
   margin: 0;
+}
+
+/* A picture of the scene's opening frame, over it until js/home-video.js
+   has put the live scene in place (partials/video-thumbnail.html) */
+.home-video-poster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Finder on the left with the desktop icons under it, Safari on the right */
@@ -646,6 +681,22 @@
   overflow: hidden;
 }
 
+/* The homepage's folder is a picture of the window (js/home-folders.js),
+   with a transparent margin for its whole shadow (scripts/documentation/
+   render-windows.js): 32px above the 600 x 375 window, 48px to the sides
+   and 72px below, so 8% of its width to the sides and 8.533% of its
+   height above */
+.home-template-folder > img {
+  position: absolute;
+  top: -8.533%;
+  left: -8%;
+  display: block;
+  width: 116%;
+  /* Wider than the folder, past the pages' max-width: 100% on images */
+  max-width: none;
+  height: auto;
+}
+
 /* Pointing at a card (or focusing it) cross-fades the screenshot into the
    folder; neither moves */
 .home-template:focus-visible .home-template-screenshot {
@@ -667,6 +718,21 @@
   }
 
   .home-template:hover .home-template-folder {
+    opacity: 1;
+  }
+}
+
+/* The homepage's folder is a picture loaded on the first hover
+   (js/home-folders.js): its screenshot stays until the picture has loaded,
+   and stays for good without a script or if the picture can't load */
+.home-template[data-folder-picture]:not(.is-folder-ready):focus-visible
+  .home-template-screenshot {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .home-template[data-folder-picture]:not(.is-folder-ready):hover
+    .home-template-screenshot {
     opacity: 1;
   }
 }
@@ -695,10 +761,9 @@
 /* Across the page on its margins, as the templates carousel is, under a
    hairline like the one that opens the documentation's layout below it,
    24px from each: the heading, then the people from Discover's list
-   (css/discover.css, .discover-people) with a button on to Discover at
-   the end of the first row, five to a row and the last cell of the
-   second empty. Narrower, the heading over three people and the button,
-   then three to a row; on phones one person and the button, then two */
+   (css/discover.css, .discover-people), six to a row, the last cell a
+   pill on to Discover. Narrower, the heading over the people, four to a
+   row; on phones two */
 .home-people-strip {
   box-sizing: border-box;
   margin: 0 var(--page-margin);
@@ -753,21 +818,30 @@
   outline-offset: 2px;
 }
 
-/* The button last in the list but at the end of the first row, on the
-   page's edge, its text on the first row's names' baseline */
+/* The button on to Discover: the kebab in the small grey button, a
+   circle the size of a person's picture and level with it */
 .home-people-strip li.home-people-strip-more {
-  grid-row: 1;
-  grid-column: -2 / -1;
-  align-self: start;
-  justify-self: end;
-  /* The button's text starts 4px down (1px border, 3px padding), the
-     names' at the row's top */
-  margin-top: -4px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.home-people-strip-more .small-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  min-width: 0;
+  border-radius: 50%;
+}
+
+.home-people-strip-more svg {
+  display: block;
+  fill: currentColor;
 }
 
 .home-people-strip .small-button {
-  display: inline-block;
-  gap: 0;
   color: rgb(51, 51, 51);
 }
 
@@ -776,7 +850,7 @@
 }
 
 @media (max-width: 1299px) {
-  .home-people-strip li:nth-child(n + 7):not(.home-people-strip-more) {
+  .home-people-strip li:nth-child(n + 8):not(.home-people-strip-more) {
     display: none;
   }
 }
@@ -794,7 +868,7 @@
 }
 
 /* The page's four columns: the heading on column 1, the people and the
-   button six to a row on columns 2 to 4, two to a column */
+   pill six to a row on columns 2 to 4, two to a column */
 @media (min-width: 1300px) {
   .home-people-strip {
     display: grid;
@@ -836,7 +910,7 @@
 /* The templates level with the top of the column, and the introduction
    under them as far below See all templates as the carousel is below the
    hairline above it */
-.home-layout .documentation-contents + .home-templates {
+.documentation-article > .home-templates:first-child {
   margin-top: 0;
 }
 
@@ -844,12 +918,6 @@
 /* The links that close a section (See all templates, All tools…) */
 .documentation-article > .home-onward {
   margin-top: 16px;
-}
-
-/* In the template carousel's size, as See all templates */
-.documentation-article > .home-onward-quiet {
-  font-size: 14px;
-  line-height: 20px;
 }
 
 /* How does it work?: the line before the ways to sync, as far below the
@@ -959,17 +1027,42 @@
   display: flex;
 }
 
-/* Small grey pills, the cards' grey */
+/* See all templates, Read the documentation and All tools in a grey
+   pill, as tall as the carousel's arrows */
+.documentation-article .home-pill {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.documentation-article .home-pill:hover {
+  background: #ecebe8;
+  text-decoration: none;
+}
+
+.documentation-article .home-pill:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Grey circles the size of a person's picture, the cards' grey */
 .home-carousel-arrow {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 40px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 50%;
   background: #f4f3f1;
   color: var(--text-color);
   cursor: pointer;
@@ -1016,17 +1109,8 @@
   }
 }
 
-/* Files: the six types in one row of half-column tiles across columns 2
-   to 4 */
-@media (min-width: 1081px) {
-  .documentation-article > .home-files-heading + p + ul.card-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-right: var(--wide-overhang);
-  }
-}
-
-/* Pricing: the plan's card and how Blot is funded, side by side on
-   columns 2 and 3 */
+/* Pricing, here and on the Pricing page (pricing.html): the plan's card
+   and how Blot is funded, side by side on columns 2 and 3 */
 .home-pricing {
   margin-top: 16px;
 }
@@ -1146,99 +1230,6 @@
 @media (min-width: 1300px) {
   .documentation-article > .home-tools {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-/* Updates: a timeline, one line per day. A dot on a vertical line, the
-   day, how many changes, then the day's newest change, cut short to its
-   line. The newest day's dot is filled. */
-.documentation-article > .home-done {
-  max-width: none;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-done li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 88px 84px minmax(0, 1fr);
-  column-gap: 12px;
-  margin: 0;
-  padding: 0 0 12px 24px;
-  line-height: 20px;
-}
-
-/* The line, from this dot down to the next */
-.home-done li::before {
-  position: absolute;
-  top: 10px;
-  bottom: -10px;
-  left: 4px;
-  width: 1px;
-  background: #dcdbd8;
-  content: "";
-}
-
-.home-done li:last-child {
-  padding-bottom: 0;
-}
-
-.home-done li:last-child::before {
-  display: none;
-}
-
-/* The dot */
-.home-done li::after {
-  position: absolute;
-  top: 5px;
-  left: 0;
-  box-sizing: border-box;
-  width: 9px;
-  height: 9px;
-  border: 2px solid #c9c8c4;
-  border-radius: 50%;
-  background: #fff;
-  content: "";
-}
-
-.home-done li.is-latest::after {
-  border-color: var(--accent-color);
-  background: var(--accent-color);
-  box-shadow: 0 0 0 3px #e5effc;
-}
-
-.home-done-day {
-  color: var(--text-color);
-  font-weight: 500;
-}
-
-.home-done-count {
-  color: var(--medium-text-color);
-}
-
-.home-done-link {
-  overflow: hidden;
-  color: var(--text-color);
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-done-link:hover {
-  color: var(--accent-color);
-}
-
-/* On phones, the day and its count on one line, the change under them */
-@media (max-width: 768px) {
-  .home-done li {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 8px;
-    padding-bottom: 14px;
-  }
-
-  .home-done-link {
-    grid-column: 1 / -1;
   }
 }
 

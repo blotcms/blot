@@ -57,9 +57,9 @@
   </div>
   <div class="site-footer-base">
     <!-- When the code was last changed (documentation/tools/last-commit.js):
-         the date, which js/relative-dates.js turns into today, yesterday or how many days ago, and a
+         the date, which js/relative-dates.js turns into how long ago (hours, yesterday, days, weeks or months), and a
          link to the Updates page -->
-    <p class="site-footer-note"><a href="/news">{{#updated}}<span>Updated <time data-relative datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Established in 2014.</a></p>
+    <p class="site-footer-note"><a href="/news">{{#updated}}<span>Updated <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Established in 2014.</a></p>
     <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems normal</a>
   </div>
 </footer>
@@ -71,7 +71,8 @@
 {{^selected.dashboard}}
 <!-- Images that finished before this point (cached, or quick) show at
      once, without the fade (partials/head.html, css/fade.css): is-instant
-     holds off their own opacity transitions until the next frames -->
-<script>(function(l){[].forEach.call(document.querySelectorAll("img[data-fade]:not(.is-loaded)"),function(i){if(i.complete&&i.naturalWidth){i.classList.add("is-loaded","is-instant");l.push(i)}});l.length&&requestAnimationFrame(function(){requestAnimationFrame(function(){l.forEach(function(i){i.classList.remove("is-instant")})})})})([])</script>
+     holds off their own opacity transitions until the next frames. An
+     image's data-fade-group shows with it -->
+<script>(function(l){[].forEach.call(document.querySelectorAll("img[data-fade]:not(.is-loaded)"),function(i){if(i.complete&&i.naturalWidth){var g=i.closest("[data-fade-group]");[i].concat(g?[g]:[]).forEach(function(e){e.classList.add("is-loaded","is-instant");l.push(e)})}});l.length&&requestAnimationFrame(function(){requestAnimationFrame(function(){l.forEach(function(i){i.classList.remove("is-instant")})})})})([])</script>
 <script defer src="{{#cdn}}/documentation.min.js{{/cdn}}"></script>
 {{/selected.dashboard}}

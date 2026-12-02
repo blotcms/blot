@@ -26,6 +26,9 @@ const buildJS = require("./js")({
   source: SOURCE_DIRECTORY,
   destination: DESTINATION_DIRECTORY,
 });
+const buildFolderWindows = require("./folder-windows")({
+  destination: DESTINATION_DIRECTORY,
+});
 const buildHomeToolsSprite = require("./home-tools-sprite")({
   source: SOURCE_DIRECTORY,
   destination: DESTINATION_DIRECTORY,
@@ -527,6 +530,16 @@ const handle =
         return;
       }
 
+      // The homepage's folder pictures, and the map of their versions
+      if (path.startsWith("images/folders/")) {
+        await fs.copy(
+          join(SOURCE_DIRECTORY, path),
+          join(DESTINATION_DIRECTORY, path)
+        );
+        if (!initial) await buildFolderWindows();
+        return;
+      }
+
       if (path.includes("images/examples") && path.endsWith(".png")) {
         await fs.copy(
           join(SOURCE_DIRECTORY, path),
@@ -710,6 +723,10 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     );
 
     await logBuildStep("building tool pages", tools);
+    await logBuildStep(
+      "listing the homepage's folder pictures",
+      buildFolderWindows
+    );
     await logBuildStep(
       "building the homepage's tools sprite",
       buildHomeToolsSprite

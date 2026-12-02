@@ -6,21 +6,30 @@
    is-loaded and is-fade-in as it loads; partials/footer.html marks those
    already loaded by the end of the page is-loaded and is-instant, so they
    show at once. Without a script nothing is hidden, and with reduced motion an
-   image just appears when it has loaded. The fade is an animation, not a
+   image just appears when it has loaded. A data-fade-group around an
+   image (a person, a tool) is hidden and shown with it, words and all. The fade is an animation, not a
    transition, so it leaves the cards' own opacity transitions alone. */
 @media (prefers-reduced-motion: no-preference) {
-  .js-fade img[data-fade]:not(.is-loaded) {
+  .js-fade img[data-fade]:not(.is-loaded),
+  .js-fade [data-fade-group]:not(.is-loaded) {
     opacity: 0;
   }
 
-  .js-fade img[data-fade].is-fade-in {
+  .js-fade img[data-fade].is-fade-in,
+  .js-fade [data-fade-group].is-fade-in {
     animation: image-fade-in 250ms ease-out;
+  }
+
+  /* An image in a group fades with it, not again on its own */
+  .js-fade [data-fade-group] img[data-fade].is-fade-in {
+    animation: none;
   }
 }
 
 /* Shown at once: no transition from the hidden state (the template cards'
    screenshots have one, for the hover) */
-.js-fade img[data-fade].is-instant {
+.js-fade img[data-fade].is-instant,
+.js-fade [data-fade-group].is-instant {
   transition: none;
 }
 

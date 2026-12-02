@@ -1,8 +1,10 @@
 /*
-  Cards of icons: grey, four across (three on phones), each with an icon
+  Cards of icons: grey, four across (three on phones, or four where three
+  would leave one alone), each with an icon
   and a name, centred. Used for the supported file types
-  (how/supported_file_grid.html), the sync clients (how/client_list.html)
-  and the special subfolders (how/sub_folder_list.html).
+  (how/supported_file_grid.html), the sync clients (how/client_list.html),
+  the importers (how/import_list.html) and the special subfolders
+  (how/sub_folder_list.html).
 
   .card-grid-icon   a 48px icon: the file types' are inline SVG
   .card-grid-logo   a client's logo, in a 48px box
@@ -78,10 +80,13 @@
   padding: 4px;
 }
 
+/* Filling the box, its shape kept: a logo whose SVG says it is small
+   (are.na.svg is 13 x 8) grows to the same weight as the rest */
 .card-grid-logo img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .card-grid-name {
@@ -120,5 +125,28 @@
 
   .card-grid-logo {
     padding: 3px;
+  }
+
+  /* Four, seven or ten cards would leave one alone on the last row at
+     three across, so they go four across instead, square, with their
+     names a size smaller */
+  .card-grid li:first-child:nth-last-child(3n + 1),
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li {
+    width: 25%;
+  }
+
+  /* The name the card's full width, so the longest (Google Drive, Folder
+     posts) keep one line from a 360px window */
+  .card-grid li:first-child:nth-last-child(3n + 1) > a,
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li > a {
+    aspect-ratio: 1 / 1;
+    padding-inline: 0;
+  }
+
+  .card-grid li:first-child:nth-last-child(3n + 1) .card-grid-name,
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
+    font-size: 12px;
+    line-height: 15px;
+    letter-spacing: -0.01em;
   }
 }

@@ -2,6 +2,7 @@ const fs = require("fs-extra");
 const { join } = require("path");
 const moment = require("moment");
 const { views_directory } = require("config");
+const { replace: curlQuotes } = require("./typeset/quotes");
 
 const OUTPUT_PATH = join(views_directory, "git-commits.json");
 
@@ -20,41 +21,6 @@ const bannedWords = [
   "dockerfile",
 ];
 const bannedWordsRegEx = new RegExp(bannedWords.join("|"), "i");
-
-// Commit titles start with a verb in the third person ("Adds", "Fixes";
-// see "Commit messages and pull request titles" in AGENTS.md). Done lists
-// finished work, so the first word becomes the past tense
-const commitMessageMap = {
-  Adds: "Added",
-  Cleans: "Cleaned",
-  Changes: "Changed",
-  Documents: "Documented",
-  Extends: "Extended",
-  Fixes: "Fixed",
-  Finishes: "Finished",
-  Improves: "Improved",
-  Makes: "Made",
-  Modifies: "Modified",
-  Moves: "Moved",
-  Removes: "Removed",
-  Replaces: "Replaced",
-  Restores: "Restored",
-  Simplifies: "Simplified",
-  "Speeds up": "Sped up",
-  Stops: "Stopped",
-  Tweaks: "Tweaked",
-  "Updates to": "Updated",
-  Updates: "Updated",
-};
-
-// Only the first word: "Fixes a page that adds..." keeps its "adds"
-const commitMessageMapRegEx = new RegExp(
-  "^(?:" +
-    Object.keys(commitMessageMap)
-      .sort((a, b) => b.length - a.length) // Sort to match longer keys first
-      .join("|") +
-    ")\\b"
-);
 
 const load = async () => {
   try {
@@ -152,14 +118,6 @@ const build = async () => {
 
       if (!formattedMessage || bannedWordsRegEx.test(formattedMessage)) return;
 
-      // Adjust tenses in the commit message
-      formattedMessage = formattedMessage.replace(
-        commitMessageMapRegEx,
-        (matched) => {
-          return commitMessageMap[matched];
-        }
-      );
-
       // Remove references like (#393) or * at the end of commit messages
       if (formattedMessage.indexOf("(#") > -1)
         formattedMessage = formattedMessage.slice(
@@ -171,6 +129,10 @@ const build = async () => {
           0,
           formattedMessage.indexOf("*")
         );
+
+      // Curly quotes and apostrophes, as the pages they appear on get when
+      // they are built (build/html.js): the messages go in afterwards
+      formattedMessage = curlQuotes(formattedMessage.trim());
 
       // Prevent duplicate messages
       if (messageMap[formattedMessage]) return;

@@ -30,8 +30,8 @@ function read() {
 function lastCommit() {
   const date = new Date(read() || NaN);
   if (isNaN(date)) return null;
-  // In full, as 23 Nov 2026: the browser says today, yesterday or how many
-  // days ago (js/relative-dates.js)
+  // In full, as 23 Nov 2026: the browser says how long ago, in hours, days,
+  // weeks or months (js/relative-dates.js)
   const label = date
     .toLocaleDateString("en-GB", {
       day: "numeric",

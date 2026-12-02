@@ -1,7 +1,7 @@
 // The homepage's templates carousel (index.html, css/home.css). Without
 // this script the row scrolls sideways. With it, the cards follow a drag one
 // to one and on release spring to the card a flick would reach; the arrows
-// page by the cards in view. It loops: after the last template comes the
+// move it one card at a time. It loops: after the last template comes the
 // first. Each card is drawn at its distance from the position the short way
 // round (pager.js's `wrap`), so a card only changes ends while it is out of
 // view, and every template is in the page once. The motion is the
@@ -76,8 +76,8 @@ if (root) {
     onRelease: () => pager.settle(),
   });
 
-  prev.addEventListener("click", () => pager.step(-perView));
-  next.addEventListener("click", () => pager.step(perView));
+  prev.addEventListener("click", () => pager.step(-1));
+  next.addEventListener("click", () => pager.step(1));
 
   // A card reached with Tab comes into view. The browser may scroll the
   // clipped viewport to it first; the cards do the moving instead

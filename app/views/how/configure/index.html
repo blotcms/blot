@@ -1,14 +1,33 @@
 <h1>Set up site</h1>
 
-<p>Your site settings are configured on <a href="/sites">your dashboard</a></p>
+<p>Your site’s settings are on the dashboard, under <a href="/sites"><span class="ui-action">Sites</span></a>. This section covers each of them in turn.</p>
 
-<ul class="clients">
-  <li><a href="/how/configure/import"><span class="a">Import</span>Move your posts and pages from elsewhere.</a></li>
-  <li><a href="/how/configure/domain"><span class="a">Domain</span>Use your own domain.</a></li>
-  <li><a href="/how/configure/comments"><span class="a">Comments</span>Add comments to your site.</a></li>
-  <li><a href="/how/configure/analytics"><span class="a">Analytics</span>Track visitors to your site.</a></li>
-  <li><a href="/how/configure/redirects"><span class="a">Redirects</span>Set up redirects and prevent broken links.</a></li>
-  <li><a href="/how/configure/link-format"><span class="a">Link format</span>Change the format of your post URLs.</a></li>
-  <li><a href="/how/configure/bots"><span class="a">Bots</span>Control which bots can visit your site.</a></li>
-</ul>
+<h2>Import</h2>
 
+<p>Move your posts and pages to Blot from another platform. See <a href="/how/configure/import">Import</a> for the other ways to bring a site over.</p>
+
+{{> import_list}}
+
+<h2>Domain</h2>
+
+<p>Your site gets an address on blot.im, and you can use your own domain instead, either a subdomain like <em>www.example.com</em> or the apex domain, <em>example.com</em>. See <a href="/how/configure/domain">using your own domain</a>.</p>
+
+<h2>Analytics</h2>
+
+<p>To count visitors to your site, add an analytics service such as Plausible, Fathom or Google Analytics from the dashboard. See <a href="/how/configure/analytics">analytics</a>.</p>
+
+<h2>Comments</h2>
+
+<p>Blot has no comments of its own, but you can add a comment service such as Disqus to your site from the dashboard. See <a href="/how/configure/comments">comments</a>.</p>
+
+<h2>Redirects</h2>
+
+<p>If your site used to be somewhere else, redirects send old links to their new pages, and the 404 log shows which links are broken. See <a href="/how/configure/redirects">redirects</a>.</p>
+
+<h2>Link format</h2>
+
+<p>Each post gets a permanent link, and you can change the format of these links, for example to include the date. See <a href="/how/configure/link-format">link format</a>.</p>
+
+<h2>Bots</h2>
+
+<p>Blot blocks some bots before they reach your site, and your site’s <code>robots.txt</code> file tells the rest what to skip. See <a href="/how/configure/bots">bots</a>.</p>

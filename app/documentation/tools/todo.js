@@ -9,6 +9,8 @@ const fs = require("fs-extra");
 const { join } = require("path");
 const { marked } = require("marked");
 const cheerio = require("cheerio");
+const eachTextNode = require("./typeset/eachTextNode");
+const quotes = require("./typeset/quotes");
 const root = require("helper/rootDir");
 
 // The root TODO file. In development the compose files point
@@ -43,9 +45,18 @@ function parse(source) {
 // The headline as HTML for the Updates page, and as plain text for the
 // About index's summaries
 function item(markdown) {
-  const html = marked.parseInline(markdown.trim());
-  const text = cheerio.load(html, null, false).text();
-  return { html, text };
+  // With curly quotes, as the pages they appear on get when they are
+  // built (build/html.js): the headlines go in afterwards. Only the
+  // quotes, not typeset's dashes, so a headline about "--" keeps it
+  // (in a paragraph, as typeset walks the text under the root element)
+  const $ = cheerio.load(
+    `<p>${marked.parseInline(markdown.trim())}</p>`,
+    { decodeEntities: false },
+    false
+  );
+  eachTextNode($, quotes);
+  const p = $("p");
+  return { html: p.html(), text: p.text() };
 }
 
 module.exports = async function todo() {

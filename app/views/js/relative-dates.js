@@ -3,6 +3,9 @@
 // right without a script, becomes "today", "yesterday" or "3 days ago" within
 // the last week, and stays in full beyond it. data-relative="capital" starts
 // the word with a capital, for a heading or the start of a row.
+// data-relative="elapsed" (the footer's "Updated …") says how long ago at
+// any age: minutes or hours within a day, then yesterday, days, weeks and
+// months.
 
 function calendarDay(date) {
   return Math.round(
@@ -25,13 +28,30 @@ function label(date, now) {
   return days + " days ago";
 }
 
+function count(n, unit) {
+  return n + " " + unit + (n === 1 ? "" : "s") + " ago";
+}
+
+function elapsed(date, now) {
+  const minutes = Math.floor((now - date) / 60000);
+  if (minutes < 0) return null;
+  if (minutes < 60) return minutes < 1 ? "just now" : count(minutes, "minute");
+  if (minutes < 24 * 60) return count(Math.floor(minutes / 60), "hour");
+  const days = Math.max(1, calendarDay(now) - calendarDay(date));
+  if (days === 1) return "yesterday";
+  if (days < 7) return count(days, "day");
+  if (days < 30) return count(Math.floor(days / 7), "week");
+  return count(Math.max(1, Math.floor(days / 30.44)), "month");
+}
+
 document.querySelectorAll("time[data-relative]").forEach(function (time) {
   const date = parse(time.getAttribute("datetime") || "");
   if (isNaN(date)) return;
-  let text = label(date, new Date());
+  const mode = time.getAttribute("data-relative");
+  let text =
+    mode === "elapsed" ? elapsed(date, new Date()) : label(date, new Date());
   if (!text) return;
-  if (time.getAttribute("data-relative") === "capital")
-    text = text.charAt(0).toUpperCase() + text.slice(1);
+  if (mode === "capital") text = text.charAt(0).toUpperCase() + text.slice(1);
   time.textContent = text;
 });
 
