@@ -13,14 +13,16 @@
 
 # Commit messages and pull request titles
 
-A squash merge makes the PR title the first line of the commit on `master`, and `/news` lists that line under Done (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
+A squash merge makes the PR title the first line of the commit on `master`, and the Done lists on `/news`, the About page and the homepage show that line as written, with a ticked box beside it (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
 
-- Start with a verb in the third person, then say what changed as a finished task: "Adds Substack, Ghost, Medium, Tumblr and feed importers", "Extends the importer to create a new site from an export", "Fixes pages that wrongly show 'not found' past a list's last page". `/news` and the Done lists show it as written.
+- Write it as a task, the way a `TODO` headline is written: start with a verb in the imperative, so it reads as a ticked-off task. "Let more bots reach blogs", "Stop the Bots page claiming Blot blocks requests with no user agent", "Fix code blocks losing their indentation inside details". Not "Lets", "Stopped" or "Fixes".
+- Keep it concise: one change in a few plain words, ideally under 50 characters and never more than 70. Cut every word the reader can do without. Say what changed and leave out who it affects and where it lives: "Fix automatic account removal failing", not "… for Stripe customers"; "Document the build queue, restarts and progress bars", not "… in the sync README". The precise detail goes in the commit body.
 - No colons and no area prefixes (`Import:`, `pane:`, `TODO:`). No issue or PR numbers: GitHub appends the PR number to the squash commit, and `/news` strips it.
-- Plain words over file names, function names and code. Keep it under about 70 characters.
+- Plain words over file names, function names and code.
 - Details, reasons, issue references and anything technical go in the commit body or the PR description.
-- A PR that finishes a `TODO` entry can reuse its headline: "Fix the overdue payment form" becomes "Fixes the overdue payment form".
+- A PR that finishes a `TODO` entry can reuse its headline as it is.
 - Commits made straight to `master` (notes, `TODO`, docs) follow the same rules.
+- These rules are for new commits. Don't rewrite old commit messages to match.
 
 # Pull request descriptions
 
