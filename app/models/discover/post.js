@@ -36,6 +36,8 @@ function deserialize(id, hash) {
     showText: hash.showText === "1",
     // Text the maintainer wrote for the card, shown in place of the post's
     text: hash.text || "",
+    // Whether the card leaves out the post's title
+    hideTitle: hash.hideTitle === "1",
   };
 }
 
@@ -114,6 +116,16 @@ async function setShowText(id, show) {
   ensure(id, "string");
   if (!(await client.exists(key.post(id)))) return null;
   await client.hSet(key.post(id), "showText", show ? "1" : "0");
+  return get(id);
+}
+
+// Shows or hides the post's title on its card. Resolves to the post, or
+// null when it isn't on Discover.
+async function setShowTitle(id, show) {
+  ensure(id, "string");
+  if (!(await client.exists(key.post(id)))) return null;
+  if (show) await client.hDel(key.post(id), "hideTitle");
+  else await client.hSet(key.post(id), "hideTitle", "1");
   return get(id);
 }
 
@@ -221,6 +233,7 @@ module.exports = {
   has,
   add,
   setShowText,
+  setShowTitle,
   setText,
   addScreenshot,
   scoreBelow,
