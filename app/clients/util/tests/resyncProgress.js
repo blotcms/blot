@@ -27,6 +27,25 @@ describe("resync progress", function () {
     ]);
   });
 
+  it("sends plain messages when not counted, as a regular sync does", function () {
+    const messages = [];
+    const progress = createProgress(0, (message) => messages.push(message), {
+      counted: false,
+    });
+
+    progress.publish("Checking", "/one.txt");
+    progress.publishThrottled("Checking", "/two.txt");
+    progress.note("Creating directory", "/Drafts");
+    progress.finish("Finished processing folder");
+
+    expect(messages).toEqual([
+      "Checking /one.txt",
+      "Checking /two.txt",
+      "Creating directory /Drafts",
+      "Finished processing folder",
+    ]);
+  });
+
   it("does not publish the same path twice", function () {
     const messages = [];
     const progress = createProgress(2, (message) => messages.push(message));

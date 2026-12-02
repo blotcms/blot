@@ -13,8 +13,16 @@ async function countLocalFiles(blogID, path) {
   return total;
 }
 
-function createProgress(total, publish) {
+// options.counted (default true): each message starts "(current/total)", which
+// the dashboard shows as a count and a ring. A resync's walk is the work being
+// done, so it counts; a regular sync's walk checks every file to find the few
+// that changed, so it passes counted: false and sends plain messages, and the
+// dashboard shows the sync's own transfer count (app/sync/progress.js).
+function createProgress(total, publish, options = {}) {
+  const counted = options.counted !== false;
   const progress = { current: 0, total };
+  const prefix = () =>
+    counted ? `(${progress.current}/${progress.total}) ` : "";
   const processed = new Set();
 
   // Add newly discovered remote-only work to total up front, before any of
@@ -43,7 +51,7 @@ function createProgress(total, publish) {
 
   progress.publish = function (message, path, additional, count = 1) {
     if (!advance(path, additional, count)) return;
-    publish(`(${progress.current}/${progress.total}) ${message} ${path}`);
+    publish(`${prefix()}${message} ${path}`);
   };
 
   // Advances current/total exactly like publish(), but only actually emits
@@ -64,18 +72,18 @@ function createProgress(total, publish) {
     const now = Date.now();
     if (now - lastThrottledPublish < intervalMs) return;
     lastThrottledPublish = now;
-    publish(`(${progress.current}/${progress.total}) ${message} ${path}`);
+    publish(`${prefix()}${message} ${path}`);
   };
 
   // A message between files ("Creating directory /Drafts", a failure) with
   // the count so far, so the status line keeps its progress bar for it
   progress.note = function (...parts) {
-    publish(`(${progress.current}/${progress.total}) ${parts.join(" ")}`);
+    publish(`${prefix()}${parts.join(" ")}`);
   };
 
   progress.finish = function (message) {
     progress.current = progress.total;
-    publish(`(${progress.current}/${progress.total}) ${message}`);
+    publish(`${prefix()}${message}`);
   };
 
   return progress;
