@@ -15,7 +15,7 @@
 
 A squash merge makes the PR title the first line of the commit on `master`, and `/news` lists that line under Done (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
 
-- Start with a verb in the third person, then say what changed as a finished task: "Adds Substack, Ghost, Medium, Tumblr and feed importers", "Extends the importer to create a new site from an export", "Fixes pages that wrongly show 'not found' past a list's last page". `/news` turns the first word into the past tense ("Added", "Fixed"), so use one it knows: Adds, Extends, Fixes, Improves, Removes, Replaces, Moves, Stops, Speeds up, Simplifies, Restores, Documents, Updates, Makes.
+- Start with a verb in the third person, then say what changed as a finished task: "Adds Substack, Ghost, Medium, Tumblr and feed importers", "Extends the importer to create a new site from an export", "Fixes pages that wrongly show 'not found' past a list's last page". `/news` and the Done lists show it as written.
 - No colons and no area prefixes (`Import:`, `pane:`, `TODO:`). No issue or PR numbers: GitHub appends the PR number to the squash commit, and `/news` strips it.
 - Plain words over file names, function names and code. Keep it under about 70 characters.
 - Details, reasons, issue references and anything technical go in the commit body or the PR description.
