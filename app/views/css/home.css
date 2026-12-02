@@ -818,8 +818,8 @@
   outline-offset: 2px;
 }
 
-/* The pill on to Discover: the kebab in the small grey button, as tall
-   as a person's picture and level with it */
+/* The button on to Discover: the kebab in the small grey button, a
+   circle the size of a person's picture and level with it */
 .home-people-strip li.home-people-strip-more {
   display: flex;
   align-items: flex-start;
@@ -829,9 +829,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 14px;
+  padding: 0;
   min-width: 0;
+  border-radius: 50%;
 }
 
 .home-people-strip-more svg {
