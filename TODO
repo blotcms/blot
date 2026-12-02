@@ -162,6 +162,9 @@ Consider moving from Redis to a relational database
 - Switch from redis to relational db?
 - Per-blog SQLite on object storage
 
+Stop retrying bookmark screenshots of sites whose HTTPS is broken
+- 2 Dec 2026, seen after the #3062 deploys: `net::ERR_SSL_UNRECOGNIZED_NAME_ALERT` (and similar TLS handshake errors) isn't in `PERMANENT_NAVIGATION_ERROR` (`app/helper/screenshot/index.js`), so the failed-screenshot cache (#3064) doesn't remember it and every rebuild of that bookmark tries again. Check the app log for which `net::ERR_*` codes recur, and add the ones that are as final as a bad certificate.
+
 ---
 
 Show problems with files on the dashboard
