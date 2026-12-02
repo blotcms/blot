@@ -65,9 +65,10 @@ function passOn() {
   return error;
 }
 
+// As sync/update/drafts.js decides: a name starting with [draft] (case
+// matters there), or a drafts folder
 function isDraftName(name) {
-  const lower = name.toLowerCase();
-  return lower === "drafts" || lower.includes("[draft]");
+  return name.startsWith("[draft]") || name.toLowerCase() === "drafts";
 }
 
 function hidden(name, hideUnderscore) {
@@ -146,6 +147,9 @@ function requestedSegments(req, hideUnderscore) {
     if (!segment) continue;
     if (segment === "." || segment === ".." || segment.includes("/"))
       return null;
+    // No stored name holds a control character, and storage throws on a NUL
+    // eslint-disable-next-line no-control-regex -- matching them is the point
+    if (/[\u0000-\u001f\u007f]/.test(segment)) return null;
     if (hidden(segment, hideUnderscore)) return null;
     segments.push(segment);
   }
