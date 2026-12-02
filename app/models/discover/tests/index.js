@@ -153,6 +153,67 @@ describe("models/discover", function () {
     expect(posts.length).toBe(1);
   });
 
+  it("offers a photo from the blog's folder, such as an image post's, and shows it", async function () {
+    const folder = require("storage/folder");
+    const blogID = this.blog.id;
+    const data = await sharp({
+      create: { width: 1600, height: 1000, channels: 3, background: "#996633" },
+    })
+      .jpeg()
+      .toBuffer();
+
+    await folder.write(blogID, "/Posts/[Diary]/Hüehner im Stau.JPG", data);
+
+    const path = "/Posts/%5BDiary%5D/H%C3%BCehner%20im%20Stau.JPG";
+    const source = blogID + "/folder/v-1a2b3c4d" + path;
+    const post = await entry(blogID, "/Posts/[Diary]/Hüehner im Stau.JPG", {
+      html: `<img src="%%BLOT_CDN%%/${source}" alt="">`,
+    });
+
+    expect(Discover.photos.candidates(blogID, post)).toEqual([source]);
+    expect(Discover.photos.url(blogID, source)).toBe(
+      config.cdn.origin + "/" + source
+    );
+
+    // A post built before #2695 has the older form of the link
+    expect(
+      Discover.photos.candidates(blogID, {
+        html: `<img src="%%BLOT_CDN%%/folder/v-1a2b3c4d/${blogID}${path}">`,
+      })
+    ).toEqual([source]);
+
+    // Another blog's folder file, or one climbing out of the folder, is not
+    expect(
+      Discover.photos.candidates(blogID, {
+        html: `<img src="%%BLOT_CDN%%/blog_other/folder/v-1a2b3c4d/a.jpg"><img src="%%BLOT_CDN%%/${blogID}/folder/v-1a2b3c4d/%2E%2E/b.jpg">`,
+      })
+    ).toEqual([]);
+
+    // Nor is an image missing from the folder, which folderAssets bakes as
+    // v-pending
+    expect(
+      Discover.photos.candidates(blogID, {
+        html: `<img src="%%BLOT_CDN%%/${blogID}/folder/v-pending/missing.jpg">`,
+      })
+    ).toEqual([]);
+
+    expect(await Discover.photos.exists(blogID, source)).toBe(true);
+    expect(
+      await Discover.photos.exists(blogID, blogID + "/folder/v-1/gone.jpg")
+    ).toBe(false);
+
+    const id = Discover.postID(blogID, post.id);
+    const photos = await Discover.photos.derive(blogID, id, [source]);
+
+    expect(photos[0].width).toBe(1200);
+    expect(await assets.exists(blogID, photos[0].path)).toBe(true);
+
+    await Discover.add(blogID, post.id, photos);
+
+    const { posts } = await Discover.list();
+    expect(posts[0].photos.length).toBe(1);
+  });
+
   it("hides a post whose chosen photos were removed from it", async function () {
     const blogID = this.blog.id;
     const src = await image(blogID, "_image_cache/two.jpg");
