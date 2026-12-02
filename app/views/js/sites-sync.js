@@ -88,7 +88,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // The progress, not a status (js/sync-progress.js)
     if (syncProgress.isProgress(data.message)) {
-      cell.syncProgress = syncProgress.parse(data.message);
+      var progress = syncProgress.parse(data.message);
+      // The snapshot each connection sends says "nothing running" for every
+      // idle site: that is no sync, so the row keeps its date and sort value
+      if (!progress && !cell.syncProgress) return;
+      cell.syncProgress = progress;
     } else {
       cell.syncMessage = data.message || "Synced";
     }
