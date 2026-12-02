@@ -71,12 +71,6 @@ describe("sync progress", function () {
     expect(state.phase).toBe("syncing");
     expect(state.done).toBe(1);
     expect(state.total).toBe(5000);
-    expect(progress.forPage(state)).toEqual({
-      indeterminate: false,
-      value: 1,
-      max: 5000,
-      label: "Syncing changes — 1 of 5,000",
-    });
   });
 
   it("never shows more done than the total", async function () {
@@ -282,60 +276,6 @@ describe("sync progress", function () {
       'progress:{"phase":"syncing","done":0,"startedAt":1000,"total":30}',
       "progress:null",
     ]);
-  });
-
-  it("describes what to show", function () {
-    const start = 1000;
-
-    expect(
-      progress.forPage({ phase: "syncing", done: 340, startedAt: start })
-    ).toEqual({
-      indeterminate: true,
-      label: "Syncing changes — 340 files so far",
-    });
-
-    // No estimate in the first 10 s, nor before 10 files
-    expect(
-      progress.forPage(
-        { phase: "building", done: 37, total: 512, startedAt: start },
-        start + 9000
-      ).label
-    ).toBe("Building posts — 37 of 512");
-    expect(
-      progress.forPage(
-        { phase: "building", done: 9, total: 512, startedAt: start },
-        start + 60000
-      ).label
-    ).toBe("Building posts — 9 of 512");
-
-    // 37 files in 60 s leave 475 files: about 13 min
-    expect(
-      progress.forPage(
-        { phase: "building", done: 37, total: 512, startedAt: start },
-        start + 60000
-      )
-    ).toEqual({
-      indeterminate: false,
-      value: 37,
-      max: 512,
-      label: "Building posts — 37 of 512, about 13 min left",
-    });
-
-    expect(
-      progress.forPage({
-        phase: "syncing",
-        done: 340,
-        total: 1200,
-        startedAt: start,
-      })
-    ).toEqual({
-      indeterminate: false,
-      value: 340,
-      max: 1200,
-      label: "Syncing changes — 340 of 1,200",
-    });
-
-    expect(progress.forPage(null)).toBe(null);
   });
 
   it("follows a backlog across the build queue's slices and clears when it empties", async function () {

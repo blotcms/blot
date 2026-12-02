@@ -1,7 +1,16 @@
-// Turns a sync message into what the dashboard shows for it: a state
-// (synced, syncing, error), a label, and for counted work its text, count
-// and progress. Used by js/global-sync.js and js/sites-sync.js; the server
-// does the same in app/dashboard/util/sync-summary.js.
+// Turns a sync message, and the sync's progress if there is any, into what
+// the dashboard shows for it: a state (synced, syncing, error), a label, and
+// for counted work its text, count and progress (a percent, only once the
+// total is known). Used by js/global-sync.js and js/sites-sync.js, and by
+// the server (app/dashboard/util/sync-summary.js), so both read alike.
+//
+// progress is { phase: "syncing" | "building", done, total? }
+// (app/sync/progress.js), or null. While there is some the state is always
+// "syncing": between slices of a backlog the lock-holder says "Synced". Its
+// count is "3 of 120", or "3 so far" while a transfer's total isn't known.
+// The text is the message's verb and file name ("Removing x.md"); a message
+// that isn't about a file ("Synced", "Syncing") gives "Syncing" for a
+// transfer and "Building" for a build.
 
 var PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
 
@@ -26,24 +35,50 @@ function number(n) {
   return Number(n).toLocaleString("en-US");
 }
 
-function summarise(message) {
+function summarise(message, progress) {
   message = message || "";
 
-  if (message === "Synced")
-    return { state: "synced", label: "Synced just now" };
   if (/^error/i.test(message)) return { state: "error", label: "Sync failed" };
 
-  // The text without a path, and the count apart (see sync-summary.js)
-  var progress = message.match(PROGRESS);
   if (progress) {
-    var text = progress[3].replace(/\s+\/.*$/, "") || "Syncing";
-    var count = number(progress[1]) + " of " + number(progress[2]);
-    var percent = Math.round((100 * progress[1]) / Math.max(1, progress[2]));
-    return {
+    // A file message is a verb and what it acts on
+    var isFile = /^\S+\s+\S/.test(message) && message !== "Synced";
+    var text = isFile
+      ? shorten(message)
+      : progress.phase === "building"
+        ? "Building"
+        : "Syncing";
+    var count = progress.total
+      ? number(progress.done) + " of " + number(progress.total)
+      : number(progress.done) + " so far";
+    var summary = {
       state: "syncing",
       label: text + " " + count,
       text: text,
       count: count,
+    };
+    if (isFile) summary.title = message;
+    if (progress.total) {
+      var done = Math.round((100 * progress.done) / progress.total);
+      summary.progress = Math.max(0, Math.min(100, done));
+    }
+    return summary;
+  }
+
+  if (message === "Synced")
+    return { state: "synced", label: "Synced just now" };
+
+  // "(3/120) Rebuilding /Essays/x.md": the text and the count apart
+  var counts = message.match(PROGRESS);
+  if (counts) {
+    var countedText = shorten(counts[3]) || "Syncing";
+    var countedCount = number(counts[1]) + " of " + number(counts[2]);
+    var percent = Math.round((100 * counts[1]) / Math.max(1, counts[2]));
+    return {
+      state: "syncing",
+      label: countedText + " " + countedCount,
+      text: countedText,
+      count: countedCount,
       progress: Math.max(0, Math.min(100, percent)),
     };
   }

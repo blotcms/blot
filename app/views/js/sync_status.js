@@ -423,7 +423,7 @@ function attachSSE() {
   evtSource.onmessage = function (event) {
     var message = event.data || "";
 
-    // The progress bar's state, not a status (js/sync-progress.js)
+    // The progress, not a status (js/sync-progress.js)
     if (syncProgress.isProgress(message)) {
       document.dispatchEvent(
         new CustomEvent("blot:sync-progress", {

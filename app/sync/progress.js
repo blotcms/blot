@@ -1,8 +1,8 @@
 const client = require("models/client");
 const clfdate = require("helper/clfdate");
 
-// How far along a blog's sync is, for the progress bars on the site page and
-// the Sites list. A small hash, replaced as the work moves on:
+// How far along a blog's sync is, for the status pill on every site page and
+// in the Sites list. A small hash, replaced as the work moves on:
 //
 //   blog:<id>:sync:progress
 //     done, total, startedAt
@@ -409,72 +409,6 @@ async function clear(blogID) {
   }
 }
 
-// What the dashboard shows for the progress: the label, and the bar's value
-// and max (none while the total is unknown). js/sync-progress.js does the
-// same in the browser; keep them in step.
-const MIN_ESTIMATE_DONE = 10;
-const MIN_ESTIMATE_MS = 10 * 1000;
-
-function number(n) {
-  return Number(n).toLocaleString("en-US");
-}
-
-// The time left, once there is enough to go on: after 10 files and 10 s
-function timeLeft(progress, now) {
-  const elapsed = now - progress.startedAt;
-  if (progress.done < MIN_ESTIMATE_DONE || elapsed < MIN_ESTIMATE_MS) return "";
-
-  const ms = (elapsed / progress.done) * (progress.total - progress.done);
-  const minutes = Math.round(ms / 60000);
-
-  if (ms < 45 * 1000) return "less than a minute left";
-  if (minutes < 60) return "about " + Math.max(1, minutes) + " min left";
-
-  const hours = Math.round(ms / 3600000);
-  return "about " + hours + (hours === 1 ? " hour" : " hours") + " left";
-}
-
-function forPage(progress, now = Date.now()) {
-  if (!progress) return null;
-
-  if (progress.phase === "syncing" && progress.total) {
-    return {
-      indeterminate: false,
-      value: progress.done,
-      max: progress.total,
-      label:
-        "Syncing changes — " +
-        number(progress.done) +
-        " of " +
-        number(progress.total),
-    };
-  }
-
-  if (progress.phase === "syncing") {
-    return {
-      indeterminate: true,
-      label:
-        "Syncing changes — " +
-        number(progress.done) +
-        (progress.done === 1 ? " file" : " files") +
-        " so far",
-    };
-  }
-
-  const left = timeLeft(progress, now);
-  return {
-    indeterminate: false,
-    value: progress.done,
-    max: progress.total,
-    label:
-      "Building posts — " +
-      number(progress.done) +
-      " of " +
-      number(progress.total) +
-      (left ? ", " + left : ""),
-  };
-}
-
 // What get() read, as the state the dashboard shows and the channel carries:
 // without the build kept beside a sync's count. null if there is none.
 function shown(state) {
@@ -498,7 +432,6 @@ module.exports = {
   building,
   endSyncing,
   clear,
-  forPage,
   parse,
   key,
   channel,
