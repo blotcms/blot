@@ -13,7 +13,7 @@
 
 /* On touch screens, the links that stand alone in a line of small text
    (the header's and footer's, the plan's features, Discover's dates, the
-   homepage's headings and timeline) reach 4px above and below their
+   homepage's timeline, and the headings that link to themselves) reach 4px above and below their
    words, so each is at least 24px tall to a finger. The padding of an
    inline link moves nothing, and the negative margin takes it back out
    where the link is a block. (html outranks partials/header.css and
@@ -23,11 +23,19 @@
   html footer.site-footer a:not(.site-footer-brand),
   .pricing-features a,
   .discover-date,
-  .home-people-strip h2 a,
-  .home-carousel-heading a,
-  .home-done-link {
+  .home-done-link,
+  .documentation-article h2 > a,
+  .documentation-article h3 > a {
     padding-block: 4px;
     margin-block: -4px;
+  }
+
+  /* Those on a 14px line need 5px */
+  .home-people-strip h2 a,
+  .home-carousel-heading a,
+  .documentation-article .about-work h3 > a {
+    padding-block: 5px;
+    margin-block: -5px;
   }
 }
 

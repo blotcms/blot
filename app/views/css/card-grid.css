@@ -135,14 +135,18 @@
     width: 25%;
   }
 
+  /* The name the card's full width, so the longest (Google Drive, Folder
+     posts) keep one line from a 360px window */
   .card-grid li:first-child:nth-last-child(3n + 1) > a,
   .card-grid li:first-child:nth-last-child(3n + 1) ~ li > a {
     aspect-ratio: 1 / 1;
+    padding-inline: 0;
   }
 
   .card-grid li:first-child:nth-last-child(3n + 1) .card-grid-name,
   .card-grid li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
     font-size: 12px;
     line-height: 15px;
+    letter-spacing: -0.01em;
   }
 }

@@ -33,10 +33,10 @@ function timeline(days) {
     });
 }
 
-// How many people the strip under the hero shows: two rows of five, the
-// button on to Discover after the first; narrower, the first six, three to
-// a row, and on phones the first five (css/home.css)
-const STRIP_PEOPLE = 10;
+// How many people the strip under the hero shows: two rows of six, the
+// button on to Discover under the heading; narrower, the first eight, four
+// to a row, and on phones the first six (css/home.css)
+const STRIP_PEOPLE = 12;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();

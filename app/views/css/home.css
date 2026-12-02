@@ -760,11 +760,10 @@
 
 /* Across the page on its margins, as the templates carousel is, under a
    hairline like the one that opens the documentation's layout below it,
-   24px from each: the heading, then the people from Discover's list
-   (css/discover.css, .discover-people) with a button on to Discover at
-   the end of the first row, five to a row and the last cell of the
-   second empty. Narrower, the heading over three people and the button,
-   then three to a row; on phones one person and the button, then two */
+   24px from each: the heading and a button on to Discover under it, then
+   the people from Discover's list (css/discover.css, .discover-people),
+   six to a row. Narrower, the heading and button over the people, four
+   to a row; on phones two */
 .home-people-strip {
   box-sizing: border-box;
   margin: 0 var(--page-margin);
@@ -819,16 +818,10 @@
   outline-offset: 2px;
 }
 
-/* The button last in the list but at the end of the first row, on the
-   page's edge, its text on the first row's names' baseline */
-.home-people-strip li.home-people-strip-more {
-  grid-row: 1;
-  grid-column: -2 / -1;
-  align-self: start;
-  justify-self: end;
-  /* The button's text starts 4px down (1px border, 3px padding), the
-     names' at the row's top */
-  margin-top: -4px;
+/* The button under the heading */
+.home-people-strip-more {
+  max-width: none;
+  margin: -4px 0 16px;
 }
 
 .home-people-strip .small-button {
@@ -842,13 +835,13 @@
 }
 
 @media (max-width: 1299px) {
-  .home-people-strip li:nth-child(n + 7):not(.home-people-strip-more) {
+  .home-people-strip li:nth-child(n + 9) {
     display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .home-people-strip li:nth-child(n + 6):not(.home-people-strip-more) {
+  .home-people-strip li:nth-child(n + 7) {
     display: none;
   }
 }
@@ -859,8 +852,8 @@
   }
 }
 
-/* The page's four columns: the heading on column 1, the people and the
-   button six to a row on columns 2 to 4, two to a column */
+/* The page's four columns: the heading and the button under it on column
+   1, the people six to a row on columns 2 to 4, two to a column */
 @media (min-width: 1300px) {
   .home-people-strip {
     display: grid;
@@ -874,8 +867,17 @@
     margin: 0;
   }
 
+  /* 12px under the heading's words, the button's text 4px inside it */
+  .home-people-strip-more {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    margin: 8px 0 0;
+  }
+
   .home-people-strip .discover-people {
     grid-column: 2 / span 3;
+    grid-row: 1 / span 2;
   }
 
   .home-people-strip ul {
