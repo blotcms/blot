@@ -59,6 +59,12 @@ A directory without the set (none has one until a writer or the backfill builds 
 
 Before the sorted sets, listings read a names set per directory (`blog:{blogID}:file:names:{dirPath}`, the children in code-unit order). Nothing writes one now. The writers still delete a directory's names set with the directory, since code from before could make one during a deploy, until `scripts/storage/remove-file-index-names.js` has removed the rest.
 
+### Folders first
+
+The `dirs` order (`sorts.js`) is a second sorted set per directory holding only its subfolders, in the same natural order, so `range` can page folders first (or last, alone, or not at all) by position. A page of folders is a `ZRANGE` of `dirs`. A page of files starts at the rank in `all` of the n-th file, which a binary search over `dirs` finds (`ZRANK` on `all` of a folder tells how many files come before it), then reads `all` from there, skipping the folders (`ZMSCORE` on `dirs`). A set that is missing, or that disagrees with `all`, falls back to reading the hash whole.
+
+Redis deletes an empty sorted set, so every built `dirs` set holds a sentinel member, `\x03`, which sorts after every child: a directory with children but no `dirs` key has not been built yet. A directory with no children needs neither set. `checkSorts` counts the sentinel, and `scripts/storage/add-file-index-sorts.js --order dirs` builds the sets for directories that last changed before the order existed.
+
 ### Natural order
 
 Each directory has a sorted set per order in `sorts.js`, written by the same writers in the same `exec`. Listings read the `all` set.
@@ -97,7 +103,7 @@ All return promises.
 | `get(blogID, path)` | The record, or null |
 | `list(blogID, dir, { after, limit })` | One page of a directory in natural name order, starting after the name `after`: `{ entries: [{ name, ...record }], next }`, next the `after` of the following page, or null after the last. `limit` defaults to 1000. Null if dir is not a directory |
 | `listAll(blogID, dir)` | Every entry of a directory, in listing order, or null. Pages through `list`, but holds the whole directory |
-| `range(blogID, dir, { offset, limit, order })` | A page of the visible children (not dotfiles or `.preview.html`) by position: `{ entries, total }`, `order` `asc` or `desc`. Null if dir is not a directory |
+| `range(blogID, dir, { offset, limit, order, folders })` | A page of the visible children (not dotfiles or `.preview.html`) by position: `{ entries, total }`, `order` `asc` or `desc`. `folders` is `mixed` (default), `first`, `last`, `hidden` or `only`; anything but `mixed` reads the `dirs` set too (see Folders first). Null if dir is not a directory |
 | `subtree(blogID, dir)` | Async iterator over every path below dir, each directory before what is in it and siblings in byte order. A read per directory |
 | `resolveCaseInsensitive(blogID, path)` | The stored spelling of path, or null |
 | `totals(blogID)` | `{ bytes, files }` |

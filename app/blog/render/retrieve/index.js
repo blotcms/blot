@@ -28,10 +28,11 @@ const dictionary = {
   encode_uri_component: encode_uri_component,
   encode_xml: encode_xml,
   feed_url: require("./feed_url"),
+  // A folder of the blog, paged, with real URLs (plan issue #2693, step 9)
   folder: require("./folder"),
-  // The same retriever under a second name, while customer templates move
-  // off {{#folder}} before it is replaced (plan issue #2693)
-  folder_legacy: require("./folder"),
+  // The retriever {{#folder}} replaced, which a few customer templates still
+  // use: files at ?path=, unpaged. Remove once no view names it (#2693)
+  folder_legacy: require("./folder_legacy"),
   is: require("./is"),
   is_active: is_active,
   latest_entry: latest_entry,

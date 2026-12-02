@@ -180,9 +180,9 @@ describe("models/file", function () {
         keys.push(...(Array.isArray(key) ? key : [key]));
       }
 
-      // A hash, a lowercased lookup and a natural-order sorted set each for
-      // "/" and "/d", and the totals
-      expect(keys.length).toEqual(7);
+      // A hash, a lowercased lookup and two natural-order sorted sets (all
+      // and dirs) each for "/" and "/d", and the totals
+      expect(keys.length).toEqual(9);
     });
   });
 
