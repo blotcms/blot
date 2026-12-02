@@ -112,21 +112,11 @@
     </ul>
     <p class="home-onward"><a class="home-pill" href="/how/tools">All tools</a></p>
 
-    {{#homeHasDone}}
-    <h2>Updates</h2>
-    <!-- A timeline: a row per day, newest first, with how many changes
-         that day had and the newest of them (documentation/home.js) -->
-    <ol class="home-done">
-      {{#homeDone}}
-      <li class="{{className}}">
-        <time class="home-done-day" datetime="{{datetime}}" data-relative="capital">{{label}}</time>
-        <span class="home-done-count">{{count}}</span>
-        <a class="home-done-link" href="https://github.com/blotcms/blot/commit/{{hash}}" rel="nofollow">{{message}}</a>
-      </li>
-      {{/homeDone}}
-    </ol>
-    <p class="home-onward"><a href="/news">See all updates</a></p>
-    {{/homeHasDone}}
+    <!-- What's done and what's to do, as on About (partials/about-work.html,
+         documentation/tools/about-work.js) -->
+    {{#aboutWork}}
+    {{> about-work}}
+    {{/aboutWork}}
     <h2>Questions</h2>
     <dl class="home-faq">
       <div>

@@ -1,5 +1,5 @@
-// The About index's "What we're working on" section (views/partials/
-// about-work.html): the latest changes and the TODO file's headlines, as
+// "What we're working on" on the About index and the homepage (views/
+// partials/about-work.html): the latest changes and the TODO file's headlines, as
 // the Updates page lists them (./git-commits, ./todo). Both are read from disk, so the lists are kept for a few
 // minutes.
 const { load } = require("./git-commits");
