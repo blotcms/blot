@@ -31,9 +31,10 @@ or an author edits a post: the title and URL always come from the entry.
 ## Photos
 
 `photos.candidates` lists the images in an entry's HTML which are the blog's
-own generated assets on the CDN (`_image_cache/...`, `_thumbnails/...`).
-Discover only reads those, from the storage bucket, and never fetches a URL
-from a post. `photos.derive` resizes each chosen one to at most 1200px into
+own generated assets on the CDN (`_image_cache/...`, `_thumbnails/...`) or
+files in its folder linked through the CDN (`{blogID}/folder/v-<hash>/...`,
+as in a post which is an image file). Discover only reads those, from the
+storage bucket or the blog's folder, and never fetches a URL from a post. `photos.derive` resizes each chosen one to at most 1200px into
 `{blogID}/_discover/<postID>/`, served from cdn.blot.im. No sweep lists
 `_discover`, and blog deletion removes it with the rest of the blog's assets.
 

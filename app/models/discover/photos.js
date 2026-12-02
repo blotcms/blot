@@ -4,6 +4,13 @@ const sharp = require("sharp");
 const config = require("config");
 const assets = require("storage/assets");
 const ensure = require("helper/ensure");
+const folder = require("storage/folder");
+const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+const unwrapFolderLink = require("blog/render/replaceFolderLinks/unwrapFolderLink");
+const {
+  pathPartOf,
+  decodeFolderPath,
+} = require("blog/render/replaceFolderLinks/shared");
 
 // Photos on a card are at most this wide or tall
 const SIZE = 1200;
@@ -35,12 +42,48 @@ function prefix(blogID) {
   return config.cdn.origin + "/" + blogID + "/";
 }
 
-// The asset path of an image URL in a post, or null for an image which
-// isn't one of the blog's generated assets on the CDN. Only those are
-// offered: Discover reads them from the storage bucket, so it never fetches
-// a URL from a post.
+// A file of the blog's folder linked from a post, such as the photo of a
+// post which is an image file: <blogID>/folder/v-<hash><path>, the link
+// app/build/plugins/folderAssets bakes without its %%BLOT_CDN%% token, which
+// is also its path on the CDN.
+function folderSourceOf(blogID, src) {
+  const linked = unwrapFolderLink(src, blogID);
+  if (!linked) return null;
+
+  const path = decodeFolderPath(pathPartOf(linked));
+  if (path.split("/").indexOf("..") !== -1) return null;
+
+  const start = BLOT_CDN_TOKEN + "/" + blogID + "/folder/v-";
+
+  // Posts built before #2695 have %%BLOT_CDN%%/folder/v-<hash>/<blogID><path>
+  const version =
+    src.indexOf(start) === 0
+      ? src.slice(start.length).split("/")[0]
+      : src.slice((BLOT_CDN_TOKEN + "/folder/v-").length).split("/")[0];
+
+  return blogID + "/folder/v-" + version + pathPartOf(linked);
+}
+
+function isFolderSource(blogID, source) {
+  return source.indexOf(blogID + "/folder/v-") === 0;
+}
+
+// The decoded path in the blog's folder of a folder source
+function folderPathOf(blogID, source) {
+  const rest = source.slice((blogID + "/folder/v-").length);
+  return decodeFolderPath(rest.slice(rest.indexOf("/")));
+}
+
+// The source of an image URL in a post, or null for an image which isn't
+// the blog's: the asset path of one of its generated assets on the CDN, or
+// a file in its folder (see folderSourceOf). Only those are offered:
+// Discover reads them from the storage bucket or the folder, so it never
+// fetches a URL from a post.
 function sourceOf(blogID, src) {
   if (typeof src !== "string") return null;
+
+  const fromFolder = folderSourceOf(blogID, src);
+  if (fromFolder) return fromFolder;
 
   const start = prefix(blogID);
 
@@ -76,16 +119,39 @@ function candidates(blogID, entry) {
 }
 
 function url(blogID, rel) {
+  if (isFolderSource(blogID, rel)) return config.cdn.origin + "/" + rel;
   return assets.url(blogID, rel);
 }
 
-// Whether the entry still shows the image at the asset path
+// Whether the entry still shows the image at the source
 function stillInEntry(blogID, entry, source) {
-  return !!(
-    entry &&
-    entry.html &&
-    entry.html.indexOf(prefix(blogID) + source) !== -1
-  );
+  if (!entry || !entry.html) return false;
+
+  if (!isFolderSource(blogID, source))
+    return entry.html.indexOf(prefix(blogID) + source) !== -1;
+
+  if (entry.html.indexOf(BLOT_CDN_TOKEN + "/" + source) !== -1) return true;
+
+  // The form baked before #2695
+  const rest = source.slice((blogID + "/folder/v-").length);
+  const slash = rest.indexOf("/");
+  const old =
+    BLOT_CDN_TOKEN +
+    "/folder/v-" +
+    rest.slice(0, slash) +
+    "/" +
+    blogID +
+    rest.slice(slash);
+
+  return entry.html.indexOf(old) !== -1;
+}
+
+// The bytes of a source: a generated asset from the storage bucket, or a
+// file from the blog's folder
+function read(blogID, source) {
+  if (isFolderSource(blogID, source))
+    return folder.read(blogID, folderPathOf(blogID, source));
+  return assets.read(blogID, source);
 }
 
 // background flattens transparency onto that colour: a screenshot is a PNG
@@ -157,7 +223,7 @@ async function derive(blogID, postID, sources) {
   const photos = [];
 
   for (const source of sources) {
-    const input = await assets.read(blogID, source);
+    const input = await read(blogID, source);
     const { data, info } = await resize(input);
 
     const name = crypto
