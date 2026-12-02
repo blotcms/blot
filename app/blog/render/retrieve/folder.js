@@ -138,7 +138,8 @@ function requestedSegments(req, hideUnderscore) {
   const segments = [];
 
   // routes/view.js decoded the URL before matching it, so the segments are
-  // decoded already: decoding again would break a name holding %
+  // decoded already (but see resolveBelow): decoding again would break a
+  // name holding %
   for (const segment of raw) {
     if (!segment) continue;
     if (segment === "." || segment === ".." || segment.includes("/"))
@@ -151,6 +152,31 @@ function requestedSegments(req, hideUnderscore) {
   }
 
   return segments;
+}
+
+// routes/view.js decodes the URL, then models/template/getViewByURL's
+// url.parse escapes a few characters again (a space becomes %20), so a
+// segment may hold either spelling. The segments as they arrived are tried
+// first, so a folder literally named "a%20b" still opens.
+const AUTO_ESCAPED = /%(09|0A|0B|0C|0D|20|22|27|3C|3E|5C|5E|60|7B|7C|7D)/gi;
+
+async function resolveBelow(blogID, root, segments) {
+  const path = (list) =>
+    list.reduce((dir, segment) => join(dir, segment), root);
+  const unescaped = segments.map((segment) =>
+    segment.replace(AUTO_ESCAPED, (match, hex) =>
+      String.fromCharCode(parseInt(hex, 16))
+    )
+  );
+
+  try {
+    return await storage.resolveCaseInsensitive(blogID, path(segments));
+  } catch (err) {
+    const notFound =
+      err && (err.code === "ENOENT" || err.name === "NotFoundError");
+    if (!notFound || unescaped.every((s, i) => s === segments[i])) throw err;
+    return storage.resolveCaseInsensitive(blogID, path(unescaped));
+  }
 }
 
 function join(dir, name) {
@@ -278,10 +304,7 @@ async function folder(req, res) {
       rootSetting === "/"
         ? "/"
         : await storage.resolveCaseInsensitive(blogID, rootSetting);
-    dir = segments.reduce((path, segment) => join(path, segment), root);
-    dir = segments.length
-      ? await storage.resolveCaseInsensitive(blogID, dir)
-      : root;
+    dir = segments.length ? await resolveBelow(blogID, root, segments) : root;
   } catch (err) {
     if (err && (err.code === "ENOENT" || err.name === "NotFoundError"))
       return notFound();
