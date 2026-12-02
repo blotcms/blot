@@ -1,4 +1,5 @@
 const folder = require("storage/folder");
+const statusPath = require("./statusPath");
 
 // The number of files (not directories) in a folder of the blog. Rejects if
 // the folder doesn't exist.
@@ -49,17 +50,23 @@ function createProgress(total, publish, options = {}) {
     return true;
   }
 
-  progress.publish = function (message, path, additional, count = 1) {
+  // message is a verb from the vocabulary in statusPath.js ("Downloading"),
+  // and reason, if there is one, is a short "(too large)" after the path.
+  progress.publish = function (message, path, additional, count = 1, reason) {
     if (!advance(path, additional, count)) return;
-    publish(`${prefix()}${message} ${path}`);
+    publish(
+      `${prefix()}${message} ${statusPath(path)}${reason ? ` (${reason})` : ""}`
+    );
   };
 
   // Advances current/total exactly like publish(), but only actually emits
   // a status at most once per intervalMs. Use this for high-volume, low-
-  // value updates (e.g. one "Checking" per unchanged file during a routine
-  // sync) - publishing every one of them would push older, more useful
-  // activity out of Blog.setStatus's capped history for no benefit, since
-  // the skipped ones carry no information a viewer would act on.
+  // value updates (e.g. one per unchanged file during a routine sync) -
+  // publishing every one of them would push older, more useful activity out
+  // of Blog.setStatus's capped history for no benefit, since the skipped
+  // ones carry no information a viewer would act on. The message has no file
+  // name ("Syncing"): the walk checks every unchanged file, and flashing each
+  // name is noise. path only marks the file as processed.
   let lastThrottledPublish = 0;
   progress.publishThrottled = function (
     message,
@@ -72,10 +79,10 @@ function createProgress(total, publish, options = {}) {
     const now = Date.now();
     if (now - lastThrottledPublish < intervalMs) return;
     lastThrottledPublish = now;
-    publish(`${prefix()}${message} ${path}`);
+    publish(`${prefix()}${message}`);
   };
 
-  // A message between files ("Creating directory /Drafts", a failure) with
+  // A message between files ("Creating folder /Drafts", a failure) with
   // the count so far, so the status line keeps its progress bar for it
   progress.note = function (...parts) {
     publish(`${prefix()}${parts.join(" ")}`);

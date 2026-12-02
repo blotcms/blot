@@ -29,7 +29,7 @@ async function remove(blogID, folder) {
     // Something may have replaced it since the listing
     if (!(await storage.isPlaceholder(blogID, path))) continue;
 
-    folder.status("Removing placeholder " + statusPath(path));
+    folder.status("Removing " + statusPath(path));
     await storage.remove(blogID, path);
     await folder.update(path);
     removed.push(path);

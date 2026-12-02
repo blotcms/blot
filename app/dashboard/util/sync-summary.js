@@ -1,7 +1,7 @@
 // The short sync status shown at the top right of every site page
 // (partials/global-sync.html, js/global-sync.js keeps it live). One of:
 //   synced    "Synced 3 min ago"
-//   syncing   "Syncing Imagination.md"; with a count, that and "3 of 120"
+//   syncing   "Downloading Imagination.md"; with a count, that and "3 of 120"
 //             (the icon fills as a ring), or "3 so far" while a transfer's
 //             total isn't known (the icon keeps spinning)
 //   error     a client health issue's label, or "Sync failed"

@@ -65,10 +65,10 @@ function summarise(message, progress) {
   if (message === "Synced")
     return { state: "synced", label: "Synced just now" };
 
-  // "(3/120) Rebuilding /Essays/x.md": the text and the count apart
+  // "(3/120) Building /Essays/x.md": the text and the count apart
   var counts = message.match(PROGRESS);
   if (counts) {
-    // The verb alone ("Rebuilding"), as with any count
+    // The verb alone ("Building"), as with any count
     var countedText = counts[3].replace(/\s+\/.*$/, "") || "Syncing";
     var countedCount = number(counts[1]) + " of " + number(counts[2]);
     var percent = Math.round((100 * counts[1]) / Math.max(1, counts[2]));

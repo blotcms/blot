@@ -3,6 +3,7 @@ const Update = require("./update");
 const dependents = require("./update/dependents");
 const storage = require("storage/folder");
 const messenger = require("./messenger");
+const statusPath = require("clients/util/statusPath");
 const assets = require("storage/assets");
 const Transformer = require("helper/transformer");
 const Blog = require("models/blog");
@@ -132,7 +133,7 @@ module.exports = async function main(blogID, options = {}) {
   // menu in models/entry/_assign.js are read-then-write), see #2258.
   for (const path of updatePaths) {
     current += updatePathCounts.get(path);
-    status(`(${current}/${total}) Rebuilding ${path}`);
+    status(`(${current}/${total}) Building ${statusPath(path)}`);
 
     let err = null;
     let result;

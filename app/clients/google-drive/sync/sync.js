@@ -19,6 +19,7 @@ const CheckWeCanContinue = require("../util/checkWeCanContinue");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const modifiedSince = require("clients/util/modifiedSince");
 const localDescendants = require("clients/util/localDescendants");
+const statusPath = require("clients/util/statusPath");
 const {
   countLocalFiles,
   createProgress,
@@ -361,7 +362,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
 
     await checkWeCanContinue();
     const descendants = await localDescendants(blogID, from);
-    publish("Moving", from);
+    publish("Moving", statusPath(from));
     console.log("Moving directory", from, "to", to, "as it moved in Drive");
     await folder.move(blogID, from, to);
     await moveMapping(id, to);
@@ -457,7 +458,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
           continue;
         }
         await checkWeCanContinue();
-        progress.publish("Removing ignored", path, false, removedCount);
+        progress.publish("Removing", path, false, removedCount);
         await folder.remove(blogID, path);
         summary.removed += 1;
         await expectMore(1);
@@ -784,7 +785,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               const result = outcome.result;
 
               if (result?.skippedReason === "exportSizeLimitExceeded") {
-                publish("Skipped oversized Google Doc", path);
+                publish("Skipping", statusPath(path), "(too large)");
               }
 
               // A previous rebuild/cache-store may have failed after publication.
@@ -837,14 +838,14 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               });
               if (forced.has(id)) await options.dirty.unforce(id);
             } catch (err) {
-              publish("Download failed", path);
+              publish("Couldn't download", statusPath(path));
               console.error("Download failed for", path, err);
               summary.failed += 1;
               if (!summary.firstError)
                 summary.firstError = path + ": " + err.message;
             }
           } else {
-            progress.publishThrottled("Checking", path);
+            progress.publishThrottled("Syncing", path);
 
             // Converge: the local file already matches remotely, even though
             // we only know that via the local-mtime fallback (or, for a file
@@ -866,11 +867,11 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
           const created = !existsLocally || !existsLocally.isDirectory;
           if (existsLocally && !existsLocally.isDirectory) {
             await checkWeCanContinue();
-            progress.publish("Removing file", path);
+            progress.publish("Removing", path);
             console.log("Removing file", path, "which is a directory remotely");
             await folder.remove(blogID, path);
             summary.removed += 1;
-            publish("Creating directory", path);
+            publish("Creating folder", statusPath(path));
             await folder.mkdir(blogID, path);
             summary.createdDirs += 1;
             await expectMore(1);
@@ -889,7 +890,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               moved = true;
             } else {
               await checkWeCanContinue();
-              publish("Creating directory", path);
+              publish("Creating folder", statusPath(path));
               console.log("Creating directory locally", path);
               await folder.mkdir(blogID, path);
               summary.createdDirs += 1;

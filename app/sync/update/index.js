@@ -4,6 +4,7 @@ var drop = require("./drop");
 var set = require("./set");
 var dependents = require("./dependents");
 var pathNormalizer = require("helper/pathNormalizer");
+var statusPath = require("clients/util/statusPath");
 var Blog = require("models/blog");
 var build = require("build");
 var Entry = require("models/entry");
@@ -75,7 +76,7 @@ module.exports = function (blog, log, status) {
 
     path = pathNormalizer(path);
 
-    status("Syncing " + path);
+    status("Building " + statusPath(path));
 
     var stat = null;
     var missing = false;
@@ -120,7 +121,7 @@ module.exports = function (blog, log, status) {
       var after = statErr ? null : fingerprint(afterStat);
 
       if (before !== after) {
-        status("Re-syncing " + path);
+        status("Building " + statusPath(path));
 
         // This pass may already have stored the file's new entry, which
         // the next one then finds unchanged: the change still needs to be

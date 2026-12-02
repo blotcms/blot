@@ -84,8 +84,8 @@ describe("icloud toiCloud empty files and placeholders", function () {
       skipDeletions: true,
     });
 
-    expect(messages).toContain("(2/4) Transferring to iCloud /empty.txt");
-    expect(messages).toContain("(4/4) Transferring to iCloud /post.txt");
+    expect(messages).toContain("(2/4) Uploading /empty.txt");
+    expect(messages).toContain("(4/4) Uploading /post.txt");
     expect(messages[0]).toBe("(0/4) Copying your files");
     expect(messages[messages.length - 1]).toBe("(4/4) Copied your files");
   });

@@ -289,7 +289,7 @@ describe("clients/util syncReport", function () {
         infoKey,
         "status",
         JSON.stringify({
-          message: "Rebuilding entries 10/40",
+          message: "Building entries 10/40",
           datestamp: Date.now() - 2 * MINUTE,
         })
       );

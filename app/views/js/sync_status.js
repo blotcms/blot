@@ -48,24 +48,9 @@ function parseSyncStatusMessage(message) {
 }
 
 // Status messages that name a file carry its whole path; the status line
-// shows just the file's name (js/sync-summarise.js), with a plainer verb
-// where the message has one. The activity log keeps the full message.
-var PLAINER_VERBS = [
-  ["Transferring to iCloud /", "Copying /"],
-  ["Creating directory in iCloud /", "Creating folder /"],
-  ["Removing from iCloud /", "Removing /"],
-  ["Removing local item /", "Removing /"],
-  ["Transferring /", "Copying /"],
-];
-
+// shows just the file's name (js/sync-summarise.js). The activity log keeps
+// the full message.
 function shortenSyncingFilename(message) {
-  for (var i = 0; i < PLAINER_VERBS.length; i++) {
-    if (message.startsWith(PLAINER_VERBS[i][0])) {
-      message = PLAINER_VERBS[i][1] + message.slice(PLAINER_VERBS[i][0].length);
-      break;
-    }
-  }
-
   return shortenPaths(message);
 }
 

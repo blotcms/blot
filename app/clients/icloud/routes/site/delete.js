@@ -78,7 +78,7 @@ module.exports = async function (req, res) {
         for (const pathToUpdate of pathsToUpdate) {
           await folder.queue(pathToUpdate);
           // Set the folder status to reflect the delete action
-          folder.status("Removed " + statusPath(pathToUpdate));
+          folder.status("Removing " + statusPath(pathToUpdate));
         }
 
         console.log(`Successfully deleted: ${filePath}`);
