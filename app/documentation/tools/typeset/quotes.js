@@ -58,3 +58,6 @@ function replace(text) {
 
   return text;
 }
+
+// For plain text outside a page, such as commit messages (../git-commits.js)
+module.exports.replace = replace;

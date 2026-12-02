@@ -2,6 +2,7 @@ const fs = require("fs-extra");
 const { join } = require("path");
 const moment = require("moment");
 const { views_directory } = require("config");
+const { replace: curlQuotes } = require("./typeset/quotes");
 
 const OUTPUT_PATH = join(views_directory, "git-commits.json");
 
@@ -171,6 +172,10 @@ const build = async () => {
           0,
           formattedMessage.indexOf("*")
         );
+
+      // Curly quotes and apostrophes, as the pages they appear on get when
+      // they are built (build/html.js): the messages go in afterwards
+      formattedMessage = curlQuotes(formattedMessage.trim());
 
       // Prevent duplicate messages
       if (messageMap[formattedMessage]) return;
