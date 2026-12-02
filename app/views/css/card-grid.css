@@ -1,5 +1,6 @@
 /*
-  Cards of icons: grey, four across (three on phones), each with an icon
+  Cards of icons: grey, four across (three on phones, or four where three
+  would leave one alone), each with an icon
   and a name, centred. Used for the supported file types
   (how/supported_file_grid.html), the sync clients (how/client_list.html),
   the importers (how/import_list.html) and the special subfolders
@@ -124,5 +125,24 @@
 
   .card-grid-logo {
     padding: 3px;
+  }
+
+  /* Four, seven or ten cards would leave one alone on the last row at
+     three across, so they go four across instead, square, with their
+     names a size smaller */
+  .card-grid li:first-child:nth-last-child(3n + 1),
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li {
+    width: 25%;
+  }
+
+  .card-grid li:first-child:nth-last-child(3n + 1) > a,
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li > a {
+    aspect-ratio: 1 / 1;
+  }
+
+  .card-grid li:first-child:nth-last-child(3n + 1) .card-grid-name,
+  .card-grid li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
+    font-size: 12px;
+    line-height: 15px;
   }
 }

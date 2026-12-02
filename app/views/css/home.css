@@ -73,6 +73,30 @@
   margin: 28px 0 0;
 }
 
+/* On wide windows the hero fills its column less, so the line and the
+   thumbnail grow by a third: the thumbnail 312px (sizes in partials/
+   video-thumbnail.html) */
+@media (min-width: 1600px) {
+  .home-hero h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .home-hero .home-video {
+    --home-video-w: 312.35px;
+    margin-top: 20px;
+  }
+
+  /* 312.35 / 1280 */
+  .home-hero .home-video-scene {
+    transform: scale(0.24402);
+  }
+
+  .home-hero .home-intro-cta {
+    margin-top: 32px;
+  }
+}
+
 /* The page's grid: 60% of the window, from its top edge, behind the
    header; the line, thumbnail and button on column 2, centred between the
    foot of the header's links (38px down) and the hairline */
@@ -878,7 +902,7 @@
 /* The templates level with the top of the column, and the introduction
    under them as far below See all templates as the carousel is below the
    hairline above it */
-.home-layout .documentation-contents + .home-templates {
+.documentation-article > .home-templates:first-child {
   margin-top: 0;
 }
 
@@ -1067,8 +1091,8 @@
   }
 }
 
-/* Pricing: the plan's card and how Blot is funded, side by side on
-   columns 2 and 3 */
+/* Pricing, here and on the Pricing page (pricing.html): the plan's card
+   and how Blot is funded, side by side on columns 2 and 3 */
 .home-pricing {
   margin-top: 16px;
 }

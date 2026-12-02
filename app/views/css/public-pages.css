@@ -11,6 +11,26 @@
 
 /* -- Shared ------------------------------------------------------------- */
 
+/* On touch screens, the links that stand alone in a line of small text
+   (the header's and footer's, the plan's features, Discover's dates, the
+   homepage's headings and timeline) reach 4px above and below their
+   words, so each is at least 24px tall to a finger. The padding of an
+   inline link moves nothing, and the negative margin takes it back out
+   where the link is a block. (html outranks partials/header.css and
+   partials/footer.css, which come later in the bundle) */
+@media (pointer: coarse) {
+  html .public-header .public-navigation a,
+  html footer.site-footer a:not(.site-footer-brand),
+  .pricing-features a,
+  .discover-date,
+  .home-people-strip h2 a,
+  .home-carousel-heading a,
+  .home-done-link {
+    padding-block: 4px;
+    margin-block: -4px;
+  }
+}
+
 /* The parent page, in the intro's grey over the title, as the
    documentation's trail does: Questions over a question, Discover over
    People */
@@ -882,10 +902,11 @@
 
 /* About's History (about/notes/README): a rail of dots, each year in black
    with what happened under it in grey. Narrow, the rail runs down the left
-   edge; from 1081px, where the page has its four columns, the five events
-   sit on the page's half-columns across the article and column 4 (six of
-   them), the rail running through their dots and on across the last,
-   fading out at the right edge */
+   edge; from 1300px, where the page's four columns are wide enough for an
+   event in four lines or fewer, the five events sit on the page's
+   half-columns across the article and column 4 (six of them), the rail
+   running through their dots and on across the last, fading out at the
+   right edge */
 .timeline-rail {
   max-width: none;
   margin: 20px 0 0;
@@ -947,7 +968,7 @@
   margin-top: 8px;
 }
 
-@media (min-width: 1081px) {
+@media (min-width: 1300px) {
   .timeline-rail {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -1118,18 +1118,6 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-/* On Pricing, the note about funding a gutter under the plan */
-.pricing-page .documentation-article > .pricing-plan + p {
-  margin-top: 24px;
-}
-
-/* Wide enough for the page's four columns, a column wide */
-@media (min-width: 1081px) {
-  .documentation-article > .pricing-plan {
-    max-width: calc(50% - var(--page-gutter) / 2);
-  }
-}
-
 .documentation-article .pricing-price {
   margin: 0;
   font: 400 32px / 32px var(--font-family);

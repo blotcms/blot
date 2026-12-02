@@ -500,33 +500,6 @@ body > .documentation-layout {
   color: var(--text-color);
 }
 
-/* The homepage's Contents (partials/site-links.html): Documentation opens
-   to the guides, indented under it */
-.site-links-guides summary {
-  color: rgb(18 18 18 / 55%);
-  list-style: none;
-  cursor: pointer;
-}
-
-.site-links-guides summary::-webkit-details-marker {
-  display: none;
-}
-
-.site-links-guides summary:hover,
-.site-links-guides details[open] > summary {
-  color: var(--text-color);
-}
-
-.site-links-guides summary:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-.documentation-contents .site-links-guides details > ol.path.doc-nav {
-  margin-top: 8px;
-  padding-left: 12px;
-}
-
 /* Narrower, the sidebar goes, and Contents takes its place */
 @media (max-width: 1080px) {
   .documentation-sidebar,
