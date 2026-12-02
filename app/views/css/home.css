@@ -1084,15 +1084,6 @@
   }
 }
 
-/* Files: the six types in one row of half-column tiles across columns 2
-   to 4 */
-@media (min-width: 1081px) {
-  .documentation-article > .home-files-heading + p + ul.card-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-right: var(--wide-overhang);
-  }
-}
-
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
    and how Blot is funded, side by side on columns 2 and 3 */
 .home-pricing {
