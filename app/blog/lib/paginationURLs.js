@@ -30,6 +30,16 @@ function paramNames(tokens, names = new Set()) {
   return names;
 }
 
+// A value that isn't valid encoding is kept as it is
+function decode(value) {
+  if (typeof value !== "string") return value;
+  try {
+    return decodeURIComponent(value);
+  } catch (e) {
+    return value;
+  }
+}
+
 function compileOrNull(pattern, params) {
   try {
     const path = compile(pattern)(params);
@@ -62,26 +72,30 @@ function pathBuilder(req) {
   // kept as it is.
   const params = {};
   for (const [name, value] of Object.entries(req.params || {})) {
-    let decoded = value;
-    if (typeof value === "string") {
-      try {
-        decoded = decodeURIComponent(value);
-      } catch (e) {
-        decoded = value;
-      }
-    }
-    params[name] = decoded;
+    params[name] = Array.isArray(value) ? value.map(decode) : decode(value);
   }
   const patterns = patternsFor(req);
 
-  for (const pattern of patterns) {
-    let names;
-    try {
-      names = paramNames(parse(pattern).tokens);
-    } catch (e) {
-      continue;
-    }
+  // A page pattern which uses every parameter the request has comes first,
+  // so /folder/*path/page/:page wins over /folder/page/:page on a subfolder
+  const given = Object.keys(params).filter(
+    (name) => name !== "page" && params[name] !== undefined
+  );
+  const named = patterns
+    .map((pattern) => {
+      try {
+        return { pattern, names: paramNames(parse(pattern).tokens) };
+      } catch (e) {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  const ordered = [
+    ...named.filter(({ names }) => given.every((name) => names.has(name))),
+    ...named.filter(({ names }) => !given.every((name) => names.has(name))),
+  ];
 
+  for (const { pattern, names } of ordered) {
     if (!names.has("page")) continue;
 
     const rest = { ...params };

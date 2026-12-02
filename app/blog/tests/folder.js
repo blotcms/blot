@@ -14,7 +14,11 @@ describe("folder", function () {
 
   async function setup(context, locals = {}) {
     await context.template(
-      { "references.html": VIEW, "entry.html": "ENTRY {{entry.title}}" },
+      {
+        "references.html": VIEW,
+        "entry.html": "ENTRY {{entry.title}}",
+        "error.html": "ERROR {{error.status}}",
+      },
       {
         views: {
           "references.html": {

@@ -207,4 +207,22 @@ describe("paginationURLs", function () {
     expect(result.next_url).toBe("/s/a%20b/page/3");
     expect(result.previous_url).toBe("/s/a%20b");
   });
+  it("prefers the page pattern that keeps a wildcard path", function () {
+    const req = {
+      viewName: "references.html",
+      viewURLPatterns: [
+        "/references",
+        "/references/page/:page",
+        "/references/*path/page/:page",
+        "/references/*path",
+      ],
+      originalUrl: "/references/Design/Type%20Specimens/page/2",
+      params: { path: ["Design", "Type%20Specimens"], page: "2" },
+      query: {},
+    };
+    expect(urls(req, { current: 2, next: 3, previous: 1 })).toEqual([
+      "/references/Design/Type%20Specimens/page/3",
+      "/references/Design/Type%20Specimens",
+    ]);
+  });
 });
