@@ -1033,17 +1033,41 @@
   display: flex;
 }
 
-/* Small grey pills, the cards' grey */
+/* See all templates in a grey pill as tall as the arrows beside it */
+.home-carousel-foot .home-carousel-all {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.home-carousel-foot .home-carousel-all:hover {
+  background: #ecebe8;
+  text-decoration: none;
+}
+
+.home-carousel-foot .home-carousel-all:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Grey circles the size of a person's picture, the cards' grey */
 .home-carousel-arrow {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 40px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 50%;
   background: #f4f3f1;
   color: var(--text-color);
   cursor: pointer;
