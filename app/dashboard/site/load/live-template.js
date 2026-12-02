@@ -12,7 +12,8 @@ module.exports = async function (req, res, next) {
     metadata && metadata.owner === req.blog.id && metadata.localEditing;
 
   res.locals.liveTemplate = {
-    name: (metadata && metadata.name) || slug,
+    // Named after its folder, as in the editor (template/load/template.js)
+    name: (!inFolder && metadata && metadata.name) || slug,
     url:
       res.locals.base + (inFolder ? "/template-folder/" : "/template/") + slug,
   };
