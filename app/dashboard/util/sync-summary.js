@@ -1,13 +1,18 @@
 // The short sync status shown at the top right of every site page
 // (partials/global-sync.html, js/global-sync.js keeps it live). One of:
 //   synced    "Synced 3 min ago"
-//   syncing   "Syncing Imagination.md", or with progress "Rebuilding" and
-//             "3 of 120"
+//   syncing   "Syncing Imagination.md"; with a count, that and "3 of 120"
+//             (the icon fills as a ring), or "3 so far" while a transfer's
+//             total isn't known (the icon keeps spinning)
 //   error     a client health issue's label, or "Sync failed"
 //   off       "No folder connected"
-// js/global-sync.js formats live messages the same way; keep the two in step.
+// The second argument is the sync's progress (app/sync/progress.js,
+// { phase, done, total? }, or null): while there is some the pill is
+// syncing, whatever the last message says. The message and progress are read
+// by js/sync-summarise.js, the same code the live pill runs, so the two
+// always agree; only "Synced 3 min ago" is the server's own.
 
-const PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
+const summarise = require("../../views/js/sync-summarise");
 
 function ago(when, now = Date.now()) {
   const minutes = Math.floor((now - when) / 60000);
@@ -19,16 +24,7 @@ function ago(when, now = Date.now()) {
   return days === 1 ? "1 day ago" : days + " days ago";
 }
 
-const number = (n) => Number(n).toLocaleString("en-US");
-
-// "Syncing /Essays/Imagination.md" -> "Syncing Imagination.md"
-function shorten(text) {
-  return text
-    .replace(/^(\w+) \/.*\/([^/]+)$/, "$1 $2")
-    .replace(/^(\w+) \/([^/]+)$/, "$1 $2");
-}
-
-module.exports = function syncSummary(blog) {
+module.exports = function syncSummary(blog, progress = null) {
   if (!blog.client) return { state: "off", label: "No folder connected" };
 
   if (blog.healthIssue) {
@@ -36,34 +32,13 @@ module.exports = function syncSummary(blog) {
   }
 
   const message = (blog.status && blog.status.message) || "Synced";
+  const summary = summarise(message, progress);
 
-  if (message === "Synced") {
-    return {
-      state: "synced",
-      label: "Synced " + ago(blog.status && blog.status.datestamp),
-    };
+  if (summary.state === "synced") {
+    summary.label = "Synced " + ago(blog.status && blog.status.datestamp);
   }
 
-  if (/^error/i.test(message)) return { state: "error", label: "Sync failed" };
-
-  // "(3/120) Rebuilding /Essays/x.md": the
-  // text, without a path, and the count apart, so the text can be cut short
-  // and the count still shows
-  const progress = message.match(PROGRESS);
-  if (progress) {
-    const text = progress[3].replace(/\s+\/.*$/, "") || "Syncing";
-    const count = `${number(progress[1])} of ${number(progress[2])}`;
-    const percent = Math.round((100 * progress[1]) / Math.max(1, progress[2]));
-    return {
-      state: "syncing",
-      label: `${text} ${count}`,
-      text,
-      count,
-      progress: Math.max(0, Math.min(100, percent)),
-    };
-  }
-
-  return { state: "syncing", label: shorten(message), title: message };
+  return summary;
 };
 
 module.exports.ago = ago;

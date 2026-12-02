@@ -26,8 +26,10 @@ function announce(cell, state) {
   region.textContent = name + (state === "synced" ? " synced" : " sync failed");
 }
 
-function render(cell, message) {
-  var summary = summarise(message);
+// A row's pill shows its site's last status message and its progress
+// together (js/sync-summarise.js); each is kept on the cell
+function render(cell) {
+  var summary = summarise(cell.syncMessage, cell.syncProgress);
   var previous = cell.className;
   var text = cell.querySelector(".sites-sync__text");
   var hasProgress = summary.progress !== undefined;
@@ -67,6 +69,9 @@ document.addEventListener("DOMContentLoaded", function () {
   var byHandle = {};
   cells.forEach(function (cell) {
     byHandle[cell.getAttribute("data-sites-sync")] = cell;
+    // What the server rendered the row from
+    cell.syncMessage = cell.getAttribute("data-message") || "Synced";
+    cell.syncProgress = syncProgress.fromAttribute(cell);
   });
 
   var stream = new ReconnectingEventSource("/sites/status");
@@ -81,17 +86,18 @@ document.addEventListener("DOMContentLoaded", function () {
     var cell = byHandle[data.handle];
     if (!cell) return;
 
-    // The progress bar's state, not a status (js/sync-progress.js)
+    // The progress, not a status (js/sync-progress.js)
     if (syncProgress.isProgress(data.message)) {
-      var td = cell.closest("td");
-      syncProgress.applyRow(
-        td && td.querySelector("[data-sites-progress]"),
-        syncProgress.parse(data.message)
-      );
-      return;
+      var progress = syncProgress.parse(data.message);
+      // The snapshot each connection sends says "nothing running" for every
+      // idle site: that is no sync, so the row keeps its date and sort value
+      if (!progress && !cell.syncProgress) return;
+      cell.syncProgress = progress;
+    } else {
+      cell.syncMessage = data.message || "Synced";
     }
 
-    render(cell, data.message);
+    render(cell);
   };
 
   window.addEventListener("beforeunload", function () {

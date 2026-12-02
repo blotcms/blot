@@ -37,8 +37,14 @@ var SAVE_STATES = {
 var SAVE_SHOWN_MS = { saved: 2000, error: 4000 };
 var beforeSave = null;
 var saveTimer = null;
-// A sync message which came in while the save showed, applied after it
-var heldMessage = null;
+// Whether a sync message or progress came in while the save showed, to be
+// applied after it
+var held = false;
+
+// What the pill shows is the last status message and the sync's progress
+// together (js/sync-summarise.js); the server rendered both into the pill
+var message = "";
+var progress = null;
 
 function showSave(el, name) {
   var show = SAVE_STATES[name];
@@ -76,11 +82,10 @@ function showSave(el, name) {
 function restoreSync(el) {
   clearTimeout(saveTimer);
   if (!beforeSave) return;
-  if (heldMessage !== null) {
-    var message = heldMessage;
+  if (held) {
     beforeSave = null;
-    heldMessage = null;
-    render(el, message);
+    held = false;
+    render(el);
     return;
   }
   var label = el.querySelector(".global-sync__label");
@@ -94,18 +99,18 @@ function restoreSync(el) {
   beforeSave = null;
 }
 
-function render(el, message) {
-  var summary = summarise(message);
+function render(el) {
+  var summary = summarise(message, progress);
 
   // While a save shows, only a sync in progress (a rebuild the save started)
   // replaces it; anything else waits until it ends
   if (beforeSave && summary.state !== "syncing") {
-    heldMessage = message;
+    held = true;
     return summary;
   }
   clearTimeout(saveTimer);
   beforeSave = null;
-  heldMessage = null;
+  held = false;
 
   announceState(el, summary.state);
   var label = el.querySelector(".global-sync__label");
@@ -138,6 +143,9 @@ document.addEventListener("DOMContentLoaded", function () {
     showSave(el, event.detail && event.detail.state);
   });
 
+  message = el.getAttribute("data-message") || "Synced";
+  progress = syncProgress.fromAttribute(el);
+
   // A health issue (e.g. a disconnected client) outlasts sync messages
   if (
     el.getAttribute("data-state") === "error" ||
@@ -147,11 +155,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var stream = null;
 
-  // Close this page's own stream once the site is synced again
-  function follow(message) {
-    if (render(el, message).state === "syncing") return open();
-    // The stream also carries a progress bar which is still up
-    if (stream && !syncProgress.isShown()) {
+  // Shows the latest message and progress; closes this page's own stream
+  // once the site is synced again, which a count still going keeps open
+  function follow() {
+    if (render(el).state === "syncing") return open();
+    if (stream) {
       stream.close();
       stream = null;
     }
@@ -167,13 +175,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (xhr.status === 200) {
           var data = JSON.parse(xhr.responseText);
           // The stored progress too: a message missed while the stream was
-          // down would leave a bar up, or hide one that is running
-          document.dispatchEvent(
-            new CustomEvent("blot:sync-progress", {
-              detail: data.progress || null,
-            })
-          );
-          follow(data.message);
+          // down would leave a count up, or hide one that is running
+          message = data.message || "Synced";
+          progress = data.progress || null;
+          follow();
         }
       } catch (e) {}
     };
@@ -187,31 +192,27 @@ document.addEventListener("DOMContentLoaded", function () {
     );
     stream.onopen = check;
     stream.onmessage = function (event) {
-      // The progress bar's state, not a status (js/sync-progress.js)
+      // The progress, not a status (js/sync-progress.js)
       if (syncProgress.isProgress(event.data)) {
-        document.dispatchEvent(
-          new CustomEvent("blot:sync-progress", {
-            detail: syncProgress.parse(event.data),
-          })
-        );
-        // The work is over and the last status said so
-        if (
-          stream &&
-          !syncProgress.isShown() &&
-          el.getAttribute("data-state") !== "syncing"
-        ) {
-          stream.close();
-          stream = null;
-        }
-        return;
+        progress = syncProgress.parse(event.data);
+        return follow();
       }
 
-      follow(event.data);
+      message = event.data;
+      follow();
     };
   }
 
+  // The page's own stream (js/sync_status.js) passes on each message and the
+  // progress, and may open when this one never did
   document.addEventListener("blot:sync-status", function (event) {
-    render(el, event.detail);
+    message = event.detail || "Synced";
+    render(el);
+  });
+
+  document.addEventListener("blot:sync-progress", function (event) {
+    progress = event.detail || null;
+    render(el);
   });
 
   // Settings that save in the background (js/site-settings-autosubmit.js)
@@ -222,7 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (stream) stream.close();
   });
 
-  // Also while a progress bar is up: its updates come on the same stream
-  if (el.getAttribute("data-state") === "syncing" || syncProgress.isShown())
-    open();
+  // Also while there is progress (the server shows it as syncing): its
+  // updates come on the same stream
+  if (el.getAttribute("data-state") === "syncing") open();
 });

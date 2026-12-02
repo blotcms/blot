@@ -1,5 +1,6 @@
 const storage = require("storage/folder");
 const clfdate = require("helper/clfdate");
+const statusPath = require("./statusPath");
 
 // A blog's placeholders: the empty files a sync client wrote where it could
 // not download a file (storage/folder's writePlaceholder). Their bytes are
@@ -28,7 +29,7 @@ async function remove(blogID, folder) {
     // Something may have replaced it since the listing
     if (!(await storage.isPlaceholder(blogID, path))) continue;
 
-    folder.status("Removing placeholder " + path);
+    folder.status("Removing placeholder " + statusPath(path));
     await storage.remove(blogID, path);
     await folder.update(path);
     removed.push(path);

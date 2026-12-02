@@ -7,6 +7,7 @@ var hasUnsupportedExtension = _require.hasUnsupportedExtension;
 var isDotfileOrDotfolder = _require.isDotfileOrDotfolder;
 var transferIncomplete = _require.transferIncomplete;
 var Database = require("../database");
+var statusPath = require("clients/util/statusPath");
 var persistError = require("../util/persistError");
 var cancelled = require("../util/cancelled");
 var hashes = require("../util/hashes");
@@ -401,14 +402,14 @@ function Apply(client, blogID, log, status, publish, signal) {
       await determinePathOnDisk(blogID, item);
 
       log(item.resolved_relative_path, "Removing from folder");
-      status("Removing " + item.resolved_relative_path);
+      status("Removing " + shown(item));
 
       try {
         await storage.remove(blogID, item.resolved_relative_path);
         log(item.resolved_relative_path, "Removed from folder successfully");
       } catch (err) {
         log(item.resolved_relative_path, "Error removing from folder", err);
-        status("Error removing " + item.resolved_relative_path);
+        status("Error removing " + shown(item));
 
         // ENOTDIR happens if you try to remove a non-existent file
         // inside a non-existent folder whose name happens to be the same
@@ -426,7 +427,7 @@ function Apply(client, blogID, log, status, publish, signal) {
       await determinePathOnDisk(blogID, item);
 
       log(item.resolved_relative_path, "Making directory in folder");
-      status("Creating directory " + item.resolved_relative_path);
+      status("Creating directory " + shown(item));
 
       try {
         await storage.mkdir(blogID, item.resolved_relative_path);
@@ -447,7 +448,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           "Error making directory in folder",
           err
         );
-        status("Error making directory " + item.resolved_relative_path);
+        status("Error making directory " + shown(item));
 
         // Swallow errors generally so we can proceed to next file
         // we might want to mark an error somehow
@@ -470,7 +471,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         var unsupportedMessage =
           "Skipping download because file extension is unsupported";
         log(item.resolved_relative_path, unsupportedMessage);
-        status("Skipping unsupported file " + item.resolved_relative_path);
+        status("Skipping unsupported file " + shown(item));
 
         try {
           await publish(() =>
@@ -485,7 +486,7 @@ function Apply(client, blogID, log, status, publish, signal) {
             "Error creating placeholder for unsupported file",
             err
           );
-          status("Error creating placeholder " + item.resolved_relative_path);
+          status("Error creating placeholder " + shown(item));
         }
 
         return;
@@ -499,7 +500,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           MAX_FILE_SIZE +
           ")";
         log(item.resolved_relative_path, message);
-        status("Skipping oversized file " + item.resolved_relative_path);
+        status("Skipping oversized file " + shown(item));
 
         // A file we uploaded ourselves (upload sessions allow >100MB) comes
         // back as a change: leave the real local copy alone if it matches.
@@ -533,13 +534,13 @@ function Apply(client, blogID, log, status, publish, signal) {
             "Error creating placeholder for oversized file",
             err
           );
-          status("Error creating placeholder " + item.resolved_relative_path);
+          status("Error creating placeholder " + shown(item));
         }
 
         return;
       }
 
-      status("Downloading " + item.resolved_relative_path);
+      status("Downloading " + shown(item));
 
       log(item.resolved_relative_path, "Hashing any existing file contents");
 
@@ -588,7 +589,7 @@ function Apply(client, blogID, log, status, publish, signal) {
 
       if (err) {
         log(item.resolved_relative_path, "Error downloading from dropbox", err);
-        status("Error downloading " + item.resolved_relative_path);
+        status("Error downloading " + shown(item));
       } else {
         log(item.resolved_relative_path, "Downloaded to folder successfully");
       }
@@ -611,7 +612,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           item.resolved_relative_path,
           "Skipping download because destination path exceeds the storage path limit"
         );
-        status("Skipping " + item.resolved_relative_path + " (name too long)");
+        status("Skipping " + shown(item) + " (name too long)");
         return;
       }
 
@@ -628,9 +629,7 @@ function Apply(client, blogID, log, status, publish, signal) {
           blogID + ":",
           dropboxTag(err)
         );
-        status(
-          "Skipping " + item.resolved_relative_path + " (refused by Dropbox)"
-        );
+        status("Skipping " + shown(item) + " (refused by Dropbox)");
         return;
       }
 
@@ -686,6 +685,11 @@ function contentHash(blogID, path, size, remoteHash, known) {
     known,
     append: true,
   });
+}
+
+// The item's path for a status message (clients/util/statusPath)
+function shown(item) {
+  return statusPath(item.resolved_relative_path);
 }
 
 // Sets item.resolved_relative_path to the item's path in the blog's folder,

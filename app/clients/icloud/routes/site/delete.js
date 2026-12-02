@@ -1,4 +1,5 @@
 const establishSyncLock = require("sync/establishSyncLock");
+const statusPath = require("clients/util/statusPath");
 const storage = require("storage/folder");
 const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
@@ -77,7 +78,7 @@ module.exports = async function (req, res) {
         for (const pathToUpdate of pathsToUpdate) {
           await folder.queue(pathToUpdate);
           // Set the folder status to reflect the delete action
-          folder.status("Removed " + pathToUpdate);
+          folder.status("Removed " + statusPath(pathToUpdate));
         }
 
         console.log(`Successfully deleted: ${filePath}`);

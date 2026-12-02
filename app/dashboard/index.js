@@ -155,16 +155,15 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
   res.locals.siteCount = blogs.length;
   res.locals.siteCountNoun = blogs.length === 1 ? "site" : "sites";
 
-  // Which sites are syncing or building, for a progress bar in their row: one
-  // round trip for all of them. A failed read shows no bars.
+  // Which sites are syncing or building, for the count and ring in their
+  // row's status: one round trip for all of them. A failed read shows none.
   const progressStates = await syncProgress
     .getMany(blogs.map((blog) => blog.id))
     .catch(() => []);
 
   await Promise.all(
     blogs.map(async (blog, i) => {
-      blog.syncProgress = syncProgress.forPage(progressStates[i]);
-      blog.progressClass = progressStates[i] ? "" : "is-idle";
+      const shown = syncProgress.shown(progressStates[i] || null);
 
       let lastPublishedStatus = null;
       try {
@@ -191,7 +190,7 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
 
       // The Sync column: the last sync's time, or what is happening now
       // (js/sites-sync.js keeps it live)
-      const sync = syncSummary(blog);
+      const sync = syncSummary(blog, shown);
       blog.sync = {
         state:
           sync.state === "syncing"
@@ -204,6 +203,9 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
         isSyncing: sync.state === "syncing",
         text: sync.state === "syncing" ? sync.text || sync.label : "",
         count: sync.count || "",
+        // What js/sites-sync.js starts from, to combine with what it hears
+        message: (blog.status && blog.status.message) || "Synced",
+        progressJSON: shown ? JSON.stringify(shown) : "",
         progressClass: sync.progress === undefined ? "" : "has-progress",
         progressStyle:
           sync.progress === undefined ? "" : `--progress: ${sync.progress}%`,

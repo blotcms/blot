@@ -341,6 +341,13 @@ a.dashboard-support__option:focus-visible {
   text-overflow: ellipsis;
 }
 
+/* A long file name is cut short; the count after it always shows */
+.sites-sync__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sites-table__health {
   position: relative;
   z-index: 2;

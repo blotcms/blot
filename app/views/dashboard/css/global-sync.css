@@ -8,7 +8,9 @@
                            icon at its right edge, so the icon stays put
                            while the text changes
   .is-synced / .is-syncing / .is-error / .is-off
-  --progress               set while rebuilding: the icon fills as a ring
+  --progress               set while a sync or build has a total: the icon
+                           fills as a ring, with the count (.global-sync__
+                           count, "37 of 512") after the file's name
 
   js/global-sync.js keeps it up to date.
 */
@@ -79,8 +81,8 @@
 
 .global-sync__count:not(:empty)::before,
 .sites-sync .global-sync__count:not(:empty)::before {
-  padding: 0 var(--space-1);
-  content: "\00b7";
+  content: " ";
+  white-space: pre;
 }
 
 .global-sync.is-error {
@@ -285,68 +287,4 @@
   .visit-site-pill {
     min-height: 28px;
   }
-}
-
-/*
-  Progress of a large sync or build (partials/sync-progress.html under the
-  top bar of every site page, and in each row of the Sites list, js/sync-
-  progress.js keeps both live):
-
-  .sync-progress          the page's bar and its text, hidden when idle
-  .sync-progress__bar     a native <progress>: no value while a sync is
-                          still queueing changes, a value while building
-  .sync-progress__text    "Building posts - 37 of 512, about 6 min left"
-  .sites-progress         the same in a Sites list row
-*/
-.sync-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.sites-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  position: relative;
-  z-index: 2;
-  min-width: 0;
-  margin-top: var(--space-1);
-  color: var(--medium-text-color);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.sync-progress.is-idle,
-.sites-progress.is-idle {
-  display: none;
-}
-
-.sync-progress__bar {
-  flex: 0 1 240px;
-  min-width: 80px;
-  height: 8px;
-  accent-color: var(--accent-color);
-}
-
-.sites-progress .sync-progress__bar {
-  flex: 0 0 80px;
-  min-width: 0;
-}
-
-.sync-progress__text {
-  margin: 0;
-  min-width: 0;
-  color: var(--medium-text-color);
-}
-
-.sites-progress__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

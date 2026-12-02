@@ -149,23 +149,6 @@ const byName = new Intl.Collator(undefined, { sensitivity: "base" });
 site.use((req, res, next) => {
   if (req.method !== "GET" || !req.accepts("html")) return next();
 
-  // The sync status at the top right of the page, from the status and
-  // health already loaded with the blog
-  const sync = syncSummary(req.blog);
-  res.locals.globalSync = {
-    ...sync,
-    title: sync.title || sync.label,
-    text: sync.text || sync.label,
-    count: sync.count || "",
-    progressClass: sync.progress === undefined ? "" : "has-progress",
-    progressStyle:
-      sync.progress === undefined ? "" : `--progress: ${sync.progress}%`,
-    url:
-      sync.state === "off"
-        ? `${res.locals.base}/sync`
-        : `${res.locals.base}/activity`,
-  };
-
   // The state class js/sync_status.js gives the folder pages' status line
   // (clients/sync-status.html), from the same text, so its icon is right
   // in the first paint
@@ -178,23 +161,36 @@ site.use((req, res, next) => {
       ? "error"
       : "syncing";
 
-  // The progress bar, if a sync or build is under way (partials/
-  // sync-progress.html): one read, alongside the switcher's. A failed read
-  // shows no bar.
+  // The sync's progress, if a large sync or build is under way: one read,
+  // alongside the switcher's. The status pill shows it as a count and a ring
+  // (the server renders it here, js/global-sync.js keeps it live). A failed
+  // read shows none.
   const progress = syncProgress
     .get(req.blog.id)
-    .then((state) => {
-      res.locals.syncProgress = syncProgress.forPage(state);
-      res.locals.syncProgressClass = state ? "" : "is-idle";
-      // Only site pages have a bar (partials/dashboard-trail.html)
-      res.locals.syncProgressEnabled = true;
-    })
-    .catch(() => {
-      res.locals.syncProgressClass = "is-idle";
-      res.locals.syncProgressEnabled = true;
-    });
+    .then((state) => syncProgress.shown(state))
+    .catch(() => null);
 
-  Promise.all([loadSwitcherBlogs(req, res), progress]).then(() => {
+  Promise.all([loadSwitcherBlogs(req, res), progress]).then(([, shown]) => {
+    // The sync status at the top right of the page, from the status and
+    // health already loaded with the blog, and the progress
+    const sync = syncSummary(req.blog, shown);
+    res.locals.globalSync = {
+      ...sync,
+      title: sync.title || sync.label,
+      text: sync.text || sync.label,
+      count: sync.count || "",
+      progressClass: sync.progress === undefined ? "" : "has-progress",
+      progressStyle:
+        sync.progress === undefined ? "" : `--progress: ${sync.progress}%`,
+      // What js/global-sync.js starts from, to combine with what it hears
+      message: (req.blog.status && req.blog.status.message) || "Synced",
+      progressJSON: shown ? JSON.stringify(shown) : "",
+      url:
+        sync.state === "off"
+          ? `${res.locals.base}/sync`
+          : `${res.locals.base}/activity`,
+    };
+
     // In name order, like the Sites list
     (res.locals.blogs || []).sort((a, b) =>
       byName.compare(a.pretty.label, b.pretty.label)

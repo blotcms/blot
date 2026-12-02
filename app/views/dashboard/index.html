@@ -39,7 +39,7 @@
           </td>
           <td data-sort-value="{{lastPublishedTimestamp}}">
             <div class="sites-table__last-published">
-              <span class="sites-sync is-{{sync.state}} {{sync.progressClass}}" data-sites-sync="{{handle}}" data-site-name="{{pretty.label}}" style="{{sync.progressStyle}}">
+              <span class="sites-sync is-{{sync.state}} {{sync.progressClass}}" data-sites-sync="{{handle}}" data-site-name="{{pretty.label}}" data-message="{{sync.message}}" data-progress="{{sync.progressJSON}}" style="{{sync.progressStyle}}">
                 <span class="global-sync__icon" aria-hidden="true"></span>
                 <span class="sites-sync__text">{{#sync.isSyncing}}<span class="sites-sync__label">{{sync.text}}</span><span class="global-sync__count">{{sync.count}}</span>{{/sync.isSyncing}}{{^sync.isSyncing}}{{#lastPublishedDatetime}}<time datetime="{{lastPublishedDatetime}}">{{lastPublished}}</time>{{/lastPublishedDatetime}}{{^lastPublishedDatetime}}{{lastPublished}}{{/lastPublishedDatetime}}{{/sync.isSyncing}}</span>
               </span>
@@ -56,10 +56,6 @@
                   <span class="icon-dots" aria-hidden="true"></span>
                 </button>
               </div>
-            </div>
-            <div class="sites-progress {{progressClass}}" data-sites-progress>
-              {{#syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}"></progress>{{/syncProgress.indeterminate}}{{^syncProgress.indeterminate}}<progress class="sync-progress__bar" aria-label="Progress of {{pretty.label}}" value="{{syncProgress.value}}" max="{{syncProgress.max}}"></progress>{{/syncProgress.indeterminate}}
-              <span class="sites-progress__text">{{syncProgress.label}}</span>
             </div>
             <a class="sites-table__cover-link" href="/sites/{{handle}}" aria-hidden="true" tabindex="-1"></a>
           </td>
