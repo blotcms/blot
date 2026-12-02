@@ -202,7 +202,7 @@ function insufficientSpaceError(message) {
 
 function publishTransferStatus(progress, publish, path) {
   if (!progress) {
-    publish("Downloading " + statusPath(path));
+    publish("Uploading " + statusPath(path));
     return;
   }
 
@@ -212,7 +212,7 @@ function publishTransferStatus(progress, publish, path) {
       progress.current +
       "/" +
       progress.total +
-      ") Downloading " +
+      ") Uploading " +
       statusPath(path)
   );
 }

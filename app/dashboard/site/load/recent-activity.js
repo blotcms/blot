@@ -11,6 +11,7 @@ const getStatuses = Blog.getStatuses;
 // called before, so it is still shown as "synced".
 const verbs = {
   Downloading: "downloaded",
+  Uploading: "uploaded",
   Building: "synced",
   Removing: "removed",
 };

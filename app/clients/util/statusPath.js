@@ -9,6 +9,7 @@
 // app/dashboard/site/load/recent-activity.js):
 //
 //   Downloading /path      fetching a file into Blot's folder; also a transfer
+//   Uploading /path        copying a file from Blot out to Dropbox, Drive or iCloud
 //   Removing /path         a file or folder removed from Blot's folder
 //   Moving /from -> /to    a rename or move
 //   Creating folder /path  a new folder (never "directory")
@@ -16,7 +17,7 @@
 //   Skipping /path (why)   a file left out: (too large), (not supported),
 //                          (name too long)
 //   Couldn't <verb> /path  any failure: Couldn't download /x.md, Couldn't
-//                          remove, Couldn't create folder, Couldn't list
+//                          upload, Couldn't remove, Couldn't create folder, Couldn't list
 //   Syncing                plain, while a walk checks unchanged files: no
 //                          file name
 //

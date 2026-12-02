@@ -185,7 +185,7 @@ module.exports = async (blogID, publish, options = {}) => {
 
         if (existsOnRemote && !identicalOnRemote) {
           await checkWeCanContinue();
-          publishTransferStatus(progress, publish, "Downloading", path);
+          publishTransferStatus(progress, publish, "Uploading", path);
           await set(existsOnRemote.id, path);
           await drive.files.update({
             fileId: existsOnRemote.id,
@@ -201,7 +201,7 @@ module.exports = async (blogID, publish, options = {}) => {
           await set(existsOnRemote.id, path);
         } else {
           await checkWeCanContinue();
-          publishTransferStatus(progress, publish, "Downloading", path);
+          publishTransferStatus(progress, publish, "Uploading", path);
           const { data } = await drive.files.create({
             resource: {
               name,
@@ -329,7 +329,7 @@ const countLocalItems = async (blogID, dir) => {
 };
 
 // A file being copied to Drive: with a count the message is always
-// "Downloading", as the pill shows only that and the count. Without one it is
+// "Uploading", as the pill shows only that and the count. Without one it is
 // message and path ("Skipping /a.png (placeholder)"), or just "Syncing" for a
 // file that is left as it is.
 const publishTransferStatus = (progress, publish, message, path, reason) => {
@@ -341,6 +341,6 @@ const publishTransferStatus = (progress, publish, message, path, reason) => {
 
   progress.current += 1;
   publish(
-    `(${progress.current}/${progress.total}) Downloading ${statusPath(path)}`
+    `(${progress.current}/${progress.total}) Uploading ${statusPath(path)}`
   );
 };

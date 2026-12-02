@@ -159,11 +159,11 @@ module.exports = async (
             if (abortOnError) throw new Error("File is too large: " + path);
             continue;
           }
-          progress.publish("Downloading", path);
+          progress.publish("Uploading", path);
           try {
             await retry(signal, remoteUpload, blogID, path, { signal });
           } catch (e) {
-            progress.note("Couldn't download", statusPath(path));
+            progress.note("Couldn't upload", statusPath(path));
             console.log(prefix(), "Failed to upload", path, e);
             if (stops()) throw e;
           }
