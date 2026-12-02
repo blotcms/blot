@@ -214,6 +214,16 @@
   .public-page .documentation-article > .email-card {
     max-width: calc(50% - var(--page-gutter) / 2);
   }
+
+  /* Contact's across the column, over what to write about */
+  .public-page .documentation-article > .email-card.contact-card {
+    max-width: none;
+  }
+}
+
+/* Contact: what to write about, a gutter under the card */
+.documentation-article > .contact-card + p {
+  margin-top: 24px;
 }
 
 /* -- About (about/template.html) ---------------------------------------- */
