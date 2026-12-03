@@ -1280,7 +1280,7 @@
 
 /* About's Where is Blot?: the Oregon (its reverse, the
    beaver) and US flags, the same small size, side by side on their own
-   line. Each is drawn on its pixel grid, so it's shown at that size */
+   line, at the 20x15 they are drawn for */
 .about-flags {
   display: flex;
   gap: 8px;
