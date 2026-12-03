@@ -199,6 +199,10 @@ function fadeInWhenLoaded(showcase) {
     const pictures = Array.from(part.querySelectorAll("img"));
     pictures.forEach((img) => {
       img.loading = "eager";
+      // Already loaded, it shows at once rather than fading again
+      // (css/fade.css; partials/head.html marks the rest as they load)
+      if (img.complete && img.hasAttribute("data-fade"))
+        img.classList.add("is-loaded", "is-instant");
     });
 
     const pending = pictures.filter((img) => !img.complete);

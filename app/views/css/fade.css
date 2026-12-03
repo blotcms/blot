@@ -26,6 +26,13 @@
   }
 }
 
+/* Until it has loaded, an image is hidden outright too, its shadow with
+   it: a hover rule that shows a card's screenshot (css/home.css) can't
+   bring back an empty box and its shadow over the grey */
+.js-fade img[data-fade]:not(.is-loaded) {
+  visibility: hidden;
+}
+
 /* Shown at once: no transition from the hidden state (the template cards'
    screenshots have one, for the hover) */
 .js-fade img[data-fade].is-instant,
