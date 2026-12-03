@@ -24,6 +24,12 @@ module.exports = {
     return "paypal:" + subscriptionId;
   },
 
+  // Claimed by the first of the dashboard and the Stripe webhook to see a
+  // subscription recover, so the recovery email goes out once
+  recoveredEmail: function (uid, subscriptionId) {
+    return "user:" + uid + ":recovered_email:" + subscriptionId;
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },

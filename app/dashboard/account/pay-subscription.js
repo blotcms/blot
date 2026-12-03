@@ -2,7 +2,7 @@ var config = require("config");
 var stripe = require("stripe")(config.stripe.secret);
 var User = require("models/user");
 var prettyPrice = require("helper/prettyPrice");
-var email = require("helper/email");
+var emailRecovered = require("models/user/emailRecovered");
 var cardPayment = require("./util/cardPayment");
 var Express = require("express");
 var PaySubscription = new Express.Router();
@@ -155,7 +155,7 @@ async function updateSubscription(req, res, next) {
       subscription.status === "active" &&
       (previousStatus === "past_due" || previousStatus === "unpaid")
     ) {
-      email.RECOVERED(req.user.uid);
+      await emailRecovered(req.user.uid, subscription.id);
     }
   } catch (err) {
     return next(err);

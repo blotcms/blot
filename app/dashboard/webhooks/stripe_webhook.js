@@ -45,6 +45,7 @@ var Express = require("express");
 var config = require("config");
 var email = require("helper/email");
 var User = require("models/user");
+var emailRecovered = require("models/user/emailRecovered");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
 var createStripe = require("stripe");
@@ -290,7 +291,7 @@ async function update_subscription(customer_id, subscription) {
     (previousSubscription.status === "past_due" ||
       previousSubscription.status === "unpaid")
   )
-    email.RECOVERED(user.uid);
+    await emailRecovered(user.uid, subscription.id);
 
   var updates = { subscription: subscription };
   var handler = function () {
