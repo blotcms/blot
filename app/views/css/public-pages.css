@@ -1006,15 +1006,16 @@
 .link-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 26px;
+  gap: 6px;
+  /* The size of the small grey pill (partials/header.css, .small-button) */
+  min-height: 24px;
   box-sizing: border-box;
-  padding: 2px 4px 2px 12px;
+  padding: 4px 4px 4px 10px;
   border-radius: 999px;
   background: #f4f3f1;
   color: #343433;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 16px;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 150ms ease;
