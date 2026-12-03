@@ -806,20 +806,22 @@
 .news-done li {
   position: relative;
   margin: 0 0 8px;
-  padding: 0 0 0 24px;
+  padding: 0 0 0 22px;
 }
 
-.news-done .icon-checkbox,
-.news-done .icon-checkbox-empty {
+/* Done, the Pricing page's tick (.pricing-features); to do, an empty ring
+   the same size and grey */
+.news-done .icon-small-check,
+.news-done .icon-small-circle {
   position: absolute;
-  top: 2px;
+  top: 3px;
   left: 0;
-  width: 16px;
-  height: 16px;
-  background-color: var(--text-color);
+  width: 14px;
+  height: 14px;
+  background-color: var(--light-text-color);
   mask-repeat: no-repeat;
   mask-position: 0 0;
-  mask-size: 16px 16px;
+  mask-size: 14px 14px;
 }
 
 .news-done a {
@@ -832,7 +834,7 @@
 }
 
 /* To do: the TODO file's headlines (documentation/tools/todo.js), an
-   empty box beside each, a hairline between its groups */
+   empty ring beside each, a hairline between its groups */
 .news-todo + .news-todo {
   margin-top: 16px;
   padding-top: 16px;
