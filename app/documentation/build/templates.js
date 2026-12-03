@@ -66,22 +66,6 @@ const categories = [
   },
 ];
 
-// Cross-links from a template's category to the matching Examples
-// audience filter. This is the connective tissue the marketing plan
-// asks for, kept as links rather than merging the two catalogues
-// outright. Images covers two audiences, as Research does.
-const EXAMPLES_LINKS = {
-  writing: [{ slug: "writers", label: "Writers" }],
-  images: [
-    { slug: "artists", label: "Artists" },
-    { slug: "photographers", label: "Photographers" },
-  ],
-  research: [
-    { slug: "researchers", label: "Researchers" },
-    { slug: "developers", label: "Developers" },
-  ],
-};
-
 const sidebarsDirectory = path.join(viewsDirectory, "sidebars");
 
 // A category's sidebar is a standalone HTML fragment (see
@@ -94,19 +78,12 @@ const sidebarForCategory = (slug) => {
   return fs.readFileSync(sidebarPath, "utf8");
 };
 
-const relatedExampleCategoriesForTemplate = (slug) => {
-  const seen = new Map();
-
-  for (const category of categories) {
-    if (!category.templates.includes(slug)) continue;
-    for (const link of EXAMPLES_LINKS[category.slug] || []) {
-      if (seen.has(link.slug)) continue;
-      seen.set(link.slug, { ...link, href: `/discover/people/${link.slug}` });
-    }
-  }
-
-  return [...seen.values()];
-};
+// The categories a template is in, each a label on its page linking to
+// that category's list (template.html)
+const categoriesForTemplate = (slug) =>
+  categories
+    .filter((category) => category.templates.includes(slug))
+    .map(({ name, slug }) => ({ name, href: `/templates/for-${slug}` }));
 
 const cdn = () => (text, render) => `{{#cdn}}${render(text)}{{/cdn}}`;
 
@@ -584,9 +561,7 @@ module.exports = async () => {
       manifest,
       SERVED_CDN_ORIGIN
     );
-    templateData.relatedExampleCategories = relatedExampleCategoriesForTemplate(
-      template.slug
-    );
+    templateData.templateCategories = categoriesForTemplate(template.slug);
 
     await renderView(
       "template.html",

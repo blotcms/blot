@@ -417,6 +417,15 @@ a.bordered-button {
   color: #767676;
 }
 
+/* The categories it's in as pills (css/public-pages.css, .link-pill),
+   8px under the name, pulled up into the gutter the name leaves */
+.template-folder-wrapper .template-page-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -16px 0 24px;
+}
+
 /* Use this template and View demo, under the template's name */
 .template-page-actions {
   display: flex;
@@ -1420,15 +1429,6 @@ body.watch-page .main-section {
 
 .template-folder-wrapper .template-readme > :first-child {
   margin-top: 0;
-}
-
-.template-folder-wrapper .template-related-examples {
-  margin: 0 0 32px;
-}
-
-.template-folder-wrapper .template-related-examples h2 {
-  margin: 0 0 8px;
-  font-size: 14px;
 }
 
 @media screen and (max-width: 768px) {
