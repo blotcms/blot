@@ -166,9 +166,9 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("lets Stripe retry when the email fails to send", async function () {
-      email.CONFIRM_PAYMENT.and.returnValue(
-        Promise.reject(new Error("Mailgun is down"))
-      );
+      email.CONFIRM_PAYMENT.and.callFake(async () => {
+        throw new Error("Mailgun is down");
+      });
 
       expect((await post(this, this.actionRequired)).status).toBe(503);
 
@@ -314,6 +314,9 @@ describe("Stripe subscription webhooks", function () {
 
       expect((await post(this, subscriptionUpdated(this))).status).toBe(503);
       expect(email.OVERDUE).not.toHaveBeenCalled();
+
+      // The shared blog's cleanup saves the user too
+      User.set.and.callThrough();
     });
   });
 
