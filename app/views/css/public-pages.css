@@ -287,13 +287,25 @@
   line-height: 20px;
 }
 
-/* Each day's date, as on Updates (.news-day), the first at the top */
+/* Each day's date and "3 more", as on Updates (.news-day, .news-more).
+   Here the changes keep their gap as padding, not a margin the date's
+   could share, so the date has only the empty row above it, the first
+   none, and "3 more" keeps its gap as padding too, so the changes it
+   opens don't add another */
 .documentation-article .about-work-clip > .news-day {
-  margin-top: 16px;
+  margin-top: 28px;
 }
 
 .documentation-article .about-work-clip > .news-day:first-child {
   margin-top: 0;
+}
+
+.documentation-article .about-work-clip > .news-more {
+  margin-bottom: 0;
+}
+
+.documentation-article .about-work-clip > .news-more > summary {
+  padding-bottom: 7px;
 }
 
 .documentation-article .about-work-more {
@@ -766,8 +778,15 @@
   line-height: 20px;
 }
 
+/* After "3 more", whose line is a pixel taller than a task's, a pixel
+   less, as the date's margin takes the place of the line's 7px below */
+.documentation-article .news-column > .news-more + .news-day {
+  margin-top: 35px;
+}
+
+/* Straight under Done, as To do's first task is under To do */
 .documentation-article .news-column > .news-day:first-of-type {
-  margin-top: 0;
+  margin-top: 8px;
 }
 
 @media (min-width: 1081px) {
@@ -785,13 +804,17 @@
 /* Done: each day under its date, a ticked box beside each change. Also
    About's "What we're working on" (partials/about-work.html), where To do's
    items have an empty box */
-/* Each day's date in To do's grey and size (.news-column > h2) */
+/* Each day's date in To do's grey and size (.news-column > h2), on the
+   lists' 28px rhythm: a row of its own with an empty row above it, so
+   its changes stay level with To do's beside them. A 21px line, a pixel
+   less below, puts its baseline on theirs: in a 20px line the 12px text
+   sat half a pixel above the 14px tasks */
 .documentation-article .news-day {
-  margin: 24px 0 8px;
+  margin: 36px 0 7px;
   padding: 0;
   border: 0;
   color: rgba(0, 0, 0, 0.54);
-  font: 400 12px / 16px var(--font-family);
+  font: 400 12px / 21px var(--font-family);
 }
 
 .news-done {
@@ -826,17 +849,22 @@
 /* A day's changes past the first five, folded under "3 more" in the
    dates' grey, a kebab in a circle where the checks are; the changes
    line up with the rest when shown */
+/* A row of the 28px rhythm: a 21px line and 7px under it, which puts
+   the 12px words on the baseline of the 14px tasks beside them */
 .news-more {
-  margin: 0 0 8px;
+  margin: 0 0 7px;
 }
 
+/* A block as wide as its words: inline, the 12px line sat on a 14px
+   strut and made the row half a pixel taller than the rest */
 .news-more > summary {
   position: relative;
-  display: inline-block;
+  display: block;
+  width: fit-content;
   padding-left: 22px;
   color: rgba(0, 0, 0, 0.54);
   font-size: 12px;
-  line-height: 20px;
+  line-height: 21px;
   list-style: none;
   cursor: pointer;
 }
@@ -895,9 +923,11 @@
 
 /* To do: the TODO file's headlines (documentation/tools/todo.js), an
    empty ring beside each, a hairline between its groups */
+/* Two rows of the lists' 28px rhythm (a 20px line and an 8px gap), the
+   hairline about halfway, so the groups keep in step with Done */
 .news-todo + .news-todo {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 17px;
+  padding-top: 18px;
   border-top: 1px solid var(--border-color);
 }
 
