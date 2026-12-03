@@ -1278,6 +1278,19 @@
   display: block;
 }
 
+/* About's Where is Blot?: the Oregon (its reverse, the
+   beaver) and US flags, the same small size, side by side on their own
+   line. Each is drawn on its pixel grid, so it's shown at that size */
+.about-flags {
+  display: flex;
+  gap: 8px;
+}
+
+.about-flag {
+  display: block;
+  flex: none;
+}
+
 /* Ordinals' th (100th) raised without making its line taller: small,
    its top level with the digits' cap height rather than above them
    (vertical-align: super lifts it too far), a touch heavier so it isn't
