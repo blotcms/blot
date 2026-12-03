@@ -574,10 +574,10 @@ a.bordered-button {
 }
 
 /* With a ZIP the card is the download link: Download folder and its size
-   at the card's top, centred, the window still in the middle; a hairline
+   at the card's top, centred, the window under it; a hairline
    when pointed at, as the buttons above get */
 .template-folder-download {
-  position: relative;
+  grid-template-rows: auto minmax(0, 1fr);
   color: var(--text-color);
   text-decoration: none;
   transition: box-shadow 150ms ease;
@@ -592,15 +592,20 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
+/* The label a gutter in from the card's top; the window centred in the
+   room left under it, a gutter clear of the card's foot */
 .template-folder-download-label {
-  position: absolute;
-  top: 12px;
-  right: 0;
-  left: 0;
+  grid-row: 1;
+  padding: 24px 16px 0;
   color: var(--text-color);
   font-size: 14px;
   line-height: 20px;
   text-align: center;
+}
+
+.template-folder-download .template-folder {
+  grid-row: 2;
+  margin-bottom: 24px;
 }
 
 .template-folder-download-label .icon-download {
