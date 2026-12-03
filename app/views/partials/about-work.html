@@ -28,10 +28,20 @@
       {{#done}}
       <h4 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h4>
       <ul class="about-work-list news-done">
-        {{#commits}}
+        {{#shown}}
         <li><span class="icon-small-check" aria-hidden="true"></span>{{.}}</li>
-        {{/commits}}
+        {{/shown}}
       </ul>
+      {{#moreCount}}
+      <details class="news-more">
+        <summary>{{moreCount}} more</summary>
+        <ul class="about-work-list news-done">
+          {{#more}}
+          <li><span class="icon-small-check" aria-hidden="true"></span>{{.}}</li>
+          {{/more}}
+        </ul>
+      </details>
+      {{/moreCount}}
       {{/done}}
     </div>
   </section>

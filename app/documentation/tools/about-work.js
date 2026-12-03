@@ -2,7 +2,7 @@
 // partials/about-work.html): the latest changes and the TODO file's headlines, as
 // the Updates page lists them (./git-commits, ./todo), the changes by day. Both are read from disk, so the lists are kept for a few
 // minutes.
-const { load, format } = require("./git-commits");
+const { load, format, SHOWN } = require("./git-commits");
 const readToDo = require("./todo");
 
 const TTL = 5 * 60 * 1000;
@@ -49,7 +49,13 @@ async function done() {
       .filter(Boolean)
       .slice(0, left);
     if (!commits.length) continue;
-    out.push({ day: day.day, datetime: day.datetime, commits });
+    out.push({
+      day: day.day,
+      datetime: day.datetime,
+      shown: commits.slice(0, SHOWN),
+      more: commits.slice(SHOWN),
+      moreCount: Math.max(0, commits.length - SHOWN),
+    });
     left -= commits.length;
   }
   return out;

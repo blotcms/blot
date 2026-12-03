@@ -321,7 +321,8 @@
     display: none;
   }
 
-  .documentation-article .about-work-list li:nth-child(n + 6) {
+  /* A few of To do; Done's days already show five each */
+  .documentation-article .about-work-clip > .about-work-list li:nth-child(n + 6) {
     display: none;
   }
 }
@@ -818,6 +819,57 @@
   mask-repeat: no-repeat;
   mask-position: 0 0;
   mask-size: 14px 14px;
+}
+
+/* A day's changes past the first five, folded under "3 more" in the
+   dates' grey, a chevron after it that turns when it opens; the changes
+   line up with the rest when shown */
+.news-more {
+  margin: 0 0 8px;
+}
+
+.news-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 22px;
+  color: rgba(0, 0, 0, 0.54);
+  font-size: 12px;
+  line-height: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.news-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.news-more > summary::after {
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.news-more[open] > summary::after {
+  margin-top: 2px;
+  transform: rotate(-135deg);
+}
+
+.news-more > summary:hover {
+  color: rgba(0, 0, 0, 0.9);
+}
+
+.news-more > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.news-more[open] > summary {
+  margin-bottom: 8px;
 }
 
 .news-done a {

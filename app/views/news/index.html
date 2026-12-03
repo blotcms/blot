@@ -54,13 +54,26 @@
         {{#days}}
         <h3 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h3>
         <ul class="news-done">
-          {{#commits}}
+          {{#shown}}
           <li>
             <span class="icon-small-check" aria-hidden="true"></span>
             <a rel="nofollow" href="https://github.com/blotcms/blot/commit/{{ hash }}">{{ message }}</a>
           </li>
-          {{/commits}}
+          {{/shown}}
         </ul>
+        {{#moreCount}}
+        <details class="news-more">
+          <summary>{{moreCount}} more</summary>
+          <ul class="news-done">
+            {{#more}}
+            <li>
+              <span class="icon-small-check" aria-hidden="true"></span>
+              <a rel="nofollow" href="https://github.com/blotcms/blot/commit/{{ hash }}">{{ message }}</a>
+            </li>
+            {{/more}}
+          </ul>
+        </details>
+        {{/moreCount}}
         {{/days}}
       </section>
     </div>
