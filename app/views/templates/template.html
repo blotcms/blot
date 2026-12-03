@@ -22,6 +22,15 @@
         <a target="_blank" class="template-preview-link" href="{{{preview}}}/">
             <img class="template-preview-image" src="{{#cdn}}/images/examples/{{slug}}/0.png{{/cdn}}" alt="{{name}} template preview" />
         </a>
+        <!-- The template's folder in a grey card of its own under the
+             screenshot, the same width and corners -->
+        <div class="template-folder-card">
+            <div class="template-folder">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section class="template-folder-wrapper">
@@ -55,12 +64,6 @@
             Download folder
         </a>
         {{/zip}}
-
-        <div class="template-folder">
-            <div class="template-folder-scale">
-                <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
-            </div>
-        </div>
 
     </section>
 </div>

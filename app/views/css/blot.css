@@ -484,6 +484,27 @@ a.bordered-button {
   overflow-y: auto;
 }
 
+/* The template's folder in its own grey card under the screenshot's
+   (.template-preview-link), as wide, a gutter below it, the window in the
+   middle at its desktop size at most */
+.template-folder-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-top: 24px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* Between half its desktop size, the smallest the scale goes, and the
+   whole of it */
+.template-folder-card .template-folder {
+  width: 60%;
+  min-width: 220px;
+  max-width: 440px;
+}
+
 /* the template's folder, a pane window (app/helper/pane) */
 /* Laid out at a desktop window's size and scaled to the column as a whole,
    as on the homepage cards (css/home.css): it looks like the same window
@@ -512,7 +533,8 @@ a.bordered-button {
   transform: scale(clamp(0.5, tan(atan2(var(--folder-width), 440px)), 1));
 }
 
-.template-folder-wrapper .template-folder .pane {
+.template-folder .pane {
+  margin: 0;
   --pane-w: 440px;
   --pane-max: none;
   width: 440px;
@@ -525,7 +547,7 @@ a.bordered-button {
 }
 
 .template-folder-wrapper .template-folder-download {
-  margin: 0 0 12px;
+  margin: 0;
   padding-left: 0;
 }
 
