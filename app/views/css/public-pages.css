@@ -1039,3 +1039,73 @@
     color: var(--medium-text-color);
   }
 }
+
+/* Pricing's questions (pricing.html): each a row between hairlines, the
+   question in the section headings' weight with a chevron on the right
+   that turns when it opens, and the answer under it in the page's small
+   text */
+.pricing-faq {
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pricing-faq details {
+  border-top: 1px solid var(--border-color);
+}
+
+.pricing-faq summary {
+  position: relative;
+  display: block;
+  padding: 16px 32px 16px 0;
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 24px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pricing-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.pricing-faq summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--medium-text-color);
+  border-bottom: 1.5px solid var(--medium-text-color);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.pricing-faq details[open] summary::after {
+  margin-top: -2px;
+  transform: rotate(-135deg);
+}
+
+.pricing-faq summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.pricing-faq details p {
+  max-width: 640px;
+  margin: -8px 32px 16px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pricing-faq details p + p {
+  margin-top: 0;
+}
+
+.documentation-article .pricing-faq-more {
+  margin-top: 24px;
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}

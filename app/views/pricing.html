@@ -1,8 +1,9 @@
 <!-- The documentation's layout (css/documentation-layout.css), as on
      Contact (css/public-pages.css): everything in the column, column 1
      empty as on the homepage. The title, the plan in a grey card
-     (css/blot.css) beside the note about funding, as on the homepage
-     (css/home.css, .home-pricing), then each question as a section -->
+     (css/blot.css) with the note about funding under it (css/home.css,
+     .home-pricing), then the questions, each one opening to its answer
+     (css/public-pages.css, .pricing-faq) -->
 <div class="documentation-layout public-page pricing-page">
   <div class="documentation-article">
     <h1>Pricing</h1>
@@ -11,20 +12,30 @@
       <p>Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.</p>
     </div>
 
-    <h2 id="free-trial">Can I try Blot first?</h2>
-    <p>Yes. Create a website and try it with your own folder. If Blot isn’t for you, delete your account in the first 30 days and the refund is automatic.</p>
-
-    <h2 id="annual">Can I pay annually?</h2>
-    <p>Yes. Annual billing is {{annualPrice}} per year per site. After you <a href="/sites/sign-up">create a website</a>, you can switch to it on the <a href="/sites/account/subscription">subscription page</a>.</p>
-
-    <h2 id="cancel">How do I cancel?</h2>
-    <p>You can cancel on the <a href="/sites/account/subscription">subscription page</a> at any point. Annual subscribers receive an email one week before renewal.</p>
-    <p>Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.</p>
-
-    <h2 id="limits">Bandwidth and storage limits?</h2>
-    <p>There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you to cover the cost of hosting your site or help you <a href="/source-code">self-host Blot</a>.</p>
-
-    <h2 id="questions">Questions?</h2>
-    <p><a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.</p>
+    <h2>Questions</h2>
+    <div class="pricing-faq">
+      <details id="free-trial">
+        <summary>Can I try Blot first?</summary>
+        <p>Yes. Create a website and try it with your own folder. If Blot isn’t for you, delete your account in the first 30 days and the refund is automatic.</p>
+      </details>
+      <details id="refunds">
+        <summary>What is your refund policy?</summary>
+        <p>We offer a full refund of your last payment for 30 days, no questions asked.</p>
+      </details>
+      <details id="annual">
+        <summary>Can I pay annually?</summary>
+        <p>Yes. Annual billing is {{annualPrice}} per year per site. After you <a href="/sites/sign-up">create a website</a>, you can switch to it on the <a href="/sites/account/subscription">subscription page</a>.</p>
+      </details>
+      <details id="cancel">
+        <summary>How do I cancel?</summary>
+        <p>You can cancel on the <a href="/sites/account/subscription">subscription page</a> at any point. Annual subscribers receive an email one week before renewal.</p>
+        <p>Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.</p>
+      </details>
+      <details id="limits">
+        <summary>Are there bandwidth and storage limits?</summary>
+        <p>There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you to cover the cost of hosting your site or help you <a href="/source-code">self-host Blot</a>.</p>
+      </details>
+    </div>
+    <p class="pricing-faq-more">More questions? <a href="/contact">Contact us</a></p>
   </div>
 </div>

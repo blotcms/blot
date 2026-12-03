@@ -1110,7 +1110,8 @@
 }
 
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
-   and how Blot is funded, side by side on columns 2 and 3 */
+   and how Blot is funded, side by side on columns 2 and 3 here, the note
+   under the card on Pricing */
 .home-pricing {
   margin-top: 16px;
 }
@@ -1131,6 +1132,11 @@
 
   .home-pricing > p {
     margin: 0;
+  }
+
+  /* On the Pricing page the note sits under the card, as wide */
+  .pricing-page .home-pricing > p {
+    grid-column: 1;
   }
 }
 
