@@ -260,15 +260,28 @@ async function discard(pending) {
   }
 }
 
-async function discardIfUnpaid(pending) {
-  try {
-    var subscription = await client().subscriptions.retrieve(
-      pending.subscription
-    );
-    if (subscription.status === "incomplete") await discard(pending);
-  } catch (err) {
-    console.error("Failed to check an abandoned subscription", err);
+// A payment this session left on the confirm page. Resolves to its
+// subscription (stored shape) when the customer paid it after all, since
+// they may have finished 3D Secure without the page posting back, or to
+// null once it is out of the way: discarded while still unpaid, or already
+// cancelled. Rejects if Stripe can't say which, so nothing is lost.
+async function resumeOrDiscard(pending, flow) {
+  var subscription = await client().subscriptions.retrieve(
+    pending.subscription
+  );
+
+  if (subscription.status === "incomplete") {
+    await discard(pending);
+    return null;
   }
+
+  var paid =
+    subscription.status === "active" || subscription.status === "trialing";
+
+  if (paid && pending.flow === flow)
+    return storedSubscription(pending.customer, pending.subscription);
+
+  return null;
 }
 
 // Starts a subscription paid by a card already attached as the customer's
@@ -289,13 +302,20 @@ async function startSubscription(req, res, options) {
   };
 
   // A payment this session left on the confirm page before starting again.
-  // Only discard it while it is still unpaid: the customer may have
-  // finished 3D Secure without the page posting back.
+  // If the customer paid it after all, finish that one rather than start
+  // a second subscription, and drop the customer this attempt made.
   var abandoned = req.session && req.session.pendingSubscription;
 
   if (abandoned) {
+    var resumed = await resumeOrDiscard(abandoned, options.flow);
+
     delete req.session.pendingSubscription;
-    await discardIfUnpaid(abandoned);
+
+    if (resumed) {
+      if (options.newCustomer && options.customer !== abandoned.customer)
+        await discard({ customer: options.customer, newCustomer: true });
+      return resumed;
+    }
   }
 
   var subscription;
@@ -353,9 +373,16 @@ async function finishSubscription(req, flow, intentId) {
     throw err;
   }
 
+  // Cleared only once the subscription is read, so a failed read can be
+  // retried by posting the confirm page again
+  var subscription = await storedSubscription(
+    pending.customer,
+    pending.subscription
+  );
+
   delete req.session.pendingSubscription;
 
-  return storedSubscription(pending.customer, pending.subscription);
+  return subscription;
 }
 
 module.exports = {

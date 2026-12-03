@@ -166,13 +166,65 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
   });
 
-  it("discards an unpaid payment the session abandoned, but not a paid one", async function () {
+  it("discards an unpaid payment the session abandoned", async function () {
     this.stripe.subscriptions.create.and.returnValue(
       Promise.resolve({
         id: "sub_2",
         status: "active",
         latest_invoice: { payment_intent: intent("succeeded") },
       })
+    );
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.resolve({ id: "sub_old", status: "incomplete" })
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      subscription: "sub_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    await start(req, response());
+
+    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_old");
+    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_old");
+    expect(this.stripe.subscriptions.create).toHaveBeenCalled();
+    expect(req.session.pendingSubscription).toBeUndefined();
+  });
+
+  it("resumes an abandoned payment the customer paid, instead of charging again", async function () {
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.resolve({ id: "sub_old", status: "active" })
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      subscription: "sub_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    // start() names cus_1, the customer this second attempt made
+    expect(await start(req, response())).toEqual(stored);
+
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
+    expect(this.stripe.customers.del).not.toHaveBeenCalledWith("cus_old");
+    expect(this.legacy.customers.retrieveSubscription).toHaveBeenCalledWith(
+      "cus_old",
+      "sub_old"
+    );
+  });
+
+  it("keeps an abandoned payment when Stripe can't say whether it was paid", async function () {
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.reject(new Error("Request timed out"))
     );
 
     const abandoned = {
@@ -182,26 +234,36 @@ describe("card payments with 3D Secure", function () {
       newCustomer: true,
       keep: {},
     };
-
-    this.stripe.subscriptions.retrieve.and.returnValue(
-      Promise.resolve({ id: "sub_old", status: "incomplete" })
-    );
-    let req = request();
+    const req = request();
     req.session.pendingSubscription = abandoned;
-    await start(req, response());
-    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_old");
-    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_old");
 
-    this.stripe.subscriptions.del.calls.reset();
-    this.stripe.customers.del.calls.reset();
-    this.stripe.subscriptions.retrieve.and.returnValue(
-      Promise.resolve({ id: "sub_old", status: "active" })
+    await rejection(start(req, response()));
+
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription).toBe(abandoned);
+  });
+
+  it("keeps a pending payment until its subscription is read", async function () {
+    const pending = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      keep: {},
+    };
+    const req = request();
+    req.session.pendingSubscription = pending;
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded"))
     );
-    req = request();
-    req.session.pendingSubscription = abandoned;
-    await start(req, response());
+    this.legacy.customers.retrieveSubscription.and.returnValue(
+      Promise.reject(new Error("Request timed out"))
+    );
+
+    await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1"));
+    expect(req.session.pendingSubscription).toBe(pending);
     expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
-    expect(this.stripe.customers.del).not.toHaveBeenCalled();
   });
 
   it("keeps a pending payment whose status Stripe couldn't report", async function () {
