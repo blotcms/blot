@@ -26,6 +26,7 @@ const CONTRIBUTORS = [
   ["Nick", "nicktoumpelis", 72731],
 ].map(([name, login, id]) => ({
   name,
+  login,
   url: `https://github.com/${login}`,
   avatar: `https://avatars.githubusercontent.com/u/${id}?v=4&s=96`,
 }));

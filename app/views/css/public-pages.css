@@ -339,55 +339,35 @@
   }
 }
 
-/* Who made Blot? (partials/about-people.html): each picture over its
-   name, centred on one line, packed from the left 16px apart */
+/* Who made Blot? (partials/about-people.html): as the homepage's people
+   (css/home.css, .home-people-strip), each picture beside a name and, in
+   grey, a GitHub username (css/discover.css, .discover-people), in the
+   strip's 12px, four to a row across the article, two on phones */
 .documentation-article > .about-people {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  max-width: none;
   margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
 }
 
-.documentation-article > .about-people li {
-  min-width: 40px;
+.documentation-article > .about-people ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
   margin: 0;
   padding: 0;
 }
 
-.about-people a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-color);
-  text-align: center;
-  text-decoration: none;
+.documentation-article > .about-people li {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 
-.about-people a:hover .about-people-name {
-  text-decoration: underline;
-}
-
-.about-people a:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-.about-people-avatar {
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--light-background-color);
-}
-
-.about-people-name {
-  font-size: 14px;
-  line-height: 20px;
+@media (min-width: 641px) {
+  .documentation-article > .about-people ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* -- Questions (questions/) --------------------------------------------- */
