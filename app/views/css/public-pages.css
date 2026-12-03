@@ -1299,6 +1299,11 @@
   display: block;
 }
 
+/* The launch thread's arrow in Hacker News's orange (About's timeline) */
+.link-pill-hn > .link-pill-icon {
+  background: #ff6600;
+}
+
 .link-pill:hover .link-pill-icon svg,
 .link-pill:focus-visible .link-pill-icon svg {
   animation: link-pill-arrow 360ms;
