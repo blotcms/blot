@@ -13,7 +13,7 @@
 const reconcile = require("./lib/reconcile");
 const stripeClient = require("./lib/stripe");
 
-function describe(action) {
+function summarise(action) {
   if (action.type === "create_product")
     return "create product " + action.params.id;
 
@@ -71,7 +71,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   if (!plan.actions.length) console.log("Nothing to change");
 
   for (const action of plan.actions) {
-    console.log((apply ? "apply   " : "would   ") + describe(action));
+    console.log((apply ? "apply   " : "would   ") + summarise(action));
     if (!apply) continue;
 
     if (action.type === "create_product") {
