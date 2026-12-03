@@ -1,4 +1,4 @@
-Price check: {{flagged.length}} price(s) no longer beat USD
+Price check: {{{flagged.length}}} price(s) no longer beat USD
 
 At the European Central Bank's reference rates of {{date}}, less PayPal's {{feePercent}}% conversion fee, these monthly prices now earn less than the USD price of {{usdPrice}}:
 
