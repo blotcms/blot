@@ -3,7 +3,8 @@
      templates index's card (css/blot.css), and the details on the right
      under the arrows to the previous and next template and the circle
      back to /templates (.template-page-nav), then its name as the
-     templates index titles itself -->
+     templates index titles itself, and on the next line Template, in the
+     header's grey, back to the index -->
 <div class="template-showcase">
     <nav class="template-page-nav" aria-label="Templates">
         <a class="home-carousel-arrow" href="/templates/{{previous.slug}}" aria-label="Previous template, {{previous.name}}">
@@ -25,6 +26,7 @@
 
     <section class="template-folder-wrapper">
         <h1 class="template-page-title">{{name}}</h1>
+        <a class="template-page-kind" href="/templates">Template</a>
         <div class="template-page-actions">
             <a href="/sites/sign-up" class="template-use-button">Create a website</a>
             <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
