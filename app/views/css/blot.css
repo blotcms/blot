@@ -527,6 +527,31 @@ a.bordered-button {
   overflow: hidden;
 }
 
+/* While the page loads, the room its two buttons take, so nothing moves
+   when they arrive */
+.template-page-actions-placeholder {
+  height: 80px;
+}
+
+/* The screenshot and the folder each hidden in their grey card until all
+   their pictures have loaded, then faded in */
+.template-modal .template-preview-link > *,
+.template-modal .template-folder {
+  transition: opacity 300ms ease;
+}
+
+.template-modal .template-preview.is-loading .template-preview-link > *,
+.template-modal .template-folder.is-loading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-modal .template-preview-link > *,
+  .template-modal .template-folder {
+    transition: none;
+  }
+}
+
 /* The screenshot on the left, three quarters of the width; the folder,
    smaller, in the last quarter */
 .template-showcase {
