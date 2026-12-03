@@ -117,7 +117,7 @@
    it: what you're subscribing to in grey, then the amount large with its
    period beside it, smaller, on its baseline */
 .sign-up-price {
-  margin: 24px 0 32px;
+  margin: 16px 0 24px;
 }
 
 .sign-up-price p {
@@ -126,23 +126,22 @@
 
 .sign-up-price-label {
   color: var(--medium-text-color);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .sign-up-price-amount {
   color: var(--medium-text-color);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 48px;
+  font-size: 13px;
+  line-height: 32px;
 }
 
 .sign-up-price-amount strong {
   margin-right: 4px;
   color: var(--text-color);
-  font-size: 40px;
+  font-size: 24px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 /* The cancellation, refund and terms, small, under the payment buttons */
