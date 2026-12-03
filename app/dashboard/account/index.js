@@ -41,7 +41,7 @@ function loadSubscriptionBalance({ cached } = {}) {
     let customer;
 
     try {
-      customer = await stripe.legacy().customers.retrieve(customerID);
+      customer = await stripe.client().customers.retrieve(customerID);
     } catch (err) {
       // If we're offline or Stripe is down don't take the settings
       // page

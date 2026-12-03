@@ -1,19 +1,16 @@
 // Blot's Stripe clients, made in one place, and the helpers that read
 // Stripe's objects whichever API version rendered them (#3096).
 //
-// client() is pinned to API_VERSION. legacy() uses the account's default API
-// version, 2011-11-17: the subscriptions stored on users come from it, so
-// whatever reads or replaces a stored subscription uses it until every client
-// is pinned to the same, current version. Both resolve to null when no secret
-// is configured.
+// client() is pinned to API_VERSION, so the account's default API version
+// (still 2011-11-17) never applies. It resolves to null when no secret is
+// configured. The webhook endpoint must be pinned to the same version.
 
 var config = require("config");
-var createStripe = require("stripe");
+var Stripe = require("stripe");
 
-var API_VERSION = "2020-08-27";
+var API_VERSION = "2026-11-18.endive";
 
-var pinnedClient = null;
-var legacyClient = null;
+var stripeClient = null;
 
 // Set by specs through _set
 var fakes = {};
@@ -24,23 +21,70 @@ function configured() {
 
 function client() {
   if (fakes.client) return fakes.client;
-  if (pinnedClient) return pinnedClient;
+  if (stripeClient) return stripeClient;
   if (!configured()) return null;
 
-  pinnedClient = createStripe(config.stripe.secret);
-  pinnedClient.setApiVersion(API_VERSION);
+  stripeClient = new Stripe(config.stripe.secret, {
+    apiVersion: API_VERSION,
+  });
 
-  return pinnedClient;
+  return stripeClient;
 }
 
-function legacy() {
-  if (fakes.legacy) return fakes.legacy;
-  if (legacyClient) return legacyClient;
-  if (!configured()) return null;
+// The subscription's one item: Blot's subscriptions have one, for its plan
+// and as many sites as the customer pays for
+function item(subscription) {
+  return (
+    (subscription &&
+      subscription.items &&
+      Array.isArray(subscription.items.data) &&
+      subscription.items.data[0]) ||
+    null
+  );
+}
 
-  legacyClient = createStripe(config.stripe.secret);
+// A customer's subscription, as the endpoint under the customer that Blot
+// used to read it from gave it: one that has ended, or isn't the
+// customer's, is missing. Checked in the sandbox: on 2011-11-17 that
+// endpoint, like every other, answers 404 for a cancelled subscription,
+// where the current API version returns it with the status "canceled". So
+// this rejects the way Stripe did, and everything that reads a
+// subscription through it, the webhook included, behaves as before.
+var ENDED = ["canceled", "incomplete_expired"];
 
-  return legacyClient;
+async function retrieveSubscription(customer, id, stripe) {
+  var subscription = await (stripe || client()).subscriptions.retrieve(id);
+
+  if (
+    subscription &&
+    ((customer && subscription.customer !== customer) ||
+      ENDED.indexOf(subscription.status) !== -1)
+  ) {
+    var err = new Error("No such subscription: '" + id + "'");
+    err.type = "StripeInvalidRequestError";
+    err.code = "resource_missing";
+    err.param = "id";
+    err.statusCode = 404;
+    throw err;
+  }
+
+  return subscription;
+}
+
+// The parameters that change the stored subscription's plan or quantity:
+// through its item when Blot knows its id, as the API prefers, otherwise
+// through the top-level parameters, which it still accepts
+function itemChange(subscription, change) {
+  var first = item(subscription);
+
+  if (!first || !first.id) return Object.assign({}, change);
+
+  var itemParams = { id: first.id };
+
+  if (change.plan !== undefined) itemParams.price = change.plan;
+  if (change.quantity !== undefined) itemParams.quantity = change.quantity;
+
+  return { items: [itemParams] };
 }
 
 // The subscription as Blot stores it on the user. Since API version
@@ -63,18 +107,15 @@ var ITEM_FIELDS = [
 function toStored(subscription) {
   if (!subscription || typeof subscription !== "object") return subscription;
 
-  var item =
-    subscription.items &&
-    Array.isArray(subscription.items.data) &&
-    subscription.items.data[0];
+  var first = item(subscription);
 
-  if (!item) return subscription;
+  if (!first) return subscription;
 
   var missing = ITEM_FIELDS.filter(function (field) {
     return (
       (subscription[field] === undefined || subscription[field] === null) &&
-      item[field] !== undefined &&
-      item[field] !== null
+      first[field] !== undefined &&
+      first[field] !== null
     );
   });
 
@@ -83,7 +124,7 @@ function toStored(subscription) {
   var stored = Object.assign({}, subscription);
 
   missing.forEach(function (field) {
-    stored[field] = item[field];
+    stored[field] = first[field];
   });
 
   return stored;
@@ -135,6 +176,28 @@ function invoiceSubscription(invoice) {
   return subscription ? idOf(subscription) : null;
 }
 
+// The PaymentIntent of an invoice's latest payment attempt, from
+// invoice.payments, which since 2025-03-31 replaces invoice.payment_intent.
+// Expand "payments.data.payment.payment_intent" to get the object rather
+// than its id. Null when the invoice has none.
+function invoicePaymentIntent(invoice) {
+  if (!invoice) return null;
+
+  var payments = (invoice.payments && invoice.payments.data) || [];
+
+  var latest = payments.find(function (payment) {
+    return payment && payment.is_default && payment.payment;
+  });
+
+  latest = latest || payments[0];
+
+  return (
+    (latest && latest.payment && latest.payment.payment_intent) ||
+    invoice.payment_intent ||
+    null
+  );
+}
+
 function idOf(value) {
   return value && typeof value === "object" ? value.id : value;
 }
@@ -142,23 +205,24 @@ function idOf(value) {
 module.exports = {
   API_VERSION: API_VERSION,
   client: client,
-  legacy: legacy,
+  item: item,
+  retrieveSubscription: retrieveSubscription,
+  itemChange: itemChange,
   toStored: toStored,
   invoiceUnpaid: invoiceUnpaid,
   invoiceRefundTarget: invoiceRefundTarget,
   invoiceSubscription: invoiceSubscription,
+  invoicePaymentIntent: invoicePaymentIntent,
 };
 
-// For specs: _set({ client, legacy }) fakes either client, _set({ client:
-// null }) stops faking it, and _reset() stops faking both and forgets the
-// real ones, so a changed config.stripe.secret takes effect
+// For specs: _set({ client }) fakes the client, _set({ client: null }) stops
+// faking it, and _reset() also forgets the real one, so a changed
+// config.stripe.secret takes effect
 module.exports._set = function (clients) {
   if ("client" in clients) fakes.client = clients.client;
-  if ("legacy" in clients) fakes.legacy = clients.legacy;
 };
 
 module.exports._reset = function () {
   fakes = {};
-  pinnedClient = null;
-  legacyClient = null;
+  stripeClient = null;
 };

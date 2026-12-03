@@ -105,17 +105,15 @@ Subscription.route("/billing-interval")
 
     try {
       subscription = await stripe
-        .legacy()
-        .customers.updateSubscription(
-          req.user.subscription.customer,
-          req.user.subscription.id,
-          {
-            quantity: req.user.subscription.quantity,
-            cancel_at_period_end: false,
-            proration_behavior: "create_prorations",
+        .client()
+        .subscriptions.update(req.user.subscription.id, {
+          ...stripe.itemChange(req.user.subscription, {
             plan: req.new_plan_id,
-          }
-        );
+            quantity: req.user.subscription.quantity,
+          }),
+          cancel_at_period_end: false,
+          proration_behavior: "create_prorations",
+        });
 
       if (!subscription) {
         return next(new Error("No subscription"));
@@ -318,12 +316,10 @@ async function cancelStripeSubscription(req, res, next) {
 
   try {
     const subscription = await stripe
-      .legacy()
-      .customers.updateSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id,
-        { cancel_at_period_end: true }
-      );
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: true,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 
@@ -428,12 +424,10 @@ async function retrieveSubscription(req, res, next) {
   let subscription;
 
   try {
-    subscription = await stripe
-      .legacy()
-      .customers.retrieveSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id
-      );
+    subscription = await stripe.retrieveSubscription(
+      req.user.subscription.customer,
+      req.user.subscription.id
+    );
   } catch (err) {
     if (err && err.code === "resource_missing") {
       return res.redirect("/account/subscription/restart/pay");
@@ -458,12 +452,10 @@ async function restartStripeSubscription(req, res, next) {
 
   try {
     const subscription = await stripe
-      .legacy()
-      .customers.updateSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id,
-        { cancel_at_period_end: false }
-      );
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: false,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 

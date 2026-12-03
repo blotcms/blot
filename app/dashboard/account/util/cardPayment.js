@@ -10,36 +10,10 @@
 // Blot owns the checkout (#3096): never send people to a Stripe-hosted page.
 
 var config = require("config");
-var createStripe = require("stripe");
 var stripeClients = require("helper/stripe");
 
-// stripe-node 6 has no SetupIntents resource
-var SetupIntents = createStripe.StripeResource.extend({
-  path: "setup_intents",
-  includeBasic: ["create", "retrieve"],
-});
-
-var setupIntentResources = new WeakMap();
-
-// Pinned to 2020-08-27 (see helper/stripe), so intents and
-// payment_behavior work whatever the account's default version is
 function client() {
   var stripe = stripeClients.client();
-  if (!stripe) throw new Error("Stripe is not configured");
-  return stripe;
-}
-
-function setupIntents(stripe) {
-  if (stripe.setupIntents) return stripe.setupIntents;
-  if (!setupIntentResources.has(stripe))
-    setupIntentResources.set(stripe, new SetupIntents(stripe));
-  return setupIntentResources.get(stripe);
-}
-
-// The account default (2011-11-17) client. Subscriptions are stored on the
-// user in this shape, the one the webhooks deliver.
-function legacy() {
-  var stripe = stripeClients.legacy();
   if (!stripe) throw new Error("Stripe is not configured");
   return stripe;
 }
@@ -137,10 +111,12 @@ async function payInvoice(invoiceId, paymentMethod) {
   }
 
   var invoice = await stripe.invoices.retrieve(invoiceId, {
-    expand: ["payment_intent"],
+    expand: ["payments.data.payment.payment_intent"],
   });
 
-  if (requiresAction(invoice.payment_intent)) return invoice.payment_intent;
+  var intent = stripeClients.invoicePaymentIntent(invoice);
+
+  if (requiresAction(intent)) return intent;
 
   throw declined();
 }
@@ -186,10 +162,12 @@ async function returnedPaymentIntent(id, customer) {
 // Saves a card for future renewals, with 3D Secure when the bank wants it.
 // Resolves to null once saved, or to the SetupIntent that needs 3D Secure.
 async function setupCard(customer, paymentMethod) {
-  var intent = await setupIntents(client()).create({
+  var intent = await client().setupIntents.create({
     customer: customer,
     payment_method: paymentMethod,
-    payment_method_types: ["card"],
+    // 2026-11-18.endive refuses payment_method_types. The card is already
+    // chosen, so rule out payment methods that redirect.
+    automatic_payment_methods: { enabled: true, allow_redirects: "never" },
     usage: "off_session",
     confirm: true,
   });
@@ -203,7 +181,7 @@ async function setupCard(customer, paymentMethod) {
 // A SetupIntent posted back from confirm-payment.html. Resolves to the id of
 // the card it saved.
 async function returnedSetupIntent(id, customer) {
-  var intent = await setupIntents(client()).retrieve(id);
+  var intent = await client().setupIntents.retrieve(id);
 
   if (intent.customer !== customer)
     throw new Error("That card belongs to another account");
@@ -219,19 +197,16 @@ async function storedSubscription(customer, subscription) {
   var latest;
 
   for (var attempt = 0; attempt < 5; attempt++) {
-    latest = await legacy().customers.retrieveSubscription(
-      customer,
-      subscription
-    );
+    latest = await stripeClients.retrieveSubscription(customer, subscription);
 
-    if (latest.status !== "incomplete") return latest;
+    if (latest.status !== "incomplete") return stripeClients.toStored(latest);
 
     await new Promise(function (resolve) {
       setTimeout(resolve, 500);
     });
   }
 
-  return latest;
+  return stripeClients.toStored(latest);
 }
 
 // A new Stripe customer whose default is the card the form sent
@@ -252,7 +227,7 @@ async function discard(pending) {
 
   try {
     if (pending.subscription)
-      await stripe.subscriptions.del(pending.subscription);
+      await stripe.subscriptions.cancel(pending.subscription);
     if (pending.newCustomer) await stripe.customers.del(pending.customer);
   } catch (err) {
     console.error("Failed to discard an unpaid subscription", err);
@@ -322,10 +297,14 @@ async function startSubscription(req, res, options) {
   try {
     subscription = await client().subscriptions.create({
       customer: options.customer,
-      items: [{ plan: options.plan, quantity: options.quantity }],
+      items: [{ price: options.plan, quantity: options.quantity }],
       default_payment_method: options.paymentMethod,
       payment_behavior: "allow_incomplete",
-      expand: ["latest_invoice.payment_intent"],
+      // API versions since 2025-09-30 make new subscriptions flexible by
+      // default. Blot's existing subscriptions are all classic, so new ones
+      // are too, until a switch is decided and tested on its own (#3096)
+      billing_mode: { type: "classic" },
+      expand: ["latest_invoice.payments"],
     });
   } catch (err) {
     await discard(pending);
@@ -333,9 +312,6 @@ async function startSubscription(req, res, options) {
   }
 
   pending.subscription = subscription.id;
-
-  var intent =
-    subscription.latest_invoice && subscription.latest_invoice.payment_intent;
 
   if (subscription.status === "active" || subscription.status === "trialing") {
     // Kept until the read succeeds, so a retry resumes this paid
@@ -349,6 +325,15 @@ async function startSubscription(req, res, options) {
     return stored;
   }
 
+  var intent;
+
+  try {
+    intent = await firstPaymentIntent(subscription.latest_invoice);
+  } catch (err) {
+    await discard(pending);
+    throw err;
+  }
+
   if (requiresAction(intent)) {
     req.session.pendingSubscription = pending;
     confirm(res, intent, { action: req.originalUrl });
@@ -357,6 +342,15 @@ async function startSubscription(req, res, options) {
 
   await discard(pending);
   throw intent ? intentError(intent) : declined();
+}
+
+// The PaymentIntent of a new subscription's first invoice, or null. The
+// invoice names it in its payments, which can't be expanded that deep from
+// the subscription, so it is read on its own.
+async function firstPaymentIntent(invoice) {
+  var intent = stripeClients.invoicePaymentIntent(invoice);
+  if (!intent || typeof intent === "object") return intent;
+  return client().paymentIntents.retrieve(intent);
 }
 
 // Finishes a subscription whose first payment needed 3D Secure, once
@@ -406,9 +400,4 @@ module.exports = {
   createCustomer: createCustomer,
   startSubscription: startSubscription,
   finishSubscription: finishSubscription,
-};
-
-// For specs, which can also use helper/stripe's _set directly
-module.exports._setLegacyClient = function (stripe) {
-  stripeClients._set({ legacy: stripe });
 };

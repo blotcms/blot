@@ -168,7 +168,7 @@ describe("helper/stripe", function () {
     });
   });
 
-  describe("clients", function () {
+  describe("the client", function () {
     beforeEach(function () {
       this.secret = config.stripe.secret;
       stripe._reset();
@@ -179,39 +179,138 @@ describe("helper/stripe", function () {
       stripe._reset();
     });
 
-    it("are null when Stripe isn't configured", function () {
+    it("is null when Stripe isn't configured", function () {
       config.stripe.secret = "";
 
       expect(stripe.client()).toBe(null);
-      expect(stripe.legacy()).toBe(null);
     });
 
-    it("are made once each, and differ", function () {
+    it("is made once", function () {
       config.stripe.secret = "sk_test_unused";
 
       expect(stripe.client()).toBe(stripe.client());
-      expect(stripe.legacy()).toBe(stripe.legacy());
-      expect(stripe.client()).not.toBe(stripe.legacy());
     });
 
-    it("pins the client to API_VERSION", function () {
+    it("is pinned to API_VERSION", function () {
       config.stripe.secret = "sk_test_unused";
 
+      expect(stripe.API_VERSION).toBe("2026-11-18.endive");
       expect(stripe.client().getApiField("version")).toBe(stripe.API_VERSION);
     });
 
-    it("can be faked one at a time", function () {
+    it("can be faked", function () {
       config.stripe.secret = "";
       const fake = { customers: {} };
 
-      stripe._set({ legacy: fake });
+      stripe._set({ client: fake });
 
-      expect(stripe.legacy()).toBe(fake);
+      expect(stripe.client()).toBe(fake);
+
+      stripe._set({ client: null });
+
       expect(stripe.client()).toBe(null);
+    });
+  });
 
-      stripe._set({ legacy: null });
+  describe("retrieveSubscription", function () {
+    afterEach(function () {
+      stripe._set({ client: null });
+    });
 
-      expect(stripe.legacy()).toBe(null);
+    function fake(subscription) {
+      const client = {
+        subscriptions: {
+          retrieve: jasmine
+            .createSpy("retrieve")
+            .and.returnValue(Promise.resolve(subscription)),
+        },
+      };
+      stripe._set({ client });
+      return client;
+    }
+
+    async function rejection(promise) {
+      try {
+        await promise;
+      } catch (err) {
+        return err;
+      }
+      throw new Error("Expected a rejection");
+    }
+
+    it("reads the customer's subscription", async function () {
+      const subscription = { id: "sub_1", customer: "cus_1", status: "active" };
+      const client = fake(subscription);
+
+      expect(await stripe.retrieveSubscription("cus_1", "sub_1")).toBe(
+        subscription
+      );
+      expect(client.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
+    });
+
+    it("rejects as missing for a cancelled subscription", async function () {
+      fake({ id: "sub_1", customer: "cus_1", status: "canceled" });
+
+      const err = await rejection(
+        stripe.retrieveSubscription("cus_1", "sub_1")
+      );
+
+      expect(err.code).toBe("resource_missing");
+      expect(err.type).toBe("StripeInvalidRequestError");
+    });
+
+    it("rejects as missing for another customer's subscription", async function () {
+      fake({ id: "sub_1", customer: "cus_2", status: "active" });
+
+      const err = await rejection(
+        stripe.retrieveSubscription("cus_1", "sub_1")
+      );
+
+      expect(err.code).toBe("resource_missing");
+    });
+  });
+
+  describe("itemChange", function () {
+    it("changes the subscription's item when its id is known", function () {
+      expect(
+        stripe.itemChange(current(), { plan: "yearly_72", quantity: 3 })
+      ).toEqual({ items: [{ id: "si_1", price: "yearly_72", quantity: 3 }] });
+      expect(stripe.itemChange(current(), { quantity: 2 })).toEqual({
+        items: [{ id: "si_1", quantity: 2 }],
+      });
+    });
+
+    it("uses the top-level parameters otherwise", function () {
+      expect(stripe.itemChange({ id: "sub_1" }, { quantity: 2 })).toEqual({
+        quantity: 2,
+      });
+    });
+  });
+
+  describe("invoicePaymentIntent", function () {
+    it("reads the PaymentIntent of the invoice's payment", function () {
+      expect(
+        stripe.invoicePaymentIntent({
+          payments: {
+            data: [
+              { is_default: false, payment: { payment_intent: "pi_old" } },
+              { is_default: true, payment: { payment_intent: "pi_1" } },
+            ],
+          },
+        })
+      ).toBe("pi_1");
+    });
+
+    it("reads payment_intent on older API versions", function () {
+      expect(stripe.invoicePaymentIntent({ payment_intent: "pi_1" })).toBe(
+        "pi_1"
+      );
+    });
+
+    it("is null for an invoice without one", function () {
+      expect(stripe.invoicePaymentIntent({ payments: { data: [] } })).toBe(
+        null
+      );
     });
   });
 });

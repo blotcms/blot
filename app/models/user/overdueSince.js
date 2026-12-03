@@ -14,7 +14,7 @@ module.exports = async function overdueSince(user) {
   var oldest = null;
 
   await stripeClients
-    .legacy()
+    .client()
     .invoices.list({
       subscription: subscription.id,
       status: "open",

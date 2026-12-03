@@ -15,15 +15,10 @@ async function main() {
 
   console.log("Removing:", user.subscription);
 
-  var customerID = user.subscription.customer;
   var subscriptionID = user.subscription.id;
 
   try {
-    await stripe
-      .legacy()
-      .customers.cancelSubscription(customerID, subscriptionID, {
-        at_period_end: false,
-      });
+    await stripe.client().subscriptions.cancel(subscriptionID);
   } catch (err) {
     console.error(err);
   }

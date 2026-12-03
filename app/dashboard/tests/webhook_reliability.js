@@ -73,10 +73,10 @@ describe("payment webhook delivery reliability", function () {
       json: async () => ({ id: "I-TEST", status: "ACTIVE" }),
     }));
     stripeClient = {
-      customers: {
-        retrieveSubscription: async (customer, id) => ({
+      subscriptions: {
+        retrieve: async (id) => ({
           id,
-          customer,
+          customer: "cus_test",
           status: "active",
         }),
       },

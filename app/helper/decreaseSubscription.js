@@ -33,12 +33,10 @@ async function decreaseSubscription(uid) {
 
   if (quantity >= subscription.quantity) return { skipped: "already reduced" };
 
-  const updated = await stripe
-    .legacy()
-    .customers.updateSubscription(subscription.customer, subscription.id, {
-      quantity: quantity,
-      proration_behavior: "none",
-    });
+  const updated = await stripe.client().subscriptions.update(subscription.id, {
+    ...stripe.itemChange(subscription, { quantity: quantity }),
+    proration_behavior: "none",
+  });
 
   if (!updated) throw new Error("No subscription");
 
