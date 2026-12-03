@@ -68,6 +68,17 @@
       <p class="sign-up-price-label">Subscribe to Blot</p>
       <p class="sign-up-price-amount"><strong>{{price}}</strong> per month per site</p>
     </div>
+    <!-- Above the payment tabs, so it shows for card and PayPal alike -->
+    <p style="margin-bottom: 0;">
+      <label>Total due today</label>
+    </p>
+    <hr
+      style="
+        margin: 2px 0;
+        border: none;
+        border-top: 1px solid var(--border-color)
+      " />
+    <p style="margin-top: 4px">{{ price }}.00</p>
     {{/subscription}}
 
 <noscript>
@@ -109,16 +120,6 @@
 
 
         
-        <p style="margin-bottom: 0;">
-          <label>Total due today</label>
-        </p>
-        <hr
-          style="
-            margin: 2px 0;
-            border: none;
-            border-top: 1px solid var(--border-color)
-          " />
-        <p style="margin-top: 4px">{{ price }}.00</p>
         <input
           type="submit"
           value="Subscribe"
