@@ -1,0 +1,46 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">Payments</h1></div></header>
+
+{{#failed}}
+<p class="error" role="status">Blot couldn't load all of your payments just now. Reload the page to try again.</p>
+{{/failed}}
+
+{{#empty}}
+<div class="line line--flat">
+  <span class="center">You haven't made any payments yet.</span>
+</div>
+{{/empty}}
+
+{{#hasPayments}}
+<table class="data-table payments-table">
+  <thead>
+    <tr>
+      <th scope="col" class="payments-table__date">Date</th>
+      <th scope="col" class="payments-table__description">Description</th>
+      <th scope="col" class="payments-table__amount">Amount</th>
+      <th scope="col" class="payments-table__status">Status</th>
+      <th scope="col" class="payments-table__invoice">Invoice</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#payments}}
+    <tr>
+      <td class="payments-table__date"><time datetime="{{isoDate}}">{{date}}</time></td>
+      <td class="payments-table__description">{{description}}</td>
+      <td class="payments-table__amount">{{amount}}</td>
+      <td class="payments-table__status">{{#statusClass}}<span class="{{statusClass}}">{{status}}</span>{{/statusClass}}{{^statusClass}}{{status}}{{/statusClass}}</td>
+      <td class="payments-table__invoice">{{#pdf}}<a href="{{pdf}}" rel="noopener noreferrer" aria-label="Download the invoice from {{date}} (PDF)">PDF</a>{{/pdf}}{{^pdf}}--{{/pdf}}</td>
+    </tr>
+    {{/payments}}
+  </tbody>
+</table>
+{{/hasPayments}}
+
+{{#newerPage}}
+<p class="payments-pager"><a href="?page={{newerPage}}">Show newer payments</a></p>
+{{/newerPage}}
+{{#newerIsFirst}}
+<p class="payments-pager"><a href="/sites/account/payments">Show newer payments</a></p>
+{{/newerIsFirst}}
+{{#olderPage}}
+<p class="payments-pager"><a href="?page={{olderPage}}">Show older payments</a></p>
+{{/olderPage}}

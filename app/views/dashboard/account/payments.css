@@ -1,0 +1,77 @@
+/* The Payments page (account/payments.html): column widths for the
+   shared .data-table, and the links to older and newer payments */
+
+.payments-table__date {
+  width: 24%;
+}
+
+.payments-table__description {
+  width: 28%;
+}
+
+.payments-table__amount {
+  width: 16%;
+}
+
+.payments-table__status {
+  width: 18%;
+}
+
+.payments-table__invoice {
+  width: 14%;
+}
+
+/* Rows aren't links, so they don't light up under the pointer */
+.data-table.payments-table tbody tr:hover,
+.data-table.payments-table tbody tr:hover > td,
+.data-table.payments-table tbody tr:active,
+.data-table.payments-table tbody tr:active > td {
+  background-color: transparent;
+}
+
+.data-table.payments-table td {
+  color: var(--text-color);
+}
+
+/* Only the word is the link, not the whole cell */
+.data-table.payments-table td a {
+  display: inline-flex;
+}
+
+.payments-table td a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.payments-pager {
+  margin: var(--space-4) 0 0;
+  padding: 0 var(--space-4);
+}
+
+/* On phones the description goes, leaving date, amount, status and PDF,
+   and a long status (Partly refunded) may wrap */
+@media screen and (max-width: 480px) {
+  .payments-table__description {
+    display: none;
+  }
+
+  .payments-table__date {
+    width: 30%;
+  }
+
+  .payments-table__amount {
+    width: 18%;
+  }
+
+  .payments-table__status {
+    width: 32%;
+  }
+
+  .data-table .payments-table__status {
+    white-space: normal;
+  }
+
+  .payments-table__invoice {
+    width: 20%;
+  }
+}
