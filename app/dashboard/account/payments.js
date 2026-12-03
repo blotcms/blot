@@ -4,6 +4,7 @@ const paymentHistory = require("./util/paymentHistory");
 const Payments = new Express.Router();
 
 const PER_PAGE = 24;
+const BASE_URL = "/sites/account/payments";
 
 Payments.get("/", async function (req, res, next) {
   try {
@@ -21,9 +22,10 @@ Payments.get("/", async function (req, res, next) {
       // Say there are none only once Stripe and PayPal have both answered
       empty: !payments.length && !failed,
       failed,
-      olderPage: page < pages ? page + 1 : null,
-      newerPage: page > 2 ? page - 1 : null,
-      newerIsFirst: page === 2,
+      paginated: pages > 1,
+      newerURL:
+        page > 2 ? `${BASE_URL}?page=${page - 1}` : page === 2 ? BASE_URL : "",
+      olderURL: page < pages ? `${BASE_URL}?page=${page + 1}` : "",
     });
   } catch (err) {
     next(err);

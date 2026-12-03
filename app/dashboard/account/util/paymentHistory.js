@@ -79,30 +79,48 @@ async function listAll(list) {
 }
 
 const INVOICE_DESCRIPTIONS = {
-  subscription_create: "Subscription",
+  subscription_create: "Subscription started",
   subscription_cycle: "Renewal",
   subscription_update: "Subscription change",
+  subscription_threshold: "Subscription",
+  manual: "Payment",
 };
 
-function describeRefund(charge) {
-  if (!charge || !charge.amount_refunded) return null;
-  return charge.refunded ? "Refunded" : "Partly refunded";
+// Amounts in this table always show the currency's minor digits: "$6.00"
+function money(amount, currency) {
+  return formatMoney.fromMinor(amount, currency, { fixed: true });
 }
 
-function stripeInvoice(invoice, chargesById) {
-  // Drafts haven't been sent and voided invoices were never owed
-  if (invoice.status === "draft" || invoice.status === "void") return null;
+// "Refunded", "$2.00 refunded", or nothing for a charge kept in full
+function describeRefund(charge) {
+  if (!charge || !charge.amount_refunded) return null;
+  if (charge.refunded) return "Refunded";
+  return money(charge.amount_refunded, charge.currency) + " refunded";
+}
+
+const OVERDUE = ["past_due", "unpaid"];
+
+function stripeInvoice(invoice, chargesById, subscription) {
+  let status;
+  let payNow = false;
 
   // Read status, not invoice.paid, which a later API version removes
-  const paid = invoice.status === "paid";
-
-  // An invoice for nothing, such as a free first period, is not a payment
-  if (paid && !invoice.total) return null;
-
-  const charge = invoice.charge && chargesById.get(invoice.charge);
-
-  let status = paid ? "Paid" : "Unpaid";
-  if (paid) status = describeRefund(charge) || status;
+  if (invoice.status === "paid") {
+    // An invoice for nothing, such as a free first period, is not a payment
+    if (!invoice.total) return null;
+    const charge = invoice.charge && chargesById.get(invoice.charge);
+    status = describeRefund(charge) || "Paid";
+  } else if (invoice.status === "open") {
+    // Only what the current subscription still owes. Drafts, voided and
+    // uncollectible invoices, and open ones from an old subscription, are
+    // left out (#3096, for the maintainer to confirm)
+    if (!subscription.id || invoice.subscription !== subscription.id)
+      return null;
+    status = "Unpaid";
+    payNow = OVERDUE.includes(subscription.status);
+  } else {
+    return null;
+  }
 
   return {
     id: invoice.id,
@@ -110,24 +128,26 @@ function stripeInvoice(invoice, chargesById) {
     description:
       INVOICE_DESCRIPTIONS[invoice.billing_reason] ||
       invoice.description ||
-      "Invoice",
-    amount: formatMoney.fromMinor(
-      paid ? invoice.total : invoice.amount_due,
+      "Payment",
+    amount: money(
+      status === "Unpaid" ? invoice.amount_due : invoice.total,
       invoice.currency
     ),
     status,
+    problem: status === "Unpaid",
+    payNow,
     pdf: invoice.invoice_pdf || null,
   };
 }
 
-// Charges made with charges.create, for extra sites, have no invoice
+// Charges made with charges.create, for extra sites, have no invoice. Only
+// those that took money are listed.
 function stripeCharge(charge) {
   if (charge.invoice) return null;
 
   let status;
   if (charge.status === "succeeded" || (!charge.status && charge.paid))
     status = describeRefund(charge) || "Paid";
-  else if (charge.status === "failed") status = "Failed";
   else if (charge.status === "pending") status = "Pending";
   else return null;
 
@@ -138,16 +158,17 @@ function stripeCharge(charge) {
       charge.description === "Charge for the remaining billing period"
         ? "Extra site"
         : charge.description || "Payment",
-    amount: formatMoney.fromMinor(charge.amount, charge.currency),
+    amount: money(charge.amount, charge.currency),
     status,
     pdf: null,
   };
 }
 
-async function loadStripe(customer) {
+async function loadStripe(subscription) {
   const stripe = getClient();
   if (!stripe) throw new Error("Stripe is not configured");
 
+  const customer = subscription.customer;
   const [invoices, charges] = await Promise.all([
     listAll((params) => stripe.invoices.list({ ...params, customer })),
     listAll((params) => stripe.charges.list({ ...params, customer })),
@@ -156,26 +177,18 @@ async function loadStripe(customer) {
   const chargesById = new Map(charges.map((charge) => [charge.id, charge]));
 
   return invoices
-    .map((invoice) => stripeInvoice(invoice, chargesById))
+    .map((invoice) => stripeInvoice(invoice, chargesById, subscription))
     .concat(charges.map(stripeCharge))
     .filter(Boolean);
 }
 
-// Statuses that need a second look get a badge; problems get a red one
-const STATUS_CLASSES = {
-  Unpaid: "tablet expired",
-  Failed: "tablet expired",
-  Refunded: "tablet",
-  "Partly refunded": "tablet",
-};
-
+// Declined and failed transactions took no money, so they aren't listed.
+// PayPal's transaction doesn't say how much of a partial refund went back.
 const PAYPAL_STATUSES = {
   COMPLETED: "Paid",
   REFUNDED: "Refunded",
   PARTIALLY_REFUNDED: "Partly refunded",
   PENDING: "Pending",
-  DECLINED: "Failed",
-  FAILED: "Failed",
 };
 
 function paypalTransaction(transaction) {
@@ -194,7 +207,9 @@ function paypalTransaction(transaction) {
     id: transaction.id,
     created: time,
     description: "PayPal payment",
-    amount: formatMoney(Math.abs(amount), gross.currency_code),
+    amount: formatMoney(Math.abs(amount), gross.currency_code, {
+      fixed: true,
+    }),
     status,
     pdf: null,
   };
@@ -245,11 +260,11 @@ async function paymentHistory(user) {
   const key = cacheKey(user);
   if (cache.has(key)) return cache.get(key);
 
-  const customer = user.subscription && user.subscription.customer;
+  const subscription = user.subscription || {};
   const paypal = user.paypal && user.paypal.id ? user.paypal : null;
 
   const results = await Promise.allSettled([
-    customer ? loadStripe(customer) : [],
+    subscription.customer ? loadStripe(subscription) : [],
     paypal ? loadPayPal(paypal) : [],
   ]);
 
@@ -274,7 +289,6 @@ async function paymentHistory(user) {
   payments.forEach((payment) => {
     payment.date = shortDate.format(payment.created);
     payment.isoDate = new Date(payment.created).toISOString().slice(0, 10);
-    payment.statusClass = STATUS_CLASSES[payment.status] || "";
   });
 
   const history = { payments, failed };

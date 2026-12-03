@@ -43,14 +43,15 @@ function formatter(currency, whole) {
   return formatters.get(key);
 }
 
-function formatMoney(amount, currency) {
+function formatMoney(amount, currency, { fixed = false } = {}) {
   if (typeof amount !== "number" || !isFinite(amount))
     throw new TypeError("formatMoney needs a number, not " + amount);
   if (typeof currency !== "string" || !/^[a-z]{3}$/i.test(currency))
     throw new TypeError("formatMoney needs a currency code, not " + currency);
 
   currency = currency.toUpperCase();
-  const whole = Number.isInteger(amount);
+  // fixed: always the currency's usual digits, "$6.00" rather than "$6"
+  const whole = !fixed && Number.isInteger(amount);
 
   try {
     return formatter(currency, whole).format(amount);
@@ -61,11 +62,11 @@ function formatMoney(amount, currency) {
 }
 
 // From Stripe's smallest unit: formatMoney.fromMinor(2134, "usd") is "$21.34"
-formatMoney.fromMinor = function (amount, currency) {
+formatMoney.fromMinor = function (amount, currency, options) {
   if (typeof currency !== "string")
     throw new TypeError("formatMoney needs a currency code, not " + currency);
   const divisor = ZERO_DECIMAL.has(currency.toLowerCase()) ? 1 : 100;
-  return formatMoney(amount / divisor, currency);
+  return formatMoney(amount / divisor, currency, options);
 };
 
 module.exports = formatMoney;

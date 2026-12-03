@@ -20,6 +20,14 @@ describe("formatMoney", function () {
     expect(formatMoney.fromMinor(1100, "jpy")).toEqual("¥1,100");
   });
 
+  it("keeps the minor digits when fixed", function () {
+    const fixed = { fixed: true };
+    expect(formatMoney.fromMinor(600, "usd", fixed)).toEqual("$6.00");
+    expect(formatMoney.fromMinor(450, "usd", fixed)).toEqual("$4.50");
+    expect(formatMoney.fromMinor(1100, "jpy", fixed)).toEqual("¥1,100");
+    expect(formatMoney(6, "GBP", fixed)).toEqual("£6.00");
+  });
+
   it("formats PayPal's decimal amounts", function () {
     expect(formatMoney(Number("9.99"), "USD")).toEqual("$9.99");
     expect(formatMoney(Number("6.00"), "USD")).toEqual("$6");

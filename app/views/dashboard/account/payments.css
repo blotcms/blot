@@ -1,12 +1,12 @@
-/* The Payments page (account/payments.html): column widths for the
-   shared .data-table, and the links to older and newer payments */
+/* The Payments page (account/payments.html): column widths and alignment
+   for the shared .data-table. Pages use .directory-pagination. */
 
 .payments-table__date {
   width: 24%;
 }
 
 .payments-table__description {
-  width: 28%;
+  width: 30%;
 }
 
 .payments-table__amount {
@@ -14,23 +14,29 @@
 }
 
 .payments-table__status {
-  width: 18%;
+  width: 16%;
 }
 
 .payments-table__invoice {
   width: 14%;
 }
 
-/* Rows aren't links, so they don't light up under the pointer */
-.data-table.payments-table tbody tr:hover,
-.data-table.payments-table tbody tr:hover > td,
-.data-table.payments-table tbody tr:active,
-.data-table.payments-table tbody tr:active > td {
-  background-color: transparent;
+/* The date reads as secondary, as in the folder; what was paid and how
+   much stand out */
+.data-table td.payments-table__description,
+.data-table td.payments-table__amount {
+  color: var(--text-color);
 }
 
-.data-table.payments-table td {
-  color: var(--text-color);
+/* Amounts line up on their decimal point */
+.data-table .payments-table__amount {
+  padding-right: var(--space-4);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.payments-table .tablet {
+  white-space: nowrap;
 }
 
 /* Only the word is the link, not the whole cell */
@@ -43,35 +49,42 @@
   outline-offset: 2px;
 }
 
-.payments-pager {
-  margin: var(--space-4) 0 0;
-  padding: 0 var(--space-4);
+/* What each payment was for, under its date on phones */
+.payments-table__what {
+  display: none;
 }
 
-/* On phones the description goes, leaving date, amount, status and PDF,
-   and a long status (Partly refunded) may wrap */
-@media screen and (max-width: 480px) {
+/* On phones the Description column goes, and the description moves under
+   the date */
+@media screen and (max-width: 600px) {
   .payments-table__description {
     display: none;
   }
 
-  .payments-table__date {
-    width: 30%;
-  }
-
-  .payments-table__amount {
-    width: 18%;
-  }
-
-  .payments-table__status {
-    width: 32%;
-  }
-
-  .data-table .payments-table__status {
+  .payments-table__what {
+    display: block;
+    color: var(--secondary-text-color);
+    font-size: var(--text-sm);
     white-space: normal;
   }
 
+  .data-table .payments-table__amount {
+    padding-right: var(--space-2);
+  }
+
+  .payments-table__date {
+    width: 31%;
+  }
+
+  .payments-table__amount {
+    width: 19%;
+  }
+
+  .payments-table__status {
+    width: 33%;
+  }
+
   .payments-table__invoice {
-    width: 20%;
+    width: 17%;
   }
 }

@@ -1,7 +1,12 @@
+{{#hasPayments}}
+<header class="page-header page-header--no-rule"><div class="page-header__text"><h1 class="page-header__title">Payments</h1></div></header>
+{{/hasPayments}}
+{{^hasPayments}}
 <header class="page-header"><div class="page-header__text"><h1 class="page-header__title">Payments</h1></div></header>
+{{/hasPayments}}
 
 {{#failed}}
-<p class="error" role="status">Blot couldn't load all of your payments just now. Reload the page to try again.</p>
+<p class="error">Blot couldn't load all of your payments just now. Reload the page to try again.</p>
 {{/failed}}
 
 {{#empty}}
@@ -11,7 +16,7 @@
 {{/empty}}
 
 {{#hasPayments}}
-<table class="data-table payments-table">
+<table class="data-table data-table--zebra payments-table">
   <thead>
     <tr>
       <th scope="col" class="payments-table__date">Date</th>
@@ -24,23 +29,22 @@
   <tbody>
     {{#payments}}
     <tr>
-      <td class="payments-table__date"><time datetime="{{isoDate}}">{{date}}</time></td>
+      <td class="payments-table__date"><time datetime="{{isoDate}}">{{date}}</time><span class="payments-table__what">{{description}}</span></td>
       <td class="payments-table__description">{{description}}</td>
       <td class="payments-table__amount">{{amount}}</td>
-      <td class="payments-table__status">{{#statusClass}}<span class="{{statusClass}}">{{status}}</span>{{/statusClass}}{{^statusClass}}{{status}}{{/statusClass}}</td>
-      <td class="payments-table__invoice">{{#pdf}}<a href="{{pdf}}" rel="noopener noreferrer" aria-label="Download the invoice from {{date}} (PDF)">PDF</a>{{/pdf}}{{^pdf}}--{{/pdf}}</td>
+      <td class="payments-table__status">{{#problem}}<span class="tablet expired">{{status}}</span>{{/problem}}{{^problem}}{{status}}{{/problem}}</td>
+      <td class="payments-table__invoice">{{#payNow}}<a href="/sites/account/pay-subscription">Pay now</a>{{/payNow}}{{^payNow}}{{#pdf}}<a href="{{pdf}}" aria-label="Invoice for {{amount}} on {{date}} (PDF)">PDF</a>{{/pdf}}{{^pdf}}--{{/pdf}}{{/payNow}}</td>
     </tr>
     {{/payments}}
   </tbody>
 </table>
 {{/hasPayments}}
 
-{{#newerPage}}
-<p class="payments-pager"><a href="?page={{newerPage}}">Show newer payments</a></p>
-{{/newerPage}}
-{{#newerIsFirst}}
-<p class="payments-pager"><a href="/sites/account/payments">Show newer payments</a></p>
-{{/newerIsFirst}}
-{{#olderPage}}
-<p class="payments-pager"><a href="?page={{olderPage}}">Show older payments</a></p>
-{{/olderPage}}
+{{#paginated}}
+<nav class="directory-pagination" aria-label="Pages">
+  {{#newerURL}}<a class="directory-pagination__link" href="{{newerURL}}" rel="prev">Newer payments</a>{{/newerURL}}
+  {{^newerURL}}<span class="directory-pagination__link is-disabled" aria-disabled="true">Newer payments</span>{{/newerURL}}
+  {{#olderURL}}<a class="directory-pagination__link" href="{{olderURL}}" rel="next">Older payments</a>{{/olderURL}}
+  {{^olderURL}}<span class="directory-pagination__link is-disabled" aria-disabled="true">Older payments</span>{{/olderURL}}
+</nav>
+{{/paginated}}
