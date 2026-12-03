@@ -811,7 +811,9 @@
 .news-done .icon-small-check,
 .news-done .icon-small-circle {
   position: absolute;
-  top: 3px;
+  /* Centred between the text's x-height and cap height, as the eye
+     centres lowercase lines, rather than on the cap height alone */
+  top: 4px;
   left: 0;
   width: 14px;
   height: 14px;
@@ -847,7 +849,7 @@
    a light grey circle, in the checks' place and size */
 .news-more-dots {
   position: absolute;
-  top: 3px;
+  top: 4px;
   left: 0;
   display: flex;
   align-items: center;
