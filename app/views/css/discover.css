@@ -34,6 +34,15 @@
   margin: 0 0 10px;
 }
 
+/* A list of people hidden until js/people-pick.js has picked who to
+   show, so the few the cached page came with don't flash up first; then
+   each person fades in once their avatar has loaded (css/fade.css).
+   js-fade is on <html> only with a script (partials/head.html), so
+   without one the list shows as it came */
+.js-fade ul[data-people-pick]:not(.is-picked) {
+  visibility: hidden;
+}
+
 /* The people js/people-pick.js didn't pick, whatever a list's own rules
    make its items */
 .discover-people li.is-unpicked {

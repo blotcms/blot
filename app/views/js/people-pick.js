@@ -13,7 +13,13 @@ function pick() {
       item.hasAttribute("data-person")
     );
 
-    if (!count || people.length <= count) return;
+    // Shown once picked (css/discover.css), so the few the page came with
+    // don't flash up first
+    if (!count || people.length <= count) {
+      list.classList.add("is-picked");
+      people.forEach(fadeIn);
+      return;
+    }
 
     for (let i = people.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -28,6 +34,27 @@ function pick() {
       person.classList.toggle("is-unpicked", i >= count);
       list.insertBefore(person, last || null);
     });
+
+    list.classList.add("is-picked");
+    people.slice(0, count).forEach(fadeIn);
+  });
+}
+
+// Each person shown fades in once their avatar has loaded, in whatever
+// order they load (css/fade.css): one still loading is faded by
+// partials/head.html's listener when it arrives; one already loaded, and
+// shown at once by partials/footer.html while the list was hidden, fades
+// in now instead
+function fadeIn(person) {
+  const group = person.querySelector("[data-fade-group]");
+  const image = person.querySelector("img[data-fade]");
+  if (!group || !image || !image.classList.contains("is-loaded")) return;
+
+  [group, image].forEach((element) => {
+    element.classList.remove("is-instant", "is-fade-in");
+    // Read layout so the animation starts again
+    void element.offsetWidth;
+    element.classList.add("is-fade-in");
   });
 }
 
