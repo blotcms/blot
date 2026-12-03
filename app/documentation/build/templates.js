@@ -531,6 +531,16 @@ module.exports = async () => {
     );
   }
 
+  // Each template's page links to the one before and after it in
+  // /templates' order, the last back round to the first (template.html)
+  const ordered = popular(templates);
+  const neighbour = (template, step) => {
+    const i = ordered.indexOf(template);
+    const { slug, name } =
+      ordered[(i + step + ordered.length) % ordered.length];
+    return { slug, name };
+  };
+
   for (const template of templates) {
     // The CDN is cdn.<host> (config.cdn.origin), and like preview_host the
     // host is filled in when the page is served.
@@ -552,6 +562,8 @@ module.exports = async () => {
           ? `${template.demo_folder}.{{host}}`
           : `preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
       zip,
+      previous: neighbour(template, -1),
+      next: neighbour(template, 1),
     };
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;

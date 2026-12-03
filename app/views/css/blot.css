@@ -388,28 +388,19 @@ a.bordered-button {
   border-radius: 4px;
 }
 
-/* The logo where the other pages' header has it (partials/header.css),
-   then the breadcrumbs; the close button on the right */
-.template-page-header {
-  position: relative;
-  padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
-}
-
-.template-page-header-row {
-  padding: 0 0 1em;
-  margin-top: 0;
+/* At the top of the right column, the homepage carousel's arrows
+   (css/home.css, .home-carousel-arrow) to the previous and next template
+   in /templates' order, and on the right the same circle back to
+   /templates */
+.template-page-nav {
+  grid-area: nav;
   display: flex;
-  gap: 16px;
-  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 24px;
 }
 
-.template-page-header-trail {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.template-page-header-close {
+.template-page-nav .template-page-close {
   margin-left: auto;
 }
 
@@ -445,10 +436,13 @@ a.bordered-button {
 .template-showcase {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  grid-template-areas: "preview folder";
-  gap: 3rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "preview nav"
+    "preview folder";
+  gap: 0 3rem;
   align-items: start;
-  padding: 0 var(--page-margin);
+  padding: var(--page-margin) var(--page-margin) 0;
   margin-bottom: 3rem;
 }
 
@@ -1402,30 +1396,20 @@ body.watch-page .main-section {
 }
 
 @media screen and (max-width: 768px) {
-  .template-page-header {
-    padding: 1.5rem 1.5rem 1rem;
-  }
-  .template-page-header-row {
-    align-items: flex-start;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-  .template-page-header #breadcrumbs-container {
-    margin-bottom: 0;
-  }
   .template-showcase {
     grid-template-columns: 1fr;
-    grid-template-areas: "preview" "folder";
-    gap: 2rem;
-    padding: 0 1.5rem;
+    grid-template-rows: auto;
+    grid-template-areas: "nav" "preview" "folder";
+    gap: 0;
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  .template-showcase .template-preview {
+    margin-bottom: 2rem;
   }
 }
 
 @media screen and (max-width: 480px) {
-  .template-page-header {
-    padding-right: 1rem;
-    padding-left: 1rem;
-  }
   .template-showcase {
     padding-right: 1rem;
     padding-left: 1rem;
