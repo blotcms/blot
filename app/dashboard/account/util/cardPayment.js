@@ -338,8 +338,17 @@ async function startSubscription(req, res, options) {
   var intent =
     subscription.latest_invoice && subscription.latest_invoice.payment_intent;
 
-  if (subscription.status === "active" || subscription.status === "trialing")
-    return storedSubscription(options.customer, subscription.id);
+  if (subscription.status === "active" || subscription.status === "trialing") {
+    // Kept until the read succeeds, so a retry resumes this paid
+    // subscription rather than charging for another
+    req.session.pendingSubscription = pending;
+
+    var stored = await storedSubscription(options.customer, subscription.id);
+
+    delete req.session.pendingSubscription;
+
+    return stored;
+  }
 
   if (requiresAction(intent)) {
     req.session.pendingSubscription = pending;

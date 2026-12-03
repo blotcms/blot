@@ -243,6 +243,25 @@ describe("card payments with 3D Secure", function () {
     expect(req.session.pendingSubscription).toBe(abandoned);
   });
 
+  it("keeps a payment the bank accepted until its subscription is read", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "active",
+        latest_invoice: { payment_intent: intent("succeeded") },
+      })
+    );
+    this.legacy.customers.retrieveSubscription.and.returnValue(
+      Promise.reject(new Error("Request timed out"))
+    );
+
+    const req = request();
+    await rejection(start(req, response()));
+
+    expect(req.session.pendingSubscription.subscription).toEqual("sub_1");
+    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+  });
+
   it("keeps a pending payment until its subscription is read", async function () {
     const pending = {
       flow: "sign-up",
