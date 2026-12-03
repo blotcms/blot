@@ -1239,6 +1239,12 @@
   display: block;
 }
 
+/* Ordinals' th (100th) raised without making its line taller */
+.timeline-rail sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
 /* Every pill link on the public pages, within the site and out of it:
    the dashboard's Visit site pill (dashboard/css/global-sync.css,
    .visit-site-pill) in grey. Only a link out of the site (About's 2014
