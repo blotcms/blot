@@ -41,6 +41,15 @@ signup.use(async function (req, res, next) {
     } catch (err) {
       if (err.code !== "ENOENT") return next(err);
     }
+  } else if (
+    req.method === "GET" &&
+    req.path === "/" &&
+    req.query.error === undefined &&
+    req.session
+  ) {
+    // The form opened afresh, without a template, starts without one.
+    // A failed payment comes back here with ?error, and keeps it.
+    delete req.session.signupTemplate;
   }
 
   res.locals.signupTemplate = req.session && req.session.signupTemplate;
