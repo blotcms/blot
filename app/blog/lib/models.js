@@ -110,6 +110,7 @@ module.exports = {
   checkRedirect,
   getUserById,
   getViewByURL: (...args) => Template.getViewByURL(...args),
+  hasExactView: (...args) => Template.hasExactView(...args),
   getEntry,
   getEntryByUrl,
   lookupEntryByUrl,

@@ -1,6 +1,7 @@
 const normalize = require("helper/urlNormalizer");
 const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
-const { getEntryByUrl, getViewByURL } = require("../lib/models");
+const { getEntryByUrl, hasExactView } = require("../lib/models");
+const hasURLMetadata = require("models/entry/hasURLMetadata");
 const attachAdjacent = require("../lib/attachAdjacent");
 const loadPlugin = require("../lib/loadPlugin");
 
@@ -28,12 +29,6 @@ const entryJSON = (entry) => ({
       }
     : null,
 });
-
-// Whether the template has a view at exactly this URL, with no parameters
-const isExactView = async (templateID, url) => {
-  const { viewName, params } = await getViewByURL(templateID, url);
-  return !!viewName && (!params || Object.keys(params).length === 0);
-};
 
 const normalizeMetadataToggle = function (value) {
   if (typeof value === "undefined" || value === null) return "";
@@ -118,15 +113,17 @@ module.exports = async function entry(req, res, next) {
     const isOldUrl =
       entry.url && normalize(entry.url) !== normalize(comparableUrl);
 
-    // An entry's old URL keeps redirecting to its new one, but not when the
-    // template has a page at that exact URL: an imported post that once took
-    // /archives and then moved would otherwise hide the archives page for
-    // ever. Patterns with parameters (e.g. /:slug) don't count, or they would
-    // swallow every old URL.
+    // A template view at exactly this URL beats an entry's old URL, which
+    // would otherwise redirect: an imported post that once took /archives and
+    // then moved would hide the archives page for ever. It also beats a URL
+    // Blot picked for the entry from its title, file name or the permalink
+    // format, so a post called "Writing" doesn't hide the template's /writing
+    // page. A URL the author chose with Link, Permalink or URL metadata still
+    // wins, which is how `Link: /` replaces the index page. Patterns with
+    // parameters (e.g. /:slug) don't count, or they would swallow every entry.
     if (
-      isOldUrl &&
-      blog.template &&
-      (await isExactView(blog.template, comparableUrl))
+      (isOldUrl || !hasURLMetadata(entry)) &&
+      (await hasExactView(blog.template, comparableUrl))
     )
       return next();
 
