@@ -9,14 +9,11 @@
 </nav>
 
 <!-- Each category a section of the documentation: its heading under a
-     hairline, its description, then its six top tools as tiles
+     hairline, then its six top tools as tiles
      (css/card-grid.css) across columns 2 to 4, and a pill to the rest -->
 {{^category}}
 {{#categories}}
 <h2 id="{{slug}}"><a href="/how/tools/{{slug}}">{{title}}</a></h2>
-<div class="tool-category-description">
-{{{description}}}
-</div>
 <ul class="card-grid tool-grid" role="list">
   {{#top_tools}}
   <li>

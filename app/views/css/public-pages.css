@@ -1017,15 +1017,6 @@
   }
 }
 
-/* A category's description under its heading, in the documentation's
-   running text (css/documentation-layout.css) */
-.tool-category-description p {
-  max-width: 680px;
-  margin: 16px 0 0;
-  font-size: 16px;
-  line-height: 24px;
-}
-
 /* The tools as tiles (css/card-grid.css) with their app icons at 32px,
    the size the homepage shows them (css/home.css, .home-tools-icon): many
    are favicons too small to fill the 40px a logo gets */
