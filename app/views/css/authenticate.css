@@ -185,7 +185,7 @@
 
 /* The card centred in the viewport, as if the header weren't there: the
    container pulled up under it (its 96px and main's 16px) and a viewport
-   tall, at least 40px below the header and as far from the bottom */
+   tall, at least 2rem from the viewport's top and bottom */
 .sign-up-page .authenticate-container {
   display: flex;
   box-sizing: border-box;
@@ -194,7 +194,7 @@
   max-width: 424px;
   min-height: 100vh;
   margin: -112px auto 0;
-  padding: 136px 0;
+  padding: 2rem 0;
 }
 
 /* Card and PayPal stacked in one cell (dashboard/sign-up/index.html) */
