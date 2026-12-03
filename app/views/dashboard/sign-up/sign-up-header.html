@@ -1,10 +1,12 @@
-<!-- The page's title as its heading, styled as the line it was
-     (css/authenticate.css) -->
-<h1 class="authenticate-title">
-  Sign up
-  <span>&nbsp;&rarr;&nbsp; Create a website</span>
-</h1>
-<br>
+<!-- The page's heading, for screen readers, then where this step is in
+     signing up: a line of three dots under their names, filled once done,
+     ringed for this one (dashboard/sign-up/steps.js, css/authenticate.css) -->
+<h1 class="visually-hidden">Sign up</h1>
+<ol class="sign-up-steps" aria-label="Steps">
+  {{#signupSteps}}
+  <li class="sign-up-step is-{{state}}" aria-current="{{ariaCurrent}}">{{#done}}<span class="visually-hidden">Done: </span>{{/done}}{{label}}</li>
+  {{/signupSteps}}
+</ol>
 
 <!-- The template picked with "Use this template", installed on the first
      site (dashboard/sign-up/index.js): beside the form when there's room,

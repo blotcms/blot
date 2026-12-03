@@ -19,6 +19,7 @@ const randomChars = require("./util/randomChars");
 const handleFromTitle = require("./util/handleFromTitle");
 const validateTitle = require("models/blog/validate/title");
 const checkStripeSubscription = require("./util/stripeSubscription");
+const signupSteps = require("dashboard/sign-up/steps");
 
 const RESTART_PAY = "/sites/account/subscription/restart/pay";
 const ENDED =
@@ -100,16 +101,26 @@ CreateBlog.route("/")
 
   .get(function (req, res) {
     const first_site = req.user.blogs.length === 0;
+    const signupTemplate =
+      first_site && req.session && req.session.signupTemplate;
 
-    // remove breadcrumbs for first site
+    // The first site is sign-up's last step, so it looks like the others:
+    // the public header with its close button, no sidebar or footer, and
+    // the form in the white card under the steps (css/authenticate.css)
     if (first_site) {
       res.locals.breadcrumbs = [];
+      res.locals.selected = {};
+      res.locals.authenticatePage = true;
+      res.locals.bodyClass =
+        "authenticate-page sign-up-page" +
+        (signupTemplate ? " has-sign-up-template" : "");
+      res.locals.signupSteps = signupSteps(3);
     }
 
     res.render("dashboard/account/create-site", {
       title: "Create site",
       first_site,
-      signupTemplate: first_site && req.session && req.session.signupTemplate,
+      signupTemplate,
     });
   })
 

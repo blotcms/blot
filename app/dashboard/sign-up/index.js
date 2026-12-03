@@ -12,6 +12,7 @@ var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
 var Template = require("models/template");
+var signupSteps = require("./steps");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -54,6 +55,9 @@ signup.use(async function (req, res, next) {
 
   res.locals.signupTemplate = req.session && req.session.signupTemplate;
 
+  // Each step's form in a white card on grey (css/authenticate.css)
+  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
+
   // Wide enough, the template sits beside the form (css/authenticate.css)
   if (res.locals.signupTemplate)
     res.locals.bodyClass =
@@ -75,9 +79,8 @@ signup.route("/first-site");
 alreadyPaid.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
-  // The form in a white card on grey (css/authenticate.css)
-  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
   res.locals.error = req.query.error;
+  res.locals.signupSteps = signupSteps(2);
   res.render("dashboard/sign-up/paid");
 });
 
@@ -146,8 +149,7 @@ paymentForm.get(function (req, res, next) {
 
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
-  // The form in a white card on grey (css/authenticate.css)
-  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
+  res.locals.signupSteps = signupSteps(1);
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = config.paypal.plan;
@@ -252,6 +254,7 @@ passwordForm.get(function (req, res) {
   res.locals.subscription = !!req.session.subscription || !!req.session.paypal;
   res.locals.error = req.query.error;
   res.locals.change_email = req.query.change_email;
+  res.locals.signupSteps = signupSteps(2);
   res.render("dashboard/sign-up/password");
 });
 
