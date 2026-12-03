@@ -1103,7 +1103,18 @@
 }
 
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
-   hairlines, the label on the left */
+   hairlines, the label on the left, at the end of the page under a
+   section's hairline */
+.tool-aside h2 {
+  margin: 48px 0 0;
+  padding: 24px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
 .tool-details {
   margin: 0;
   border-top: 1px solid var(--border-color);
@@ -1134,16 +1145,44 @@
   vertical-align: -3px;
 }
 
-/* Wide enough for the page's grid, the label half a column wide and the
-   value from the next half-column's edge, a gutter between */
+/* Wide enough for the page's grid, the details in column 4, where other
+   pages have On this page: the aside runs the article's height a gutter
+   to its right, and its facts stay in view at the sidebar's height as
+   the page scrolls. Nothing in the article reaches across under them */
 @media (min-width: 1081px) {
-  .tool-details > div {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--page-gutter);
+  .documentation-layout .documentation-article {
+    position: relative;
   }
 
-  .tool-details dd {
-    grid-column: 2 / -1;
+  .tool-page ~ * {
+    --wide-overhang: 0px;
+  }
+
+  .tool-aside {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + var(--page-gutter));
+    width: calc(50% - var(--page-gutter) / 2);
+  }
+
+  .tool-aside-inner {
+    position: sticky;
+    top: 136px;
+  }
+
+  .tool-aside h2 {
+    margin: 0;
+    padding: 0 0 16px;
+    border: 0;
+    font-size: 13px;
+    font-weight: 460;
+    line-height: 1.2;
+  }
+
+  .tool-details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }
 
