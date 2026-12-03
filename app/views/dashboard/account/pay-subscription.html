@@ -6,11 +6,7 @@ a:hover {color: var(--accent-hover-color);text-decoration: underline;}
 a:active {color: var(--accent-active-color);}
 </style>
 
-<a href="" class="mess error" style="display:none">
-         {{text}}
-         <span class="link">Dismiss</span>
-        </a>
-
+{{> message}}
 
 
 <form id="payment-form" data-stripe-key="{{stripe_key}}" method="POST" style="max-width: 600px;padding:11px 20px;border:1px solid var(--border-color);border-radius: var(--border-radius);" id="payment-form">
