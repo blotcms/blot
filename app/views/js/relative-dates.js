@@ -5,7 +5,7 @@
 // the word with a capital, for a heading or the start of a row.
 // data-relative="elapsed" (the footer's "Updated …") says how long ago at
 // any age: minutes or hours within a day, then yesterday, days, weeks and
-// months. data-relative="days" (the footer's "Established …") counts the
+// months. data-relative="days" (the footer's "Founded …") counts the
 // days, however many: "4,493 days ago".
 
 function calendarDay(date) {
