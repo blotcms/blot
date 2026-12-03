@@ -1116,10 +1116,19 @@
   margin-top: 16px;
 }
 
-.home-pricing > p {
-  margin: 16px 0 0;
+.home-pricing-note {
+  margin-top: 16px;
+}
+
+.home-pricing-note > p {
+  margin: 0;
   font-size: 16px;
   line-height: 24px;
+}
+
+/* The pill to About, as the homepage's other onward links */
+.home-pricing-note > .home-onward {
+  margin-top: 16px;
 }
 
 @media (min-width: 1081px) {
@@ -1130,12 +1139,12 @@
     align-items: start;
   }
 
-  .home-pricing > p {
+  .home-pricing-note {
     margin: 0;
   }
 
   /* On the Pricing page the note sits under the card, across the page */
-  .pricing-page .home-pricing > p {
+  .pricing-page .home-pricing-note {
     grid-column: 1 / -1;
   }
 }
