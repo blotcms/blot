@@ -80,7 +80,7 @@ alreadyPaid.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.error = req.query.error;
-  res.locals.signupSteps = signupSteps(2);
+  res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/paid");
 });
 
@@ -254,7 +254,7 @@ passwordForm.get(function (req, res) {
   res.locals.subscription = !!req.session.subscription || !!req.session.paypal;
   res.locals.error = req.query.error;
   res.locals.change_email = req.query.change_email;
-  res.locals.signupSteps = signupSteps(2);
+  res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/password");
 });
 

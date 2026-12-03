@@ -230,26 +230,30 @@
 }
 
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
-   the steps' names over a line of dots, across the top of the card, with
-   a hairline under them the card's full width. A done step's dot is
-   filled, this one's ringed, and the line runs in the accent up to it */
+   across the top of the card, with a hairline under it the card's full
+   width, Sign up on the left and Create website on the right with a trail
+   of dots between them (the list's ::before, ordered between its two
+   items). This step's name in the darker grey */
 .sign-up-steps {
-  --sign-up-steps-line: #e2e2e2;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: -32px -32px 32px;
-  padding: 18px 0 15px;
+  padding: 16px 32px;
   border-bottom: 1px solid var(--border-color);
   list-style: none;
 }
 
+.sign-up-steps::before {
+  flex: 1;
+  order: 1;
+  height: 4px;
+  background: radial-gradient(circle, #d6d6d6 1px, transparent 1.5px) 0 50% /
+    6px 4px repeat-x;
+  content: "";
+}
+
 .sign-up-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   margin: 0;
   padding: 0;
   color: var(--light-text-color);
@@ -257,46 +261,13 @@
   line-height: 14px;
 }
 
-/* The dot */
-.sign-up-step::after {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--sign-up-steps-line);
-  border-radius: 50%;
-  background: #fff;
-  content: "";
-}
-
-/* The line from the step before, to this dot's centre */
-.sign-up-step + .sign-up-step::before {
-  position: absolute;
-  right: 50%;
-  bottom: 5px;
-  left: -50%;
-  border-top: 1px solid var(--sign-up-steps-line);
-  content: "";
+.sign-up-step:last-child {
+  order: 2;
 }
 
 .sign-up-step.is-current {
   color: var(--medium-text-color);
   font-weight: 600;
-}
-
-.sign-up-step.is-done::after {
-  border-color: var(--accent-color);
-  background: var(--accent-color);
-}
-
-.sign-up-step.is-current::after {
-  border: 3px solid var(--accent-color);
-}
-
-.sign-up-step.is-done::before,
-.sign-up-step.is-current::before {
-  border-top-color: var(--accent-color);
 }
 
 /* The first site's title (dashboard/account/create-site.html), as wide as
