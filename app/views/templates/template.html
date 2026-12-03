@@ -32,6 +32,16 @@
             <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
         </div>
 
+        <!-- The template's folder in a grey card, under the buttons -->
+        <div class="template-folder-card">
+            <div class="template-folder">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+        </div>
+
+
         {{#README}}
         <div class="template-readme">
         {{{README}}}
@@ -55,15 +65,6 @@
             Download folder
         </a>
         {{/zip}}
-
-        <!-- The template's folder in a grey card, last in the column -->
-        <div class="template-folder-card">
-            <div class="template-folder">
-                <div class="template-folder-scale">
-                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
-                </div>
-            </div>
-        </div>
 
     </section>
 </div>
