@@ -26,12 +26,6 @@
 
     <section class="template-folder-wrapper">
         <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
-        {{#templateCategories.length}}
-        <!-- The categories it's in, each a pill to its list -->
-        <p class="template-page-categories">
-            {{#templateCategories}}<a class="link-pill" href="{{href}}">{{name}}</a>{{/templateCategories}}
-        </p>
-        {{/templateCategories.length}}
         <div class="template-page-actions">
             <a href="/sites/sign-up" class="template-use-button">Create a website</a>
             <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
@@ -59,6 +53,13 @@
         {{{README}}}
         </div>
         {{/README}}
+
+        {{#templateCategories.length}}
+        <!-- The category it's in, a pill to its list, at the sidebar's foot -->
+        <p class="template-page-categories">
+            {{#templateCategories}}<a class="link-pill" href="{{href}}">{{name}}</a>{{/templateCategories}}
+        </p>
+        {{/templateCategories.length}}
 
 
 

@@ -417,13 +417,13 @@ a.bordered-button {
   color: #767676;
 }
 
-/* The categories it's in as pills (css/public-pages.css, .link-pill),
-   8px under the name, pulled up into the gutter the name leaves */
+/* The category it's in as a pill (css/public-pages.css, .link-pill), at
+   the foot of the sidebar, 24px under the folder or notes above it */
 .template-folder-wrapper .template-page-categories {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: -16px 0 24px;
+  margin: 0;
 }
 
 /* Use this template and View demo, under the template's name */
