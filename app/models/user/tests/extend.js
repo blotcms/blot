@@ -219,24 +219,68 @@ describe("user extend", function () {
   });
 
   describe("PayPal subscription", function () {
-    var config = require("config");
-    var originalPlans;
+    var originalEnv;
 
     // Deterministic, test-only plan IDs so these specs exercise the real
     // code path regardless of whether BLOT_PAYPAL_* secrets are configured
-    // in the environment running the tests (they aren't in CI).
+    // in the environment running the tests (they aren't in CI). The price
+    // list (config/billing/prices.js) reads the legacy plans' ids from
+    // these variables.
     var testPlans = {
       monthly_4: "P-TEST-MONTHLY-4",
       yearly_44: "P-TEST-YEARLY-44",
     };
 
     beforeEach(function () {
-      originalPlans = config.paypal.plans;
-      config.paypal.plans = testPlans;
+      originalEnv = {
+        BLOT_PAYPAL_MONTHLY_4: process.env.BLOT_PAYPAL_MONTHLY_4,
+        BLOT_PAYPAL_YEARLY_44: process.env.BLOT_PAYPAL_YEARLY_44,
+      };
+      process.env.BLOT_PAYPAL_MONTHLY_4 = testPlans.monthly_4;
+      process.env.BLOT_PAYPAL_YEARLY_44 = testPlans.yearly_44;
     });
 
     afterEach(function () {
-      config.paypal.plans = originalPlans;
+      for (var name in originalEnv) {
+        if (originalEnv[name] === undefined) delete process.env[name];
+        else process.env[name] = originalEnv[name];
+      }
+    });
+
+    it("shows the price and interval of a legacy plan", function () {
+      var user = createUser({
+        subscription: {},
+        paypal: {
+          status: "ACTIVE",
+          plan_id: testPlans.yearly_44,
+          quantity: "2",
+          billing_info: {
+            next_billing_time: new Date(Date.now() + 86400000).toISOString(),
+          },
+        },
+      });
+      extend(user);
+      expect(user.totalFee).toBe(8800);
+      expect(user.pretty.price).toBe("$88");
+      expect(user.pretty.interval).toBe("year");
+    });
+
+    it("doesn't crash on a plan that isn't in the price list", function () {
+      var user = createUser({
+        subscription: {},
+        paypal: {
+          status: "ACTIVE",
+          plan_id: "P-NOT-IN-THE-PRICE-LIST",
+          quantity: "1",
+          billing_info: {
+            next_billing_time: new Date(Date.now() + 86400000).toISOString(),
+          },
+        },
+      });
+      extend(user);
+      expect(user.isSubscribed).toBe(true);
+      expect(user.totalFee).toBe(0);
+      expect(user.pretty.price).toBeUndefined();
     });
 
     it("sets isSubscribed for ACTIVE paypal status", function () {
@@ -357,9 +401,8 @@ describe("user extend", function () {
     });
 
     it("is true for an active PayPal subscription, even though subscription.status is unset", function () {
-      var config = require("config");
-      var originalPlans = config.paypal.plans;
-      config.paypal.plans = { yearly_44: "P-TEST-YEARLY-44" };
+      var originalPlan = process.env.BLOT_PAYPAL_YEARLY_44;
+      process.env.BLOT_PAYPAL_YEARLY_44 = "P-TEST-YEARLY-44";
 
       var user = createUser({
         subscription: {},
@@ -375,7 +418,8 @@ describe("user extend", function () {
       extend(user);
       expect(user.showPaymentMethodsLink).toBe(true);
 
-      config.paypal.plans = originalPlans;
+      if (originalPlan === undefined) delete process.env.BLOT_PAYPAL_YEARLY_44;
+      else process.env.BLOT_PAYPAL_YEARLY_44 = originalPlan;
     });
   });
 

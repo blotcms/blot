@@ -11,7 +11,7 @@ var fetchSubscription = require("./fetch-subscription-from-stripe");
 var customer = {
   card: "tok_mastercard",
   email: email,
-  plan: config.stripe.plan,
+  plan: require("models/plans").current("month").stripe.plan,
   trial_end: Math.round(Date.now() / 1000) + 1000,
   description: "Blot subscription",
 };

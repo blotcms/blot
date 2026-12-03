@@ -1,4 +1,4 @@
-var config = require("config");
+var plans = require("models/plans");
 
 var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -23,18 +23,8 @@ function toMs(value) {
 function resolvePaypalIntervalMs(paypal) {
   if (!paypal || !paypal.plan_id) return null;
 
-  var plans = (config.paypal && config.paypal.plans) || {};
-
-  var planIdentifier = Object.keys(plans).find(function (id) {
-    return plans[id] === paypal.plan_id;
-  });
-
-  if (!planIdentifier) return null;
-
-  if (planIdentifier.indexOf("monthly") !== -1) return ONE_MONTH_MS;
-  if (planIdentifier.indexOf("yearly") !== -1) return 365 * 24 * 60 * 60 * 1000;
-
-  return null;
+  var plan = plans.fromPaypal(paypal.plan_id);
+  return plan ? plan.intervalMs : null;
 }
 
 function stripePeriodEndAtMs(subscription) {
