@@ -751,6 +751,17 @@
   font: 400 14px / 18px var(--font-family);
 }
 
+/* Wide enough for the page's grid, as wide as To do below it: the
+   columns reach half the article and half a gutter past its right edge
+   (.news-columns), so each is three quarters of the article less a
+   quarter of a gutter */
+@media (min-width: 1081px) {
+  .news-sign-up {
+    box-sizing: border-box;
+    max-width: calc(75% - var(--page-gutter) / 4);
+  }
+}
+
 /* On phones the button under the field, across the card as Pricing's is */
 @media (max-width: 640px) {
   .news-sign-up {
