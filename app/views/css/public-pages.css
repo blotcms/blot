@@ -672,8 +672,8 @@
 
 /* The sign-up form in a grey card, a gutter under the schedule as
    Contact's card is over its notes: the label in To do's and Done's grey
-   12px, then the field and the button side by side, 32px tall as the
-   homepage's pills (css/home.css, .home-pill) */
+   12px, then the field and the button side by side, 32px tall as
+   Pricing's button at its phone size (css/home.css, .home-intro-cta) */
 .news-sign-up {
   position: relative;
   margin-top: 24px;
@@ -1115,10 +1115,12 @@
   display: block;
 }
 
-/* A link out (About's 2014 launch thread, View source, the status
-   page): the dashboard's Visit site pill
-   (dashboard/css/global-sync.css, .visit-site-pill) in grey, its arrow in
-   a circle at the end */
+/* Every pill link on the public pages, within the site and out of it:
+   the dashboard's Visit site pill (dashboard/css/global-sync.css,
+   .visit-site-pill) in grey, its arrow in a circle at the end. Within the
+   site (See all templates, Read more about Blot, View updates…) the arrow
+   points right; out of it (About's 2014 launch thread, View source, the
+   status page) up and to the right */
 .link-pill {
   display: inline-flex;
   align-items: center;
@@ -1184,6 +1186,32 @@
 
   40% {
     transform: translate(-12px, 12px);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Within the site the arrow slides out to the right and back in */
+.link-pill[href^="/"]:hover .link-pill-icon svg,
+.link-pill[href^="/"]:focus-visible .link-pill-icon svg {
+  animation-name: link-pill-arrow-across;
+}
+
+@keyframes link-pill-arrow-across {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+
+  39.99% {
+    transform: translate(12px, 0);
+  }
+
+  40% {
+    transform: translate(-12px, 0);
     animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
   }
 

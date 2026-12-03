@@ -1032,31 +1032,6 @@
   display: flex;
 }
 
-/* See all templates, Read the documentation and All tools in a grey
-   pill, as tall as the carousel's arrows */
-.documentation-article .home-pill {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  background: #f4f3f1;
-  color: var(--text-color);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.documentation-article .home-pill:hover {
-  background: #ecebe8;
-  text-decoration: none;
-}
-
-.documentation-article .home-pill:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
 /* Grey circles the size of a person's picture, the cards' grey */
 .home-carousel-arrow {
   display: grid;

@@ -21,11 +21,11 @@
 
 <h2 id="money">How does Blot make money?</h2>
 <p>Customers pay for the service, and Blot makes money no other way. No ads, no investors, no selling data.</p>
-<p class="home-onward"><a class="home-pill" href="/about/business">More about business</a></p>
+<p class="home-onward"><a class="link-pill" href="/about/business"><span>More about business</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6h7M6.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
 <h2 id="built">How is Blot built?</h2>
 <p>Reliability first, then speed. We use tools that have been around for at least a decade, and as little JavaScript as possible.</p>
-<p class="home-onward"><a class="home-pill" href="/about/engineering">More about engineering</a></p>
+<p class="home-onward"><a class="link-pill" href="/about/engineering"><span>More about engineering</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 6h7M6.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
 <h2>Language support</h2>
 <p>
