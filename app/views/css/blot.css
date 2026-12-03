@@ -595,23 +595,20 @@ a.bordered-button {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-/* Between half its desktop size, the smallest the scale goes, and the
-   whole of it */
+/* The template's folder exactly as the templates index's cards show it on
+   hover (css/home.css, .home-template-folder), only scaled to this card:
+   a 600px window at 1.6:1, laid out at that desktop size and scaled as a
+   whole to 60% of the card's width, so it looks like the same window seen
+   smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
+   plain number; older browsers get the fixed scale before it */
 .template-folder-card .template-folder {
   width: 60%;
-  min-width: 220px;
-  max-width: 440px;
 }
 
-/* the template's folder, a pane window (app/helper/pane) */
-/* Laid out at a desktop window's size and scaled to the column as a whole,
-   as on the homepage cards (css/home.css): it looks like the same window
-   seen smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
-   plain number; older browsers get the fixed scale before it. */
 .template-folder {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.25;
+  aspect-ratio: 1.6;
   container-type: inline-size;
 }
 
@@ -621,23 +618,23 @@ a.bordered-button {
   position: absolute;
   top: 0;
   left: 0;
-  width: 440px;
+  width: 600px;
   transform-origin: 0 0;
-  transform: scale(0.6);
+  transform: scale(0.45);
   /* Chrome before about 135 reads 100cqw inside atan2 as 100px, so the
      width goes through a registered length (--folder-width, css/home.css),
      which resolves 100cqw to pixels first */
   --folder-width: 100cqw;
-  transform: scale(clamp(0.5, tan(atan2(var(--folder-width), 440px)), 1));
+  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
 }
 
 .template-folder .pane {
   margin: 0;
-  --pane-w: 440px;
+  --pane-w: 600px;
   --pane-max: none;
-  width: 440px;
+  width: 600px;
   max-width: none;
-  aspect-ratio: 1.25;
+  aspect-ratio: 1.6;
 }
 
 .template-folder .pane-tree {
