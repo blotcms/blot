@@ -1,0 +1,292 @@
+describe("card payments with 3D Secure", function () {
+  const cardPayment = require("dashboard/account/util/cardPayment");
+  const syncPaymentMethods = require("models/user/syncPaymentMethods");
+
+  const stored = { id: "sub_1", customer: "cus_1", status: "active" };
+
+  function intent(status, extra) {
+    return Object.assign(
+      { id: "pi_1", object: "payment_intent", client_secret: "pi_1_secret" },
+      { status: status, customer: "cus_1" },
+      extra
+    );
+  }
+
+  function fakeStripe() {
+    return {
+      subscriptions: {
+        create: jasmine.createSpy("subscriptions.create"),
+        del: jasmine
+          .createSpy("subscriptions.del")
+          .and.returnValue(Promise.resolve({})),
+      },
+      customers: {
+        del: jasmine
+          .createSpy("customers.del")
+          .and.returnValue(Promise.resolve({})),
+      },
+      invoices: {
+        list: jasmine.createSpy("invoices.list"),
+        pay: jasmine.createSpy("invoices.pay"),
+        retrieve: jasmine.createSpy("invoices.retrieve"),
+      },
+      paymentIntents: {
+        retrieve: jasmine.createSpy("paymentIntents.retrieve"),
+      },
+      setupIntents: { create: jasmine.createSpy("setupIntents.create") },
+    };
+  }
+
+  function request() {
+    return { session: {}, originalUrl: "/sites/sign-up" };
+  }
+
+  function response() {
+    return { render: jasmine.createSpy("render") };
+  }
+
+  // Jasmine 3.3 has no toBeRejectedWithError
+  async function rejection(promise) {
+    try {
+      await promise;
+    } catch (err) {
+      return err;
+    }
+    throw new Error("Expected a rejection");
+  }
+
+  beforeEach(function () {
+    this.stripe = fakeStripe();
+    syncPaymentMethods._setStripeClient(this.stripe);
+    this.legacy = {
+      customers: {
+        retrieveSubscription: jasmine
+          .createSpy("retrieveSubscription")
+          .and.returnValue(Promise.resolve(stored)),
+      },
+    };
+    cardPayment._setLegacyClient(this.legacy);
+  });
+
+  afterEach(function () {
+    syncPaymentMethods._resetStripeClient();
+    cardPayment._setLegacyClient(null);
+  });
+
+  function start(req, res) {
+    return cardPayment.startSubscription(req, res, {
+      flow: "sign-up",
+      customer: "cus_1",
+      newCustomer: true,
+      plan: "monthly_6",
+      quantity: 1,
+      paymentMethod: "pm_1",
+      keep: { email: "a@example.com" },
+    });
+  }
+
+  it("starts a subscription the bank accepts without 3D Secure", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "active",
+        latest_invoice: { payment_intent: intent("succeeded") },
+      })
+    );
+
+    const req = request();
+    const res = response();
+
+    expect(await start(req, res)).toEqual(stored);
+    expect(res.render).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription).toBeUndefined();
+
+    const params = this.stripe.subscriptions.create.calls.argsFor(0)[0];
+    expect(params.payment_behavior).toEqual("allow_incomplete");
+    expect(params.default_payment_method).toEqual("pm_1");
+  });
+
+  it("asks for 3D Secure when the bank wants it, then finishes", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "incomplete",
+        latest_invoice: { payment_intent: intent("requires_action") },
+      })
+    );
+
+    const req = request();
+    const res = response();
+
+    expect(await start(req, res)).toBeNull();
+
+    const [view, locals] = res.render.calls.argsFor(0);
+    expect(view).toEqual("dashboard/account/confirm-payment");
+    expect(locals.clientSecret).toEqual("pi_1_secret");
+    expect(locals.intentType).toEqual("payment");
+    expect(locals.action).toEqual("/sites/sign-up");
+    expect(req.session.pendingSubscription.keep.email).toEqual("a@example.com");
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded"))
+    );
+
+    expect(
+      await cardPayment.finishSubscription(req, "sign-up", "pi_1")
+    ).toEqual(stored);
+    expect(req.session.pendingSubscription).toBeUndefined();
+    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+  });
+
+  it("discards the subscription and new customer when 3D Secure fails", async function () {
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      keep: {},
+    };
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(
+        intent("requires_payment_method", {
+          last_payment_error: { message: "Authentication failed." },
+        })
+      )
+    );
+
+    expect(
+      (await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1")))
+        .message
+    ).toMatch(/Authentication failed/);
+
+    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_1");
+    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
+  });
+
+  it("won't finish with another customer's payment", async function () {
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "restart",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: false,
+      keep: {},
+    };
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded", { customer: "cus_other" }))
+    );
+
+    await rejection(cardPayment.finishSubscription(req, "restart", "pi_1"));
+    expect(this.legacy.customers.retrieveSubscription).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+  });
+
+  it("won't finish a payment started by another form", async function () {
+    const req = request();
+    req.session.pendingSubscription = { flow: "create", customer: "cus_1" };
+
+    await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1"));
+    expect(this.stripe.paymentIntents.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("discards a subscription whose first payment is declined", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "incomplete",
+        latest_invoice: {
+          payment_intent: intent("requires_payment_method", {
+            last_payment_error: {
+              message: "Your card has insufficient funds.",
+            },
+          }),
+        },
+      })
+    );
+
+    const err = await rejection(start(request(), response()));
+    expect(err.message).toMatch(/insufficient funds/);
+    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_1");
+    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
+  });
+
+  it("pays overdue invoices on-session, oldest first", async function () {
+    this.stripe.invoices.list.and.returnValue(
+      Promise.resolve({
+        data: [
+          { id: "in_new", paid: false, status: "open" },
+          { id: "in_paid", paid: true, status: "paid" },
+          { id: "in_void", paid: false, status: "void" },
+          { id: "in_old", paid: false, status: "open" },
+        ],
+      })
+    );
+    this.stripe.invoices.pay.and.returnValue(Promise.resolve({ paid: true }));
+
+    expect(await cardPayment.payUnpaidInvoices("cus_1", "pm_1")).toBeNull();
+
+    expect(this.stripe.invoices.pay.calls.allArgs()).toEqual([
+      ["in_old", { off_session: false, payment_method: "pm_1" }],
+      ["in_new", { off_session: false, payment_method: "pm_1" }],
+    ]);
+  });
+
+  it("stops at an overdue invoice that needs 3D Secure", async function () {
+    this.stripe.invoices.list.and.returnValue(
+      Promise.resolve({ data: [{ id: "in_1", paid: false, status: "open" }] })
+    );
+
+    const err = new Error("This payment requires additional user action");
+    err.code = "invoice_payment_intent_requires_action";
+    this.stripe.invoices.pay.and.returnValue(Promise.reject(err));
+    this.stripe.invoices.retrieve.and.returnValue(
+      Promise.resolve({ payment_intent: intent("requires_action") })
+    );
+
+    const result = await cardPayment.payUnpaidInvoices("cus_1", "pm_1");
+
+    expect(result.id).toEqual("pi_1");
+    expect(this.stripe.invoices.retrieve).toHaveBeenCalledWith("in_1", {
+      expand: ["payment_intent"],
+    });
+  });
+
+  it("saves a card for renewals through a SetupIntent", async function () {
+    this.stripe.setupIntents.create.and.returnValue(
+      Promise.resolve({
+        id: "seti_1",
+        object: "setup_intent",
+        status: "requires_action",
+        client_secret: "seti_1_secret",
+      })
+    );
+
+    const result = await cardPayment.setupCard("cus_1", "pm_1");
+
+    expect(result.id).toEqual("seti_1");
+    expect(this.stripe.setupIntents.create).toHaveBeenCalledWith({
+      customer: "cus_1",
+      payment_method: "pm_1",
+      payment_method_types: ["card"],
+      usage: "off_session",
+      confirm: true,
+    });
+  });
+
+  it("only accepts PaymentMethod ids from the card form", function () {
+    expect(cardPayment.paymentMethodFrom({ paymentMethod: "pm_1" })).toEqual(
+      "pm_1"
+    );
+    expect(() =>
+      cardPayment.paymentMethodFrom({ paymentMethod: "tok_1" })
+    ).toThrow();
+    expect(() => cardPayment.paymentMethodFrom({})).toThrow();
+    expect(cardPayment.returnedIntent({ intent: "pi_1" }, "pi_")).toEqual(
+      "pi_1"
+    );
+    expect(cardPayment.returnedIntent({ intent: "seti_1" }, "pi_")).toBeNull();
+  });
+});

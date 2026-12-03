@@ -1,0 +1,347 @@
+// Card payments that can ask for 3D Secure.
+//
+// The card forms send a PaymentMethod id (pm_...) made by Stripe.js
+// (js/account-card-form.js). The server charges it on-session. When the
+// bank wants the customer to authenticate, Stripe leaves the payment in
+// requires_action: we render confirm-payment.html, where Stripe.js runs 3D
+// Secure as an overlay on Blot's own page, then posts the intent's id back
+// to the form's own URL, and the route finishes the job with finish*().
+//
+// Blot owns the checkout (#3096): never send people to a Stripe-hosted page.
+
+var config = require("config");
+var createStripe = require("stripe");
+var syncPaymentMethods = require("models/user/syncPaymentMethods");
+
+// stripe-node 6 has no SetupIntents resource
+var SetupIntents = createStripe.StripeResource.extend({
+  path: "setup_intents",
+  includeBasic: ["create", "retrieve"],
+});
+
+var setupIntentResources = new WeakMap();
+
+// Pinned to 2020-08-27 (see syncPaymentMethods), so intents and
+// payment_behavior work whatever the account's default version is
+function client() {
+  var stripe = syncPaymentMethods.getClient();
+  if (!stripe) throw new Error("Stripe is not configured");
+  return stripe;
+}
+
+function setupIntents(stripe) {
+  if (stripe.setupIntents) return stripe.setupIntents;
+  if (!setupIntentResources.has(stripe))
+    setupIntentResources.set(stripe, new SetupIntents(stripe));
+  return setupIntentResources.get(stripe);
+}
+
+// The account default (2011-11-17) client. Subscriptions are stored on the
+// user in this shape, the one the webhooks deliver.
+var legacyClient;
+
+function legacy() {
+  legacyClient = legacyClient || createStripe(config.stripe.secret);
+  return legacyClient;
+}
+
+function paymentMethodFrom(body) {
+  var id = body && body.paymentMethod;
+
+  if (typeof id !== "string" || id.indexOf("pm_") !== 0)
+    throw new Error("No card details submitted");
+
+  return id;
+}
+
+// The id of an intent posted back by confirm-payment.html, or null
+function returnedIntent(body, prefix) {
+  var id = body && body.intent;
+  return typeof id === "string" && id.indexOf(prefix) === 0 ? id : null;
+}
+
+function declined(message) {
+  return new Error(
+    message
+      ? "Your card was declined: " + message
+      : "Your card was declined, please try again."
+  );
+}
+
+function intentError(intent) {
+  var error = intent.last_payment_error || intent.last_setup_error;
+  return declined(error && error.message);
+}
+
+// Renders the page that runs 3D Secure for a PaymentIntent or SetupIntent
+function confirm(res, intent, options) {
+  res.render("dashboard/account/confirm-payment", {
+    title: "Confirm your payment",
+    breadcrumb: "Confirm your payment",
+    stripe_key: config.stripe.key,
+    clientSecret: intent.client_secret,
+    intentId: intent.id,
+    intentType: intent.object === "setup_intent" ? "setup" : "payment",
+    action: options.action,
+  });
+}
+
+function requiresAction(intent) {
+  return (
+    intent &&
+    (intent.status === "requires_action" ||
+      intent.status === "requires_source_action")
+  );
+}
+
+function succeeded(intent) {
+  return (
+    intent && (intent.status === "succeeded" || intent.status === "processing")
+  );
+}
+
+// Makes a new card the one Stripe charges, for the customer and for their
+// subscription, which may name an older card that would win otherwise
+async function attachAsDefault(customer, paymentMethod, subscription) {
+  var stripe = client();
+
+  await stripe.paymentMethods.attach(paymentMethod, { customer: customer });
+
+  await stripe.customers.update(customer, {
+    invoice_settings: { default_payment_method: paymentMethod },
+  });
+
+  if (subscription)
+    await stripe.subscriptions.update(subscription, {
+      default_payment_method: paymentMethod,
+    });
+}
+
+// Pays an open invoice on-session. Resolves to null once paid, or to the
+// PaymentIntent when the bank wants 3D Secure first.
+async function payInvoice(invoiceId, paymentMethod) {
+  var stripe = client();
+  var options = { off_session: false };
+
+  if (paymentMethod) options.payment_method = paymentMethod;
+
+  try {
+    await stripe.invoices.pay(invoiceId, options);
+    return null;
+  } catch (err) {
+    if (err.code !== "invoice_payment_intent_requires_action") throw err;
+  }
+
+  var invoice = await stripe.invoices.retrieve(invoiceId, {
+    expand: ["payment_intent"],
+  });
+
+  if (requiresAction(invoice.payment_intent)) return invoice.payment_intent;
+
+  throw declined();
+}
+
+// The invoices a customer still owes, oldest first
+async function unpaidInvoices(customer) {
+  var invoices = await client().invoices.list({
+    customer: customer,
+    limit: 100,
+  });
+
+  return invoices.data
+    .filter(function (invoice) {
+      return invoice.paid === false && invoice.status !== "void";
+    })
+    .reverse();
+}
+
+// Pays every invoice the customer owes. Resolves to null once all are paid,
+// or to the PaymentIntent of the first one that needs 3D Secure.
+async function payUnpaidInvoices(customer, paymentMethod) {
+  for (const invoice of await unpaidInvoices(customer)) {
+    var intent = await payInvoice(invoice.id, paymentMethod);
+    if (intent) return intent;
+  }
+
+  return null;
+}
+
+// A PaymentIntent posted back from confirm-payment.html, checked against
+// the customer it should belong to
+async function returnedPaymentIntent(id, customer) {
+  var intent = await client().paymentIntents.retrieve(id);
+
+  if (intent.customer !== customer)
+    throw new Error("That payment belongs to another account");
+
+  if (!succeeded(intent)) throw intentError(intent);
+
+  return intent;
+}
+
+// Saves a card for future renewals, with 3D Secure when the bank wants it.
+// Resolves to null once saved, or to the SetupIntent that needs 3D Secure.
+async function setupCard(customer, paymentMethod) {
+  var intent = await setupIntents(client()).create({
+    customer: customer,
+    payment_method: paymentMethod,
+    payment_method_types: ["card"],
+    usage: "off_session",
+    confirm: true,
+  });
+
+  if (intent.status === "succeeded") return null;
+  if (requiresAction(intent)) return intent;
+
+  throw intentError(intent);
+}
+
+// A SetupIntent posted back from confirm-payment.html. Resolves to the id of
+// the card it saved.
+async function returnedSetupIntent(id, customer) {
+  var intent = await setupIntents(client()).retrieve(id);
+
+  if (intent.customer !== customer)
+    throw new Error("That card belongs to another account");
+
+  if (intent.status !== "succeeded") throw intentError(intent);
+
+  return intent.payment_method;
+}
+
+// The subscription in the shape stored on the user. Stripe marks it active
+// moments after its first invoice is paid, so wait briefly for that.
+async function storedSubscription(customer, subscription) {
+  var latest;
+
+  for (var attempt = 0; attempt < 5; attempt++) {
+    latest = await legacy().customers.retrieveSubscription(
+      customer,
+      subscription
+    );
+
+    if (latest.status !== "incomplete") return latest;
+
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 500);
+    });
+  }
+
+  return latest;
+}
+
+// A new Stripe customer whose default is the card the form sent
+async function createCustomer(email, paymentMethod) {
+  return client().customers.create({
+    email: email,
+    description: "Blot subscription",
+    payment_method: paymentMethod,
+    invoice_settings: { default_payment_method: paymentMethod },
+  });
+}
+
+// Undoes a subscription (and a customer made for it) whose first payment
+// failed. Stripe cancels an incomplete subscription itself after a day, so
+// a failure here only leaves an orphan behind.
+async function discard(pending) {
+  var stripe = client();
+
+  try {
+    if (pending.subscription)
+      await stripe.subscriptions.del(pending.subscription);
+    if (pending.newCustomer) await stripe.customers.del(pending.customer);
+  } catch (err) {
+    console.error("Failed to discard an unpaid subscription", err);
+  }
+}
+
+// Starts a subscription paid by a card already attached as the customer's
+// default. Resolves to the subscription (stored shape) once paid. When the
+// first payment needs 3D Secure, keeps what finishSubscription needs in the
+// session, renders confirm-payment.html and resolves to null. A declined
+// payment discards the subscription, and the customer when newCustomer is
+// set, and rejects.
+//
+// options: { flow, customer, newCustomer, plan, quantity, paymentMethod,
+// keep }, where keep holds anything else the route needs to finish
+async function startSubscription(req, res, options) {
+  var pending = {
+    keep: options.keep || {},
+    flow: options.flow,
+    customer: options.customer,
+    newCustomer: !!options.newCustomer,
+  };
+
+  var subscription;
+
+  try {
+    subscription = await client().subscriptions.create({
+      customer: options.customer,
+      items: [{ plan: options.plan, quantity: options.quantity }],
+      default_payment_method: options.paymentMethod,
+      payment_behavior: "allow_incomplete",
+      expand: ["latest_invoice.payment_intent"],
+    });
+  } catch (err) {
+    await discard(pending);
+    throw err;
+  }
+
+  pending.subscription = subscription.id;
+
+  var intent =
+    subscription.latest_invoice && subscription.latest_invoice.payment_intent;
+
+  if (subscription.status === "active" || subscription.status === "trialing")
+    return storedSubscription(options.customer, subscription.id);
+
+  if (requiresAction(intent)) {
+    req.session.pendingSubscription = pending;
+    confirm(res, intent, { action: req.originalUrl });
+    return null;
+  }
+
+  await discard(pending);
+  throw intent ? intentError(intent) : declined();
+}
+
+// Finishes a subscription whose first payment needed 3D Secure, once
+// confirm-payment.html posts the PaymentIntent back. Resolves to the
+// subscription (stored shape). A failed payment discards it and rejects.
+async function finishSubscription(req, flow, intentId) {
+  var pending = req.session && req.session.pendingSubscription;
+
+  if (!pending || pending.flow !== flow)
+    throw new Error("Your payment took too long, please try again.");
+
+  delete req.session.pendingSubscription;
+
+  try {
+    await returnedPaymentIntent(intentId, pending.customer);
+  } catch (err) {
+    await discard(pending);
+    throw err;
+  }
+
+  return storedSubscription(pending.customer, pending.subscription);
+}
+
+module.exports = {
+  client: client,
+  paymentMethodFrom: paymentMethodFrom,
+  returnedIntent: returnedIntent,
+  confirm: confirm,
+  attachAsDefault: attachAsDefault,
+  payUnpaidInvoices: payUnpaidInvoices,
+  returnedPaymentIntent: returnedPaymentIntent,
+  setupCard: setupCard,
+  returnedSetupIntent: returnedSetupIntent,
+  createCustomer: createCustomer,
+  startSubscription: startSubscription,
+  finishSubscription: finishSubscription,
+};
+
+// For specs: syncPaymentMethods._setStripeClient fakes the pinned client
+module.exports._setLegacyClient = function (stripe) {
+  legacyClient = stripe;
+};

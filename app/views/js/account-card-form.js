@@ -42,9 +42,9 @@ if (form && cardContainer && window.Stripe) {
       form.querySelector('button[type="submit"]').classList.remove("working");
     }
 
-    function stripeTokenHandler(token) {
-      var hiddenInput = form.querySelector("input.stripeToken");
-      hiddenInput.setAttribute("value", token.id);
+    function paymentMethodHandler(paymentMethod) {
+      var hiddenInput = form.querySelector("input.paymentMethod");
+      hiddenInput.setAttribute("value", paymentMethod.id);
       form.submit();
     }
 
@@ -62,14 +62,42 @@ if (form && cardContainer && window.Stripe) {
       form.querySelector('button[type="submit"]').classList.add("working");
       event.preventDefault();
 
-      stripe.createToken(card).then(function (result) {
-        if (result.error) {
-          renderError(result.error.message);
-          return;
-        }
+      // A PaymentMethod rather than a token, so the server can charge it
+      // on-session and the bank can ask for 3D Secure
+      stripe
+        .createPaymentMethod({ type: "card", card: card })
+        .then(function (result) {
+          if (result.error) {
+            renderError(result.error.message);
+            return;
+          }
 
-        stripeTokenHandler(result.token);
-      });
+          paymentMethodHandler(result.paymentMethod);
+        });
     });
   }
+}
+
+// confirm-payment.html: the bank wants 3D Secure. Stripe.js shows its check
+// over this page, then the form posts the intent back whatever the outcome,
+// and the server reads the intent's status from Stripe.
+var confirmForm = document.getElementById("confirm-payment");
+
+if (confirmForm && window.Stripe && confirmForm.dataset.stripeKey) {
+  var confirmStripe = window.Stripe(confirmForm.dataset.stripeKey);
+  var clientSecret = confirmForm.dataset.clientSecret;
+
+  var confirmation =
+    confirmForm.dataset.intentType === "setup"
+      ? confirmStripe.confirmCardSetup(clientSecret)
+      : confirmStripe.confirmCardPayment(clientSecret);
+
+  confirmation.then(
+    function () {
+      confirmForm.submit();
+    },
+    function () {
+      confirmForm.submit();
+    }
+  );
 }

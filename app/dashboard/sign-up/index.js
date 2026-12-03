@@ -9,7 +9,7 @@ var NO_CUSTOMER = "No Customer";
 var Express = require("express");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
@@ -111,47 +111,85 @@ paymentForm.get(function (req, res, next) {
   res.render("dashboard/sign-up");
 });
 
-paymentForm.post(validateEmail, async function (req, res, next) {
+// The first payment needed 3D Secure: confirm-payment.html posts the
+// PaymentIntent back here, without the email field, so this runs first
+paymentForm.post(async function (req, res, next) {
+  var returned = cardPayment.returnedIntent(req.body, "pi_");
+
+  if (!returned) return next();
+
+  var pending = req.session && req.session.pendingSubscription;
+  var email = pending && pending.keep.email;
+
   try {
-    // Card is a stripe token generated on the client
-    const card = req.body && req.body.stripeToken;
+    var subscription = await cardPayment.finishSubscription(
+      req,
+      "sign-up",
+      returned
+    );
 
-    if (!card) return next(new Error(BAD_CHARGE));
-    const email = req.email;
-    const info = {
-      card,
-      email,
-      plan: config.stripe.plan,
-      description: "Blot subscription",
-    };
-
-    let customer;
-
-    try {
-      customer = await stripe.customers.create(info);
-    } catch (err) {
-      if (err && err.type === "StripeCardError") {
-        return next(new Error(DECLINED));
-      }
-
-      return next(new Error(BAD_CHARGE));
-    }
-
-    if (!customer) {
-      return next(new Error(NO_CUSTOMER));
-    }
-
-    // Store the user's email and charge ID
-    // so that when the user returns from
-    // Dropbox we know they have a blot account
-    req.session.email = email;
-    req.session.subscription = customer.subscription;
-
-    res.redirect(req.baseUrl + passwordForm.path);
+    finishPayment(req, res, email, subscription);
   } catch (err) {
     next(err);
   }
 });
+
+paymentForm.post(validateEmail, async function (req, res, next) {
+  let paymentMethod;
+
+  try {
+    paymentMethod = cardPayment.paymentMethodFrom(req.body);
+  } catch (err) {
+    return next(new Error(BAD_CHARGE));
+  }
+
+  const email = req.email;
+  let customer;
+
+  try {
+    customer = await cardPayment.createCustomer(email, paymentMethod);
+  } catch (err) {
+    if (err && err.type === "StripeCardError") {
+      return next(new Error(DECLINED));
+    }
+
+    return next(new Error(BAD_CHARGE));
+  }
+
+  if (!customer) {
+    return next(new Error(NO_CUSTOMER));
+  }
+
+  let subscription;
+
+  try {
+    subscription = await cardPayment.startSubscription(req, res, {
+      flow: "sign-up",
+      customer: customer.id,
+      newCustomer: true,
+      plan: config.stripe.plan,
+      quantity: 1,
+      paymentMethod: paymentMethod,
+      keep: { email: email },
+    });
+  } catch (err) {
+    return next(err);
+  }
+
+  // The bank wants 3D Secure: confirm-payment.html is rendered, and the
+  // email waits in the session with the rest of what's needed to finish
+  if (!subscription) return;
+
+  finishPayment(req, res, email, subscription);
+});
+
+// Store the user's email and subscription so that when
+// the user returns from Dropbox we know they have a blot account
+function finishPayment(req, res, email, subscription) {
+  req.session.email = email;
+  req.session.subscription = subscription;
+  res.redirect(req.baseUrl + passwordForm.path);
+}
 
 passwordForm.all(function (req, res, next) {
   if (
@@ -205,8 +243,9 @@ passwordForm.post(async function (req, res, next) {
       subscription.customer &&
       req.session.email !== user.email
     ) {
-      stripe.customers
-        .update(subscription.customer, { email: user.email })
+      cardPayment
+        .client()
+        .customers.update(subscription.customer, { email: user.email })
         .catch(function () {
           // TODO: handle this error but it's not
           // all that important
