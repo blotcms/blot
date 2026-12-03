@@ -487,18 +487,14 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
-/* What Download folder gets you and its format and size (the size is
-   left off when unknown), in a small quiet line under the button */
-.template-folder-wrapper .template-page-actions .template-folder-download-note {
-  margin: -2px 0 0;
+/* The ZIP's size and format inside the button, after its label and on
+   its baseline (the two share an inline run, as the button is a flexbox
+   that would centre them apart): tiny and grey, on one line */
+.template-folder-wrapper .template-page-actions .template-folder-download-size {
+  margin-left: 4px;
   color: #767676;
-  font-size: 12px;
-  line-height: 16px;
-  text-align: center;
-}
-
-/* The format and size kept together on one line */
-.template-folder-download-size {
+  font-size: 11px;
+  font-weight: 400;
   white-space: nowrap;
 }
 
