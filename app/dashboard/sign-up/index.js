@@ -11,6 +11,7 @@ var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
+var plans = require("models/plans");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -106,7 +107,7 @@ paymentForm.get(function (req, res, next) {
   res.locals.menu = { "sign-up": "selected" };
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
-  res.locals.paypal_plan = config.paypal.plan;
+  res.locals.paypal_plan = plans.current("month").paypal[0];
   res.locals.paypal_client_id = config.paypal.client_id;
   res.render("dashboard/sign-up");
 });
@@ -167,7 +168,7 @@ paymentForm.post(validateEmail, async function (req, res, next) {
       flow: "sign-up",
       customer: customer.id,
       newCustomer: true,
-      plan: config.stripe.plan,
+      plan: plans.current("month").stripe.plan,
       quantity: 1,
       paymentMethod: paymentMethod,
       keep: { email: email },

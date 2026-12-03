@@ -1,6 +1,5 @@
 var Blog = require("models/blog");
 var User = require("models/user");
-var config = require("config");
 var stripe = require("helper/stripe");
 var email = "dmerfield" + Date.now() + "@gmail.com";
 var { v4: uuid } = require("uuid");
@@ -11,7 +10,7 @@ var fetchSubscription = require("./fetch-subscription-from-stripe");
 var customer = {
   card: "tok_mastercard",
   email: email,
-  plan: config.stripe.plan,
+  plan: require("models/plans").current("month").stripe.plan,
   trial_end: Math.round(Date.now() / 1000) + 1000,
   description: "Blot subscription",
 };
