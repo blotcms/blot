@@ -29,22 +29,24 @@
         <div class="template-page-actions">
             <a href="/sites/sign-up" class="template-use-button">Use this template</a>
             <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
-            {{#zip}}
-            <a href="{{{zip}}}" class="template-button template-folder-download">
-                <span class="icon-download" aria-hidden="true"></span>
-                <span>Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
-            </a>
-            {{/zip}}
         </div>
 
-        <!-- The template's folder in a grey card, under the actions -->
-        <div class="template-folder-card">
-            <div class="template-folder">
+        <!-- The template's folder in a grey card, under the actions. With a
+             ZIP, the whole card downloads it, its label at the card's
+             top; the window itself is a picture, hidden from screen
+             readers, so the link's name is the label -->
+        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
+        {{^zip}}<div class="template-folder-card">{{/zip}}
+            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
                 <div class="template-folder-scale">
                     <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
                 </div>
             </div>
-        </div>
+            {{#zip}}
+            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
+            {{/zip}}
+        {{#zip}}</a>{{/zip}}
+        {{^zip}}</div>{{/zip}}
 
 
         {{#README}}

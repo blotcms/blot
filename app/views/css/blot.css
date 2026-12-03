@@ -487,24 +487,6 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
-/* The ZIP's size and format inside the button, after its label and on
-   its baseline (the two share an inline run, as the button is a flexbox
-   that would centre them apart): tiny and grey, on one line */
-.template-folder-wrapper .template-page-actions .template-folder-download-size {
-  margin-left: 4px;
-  color: #767676;
-  font-size: 11px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-/* The download icon at the words' size, in their colour */
-.template-folder-wrapper .template-page-actions .icon-download {
-  width: 14px;
-  height: 14px;
-  background-color: var(--text-color);
-}
-
 .template-use-button {
   margin: 0 6px 0 0;
   border: none;
@@ -577,8 +559,8 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* The template's folder in a grey card under Download folder, under
-   Create a website and View demo, a gutter above the README, the screenshot's card's shape and
+/* The template's folder in a grey card under Use this template and
+   See it live, a gutter above the README, the screenshot's card's shape and
    corners (.template-preview-link), the window in the middle */
 .template-folder-card {
   display: grid;
@@ -589,6 +571,53 @@ a.bordered-button {
   margin: 0 0 24px;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* With a ZIP the card is the download link: Download folder and its size
+   at the card's top, centred, the window still in the middle; a hairline
+   when pointed at, as the buttons above get */
+.template-folder-download {
+  position: relative;
+  color: var(--text-color);
+  text-decoration: none;
+  transition: box-shadow 150ms ease;
+}
+
+.template-folder-download:hover {
+  box-shadow: inset 0 0 0 1px rgb(222, 222, 222);
+}
+
+.template-folder-download:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.template-folder-download-label {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.template-folder-download-label .icon-download {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  vertical-align: -2px;
+  background-color: var(--text-color);
+}
+
+/* Its size and format, tiny and grey on the label's baseline */
+.template-folder-download-size {
+  margin-left: 4px;
+  color: #767676;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 /* The template's folder exactly as the templates index's cards show it on
