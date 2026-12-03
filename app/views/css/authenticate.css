@@ -52,3 +52,30 @@
   color: var(--medium-text-color);
   font-weight: 400;
 }
+
+/* The template picked with "Use this template", under the title on each
+   sign-up step (dashboard/sign-up/sign-up-header.html): its screenshot as
+   the template cards show it, small, beside a line saying so */
+.sign-up-template {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: var(--medium-text-color);
+}
+
+.sign-up-template img {
+  flex: none;
+  width: 120px;
+  height: auto;
+  aspect-ratio: 1200 / 883;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%), 0 1px 2px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
+}
+
+.sign-up-template strong {
+  color: var(--text-color);
+  font-weight: 600;
+}

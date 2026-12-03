@@ -109,6 +109,7 @@ CreateBlog.route("/")
     res.render("dashboard/account/create-site", {
       title: "Create site",
       first_site,
+      signupTemplate: first_site && req.session && req.session.signupTemplate,
     });
   })
 
@@ -400,6 +401,12 @@ async function saveBlog(req, res, next) {
     timeZone: req.body.timeZone,
   };
 
+  // The template picked before signing up ("Use this template", sign-up/
+  // index.js) is installed on the first site as it's created
+  var chosen =
+    req.user.blogs.length === 0 && req.session && req.session.signupTemplate;
+  if (chosen) newBlog.template = "SITE:" + chosen.slug;
+
   var blog;
 
   // Blog.create rejects with an object of errors keyed by field when
@@ -442,6 +449,8 @@ async function saveBlog(req, res, next) {
     )
     .then(function () {})
     .catch(function () {});
+
+  if (chosen) delete req.session.signupTemplate;
 
   Email.CREATED_BLOG(req.user.uid);
 

@@ -5,3 +5,12 @@
   <span>&nbsp;&rarr;&nbsp; Create a website</span>
 </h1>
 <br>
+
+<!-- The template picked with "Use this template", installed on the first
+     site (dashboard/sign-up/index.js) -->
+{{#signupTemplate}}
+<p class="sign-up-template">
+  <img src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}" width="120" height="88" alt="">
+  <span>Your site will start with the <strong>{{name}}</strong> template. You can change it at any time.</span>
+</p>
+{{/signupTemplate}}

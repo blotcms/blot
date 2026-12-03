@@ -11,6 +11,7 @@ var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
+var Template = require("models/template");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -20,6 +21,30 @@ signup.use(function (req, res, next) {
   res.header("Cache-Control", "no-cache");
 
   return next();
+});
+
+// "Use this template" on a template's page (views/templates/template.html)
+// links here with ?template=<slug>. The template is kept in the session
+// through the sign-up steps, shown on each of them (sign-up-header.html),
+// and installed on the first site when it's created
+// (dashboard/account/create-site.js). A slug that isn't one of Blot's
+// templates is ignored.
+var TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+signup.use(async function (req, res, next) {
+  var slug = req.query.template;
+
+  if (typeof slug === "string" && TEMPLATE_SLUG.test(slug)) {
+    try {
+      var metadata = await Template.getMetadata("SITE:" + slug);
+      req.session.signupTemplate = { slug: slug, name: metadata.name || slug };
+    } catch (err) {
+      if (err.code !== "ENOENT") return next(err);
+    }
+  }
+
+  res.locals.signupTemplate = req.session && req.session.signupTemplate;
+  next();
 });
 
 signup.use("/paypal", require("./paypal"));
