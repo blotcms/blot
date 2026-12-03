@@ -196,3 +196,12 @@
   margin: -112px auto 0;
   padding: 136px 0;
 }
+
+/* Card and PayPal stacked in one cell (dashboard/sign-up/index.html) */
+.sign-up-methods {
+  display: grid;
+}
+
+.sign-up-methods > * {
+  grid-area: 1 / 1;
+}
