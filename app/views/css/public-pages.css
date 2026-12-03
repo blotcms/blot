@@ -822,16 +822,15 @@
 }
 
 /* A day's changes past the first five, folded under "3 more" in the
-   dates' grey with a chevron after it; the changes line up with the
-   rest when shown */
+   dates' grey, a kebab in a circle where the checks are; the changes
+   line up with the rest when shown */
 .news-more {
   margin: 0 0 8px;
 }
 
 .news-more > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  position: relative;
+  display: inline-block;
   padding-left: 22px;
   color: rgba(0, 0, 0, 0.54);
   font-size: 12px;
@@ -844,14 +843,29 @@
   display: none;
 }
 
-.news-more > summary::after {
-  width: 5px;
-  height: 5px;
-  margin-top: -3px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  content: "";
+/* The homepage's kebab (.home-people-strip-more) in white, on a circle
+   in the checks' grey, place and size */
+.news-more-dots {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--light-text-color);
+  color: #fff;
+}
+
+.news-more-dots svg {
+  display: block;
+  fill: currentColor;
+}
+
+.news-more > summary:hover .news-more-dots {
+  background: var(--medium-text-color);
 }
 
 .news-more > summary:hover {
