@@ -278,46 +278,49 @@ a:focus-visible {outline: 2px solid currentColor; outline-offset: 2px;}
 
 /* ---------- Layout ---------- */
 
+/* A grid rather than flex, so the sidebar's column (and its tint, painted
+   here rather than on .sidebar) is laid out before the sidebar arrives.
+   It comes after every post in the page, and a browser paints a long page
+   before it has parsed that far: with flex, .main filled the whole width
+   until then and the sidebar flashed in beside it. The column is the
+   sidebar's share of the page (--sidebar-width / --page-width, both rem),
+   so it is --sidebar-width at full width and both columns narrow together
+   when the screen is narrower than the page but wider than the 640px
+   breakpoint that stacks them. */
 .content-wrapper {
+  --sidebar-column: 31.134%;
   background: var(--content-background);
+  background:
+    linear-gradient(to left, var(--sidebar-background) var(--sidebar-column), transparent var(--sidebar-column)),
+    var(--content-background);
   min-height: 80vh;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sidebar-column);
   align-items: stretch;
 }
 
 .content-wrapper > .clear {display: none;}
 
 .main {
-  /* flex-shrink 1 (not 0): .main + .sidebar's combined basis (~53.5rem) can
-     exceed .wrapper's own width before the 640px stacking breakpoint
-     kicks in - worse the larger --base-font-size is configured, since
-     these are rem-based but the breakpoint is a fixed viewport px value.
-     Letting both columns shrink under pressure avoids overflow/clipping
-     in that gap instead of relying on the breakpoint to catch every case.
-     flex-grow 1, so it reaches the sidebar: a gap between them is the main
-     column's colour and made its right side look wider than its left. */
-  flex: 1 1 var(--main-width);
-  width: var(--main-width);
+  grid-column: 1;
   min-width: 0;
   padding: 1.375rem 1.25rem;
 }
 
 .sidebar {
-  flex: 0 1 var(--sidebar-width);
-  width: var(--sidebar-width);
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   font-size: 90%;
   line-height: var(--line-height);
   padding: 1rem 1.25rem 0 1.8125rem;
-  background: var(--sidebar-background);
   {{#title_font}}
   font-family: {{{stack}}};
   {{/title_font}}
 }
 
 @media (max-width: 640px) {
-  .content-wrapper {flex-direction: column; padding: 0 0.5rem; justify-content: flex-start;}
+  .content-wrapper {display: flex; flex-direction: column; padding: 0 0.5rem; justify-content: flex-start; background: var(--content-background);}
   .main, .sidebar {flex-basis: auto; width: 100%;}
   .main {padding-right: 0.5rem; padding-left: 0.5rem;}
   .sidebar {box-shadow: 0 -1px 0 var(--sidebar-border-color);}
@@ -764,10 +767,10 @@ th, td {border: 1px solid var(--border-color); padding: 0.3em 0.7em;}
 @media screen and (max-width: 933px) {
   body {margin: 0; padding: 0; width: auto;}
   .sidebar {
-    width: var(--sidebar-width);
+    width: auto;
     text-align: left;
     margin: 0;
-    background: var(--sidebar-background);
+    background: none;
   }
   .sidebar a {display: inline;}
 }
@@ -776,6 +779,7 @@ th, td {border: 1px solid var(--border-color); padding: 0.3em 0.7em;}
   .sidebar {
     width: 100%;
     flex-basis: auto;
+    background: var(--sidebar-background);
     box-shadow: 0 -1px 0 var(--sidebar-border-color);
     /* Visually move the sidebar above .main (regardless of DOM order,
        which stays .main then .sidebar for source/reading order and SEO)
