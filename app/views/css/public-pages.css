@@ -1103,24 +1103,3 @@
   font-size: 14px;
   line-height: 20px;
 }
-
-/* Pricing's title in the empty column 1, where Templates has its title,
-   level with the top of the card: a column and a gutter left of the
-   article, which is half the article and half a gutter */
-@media (min-width: 1081px) {
-  .pricing-page .documentation-article {
-    position: relative;
-  }
-
-  .pricing-page .documentation-article > h1 {
-    position: absolute;
-    top: 0;
-    left: calc(-50% - var(--page-gutter) / 2);
-    width: calc(50% - var(--page-gutter) / 2);
-    margin: 0;
-  }
-
-  .pricing-page .home-pricing {
-    margin-top: 0;
-  }
-}
