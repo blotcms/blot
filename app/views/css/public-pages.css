@@ -1031,7 +1031,9 @@
   outline-offset: 2px;
 }
 
-.link-pill-icon {
+/* Two classes, so a list's own span rule (.timeline-rail span) can't
+   make it a block and knock the arrow off centre */
+.link-pill > .link-pill-icon {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
