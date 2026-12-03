@@ -453,6 +453,33 @@ a.bordered-button {
   font-weight: 600;
 }
 
+/* A template opened from a list of templates (js/template-modal.js): its
+   page as a sheet over the whole window, the list kept still behind it */
+.template-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--background-color, #fff);
+  color: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.template-modal::backdrop {
+  background: transparent;
+}
+
+.has-template-modal,
+.has-template-modal body {
+  overflow: hidden;
+}
+
 /* The screenshot on the left, three quarters of the width; the folder,
    smaller, in the last quarter */
 .template-showcase {
