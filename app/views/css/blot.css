@@ -484,15 +484,16 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* The template's folder in its own grey card under the screenshot's
-   (.template-preview-link), as wide, a gutter below it, the window in the
-   middle at its desktop size at most */
+/* The template's folder in a grey card at the foot of the right column,
+   under Download folder, the screenshot's card's shape and corners
+   (.template-preview-link), the window in the middle */
 .template-folder-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
+  width: 100%;
   aspect-ratio: 4 / 3;
-  margin-top: 24px;
+  margin-top: 12px;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
 }
