@@ -2,9 +2,9 @@
      left sidebar, as the documentation lists its guides, and the page in
      the column under its title, which on /about is for screen readers only
      (the list starts with About) and below it is a breadcrumb trail from
-     About, with what's done and to do as the index's third section
-     (partials/about-work.html), then who wrote the code (partials/about-
-     people.html). Narrower, the pages go in a Contents
+     About, with what's done and to do after the index's second section
+     (partials/about-work.html), then two of its own, then who wrote the
+     code (partials/about-people.html). Narrower, the pages go in a Contents
      disclosure at the top of the column. .has-intro lets the sidebar stick
      (css/documentation-layout.css). -->
 <div class="documentation-layout has-intro public-page about-page">
@@ -34,6 +34,7 @@
 {{#aboutWork}}
 {{> about-work}}
 {{/aboutWork}}
+{{{bodyMiddle}}}
 {{#aboutPeople.length}}
 {{> about-people}}
 {{/aboutPeople.length}}

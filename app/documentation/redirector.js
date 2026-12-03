@@ -13,6 +13,8 @@ const internal = {
   // cancel links in sent emails point under it
   "/news": "/updates",
   "/about/source-code": "/source-code",
+  // Marketing's notes are now part of Business
+  "/about/marketing": "/about/business",
   "/help": "/how",
   "/how/drafts": "/how/sub-folders/drafts",
   "/how/pages": "/how/sub-folders/pages",
