@@ -123,38 +123,42 @@ function group(posts) {
   return posts;
 }
 
-// How many people the sidebar shows, a different few each time the page is
-// rendered (the proxy's disk cache keeps one rendering until the next deploy)
+// How many people the sidebar shows. Every featured person comes with the
+// page and js/people-pick.js shows a random few each time it's loaded: the
+// proxy keeps the homepage until the next deploy and this file keeps
+// Discover for a minute, so a pick made here would hardly change
 const PEOPLE = 12;
 
-// A random few of the sites (Fisher-Yates, on a copy)
-function sample(sites, count) {
+// The sites in a random order (Fisher-Yates, on a copy), so without
+// JavaScript the few shown still change with each rendering
+function shuffle(sites) {
   const copy = sites.slice();
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, count);
+  return copy;
 }
 
-// A random few of the featured sites that are on Discover, each with the
-// popover shown on hovering them (partials/discover-people-items.html): on
-// Discover and in the strip under the homepage's hero (./home.js)
+// Every featured site that is on Discover, the first few shown and the
+// rest hidden until js/people-pick.js picks, each with the popover shown
+// on hovering them (partials/discover-people-items.html): on Discover and
+// in the strip under the homepage's hero (./home.js)
 // A site that has turned Discover off is left out: featured.json records
 // it (inDiscover), as featured/build.js found it when the maintainer last
 // ran npm run featured, so no request reads Redis for it.
 async function people(featured, count) {
   const sites = (featured && featured.sites) || [];
-  return sample(
-    sites.filter((site) => site.inDiscover !== false),
-    count
-  ).map((site) => ({
-    ...site,
-    popover: popover(
-      { name: site.name, host: site.host, url: site.link },
-      site
-    ),
-  }));
+  return shuffle(sites.filter((site) => site.inDiscover !== false)).map(
+    (site, i) => ({
+      ...site,
+      hidden: i >= count,
+      popover: popover(
+        { name: site.name, host: site.host, url: site.link },
+        site
+      ),
+    })
+  );
 }
 
 // Each page of the feed (the first, and each ?before=) is rendered once a
@@ -195,6 +199,7 @@ async function page(req, res, next) {
       posts: group(posts),
       next: more ? "/discover?before=" + more : "",
       sites,
+      peopleCount: PEOPLE,
     };
 
     res.render("discover", (err, html) => {

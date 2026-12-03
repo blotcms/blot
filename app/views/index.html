@@ -20,7 +20,7 @@
 <aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
   <h2 id="home-people-strip-heading"><a href="/discover">Who uses Blot?</a></h2>
   <div class="discover-people">
-    <ul>
+    <ul data-people-pick="{{stripPeople.count}}">
       {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
       <li class="home-people-strip-more"><a class="small-button" href="/discover" aria-label="More people on Discover"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>
     </ul>
