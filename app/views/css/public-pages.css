@@ -856,6 +856,14 @@
   margin-bottom: 24px;
 }
 
+/* Pricing's title small, as the documentation's (css/documentation-
+   layout.css, .documentation-article > h1) */
+.public-page.pricing-page .documentation-article > h1 {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
    hairlines, the label on the left */
 .tool-details {
