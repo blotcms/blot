@@ -484,8 +484,8 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* The template's folder in a grey card under Create a website and View
-   demo, a gutter above the README, the screenshot's card's shape and
+/* The template's folder in a grey card under Download folder, under
+   Create a website and View demo, a gutter above the README, the screenshot's card's shape and
    corners (.template-preview-link), the window in the middle */
 .template-folder-card {
   display: grid;
@@ -548,7 +548,7 @@ a.bordered-button {
 }
 
 .template-folder-wrapper .template-folder-download {
-  margin: 0;
+  margin: 0 0 12px;
   padding-left: 0;
 }
 
