@@ -1111,7 +1111,7 @@
 
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
    and how Blot is funded, side by side on columns 2 and 3 here, the note
-   under the card on Pricing */
+   under the card, full width, on Pricing */
 .home-pricing {
   margin-top: 16px;
 }
@@ -1134,9 +1134,9 @@
     margin: 0;
   }
 
-  /* On the Pricing page the note sits under the card, as wide */
+  /* On the Pricing page the note sits under the card, across the page */
   .pricing-page .home-pricing > p {
-    grid-column: 1;
+    grid-column: 1 / -1;
   }
 }
 
