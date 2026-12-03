@@ -12,11 +12,11 @@
 <h2 id="history">History</h2>
 
 <ol class="timeline-rail">
-  <li><time datetime="2014">2014</time> <span>Launches on Hacker News and gets its first customer.</span> <a class="link-pill" href="https://news.ycombinator.com/item?id=8183498"><span>Read the thread</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-  <li><time datetime="2015-08-24">2015</time> <span>Gets its 100th customer.</span></li>
-  <li><time datetime="2018">2018</time> <span>Gets its first outside code contribution.</span></li>
-  <li><time datetime="2019-05-23">2019</time> <span>Gets its 1,000th customer.</span></li>
-  <li><time datetime="2025">2025</time> <span>Adds iCloud.</span></li>
+  <li><time datetime="2014">2014</time> <span>Blot launches on Hacker News and gets its first customer.</span> <a class="link-pill" href="https://news.ycombinator.com/item?id=8183498"><span>Read the thread</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+  <li><time datetime="2015-08-24">2015</time> <span>We get our 100th customer.</span></li>
+  <li><time datetime="2018">2018</time> <span>We get our first outside code contribution.</span></li>
+  <li><time datetime="2019-05-23">2019</time> <span>We get our 1,000th customer.</span></li>
+  <li><time datetime="2025">2025</time> <span>We add iCloud, alongside Dropbox, Google Drive and Git.</span></li>
 </ol>
 
 <h2 id="money">How does Blot make money?</h2>
