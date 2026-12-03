@@ -1040,26 +1040,20 @@
   }
 }
 
-/* Pricing's questions (pricing.html): each a row between hairlines, the
-   question in the section headings' weight with a chevron on the right
-   that turns when it opens, and the answer under it in the page's small
-   text */
+/* Pricing's questions (pricing.html): each question in the section
+   headings' size and weight with a chevron on the right that turns when
+   it opens, and the answer under it in the page's small text */
 .pricing-faq {
-  margin-top: 16px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.pricing-faq details {
-  border-top: 1px solid var(--border-color);
+  margin-top: 8px;
 }
 
 .pricing-faq summary {
   position: relative;
   display: block;
-  padding: 16px 32px 16px 0;
-  font-size: 16px;
+  padding: 8px 32px 8px 0;
+  font-size: 14px;
   font-weight: 560;
-  line-height: 24px;
+  line-height: 20px;
   list-style: none;
   cursor: pointer;
 }
@@ -1094,13 +1088,13 @@
 
 .pricing-faq details p {
   max-width: 640px;
-  margin: -8px 32px 16px 0;
+  margin: 0 32px 12px 0;
   font-size: 14px;
   line-height: 20px;
 }
 
 .pricing-faq details p + p {
-  margin-top: 0;
+  margin-top: 8px;
 }
 
 .documentation-article .pricing-faq-more {
