@@ -406,23 +406,15 @@ a.bordered-button {
   margin-left: auto;
 }
 
-/* Under the template's name, the line straight after it, Template in the
-   header's section grey (partials/header.css, .public-navigation a), dark
-   when pointed at, on to /templates; a gutter above the buttons */
-.template-folder-wrapper .template-page-kind {
-  display: block;
-  margin: 0 0 24px;
-  color: #767676;
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 28px;
-  letter-spacing: -0.01em;
-  text-decoration: none;
+/* After the template's name, template in the header's section grey
+   (partials/header.css, .public-navigation a), a gutter above the
+   buttons */
+.template-folder-wrapper .template-page-title {
+  margin-bottom: 24px;
 }
 
-.template-folder-wrapper .template-page-kind:hover {
-  color: var(--text-color);
-  text-decoration: none;
+.template-page-title .template-page-kind {
+  color: #767676;
 }
 
 /* Use this template and View demo, under the template's name */
