@@ -1117,10 +1117,10 @@
 
 /* Every pill link on the public pages, within the site and out of it:
    the dashboard's Visit site pill (dashboard/css/global-sync.css,
-   .visit-site-pill) in grey, its arrow in a circle at the end. Within the
-   site (See all templates, Read more about Blot, View updates…) the arrow
-   points right; out of it (About's 2014 launch thread, View source, the
-   status page) up and to the right */
+   .visit-site-pill) in grey. Only a link out of the site (About's 2014
+   launch thread, View source, the status page) has the arrow, in a
+   circle at the end; within the site (See all templates, Read more about
+   Blot, View updates…) the words alone, padded evenly */
 .link-pill {
   display: inline-flex;
   align-items: center;
@@ -1194,30 +1194,9 @@
   }
 }
 
-/* Within the site the arrow slides out to the right and back in */
-.link-pill[href^="/"]:hover .link-pill-icon svg,
-.link-pill[href^="/"]:focus-visible .link-pill-icon svg {
-  animation-name: link-pill-arrow-across;
-}
-
-@keyframes link-pill-arrow-across {
-  0% {
-    transform: translate(0, 0);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-
-  39.99% {
-    transform: translate(12px, 0);
-  }
-
-  40% {
-    transform: translate(-12px, 0);
-    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
-  }
-
-  100% {
-    transform: translate(0, 0);
-  }
+/* Within the site, no arrow, so as much room after the words as before */
+.link-pill[href^="/"] {
+  padding-right: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
