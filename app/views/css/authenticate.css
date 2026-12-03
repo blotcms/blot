@@ -144,9 +144,9 @@
   letter-spacing: -0.01em;
 }
 
-/* The cancellation, refund and terms, small, under the payment buttons */
+/* The cancellation, refund and terms, small, over the total due */
 .sign-up-terms {
-  margin: 24px 0 0;
+  margin: 0 0 24px;
   color: var(--medium-text-color);
   font-size: 13px;
   line-height: 18px;

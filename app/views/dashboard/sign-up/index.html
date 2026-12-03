@@ -62,12 +62,13 @@
     {{/subscription}}
 
     {{^subscription}}
-    <!-- What it costs, large, as a checkout states it; the terms are under
-         the payment buttons (css/authenticate.css) -->
+    <!-- What it costs, as a checkout states it, then the terms and the
+         total (css/authenticate.css) -->
     <div class="sign-up-price">
       <p class="sign-up-price-label">Subscribe to Blot</p>
       <p class="sign-up-price-amount"><strong>{{price}}</strong> per month per site</p>
     </div>
+    <p class="sign-up-terms">You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
     <!-- Above the payment tabs, so it shows for card and PayPal alike -->
     <p style="margin-bottom: 0;">
       <label>Total due today</label>
@@ -137,9 +138,6 @@
 </div>
         <input type="hidden" name="_csrf" value="{{csrftoken}}">
         <input type="hidden" class="paymentMethod" name="paymentMethod" />
-        {{^subscription}}
-        <p class="sign-up-terms">You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
-        {{/subscription}}
       </form>
 
       <script src="https://www.paypal.com/sdk/js?client-id={{
