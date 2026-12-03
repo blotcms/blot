@@ -183,9 +183,11 @@ background {
   margin-top: 40px;
 }
 
-/* The templates index's title; Discover's (discover.html) too */
+/* The templates index's title; Discover's (discover.html) and a
+   template's own page (templates/template.html) too */
 .wide-page h1,
-.discover-intro h1 {
+.discover-intro h1,
+.template-folder-wrapper .template-page-title {
   grid-column: 1;
   max-width: none;
   margin: 0;
@@ -404,7 +406,12 @@ a.bordered-button {
   margin-left: auto;
 }
 
-/* Use this template and View demo, at the top of the right column */
+/* The template's name, under the arrows, a gutter above the buttons */
+.template-folder-wrapper .template-page-title {
+  margin-bottom: 24px;
+}
+
+/* Use this template and View demo, under the template's name */
 .template-page-actions {
   display: flex;
   flex-wrap: wrap;
