@@ -44,6 +44,12 @@ signup.use(async function (req, res, next) {
   }
 
   res.locals.signupTemplate = req.session && req.session.signupTemplate;
+
+  // Wide enough, the template sits beside the form (css/authenticate.css)
+  if (res.locals.signupTemplate)
+    res.locals.bodyClass =
+      (res.locals.bodyClass || "") + " has-sign-up-template";
+
   next();
 });
 

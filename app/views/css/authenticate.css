@@ -53,29 +53,62 @@
   font-weight: 400;
 }
 
-/* The template picked with "Use this template", under the title on each
-   sign-up step (dashboard/sign-up/sign-up-header.html): its screenshot as
-   the template cards show it, small, beside a line saying so */
+/* The template picked with "Use this template" (dashboard/sign-up/
+   sign-up-header.html): its screenshot in the template cards' grey card,
+   its name and a line saying the site starts with it. Under the title on
+   narrow screens */
 .sign-up-template {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 0 0;
+  margin: 24px 0;
   color: var(--medium-text-color);
 }
 
-.sign-up-template img {
-  flex: none;
-  width: 120px;
-  height: auto;
-  aspect-ratio: 1200 / 883;
-  border-radius: 4px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 12%), 0 1px 2px rgb(0 0 0 / 8%);
-  object-fit: cover;
-  object-position: top;
+.sign-up-template p {
+  margin: 0;
+}
+
+.sign-up-template .sign-up-template-name {
+  margin: 12px 0 4px;
+  color: var(--light-text-color);
 }
 
 .sign-up-template strong {
   color: var(--text-color);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.sign-up-template-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.sign-up-template-card img {
+  display: block;
+  width: 70%;
+  height: auto;
+  aspect-ratio: 1200 / 883;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Wide enough, a sidebar: the form moves left by half the sidebar and its
+   gap, so the two together stay centred, and the template hangs a gap to
+   its right, level with the title */
+@media (min-width: 900px) {
+  .has-sign-up-template main form {
+    position: relative;
+    left: -150px;
+  }
+
+  .has-sign-up-template .sign-up-template {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 60px);
+    width: 240px;
+    margin: 0;
+  }
 }
