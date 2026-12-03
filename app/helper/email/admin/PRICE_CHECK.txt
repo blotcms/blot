@@ -1,0 +1,18 @@
+Price check: {{{flagged.length}}} price(s) no longer beat USD
+
+At the European Central Bank's reference rates of {{date}}, less PayPal's {{feePercent}}% conversion fee, these monthly prices now earn less than the USD price of {{usdPrice}}:
+
+{{#flagged}}
+{{#missingRate}}
+- {{code}}: the ECB publishes no rate for it, so it could not be checked.
+{{/missingRate}}
+{{^missingRate}}
+- {{price}} is {{usdValue}} after the fee. Suggested new price: {{suggestedPrice}} a month.
+{{/missingRate}}
+{{/flagged}}
+
+**What to do**
+
+- Each suggestion is the next round price that clears {{usdPrice}} by {{headroomPercent}}% after the fee. Set it as `monthly` for the currency in `config/billing/prices.js` (the yearly price is twelve times it).
+- Then run `scripts/billing/stripe.js --apply --live`, which creates new Stripe Prices and moves the lookup keys to them, and `scripts/billing/paypal.js --apply --live` after clearing the currency's live PayPal plan ids, and paste the new ids it prints. Existing subscribers keep the price they pay; only new sign-ups get the new one.
+- Print the check for every currency: `NODE_PATH=app node app/scheduler/check-prices.js --all`

@@ -197,7 +197,7 @@ Registers two routes:
 
 ### `routes/entry.js`
 
-Resolves the request URL (decoded, lowercased, trimmed) via `Entry.getByUrl()`. Skips deleted, draft, or scheduled (unless `?scheduled` is set) entries. Loads adjacent entries via `Entries.adjacentTo()`. Issues a 301 redirect if the canonical URL differs from the request URL. Loads plugin HTML via `build/plugins` and attaches it as `res.locals.partials.pluginHTML`. Renders `entry.html`.
+Resolves the request URL (decoded, lowercased, trimmed) via `Entry.getByUrl()`. Skips deleted, draft, or scheduled (unless `?scheduled` is set) entries. Loads adjacent entries via `Entries.adjacentTo()`. Issues a 301 redirect if the canonical URL differs from the request URL. Falls through to the template view when the template has a view at exactly the request URL (no parameters) and either the request URL is an old URL of the entry or Blot picked the entry's URL itself; a URL set with `Link`, `Permalink` or `URL` metadata beats the view, which is how `Link: /` replaces the index page. `Entry.set` likewise skips such URLs when it picks one. Loads plugin HTML via `build/plugins` and attaches it as `res.locals.partials.pluginHTML`. Renders `entry.html`.
 
 Comments (Disqus plugin) are suppressed when entry metadata sets `Comments: No`, or for pages that do not explicitly set `Comments: Yes`.
 

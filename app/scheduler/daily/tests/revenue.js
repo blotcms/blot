@@ -1,12 +1,11 @@
 const User = require("models/user");
-const config = require("config");
 const revenue = require("../revenue");
 const fs = require("fs");
 const Mustache = require("mustache");
 
 describe("scheduler/daily/revenue sites per customer", function () {
   let users;
-  let originalPlans;
+  let originalPlan;
 
   function stripeUser(quantity, overrides = {}) {
     return Object.assign(
@@ -28,14 +27,16 @@ describe("scheduler/daily/revenue sites per customer", function () {
 
   beforeEach(function () {
     users = [];
-    originalPlans = config.paypal.plans;
-    config.paypal.plans = { monthly_5: "P-TEST-MONTHLY-5" };
+    // The price list reads the legacy $5 plan's id from this variable
+    originalPlan = process.env.BLOT_PAYPAL_MONTHLY_5;
+    process.env.BLOT_PAYPAL_MONTHLY_5 = "P-TEST-MONTHLY-5";
     spyOn(User, "getAllIds").and.callFake(async () => users.map((_, i) => i));
     spyOn(User, "getById").and.callFake(async (id) => users[id]);
   });
 
   afterEach(function () {
-    config.paypal.plans = originalPlans;
+    if (originalPlan === undefined) delete process.env.BLOT_PAYPAL_MONTHLY_5;
+    else process.env.BLOT_PAYPAL_MONTHLY_5 = originalPlan;
   });
 
   it("averages subscribed sites across Stripe and PayPal customers, excluding inactive users", async function () {

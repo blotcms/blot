@@ -69,6 +69,55 @@ describe("entry", function () {
     expect(await res2.text()).toContain("Redirecting to /c");
   });
 
+  it("serves a template view over an entry whose URL Blot picked, but not over one set with Link", async function () {
+    const writingTemplate = {
+      "writing.html": "The writing page",
+      "entry.html": "{{{entry.html}}}",
+    };
+    const writingViews = {
+      views: {
+        "writing.html": { name: "writing.html", url: ["/writing"] },
+        "entry.html": { name: "entry.html", url: ["/:slug"] },
+      },
+    };
+    const urlOf = async (path) => (await getEntry(this.blog.id, path)).url;
+
+    // Saved before the template had the view, it takes /writing
+    await this.template({ "entry.html": "{{{entry.html}}}" });
+    await this.write({ path: "/Writing.txt", content: "# Writing\n\nA post" });
+    expect(await urlOf("/Writing.txt")).toEqual("/writing");
+
+    // The view wins at once, before the entry is saved again
+    await this.template(writingTemplate, writingViews);
+
+    let res = await this.get("/writing", { redirect: "manual" });
+    expect(res.status).toEqual(200);
+    expect(await res.text()).toContain("The writing page");
+
+    // Saved again, the entry moves to a URL of its own
+    await this.write({ path: "/Writing.txt", content: "# Writing\n\nA post!" });
+
+    const moved = await urlOf("/Writing.txt");
+    expect(moved).not.toEqual("/writing");
+    expect(await this.text(moved, { redirect: "manual" })).toContain("A post!");
+
+    // and its old URL serves the view rather than redirecting
+    res = await this.get("/writing", { redirect: "manual" });
+    expect(res.status).toEqual(200);
+    expect(await res.text()).toContain("The writing page");
+
+    // A new entry never takes the view's URL
+    await this.write({ path: "/b/writing.txt", content: "# Writing\n\nB" });
+    expect(await urlOf("/b/writing.txt")).not.toEqual("/writing");
+
+    // A URL set with Link still beats the view
+    await this.write({ path: "/c.txt", content: "Link: /writing\n\nMine" });
+    expect(await urlOf("/c.txt")).toEqual("/writing");
+    expect(await this.text("/writing", { redirect: "manual" })).toContain(
+      "Mine"
+    );
+  });
+
   it("will not render a scheduled entry unless the query string scheduled is set to true", async function () {
     // 1 year from now
     const date = new Date();

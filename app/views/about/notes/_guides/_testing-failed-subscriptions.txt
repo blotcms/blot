@@ -3,7 +3,7 @@
 To simulate failed renewals:
 
 1. Create new Stripe test plan ```blot_10``` which costs $10 per day.
-   Switch to using this guide in config/index.js  (config.stripe.plan)
+   Switch to it in config/billing/prices.js (the USD `stripe.month` plan)
 
 2. Create new test users on this plan with the valid test card number ```4242 4242 4242 4242 ```
 ```

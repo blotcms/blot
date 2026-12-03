@@ -87,3 +87,13 @@ done
 
 echo "Running blue-green.sh $SHA on the host"
 ssh "$TARGET" "$REMOTE_ENV\$HOME/proxy-deploy/blue-green.sh $SHA"
+
+# One email for the whole deploy, now both units run the new image. The units
+# email only when they restart (app/index.js). Not for a host cycle's target,
+# which deploys to a host that isn't live yet. A failure doesn't fail the
+# deploy, which has already happened.
+if [ "$TARGET" = blot ]; then
+  SUBJECT_B64="$(git -C "$ROOT" log -1 --pretty=%s "$SHA" | base64 | tr -d '\n')"
+  ssh "$TARGET" "timeout 60 docker exec --user 1000:1000 -e HOME=/home/node blot-blue node /usr/src/app/scripts/deploy/deployed-email.js $SHA $SUBJECT_B64" \
+    || echo "Could not send the deployment email" >&2
+fi
