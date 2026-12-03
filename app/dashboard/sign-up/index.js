@@ -75,6 +75,8 @@ signup.route("/first-site");
 alreadyPaid.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
+  // The form in a white card on grey (css/authenticate.css)
+  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
   res.locals.error = req.query.error;
   res.render("dashboard/sign-up/paid");
 });
@@ -144,6 +146,8 @@ paymentForm.get(function (req, res, next) {
 
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
+  // The form in a white card on grey (css/authenticate.css)
+  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = config.paypal.plan;
