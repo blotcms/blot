@@ -66,12 +66,15 @@ document.querySelectorAll("time[data-relative]").forEach(function (time) {
   time.textContent = text;
 });
 
-// The Updates page's Done list: "Done today" over today's changes, rather
-// than "Done" with a "Today" heading under it. Earlier days keep theirs
-const done = document.querySelector("[data-done-heading]");
-const first = done && done.nextElementSibling;
-const firstTime = first && first.querySelector("time[data-relative]");
-if (firstTime && firstTime.textContent === "Today") {
-  done.textContent = "Done today";
+// The Updates page's Done list: "Done today" or "Done yesterday" over the
+// latest day's changes, rather than "Done" with a "Today" or "Yesterday"
+// heading under it. Earlier days keep theirs
+// (the Updates page, and "What we're working on" on About and the homepage)
+document.querySelectorAll("[data-done-heading]").forEach(function (done) {
+  const first = done.parentElement.querySelector(".news-day");
+  const firstTime = first && first.querySelector("time[data-relative]");
+  const when = firstTime && firstTime.textContent;
+  if (when !== "Today" && when !== "Yesterday") return;
+  done.textContent = "Done " + when.toLowerCase();
   first.hidden = true;
-}
+});

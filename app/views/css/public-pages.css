@@ -287,6 +287,15 @@
   line-height: 20px;
 }
 
+/* Each day's date, as on Updates (.news-day), the first at the top */
+.documentation-article .about-work-clip > .news-day {
+  margin-top: 16px;
+}
+
+.documentation-article .about-work-clip > .news-day:first-child {
+  margin-top: 0;
+}
+
 .documentation-article .about-work-more {
   margin: 8px 0 0;
   font-size: 14px;
@@ -775,14 +784,13 @@
 /* Done: each day under its date, a ticked box beside each change. Also
    About's "What we're working on" (partials/about-work.html), where To do's
    items have an empty box */
+/* Each day's date in To do's grey and size (.news-column > h2) */
 .documentation-article .news-day {
   margin: 24px 0 8px;
   padding: 0;
   border: 0;
-  color: rgb(18 18 18 / 40%);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
 }
 
 .news-done {

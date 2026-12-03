@@ -167,4 +167,4 @@ const build = async () => {
   }
 };
 
-module.exports = { middleware, build, load };
+module.exports = { middleware, build, load, format };

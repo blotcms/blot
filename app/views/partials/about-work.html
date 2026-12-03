@@ -6,7 +6,9 @@
      to 4, each cut short with a fade; under To do, the brochure's small
      grey pill (partials/header.css) to the Updates page, which has the list
      in full (css/public-pages.css). Each item has the Updates page's mark
-     beside it, an empty ring or the Pricing page's tick (.news-done) -->
+     beside it, an empty ring or the Pricing page's tick (.news-done), and
+     the changes under each day's date, as on Updates (js/relative-dates.js
+     joins the first to Done: "Done yesterday") -->
 <h2 id="working-on">What we’re working on</h2>
 <div class="about-work">
   <section class="about-work-part" aria-labelledby="about-work-todo">
@@ -21,13 +23,16 @@
     <p class="about-work-more"><a class="small-button" href="/news">View updates</a></p>
   </section>
   <section class="about-work-part" aria-labelledby="about-work-done">
-    <h3 id="about-work-done">Done</h3>
+    <h3 id="about-work-done" data-done-heading>Done</h3>
     <div class="about-work-clip">
+      {{#done}}
+      <h4 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h4>
       <ul class="about-work-list news-done">
-        {{#done}}
+        {{#commits}}
         <li><span class="icon-small-check" aria-hidden="true"></span>{{.}}</li>
-        {{/done}}
+        {{/commits}}
       </ul>
+      {{/done}}
     </div>
   </section>
 </div>
