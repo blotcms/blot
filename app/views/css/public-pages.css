@@ -1000,9 +1000,87 @@
   display: block;
 }
 
-/* A link out, as the 2014 launch's thread: the brochure's small grey pill
-   (partials/header.css), on its own line under the event */
-.timeline-rail .small-button {
+/* A link out, as the 2014 launch's thread: the dashboard's Visit site pill
+   (dashboard/css/global-sync.css, .visit-site-pill) in grey, its arrow in
+   a circle at the end, on its own line under the event */
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  box-sizing: border-box;
+  padding: 2px 4px 2px 12px;
+  border-radius: 999px;
+  background: #f4f3f1;
+  color: #343433;
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.link-pill:hover {
+  background: #ecebe8;
+  color: #343433;
+  text-decoration: none;
+}
+
+.link-pill:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.link-pill-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #767676;
+  color: #fff;
+}
+
+.link-pill-icon svg {
+  display: block;
+}
+
+.link-pill:hover .link-pill-icon svg,
+.link-pill:focus-visible .link-pill-icon svg {
+  animation: link-pill-arrow 360ms;
+}
+
+@keyframes link-pill-arrow {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+
+  39.99% {
+    transform: translate(12px, -12px);
+  }
+
+  40% {
+    transform: translate(-12px, 12px);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-pill:hover .link-pill-icon svg,
+  .link-pill:focus-visible .link-pill-icon svg {
+    animation: none;
+  }
+}
+
+.timeline-rail .link-pill {
   margin-top: 8px;
 }
 
