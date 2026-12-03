@@ -172,9 +172,10 @@
   background: #fff;
 }
 
-/* No fade behind the header (partials/header.css): the card is centred
-   clear of it, so nothing slips under it */
+/* The header (partials/header.css) with no fade behind it, scrolling
+   away above the card on narrow screens */
 .sign-up-page .public-header {
+  position: relative;
   background: none;
 }
 
@@ -183,18 +184,40 @@
   content: none;
 }
 
-/* The card centred in the viewport, as if the header weren't there: the
-   container pulled up under it (its 96px and main's 16px) and a viewport
-   tall, at least 2rem from the viewport's top and bottom */
+/* Main's and its section's padding and main's 101vh (base.css) would
+   push the card down and leave the page scrolling past it */
+.sign-up-page main.content,
+.sign-up-page .main-section {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .sign-up-page .authenticate-container {
-  display: flex;
-  box-sizing: border-box;
-  flex-direction: column;
-  justify-content: center;
   max-width: 424px;
-  min-height: 100vh;
-  margin: -112px auto 0;
-  padding: 2rem 0;
+  margin: 0 auto;
+  padding: 0 0 2rem;
+}
+
+/* Wide enough that the card clears the logo and the close button, the
+   header floats over the page, out of its flow, and the card centres in
+   the viewport, at least 2rem from its top and bottom */
+@media (min-width: 900px) {
+  .sign-up-page .public-header {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .sign-up-page .authenticate-container {
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 0;
+  }
 }
 
 /* Card and PayPal stacked in one cell (dashboard/sign-up/index.html) */
