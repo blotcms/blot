@@ -266,8 +266,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
 }
 
-.public-header .site-brand,
-.template-page-header .site-brand {
+.public-header .site-brand {
   flex-direction: column;
   justify-content: flex-start;
   gap: 10px;
@@ -279,8 +278,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   font: 400 12px / 1 var(--font-family);
 }
 
-.public-header .site-brand-folder,
-.template-page-header .site-brand-folder {
+.public-header .site-brand-folder {
   position: relative;
   display: grid;
   place-items: center;
@@ -288,8 +286,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   height: 37px;
 }
 
-.public-header .site-brand-folder::before,
-.template-page-header .site-brand-folder::before {
+.public-header .site-brand-folder::before {
   position: absolute;
   inset: -9px -5px;
   border-radius: 6px;
@@ -300,16 +297,14 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   content: "";
 }
 
-.public-header .site-brand-logo,
-.template-page-header .site-brand-logo {
+.public-header .site-brand-logo {
   z-index: 1;
   width: 44px;
   height: 37px;
   margin: 0;
 }
 
-.public-header .site-brand-label,
-.template-page-header .site-brand-label {
+.public-header .site-brand-label {
   padding: 1.5px 3.5px;
   border-radius: 4px;
   line-height: 14px;
@@ -317,9 +312,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 }
 
 .public-header .site-brand:hover .site-brand-folder::before,
-.public-header .site-brand:focus-visible .site-brand-folder::before,
-.template-page-header .site-brand:hover .site-brand-folder::before,
-.template-page-header .site-brand:focus-visible .site-brand-folder::before {
+.public-header .site-brand:focus-visible .site-brand-folder::before {
   opacity: 1;
 }
 

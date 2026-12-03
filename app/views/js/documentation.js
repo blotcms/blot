@@ -14,10 +14,13 @@ require("./questions-textarea.js");
 require("./questions-edit.js");
 require("./watch.js");
 require("./details-dismiss.js");
+require("./details-hash.js");
 require("./account-confirm-payment.js");
 require("./public-menu.js");
 require("./relative-dates.js");
 require("./discover.js");
+require("./people-pick.js");
+require("./template-modal.js");
 
 require("../../build/plugins/callouts/public.js");
 

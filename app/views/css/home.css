@@ -141,10 +141,12 @@
 }
 
 /* Create a website (the homepage's hero, the plan's card, partials/
-   pricing-plan.html): Apple's hero Buy button (apple.com,
+   pricing-plan.html) and Updates' Subscribe (css/public-pages.css,
+   .news-sign-up): Apple's hero Buy button (apple.com,
    .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
    words on phones */
-.home-intro-cta {
+.home-intro-cta,
+.news-sign-up input[type="submit"] {
   display: inline-block;
   box-sizing: border-box;
   min-width: 28px;
@@ -161,17 +163,20 @@
   white-space: nowrap;
 }
 
-.home-intro-cta:hover {
+.home-intro-cta:hover,
+.news-sign-up input[type="submit"]:hover {
   background: rgb(0, 119, 237);
   color: rgb(255, 255, 255);
   text-decoration: none;
 }
 
-.home-intro-cta:active {
+.home-intro-cta:active,
+.news-sign-up input[type="submit"]:active {
   background: rgb(0, 110, 219);
 }
 
-.home-intro-cta:focus-visible {
+.home-intro-cta:focus-visible,
+.news-sign-up input[type="submit"]:focus-visible {
   outline: 2px solid #0071e3;
   outline-offset: 3px;
 }
@@ -1027,31 +1032,6 @@
   display: flex;
 }
 
-/* See all templates, Read the documentation and All tools in a grey
-   pill, as tall as the carousel's arrows */
-.documentation-article .home-pill {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  background: #f4f3f1;
-  color: var(--text-color);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.documentation-article .home-pill:hover {
-  background: #ecebe8;
-  text-decoration: none;
-}
-
-.documentation-article .home-pill:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
 /* Grey circles the size of a person's picture, the cards' grey */
 .home-carousel-arrow {
   display: grid;
@@ -1110,15 +1090,25 @@
 }
 
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
-   and how Blot is funded, side by side on columns 2 and 3 */
+   and how Blot is funded, side by side on columns 2 and 3 here, the note
+   under the card, full width, on Pricing */
 .home-pricing {
   margin-top: 16px;
 }
 
-.home-pricing > p {
-  margin: 16px 0 0;
+.home-pricing-note {
+  margin-top: 16px;
+}
+
+.home-pricing-note > p {
+  margin: 0;
   font-size: 16px;
   line-height: 24px;
+}
+
+/* The pill to About, as the homepage's other onward links */
+.home-pricing-note > .home-onward {
+  margin-top: 16px;
 }
 
 @media (min-width: 1081px) {
@@ -1129,8 +1119,13 @@
     align-items: start;
   }
 
-  .home-pricing > p {
+  .home-pricing-note {
     margin: 0;
+  }
+
+  /* On the Pricing page the note sits under the card, across the page */
+  .pricing-page .home-pricing-note {
+    grid-column: 1 / -1;
   }
 }
 

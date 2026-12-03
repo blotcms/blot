@@ -5,7 +5,8 @@
 // the word with a capital, for a heading or the start of a row.
 // data-relative="elapsed" (the footer's "Updated …") says how long ago at
 // any age: minutes or hours within a day, then yesterday, days, weeks and
-// months.
+// months. data-relative="days" (the footer's "Started …") counts the
+// days, however many: "4,493 days ago".
 
 function calendarDay(date) {
   return Math.round(
@@ -44,23 +45,36 @@ function elapsed(date, now) {
   return count(Math.max(1, Math.floor(days / 30.44)), "month");
 }
 
+function days(date, now) {
+  const n = calendarDay(now) - calendarDay(date);
+  if (n < 2) return null;
+  return n.toLocaleString("en-GB") + " days ago";
+}
+
 document.querySelectorAll("time[data-relative]").forEach(function (time) {
   const date = parse(time.getAttribute("datetime") || "");
   if (isNaN(date)) return;
   const mode = time.getAttribute("data-relative");
   let text =
-    mode === "elapsed" ? elapsed(date, new Date()) : label(date, new Date());
+    mode === "elapsed"
+      ? elapsed(date, new Date())
+      : mode === "days"
+        ? days(date, new Date())
+        : label(date, new Date());
   if (!text) return;
   if (mode === "capital") text = text.charAt(0).toUpperCase() + text.slice(1);
   time.textContent = text;
 });
 
-// The Updates page's Done list: "Done today" over today's changes, rather
-// than "Done" with a "Today" heading under it. Earlier days keep theirs
-const done = document.querySelector("[data-done-heading]");
-const first = done && done.nextElementSibling;
-const firstTime = first && first.querySelector("time[data-relative]");
-if (firstTime && firstTime.textContent === "Today") {
-  done.textContent = "Done today";
+// The Updates page's Done list: "Done today" or "Done yesterday" over the
+// latest day's changes, rather than "Done" with a "Today" or "Yesterday"
+// heading under it. Earlier days keep theirs
+// (the Updates page, and "What we're working on" on About and the homepage)
+document.querySelectorAll("[data-done-heading]").forEach(function (done) {
+  const first = done.parentElement.querySelector(".news-day");
+  const firstTime = first && first.querySelector("time[data-relative]");
+  const when = firstTime && firstTime.textContent;
+  if (when !== "Today" && when !== "Yesterday") return;
+  done.textContent = "Done " + when.toLowerCase();
   first.hidden = true;
-}
+});

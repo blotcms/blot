@@ -17,7 +17,7 @@ describe("documentation when redis is unavailable", function () {
 
     try {
       res = await this.fetch(
-        config.protocol + config.host + "/news/confirm/abc"
+        config.protocol + config.host + "/updates/confirm/abc"
       );
       body = await res.text();
     } finally {

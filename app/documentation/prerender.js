@@ -41,7 +41,7 @@ const DYNAMIC = [
   /^\/discover$/, // the feed, from Redis
   /^\/questions(\/|$)/, // posts from Redis, a CSRF token
   /^\/templates\/search(\/|$)/, // the query
-  /^\/news\/./, // the sign-up and cancel forms and links
+  /^\/updates\/./, // the sign-up and cancel forms and links
   /^\/sites(\/|$)/,
   /^\/clients(\/|$)/,
   /^\/dashboard(\/|$)/,

@@ -912,7 +912,7 @@ function corpus() {
     "/questions/tags",
     "/questions/search?query=cats",
     "/questions/feed.rss",
-    "/news",
+    "/updates",
     "/about",
     "/contact",
     "/sitemap.xml",
@@ -961,8 +961,8 @@ function corpus() {
     "/paypal-webhook",
     "/questions/123",
     "/questions/ask",
-    "/news/sign-up",
-    "/news/cancel",
+    "/updates/sign-up",
+    "/updates/cancel",
     "/questions/12/edit",
     "/questions/12/new",
     "/sites/EXAMPLE/status-not",
@@ -1427,6 +1427,14 @@ function diff(spec, ra, rb) {
 const H3 = 'h3=":443"; ma=86400';
 const INTENDED = [
   {
+    id: "updates-forms-bypass-cache",
+    class: "intended",
+    whole: true,
+    reason:
+      "The Updates page moved from /news to /updates, so the newsletter's sign-up and cancel forms, whose CSRF tokens must not be cached, bypass the cache at /updates/sign-up and /updates/cancel; the baseline has no rule for those paths and caches them.",
+    match: (c) => /^\/updates\/(sign-up|cancel)(\?|$)/.test(c.spec.path),
+  },
+  {
     id: "http3-off-clears-alt-svc",
     class: "intended",
     reason:
@@ -1833,6 +1841,10 @@ let COUNT_EXPLAINED = new Set([
   "/head-site.html",
   "/first-head.html",
   "/p/strong-etag",
+  // The newsletter forms moved from /news to /updates and bypass the cache
+  // there, so every pass reaches Node (updates-forms-bypass-cache)
+  "/updates/sign-up",
+  "/updates/cancel",
 ]);
 const COUNT_OK = (c) => COUNT_EXPLAINED.has(c.path);
 

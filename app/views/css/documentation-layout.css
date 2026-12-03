@@ -136,7 +136,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.home-tools) > li {
+.documentation-article > ul:not(.card-grid):not(.home-tools):not(.tool-rows) > li {
   font-size: 16px;
   line-height: 24px;
 }
@@ -170,6 +170,27 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   scroll-margin-top: 128px;
   border: 0;
   border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+/* A heading straight under the title (a tool's page opens with one,
+   views/how/tools/tool.html) starts the page, so no hairline over it */
+.documentation-article.has-trail > h1 + h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A heading inside a section in the h2's type, 32px below what's above
+   it, with no rule of its own (base.css gives h3 a 16px size, a rule
+   under it and a 600px width) */
+.documentation-article > h3 {
+  max-width: none;
+  margin: 32px 0 0;
+  padding: 0;
+  border: 0;
   font-size: 14px;
   font-weight: 560;
   line-height: 20px;

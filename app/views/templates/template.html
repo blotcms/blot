@@ -1,7 +1,23 @@
 {{#template}}
-{{> preview-header}}
-
+<!-- No header: the page is the template, its screenshot in the
+     templates index's card (css/blot.css), and the details on the right
+     under the arrows to the previous and next template and the circle
+     back to /templates (.template-page-nav), then its name as the
+     templates index titles itself, followed by template in the header's
+     grey -->
 <div class="template-showcase">
+    <nav class="template-page-nav" aria-label="Templates">
+        <a class="home-carousel-arrow" href="/templates/{{previous.slug}}" aria-label="Previous template, {{previous.name}}">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
+        </a>
+        <a class="home-carousel-arrow" href="/templates/{{next.slug}}" aria-label="Next template, {{next.name}}">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+        </a>
+        <a class="home-carousel-arrow template-page-close" href="/templates" aria-label="Back to templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+        </a>
+    </nav>
+
     <section class="template-preview">
         <a target="_blank" class="template-preview-link" href="{{{preview}}}/">
             <img class="template-preview-image" src="{{#cdn}}/images/examples/{{slug}}/0.png{{/cdn}}" alt="{{name}} template preview" />
@@ -9,10 +25,29 @@
     </section>
 
     <section class="template-folder-wrapper">
+        <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
         <div class="template-page-actions">
-            <a href="/sites/sign-up" class="template-use-button">Create a website</a>
-            <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
+            <a href="/sites/sign-up" class="template-use-button">Use this template</a>
+            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
         </div>
+
+        <!-- The template's folder in a grey card, under the actions. With a
+             ZIP, the whole card downloads it, its label at the card's
+             top; the window itself is a picture, hidden from screen
+             readers, so the link's name is the label -->
+        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
+        {{^zip}}<div class="template-folder-card">{{/zip}}
+            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+            {{#zip}}
+            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
+            {{/zip}}
+        {{#zip}}</a>{{/zip}}
+        {{^zip}}</div>{{/zip}}
+
 
         {{#README}}
         <div class="template-readme">
@@ -20,29 +55,14 @@
         </div>
         {{/README}}
 
-        {{#relatedExampleCategories.length}}
-        <div class="template-related-examples">
-            <h2>Who uses this template</h2>
-            <ul class="pill-navigation">
-                {{#relatedExampleCategories}}
-                <li><a href="{{href}}">{{label}}</a></li>
-                {{/relatedExampleCategories}}
-            </ul>
-        </div>
-        {{/relatedExampleCategories.length}}
+        {{#templateCategories.length}}
+        <!-- The category it's in, a pill to its list, at the sidebar's foot -->
+        <p class="template-page-categories">
+            {{#templateCategories}}<a class="link-pill" href="{{href}}">{{name}}</a>{{/templateCategories}}
+        </p>
+        {{/templateCategories.length}}
 
-        {{#zip}}
-        <a href="{{{zip}}}" target="_blank" class="template-button template-folder-download">
-            <span class="icon-download"></span>&thinsp;
-            Download folder
-        </a>
-        {{/zip}}
 
-        <div class="template-folder">
-            <div class="template-folder-scale">
-                <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
-            </div>
-        </div>
 
     </section>
 </div>

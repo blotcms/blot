@@ -27,6 +27,11 @@ span.icon-small-check {
     --icon-checkbox-empty-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMi43NSAxaDEwLjVjLjk2NiAwIDEuNzUuNzg0IDEuNzUgMS43NXYxMC41QTEuNzUgMS43NSAwIDAgMSAxMy4yNSAxNUgyLjc1QTEuNzUgMS43NSAwIDAgMSAxIDEzLjI1VjIuNzVDMSAxLjc4NCAxLjc4NCAxIDIuNzUgMVpNMi41IDIuNzV2MTAuNWMwIC4xMzguMTEyLjI1LjI1LjI1aDEwLjVhLjI1LjI1IDAgMCAwIC4yNS0uMjVWMi43NWEuMjUuMjUgMCAwIDAtLjI1LS4yNUgyLjc1YS4yNS4yNSAwIDAgMC0uMjUuMjVaIi8+PC9zdmc+");
 }
 
+/* An empty ring, the size of icon-small-check, for a task not yet done */
+span.icon-small-circle {
+    mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMiAxMiIgd2lkdGg9IjEyIiBoZWlnaHQ9IjEyIj48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik02IDBhNiA2IDAgMSAxIDAgMTJBNiA2IDAgMCAxIDYgMFptMCAxLjFhNC45IDQuOSAwIDEgMCAwIDkuOCA0LjkgNC45IDAgMCAwIDAtOS44WiI+PC9wYXRoPjwvc3ZnPg==");
+}
+
 span.icon-checkbox {
     mask-image: var(--icon-checkbox-mask);
 }

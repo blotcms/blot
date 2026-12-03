@@ -1,6 +1,6 @@
 <!-- The documentation's layout, as on About (about/template.html): the
      About pages in the sidebar, Updates last and current
-     (documentation/news.js); in the column, the title, the newsletter's
+     (documentation/updates.js); in the column, the title, the newsletter's
      schedule, the sign-up form in a grey card, then To do and Done in two
      columns, each day's work under its date -->
 <div class="documentation-layout has-intro public-page news-page">
@@ -10,23 +10,30 @@
     </nav>
   </aside>
 
-  <div class="documentation-article">
+  <div class="documentation-article has-trail">
     <details class="documentation-contents">
       <summary>Contents</summary>
       <nav aria-label="About contents">
         {{> about-links}}
       </nav>
     </details>
+    <!-- The title as a breadcrumb from About, as on About's other pages -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/about">About</a></li>
+        <li aria-current="page"><span class="truncate">Updates</span></li>
+      </ol>
+    </nav>
     <h1>Updates</h1>
     <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
 
-    <form action="/news/sign-up" method="POST" class="public-page-card news-sign-up">
+    <form action="/updates/sign-up" method="POST" class="public-page-card news-sign-up">
       <input type="text" name="email" placeholder="Email" class="news-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p>
         <label for="contact_gfhkj">Your email address</label>
         <input type="text" required="" name="contact_gfhkj" id="contact_gfhkj">
       </p>
-      <input type="submit" value="Subscribe to updates" />
+      <input type="submit" value="Subscribe" />
     </form>
 
     <!-- To do and Done side by side across columns 2 to 4, as About's
@@ -41,7 +48,7 @@
         <ul class="news-done news-todo">
           {{#items}}
           <li>
-            <span class="icon-checkbox-empty" aria-hidden="true"></span>
+            <span class="icon-small-circle" aria-hidden="true"></span>
             {{{html}}}
           </li>
           {{/items}}
@@ -54,13 +61,26 @@
         {{#days}}
         <h3 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h3>
         <ul class="news-done">
-          {{#commits}}
+          {{#shown}}
           <li>
-            <span class="icon-checkbox" aria-hidden="true"></span>
+            <span class="icon-small-check" aria-hidden="true"></span>
             <a rel="nofollow" href="https://github.com/blotcms/blot/commit/{{ hash }}">{{ message }}</a>
           </li>
-          {{/commits}}
+          {{/shown}}
         </ul>
+        {{#moreCount}}
+        <details class="news-more">
+          <summary><span class="news-more-dots" aria-hidden="true"><svg viewBox="0 0 16 16" width="8" height="8" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span>{{moreCount}} more</summary>
+          <ul class="news-done">
+            {{#more}}
+            <li>
+              <span class="icon-small-check" aria-hidden="true"></span>
+              <a rel="nofollow" href="https://github.com/blotcms/blot/commit/{{ hash }}">{{ message }}</a>
+            </li>
+            {{/more}}
+          </ul>
+        </details>
+        {{/moreCount}}
         {{/days}}
       </section>
     </div>

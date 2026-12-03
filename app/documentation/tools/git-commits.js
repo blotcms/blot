@@ -35,6 +35,9 @@ const load = async () => {
 // viewer's own calendar
 const DATE_FORMAT = "D MMM YYYY";
 
+// How many of a day's changes show before the rest fold away
+const SHOWN = 5;
+
 function format({ recent_commits, days }) {
   return {
     recent_commits,
@@ -48,6 +51,11 @@ function format({ recent_commits, days }) {
         day: commits[0].time,
         datetime: moment(commits[0].date).format("YYYY-MM-DD"),
         commits,
+        // The first few shown, the rest folded under "3 more"
+        // (views/updates/index.html)
+        shown: commits.slice(0, SHOWN),
+        more: commits.slice(SHOWN),
+        moreCount: Math.max(0, commits.length - SHOWN),
       };
     }),
   };
@@ -167,4 +175,4 @@ const build = async () => {
   }
 };
 
-module.exports = { middleware, build, load };
+module.exports = { middleware, build, load, format, SHOWN };

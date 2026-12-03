@@ -46,7 +46,7 @@ news.get("/", gitCommits, loadToDo, function (req, res) {
   } catch (e) {
     console.log(e);
   }
-  res.render("news");
+  res.render("updates");
 });
 
 // The rest of these pages should not be cached
@@ -61,13 +61,13 @@ news.get("/sign-up", function (req, res) {
   if (!req.query || !req.query.email) return res.redirect(req.baseUrl);
   res.locals.email = req.query.email;
   res.locals.title = "Sign up";
-  res.render("news/sign-up");
+  res.render("updates/sign-up");
 });
 
 news.get("/cancel", function (req, res) {
   res.locals.email = req.query.email;
   res.locals.title = "Cancel";
-  res.render("news/cancel");
+  res.render("updates/cancel");
 });
 
 function confirmationKey(guid) {
@@ -90,11 +90,11 @@ async function mayEmail(kind, email) {
 }
 
 function confirmationLink(guid) {
-  return "https://" + config.host + "/news/confirm/" + guid;
+  return "https://" + config.host + "/updates/confirm/" + guid;
 }
 
 function cancellationLink(guid) {
-  return "https://" + config.host + "/news/cancel/" + guid;
+  return "https://" + config.host + "/updates/cancel/" + guid;
 }
 
 // Removes guid from visible breadcrumbs
@@ -127,7 +127,7 @@ news.post("/cancel", parse, async function (req, res, next) {
       await Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, locals);
     }
 
-    res.redirect("/news/cancel?email=" + encodeURIComponent(email));
+    res.redirect("/updates/cancel?email=" + encodeURIComponent(email));
   } catch (err) {
     next(err);
   }
@@ -152,7 +152,7 @@ news.get("/cancel/:guid", async function (req, res, next) {
     }
 
     res.locals.title = "Cancelled";
-    res.render("news/cancelled");
+    res.render("updates/cancelled");
   } catch (err) {
     next(err);
   }
@@ -168,7 +168,7 @@ news.get("/confirm/:guid", async function (req, res, next) {
     var added = await client.sAdd(listKey, email);
     var locals = {
       email: email,
-      cancel: "https://" + config.host + "/news/cancel",
+      cancel: "https://" + config.host + "/updates/cancel",
     };
 
     res.locals.title = "Confirmed";
@@ -213,7 +213,7 @@ news.post("/sign-up", parse, async function (req, res, next) {
       await Email.NEWSLETTER_SUBSCRIPTION_CONFIRMATION(null, locals);
     }
 
-    res.redirect("/news/sign-up?email=" + encodeURIComponent(email));
+    res.redirect("/updates/sign-up?email=" + encodeURIComponent(email));
   } catch (err) {
     next(err);
   }

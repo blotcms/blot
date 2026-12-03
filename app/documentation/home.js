@@ -26,7 +26,10 @@ module.exports = async function home(req, res) {
   res.locals.homeToolsSpriteWidth = homeTools.spriteWidth;
   // A few people under the hero, as Discover's People card shows them
   // (partials/discover-people-items.html)
-  res.locals.stripPeople = { sites: await people(featured, STRIP_PEOPLE) };
+  res.locals.stripPeople = {
+    sites: await people(featured, STRIP_PEOPLE),
+    count: STRIP_PEOPLE,
+  };
   // The file types' grid (views/how/supported_file_grid.html) without Org
   // Mode
   res.locals.homeFiles = true;

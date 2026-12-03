@@ -183,9 +183,11 @@ background {
   margin-top: 40px;
 }
 
-/* The templates index's title; Discover's (discover.html) too */
+/* The templates index's title; Discover's (discover.html) and a
+   template's own page (templates/template.html) too */
 .wide-page h1,
-.discover-intro h1 {
+.discover-intro h1,
+.template-folder-wrapper .template-page-title {
   grid-column: 1;
   max-width: none;
   margin: 0;
@@ -388,43 +390,101 @@ a.bordered-button {
   border-radius: 4px;
 }
 
-/* The logo where the other pages' header has it (partials/header.css),
-   then the breadcrumbs; the close button on the right */
-.template-page-header {
-  position: relative;
-  padding: 20px var(--page-margin) 12px calc(var(--page-margin) - 13px);
-}
-
-.template-page-header-row {
-  padding: 0 0 1em;
-  margin-top: 0;
+/* At the top of the right column, the homepage carousel's arrows
+   (css/home.css, .home-carousel-arrow) to the previous and next template
+   in /templates' order, and on the right the same circle back to
+   /templates */
+.template-page-nav {
+  grid-area: nav;
   display: flex;
-  gap: 16px;
-  align-items: center;
-}
-
-.template-page-header-trail {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.template-page-header-close {
-  margin-left: auto;
-}
-
-/* Use this template and View demo, at the top of the right column */
-.template-page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
   margin: 0 0 24px;
 }
 
-.template-page-actions .template-use-button,
-.template-page-actions .template-button {
+.template-page-nav .template-page-close {
+  margin-left: auto;
+}
+
+/* After the template's name, template in the header's section grey
+   (partials/header.css, .public-navigation a), a gutter above the
+   buttons */
+.template-folder-wrapper .template-page-title {
+  margin-bottom: 24px;
+}
+
+.template-page-title .template-page-kind {
+  color: #767676;
+}
+
+/* The category it's in as a pill (css/public-pages.css, .link-pill), at
+   the foot of the sidebar, 24px under the folder or notes above it */
+.template-folder-wrapper .template-page-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 0;
+}
+
+/* Create a website, View demo and Download folder, one to a row under
+   the template's name, each the sidebar's full width so they line up
+   with the folder card below. Pills as the header's buttons
+   (partials/header.css, .public-account) at a size that suits a
+   sidebar, with the same 8px between rows whether or not there is a
+   Download folder */
+.template-page-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* The sidebar aligns its children to the start, which would shrink the
+     rows to their words */
+  align-self: stretch;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.template-folder-wrapper .template-page-actions .template-use-button,
+.template-folder-wrapper .template-page-actions .template-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+/* The primary action in the header's blue-button treatment: the accent
+   colour, a shade darker when pointed at */
+.template-folder-wrapper .template-page-actions .template-use-button:hover {
+  filter: brightness(0.94);
+}
+
+/* The other two in the header's small grey button: the grey card colour,
+   a hairline border when pointed at */
+.template-folder-wrapper .template-page-actions .template-button {
+  background: var(--surface-muted-color, #f4f3f1);
+  color: var(--text-color);
+  font-weight: 400;
+}
+
+.template-folder-wrapper .template-page-actions .template-button:hover {
+  border-color: rgb(222, 222, 222);
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* A visible focus ring on each, kept off the pill's edge */
+.template-folder-wrapper .template-page-actions a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
 }
 
 .template-use-button {
@@ -440,15 +500,45 @@ a.bordered-button {
   font-weight: 600;
 }
 
+/* A template opened from a list of templates (js/template-modal.js): its
+   page as a sheet over the whole window, the list kept still behind it */
+.template-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--background-color, #fff);
+  color: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.template-modal::backdrop {
+  background: transparent;
+}
+
+.has-template-modal,
+.has-template-modal body {
+  overflow: hidden;
+}
+
 /* The screenshot on the left, three quarters of the width; the folder,
    smaller, in the last quarter */
 .template-showcase {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  grid-template-areas: "preview folder";
-  gap: 3rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "preview nav"
+    "preview folder";
+  gap: 0 3rem;
   align-items: start;
-  padding: 0 var(--page-margin);
+  padding: var(--page-margin) var(--page-margin) 0;
   margin-bottom: 3rem;
 }
 
@@ -469,15 +559,88 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* the template's folder, a pane window (app/helper/pane) */
-/* Laid out at a desktop window's size and scaled to the column as a whole,
-   as on the homepage cards (css/home.css): it looks like the same window
-   seen smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
-   plain number; older browsers get the fixed scale before it. */
+/* The template's folder in a grey card under Use this template and
+   See it live, a gutter above the README, the screenshot's card's shape and
+   corners (.template-preview-link), the window in the middle */
+.template-folder-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  /* 40px under the buttons (their 24px margin and this), a little more
+     than the gaps above, setting the folder apart from them */
+  margin: 16px 0 24px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* With a ZIP the card is the download link: Download folder and its size
+   at the card's top, centred, the window under it; a hairline
+   when pointed at, as the buttons above get */
+.template-folder-download {
+  grid-template-rows: auto minmax(0, 1fr);
+  color: var(--text-color);
+  text-decoration: none;
+  transition: box-shadow 150ms ease;
+}
+
+.template-folder-download:hover {
+  box-shadow: inset 0 0 0 1px rgb(222, 222, 222);
+}
+
+.template-folder-download:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The label a gutter in from the card's top; the window centred in the
+   room left under it, a gutter clear of the card's foot */
+.template-folder-download-label {
+  grid-row: 1;
+  padding: 24px 16px 0;
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.template-folder-download .template-folder {
+  grid-row: 2;
+  margin-bottom: 24px;
+}
+
+.template-folder-download-label .icon-download {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  vertical-align: -2px;
+  background-color: var(--text-color);
+}
+
+/* Its size and format, tiny and grey on the label's baseline */
+.template-folder-download-size {
+  margin-left: 4px;
+  color: #767676;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* The template's folder exactly as the templates index's cards show it on
+   hover (css/home.css, .home-template-folder), only scaled to this card:
+   a 600px window at 1.6:1, laid out at that desktop size and scaled as a
+   whole to 60% of the card's width, so it looks like the same window seen
+   smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
+   plain number; older browsers get the fixed scale before it */
+.template-folder-card .template-folder {
+  width: 60%;
+}
+
 .template-folder {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.25;
+  aspect-ratio: 1.6;
   container-type: inline-size;
 }
 
@@ -487,44 +650,57 @@ a.bordered-button {
   position: absolute;
   top: 0;
   left: 0;
-  width: 440px;
+  width: 600px;
   transform-origin: 0 0;
-  transform: scale(0.6);
+  transform: scale(0.45);
   /* Chrome before about 135 reads 100cqw inside atan2 as 100px, so the
      width goes through a registered length (--folder-width, css/home.css),
      which resolves 100cqw to pixels first */
   --folder-width: 100cqw;
-  transform: scale(clamp(0.5, tan(atan2(var(--folder-width), 440px)), 1));
+  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
 }
 
-.template-folder-wrapper .template-folder .pane {
-  --pane-w: 440px;
+.template-folder .pane {
+  margin: 0;
+  --pane-w: 600px;
   --pane-max: none;
-  width: 440px;
+  width: 600px;
   max-width: none;
-  aspect-ratio: 1.25;
+  aspect-ratio: 1.6;
 }
 
 .template-folder .pane-tree {
   overflow: hidden;
 }
 
-.template-folder-wrapper .template-folder-download {
-  margin: 0 0 12px;
-  padding-left: 0;
+/* The template's screenshot in a grey card, the templates index's card
+   (css/home.css, .home-template) scaled up with its proportions kept:
+   4:3, the screenshot 70% of its width in the middle, cut to the index's
+   1200:883 from the top, with the same corners and shadow */
+.template-preview-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  cursor: zoom-in;
 }
 
-.template-preview-link {
-  display: block;
-  cursor: zoom-in;
+.template-preview-link:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
 }
 
 .template-preview-image {
   display: block;
-  width: 100%;
+  width: 70%;
   height: auto;
-  border-radius: 12px;
-  box-shadow: inset 0 1px 0 #f5f4f5, 0 -1px 0 rgba(0,0,0,.11), 0 1px 0 rgba(0,0,0,.26), -1px 0 0 rgba(0,0,0,.13), 1px 0 0 rgba(0,0,0,.13);
+  aspect-ratio: 1200 / 883;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
 }
 
 /* Guide callouts: info / warning (from documentation template, scoped to avoid conflicts) */
@@ -801,151 +977,6 @@ ul.pill-navigation {
   color: var(--text-color);
 }
 
-/* A list of bordered links */
-
-.tool-list {
-  list-style: none;
-  padding: 0;
-  margin: 2em 0;
-  display: flex;
-  flex-wrap: wrap;
-  max-width: none;
-}
-
-.tool-list li {
-  margin: 0;
-  flex-basis: 100%;
-  padding: 0;
-  margin-bottom: 0.5em;
-}
-
-.tool-list a {
-  display: flex;
-  padding: 0.5em 1em;
-  font-size: 14px;
-  border-radius: 0.5em;
-  text-decoration: none;
-  color: var(--medium-text-color);
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
-}
-
-.tool-list a b {
-  font-weight: 600;
-  color: var(--text-color);
-  font-size: 16px;
-}
-
-/* an optional image in the link should have a width and height of 16px
-   and an appropriate margin */
-
-.tool-list a img {
-  width: 16px;
-  height: 16px;
-  margin: 0.4em 0.8em 0.4em 0;
-}
-
-.tool-list a:hover {
-  background: var(--light-background-color);
-  color: var(--light-accent-color);
-  border-color: var(--light-accent-color);
-}
-
-.main-section-content > .tool-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25em 1rem;
-  max-width: none;
-}
-
-.main-section-content > .tool-list li {
-  min-width: 0;
-  margin-bottom: 0;
-}
-
-.top-tool-row {
-  display: grid;
-  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-  column-gap: 1.5rem;
-  align-items: start;
-  border-top: 1px solid var(--border-color);
-  padding-top: 12px;
-  margin-bottom: 12px;
-}
-
-.tool-category {
-  width: auto;
-  min-width: 0;
-}
-
-.tool-category-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.tool-category .category-description {
-  font-size: 14px;
-  color: var(--medium-text-color);
-  padding-right: 24px;
-}
-
-.tool-category .category-description p {
-  margin-top: 12px
-}
-
-.top-tool-row h3 {
-  border-bottom: none;
-  margin-top: 0;
-  padding-bottom: 0;
-}
-
-.tool-category-view-all {
-  flex-shrink: 0;
-  color: var(--accent-color);
-  font-size: 14px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.top-tools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-.top-tools li {
-  min-width: 0;
-  margin: 0;
-}
-
-.top-tools li a {
-  background-color: #fbfaf9;
-  flex-direction: column;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 1.5em;
-}
-
-@media screen and (max-width: 900px) {
-  .top-tool-row {
-    grid-template-columns: 1fr;
-    row-gap: 1rem;
-  }
-  .top-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media screen and (max-width: 600px) {
-  .main-section-content > .tool-list {
-    grid-template-columns: 1fr;
-  }
-}
-
 .sync-status.syncing .sync-status-icon .status-syncing {
   display: inline-block;
 }
@@ -1118,6 +1149,15 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
+/* The price, then the period beside it on the same baseline, in the
+   navigation links' grey */
+.pricing-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
 .documentation-article .pricing-price {
   margin: 0;
   font: 400 32px / 32px var(--font-family);
@@ -1125,8 +1165,8 @@ body.watch-page .main-section {
 }
 
 .documentation-article .pricing-period {
-  margin: 6px 0 20px;
-  color: rgb(18 18 18 / 40%);
+  margin: 0;
+  color: #767676;
 }
 
 .pricing-features {
@@ -1511,40 +1551,21 @@ body.watch-page .main-section {
   margin-top: 0;
 }
 
-.template-folder-wrapper .template-related-examples {
-  margin: 0 0 32px;
-}
-
-.template-folder-wrapper .template-related-examples h2 {
-  margin: 0 0 8px;
-  font-size: 14px;
-}
-
 @media screen and (max-width: 768px) {
-  .template-page-header {
-    padding: 1.5rem 1.5rem 1rem;
-  }
-  .template-page-header-row {
-    align-items: flex-start;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-  .template-page-header #breadcrumbs-container {
-    margin-bottom: 0;
-  }
   .template-showcase {
     grid-template-columns: 1fr;
-    grid-template-areas: "preview" "folder";
-    gap: 2rem;
-    padding: 0 1.5rem;
+    grid-template-rows: auto;
+    grid-template-areas: "nav" "preview" "folder";
+    gap: 0;
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  .template-showcase .template-preview {
+    margin-bottom: 2rem;
   }
 }
 
 @media screen and (max-width: 480px) {
-  .template-page-header {
-    padding-right: 1rem;
-    padding-left: 1rem;
-  }
   .template-showcase {
     padding-right: 1rem;
     padding-left: 1rem;

@@ -89,18 +89,6 @@
   color: var(--text-color);
 }
 
-/* The homepage's grey button (css/home.css, .home-intro-cta) at the
-   column's size, as Pricing's Create a website */
-.documentation-article .public-page-button {
-  background: #f4f3f1;
-  color: #333;
-}
-
-.documentation-article .public-page-button:hover {
-  background: #ecebe8;
-  color: #000;
-}
-
 /* Lists in the column (Terms, Privacy) */
 .documentation-article .public-page-list {
   margin: 16px 0 0;
@@ -299,6 +287,27 @@
   line-height: 20px;
 }
 
+/* Each day's date and "3 more", as on Updates (.news-day, .news-more).
+   Here the changes keep their gap as padding, not a margin the date's
+   could share, so the date has only the empty row above it, the first
+   none, and "3 more" keeps its gap as padding too, so the changes it
+   opens don't add another */
+.documentation-article .about-work-clip > .news-day {
+  margin-top: 28px;
+}
+
+.documentation-article .about-work-clip > .news-day:first-child {
+  margin-top: 0;
+}
+
+.documentation-article .about-work-clip > .news-more {
+  margin-bottom: 0;
+}
+
+.documentation-article .about-work-clip > .news-more > summary {
+  padding-bottom: 7px;
+}
+
 .documentation-article .about-work-more {
   margin: 8px 0 0;
   font-size: 14px;
@@ -324,60 +333,41 @@
     display: none;
   }
 
-  .documentation-article .about-work-list li:nth-child(n + 6) {
+  /* A few of To do; Done's days already show five each */
+  .documentation-article .about-work-clip > .about-work-list li:nth-child(n + 6) {
     display: none;
   }
 }
 
-/* Who made Blot? (partials/about-people.html): each picture over its
-   name, centred on one line, packed from the left 16px apart */
+/* Who wrote the code? (partials/about-people.html): as the homepage's people
+   (css/home.css, .home-people-strip), each picture beside a name and, in
+   grey, a GitHub username (css/discover.css, .discover-people), in the
+   strip's 12px, four to a row across the article, two on phones */
 .documentation-article > .about-people {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  max-width: none;
   margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
 }
 
-.documentation-article > .about-people li {
-  min-width: 40px;
+.documentation-article > .about-people ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
   margin: 0;
   padding: 0;
 }
 
-.about-people a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-color);
-  text-align: center;
-  text-decoration: none;
+.documentation-article > .about-people li {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 
-.about-people a:hover .about-people-name {
-  text-decoration: underline;
-}
-
-.about-people a:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-.about-people-avatar {
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--light-background-color);
-}
-
-.about-people-name {
-  font-size: 14px;
-  line-height: 20px;
+@media (min-width: 641px) {
+  .documentation-article > .about-people ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* -- Questions (questions/) --------------------------------------------- */
@@ -680,11 +670,14 @@
 
 /* -- Updates (news/) ---------------------------------------------------- */
 
-/* The sign-up form in a grey card: the field and, beside it, the white
-   button of Pricing's card */
+/* The sign-up form in a grey card, a gutter under the schedule as
+   Contact's card is over its notes: the label in To do's and Done's grey
+   12px, then the field and the button side by side, 32px tall as
+   Pricing's button at its phone size (css/home.css, .home-intro-cta) */
 .news-sign-up {
   position: relative;
-  margin-top: 32px;
+  margin-top: 24px;
+  padding: 24px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -698,39 +691,72 @@
 
 .news-sign-up label {
   display: block;
-  margin: 0 0 6px;
-  color: rgb(18 18 18 / 40%);
-  font-size: 13px;
+  margin: 0 0 8px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
 }
 
+/* A white field on the grey, its corners and padding as the questions'
+   search field's (.questions-search, above), with the site's focus ring
+   (css/inputs.css): the links' blue border and its soft halo */
 .news-sign-up input[type="text"] {
+  display: block;
   box-sizing: border-box;
   width: 100%;
-  height: 34px;
+  height: 32px;
   margin: 0;
   padding: 0 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: #fff;
-  font: inherit;
+  box-shadow: none;
+  color: var(--text-color);
+  font: 400 14px / 20px var(--font-family);
 }
 
+.news-sign-up input[type="text"]:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(0, 102, 222, 0.25);
+}
+
+/* Pricing's blue Create a website (css/home.css, .home-intro-cta) at its
+   32px phone size, whatever the window */
 .news-sign-up input[type="submit"] {
   flex: 0 0 auto;
   width: auto;
-  height: 34px;
+  height: 32px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 21px;
   border: 0;
-  border-radius: 5px;
-  background: #fff;
-  color: #333;
-  font: 700 13px / 1 var(--font-family);
-  cursor: pointer;
+  font: 400 14px / 18px var(--font-family);
 }
 
-.news-sign-up input[type="submit"]:hover {
-  color: #000;
+/* Wide enough for the page's grid, as wide as To do below it: the
+   columns reach half the article and half a gutter past its right edge
+   (.news-columns), so each is three quarters of the article less a
+   quarter of a gutter */
+@media (min-width: 1081px) {
+  .news-sign-up {
+    box-sizing: border-box;
+    max-width: calc(75% - var(--page-gutter) / 4);
+  }
+}
+
+/* On phones the button under the field, across the card as Pricing's is */
+@media (max-width: 640px) {
+  .news-sign-up {
+    flex-wrap: wrap;
+  }
+
+  .news-sign-up p,
+  .news-sign-up input[type="submit"] {
+    flex: 1 1 100%;
+  }
+
+  /* 16px words, so iOS Safari doesn't zoom in on the field */
+  .news-sign-up input[type="text"] {
+    font-size: 16px;
+  }
 }
 
 /* The field for bots, off screen */
@@ -768,8 +794,15 @@
   line-height: 20px;
 }
 
+/* After "3 more", whose line is a pixel taller than a task's, a pixel
+   less, as the date's margin takes the place of the line's 7px below */
+.documentation-article .news-column > .news-more + .news-day {
+  margin-top: 35px;
+}
+
+/* Straight under Done, as To do's first task is under To do */
 .documentation-article .news-column > .news-day:first-of-type {
-  margin-top: 0;
+  margin-top: 8px;
 }
 
 @media (min-width: 1081px) {
@@ -787,14 +820,17 @@
 /* Done: each day under its date, a ticked box beside each change. Also
    About's "What we're working on" (partials/about-work.html), where To do's
    items have an empty box */
+/* Each day's date in To do's grey and size (.news-column > h2), on the
+   lists' 28px rhythm: a row of its own with an empty row above it, so
+   its changes stay level with To do's beside them. A 21px line, a pixel
+   less below, puts its baseline on theirs: in a 20px line the 12px text
+   sat half a pixel above the 14px tasks */
 .documentation-article .news-day {
-  margin: 24px 0 8px;
+  margin: 36px 0 7px;
   padding: 0;
   border: 0;
-  color: rgb(18 18 18 / 40%);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 21px var(--font-family);
 }
 
 .news-done {
@@ -806,20 +842,90 @@
 .news-done li {
   position: relative;
   margin: 0 0 8px;
-  padding: 0 0 0 24px;
+  padding: 0 0 0 22px;
 }
 
-.news-done .icon-checkbox,
-.news-done .icon-checkbox-empty {
+/* Done, the Pricing page's tick (.pricing-features); to do, an empty ring
+   the same size and grey */
+.news-done .icon-small-check,
+.news-done .icon-small-circle {
   position: absolute;
-  top: 2px;
+  /* Centred between the text's x-height and cap height, as the eye
+     centres lowercase lines, rather than on the cap height alone */
+  top: 4px;
   left: 0;
-  width: 16px;
-  height: 16px;
-  background-color: var(--text-color);
+  width: 14px;
+  height: 14px;
+  background-color: var(--light-text-color);
   mask-repeat: no-repeat;
   mask-position: 0 0;
-  mask-size: 16px 16px;
+  mask-size: 14px 14px;
+}
+
+/* A day's changes past the first five, folded under "3 more" in the
+   dates' grey, a kebab in a circle where the checks are; the changes
+   line up with the rest when shown */
+/* A row of the 28px rhythm: a 21px line and 7px under it, which puts
+   the 12px words on the baseline of the 14px tasks beside them */
+.news-more {
+  margin: 0 0 7px;
+}
+
+/* A block as wide as its words: inline, the 12px line sat on a 14px
+   strut and made the row half a pixel taller than the rest */
+.news-more > summary {
+  position: relative;
+  display: block;
+  width: fit-content;
+  padding-left: 22px;
+  color: rgba(0, 0, 0, 0.54);
+  font-size: 12px;
+  line-height: 21px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.news-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The homepage's kebab (.home-people-strip-more) in the checks' grey on
+   a light grey circle, in the checks' place and size */
+.news-more-dots {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(247, 247, 247);
+  color: var(--light-text-color);
+}
+
+.news-more-dots svg {
+  display: block;
+  fill: currentColor;
+}
+
+.news-more > summary:hover .news-more-dots {
+  background: #ecebe8;
+}
+
+.news-more > summary:hover {
+  color: rgba(0, 0, 0, 0.9);
+}
+
+.news-more > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Once open, the line goes and the changes take its place */
+.news-more[open] > summary {
+  display: none;
 }
 
 .news-done a {
@@ -832,10 +938,12 @@
 }
 
 /* To do: the TODO file's headlines (documentation/tools/todo.js), an
-   empty box beside each, a hairline between its groups */
+   empty ring beside each, a hairline between its groups */
+/* Two rows of the lists' 28px rhythm (a 20px line and an 8px gap), the
+   hairline about halfway, so the groups keep in step with Done */
 .news-todo + .news-todo {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 17px;
+  padding-top: 18px;
   border-top: 1px solid var(--border-color);
 }
 
@@ -856,8 +964,157 @@
   margin-bottom: 24px;
 }
 
+/* About's subpages and Updates titled with the documentation's small
+   breadcrumb trail (css/documentation-layout.css) */
+.public-page.about-page .documentation-article .documentation-trail ol,
+.public-page.news-page .documentation-article .documentation-trail ol {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
+/* Pricing's title small, as the documentation's (css/documentation-
+   layout.css, .documentation-article > h1) */
+.public-page.pricing-page .documentation-article > h1 {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
+/* Tools (views/how/tools/index.html): the categories as the list
+   controls' segmented control (css/list-controls.css), under the title,
+   free to reach across column 4. Narrower than its row, it scrolls
+   sideways inside the gutters, as on /templates (css/blot.css,
+   .templates-controls) */
+.documentation-article > .tool-filters {
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - var(--wide-overhang, 0px));
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tool-filters::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide enough for the page's grid, the control on the title's row instead,
+   its right edge on column 4's: pulled up past the trail's 20px line and
+   24px margin (css/documentation-layout.css), and 5px more to centre its
+   30px on that line. It leaves the trail room for its longest title */
+@media (min-width: 1081px) {
+  .documentation-article > .tool-filters {
+    max-width: calc(100% - var(--wide-overhang, 0px) - 176px);
+    margin: -49px var(--wide-overhang, 0px) 0 auto;
+  }
+}
+
+/* The narrowest of those, the segments tighter, so all nine still fit */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .tool-filters .folder-filters__item {
+    padding-inline: 8px;
+  }
+}
+
+/* The tools as tiles (css/card-grid.css) with their app icons at 32px,
+   the size the homepage shows them (css/home.css, .home-tools-icon): many
+   are favicons too small to fill the 40px a logo gets */
+.tool-grid .card-grid-logo {
+  padding: 8px;
+}
+
+/* On phones, where the logo's box is 32px (css/card-grid.css), the icon
+   at 24px */
+@media (max-width: 640px) {
+  .tool-grid .card-grid-logo {
+    padding: 4px;
+  }
+}
+
+/* Three across in the single column, so a category's six make two full
+   rows, and a tool's three related tools one */
+.tool-grid li {
+  width: 33.333%;
+}
+
+/* A category's tools as rows between hairlines (.public-page-links), 24px
+   under the categories as a section's heading is under its hairline: the
+   icon, then the name over its subtitle in the sidebar's grey */
+.documentation-article > ul.tool-rows {
+  max-width: none;
+  margin: 24px 0 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.documentation-article > ul.tool-rows > li {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.public-page-links.tool-rows li:first-child a {
+  padding-top: 12px;
+}
+
+.tool-row-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tool-row-name img {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.tool-row-name b {
+  display: block;
+  font-weight: 500;
+}
+
+.tool-row-subtitle {
+  display: block;
+  color: #767676;
+}
+
+/* Wide enough for the page's grid, the tiles half a column wide, six
+   across columns 2 to 4, and the rows two side by side, each ending on
+   column 3's middle and column 4's edge */
+@media (min-width: 1081px) {
+  .documentation-article > ul.card-grid.tool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang, 0px);
+  }
+
+  .documentation-article > ul.tool-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-right: var(--wide-overhang, 0px);
+    border-top: 0;
+  }
+
+  .documentation-article > ul.tool-rows > li:nth-child(-n + 2) {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
-   hairlines, the label on the left */
+   hairlines, the label on the left, at the end of the page under a
+   section's hairline */
+.tool-aside h2 {
+  margin: 48px 0 0;
+  padding: 24px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
 .tool-details {
   margin: 0;
   border-top: 1px solid var(--border-color);
@@ -881,21 +1138,52 @@
   overflow-wrap: anywhere;
 }
 
-.tool-details img,
-.tool-related img {
+.tool-details img {
   width: 16px;
   height: 16px;
   margin-right: 8px;
   vertical-align: -3px;
 }
 
-/* The related tools' list starts under its heading, not level with it */
-.public-page-links.tool-related li:first-child a {
-  padding-top: 12px;
-}
+/* Wide enough for the page's grid, the details in column 4, where other
+   pages have On this page: the aside runs the article's height a gutter
+   to its right, and its facts stay in view at the sidebar's height as
+   the page scrolls. Nothing in the article reaches across under them */
+@media (min-width: 1081px) {
+  .documentation-layout .documentation-article {
+    position: relative;
+  }
 
-.public-page-links.tool-related {
-  border-top: 1px solid var(--border-color);
+  .tool-page ~ * {
+    --wide-overhang: 0px;
+  }
+
+  .tool-aside {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + var(--page-gutter));
+    width: calc(50% - var(--page-gutter) / 2);
+  }
+
+  .tool-aside-inner {
+    position: sticky;
+    top: 136px;
+  }
+
+  .tool-aside h2 {
+    margin: 0;
+    padding: 0 0 16px;
+    border: 0;
+    font-size: 13px;
+    font-weight: 460;
+    line-height: 1.2;
+  }
+
+  .tool-details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 /* The closing line and button (partials/page-cta.html): under a hairline
@@ -990,9 +1278,105 @@
   display: block;
 }
 
-/* A link out, as the 2014 launch's thread: the brochure's small grey pill
-   (partials/header.css), on its own line under the event */
-.timeline-rail .small-button {
+/* Ordinals' th (100th) raised without making its line taller */
+.timeline-rail sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+/* Every pill link on the public pages, within the site and out of it:
+   the dashboard's Visit site pill (dashboard/css/global-sync.css,
+   .visit-site-pill) in grey. Only a link out of the site (About's 2014
+   launch thread, View source, the status page) has the arrow, in a
+   circle at the end; within the site (See all templates, Read more about
+   Blot, View updates…) the words alone, padded evenly */
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* The size of the small grey pill (partials/header.css, .small-button) */
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  background: #f4f3f1;
+  color: #343433;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.link-pill:hover {
+  background: #ecebe8;
+  color: #343433;
+  text-decoration: none;
+}
+
+.link-pill:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Two classes, so a list's own span rule (.timeline-rail span) can't
+   make it a block and knock the arrow off centre */
+.link-pill > .link-pill-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #767676;
+  color: #fff;
+}
+
+.link-pill-icon svg {
+  display: block;
+}
+
+.link-pill:hover .link-pill-icon svg,
+.link-pill:focus-visible .link-pill-icon svg {
+  animation: link-pill-arrow 360ms;
+}
+
+@keyframes link-pill-arrow {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+
+  39.99% {
+    transform: translate(12px, -12px);
+  }
+
+  40% {
+    transform: translate(-12px, 12px);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Within the site, no arrow, so as much room after the words as before */
+.link-pill[href^="/"] {
+  padding-right: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-pill:hover .link-pill-icon svg,
+  .link-pill:focus-visible .link-pill-icon svg {
+    animation: none;
+  }
+}
+
+/* On its own line under the event */
+.timeline-rail .link-pill {
   margin-top: 8px;
 }
 
@@ -1038,4 +1422,68 @@
   .timeline-rail span {
     color: var(--medium-text-color);
   }
+}
+
+/* Pricing's questions (pricing.html): each question in the section
+   headings' size and weight with a chevron on the right that turns when
+   it opens, and the answer under it in the page's small text */
+.pricing-faq {
+  margin-top: 8px;
+}
+
+.pricing-faq summary {
+  position: relative;
+  display: block;
+  padding: 8px 32px 8px 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pricing-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.pricing-faq summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--medium-text-color);
+  border-bottom: 1.5px solid var(--medium-text-color);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.pricing-faq details[open] summary::after {
+  margin-top: -2px;
+  transform: rotate(-135deg);
+}
+
+.pricing-faq summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.pricing-faq details p {
+  max-width: 640px;
+  margin: 0 32px 12px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pricing-faq details p + p {
+  margin-top: 8px;
+}
+
+.documentation-article .pricing-faq-more {
+  margin-top: 24px;
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
 }

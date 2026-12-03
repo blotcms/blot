@@ -14,7 +14,7 @@ function firstParagraph(html) {
   let start = html.indexOf('class="documentation-article');
   if (start === -1) start = html.indexOf("<main");
   if (start === -1) return null;
-  // Not the footer's "Updated … Established in 2014"
+  // Not the footer's "Updated … Started …"
   let end = html.indexOf("<footer", start);
   if (end === -1) end = html.length;
 

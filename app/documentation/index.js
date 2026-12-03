@@ -145,8 +145,8 @@ documentation.get(
     "/terms",
     "/privacy",
     "/developers",
-    "/news",
-    "/news/{*splat}",
+    "/updates",
+    "/updates/{*splat}",
     "/questions",
     "/questions/{*splat}",
     "/discover/people",
@@ -292,7 +292,7 @@ documentation.get("/sitemap.xml", require("./sitemap"));
 
 documentation.use("/about", require("./about.js"));
 
-documentation.use("/news", require("./news"));
+documentation.use("/updates", require("./updates"));
 
 documentation.use("/questions", require("./questions"));
 

@@ -1,14 +1,21 @@
 <!-- The About index's people (documentation/about.js, CONTRIBUTORS): who
-     has worked on Blot's code, each their picture over their first name
+     has worked on Blot's code, as the homepage lists the people who use
+     Blot (index.html, .home-people-strip; css/discover.css): each picture
+     beside their first name and, in grey, their GitHub username
      (css/public-pages.css) -->
-<h2 id="who-made-blot">Who made Blot?</h2>
-<ul class="about-people" role="list">
-  {{#aboutPeople}}
-  <li>
-    <a href="{{{url}}}">
-      <img class="about-people-avatar" src="{{{avatar}}}" alt="" width="40" height="40" loading="lazy" decoding="async">
-      <span class="about-people-name">{{name}}</span>
-    </a>
-  </li>
-  {{/aboutPeople}}
-</ul>
+<h2 id="who-wrote-the-code">Who wrote the code?</h2>
+<div class="about-people discover-people">
+  <ul role="list">
+    {{#aboutPeople}}
+    <li>
+      <a href="{{{url}}}">
+        <img class="discover-people-avatar" src="{{{avatar}}}" alt="" width="32" height="32" loading="lazy" decoding="async">
+        <span class="discover-people-text">
+          <span class="discover-people-name">{{name}}</span>
+          <span class="discover-people-bio">{{login}}</span>
+        </span>
+      </a>
+    </li>
+    {{/aboutPeople}}
+  </ul>
+</div>

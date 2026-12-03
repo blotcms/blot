@@ -4,8 +4,8 @@
       <div class="discover-popover-name">{{name}}</div>
       <div class="discover-popover-address">{{address}}</div>
     </div>
-    {{#featuredImage}}<span class="discover-popover-avatar"><img src="{{#cdn}}{{{featuredImage}}}{{/cdn}}" alt="" /></span>{{/featuredImage}}
-    {{^featuredImage}}{{#avatar}}<span class="discover-popover-avatar"><img src="{{{avatar}}}" alt="" /></span>{{/avatar}}{{/featuredImage}}
+    {{#featuredImage}}<span class="discover-popover-avatar"><img src="{{#cdn}}{{{featuredImage}}}{{/cdn}}" alt="" loading="lazy" decoding="async" /></span>{{/featuredImage}}
+    {{^featuredImage}}{{#avatar}}<span class="discover-popover-avatar"><img src="{{{avatar}}}" alt="" loading="lazy" decoding="async" /></span>{{/avatar}}{{/featuredImage}}
   </div>
   {{#bio}}<p class="discover-popover-bio">{{bio}}</p>{{/bio}}
   {{#years}}<p class="discover-popover-years">{{years}}</p>{{/years}}

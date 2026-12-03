@@ -8,8 +8,13 @@ const internal = {
   "/log-in": "/sites/log-in",
   "/sign-up": "/sites/sign-up",
   "/notes": "/about",
-  "/about/news": "/news",
+  "/about/news": "/updates",
+  // The Updates page was at /news, and the newsletter's confirm and
+  // cancel links in sent emails point under it
+  "/news": "/updates",
   "/about/source-code": "/source-code",
+  // Marketing's notes are now part of Business
+  "/about/marketing": "/about/business",
   "/help": "/how",
   "/how/drafts": "/how/sub-folders/drafts",
   "/how/pages": "/how/sub-folders/pages",
@@ -54,7 +59,6 @@ const internal = {
   "/about/notes/business/project-management": "/about/business",
   "/about/notes/design/aesthetic": "/about/design",
   "/about/notes/design/irritating-websites": "/about/design",
-  "/updates": "/news",
   "/developers/support": "/contact",
   "/source": "/about/source-code",
   "/metadata": "/how/metadata",

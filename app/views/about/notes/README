@@ -12,55 +12,24 @@
 <h2 id="history">History</h2>
 
 <ol class="timeline-rail">
-  <li><time datetime="2014">2014</time> <span>Blot launches on Hacker News and receives its first customer.</span> <a class="small-button" href="https://news.ycombinator.com/item?id=8183498">Read the thread</a></li>
-  <li><time datetime="2017">2017</time> <span>Blot supports its first full-time maintainer.</span></li>
-  <li><time datetime="2018">2018</time> <span>Blot receives its first volunteer contributor to the source code.</span></li>
-  <li><time datetime="2021">2021</time> <span>Blot adds Google Drive.</span></li>
-  <li><time datetime="2025">2025</time> <span>Blot adds iCloud.</span></li>
+  <li><time datetime="2014">2014</time> <span>Blot launches and gets its first customer.</span> <a class="link-pill" href="https://news.ycombinator.com/item?id=8183498"><span>Read the thread</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+  <li><time datetime="2018">2018</time> <span>Someone else contributes code to Blot for the first time.</span></li>
+  <li><time datetime="2019-05-23">2019</time> <span>Our 1,000<sup>th</sup> customer joins Blot.</span></li>
+  <li><time datetime="2022">2022</time> <span>Blot supports its first full-time maintainer.</span></li>
+  <li><time datetime="2025">2025</time> <span>We add iCloud, alongside Dropbox, Google Drive and Git.</span></li>
 </ol>
 
-<h2>How long has Blot been around?</h2>
-<p>
-  The first line of code was written in the summer of 2013. We have been working on Blot ever since.
-</p>
+<h2 id="money">How does Blot make money?</h2>
+<p>Customers pay for the service, and Blot makes money no other way. No ads, no investors, no selling data.</p>
+<p class="home-onward"><a class="link-pill" href="/about/business"><span>More about business</span></a></p>
 
-<h2>Are you still working on Blot?</h2>
-<p>
-  Yes, and we have <a href="/news">plenty to do</a>.
-</p>
+<h2 id="built">How is Blot built?</h2>
+<p>Reliability first, then speed. We use tools that have been around for at least a decade, and as little JavaScript as possible.</p>
+<p class="home-onward"><a class="link-pill" href="/about/engineering"><span>More about engineering</span></a></p>
 
 <h2>Language support</h2>
 <p>
   Blot is available in English.
-</p>
-
-<h2>Alternatives to Blot?</h2>
-<p>
-  <strike><a rel="nofollow" href="http://900dpi.com/">900dpi</a></strike>,
-  <strike><a rel="nofollow" href="https://amb-1.com">Amb-1</a></strike>,
-  <a rel="nofollow" href="https://asocialfolder.com/">asocialfolder</a>,
-  <strike><a rel="nofollow" href="https://www.boxfolio.com/">Boxfolio</a></strike>,
-  <strike><a rel="nofollow" href="http://brace.io/">Brace</a></strike>,
-  <strike><a rel="nofollow" href="http://calepin.co/">Calepin</a></strike>,
-  <strike><a rel="nofollow" href="http://cloudcannon.com/">Cloud Cannon</a></strike>,
-  <a rel="nofollow" href="http://droppages.com/">Droppages</a>,
-  <strike><a rel="nofollow" href="http://dropplets.com/">Dropplets</a></strike>,
-  <strike><a rel="nofollow" href="http://duet.to/">Duetto</a></strike>,
-  <strike><a rel="nofollow" href="http://fargo.io/">Fargo</a></strike>,
-  <strike><a rel="nofollow" href="https://www.harp.io/">Harp</a></strike>,
-  <a rel="nofollow" href="https://www.kissr.com/">Kissr</a>,
-  <a rel="nofollow" href="https://montaigne.io">Montaigne</a>,
-  <strike><a rel="nofollow" href="http://markbox.io/">Markbox</a></strike>,
-  <strike><a rel="nofollow" href="https://www.pancake.io/">Pancake</a></strike>,
-  <strike><a rel="nofollow" href="https://www.paperplane.io/">Paperplane</a></strike>,
-  <a rel="nofollow" href="https://quotion.co/">Quotion</a>,
-  <strike><a rel="nofollow" href="http://scriptogr.am/">Scriptogram</a></strike>,
-  <a rel="nofollow" href="http://www.site44.com/">Site44</a>,
-  <strike><a rel="nofollow" href="https://www.sitebox.io/">Sitebox</a></strike>,
-  <strike><a rel="nofollow" href="http://skrivr.com/">Skrivr</a></strike>,
-  <strike><a rel="nofollow" href="https://www.smallvictori.es/">Small Victories</a></strike>,
-  <strike><a rel="nofollow" href="https://www.synkee.com/">Synkee</a></strike>,
-  <strike><a rel="nofollow" href="http://updog.co/">Updog</a></strike>
 </p>
 
 <h2>Thank you</h2>

@@ -1,44 +1,57 @@
+<!-- Marks the page as a tool's, so nothing in the article reaches across
+     column 4, where its details sit (css/public-pages.css) -->
+<span class="tool-page" hidden></span>
 <h1>{{title}}</h1>
 
 {{{html}}}
 
-<!-- The tool's facts as a list of rows (css/public-pages.css), then the
-     tools beside it as the documentation's list of links -->
-<h2 id="details">Details</h2>
-
-<dl class="tool-details">
-  <div>
-    <dt>Website</dt>
-    <dd>{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}<a href="{{{link}}}" target="_blank" rel="nofollow">{{link}}</a></dd>
-  </div>
-  {{#files.length}}
-  <div>
-    <dt>Files</dt>
-    <dd>{{#files}}<a href="/how/files/{{slug}}">{{name}}</a>{{^last}}, {{/last}}{{/files}}</dd>
-  </div>
-  {{/files.length}}
-  {{#price}}
-  <div>
-    <dt>Price</dt>
-    <dd>{{price}}</dd>
-  </div>
-  {{/price}}
-  {{#platformList}}
-  <div>
-    <dt>Platforms</dt>
-    <dd>{{{platformList}}}</dd>
-  </div>
-  {{/platformList}}
-  <div>
-    <dt>Category</dt>
-    <dd><a href="/how/tools/{{category.slug}}">{{category.title}}</a></dd>
-  </div>
-</dl>
-
+<!-- The tools beside it as tiles (css/card-grid.css), as a sync client's
+     page ends with the other clients (how/client_list.html) -->
 <h2 id="related-tools">Related tools</h2>
 
-<ul class="public-page-links tool-related">
+<ul class="card-grid tool-grid" role="list">
   {{#related}}
-  <li><a href="/how/tools/{{slug}}"><span>{{#icon}}<img src="{{#cdn}}/how/tools/{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}{{title}}</span><span class="icon-small-chevron-right" aria-hidden="true"></span></a></li>
+  <li>
+    <a href="/how/tools/{{slug}}">
+      <span class="card-grid-logo">{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="32" height="32" alt="">{{/icon}}</span>
+      <span class="card-grid-name">{{title}}</span>
+    </a>
+  </li>
   {{/related}}
 </ul>
+
+<!-- The tool's facts, in the right-hand column where other pages have On
+     this page; narrower, at the end of the page (css/public-pages.css) -->
+<aside class="tool-aside" aria-labelledby="details">
+  <div class="tool-aside-inner">
+    <h2 id="details">Details</h2>
+    <dl class="tool-details">
+      <div>
+        <dt>Website</dt>
+        <dd>{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}<a href="{{{link}}}" target="_blank" rel="nofollow">{{link}}</a></dd>
+      </div>
+      {{#files.length}}
+      <div>
+        <dt>Files</dt>
+        <dd>{{#files}}<a href="/how/files/{{slug}}">{{name}}</a>{{^last}}, {{/last}}{{/files}}</dd>
+      </div>
+      {{/files.length}}
+      {{#price}}
+      <div>
+        <dt>Price</dt>
+        <dd>{{price}}</dd>
+      </div>
+      {{/price}}
+      {{#platformList}}
+      <div>
+        <dt>Platforms</dt>
+        <dd>{{{platformList}}}</dd>
+      </div>
+      {{/platformList}}
+      <div>
+        <dt>Category</dt>
+        <dd><a href="/how/tools/{{category.slug}}">{{category.title}}</a></dd>
+      </div>
+    </dl>
+  </div>
+</aside>

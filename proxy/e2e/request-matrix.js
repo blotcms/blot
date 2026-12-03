@@ -2005,8 +2005,8 @@ section("12 methods and requests that are never cached", async () => {
   for (const p of [
     "/questions/12",
     "/questions/ask",
-    "/news/sign-up",
-    "/news/cancel",
+    "/updates/sign-up",
+    "/updates/cancel",
     "/questions/12/edit",
     "/questions/12/new",
   ]) {

@@ -14,11 +14,12 @@ const templatesSourceDirectory = path.join(__dirname, "../../templates/source");
 
 const NAME_MAP = { cv: "CV" };
 
-// Categories now deliberately mirror the Examples audience filters
-// (Writers, Artists, Researchers, Photographers, Designers) rather than
-// staying a separate "form" taxonomy - Developers has no template-form
-// counterpart here, so it's linked to from Research instead. A template
-// commonly belongs to more than one category.
+// The categories the templates index filters by (template-list.html) and
+// each template's page labels it with (template.html). Every template is
+// in exactly one, so its label is a single pill: the build fails on a
+// template in none or in two (checkCategories, below). Wireframe, a
+// starting point for building your own, is under Research, where
+// developers look.
 const categories = [
   {
     name: "Writing",
@@ -28,15 +29,13 @@ const categories = [
       "journal",
       "magazine",
       "text",
-      "zine",
-      "notebook",
-      "fieldnotes",
       "index",
-      "links",
+      "notebook",
+      "profile",
+      "organization",
     ],
   },
-  // Art and Photography, merged; Design's templates are under All (and
-  // keynote under Research)
+  // Art and Photography, merged; Design's templates are under All
   {
     name: "Images",
     slug: "images",
@@ -46,8 +45,8 @@ const categories = [
       "album",
       "zine",
       "studio",
-      "cv",
       "event",
+      "links",
     ],
   },
   {
@@ -57,29 +56,24 @@ const categories = [
       "documentation",
       "fieldnotes",
       "hypertext",
-      "index",
-      "links",
-      "notebook",
       "keynote",
       "cv",
+      "wireframe",
     ],
   },
 ];
 
-// Cross-links from a template's category to the matching Examples
-// audience filter. This is the connective tissue the marketing plan
-// asks for, kept as links rather than merging the two catalogues
-// outright. Images covers two audiences, as Research does.
-const EXAMPLES_LINKS = {
-  writing: [{ slug: "writers", label: "Writers" }],
-  images: [
-    { slug: "artists", label: "Artists" },
-    { slug: "photographers", label: "Photographers" },
-  ],
-  research: [
-    { slug: "researchers", label: "Researchers" },
-    { slug: "developers", label: "Developers" },
-  ],
+// Every template in exactly one category
+const checkCategories = (templates) => {
+  for (const { slug } of templates) {
+    const names = categories
+      .filter((category) => category.templates.includes(slug))
+      .map((category) => category.name);
+    if (names.length !== 1)
+      throw new Error(
+        `Template ${slug} is in ${names.length ? names.join(" and ") : "no category"}: each template belongs to exactly one`
+      );
+  }
 };
 
 const sidebarsDirectory = path.join(viewsDirectory, "sidebars");
@@ -94,19 +88,12 @@ const sidebarForCategory = (slug) => {
   return fs.readFileSync(sidebarPath, "utf8");
 };
 
-const relatedExampleCategoriesForTemplate = (slug) => {
-  const seen = new Map();
-
-  for (const category of categories) {
-    if (!category.templates.includes(slug)) continue;
-    for (const link of EXAMPLES_LINKS[category.slug] || []) {
-      if (seen.has(link.slug)) continue;
-      seen.set(link.slug, { ...link, href: `/discover/people/${link.slug}` });
-    }
-  }
-
-  return [...seen.values()];
-};
+// The categories a template is in, each a label on its page linking to
+// that category's list (template.html)
+const categoriesForTemplate = (slug) =>
+  categories
+    .filter((category) => category.templates.includes(slug))
+    .map(({ name, slug }) => ({ name, href: `/templates/for-${slug}` }));
 
 const cdn = () => (text, render) => `{{#cdn}}${render(text)}{{/cdn}}`;
 
@@ -170,6 +157,20 @@ const formatTreeForPreview = (nodes = [], indent = "", thumbs = null) =>
       return line + children;
     })
     .join("\n");
+
+// A demo folder's size for its Download folder button, e.g. "4.2 MB",
+// from the sum of its files' sizes (templates/demo/zip.js)
+function formatSize(bytes) {
+  if (!bytes) return undefined;
+  const units = ["bytes", "KB", "MB", "GB"];
+  let i = 0;
+  while (bytes >= 1000 && i < units.length - 1) {
+    bytes /= 1000;
+    i++;
+  }
+  const rounded = bytes < 10 && i > 0 ? bytes.toFixed(1) : Math.round(bytes);
+  return rounded + " " + units[i];
+}
 
 const loadManifest = () => {
   const manifestPath = path.join(
@@ -370,6 +371,7 @@ const readTemplates = async () => {
       // The ZIP's path on the CDN, /folders/<name>-<hash>.zip, from the
       // manifest (templates/demo/zip). None if the build skipped it.
       zip_path: (manifest[template.demo_folder] || {}).zip,
+      zip_size: formatSize((manifest[template.demo_folder] || {}).size),
     }));
 };
 
@@ -467,6 +469,7 @@ module.exports = async () => {
     ...template,
     folder_html: folderHTMLForTemplate(template, manifest, SERVED_CDN_ORIGIN),
   }));
+  checkCategories(templates);
 
   // The generic copier in build/index.js does not publish anything under
   // templates/: the initial pass returns immediately, and the watcher only
@@ -531,6 +534,16 @@ module.exports = async () => {
     );
   }
 
+  // Each template's page links to the one before and after it in
+  // /templates' order, the last back round to the first (template.html)
+  const ordered = popular(templates);
+  const neighbour = (template, step) => {
+    const i = ordered.indexOf(template);
+    const { slug, name } =
+      ordered[(i + step + ordered.length) % ordered.length];
+    return { slug, name };
+  };
+
   for (const template of templates) {
     // The CDN is cdn.<host> (config.cdn.origin), and like preview_host the
     // host is filled in when the page is served.
@@ -552,6 +565,8 @@ module.exports = async () => {
           ? `${template.demo_folder}.{{host}}`
           : `preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
       zip,
+      previous: neighbour(template, -1),
+      next: neighbour(template, 1),
     };
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;
@@ -572,9 +587,7 @@ module.exports = async () => {
       manifest,
       SERVED_CDN_ORIGIN
     );
-    templateData.relatedExampleCategories = relatedExampleCategoriesForTemplate(
-      template.slug
-    );
+    templateData.templateCategories = categoriesForTemplate(template.slug);
 
     await renderView(
       "template.html",

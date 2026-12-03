@@ -4,7 +4,7 @@
     <li><a href="/support">Support</a></li>
     <li><a href="/about">About</a></li>
     <li><a href="/questions">Questions</a></li>
-    <li><a href="/news">Updates</a></li>
+    <li><a href="/updates">Updates</a></li>
     <li><a href="/developers">Developers</a></li>
     <li><a href="/source-code">Source code</a></li>
   </ul>
@@ -33,7 +33,7 @@
         <h2 id="site-footer-blot">Blot</h2>
         <ul aria-labelledby="site-footer-blot">
           <li><a href="/about">About</a></li>
-          <li><a href="/news">Updates</a></li>
+          <li><a href="/updates">Updates</a></li>
           <li><a href="/developers">Developers</a></li>
           <li><a href="/source-code">Source code</a></li>
         </ul>
@@ -58,8 +58,10 @@
   <div class="site-footer-base">
     <!-- When the code was last changed (documentation/tools/last-commit.js):
          the date, which js/relative-dates.js turns into how long ago (hours, yesterday, days, weeks or months), and a
-         link to the Updates page -->
-    <p class="site-footer-note"><a href="/news">{{#updated}}<span>Updated <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Established in 2014.</a></p>
+         link to the Updates page. Then how many days since Blot launched on
+         Hacker News, 15 Aug 2014 (news.ycombinator.com/item?id=8183498),
+         which the script counts; without it, the year -->
+    <p class="site-footer-note"><a href="/updates">{{#updated}}<span>Updated <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Started <time data-relative="days" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
     <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems normal</a>
   </div>
 </footer>

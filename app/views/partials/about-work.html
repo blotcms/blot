@@ -1,33 +1,48 @@
-<!-- What we're working on, on the About index (its third section,
+<!-- What are you working on?, on the About index (its third section,
      documentation/about.js) and the homepage (index.html, documentation/
      home.js): the start of each entry in the to-do list, then the latest
      changes
      (documentation/tools/about-work.js), in two columns across columns 2
      to 4, each cut short with a fade; under To do, the brochure's small
      grey pill (partials/header.css) to the Updates page, which has the list
-     in full (css/public-pages.css). Each item has the Updates page's box
-     beside it, empty or ticked (.news-done) -->
-<h2 id="working-on">What we’re working on</h2>
+     in full (css/public-pages.css). Each item has the Updates page's mark
+     beside it, an empty ring or the Pricing page's tick (.news-done), and
+     the changes under each day's date, as on Updates (js/relative-dates.js
+     joins the first to Done: "Done yesterday") -->
+<h2 id="working-on">What are you working on?</h2>
 <div class="about-work">
   <section class="about-work-part" aria-labelledby="about-work-todo">
     <h3 id="about-work-todo">To do</h3>
     <div class="about-work-clip">
       <ul class="about-work-list news-done">
         {{#todo}}
-        <li><span class="icon-checkbox-empty" aria-hidden="true"></span>{{.}}</li>
+        <li><span class="icon-small-circle" aria-hidden="true"></span>{{.}}</li>
         {{/todo}}
       </ul>
     </div>
-    <p class="about-work-more"><a class="small-button" href="/news">View updates</a></p>
+    <p class="about-work-more"><a class="link-pill" href="/updates"><span>View updates</span></a></p>
   </section>
   <section class="about-work-part" aria-labelledby="about-work-done">
-    <h3 id="about-work-done">Done</h3>
+    <h3 id="about-work-done" data-done-heading>Done</h3>
     <div class="about-work-clip">
+      {{#done}}
+      <h4 class="news-day"><time datetime="{{datetime}}" data-relative="capital">{{day}}</time></h4>
       <ul class="about-work-list news-done">
-        {{#done}}
-        <li><span class="icon-checkbox" aria-hidden="true"></span>{{.}}</li>
-        {{/done}}
+        {{#shown}}
+        <li><span class="icon-small-check" aria-hidden="true"></span>{{.}}</li>
+        {{/shown}}
       </ul>
+      {{#moreCount}}
+      <details class="news-more">
+        <summary><span class="news-more-dots" aria-hidden="true"><svg viewBox="0 0 16 16" width="8" height="8" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span>{{moreCount}} more</summary>
+        <ul class="about-work-list news-done">
+          {{#more}}
+          <li><span class="icon-small-check" aria-hidden="true"></span>{{.}}</li>
+          {{/more}}
+        </ul>
+      </details>
+      {{/moreCount}}
+      {{/done}}
     </div>
   </section>
 </div>
