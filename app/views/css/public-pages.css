@@ -89,18 +89,6 @@
   color: var(--text-color);
 }
 
-/* The homepage's grey button (css/home.css, .home-intro-cta) at the
-   column's size, as Pricing's Create a website */
-.documentation-article .public-page-button {
-  background: #f4f3f1;
-  color: #333;
-}
-
-.documentation-article .public-page-button:hover {
-  background: #ecebe8;
-  color: #000;
-}
-
 /* Lists in the column (Terms, Privacy) */
 .documentation-article .public-page-list {
   margin: 16px 0 0;
@@ -1000,9 +988,10 @@
   display: block;
 }
 
-/* A link out, as the 2014 launch's thread: the dashboard's Visit site pill
+/* A link out (About's 2014 launch thread, View source, the status
+   page): the dashboard's Visit site pill
    (dashboard/css/global-sync.css, .visit-site-pill) in grey, its arrow in
-   a circle at the end, on its own line under the event */
+   a circle at the end */
 .link-pill {
   display: inline-flex;
   align-items: center;
@@ -1083,6 +1072,7 @@
   }
 }
 
+/* On its own line under the event */
 .timeline-rail .link-pill {
   margin-top: 8px;
 }
