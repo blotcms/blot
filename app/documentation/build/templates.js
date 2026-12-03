@@ -14,11 +14,12 @@ const templatesSourceDirectory = path.join(__dirname, "../../templates/source");
 
 const NAME_MAP = { cv: "CV" };
 
-// Categories now deliberately mirror the Examples audience filters
-// (Writers, Artists, Researchers, Photographers, Designers) rather than
-// staying a separate "form" taxonomy - Developers has no template-form
-// counterpart here, so it's linked to from Research instead. A template
-// commonly belongs to more than one category.
+// The categories the templates index filters by (template-list.html) and
+// each template's page labels it with (template.html). Every template is
+// in exactly one, so its label is a single pill: the build fails on a
+// template in none or in two (checkCategories, below). Wireframe, a
+// starting point for building your own, is under Research, where
+// developers look.
 const categories = [
   {
     name: "Writing",
@@ -28,15 +29,13 @@ const categories = [
       "journal",
       "magazine",
       "text",
-      "zine",
-      "notebook",
-      "fieldnotes",
       "index",
-      "links",
+      "notebook",
+      "profile",
+      "organization",
     ],
   },
-  // Art and Photography, merged; Design's templates are under All (and
-  // keynote under Research)
+  // Art and Photography, merged; Design's templates are under All
   {
     name: "Images",
     slug: "images",
@@ -46,8 +45,8 @@ const categories = [
       "album",
       "zine",
       "studio",
-      "cv",
       "event",
+      "links",
     ],
   },
   {
@@ -57,14 +56,25 @@ const categories = [
       "documentation",
       "fieldnotes",
       "hypertext",
-      "index",
-      "links",
-      "notebook",
       "keynote",
       "cv",
+      "wireframe",
     ],
   },
 ];
+
+// Every template in exactly one category
+const checkCategories = (templates) => {
+  for (const { slug } of templates) {
+    const names = categories
+      .filter((category) => category.templates.includes(slug))
+      .map((category) => category.name);
+    if (names.length !== 1)
+      throw new Error(
+        `Template ${slug} is in ${names.length ? names.join(" and ") : "no category"}: each template belongs to exactly one`
+      );
+  }
+};
 
 const sidebarsDirectory = path.join(viewsDirectory, "sidebars");
 
@@ -444,6 +454,7 @@ module.exports = async () => {
     ...template,
     folder_html: folderHTMLForTemplate(template, manifest, SERVED_CDN_ORIGIN),
   }));
+  checkCategories(templates);
 
   // The generic copier in build/index.js does not publish anything under
   // templates/: the initial pass returns immediately, and the watcher only
