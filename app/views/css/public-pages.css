@@ -1278,10 +1278,19 @@
   display: block;
 }
 
-/* Ordinals' th (100th) raised without making its line taller */
+/* Ordinals' th (100th) raised without making its line taller: small,
+   its top level with the digits' cap height rather than above them
+   (vertical-align: super lifts it too far), a touch heavier so it isn't
+   paler than the digits */
 .timeline-rail sup {
-  font-size: 0.75em;
+  position: relative;
+  top: -0.36em;
+  margin-left: 0.04em;
+  font-size: 0.62em;
+  font-weight: 500;
   line-height: 0;
+  letter-spacing: 0.02em;
+  vertical-align: baseline;
 }
 
 /* Every pill link on the public pages, within the site and out of it:
