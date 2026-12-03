@@ -16,6 +16,7 @@ describe("card payments with 3D Secure", function () {
     return {
       subscriptions: {
         create: jasmine.createSpy("subscriptions.create"),
+        retrieve: jasmine.createSpy("subscriptions.retrieve"),
         del: jasmine
           .createSpy("subscriptions.del")
           .and.returnValue(Promise.resolve({})),
@@ -163,6 +164,44 @@ describe("card payments with 3D Secure", function () {
 
     expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_1");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
+  });
+
+  it("discards an unpaid payment the session abandoned, but not a paid one", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_2",
+        status: "active",
+        latest_invoice: { payment_intent: intent("succeeded") },
+      })
+    );
+
+    const abandoned = {
+      flow: "sign-up",
+      customer: "cus_old",
+      subscription: "sub_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.resolve({ id: "sub_old", status: "incomplete" })
+    );
+    let req = request();
+    req.session.pendingSubscription = abandoned;
+    await start(req, response());
+    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_old");
+    expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_old");
+
+    this.stripe.subscriptions.del.calls.reset();
+    this.stripe.customers.del.calls.reset();
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.resolve({ id: "sub_old", status: "active" })
+    );
+    req = request();
+    req.session.pendingSubscription = abandoned;
+    await start(req, response());
+    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
   });
 
   it("won't finish with another customer's payment", async function () {

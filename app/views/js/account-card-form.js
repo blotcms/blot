@@ -77,27 +77,3 @@ if (form && cardContainer && window.Stripe) {
     });
   }
 }
-
-// confirm-payment.html: the bank wants 3D Secure. Stripe.js shows its check
-// over this page, then the form posts the intent back whatever the outcome,
-// and the server reads the intent's status from Stripe.
-var confirmForm = document.getElementById("confirm-payment");
-
-if (confirmForm && window.Stripe && confirmForm.dataset.stripeKey) {
-  var confirmStripe = window.Stripe(confirmForm.dataset.stripeKey);
-  var clientSecret = confirmForm.dataset.clientSecret;
-
-  var confirmation =
-    confirmForm.dataset.intentType === "setup"
-      ? confirmStripe.confirmCardSetup(clientSecret)
-      : confirmStripe.confirmCardPayment(clientSecret);
-
-  confirmation.then(
-    function () {
-      confirmForm.submit();
-    },
-    function () {
-      confirmForm.submit();
-    }
-  );
-}

@@ -3,7 +3,7 @@
 // The card forms send a PaymentMethod id (pm_...) made by Stripe.js
 // (js/account-card-form.js). The server charges it on-session. When the
 // bank wants the customer to authenticate, Stripe leaves the payment in
-// requires_action: we render confirm-payment.html, where Stripe.js runs 3D
+// requires_action: we render confirm-payment.html, whose script runs 3D
 // Secure as an overlay on Blot's own page, then posts the intent's id back
 // to the form's own URL, and the route finishes the job with finish*().
 //
@@ -82,6 +82,7 @@ function confirm(res, intent, options) {
     clientSecret: intent.client_secret,
     intentId: intent.id,
     intentType: intent.object === "setup_intent" ? "setup" : "payment",
+    setup: intent.object === "setup_intent",
     action: options.action,
   });
 }
@@ -255,6 +256,17 @@ async function discard(pending) {
   }
 }
 
+async function discardIfUnpaid(pending) {
+  try {
+    var subscription = await client().subscriptions.retrieve(
+      pending.subscription
+    );
+    if (subscription.status === "incomplete") await discard(pending);
+  } catch (err) {
+    console.error("Failed to check an abandoned subscription", err);
+  }
+}
+
 // Starts a subscription paid by a card already attached as the customer's
 // default. Resolves to the subscription (stored shape) once paid. When the
 // first payment needs 3D Secure, keeps what finishSubscription needs in the
@@ -271,6 +283,16 @@ async function startSubscription(req, res, options) {
     customer: options.customer,
     newCustomer: !!options.newCustomer,
   };
+
+  // A payment this session left on the confirm page before starting again.
+  // Only discard it while it is still unpaid: the customer may have
+  // finished 3D Secure without the page posting back.
+  var abandoned = req.session && req.session.pendingSubscription;
+
+  if (abandoned) {
+    delete req.session.pendingSubscription;
+    await discardIfUnpaid(abandoned);
+  }
 
   var subscription;
 
