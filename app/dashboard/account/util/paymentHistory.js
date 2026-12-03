@@ -106,8 +106,10 @@ function stripeInvoice(invoice, chargesById, subscription) {
 
   // Read status, not invoice.paid, which a later API version removes
   if (invoice.status === "paid") {
-    // An invoice for nothing, such as a free first period, is not a payment
-    if (!invoice.total) return null;
+    // What was charged, not the total: account credit can pay part or all
+    // of an invoice. One that took no money, such as a free first period or
+    // one paid from credit, is not a payment
+    if (!invoice.amount_paid) return null;
     const charge = invoice.charge && chargesById.get(invoice.charge);
     status = describeRefund(charge) || "Paid";
   } else if (invoice.status === "open") {
@@ -130,7 +132,7 @@ function stripeInvoice(invoice, chargesById, subscription) {
       invoice.description ||
       "Payment",
     amount: money(
-      status === "Unpaid" ? invoice.amount_due : invoice.total,
+      status === "Unpaid" ? invoice.amount_remaining : invoice.amount_paid,
       invoice.currency
     ),
     status,
