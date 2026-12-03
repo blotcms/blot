@@ -177,6 +177,8 @@
 
       paypal
         .Buttons({
+          // Side by side, without the "Powered by PayPal" line under them
+          style: { layout: "horizontal", tagline: false },
           createSubscription: function (data, actions) {
             return actions.subscription.create({
               plan_id: "{{paypal_plan}}" // Creates the subscription
