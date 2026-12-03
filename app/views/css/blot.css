@@ -1118,6 +1118,15 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
+/* The price, then the period beside it, level with its top, in the
+   navigation links' grey */
+.pricing-amount {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
 .documentation-article .pricing-price {
   margin: 0;
   font: 400 32px / 32px var(--font-family);
@@ -1125,8 +1134,8 @@ body.watch-page .main-section {
 }
 
 .documentation-article .pricing-period {
-  margin: 6px 0 20px;
-  color: rgb(18 18 18 / 40%);
+  margin: 0;
+  color: #767676;
 }
 
 .pricing-features {
