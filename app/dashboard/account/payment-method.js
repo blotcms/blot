@@ -5,6 +5,7 @@ var syncPaymentMethods = require("models/user/syncPaymentMethods");
 var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var config = require("config");
 var email = require("helper/email");
+var cardPayment = require("./util/cardPayment");
 
 var BRAND_NAMES = {
   visa: "Visa",
@@ -114,31 +115,35 @@ PaymentMethod.route("/")
     render(paymentMethods);
   })
 
-  // Stripe.js has already tokenized the new card on the client (see
-  // account-card-form.js). We turn that token into a PaymentMethod and
-  // attach it to the customer.
+  // Stripe.js has already turned the new card into a PaymentMethod (see
+  // account-card-form.js). A SetupIntent saves it to the customer for
+  // future renewals, with 3D Secure when the bank wants it: then
+  // confirm-payment.html runs the check and posts the SetupIntent back here.
   .post(async function (req, res, next) {
-    if (!req.body.stripeToken)
-      return next(new Error("No card details submitted"));
-
-    var stripe = getStripeClient();
-    if (!stripe) return next(new Error("Stripe is not configured"));
+    var customer = req.user.subscription.customer;
 
     try {
-      var paymentMethod = await stripe.paymentMethods.create({
-        type: "card",
-        card: { token: req.body.stripeToken },
-      });
+      var returned = cardPayment.returnedIntent(req.body, "seti_");
 
-      // Record this before attaching: if attach fails because the
-      // customer no longer exists, the recovery middleware below still
-      // needs it (the PaymentMethod itself was created fine - only
-      // attaching it to a customer failed).
-      req.newPaymentMethodId = paymentMethod.id;
+      if (returned) {
+        req.newPaymentMethodId = await cardPayment.returnedSetupIntent(
+          returned,
+          customer
+        );
+        return next();
+      }
 
-      await stripe.paymentMethods.attach(paymentMethod.id, {
-        customer: req.user.subscription.customer,
-      });
+      // Record this before saving it: if that fails because the customer
+      // no longer exists, the recovery middleware below still needs it
+      req.newPaymentMethodId = cardPayment.paymentMethodFrom(req.body);
+
+      var intent = await cardPayment.setupCard(
+        customer,
+        req.newPaymentMethodId
+      );
+
+      if (intent)
+        return cardPayment.confirm(res, intent, { action: req.originalUrl });
     } catch (err) {
       return next(err);
     }
@@ -149,9 +154,8 @@ PaymentMethod.route("/")
   // Somehow the Stripe customer this Blot account points at no longer
   // exists. Recreate a customer and subscription, without charging them
   // right now, mirroring the recovery the old card-update flow performed.
-  // The Stripe token was already consumed by paymentMethods.create above
-  // (tokens are single-use), but the PaymentMethod object it produced is
-  // still valid and unattached, so we reuse that rather than the token.
+  // The PaymentMethod Stripe.js made is still valid and unattached, so we
+  // attach it to the new customer.
   // Only enter this path for a confirmed missing *customer* - any other
   // error (a transient network blip, say) must not be reinterpreted as
   // "recreate the customer", or we'd risk creating a second, duplicate

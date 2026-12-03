@@ -42,9 +42,9 @@ if (form && cardContainer && window.Stripe) {
       form.querySelector('button[type="submit"]').classList.remove("working");
     }
 
-    function stripeTokenHandler(token) {
-      var hiddenInput = form.querySelector("input.stripeToken");
-      hiddenInput.setAttribute("value", token.id);
+    function paymentMethodHandler(paymentMethod) {
+      var hiddenInput = form.querySelector("input.paymentMethod");
+      hiddenInput.setAttribute("value", paymentMethod.id);
       form.submit();
     }
 
@@ -62,14 +62,18 @@ if (form && cardContainer && window.Stripe) {
       form.querySelector('button[type="submit"]').classList.add("working");
       event.preventDefault();
 
-      stripe.createToken(card).then(function (result) {
-        if (result.error) {
-          renderError(result.error.message);
-          return;
-        }
+      // A PaymentMethod rather than a token, so the server can charge it
+      // on-session and the bank can ask for 3D Secure
+      stripe
+        .createPaymentMethod({ type: "card", card: card })
+        .then(function (result) {
+          if (result.error) {
+            renderError(result.error.message);
+            return;
+          }
 
-        stripeTokenHandler(result.token);
-      });
+          paymentMethodHandler(result.paymentMethod);
+        });
     });
   }
 }

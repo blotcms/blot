@@ -7,6 +7,7 @@ var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var prettyPrice = require("helper/prettyPrice");
 var checkStripeSubscription = require("./util/stripeSubscription");
+var cardPayment = require("./util/cardPayment");
 const PLAN_MAP = config.stripe.plan_map;
 
 Subscription.route("/").get(function (req, res) {
@@ -328,22 +329,38 @@ async function cancelStripeSubscription(req, res, next) {
 
 // If the customer's subscription has expired it will
 // not be possible for them to restart it. Instead
-// we create a new one for them.
+// we create a new one for them. When the bank wants
+// 3D Secure for the first payment, confirm-payment.html
+// posts the PaymentIntent back to this same URL.
 async function recreateStripeSubscription(req, res, next) {
-  try {
-    await stripe.customers.update(req.user.subscription.customer, {
-      card: req.body.stripeToken,
-    });
+  var customer = req.user.subscription.customer;
+  var subscription;
 
-    const subscription = await stripe.customers.createSubscription(
-      req.user.subscription.customer,
-      {
+  try {
+    var returned = cardPayment.returnedIntent(req.body, "pi_");
+
+    if (returned) {
+      subscription = await cardPayment.finishSubscription(
+        req,
+        "restart",
+        returned
+      );
+    } else {
+      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+
+      await cardPayment.attachAsDefault(customer, paymentMethod);
+
+      subscription = await cardPayment.startSubscription(req, res, {
+        flow: "restart",
+        customer: customer,
         plan: req.user.subscription.plan.id,
         quantity: req.user.subscription.quantity || 1,
-      }
-    );
+        paymentMethod: paymentMethod,
+      });
 
-    if (!subscription) return next(new Error("No subscription"));
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
+    }
 
     await User.set(req.user.uid, { subscription: subscription });
   } catch (err) {
@@ -357,16 +374,38 @@ async function recreateStripeSubscription(req, res, next) {
 // not have a stripe subscription. In order to create new
 // blogs they will need one.
 async function createStripeSubscription(req, res, next) {
-  try {
-    const customer = await stripe.customers.create({
-      card: req.body.stripeToken,
-      email: req.user.email,
-      plan: config.stripe.plan,
-      quantity: req.user.blogs.length,
-      description: "Blot subscription",
-    });
+  var subscription;
 
-    await User.set(req.user.uid, { subscription: customer.subscription });
+  try {
+    var returned = cardPayment.returnedIntent(req.body, "pi_");
+
+    if (returned) {
+      subscription = await cardPayment.finishSubscription(
+        req,
+        "create",
+        returned
+      );
+    } else {
+      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      var customer = await cardPayment.createCustomer(
+        req.user.email,
+        paymentMethod
+      );
+
+      subscription = await cardPayment.startSubscription(req, res, {
+        flow: "create",
+        customer: customer.id,
+        newCustomer: true,
+        plan: config.stripe.plan,
+        quantity: req.user.blogs.length,
+        paymentMethod: paymentMethod,
+      });
+
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
+    }
+
+    await User.set(req.user.uid, { subscription: subscription });
   } catch (err) {
     return next(err);
   }

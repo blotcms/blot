@@ -19,6 +19,7 @@ require("./redirects.js");
 require("./account-create-site-paypal.js");
 require("./paypal-revise-button.js");
 require("./account-card-form.js");
+require("./account-confirm-payment.js");
 require("./dashboard-login.js");
 require("./reconnecting-event-source.js");
 require("./dashboard-import.js");

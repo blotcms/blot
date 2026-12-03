@@ -14,6 +14,7 @@ require("./questions-textarea.js");
 require("./questions-edit.js");
 require("./watch.js");
 require("./details-dismiss.js");
+require("./account-confirm-payment.js");
 require("./public-menu.js");
 require("./relative-dates.js");
 require("./discover.js");

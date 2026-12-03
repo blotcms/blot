@@ -1,0 +1,29 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+
+<!-- js/account-confirm-payment.js runs 3D Secure with Stripe.js, then
+     submits this form whatever the outcome: the server checks the intent's
+     status -->
+<form
+  id="confirm-payment"
+  method="POST"
+  action="{{action}}"
+  class="account"
+  data-stripe-key="{{stripe_key}}"
+  data-client-secret="{{clientSecret}}"
+  data-intent-type="{{intentType}}"
+  style="max-width: 500px">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+  <input type="hidden" name="intent" value="{{intentId}}" />
+
+  <p role="status" aria-live="polite">
+    Your bank wants to confirm this {{#setup}}card{{/setup}}{{^setup}}payment{{/setup}}.
+    Follow the steps in the window that opens.
+  </p>
+
+  <noscript>
+    <p>Confirming a payment with your bank needs JavaScript. Please turn it
+    on and reload this page.</p>
+  </noscript>
+</form>
+
+<script src="https://js.stripe.com/v3/"></script>
