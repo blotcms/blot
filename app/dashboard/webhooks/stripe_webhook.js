@@ -420,9 +420,16 @@ async function update_subscription(customer_id, subscription) {
   // A renewal waiting for the customer's bank to confirm it also leaves
   // the subscription past_due. Their card wasn't declined, so ask them to
   // confirm the payment rather than telling them it failed.
-  var confirmInvoice = overdue
-    ? await invoiceAwaitingAuthentication(subscription.id)
-    : null;
+  // If Stripe can't say, fall back to OVERDUE rather than failing the save.
+  var confirmInvoice = null;
+
+  if (overdue) {
+    try {
+      confirmInvoice = await invoiceAwaitingAuthentication(subscription.id);
+    } catch (err) {
+      console.error("Failed to read the open invoices of", user.uid, err);
+    }
+  }
 
   var recovered =
     subscription.status === "active" &&
