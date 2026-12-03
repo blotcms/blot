@@ -9,7 +9,7 @@
     {{#aboutPeople}}
     <li>
       <a href="{{{url}}}">
-        <img class="discover-people-avatar" src="{{{avatar}}}" alt="" width="32" height="32" loading="lazy" decoding="async">
+        <img class="discover-people-avatar" src="{{#localAvatar}}{{#cdn}}{{{localAvatar}}}{{/cdn}}{{/localAvatar}}{{^localAvatar}}{{{avatar}}}{{/localAvatar}}" alt="" width="32" height="32" loading="lazy" decoding="async">
         <span class="discover-people-text">
           <span class="discover-people-name">{{name}}</span>
           <span class="discover-people-bio">{{login}}</span>

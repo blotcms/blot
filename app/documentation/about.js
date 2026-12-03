@@ -12,9 +12,15 @@ const cheerio = require("cheerio");
 
 let TOC = buildTOC(NOTES_DIRECTORY);
 
-// Who has worked on Blot's code, in order, for the About index's "Who made
-// Blot?" (partials/about-people.html). Updated by hand as pull requests
-// merge; bots are left out
+// Who has worked on Blot's code, in order, for the About index's "Who wrote
+// the code?" (partials/about-people.html). Updated by hand as pull requests
+// merge; bots are left out. Each picture is their GitHub avatar unless
+// LOCAL_AVATARS has one of our own, in views/images/about, served from the
+// CDN
+const LOCAL_AVATARS = {
+  davidmerfield: "/images/about/davidmerfield.jpg",
+};
+
 const CONTRIBUTORS = [
   ["David", "davidmerfield", 747928],
   ["Rakhim", "freetonik", 2665931],
@@ -29,6 +35,7 @@ const CONTRIBUTORS = [
   login,
   url: `https://github.com/${login}`,
   avatar: `https://avatars.githubusercontent.com/u/${id}?v=4&s=96`,
+  localAvatar: LOCAL_AVATARS[login],
 }));
 
 const chokidar = require("chokidar");
