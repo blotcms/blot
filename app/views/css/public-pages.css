@@ -690,11 +690,14 @@
 
 /* -- Updates (news/) ---------------------------------------------------- */
 
-/* The sign-up form in a grey card: the field and, beside it, the white
-   button of Pricing's card */
+/* The sign-up form in a grey card, a gutter under the schedule as
+   Contact's card is over its notes: the label in To do's and Done's grey
+   12px, then the field and the button side by side, 32px tall as the
+   homepage's pills (css/home.css, .home-pill) */
 .news-sign-up {
   position: relative;
-  margin-top: 32px;
+  margin-top: 24px;
+  padding: 24px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -708,39 +711,61 @@
 
 .news-sign-up label {
   display: block;
-  margin: 0 0 6px;
-  color: rgb(18 18 18 / 40%);
-  font-size: 13px;
+  margin: 0 0 8px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
 }
 
+/* A white field on the grey, its corners and padding as the questions'
+   search field's (.questions-search, above), with the site's focus ring
+   (css/inputs.css): the links' blue border and its soft halo */
 .news-sign-up input[type="text"] {
+  display: block;
   box-sizing: border-box;
   width: 100%;
-  height: 34px;
+  height: 32px;
   margin: 0;
   padding: 0 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: 6px;
   background: #fff;
-  font: inherit;
+  box-shadow: none;
+  color: var(--text-color);
+  font: 400 14px / 20px var(--font-family);
 }
 
+.news-sign-up input[type="text"]:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(0, 102, 222, 0.25);
+}
+
+/* Pricing's blue Create a website (css/home.css, .home-intro-cta) at its
+   32px phone size, whatever the window */
 .news-sign-up input[type="submit"] {
   flex: 0 0 auto;
   width: auto;
-  height: 34px;
+  height: 32px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 21px;
   border: 0;
-  border-radius: 5px;
-  background: #fff;
-  color: #333;
-  font: 700 13px / 1 var(--font-family);
-  cursor: pointer;
+  font: 400 14px / 18px var(--font-family);
 }
 
-.news-sign-up input[type="submit"]:hover {
-  color: #000;
+/* On phones the button under the field, across the card as Pricing's is */
+@media (max-width: 640px) {
+  .news-sign-up {
+    flex-wrap: wrap;
+  }
+
+  .news-sign-up p,
+  .news-sign-up input[type="submit"] {
+    flex: 1 1 100%;
+  }
+
+  /* 16px words, so iOS Safari doesn't zoom in on the field */
+  .news-sign-up input[type="text"] {
+    font-size: 16px;
+  }
 }
 
 /* The field for bots, off screen */

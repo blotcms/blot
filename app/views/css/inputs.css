@@ -123,11 +123,3 @@ input:focus:-moz-placeholder {
   /* Firefox 18- */
   color: #c5c4c4;
 }
-
-input#contact_gfhkj {
-border-top-right-radius: 0;
-border-bottom-right-radius: 0;
-display: block;
-  width: 100%;
-
-}

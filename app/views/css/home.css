@@ -141,10 +141,12 @@
 }
 
 /* Create a website (the homepage's hero, the plan's card, partials/
-   pricing-plan.html): Apple's hero Buy button (apple.com,
+   pricing-plan.html) and Updates' Subscribe (css/public-pages.css,
+   .news-sign-up): Apple's hero Buy button (apple.com,
    .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
    words on phones */
-.home-intro-cta {
+.home-intro-cta,
+.news-sign-up input[type="submit"] {
   display: inline-block;
   box-sizing: border-box;
   min-width: 28px;
@@ -161,17 +163,20 @@
   white-space: nowrap;
 }
 
-.home-intro-cta:hover {
+.home-intro-cta:hover,
+.news-sign-up input[type="submit"]:hover {
   background: rgb(0, 119, 237);
   color: rgb(255, 255, 255);
   text-decoration: none;
 }
 
-.home-intro-cta:active {
+.home-intro-cta:active,
+.news-sign-up input[type="submit"]:active {
   background: rgb(0, 110, 219);
 }
 
-.home-intro-cta:focus-visible {
+.home-intro-cta:focus-visible,
+.news-sign-up input[type="submit"]:focus-visible {
   outline: 2px solid #0071e3;
   outline-offset: 3px;
 }
