@@ -1,6 +1,7 @@
 const config = require("config");
 const fetch = require("node-fetch");
 const User = require("models/user");
+const plans = require("models/plans");
 const express = require("express");
 const paypal = new express.Router();
 
@@ -38,9 +39,7 @@ paypal.get("/", async (req, res, next) => {
     // Only accept an active subscription on a plan Blot actually sells - a
     // cancelled, suspended or legacy-plan subscription id must not create an
     // account.
-    const configuredPlans = Object.values(config.paypal.plans || {}).filter(
-      Boolean
-    );
+    const configuredPlans = plans.paypalPlanIdsForSignUp();
     if (
       !["ACTIVE", "APPROVED"].includes(json.status) ||
       (configuredPlans.length && !configuredPlans.includes(json.plan_id))

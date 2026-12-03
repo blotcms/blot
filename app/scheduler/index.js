@@ -16,6 +16,7 @@ const execAsync = promisify(require("child_process").exec);
 const zombies = require("./zombies");
 const checkCardTesters = require("./check-card-testers");
 const subscriptionLifecycleJob = require("./subscription-lifecycle");
+const checkPrices = require("./check-prices");
 const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
@@ -313,6 +314,20 @@ module.exports = function () {
         await subscriptionLifecycleJob();
       } catch (err) {
         console.log(clfdate(), "Error processing subscription lifecycle", err);
+      }
+    }
+  );
+
+  // Does nothing until the price list offers a currency other than USD
+  console.log(clfdate(), "Scheduled monthly check of local prices");
+  lock.cron(
+    "check-prices",
+    { date: 1, hour: 12, minute: 0 },
+    async function () {
+      try {
+        await checkPrices();
+      } catch (err) {
+        console.log(clfdate(), "Error checking local prices", err);
       }
     }
   );

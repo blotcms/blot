@@ -64,6 +64,7 @@ env:
     - config/redis
     - config/storage-bucket
     - proxy
+    - scripts/billing
     - scripts/deploy
     - scripts/entry
     - scripts/storage

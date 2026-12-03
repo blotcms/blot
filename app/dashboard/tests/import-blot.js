@@ -45,12 +45,12 @@ describe("restoring a Blot export from the dashboard", function () {
   // A PayPal subscription with room for more sites, so creating one charges
   // nothing, shaped as models/user/extend reads it
   function activePayPal() {
-    const config = require("config");
+    const plans = require("models/plans");
     return {
       id: "I-TEST",
       status: "ACTIVE",
       quantity: "10",
-      plan_id: Object.values(config.paypal.plans)[0],
+      plan_id: plans.current("month").paypal[0] || "P-TEST",
       start_time: new Date().toISOString(),
       billing_info: {
         next_billing_time: new Date(
