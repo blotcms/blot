@@ -5,7 +5,8 @@
 // the word with a capital, for a heading or the start of a row.
 // data-relative="elapsed" (the footer's "Updated …") says how long ago at
 // any age: minutes or hours within a day, then yesterday, days, weeks and
-// months.
+// months. data-relative="days" (the footer's "Established …") counts the
+// days, however many: "4,493 days ago".
 
 function calendarDay(date) {
   return Math.round(
@@ -44,12 +45,22 @@ function elapsed(date, now) {
   return count(Math.max(1, Math.floor(days / 30.44)), "month");
 }
 
+function days(date, now) {
+  const n = calendarDay(now) - calendarDay(date);
+  if (n < 2) return null;
+  return n.toLocaleString("en-GB") + " days ago";
+}
+
 document.querySelectorAll("time[data-relative]").forEach(function (time) {
   const date = parse(time.getAttribute("datetime") || "");
   if (isNaN(date)) return;
   const mode = time.getAttribute("data-relative");
   let text =
-    mode === "elapsed" ? elapsed(date, new Date()) : label(date, new Date());
+    mode === "elapsed"
+      ? elapsed(date, new Date())
+      : mode === "days"
+        ? days(date, new Date())
+        : label(date, new Date());
   if (!text) return;
   if (mode === "capital") text = text.charAt(0).toUpperCase() + text.slice(1);
   time.textContent = text;
