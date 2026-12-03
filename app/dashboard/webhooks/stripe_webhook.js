@@ -37,6 +37,11 @@ invoice.updated to track attempted charges
 customer.subscription.updated IF NOT FINAL CHARGE ATTEMPT
 customer.subscription.deleted IF IS FINAL CHARGE ATTEMPT
 
+RENEW NEEDS 3D SECURE
+invoice.created
+invoice.payment_action_required
+customer.subscription.updated to past_due
+
 
 */
 
@@ -46,6 +51,7 @@ var config = require("config");
 var email = require("helper/email");
 var User = require("models/user");
 var emailRecovered = require("models/user/emailRecovered");
+var emailConfirmPayment = require("models/user/emailConfirmPayment");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
 var createStripe = require("stripe");
@@ -55,6 +61,7 @@ var webhooks = Express.Router();
 // Stripe event codes
 var UPDATED_SUBSCRIPTION = "customer.subscription.updated";
 var DELETED_SUBSCRIPTION = "customer.subscription.deleted";
+var PAYMENT_ACTION_REQUIRED = "invoice.payment_action_required";
 var PAYMENT_METHOD_EVENTS = [
   "payment_method.attached",
   "payment_method.detached",
@@ -78,6 +85,120 @@ function getStripeClient() {
   stripeClient = createStripe(config.stripe.secret);
 
   return stripeClient;
+}
+
+// The client pinned to 2020-08-27 (see syncPaymentMethods): invoices read
+// through it carry their PaymentIntent, which the account's default API
+// version (2011-11-17) has no notion of
+function getPinnedClient() {
+  var stripe = syncPaymentMethods.getClient();
+  if (!stripe) throw new Error(NO_STRIPE_CLIENT);
+  return stripe;
+}
+
+// Stripe retries any answer but a 2xx for days. An error that will happen
+// again on every retry, such as a customer or subscription Stripe no longer
+// has, or a customer who isn't on Blot, is acknowledged rather than retried.
+// Network, rate limit, Stripe and Redis errors are worth retrying.
+function isPermanent(err) {
+  return (
+    !!err &&
+    (err.type === "StripeInvalidRequestError" || err.message === NO_USER)
+  );
+}
+
+function failureStatus(err) {
+  return isPermanent(err) ? 200 : 503;
+}
+
+// An open invoice whose payment is only waiting for the customer to
+// confirm it with their bank (3D Secure). Expects payment_intent expanded.
+function awaitingAuthentication(invoice) {
+  var intent = invoice && invoice.payment_intent;
+
+  return (
+    invoice.status === "open" &&
+    !!intent &&
+    typeof intent === "object" &&
+    (intent.status === "requires_action" ||
+      intent.status === "requires_source_action")
+  );
+}
+
+// The invoice a past_due subscription is waiting on, when every invoice it
+// still owes is only waiting for 3D Secure. Null when any of them failed
+// for another reason, such as a declined card, which is what OVERDUE is
+// for.
+async function invoiceAwaitingAuthentication(subscriptionId) {
+  var invoices = await getPinnedClient().invoices.list({
+    subscription: subscriptionId,
+    status: "open",
+    limit: 10,
+    expand: ["data.payment_intent"],
+  });
+
+  var open = (invoices && invoices.data) || [];
+
+  if (!open.length || !open.every(awaitingAuthentication)) return null;
+
+  return open[0];
+}
+
+// Whether Stripe sent the event because of an API request, such as a
+// payment the customer is making on a Blot page right now, rather than on
+// its own, such as a renewal. Older API versions give the request's id,
+// newer ones an object whose id is null for automatic events.
+function causedByRequest(event) {
+  var request = event.request;
+  if (!request) return false;
+  if (typeof request === "string") return true;
+  return !!request.id;
+}
+
+// Emails the customer about an invoice waiting for 3D Secure, after the
+// subscription is saved. A failed send is logged: the subscription is
+// already saved, and the invoice webhook can still send it.
+async function sendConfirmPayment(user, invoice) {
+  try {
+    await emailConfirmPayment(user, invoice);
+  } catch (err) {
+    console.error("Failed to email", user.uid, "to confirm a payment", err);
+  }
+}
+
+// A renewal needs the customer to confirm the payment with their bank.
+// Smart Retries won't retry it, so unless the customer acts the account
+// falls overdue: email them a link to the overdue payment page. Stripe
+// also sends this event while someone pays on a Blot page (sign-up, the
+// overdue payment page), where 3D Secure runs on the page itself, so only
+// renewals Stripe charged on its own count.
+async function paymentActionRequired(event) {
+  if (causedByRequest(event)) return;
+
+  // The event is in the account default API version's shape: read the
+  // invoice and its PaymentIntent afresh
+  var invoice = await getPinnedClient().invoices.retrieve(
+    event.data.object.id,
+    { expand: ["payment_intent"] }
+  );
+
+  if (invoice.billing_reason !== "subscription_cycle") return;
+  if (!awaitingAuthentication(invoice)) return;
+
+  var user = await User.getByCustomerId(invoice.customer);
+
+  // Not a Blot customer
+  if (!user) return;
+
+  var subscription = user.subscription || {};
+
+  // An invoice of a subscription the customer has since replaced, or of
+  // one they've cancelled or an admin has paused: not worth chasing
+  if (subscription.id && subscription.id !== invoice.subscription) return;
+  if (subscription.pause_collection || subscription.cancel_at_period_end)
+    return;
+
+  await emailConfirmPayment(user, invoice);
 }
 
 // Stripe sends us a webhook when user subscriptions change
@@ -189,7 +310,7 @@ webhooks.post(
         );
       } catch (err) {
         console.error("Failed to retrieve Stripe subscription", err);
-        return res.sendStatus(503);
+        return res.sendStatus(failureStatus(err));
       }
 
       if (!subscription) {
@@ -201,7 +322,23 @@ webhooks.post(
         await update_subscription(event_data.customer, subscription);
       } catch (updateErr) {
         console.error("Failed to update subscription", updateErr);
-        return res.sendStatus(503);
+        return res.sendStatus(failureStatus(updateErr));
+      }
+
+      return res.sendStatus(200);
+    }
+
+    if (event.type === PAYMENT_ACTION_REQUIRED) {
+      if (!event_data || !event_data.id) {
+        console.error("Stripe invoice event missing identifiers");
+        return res.sendStatus(400);
+      }
+
+      try {
+        await paymentActionRequired(event);
+      } catch (err) {
+        console.error("Failed to handle an invoice needing confirmation", err);
+        return res.sendStatus(failureStatus(err));
       }
 
       return res.sendStatus(200);
@@ -256,9 +393,10 @@ webhooks.post(
   }
 );
 
-// Saves the Stripe subscription on its user, emails them about the change
-// and disables or re-enables their account if it calls for that. Resolves
-// to the model's changes.
+// Saves the Stripe subscription on its user, then emails them about the
+// change and disables or re-enables their account if it calls for that.
+// The emails go out only once the save has worked, so a failed save that
+// Stripe retries doesn't send them twice. Resolves to the model's changes.
 async function update_subscription(customer_id, subscription) {
   if (!subscription) throw new Error(NO_SUBSCRIPTION);
 
@@ -267,31 +405,29 @@ async function update_subscription(customer_id, subscription) {
   if (!user) throw new Error(NO_USER);
 
   var previousSubscription = user.subscription || {};
+  var wasDisabled = user.isDisabled;
   var shouldDisable =
     subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription);
-
-  if (subscription.status === "canceled" && user.isDisabled)
-    email.ALREADY_CANCELLED(user.uid);
-
-  if (subscription.status === "canceled" && !user.isDisabled)
-    email.CLOSED(user.uid);
 
   // A customer who has already cancelled still gets Stripe's retries of the
   // unpaid renewal invoice, each of which can report past_due; they have
   // been told their cancellation went through, so don't chase them.
-  if (
+  var overdue =
     subscription.status === "past_due" &&
     !subscription.pause_collection &&
-    !subscription.cancel_at_period_end
-  )
-    email.OVERDUE(user.uid);
+    !subscription.cancel_at_period_end;
 
-  if (
+  // A renewal waiting for the customer's bank to confirm it also leaves
+  // the subscription past_due. Their card wasn't declined, so ask them to
+  // confirm the payment rather than telling them it failed.
+  var confirmInvoice = overdue
+    ? await invoiceAwaitingAuthentication(subscription.id)
+    : null;
+
+  var recovered =
     subscription.status === "active" &&
     (previousSubscription.status === "past_due" ||
-      previousSubscription.status === "unpaid")
-  )
-    await emailRecovered(user.uid, subscription.id);
+      previousSubscription.status === "unpaid");
 
   var updates = { subscription: subscription };
   var handler = function () {
@@ -319,7 +455,20 @@ async function update_subscription(customer_id, subscription) {
     };
   }
 
-  return await handler();
+  var changes = await handler();
+
+  if (subscription.status === "canceled" && wasDisabled)
+    email.ALREADY_CANCELLED(user.uid);
+
+  if (subscription.status === "canceled" && !wasDisabled)
+    email.CLOSED(user.uid);
+
+  if (confirmInvoice) await sendConfirmPayment(user, confirmInvoice);
+  else if (overdue) email.OVERDUE(user.uid);
+
+  if (recovered) await emailRecovered(user.uid, subscription.id);
+
+  return changes;
 }
 
 module.exports = webhooks;

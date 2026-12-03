@@ -1,0 +1,5 @@
+Please confirm your Blot payment with your bank
+
+Blot tried to renew your subscription, but your bank wants you to confirm the payment of {{amountDue}} first. Please [log in]({{{site}}}/log-in?then=/sites/account/pay-subscription) to Blot and pay with your card{{#last4}} ending in {{last4}}{{/last4}}. Your bank will then ask you to confirm the payment.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.
