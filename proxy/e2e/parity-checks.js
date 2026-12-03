@@ -1841,6 +1841,10 @@ let COUNT_EXPLAINED = new Set([
   "/head-site.html",
   "/first-head.html",
   "/p/strong-etag",
+  // The newsletter forms moved from /news to /updates and bypass the cache
+  // there, so every pass reaches Node (updates-forms-bypass-cache)
+  "/updates/sign-up",
+  "/updates/cancel",
 ]);
 const COUNT_OK = (c) => COUNT_EXPLAINED.has(c.path);
 
