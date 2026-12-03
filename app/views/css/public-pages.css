@@ -843,8 +843,8 @@
   display: none;
 }
 
-/* The homepage's kebab (.home-people-strip-more) in white, on a circle
-   in the checks' grey, place and size */
+/* The homepage's kebab (.home-people-strip-more) in the checks' grey on
+   a light grey circle, in the checks' place and size */
 .news-more-dots {
   position: absolute;
   top: 3px;
@@ -855,8 +855,8 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--light-text-color);
-  color: #fff;
+  background: rgb(247, 247, 247);
+  color: var(--light-text-color);
 }
 
 .news-more-dots svg {
@@ -865,7 +865,7 @@
 }
 
 .news-more > summary:hover .news-more-dots {
-  background: var(--medium-text-color);
+  background: #ecebe8;
 }
 
 .news-more > summary:hover {
