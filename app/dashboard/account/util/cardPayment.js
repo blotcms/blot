@@ -68,9 +68,13 @@ function declined(message) {
   );
 }
 
+// The error for an intent Stripe says has failed. paymentFailed tells it
+// apart from not being able to read the intent at all.
 function intentError(intent) {
   var error = intent.last_payment_error || intent.last_setup_error;
-  return declined(error && error.message);
+  var err = declined(error && error.message);
+  err.paymentFailed = true;
+  return err;
 }
 
 // Renders the page that runs 3D Secure for a PaymentIntent or SetupIntent
@@ -336,14 +340,20 @@ async function finishSubscription(req, flow, intentId) {
   if (!pending || pending.flow !== flow)
     throw new Error("Your payment took too long, please try again.");
 
-  delete req.session.pendingSubscription;
-
   try {
     await returnedPaymentIntent(intentId, pending.customer);
   } catch (err) {
-    await discard(pending);
+    // Only a payment Stripe says failed is discarded. If its status
+    // couldn't be read, the customer may have paid: keep it so posting
+    // the confirm page again can finish it.
+    if (err.paymentFailed) {
+      delete req.session.pendingSubscription;
+      await discard(pending);
+    }
     throw err;
   }
+
+  delete req.session.pendingSubscription;
 
   return storedSubscription(pending.customer, pending.subscription);
 }

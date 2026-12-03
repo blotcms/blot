@@ -204,6 +204,35 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.customers.del).not.toHaveBeenCalled();
   });
 
+  it("keeps a pending payment whose status Stripe couldn't report", async function () {
+    const pending = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      keep: {},
+    };
+    const req = request();
+    req.session.pendingSubscription = pending;
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.reject(new Error("Request timed out"))
+    );
+
+    await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1"));
+    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription).toBe(pending);
+
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded"))
+    );
+
+    expect(
+      await cardPayment.finishSubscription(req, "sign-up", "pi_1")
+    ).toEqual(stored);
+  });
+
   it("won't finish with another customer's payment", async function () {
     const req = request();
     req.session.pendingSubscription = {

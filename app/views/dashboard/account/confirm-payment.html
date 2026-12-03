@@ -1,9 +1,8 @@
 <header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
 
-<!-- The script below runs 3D Secure with Stripe.js, then submits this form
-     whatever the outcome: the server checks the intent's status. It is
-     inline because sign-up renders this page in the documentation layout,
-     which doesn't load dashboard.min.js. -->
+<!-- js/account-confirm-payment.js runs 3D Secure with Stripe.js, then
+     submits this form whatever the outcome: the server checks the intent's
+     status -->
 <form
   id="confirm-payment"
   method="POST"
@@ -28,22 +27,3 @@
 </form>
 
 <script src="https://js.stripe.com/v3/"></script>
-<script>
-  (function () {
-    var form = document.getElementById("confirm-payment");
-    if (!form || !window.Stripe) return;
-
-    var stripe = window.Stripe(form.dataset.stripeKey);
-    var secret = form.dataset.clientSecret;
-    var confirmation =
-      form.dataset.intentType === "setup"
-        ? stripe.confirmCardSetup(secret)
-        : stripe.confirmCardPayment(secret);
-
-    function submit() {
-      form.submit();
-    }
-
-    confirmation.then(submit, submit);
-  })();
-</script>
