@@ -158,6 +158,20 @@ const formatTreeForPreview = (nodes = [], indent = "", thumbs = null) =>
     })
     .join("\n");
 
+// A demo folder's size for its Download folder button, e.g. "4.2 MB",
+// from the sum of its files' sizes (templates/demo/zip.js)
+function formatSize(bytes) {
+  if (!bytes) return undefined;
+  const units = ["bytes", "KB", "MB", "GB"];
+  let i = 0;
+  while (bytes >= 1000 && i < units.length - 1) {
+    bytes /= 1000;
+    i++;
+  }
+  const rounded = bytes < 10 && i > 0 ? bytes.toFixed(1) : Math.round(bytes);
+  return rounded + " " + units[i];
+}
+
 const loadManifest = () => {
   const manifestPath = path.join(
     config.views_directory,
@@ -357,6 +371,7 @@ const readTemplates = async () => {
       // The ZIP's path on the CDN, /folders/<name>-<hash>.zip, from the
       // manifest (templates/demo/zip). None if the build skipped it.
       zip_path: (manifest[template.demo_folder] || {}).zip,
+      zip_size: formatSize((manifest[template.demo_folder] || {}).size),
     }));
 };
 

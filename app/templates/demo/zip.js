@@ -120,13 +120,17 @@ const HASH_CACHE = join(
   "demo-folder-hashes-" + config.checkout + ".json"
 );
 
+// Also returns the folder's size, the sum of its files' sizes: about the
+// size of its ZIP, which is mostly pictures that zip won't shrink
 async function statsKey(directory) {
   const key = crypto.createHash("sha1");
+  let size = 0;
   for (const path of await listFiles(directory)) {
     const stat = await fs.stat(join(directory, path));
     key.update(path + "\0" + stat.size + "\0" + stat.mtimeMs + "\0");
+    size += stat.size;
   }
-  return directory + ":" + key.digest("hex");
+  return { key: directory + ":" + key.digest("hex"), size };
 }
 
 const main = async () => {
@@ -143,7 +147,7 @@ const main = async () => {
   for (const folder of folders) {
     const fullTree = buildFolderTree(FOLDER_DIRECTORY + "/" + folder);
     const directory = FOLDER_DIRECTORY + "/" + folder;
-    const key = await statsKey(directory);
+    const { key, size } = await statsKey(directory);
     const hash = cached[key] || (await hashFolder(directory));
     hashes[key] = hash;
     const displayTree = buildDisplayTree(fullTree);
@@ -152,6 +156,7 @@ const main = async () => {
       fullTree,
       displayTree,
       zip: "/" + keyFor(folder, hash),
+      size,
     };
   }
 

@@ -28,17 +28,17 @@
         <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
         <div class="template-page-actions">
             <a href="/sites/sign-up" class="template-use-button">Create a website</a>
-            <a href="{{{preview}}}/" target="_blank" class="template-button">View demo</a>
+            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="View demo (opens in a new tab)">View demo</a>
+            {{#zip}}
+            <a href="{{{zip}}}" class="template-button template-folder-download" aria-describedby="template-folder-download-note">
+                <span class="icon-download" aria-hidden="true"></span>
+                Download folder
+            </a>
+            <p class="template-folder-download-note" id="template-folder-download-note">The posts and images the demo was built from. <span class="template-folder-download-size">ZIP{{#zip_size}} &middot; {{zip_size}}{{/zip_size}}</span></p>
+            {{/zip}}
         </div>
 
-        {{#zip}}
-        <a href="{{{zip}}}" target="_blank" class="template-button template-folder-download">
-            <span class="icon-download"></span>&thinsp;
-            Download folder
-        </a>
-        {{/zip}}
-
-        <!-- The template's folder in a grey card, under Download folder -->
+        <!-- The template's folder in a grey card, under the actions -->
         <div class="template-folder-card">
             <div class="template-folder">
                 <div class="template-folder-scale">

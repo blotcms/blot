@@ -426,18 +426,87 @@ a.bordered-button {
   margin: 0;
 }
 
-/* Use this template and View demo, under the template's name */
+/* Create a website, View demo and Download folder, one to a row under
+   the template's name, each the sidebar's full width so they line up
+   with the folder card below. Pills as the header's buttons
+   (partials/header.css, .public-account) at a size that suits a
+   sidebar, with the same 8px between rows whether or not there is a
+   Download folder */
 .template-page-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  /* The sidebar aligns its children to the start, which would shrink the
+     rows to their words */
+  align-self: stretch;
+  gap: 8px;
   margin: 0 0 24px;
 }
 
-.template-page-actions .template-use-button,
-.template-page-actions .template-button {
+.template-folder-wrapper .template-page-actions .template-use-button,
+.template-folder-wrapper .template-page-actions .template-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 36px;
   margin: 0;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+/* The primary action in the header's blue-button treatment: the accent
+   colour, a shade darker when pointed at */
+.template-folder-wrapper .template-page-actions .template-use-button:hover {
+  filter: brightness(0.94);
+}
+
+/* The other two in the header's small grey button: the grey card colour,
+   a hairline border when pointed at */
+.template-folder-wrapper .template-page-actions .template-button {
+  background: var(--surface-muted-color, #f4f3f1);
+  color: var(--text-color);
+  font-weight: 400;
+}
+
+.template-folder-wrapper .template-page-actions .template-button:hover {
+  border-color: rgb(222, 222, 222);
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+/* A visible focus ring on each, kept off the pill's edge */
+.template-folder-wrapper .template-page-actions a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* What Download folder gets you and its format and size (the size is
+   left off when unknown), in a small quiet line under the button */
+.template-folder-wrapper .template-page-actions .template-folder-download-note {
+  margin: -2px 0 0;
+  color: #767676;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* The format and size kept together on one line */
+.template-folder-download-size {
+  white-space: nowrap;
+}
+
+/* The download icon at the words' size, in their colour */
+.template-folder-wrapper .template-page-actions .icon-download {
+  width: 14px;
+  height: 14px;
+  background-color: var(--text-color);
 }
 
 .template-use-button {
@@ -573,11 +642,6 @@ a.bordered-button {
 
 .template-folder .pane-tree {
   overflow: hidden;
-}
-
-.template-folder-wrapper .template-folder-download {
-  margin: 0 0 12px;
-  padding-left: 0;
 }
 
 /* The template's screenshot in a grey card, the templates index's card
