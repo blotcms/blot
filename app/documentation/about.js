@@ -195,6 +195,21 @@ notes.get(
     if (intro) res.locals.body = res.locals.body.slice(intro[0].length);
     res.locals.aboutTitleClass = req.path === "/" ? "visually-hidden" : "";
 
+    // Below the index, the title is a breadcrumb trail from About, as the
+    // documentation's (about/template.html, css/public-pages.css); the h1
+    // stays for screen readers
+    if (req.params.section) {
+      const section = TOC.find(({ id }) => id === req.params.section);
+      const trail = [{ url: "/about", label: "About" }];
+      if (req.params.article && section)
+        trail.push({ url: "/about/" + section.id, label: section.name });
+      res.locals.aboutTrail = trail;
+      res.locals.aboutTrailLast = cheerio
+        .load(res.locals.aboutTitle, null, false)
+        .text()
+        .trim();
+    }
+
     // Plain values for the section list's attributes (partials/
     // about-links.html): the class, and aria-current's value on the page
     // itself ("page") and the section it's in ("true")

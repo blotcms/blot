@@ -1,9 +1,10 @@
 <!-- The documentation's layout, as on Documentation: the About pages in the
      left sidebar, as the documentation lists its guides, and the page in
      the column under its title, which on /about is for screen readers only
-     (the list starts with About), with what's done and to do as the
-     index's third section (partials/about-work.html), then who made Blot
-     (partials/about-people.html). Narrower, the pages go in a Contents
+     (the list starts with About) and below it is a breadcrumb trail from
+     About, with what's done and to do as the index's third section
+     (partials/about-work.html), then who made Blot (partials/about-
+     people.html). Narrower, the pages go in a Contents
      disclosure at the top of the column. .has-intro lets the sidebar stick
      (css/documentation-layout.css). -->
 <div class="documentation-layout has-intro public-page about-page">
@@ -13,13 +14,21 @@
     </nav>
   </aside>
 
-  <div class="documentation-article about-content">
+  <div class="documentation-article about-content{{#aboutTrail.length}} has-trail{{/aboutTrail.length}}">
     <details class="documentation-contents">
       <summary>Contents</summary>
       <nav aria-label="About contents">
         {{> about-links}}
       </nav>
     </details>
+    {{#aboutTrail.length}}
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        {{#aboutTrail}}<li><a href="{{url}}">{{label}}</a></li>{{/aboutTrail}}
+        <li aria-current="page"><span class="truncate">{{aboutTrailLast}}</span></li>
+      </ol>
+    </nav>
+    {{/aboutTrail.length}}
     <h1 class="{{aboutTitleClass}}">{{{aboutTitle}}}</h1>
 {{{body}}}
 {{#aboutWork}}

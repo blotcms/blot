@@ -10,13 +10,20 @@
     </nav>
   </aside>
 
-  <div class="documentation-article">
+  <div class="documentation-article has-trail">
     <details class="documentation-contents">
       <summary>Contents</summary>
       <nav aria-label="About contents">
         {{> about-links}}
       </nav>
     </details>
+    <!-- The title as a breadcrumb from About, as on About's other pages -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/about">About</a></li>
+        <li aria-current="page"><span class="truncate">Updates</span></li>
+      </ol>
+    </nav>
     <h1>Updates</h1>
     <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
 

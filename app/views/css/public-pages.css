@@ -948,6 +948,15 @@
   margin-bottom: 24px;
 }
 
+/* About's subpages and Updates titled with the documentation's small
+   breadcrumb trail (css/documentation-layout.css) */
+.public-page.about-page .documentation-article .documentation-trail ol,
+.public-page.news-page .documentation-article .documentation-trail ol {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
 /* Pricing's title small, as the documentation's (css/documentation-
    layout.css, .documentation-article > h1) */
 .public-page.pricing-page .documentation-article > h1 {
