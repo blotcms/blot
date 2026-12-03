@@ -568,7 +568,9 @@ a.bordered-button {
   place-items: center;
   width: 100%;
   aspect-ratio: 4 / 3;
-  margin: 0 0 24px;
+  /* 40px under the buttons (their 24px margin and this), a little more
+     than the gaps above, setting the folder apart from them */
+  margin: 16px 0 24px;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
 }
