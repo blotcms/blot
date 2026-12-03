@@ -1118,11 +1118,11 @@ body.watch-page .main-section {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-/* The price, then the period beside it, level with its top, in the
+/* The price, then the period beside it on the same baseline, in the
    navigation links' grey */
 .pricing-amount {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 8px;
   margin: 0 0 20px;
 }
