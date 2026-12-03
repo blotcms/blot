@@ -62,7 +62,12 @@
     {{/subscription}}
 
     {{^subscription}}
-      <p style="margin-top: 0;">{{price}} per month per site. You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p><br>
+    <!-- What it costs, large, as a checkout states it; the terms are under
+         the payment buttons (css/authenticate.css) -->
+    <div class="sign-up-price">
+      <p class="sign-up-price-label">Subscribe to Blot</p>
+      <p class="sign-up-price-amount"><strong>{{price}}</strong> per month</p>
+    </div>
     {{/subscription}}
 
 <noscript>
@@ -127,6 +132,9 @@
          
           <div id="paypal-button-container"></div>
         </div>  
+        {{^subscription}}
+        <p class="sign-up-terms">You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
+        {{/subscription}}
       </form>
 
       <script src="https://www.paypal.com/sdk/js?client-id={{

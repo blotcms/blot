@@ -112,3 +112,43 @@
     margin: 0;
   }
 }
+
+/* Sign up's price (dashboard/sign-up/index.html), as a checkout states
+   it: what you're subscribing to in grey, then the amount large with its
+   period beside it, smaller, on its baseline */
+.sign-up-price {
+  margin: 24px 0 32px;
+}
+
+.sign-up-price p {
+  margin: 0;
+}
+
+.sign-up-price-label {
+  color: var(--medium-text-color);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.sign-up-price-amount {
+  color: var(--medium-text-color);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 48px;
+}
+
+.sign-up-price-amount strong {
+  margin-right: 4px;
+  color: var(--text-color);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* The cancellation, refund and terms, small, under the payment buttons */
+.sign-up-terms {
+  margin: 24px 0 0;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
