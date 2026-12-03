@@ -1,22 +1,11 @@
-var config = require("config");
-var createStripe = require("stripe");
+var stripeClients = require("helper/stripe");
 var set = require("./set");
 
-var stripeClient;
-
+// Pinned to 2020-08-27, which has the PaymentMethods resource and
+// customer.invoice_settings.default_payment_method, whatever the account's
+// default API version is. Null when Stripe isn't configured.
 function getStripeClient() {
-  if (stripeClient) return stripeClient;
-
-  if (!config.stripe || !config.stripe.secret) return null;
-
-  stripeClient = createStripe(config.stripe.secret);
-
-  // Pin an API version that supports the PaymentMethods resource and
-  // customer.invoice_settings.default_payment_method, regardless of
-  // whichever version is configured as the account default on Stripe.
-  if (stripeClient.setApiVersion) stripeClient.setApiVersion("2020-08-27");
-
-  return stripeClient;
+  return stripeClients.client();
 }
 
 // Legacy Card objects use title-cased brand names ("Visa", "American
@@ -218,10 +207,11 @@ module.exports = syncPaymentMethods;
 
 module.exports.getClient = getStripeClient;
 
+// For specs, which can also use helper/stripe's _set directly
 module.exports._setStripeClient = function (client) {
-  stripeClient = client;
+  stripeClients._set({ client: client });
 };
 
 module.exports._resetStripeClient = function () {
-  stripeClient = null;
+  stripeClients._set({ client: null });
 };

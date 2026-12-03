@@ -1,5 +1,4 @@
-const config = require("config");
-const stripe = require("stripe")(config.stripe.secret);
+const stripe = require("helper/stripe");
 const User = require("models/user");
 const Email = require("helper/email");
 
@@ -34,11 +33,12 @@ async function decreaseSubscription(uid) {
 
   if (quantity >= subscription.quantity) return { skipped: "already reduced" };
 
-  const updated = await stripe.customers.updateSubscription(
-    subscription.customer,
-    subscription.id,
-    { quantity: quantity, prorate: false }
-  );
+  const updated = await stripe
+    .legacy()
+    .customers.updateSubscription(subscription.customer, subscription.id, {
+      quantity: quantity,
+      proration_behavior: "none",
+    });
 
   if (!updated) throw new Error("No subscription");
 
@@ -49,5 +49,3 @@ async function decreaseSubscription(uid) {
 }
 
 module.exports = decreaseSubscription;
-// So specs can replace the Stripe calls
-module.exports.stripe = stripe;

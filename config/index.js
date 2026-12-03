@@ -168,6 +168,10 @@ module.exports = {
     // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset to
     // skip verification, preserving the previous behaviour.
     webhook_secret: process.env.BLOT_STRIPE_WEBHOOK_SECRET,
+    // The signing secret of the second endpoint, pinned to a newer API
+    // version, which posts to /stripe-webhook?version=... (#3096). Its events
+    // are refused until this is set.
+    webhook_secret_v2: process.env.BLOT_STRIPE_WEBHOOK_SECRET_V2,
     // Ensure that each monthly plan has a corresponding
     // annual plan, and vice versa, and that these IDs
     // correspond to plans on Stripe in both live and

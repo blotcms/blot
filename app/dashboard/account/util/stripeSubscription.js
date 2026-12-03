@@ -1,5 +1,4 @@
-const config = require("config");
-const stripe = require("stripe")(config.stripe.secret);
+const stripe = require("helper/stripe");
 
 // What Stripe says of the subscription stored on a user:
 //   { state: "found" }                      it exists
@@ -11,7 +10,7 @@ const stripe = require("stripe")(config.stripe.secret);
 // thrown, so a Stripe outage never looks like a lapsed subscription. A stored
 // subscription can go missing when its cancellation webhook was lost; nothing
 // here changes the stored state.
-async function checkStripeSubscription(user, client = stripe) {
+async function checkStripeSubscription(user, client = stripe.legacy()) {
   const { customer, id } = (user && user.subscription) || {};
   if (!customer || !id) return { state: "none" };
 
