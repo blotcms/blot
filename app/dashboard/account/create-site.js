@@ -114,7 +114,7 @@ CreateBlog.route("/")
       res.locals.bodyClass =
         "authenticate-page sign-up-page" +
         (signupTemplate ? " has-sign-up-template" : "");
-      res.locals.signupSteps = signupSteps(3);
+      res.locals.signupSteps = signupSteps(2);
     }
 
     res.render("dashboard/account/create-site", {
