@@ -114,7 +114,7 @@ module.exports = [
       "app/dashboard/site/save/**/*.js",
       "app/dashboard/site/template/load/**/*.js",
       "app/dashboard/webhooks/**/*.js",
-      "app/documentation/news.js",
+      "app/documentation/updates.js",
       "app/documentation/questions/**/*.js",
       "app/documentation/tools/finder/**/*.js",
       "app/documentation/tools/typeset/**/*.js",

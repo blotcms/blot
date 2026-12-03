@@ -240,7 +240,7 @@ notes.get(
 );
 
 // The About pages in a sidebar for a page outside this router (the Updates
-// page, ./news.js), which comes last in the list (partials/about-links.html)
+// page, ./updates.js), which comes last in the list (partials/about-links.html)
 function sidebar(res) {
   res.locals.aboutIndexCurrent = "";
   res.locals.updatesCurrent = "page";

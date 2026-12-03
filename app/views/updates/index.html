@@ -1,6 +1,6 @@
 <!-- The documentation's layout, as on About (about/template.html): the
      About pages in the sidebar, Updates last and current
-     (documentation/news.js); in the column, the title, the newsletter's
+     (documentation/updates.js); in the column, the title, the newsletter's
      schedule, the sign-up form in a grey card, then To do and Done in two
      columns, each day's work under its date -->
 <div class="documentation-layout has-intro public-page news-page">
@@ -20,7 +20,7 @@
     <h1>Updates</h1>
     <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
 
-    <form action="/news/sign-up" method="POST" class="public-page-card news-sign-up">
+    <form action="/updates/sign-up" method="POST" class="public-page-card news-sign-up">
       <input type="text" name="email" placeholder="Email" class="news-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p>
         <label for="contact_gfhkj">Your email address</label>

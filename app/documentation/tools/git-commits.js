@@ -52,7 +52,7 @@ function format({ recent_commits, days }) {
         datetime: moment(commits[0].date).format("YYYY-MM-DD"),
         commits,
         // The first few shown, the rest folded under "3 more"
-        // (views/news/index.html)
+        // (views/updates/index.html)
         shown: commits.slice(0, SHOWN),
         more: commits.slice(SHOWN),
         moreCount: Math.max(0, commits.length - SHOWN),

@@ -48,9 +48,9 @@ Tests: **RM** = `request-matrix.js` (section number), **CH** = `checks.sh`,
 
 | Request | Methods | Location | Cached | Tests | Notes |
 |---|---|---|---|---|---|
-| Home, `/how/*`, `/templates*`, `/news`, `/about`, `/contact`, `/questions` list, `/questions/tags` ..., `sitemap.xml`, `robots.txt`, css/js/images/favicons | GET HEAD | `/` | yes | RM 1 (https), P:site (HTTP/1.1 and HTTP/2) | |
+| Home, `/how/*`, `/templates*`, `/updates`, `/about`, `/contact`, `/questions` list, `/questions/tags` ..., `sitemap.xml`, `robots.txt`, css/js/images/favicons | GET HEAD | `/` | yes | RM 1 (https), P:site (HTTP/1.1 and HTTP/2) | |
 | `/questions/replies`, `/tags`, `/search?query=`, `/feed.rss`, tagged | GET | `/` | yes | P:site, P:node-headers | **Flag**: `Questions.use(["/ask", "/:id"], session, csrf)` matches every `/questions/<word>`, so these set `__Host-csrf` on first visit and are cached. The cached Set-Cookie is replayed to every later visitor (one shared csrf token). `/questions/search` also sends `Cache-Control: private`, ignored: one entry per query |
-| `/questions/<n>`, `/questions/ask`, `/news/sign-up`, `/news/cancel`, `/questions/<id>/edit`, `/new` | GET POST | exact / regex `location`s (`reverse-proxy.conf`) | no (csrf) | P:site-uncached | |
+| `/questions/<n>`, `/questions/ask`, `/updates/sign-up`, `/updates/cancel`, `/questions/<id>/edit`, `/new` | GET POST | exact / regex `location`s (`reverse-proxy.conf`) | no (csrf) | P:site-uncached | |
 | `/sites`, `/sites/<handle>*` (dashboard, per-user, sessions) | all | `/sites`, regex (`reverse-proxy-huge.conf`, 1000 MB, writes to green) | no | P:site-uncached, P:webhook | |
 | `/sites/log-in`, `sign-up`, `account/password` | all | regex (4 KB body) | no | P:site-uncached | |
 | `/sites/<h>/import*`, `/sites/<h>/client/dropbox/authenticate` | all | regex, pinned to `blot_node` | no | P:site-uncached | |

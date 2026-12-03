@@ -90,8 +90,8 @@ module.exports = function (req, res, next) {
     }
   );
 
-  // The Updates page (/news) is part of About
-  if (res.locals.selected.news) res.locals.current.about = true;
+  // The Updates page (/updates) is part of About
+  if (res.locals.selected.updates) res.locals.current.about = true;
 
   // A plain value for the layout's <body class>
   res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";

@@ -13,11 +13,11 @@
 
 # Commit messages and pull request titles
 
-A squash merge makes the PR title the first line of the commit on `master`, and the Done lists on `/news`, the About page and the homepage show that line as written, with a ticked box beside it (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
+A squash merge makes the PR title the first line of the commit on `master`, and the Done lists on `/updates`, the About page and the homepage show that line as written, with a ticked box beside it (`app/documentation/tools/git-commits.js`). Write it for someone who uses Blot reading that list.
 
 - Write it as a task, the way a `TODO` headline is written: start with a verb in the imperative, so it reads as a ticked-off task. "Let more bots reach blogs", "Stop the Bots page claiming Blot blocks requests with no user agent", "Fix code blocks losing their indentation inside details". Not "Lets", "Stopped" or "Fixes".
 - Keep it concise: one change in a few plain words, ideally under 50 characters and never more than 70. Cut every word the reader can do without. Say what changed and leave out who it affects and where it lives: "Fix automatic account removal failing", not "… for Stripe customers"; "Document the build queue, restarts and progress bars", not "… in the sync README". The precise detail goes in the commit body.
-- No colons and no area prefixes (`Import:`, `pane:`, `TODO:`). No issue or PR numbers: GitHub appends the PR number to the squash commit, and `/news` strips it.
+- No colons and no area prefixes (`Import:`, `pane:`, `TODO:`). No issue or PR numbers: GitHub appends the PR number to the squash commit, and `/updates` strips it.
 - Plain words over file names, function names and code.
 - Details, reasons, issue references and anything technical go in the commit body or the PR description.
 - A PR that finishes a `TODO` entry can reuse its headline as it is.
@@ -51,7 +51,7 @@ When you open a pull request in this repo, once you have reviewed it and are hap
 
 # The TODO file
 
-`/news` publishes the root `TODO` as its To do list (`loadToDo` in `app/documentation/news.js`). A paragraph followed directly by a list becomes one collapsible item: the paragraph is its headline and the list its details.
+`/updates` publishes the root `TODO` as its To do list (`loadToDo` in `app/documentation/updates.js`). A paragraph followed directly by a list becomes one collapsible item: the paragraph is its headline and the list its details.
 
 - Write each entry as a headline on one line, then its details as a list starting on the next line, with no blank line between. Separate entries with a blank line.
 - The headline says what the task achieves, in plain words for someone who uses Blot, starting with a verb: "Fix the overdue payment form", "Let people transfer a site to another account", "Check that Google Drive folder records are cleaned up". No colons, issue or PR numbers, dates, file names, code or people's names; those go in the details.

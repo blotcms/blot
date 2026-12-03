@@ -1,5 +1,5 @@
 // The root TODO file's headlines, for the Updates page's To do list
-// (news.js) and the About index's "What we're working on" (./about-work).
+// (updates.js) and the About index's "What we're working on" (./about-work).
 // An entry is a headline paragraph with its details in a list straight
 // under it (see "The TODO file" in AGENTS.md). Only the headlines are
 // published: the details are notes for whoever does the work. A list with
