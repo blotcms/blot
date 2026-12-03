@@ -981,6 +981,136 @@
   letter-spacing: inherit;
 }
 
+/* Tools (views/how/tools/index.html): the categories as the list
+   controls' segmented control (css/list-controls.css), under the title,
+   free to reach across column 4. Narrower than its row, it scrolls
+   sideways inside the gutters, as on /templates (css/blot.css,
+   .templates-controls) */
+.documentation-article > .tool-filters {
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - var(--wide-overhang, 0px));
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tool-filters::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide enough for the page's grid, the control on the title's row instead,
+   its right edge on column 4's: pulled up past the trail's 20px line and
+   24px margin (css/documentation-layout.css), and 5px more to centre its
+   30px on that line. It leaves the trail room for its longest title */
+@media (min-width: 1081px) {
+  .documentation-article > .tool-filters {
+    max-width: calc(100% - var(--wide-overhang, 0px) - 176px);
+    margin: -49px var(--wide-overhang, 0px) 0 auto;
+  }
+}
+
+/* The narrowest of those, the segments tighter, so all nine still fit */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .tool-filters .folder-filters__item {
+    padding-inline: 8px;
+  }
+}
+
+/* A category's description under its heading, in the documentation's
+   running text (css/documentation-layout.css) */
+.tool-category-description p {
+  max-width: 680px;
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* The tools as tiles (css/card-grid.css) with their app icons at 32px,
+   the size the homepage shows them (css/home.css, .home-tools-icon): many
+   are favicons too small to fill the 40px a logo gets */
+.tool-grid .card-grid-logo {
+  padding: 8px;
+}
+
+/* On phones, where the logo's box is 32px (css/card-grid.css), the icon
+   at 24px */
+@media (max-width: 640px) {
+  .tool-grid .card-grid-logo {
+    padding: 4px;
+  }
+}
+
+/* Three across in the single column, so a category's six make two full
+   rows, and a tool's three related tools one */
+.tool-grid li {
+  width: 33.333%;
+}
+
+/* A category's tools as rows between hairlines (.public-page-links), 24px
+   under the categories as a section's heading is under its hairline: the
+   icon, then the name over its subtitle in the sidebar's grey */
+.documentation-article > ul.tool-rows {
+  max-width: none;
+  margin: 24px 0 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.documentation-article > ul.tool-rows > li {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.public-page-links.tool-rows li:first-child a {
+  padding-top: 12px;
+}
+
+.tool-row-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tool-row-name img {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.tool-row-name b {
+  display: block;
+  font-weight: 500;
+}
+
+.tool-row-subtitle {
+  display: block;
+  color: #767676;
+}
+
+/* Wide enough for the page's grid, the tiles half a column wide, six
+   across columns 2 to 4, and the rows two side by side, each ending on
+   column 3's middle and column 4's edge */
+@media (min-width: 1081px) {
+  .documentation-article > ul.card-grid.tool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang, 0px);
+  }
+
+  .documentation-article > ul.tool-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-right: var(--wide-overhang, 0px);
+    border-top: 0;
+  }
+
+  .documentation-article > ul.tool-rows > li:nth-child(-n + 2) {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
    hairlines, the label on the left */
 .tool-details {
@@ -1006,21 +1136,24 @@
   overflow-wrap: anywhere;
 }
 
-.tool-details img,
-.tool-related img {
+.tool-details img {
   width: 16px;
   height: 16px;
   margin-right: 8px;
   vertical-align: -3px;
 }
 
-/* The related tools' list starts under its heading, not level with it */
-.public-page-links.tool-related li:first-child a {
-  padding-top: 12px;
-}
+/* Wide enough for the page's grid, the label half a column wide and the
+   value from the next half-column's edge, a gutter between */
+@media (min-width: 1081px) {
+  .tool-details > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--page-gutter);
+  }
 
-.public-page-links.tool-related {
-  border-top: 1px solid var(--border-color);
+  .tool-details dd {
+    grid-column: 2 / -1;
+  }
 }
 
 /* The closing line and button (partials/page-cta.html): under a hairline
