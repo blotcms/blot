@@ -822,8 +822,8 @@
 }
 
 /* A day's changes past the first five, folded under "3 more" in the
-   dates' grey, a chevron after it that turns when it opens; the changes
-   line up with the rest when shown */
+   dates' grey with a chevron after it; the changes line up with the
+   rest when shown */
 .news-more {
   margin: 0 0 8px;
 }
@@ -854,11 +854,6 @@
   content: "";
 }
 
-.news-more[open] > summary::after {
-  margin-top: 2px;
-  transform: rotate(-135deg);
-}
-
 .news-more > summary:hover {
   color: rgba(0, 0, 0, 0.9);
 }
@@ -868,8 +863,9 @@
   outline-offset: 2px;
 }
 
+/* Once open, the line goes and the changes take its place */
 .news-more[open] > summary {
-  margin-bottom: 8px;
+  display: none;
 }
 
 .news-done a {
