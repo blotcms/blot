@@ -8,7 +8,7 @@
 // back to BLOT_STRIPE_SECRET.
 const fetch = require("node-fetch");
 
-const API_VERSION = "2026-08-26.dahlia";
+const API_VERSION = "2026-11-18.endive";
 const API_BASE = "https://api.stripe.com/v1";
 
 // Stripe's form encoding: { a: { b: 1 }, c: [x] } -> a[b]=1&c[0]=x
