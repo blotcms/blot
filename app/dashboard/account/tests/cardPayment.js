@@ -383,6 +383,19 @@ describe("card payments with 3D Secure", function () {
     ]);
   });
 
+  it("pays overdue invoices with the card on file when no card is given", async function () {
+    this.stripe.invoices.list.and.returnValue(
+      Promise.resolve({ data: [{ id: "in_1", paid: false, status: "open" }] })
+    );
+    this.stripe.invoices.pay.and.returnValue(Promise.resolve({ paid: true }));
+
+    expect(await cardPayment.payUnpaidInvoices("cus_1")).toBeNull();
+
+    expect(this.stripe.invoices.pay.calls.allArgs()).toEqual([
+      ["in_1", { off_session: false }],
+    ]);
+  });
+
   it("stops at an overdue invoice that needs 3D Secure", async function () {
     this.stripe.invoices.list.and.returnValue(
       Promise.resolve({ data: [{ id: "in_1", paid: false, status: "open" }] })

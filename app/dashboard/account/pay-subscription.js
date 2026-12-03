@@ -4,6 +4,8 @@ var User = require("models/user");
 var prettyPrice = require("helper/prettyPrice");
 var emailRecovered = require("models/user/emailRecovered");
 var cardPayment = require("./util/cardPayment");
+var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var Express = require("express");
 var PaySubscription = new Express.Router();
 
@@ -20,6 +22,7 @@ PaySubscription.route("/")
   // re-open their account, so work that out before rendering
   // the payment form on the dashboard.
   .get(listUnpaidInvoices)
+  .get(loadSavedCard)
   .get(function (req, res) {
     res.render("dashboard/account/pay-subscription", {
       stripe_key: config.stripe.key,
@@ -27,8 +30,8 @@ PaySubscription.route("/")
     });
   })
 
-  // The user must submit a valid card to restart their account
-  // Then we pay every outstanding invoice with it.
+  // The customer pays every outstanding invoice, either with the card
+  // Stripe already has or with a new one
   .post(pay)
   .post(updateSubscription)
   .post(function (req, res) {
@@ -75,6 +78,33 @@ async function listUnpaidInvoices(req, res, next) {
   next();
 }
 
+// The card Stripe charges for the subscription, from the copy of the
+// customer's cards stored on the user, read from Stripe if there is none.
+// A renewal waiting on 3D Secure is paid with it in one click: the card
+// itself is fine, the bank only wants the customer to confirm.
+async function loadSavedCard(req, res, next) {
+  var cards = req.user.paymentMethods;
+
+  try {
+    if (!cards || !req.user.paymentMethodsSyncedAt)
+      cards = await syncPaymentMethods(req.user);
+  } catch (err) {
+    // Without the card the page still offers the new-card form
+    console.error("Failed to read payment methods", req.user.uid, err);
+    return next();
+  }
+
+  markPaymentMethodExpiry(cards || []);
+
+  var card = (cards || []).find(function (paymentMethod) {
+    return paymentMethod.isDefault && !paymentMethod.isExpired;
+  });
+
+  if (card) res.locals.savedCard = { last4: card.last4 };
+
+  next();
+}
+
 function formatStripeError(err, fallbackMessage) {
   if (!err) return err;
 
@@ -101,10 +131,10 @@ function formatStripeError(err, fallbackMessage) {
   return formattedError;
 }
 
-// Pays what the customer owes with a new card, or, when the bank asked for
-// 3D Secure, carries on once confirm-payment.html posts the intent back.
-// Both post to this page's own URL: load-user only lets an overdue account
-// reach this exact path.
+// Pays what the customer owes with the card on file or a new card, or, when
+// the bank asked for 3D Secure, carries on once confirm-payment.html posts
+// the intent back. All three post to this page's own URL: load-user only
+// lets an overdue account reach this exact path.
 async function pay(req, res, next) {
   var intent;
 
@@ -113,6 +143,9 @@ async function pay(req, res, next) {
 
     if (returned) {
       await cardPayment.returnedPaymentIntent(returned, req.customer);
+      intent = await cardPayment.payUnpaidInvoices(req.customer);
+    } else if (req.body && req.body.card === "saved") {
+      // With no card given, Stripe charges the subscription's default
       intent = await cardPayment.payUnpaidInvoices(req.customer);
     } else {
       var paymentMethod = cardPayment.paymentMethodFrom(req.body);
