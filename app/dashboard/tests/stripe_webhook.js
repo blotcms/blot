@@ -360,6 +360,115 @@ describe("Stripe subscription webhooks", function () {
     expect(seen[0].secret).toBe("whsec_test");
   });
 
+  describe("the second endpoint", function () {
+    const config = require("config");
+
+    beforeEach(function () {
+      this.secrets = {
+        webhook_secret: config.stripe.webhook_secret,
+        webhook_secret_v2: config.stripe.webhook_secret_v2,
+      };
+      config.stripe.webhook_secret = "whsec_first";
+      this.stripeClient.webhooks = {
+        constructEvent: jasmine
+          .createSpy("constructEvent")
+          .and.returnValue({ type: "ignored.event", data: { object: {} } }),
+      };
+    });
+
+    afterEach(function () {
+      Object.assign(config.stripe, this.secrets);
+    });
+
+    function postSigned(test, path) {
+      return test.fetch(path, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "stripe-signature": "t=1,v1=abc",
+        },
+        body: '{"type":"ignored.event","data":{"object":{}}}',
+      });
+    }
+
+    it("is verified with its own signing secret", async function () {
+      config.stripe.webhook_secret_v2 = "whsec_second";
+
+      const response = await postSigned(this, "/?version=2026-11-18.endive");
+
+      expect(response.status).toBe(200);
+      expect(
+        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
+      ).toBe("whsec_second");
+    });
+
+    it("refuses events until its signing secret is set", async function () {
+      config.stripe.webhook_secret_v2 = "";
+
+      const response = await postSigned(this, "/?version=2026-11-18.endive");
+
+      expect(response.status).toBe(503);
+      expect(this.stripeClient.webhooks.constructEvent).not.toHaveBeenCalled();
+    });
+
+    it("leaves the first endpoint on the first secret", async function () {
+      config.stripe.webhook_secret_v2 = "whsec_second";
+
+      expect((await postSigned(this, "/")).status).toBe(200);
+      expect(
+        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
+      ).toBe("whsec_first");
+    });
+  });
+
+  describe("an event delivered twice", function () {
+    const stripeEvents = require("dashboard/webhooks/stripeEvents");
+
+    beforeEach(function () {
+      this.eventId = "evt_" + this.subscriptionId;
+      spyOn(email, "OVERDUE");
+    });
+
+    afterEach(async function () {
+      await client.del(stripeEvents.key(this.eventId));
+    });
+
+    it("is handled once, as when both endpoints deliver it", async function () {
+      pastDue(this);
+      const event = Object.assign(subscriptionUpdated(this), {
+        id: this.eventId,
+      });
+
+      expect((await post(this, event)).status).toBe(200);
+      expect((await post(this, event)).status).toBe(200);
+
+      expect(
+        this.stripeClient.customers.retrieveSubscription
+      ).toHaveBeenCalledTimes(1);
+      expect(email.OVERDUE).toHaveBeenCalledTimes(1);
+    });
+
+    it("is handled again when the first delivery failed", async function () {
+      pastDue(this);
+      const event = Object.assign(subscriptionUpdated(this), {
+        id: this.eventId,
+      });
+      spyOn(User, "set").and.callFake(async () => {
+        throw new Error("Redis is down");
+      });
+
+      expect((await post(this, event)).status).toBe(503);
+
+      User.set.and.callThrough();
+
+      expect((await post(this, event)).status).toBe(200);
+      expect(
+        this.stripeClient.customers.retrieveSubscription
+      ).toHaveBeenCalledTimes(2);
+      expect(email.OVERDUE).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("preserves an independently disabled blog on an active subscription update", async function () {
     await Blog.set(this.blog.id, { isDisabled: true });
     const event = {
