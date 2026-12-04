@@ -461,11 +461,21 @@ async function update_subscription(customer_id, subscription) {
   var shouldDisable =
     subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription);
 
-  // A customer who has already cancelled still gets Stripe's retries of the
-  // unpaid renewal invoice, each of which can report past_due; they have
-  // been told their cancellation went through, so don't chase them.
+  // Only when the subscription falls overdue, not on every update while it
+  // is: changing the card on the overdue payment page updates a past_due
+  // subscription moments before the page pays it, and must not tell the
+  // customer their card was declined. A customer who has already cancelled
+  // still gets Stripe's retries of the unpaid renewal invoice, each of which
+  // can report past_due; they have been told their cancellation went
+  // through, so don't chase them.
+  var wasOverdue =
+    previousSubscription.id === subscription.id &&
+    (previousSubscription.status === "past_due" ||
+      previousSubscription.status === "unpaid");
+
   var overdue =
     subscription.status === "past_due" &&
+    !wasOverdue &&
     !subscription.pause_collection &&
     !subscription.cancel_at_period_end;
 
