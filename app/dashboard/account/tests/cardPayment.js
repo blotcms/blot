@@ -32,6 +32,7 @@ describe("card payments with 3D Secure", function () {
       subscriptions: {
         create: jasmine.createSpy("subscriptions.create"),
         retrieve: jasmine.createSpy("subscriptions.retrieve"),
+        list: jasmine.createSpy("subscriptions.list"),
         cancel: jasmine
           .createSpy("subscriptions.cancel")
           .and.returnValue(Promise.resolve({})),
@@ -352,6 +353,73 @@ describe("card payments with 3D Secure", function () {
     expect(await start(request(), response())).toEqual(stored);
     expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
     expect(this.stripe.customers.del).not.toHaveBeenCalled();
+  });
+
+  it("keeps the customer when the create fails without saying whether Stripe made it", async function () {
+    const dropped = new Error("Connection reset");
+    dropped.type = "StripeConnectionError";
+    this.stripe.subscriptions.create.and.callFake(async () => {
+      throw dropped;
+    });
+
+    const req = request();
+    expect(await rejection(start(req, response()))).toBe(dropped);
+
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription.customer).toEqual("cus_1");
+    expect(req.session.pendingSubscription.subscription).toBeUndefined();
+  });
+
+  it("finds and resumes the subscription a dropped create made, if it was paid", async function () {
+    const paid = { id: "sub_old", customer: "cus_old", status: "active" };
+    this.stripe.subscriptions.list.and.returnValue(
+      Promise.resolve({ data: [paid] })
+    );
+    this.stripe.subscriptions.retrieve.and.returnValue(Promise.resolve(paid));
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    expect(await start(req, response())).toEqual(paid);
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalledWith("cus_old");
+  });
+
+  it("resumes an abandoned payment whose 3D Secure succeeded before Stripe marked it active", async function () {
+    let reads = 0;
+    this.stripe.subscriptions.retrieve.and.callFake(async () =>
+      reads++
+        ? { id: "sub_old", customer: "cus_old", status: "active" }
+        : {
+            id: "sub_old",
+            customer: "cus_old",
+            status: "incomplete",
+            latest_invoice: "in_1",
+          }
+    );
+    this.stripe.invoices.retrieve.and.returnValue(
+      Promise.resolve(payments(intent("succeeded")))
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      subscription: "sub_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    const result = await start(req, response());
+
+    expect(result.status).toEqual("active");
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
   });
 
   it("keeps an abandoned payment when Stripe can't say whether it was paid", async function () {

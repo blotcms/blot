@@ -43,21 +43,30 @@ function signUpLink(target) {
   return link;
 }
 
+// The last fetch started. Each waits for the one before: a first visit has
+// no session yet, and two fetches at once would each start one, leaving
+// the form with one's CSRF token and the browser with the other's cookie
+let previous = Promise.resolve();
+
 function prefetch(url) {
   if (pages.has(url)) return pages.get(url);
 
-  const page = fetch(url, { credentials: "same-origin" }).then((response) => {
-    // Signed in, sign-up redirects to the dashboard
-    if (!response.ok || response.redirected)
-      throw new Error("No sign-up form at " + url);
-    return response.text();
-  });
+  const after = previous.catch(() => {});
+  const page = after
+    .then(() => fetch(url, { credentials: "same-origin" }))
+    .then((response) => {
+      // Signed in, sign-up redirects to the dashboard
+      if (!response.ok || response.redirected)
+        throw new Error("No sign-up form at " + url);
+      return response.text();
+    });
 
   // A failed fetch is tried again next time. Each opening takes the form
   // it was given and the next fetches its own, so none starts with what
   // was typed into the last
   page.catch(() => pages.delete(url));
   pages.set(url, page);
+  previous = page;
   return page;
 }
 

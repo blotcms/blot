@@ -48,7 +48,10 @@ function declined(message) {
 // authentication...")
 function customerMessage(error) {
   if (!error) return null;
-  if (error.code === "payment_intent_authentication_failure")
+  if (
+    error.code === "payment_intent_authentication_failure" ||
+    error.code === "setup_intent_authentication_failure"
+  )
     return "Your bank didn't confirm the payment. Try again, or use another card.";
   return error.type === "card_error" ? error.message : null;
 }
@@ -257,13 +260,39 @@ async function discard(pending) {
 // null once it is out of the way: discarded while still unpaid, or already
 // cancelled. Rejects if Stripe can't say which, so nothing is lost.
 async function resumeOrDiscard(pending, flow) {
-  var subscription = await client().subscriptions.retrieve(
-    pending.subscription
-  );
+  var subscription = pending.subscription
+    ? await client().subscriptions.retrieve(pending.subscription)
+    : await createdFor(pending);
 
-  if (subscription.status === "incomplete") {
+  // Nothing was made for this customer after all
+  if (!subscription) {
     await discard(pending);
     return null;
+  }
+
+  pending.subscription = subscription.id;
+
+  // Its first payment may have gone through a moment before Stripe marks
+  // the subscription active: only one whose payment hasn't is discarded
+  if (subscription.status === "incomplete") {
+    var invoice = subscription.latest_invoice;
+    var invoiceId =
+      typeof invoice === "string" ? invoice : invoice && invoice.id;
+    var intent = invoiceId
+      ? await firstPaymentIntent(
+          await client().invoices.retrieve(invoiceId, { expand: ["payments"] })
+        )
+      : null;
+
+    if (!succeeded(intent)) {
+      await discard(pending);
+      return null;
+    }
+
+    // Paid: storedSubscription waits for Stripe to mark it active
+    return pending.flow === flow
+      ? storedSubscription(pending.customer, pending.subscription)
+      : null;
   }
 
   var paid =
@@ -273,6 +302,28 @@ async function resumeOrDiscard(pending, flow) {
     return storedSubscription(pending.customer, pending.subscription);
 
   return null;
+}
+
+// The subscription made for a pending payment whose create failed without
+// saying whether Stripe made it (a dropped connection), or null
+async function createdFor(pending) {
+  var list = await client().subscriptions.list({
+    customer: pending.customer,
+    status: "all",
+    limit: 1,
+  });
+  return (list && list.data && list.data[0]) || null;
+}
+
+// Errors that say Stripe made nothing: the card was refused, or the
+// request itself was refused. After any other (a dropped connection, a
+// Stripe error, the same request still running) a subscription may exist,
+// perhaps paid, so it is kept for the next attempt to resume or discard
+function nothingCreated(err) {
+  return (
+    !!err &&
+    (err.type === "StripeCardError" || err.type === "StripeInvalidRequestError")
+  );
 }
 
 // Starts a subscription paid by a card already attached as the customer's
@@ -310,11 +361,16 @@ async function startSubscription(req, res, options) {
     options.idempotencyKey &&
     abandoned.idempotencyKey === options.idempotencyKey
   ) {
-    var current = await client().subscriptions.retrieve(abandoned.subscription);
+    var current = abandoned.subscription
+      ? await client().subscriptions.retrieve(abandoned.subscription)
+      : await createdFor(abandoned);
 
-    if (current.status === "active" || current.status === "trialing") {
+    if (
+      current &&
+      (current.status === "active" || current.status === "trialing")
+    ) {
       delete req.session.pendingSubscription;
-      return storedSubscription(abandoned.customer, abandoned.subscription);
+      return storedSubscription(abandoned.customer, current.id);
     }
 
     abandoned = null;
@@ -352,7 +408,8 @@ async function startSubscription(req, res, options) {
         : undefined
     );
   } catch (err) {
-    await discard(pending);
+    if (nothingCreated(err)) await discard(pending);
+    else if (req.session) req.session.pendingSubscription = pending;
     throw err;
   }
 

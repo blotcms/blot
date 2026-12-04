@@ -285,11 +285,22 @@ function init(root) {
 
     // A PaymentMethod rather than a token, so the server can charge it
     // on-session and the bank can ask for 3D Secure
-    const result = await stripe.createPaymentMethod({
-      type: "card",
-      card: card,
-      billing_details: { email: email.value.trim() },
-    });
+    let result;
+
+    try {
+      result = await stripe.createPaymentMethod({
+        type: "card",
+        card: card,
+        billing_details: { email: email.value.trim() },
+      });
+    } catch (err) {
+      // Stripe.js couldn't reach Stripe: nothing was charged
+      working(false);
+      showError(
+        "Your card could not be checked. Check your connection and try again."
+      );
+      return;
+    }
 
     if (result.error) {
       working(false);

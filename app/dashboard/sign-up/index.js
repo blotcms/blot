@@ -4,6 +4,10 @@
 // the form with words of their own in it
 var ERRORS = {
   charge: "Your card could not be charged. Check its details and try again.",
+  // The payment may have gone through: the next attempt finds it
+  // (cardPayment.startSubscription) rather than charging again
+  unconfirmed:
+    "We couldn't confirm your payment. Please try again: you won't be charged twice.",
   noEmail: "Enter your email address.",
   emailTooLong: "That email address is too long.",
   inUse: "That email address already has a Blot account.",
@@ -277,6 +281,17 @@ function paymentError(err) {
   if (err && err.userMessage) return err;
 
   console.error("Sign up payment failed", err);
+
+  if (
+    err &&
+    [
+      "StripeConnectionError",
+      "StripeAPIError",
+      "StripeIdempotencyError",
+    ].indexOf(err.type) > -1
+  )
+    return new Error(ERRORS.unconfirmed);
+
   return new Error(ERRORS.charge);
 }
 
