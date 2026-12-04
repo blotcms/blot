@@ -15,13 +15,18 @@ const clfdate = require("helper/clfdate");
 module.exports = function (options = {}) {
   // we must build the views for the documentation
   // and the dashboard before we launch the server
-  // we also build the templates into the cache
-  beforeAll(async () => {
-    console.log(clfdate(), "Test site: Building views");
-    await build({ watch: false, skipZip: true });
-    console.log(clfdate(), "Test site: Building templates");
-    await templates({ watch: false });
-  }, 60000);
+  // we also build the templates into the cache. With no cache to start
+  // from, the build encodes every template screenshot's copies, AVIF
+  // included, which takes about a minute
+  beforeAll(
+    async () => {
+      console.log(clfdate(), "Test site: Building views");
+      await build({ watch: false, skipZip: true });
+      console.log(clfdate(), "Test site: Building templates");
+      await templates({ watch: false });
+    },
+    5 * 60 * 1000
+  );
 
   beforeEach(createUser);
   afterEach(removeUser);
