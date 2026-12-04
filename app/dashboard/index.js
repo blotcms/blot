@@ -63,11 +63,24 @@ dashboard.use(require("dashboard/util/csrf"));
 
 // These need to be accessible to unauthenticated users. They show the
 // form alone, centred, with a close button in place of the navigation
-// (partials/public-header.html, css/authenticate.css)
+// (partials/public-header.html, css/authenticate.css). The button leads
+// back to the page on this site that linked here, or else the homepage
 function authenticatePage(req, res, next) {
   res.locals.authenticatePage = true;
   res.locals.bodyClass = "authenticate-page";
+  res.locals.closeURL = closeURL(req);
   next();
+}
+
+function closeURL(req) {
+  try {
+    const from = new URL(req.get("referer"));
+    if (from.host !== req.get("host")) return "/";
+    if (/^\/sites\/(sign-up|log-in)(\/|$)/.test(from.pathname)) return "/";
+    return from.pathname + from.search;
+  } catch (err) {
+    return "/";
+  }
 }
 
 dashboard.use("/sign-up", authenticatePage, require("./sign-up"));

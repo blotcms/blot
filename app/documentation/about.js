@@ -12,9 +12,15 @@ const cheerio = require("cheerio");
 
 let TOC = buildTOC(NOTES_DIRECTORY);
 
-// Who has worked on Blot's code, in order, for the About index's "Who made
-// Blot?" (partials/about-people.html). Updated by hand as pull requests
-// merge; bots are left out
+// Who has worked on Blot's code, in order, for the About index's "Who wrote
+// the code?" (partials/about-people.html). Updated by hand as pull requests
+// merge; bots are left out. Each picture is their GitHub avatar unless
+// LOCAL_AVATARS has one of our own, in views/images/about, served from the
+// CDN
+const LOCAL_AVATARS = {
+  davidmerfield: "/images/about/davidmerfield.jpg",
+};
+
 const CONTRIBUTORS = [
   ["David", "davidmerfield", 747928],
   ["Rakhim", "freetonik", 2665931],
@@ -29,6 +35,7 @@ const CONTRIBUTORS = [
   login,
   url: `https://github.com/${login}`,
   avatar: `https://avatars.githubusercontent.com/u/${id}?v=4&s=96`,
+  localAvatar: LOCAL_AVATARS[login],
 }));
 
 const chokidar = require("chokidar");
@@ -235,11 +242,10 @@ notes.get(
     });
 
     // The index's own sections and the partials between them
-    // (about/template.html): what's done and what's to do
-    // (partials/about-work.html) after the second, History; then the
-    // third and fourth, how Blot makes money and how it's built; then who
-    // wrote the code (partials/about-people.html) before the rest. The
-    // page is split before its third and fifth headings
+    // (about/template.html): after the first two, why Blot exists and its
+    // History, what's done and what's to do (partials/about-work.html) and
+    // who wrote the code (partials/about-people.html); then the rest, from
+    // how Blot makes money on. The page is split before its third heading
     if (req.path === "/") {
       try {
         res.locals.aboutWork = await aboutWork();
@@ -248,15 +254,7 @@ notes.get(
       }
       const headings = [...res.locals.body.matchAll(/<h2[\s>]/g)];
       res.locals.aboutPeople = CONTRIBUTORS;
-      if (headings.length >= 5) {
-        const body = res.locals.body;
-        res.locals.body = body.slice(0, headings[2].index);
-        res.locals.bodyMiddle = body.slice(
-          headings[2].index,
-          headings[4].index
-        );
-        res.locals.bodyAfter = body.slice(headings[4].index);
-      } else if (headings.length >= 3) {
+      if (headings.length >= 3) {
         res.locals.bodyAfter = res.locals.body.slice(headings[2].index);
         res.locals.body = res.locals.body.slice(0, headings[2].index);
       }

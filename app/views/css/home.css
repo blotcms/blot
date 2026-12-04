@@ -140,8 +140,7 @@
   }
 }
 
-/* Create a website (the homepage's hero, the plan's card, partials/
-   pricing-plan.html) and Updates' Subscribe (css/public-pages.css,
+/* Create a website (the homepage's hero) and Updates' Subscribe (css/public-pages.css,
    .news-sign-up): Apple's hero Buy button (apple.com,
    .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
    words on phones */
@@ -1032,36 +1031,6 @@
   display: flex;
 }
 
-/* Grey circles the size of a person's picture, the cards' grey */
-.home-carousel-arrow {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #f4f3f1;
-  color: var(--text-color);
-  cursor: pointer;
-}
-
-.home-carousel-arrow svg {
-  display: block;
-  fill: currentColor;
-}
-
-.home-carousel-arrow:hover {
-  background: #ecebe8;
-}
-
-.home-carousel-arrow:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
 @media (min-width: 1081px) {
   .home-templates {
     --carousel-gap: var(--page-gutter);
@@ -1090,14 +1059,14 @@
 }
 
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
-   and how Blot is funded, side by side on columns 2 and 3 here, the note
-   under the card, full width, on Pricing */
+   at sign-up's width (partials/pricing-plan.html), and how Blot is
+   funded under it, across the column */
 .home-pricing {
   margin-top: 16px;
 }
 
 .home-pricing-note {
-  margin-top: 16px;
+  margin-top: 24px;
 }
 
 .home-pricing-note > p {
@@ -1109,24 +1078,6 @@
 /* The pill to About, as the homepage's other onward links */
 .home-pricing-note > .home-onward {
   margin-top: 16px;
-}
-
-@media (min-width: 1081px) {
-  .home-pricing {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--page-gutter);
-    align-items: start;
-  }
-
-  .home-pricing-note {
-    margin: 0;
-  }
-
-  /* On the Pricing page the note sits under the card, across the page */
-  .pricing-page .home-pricing-note {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Tools: apps as the people under the hero are laid out (.home-people-
@@ -1343,6 +1294,12 @@
    to lay out as the stage's own child */
 .home-template-stage > picture {
   display: contents;
+}
+
+/* Its <source>s aren't hidden by browsers' own styles, so inside the
+   grid they would each take a row and push the image down */
+.home-template-stage > picture > source {
+  display: none;
 }
 
 .home-template-screenshot {

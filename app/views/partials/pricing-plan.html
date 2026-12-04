@@ -1,19 +1,19 @@
-<!-- The plan in a grey card (css/blot.css), on Pricing and the homepage.
-     The footer's currency menu (partials/currency-menu.html) swaps the
-     price marked data-price for the visitor's currency -->
-<section class="pricing-plan" aria-label="Plan">
-  <div class="pricing-amount">
-    <p class="pricing-price"><span data-price="month">{{price}}</span></p>
-    <p class="pricing-period">per month per site</p>
+<!-- The plan, on Pricing and the homepage: the top of sign-up's card
+     (dashboard/sign-up/index.html), the same classes and so the same
+     look, without its steps or the terms, then the features and the
+     button (css/authenticate.css, .pricing-sign-up-card). The footer's
+     currency menu (partials/currency-menu.html) swaps the price marked
+     data-price for the visitor's currency -->
+<section class="sign-up-card pricing-sign-up-card" aria-label="Plan">
+  <div class="sign-up-price">
+    <p class="sign-up-price-amount"><strong data-price="month">{{price}}</strong> per month per site</p>
   </div>
-
+  <p class="sign-up-terms">Billed monthly. We refund your payment in full if you delete your account in the first 30 days. You can cancel at any point.</p>
   <ul class="pricing-features">
     <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
     <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
     <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL</li>
     <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a> and updates</li>
   </ul>
-
-  <a class="home-intro-cta pricing-create" href="/sites/sign-up">Create a website</a>
-  <p class="pricing-refund">We automatically refund your payment in full if you delete your account in the first 30 days.</p>
+  <a class="sign-up-button" href="/sites/sign-up">Create a website</a>
 </section>
