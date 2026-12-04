@@ -8,6 +8,7 @@
 const config = require("config");
 const { LRUCache } = require("lru-cache");
 const formatMoney = require("helper/formatMoney");
+const plans = require("models/plans");
 
 // "Dec 3, 2026", short enough for the table's first column on a phone
 const shortDate = new Intl.DateTimeFormat("en-US", {
@@ -127,7 +128,8 @@ function hasPeriod(line) {
   return Boolean(line.period && line.period.end > line.period.start);
 }
 
-function describeInvoice(invoice) {
+// interval is the subscription's plan's ("month" or "year"), when known
+function describeInvoice(invoice, interval) {
   const lines = (invoice.lines && invoice.lines.data) || [];
   // The plan for a whole period: what a renewal, or a switch between
   // monthly and yearly, which starts a new period, pays for
@@ -150,7 +152,11 @@ function describeInvoice(invoice) {
       if (added)
         return (
           "Added site, rest of " +
-          (isYearly(added.period) ? "the year" : periodName(added.period))
+          // From the plan: a site added near the end of a year has a
+          // proration as short as a month
+          ((interval ? interval === "year" : isYearly(added.period))
+            ? "the year"
+            : MONTHS[new Date(added.period.start * 1000).getUTCMonth()])
         );
       return "Payment";
     default:
@@ -202,6 +208,15 @@ function subscriptionOf(invoice) {
   return (details && idOf(details.subscription)) || null;
 }
 
+function intervalOf(subscription) {
+  try {
+    const plan = subscription && plans.fromSubscription(subscription);
+    return (plan && plan.interval) || null;
+  } catch (err) {
+    return null;
+  }
+}
+
 function stripeInvoice(invoice, charges, subscription) {
   let status;
   let payNow = false;
@@ -229,7 +244,7 @@ function stripeInvoice(invoice, charges, subscription) {
   return {
     id: invoice.id,
     created: invoice.created * 1000,
-    description: describeInvoice(invoice),
+    description: describeInvoice(invoice, intervalOf(subscription)),
     amount: money(
       status === "Unpaid" ? invoice.amount_remaining : invoice.amount_paid,
       invoice.currency
