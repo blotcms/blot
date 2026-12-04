@@ -275,6 +275,12 @@
   margin-bottom: 0;
 }
 
+/* The billing and refund under the features, as far below them as the
+   terms are above the total on sign-up */
+.pricing-sign-up-card .sign-up-terms {
+  margin: 16px 0 0;
+}
+
 .pricing-sign-up-card .sign-up-button {
   display: block;
   width: 100%;
