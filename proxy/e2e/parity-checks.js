@@ -1854,6 +1854,9 @@ let COUNT_EXPLAINED = new Set([
   // there, so every pass reaches Node (updates-forms-bypass-cache)
   "/updates/sign-up",
   "/updates/cancel",
+  // /currency answers per visitor, so every pass reaches Node
+  // (currency-bypasses-cache)
+  "/currency",
 ]);
 const COUNT_OK = (c) => COUNT_EXPLAINED.has(c.path);
 
