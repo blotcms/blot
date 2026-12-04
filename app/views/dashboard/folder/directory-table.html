@@ -2,7 +2,7 @@
      row menu (folder/directory.html, and the sync settings page) -->
     {{#directory}}
     <div class="directory-scroll">
-    <table class="data-table data-table--zebra directory-list {{^contents.length}}empty{{/contents.length}}" data-table-sort="custom" data-table-resizable data-table-resize-key="folder-columns">
+    <table class="data-table data-table--zebra directory-list {{^contents.length}}empty{{#folderStart}} is-start{{/folderStart}}{{/contents.length}}" data-table-sort="custom" data-table-resizable data-table-resize-key="folder-columns">
         <thead style="height: 1.4em;">
           <tr>
             <th scope="col" data-sort-key="name" style="width:var(--folder-columns-name, 62%)"><button type="button" class="data-table__sort">Name</button></th>
@@ -14,7 +14,8 @@
       
           {{^contents.length}}
           <tr>
-            <td colspan="3" class="directory-list__empty">{{#root}}Folder is empty.{{/root}}{{^root}}There is nothing here.{{/root}}</td>
+            {{#root}}{{#folderStart}}<td colspan="3" class="directory-list__empty directory-list__empty--start">{{> folder-start}}</td>{{/folderStart}}{{/root}}
+            {{^folderStart}}<td colspan="3" class="directory-list__empty">{{#root}}Folder is empty.{{/root}}{{^root}}There is nothing here.{{/root}}</td>{{/folderStart}}
           </tr>
           {{/contents.length}}
       
