@@ -297,7 +297,15 @@ webhooks.post(
     // Another delivery of this event, from the other endpoint or a repeat
     if (!claimed) return res.sendStatus(200);
 
-    var status = await handleEvent(event);
+    var status;
+
+    // A throw still answers, and releases the claim so Stripe's retry runs
+    try {
+      status = await handleEvent(event);
+    } catch (err) {
+      console.error("Failed to handle Stripe event", event.id, err);
+      status = 503;
+    }
 
     try {
       if (status >= 500) await stripeEvents.release(event.id);
