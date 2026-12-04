@@ -8,7 +8,10 @@
       ><span class="center">Your
     subscription has been canceled and you won’t be charged again. Your
     site{{user.s}} will go offline on <b>{{user.pretty.expiry}}</b>. Until then you
-    can restart your subscription and nothing changes.</span></div
+    can restart your subscription and nothing changes. Blot will delete your
+    account on <b>{{user.pretty.deletion}}</b>{{#user.blogs.length}}, so
+    <a href="/sites/account/export">export your site{{user.s}}</a> before then
+    to keep a copy{{/user.blogs.length}}.</span></div
     >
     {{/user.cancel_at_period_end}}
     

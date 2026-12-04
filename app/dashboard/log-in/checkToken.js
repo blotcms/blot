@@ -1,5 +1,6 @@
 var User = require("models/user");
 var authenticate = require("./authenticate");
+var closedAccount = require("dashboard/util/closed-account");
 var LogInError = require("./logInError");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
 
@@ -51,6 +52,7 @@ module.exports = async function checkToken(req, res, next) {
     // forward-looking prediction of whether Stripe/PayPal state means the
     // account *should* be disabled - see dashboard/util/load-user.js.
     var isDisabled = user.isDisabled;
+    var isClosed = closedAccount.isClosed(user);
 
     User.extend(user);
 
@@ -63,7 +65,9 @@ module.exports = async function checkToken(req, res, next) {
 
     // A disabled account can still log in via a token and pay if that's
     // why it was disabled - see dashboard/util/load-user.js.
-    if (isDisabled && !canPayToReactivate)
+    // So can one closed because its subscription was cancelled, to restart,
+    // export or delete until Blot deletes it
+    if (isDisabled && !canPayToReactivate && !isClosed)
       return res.redirect("/sites/disabled");
 
     // Store the valid user'd ID in the session.

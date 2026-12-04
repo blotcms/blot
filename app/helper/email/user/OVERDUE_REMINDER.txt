@@ -1,7 +1,7 @@
 Your Blot subscription is still unpaid
 
-The payment to renew your Blot subscription still hasn't gone through. If it isn't paid, Blot will eventually close your account{{#sites}} and take {{sites}} offline{{/sites}}.
+The payment to renew your Blot subscription still hasn't gone through. If it stays unpaid, Blot will close your account{{#sites}} and take {{sites}} offline{{/sites}} on {{dates.closes}}, then delete your account{{#sites}} and {{sites}}{{/sites}} on {{dates.deletion}}.
 
-Please [log in]({{{site}}}/log-in?then=/sites/account/pay-subscription) to Blot and pay your subscription fee.
+Please [log in]({{{site}}}/sites/log-in?then=/sites/account/pay-subscription) to Blot and pay your subscription fee.
 
 Please reply to this email if you have any questions, thoughts or feedback about Blot.

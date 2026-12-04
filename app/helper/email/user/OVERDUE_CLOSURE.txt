@@ -1,5 +1,7 @@
 Blot has closed your account
 
-Blot has closed your account because you failed to pay your subscription fee. If you’d like to restart your subscription and re-open your account, please [log in]({{{site}}}/log-in) to Blot and make the payment.
+Blot has closed your account{{#blogs.length}} and taken your site{{s}} offline{{/blogs.length}} because your subscription fee was not paid. Blot will delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}} on {{dates.deletion}}.
 
-Please reply to this email if have any questions, thoughts or feedback about Blot.
+Until then you can [log in]({{{site}}}/sites/log-in?then=/sites/account/pay-subscription) to pay and reopen your account, or [export your site{{s}}]({{{site}}}/sites/log-in?then=/sites/account/export) to keep a copy.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.
