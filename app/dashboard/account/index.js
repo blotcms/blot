@@ -108,6 +108,20 @@ Account.use("/:section/:subsection", function (req, res, next) {
   next();
 });
 
+// Every site's export, one link each. A closed account lands here: it can
+// restart, export or delete until Blot deletes it (dashboard/util/load-user)
+Account.get(
+  "/export",
+  require("dashboard/util/load-blogs").basic,
+  function (req, res) {
+    res.render("dashboard/account/export", {
+      title: res.locals.closedAccount
+        ? "Your account is closed"
+        : "Export your sites",
+    });
+  }
+);
+
 Account.use("/password", require("./password"));
 Account.use("/email", require("./email"));
 Account.use("/create-site", require("./create-site"));

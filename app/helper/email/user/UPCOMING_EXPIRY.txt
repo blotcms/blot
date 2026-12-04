@@ -1,5 +1,7 @@
 Your Blot subscription will expire in 7 days
 
-Your [Blot subscription]({{{site}}}) will expire in 7 days and your account will close. If you want to keep your account open, please [restart your subscription]({{{site}}}/log-in?then=/account/subscription/restart).
+Your [Blot subscription]({{{site}}}) will expire on {{pretty.closes}} and your account will close{{#blogs.length}}, taking your site{{s}} offline{{/blogs.length}}. Blot will then delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}} on {{pretty.deletion}}.
 
-Please reply to this email if have any questions, thoughts or feedback about Blot.
+If you want to keep your account open, please [restart your subscription]({{{site}}}/sites/log-in?then=/sites/account/subscription/restart). Until your account is deleted you can also [export your site{{s}}]({{{site}}}/sites/log-in?then=/sites/account/export) to keep a copy.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.

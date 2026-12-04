@@ -2,6 +2,7 @@ var client = require("models/client");
 var email = require("helper/email");
 var overdueSince = require("./overdueSince");
 var key = require("./key");
+var deletionDates = require("./deletionDates");
 
 var DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,7 +56,10 @@ async function send(user, now) {
   if (!claimed) return false;
 
   try {
-    await email.OVERDUE_REMINDER(user.uid, { sites: sites(user) });
+    await email.OVERDUE_REMINDER(user.uid, {
+      sites: sites(user),
+      dates: deletionDates.overdue(invoice.created * 1000, now),
+    });
   } catch (err) {
     try {
       await client.del(claim);

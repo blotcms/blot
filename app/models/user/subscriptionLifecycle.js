@@ -190,6 +190,48 @@ function deletionDue(user, now, graceMs) {
   return details.periodEndedAt + graceMs <= now;
 }
 
+// When a cancelled subscription's paid period ends and the account closes,
+// as ms, or null if it isn't cancelled. Unlike cancellationDetails this also
+// answers while a cancelled subscription is still running to the end of its
+// paid period.
+function cancelledPeriodEndAtMs(user, now) {
+  now = now || Date.now();
+
+  var details = cancellationDetails(user, now);
+  if (details.cancelled) return details.periodEndedAt || null;
+
+  var stripe = user && user.subscription;
+  if (stripe && stripe.cancel_at_period_end && stripe.status !== "canceled")
+    return stripePeriodEndAtMs(stripe);
+
+  var paypal = user && user.paypal;
+  if (paypal && String(paypal.status).toUpperCase() === "CANCELLED")
+    return paypalPeriodEndAtMs(paypal);
+
+  return null;
+}
+
+// When an account closes and when Blot deletes it, as ms: a cancelled one
+// closes when its paid period ends and is deleted a month later (see
+// deletionDue), an overdue one closes a month after its renewal failed and
+// is deleted a month after that (see overdueDetails). Null when neither
+// applies.
+function cancelledSchedule(user, now) {
+  var periodEnd = cancelledPeriodEndAtMs(user, now);
+  if (!periodEnd) return null;
+
+  return { closesAt: periodEnd, deletesAt: periodEnd + ONE_MONTH_MS };
+}
+
+function overdueSchedule(startedAtMs) {
+  if (!startedAtMs) return null;
+
+  return {
+    closesAt: startedAtMs + ONE_MONTH_MS,
+    deletesAt: startedAtMs + 2 * ONE_MONTH_MS,
+  };
+}
+
 // startedAtMs optionally overrides when the subscription went overdue. Stripe
 // rolls current_period_end forward on unpaid subscriptions, so for those the
 // caller should pass the date from models/user/overdueSince instead.
@@ -248,9 +290,12 @@ function overdueDetails(user, now, startedAtMs) {
 module.exports = {
   ONE_MONTH_MS: ONE_MONTH_MS,
   cancellationDetails: cancellationDetails,
+  cancelledPeriodEndAtMs: cancelledPeriodEndAtMs,
+  cancelledSchedule: cancelledSchedule,
   deletionDue: deletionDue,
   isFirstPeriod: isFirstPeriod,
   overdueDetails: overdueDetails,
+  overdueSchedule: overdueSchedule,
   paypalPeriodEndAtMs: paypalPeriodEndAtMs,
   shouldDisableFromPaypalSubscription: shouldDisableFromPaypalSubscription,
   shouldDisableFromStripeSubscription: shouldDisableFromStripeSubscription,

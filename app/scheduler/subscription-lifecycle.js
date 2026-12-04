@@ -5,6 +5,7 @@ var eachUser = require("../../scripts/each/user");
 var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var removal = require("models/user/removal");
+var deletionDates = require("models/user/deletionDates");
 var overdueReminder = require("models/user/overdueReminder");
 
 // A run that finds more accounts than this to remove deletes none of them and
@@ -70,7 +71,9 @@ module.exports = async function processSubscriptionLifecycle() {
 
         // OVERDUE_CLOSURE tells both the user and the admin, so no
         // separate admin-only email is sent for the same event.
-        email.OVERDUE_CLOSURE(user.uid);
+        email.OVERDUE_CLOSURE(user.uid, {
+          dates: deletionDates.overdue(overdue.startedAt),
+        });
 
         return;
       }
@@ -90,7 +93,9 @@ module.exports = async function processSubscriptionLifecycle() {
         // This user skipped disabled_grace (e.g. the job failed to reach
         // them during that window), so this is the first time they're
         // actually disabled - tell them here instead.
-        email.OVERDUE_CLOSURE(user.uid);
+        email.OVERDUE_CLOSURE(user.uid, {
+          dates: deletionDates.overdue(overdue.startedAt),
+        });
       }
 
       return queueRemoval(user, overdue, wasDisabled);

@@ -1,5 +1,7 @@
 Blot has closed your account
 
-You had previously cancelled your Blot subscription. Blot has now closed your account.
+You had previously cancelled your Blot subscription. Blot has now closed your account{{#blogs.length}} and taken your site{{s}} offline{{/blogs.length}}.
+
+Blot will delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}} on {{pretty.deletion}}. Until then you can [log in]({{{site}}}/sites/log-in) to restart your subscription or export your site{{s}}.
 
 Please reply to this email if you have any questions, thoughts or feedback about Blot.

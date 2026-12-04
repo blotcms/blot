@@ -412,4 +412,80 @@ describe("subscriptionLifecycle", function () {
       expect(subscriptionLifecycle.isFirstPeriod({}, now)).toBe(false);
     });
   });
+
+  // The dates the emails and pages give must match what deletionDue does
+  describe("cancelledSchedule", function () {
+    var DAY = 24 * 60 * 60 * 1000;
+
+    it("closes a Stripe subscription cancelling at period end then, and deletes it a month later", function () {
+      var periodEnd = now + 10 * DAY;
+      var user = {
+        subscription: {
+          status: "active",
+          cancel_at_period_end: true,
+          current_period_end: periodEnd / 1000,
+        },
+      };
+
+      expect(subscriptionLifecycle.cancelledSchedule(user, now)).toEqual({
+        closesAt: periodEnd,
+        deletesAt: periodEnd + ONE_MONTH_MS,
+      });
+      expect(
+        subscriptionLifecycle.deletionDue(user, periodEnd + ONE_MONTH_MS)
+      ).toBe(true);
+      expect(
+        subscriptionLifecycle.deletionDue(user, periodEnd + ONE_MONTH_MS - 1)
+      ).toBe(false);
+    });
+
+    it("uses the end of the paid period of a cancelled PayPal subscription", function () {
+      var next = now + 5 * DAY;
+      var user = {
+        paypal: {
+          status: "CANCELLED",
+          billing_info: { next_billing_time: new Date(next).toISOString() },
+        },
+      };
+
+      expect(subscriptionLifecycle.cancelledSchedule(user, now).deletesAt).toBe(
+        next + ONE_MONTH_MS
+      );
+    });
+
+    it("is null for a subscription that isn't cancelled", function () {
+      var user = {
+        subscription: {
+          status: "active",
+          current_period_end: (now + DAY) / 1000,
+        },
+      };
+
+      expect(subscriptionLifecycle.cancelledSchedule(user, now)).toBeNull();
+    });
+  });
+
+  describe("overdueSchedule", function () {
+    it("closes a month after the renewal failed and deletes a month later", function () {
+      var startedAt = now - 1000;
+      var schedule = subscriptionLifecycle.overdueSchedule(startedAt);
+
+      expect(schedule.closesAt).toBe(startedAt + ONE_MONTH_MS);
+      expect(schedule.deletesAt).toBe(startedAt + 2 * ONE_MONTH_MS);
+
+      var user = { subscription: { status: "unpaid" } };
+
+      expect(
+        subscriptionLifecycle.overdueDetails(user, schedule.closesAt, startedAt)
+          .phase
+      ).toBe("disabled_grace");
+      expect(
+        subscriptionLifecycle.overdueDetails(
+          user,
+          schedule.deletesAt,
+          startedAt
+        ).phase
+      ).toBe("deletion_flow");
+    });
+  });
 });

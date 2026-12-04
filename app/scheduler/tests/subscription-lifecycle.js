@@ -183,7 +183,10 @@ describe("scheduler subscription-lifecycle", function () {
     await job();
 
     expect(User.disable).toHaveBeenCalledTimes(2);
-    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith("b");
+    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith(
+      "b",
+      jasmine.any(Object)
+    );
     expect(this.deleteAccount).not.toHaveBeenCalled();
     expect(email.USERS_REMOVED).not.toHaveBeenCalled();
 
@@ -335,7 +338,10 @@ describe("scheduler subscription-lifecycle", function () {
 
     await job();
 
-    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith("closing");
+    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith(
+      "closing",
+      jasmine.any(Object)
+    );
     expect(this.reminder).not.toHaveBeenCalled();
   });
 

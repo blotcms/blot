@@ -1,5 +1,7 @@
 Blot could not charge your card
 
-Blot tried and failed to charge your card to renew your subscription. Please [log in]({{{site}}}/log-in) to Blot and pay your subscription fee.
+Blot tried and failed to charge your card to renew your subscription. Please [log in]({{{site}}}/sites/log-in?then=/sites/account/pay-subscription) to Blot and pay your subscription fee.
 
-Please reply to this email if have any questions, thoughts or feedback about Blot.
+If it stays unpaid, Blot will close your account{{#blogs.length}} and take your site{{s}} offline{{/blogs.length}} on {{dates.closes}}, then delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}} on {{dates.deletion}}.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.
