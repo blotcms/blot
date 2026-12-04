@@ -208,6 +208,7 @@ PaymentMethod.route("/")
             quantity: req.user.blogs.length || 1,
           }),
           proration_behavior: "none",
+          expand: stripeClients.STORED_EXPAND,
         }
       );
 

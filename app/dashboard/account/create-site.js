@@ -520,6 +520,7 @@ async function updateSubscription(req, res, next) {
         }),
         ...(restart ? { cancel_at_period_end: false } : {}),
         proration_behavior: "none",
+        expand: stripe.STORED_EXPAND,
       });
 
     if (!subscription) return next(new Error(ERR));

@@ -135,6 +135,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledWith("sub_test", {
         quantity: 1,
         proration_behavior: "none",
+        expand: ["items.data.price.currency_options"],
       });
       expect((await User.getById(this.user.uid)).subscription.quantity).toBe(1);
       expect(await removalBilling.pending()).toEqual([]);

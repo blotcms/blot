@@ -36,6 +36,7 @@ async function decreaseSubscription(uid) {
   const updated = await stripe.client().subscriptions.update(subscription.id, {
     ...stripe.itemChange(subscription, { quantity: quantity }),
     proration_behavior: "none",
+    expand: stripe.STORED_EXPAND,
   });
 
   if (!updated) throw new Error("No subscription");
