@@ -1428,6 +1428,14 @@ function diff(spec, ra, rb) {
 const H3 = 'h3=":443"; ma=86400';
 const INTENDED = [
   {
+    id: "currency-bypasses-cache",
+    class: "intended",
+    whole: true,
+    reason:
+      "/currency answers with the currency for the visitor's own address (dashboard/sign-up/currency.js), so it bypasses the cache; the baseline has no rule for it and would serve the first visitor's answer to everyone.",
+    match: (c) => /^\/currency(\?|$)/.test(c.spec.path),
+  },
+  {
     id: "updates-forms-bypass-cache",
     class: "intended",
     whole: true,

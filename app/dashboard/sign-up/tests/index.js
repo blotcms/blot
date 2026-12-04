@@ -43,6 +43,10 @@ describe("sign up", function () {
     spyOn(User, "getByEmail").and.returnValue(Promise.resolve(null));
     spyOn(cardPayment, "createCustomer");
     spyOn(cardPayment, "startSubscription");
+    // The Price for the form's currency, which would ask Stripe
+    spyOn(require("helper/stripe"), "priceFor").and.returnValue(
+      Promise.resolve("price_1")
+    );
   });
 
   it("doesn't charge again once this session has paid", async function () {
