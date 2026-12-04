@@ -11,28 +11,33 @@ const createDriveClient = require("./createDriveClient");
 // is logged and swallowed. Drive refuses when the access comes from a shared
 // drive's membership or a shared parent folder rather than from the folder
 // itself, and answers 404 when the folder is gone or no longer shared.
+//
+// Resolves to "removed", "gone" (the 404) or "failed", which
+// scripts/google-drive/remove-unused-folder-access.js counts.
 async function removeFolderAccess({ folderId, serviceAccountId }) {
-  if (!folderId || !serviceAccountId) return;
+  if (!folderId || !serviceAccountId) return "failed";
 
   try {
     const drive = await createDriveClient(serviceAccountId);
     const { data } = await drive.about.get({ fields: "user(permissionId)" });
     const permissionId = data?.user?.permissionId;
-    if (!permissionId) return;
+    if (!permissionId) return "failed";
 
     await drive.permissions.delete({
       fileId: folderId,
       permissionId,
       supportsAllDrives: true,
     });
+    return "removed";
   } catch (err) {
-    if (err?.code === 404 || err?.response?.status === 404) return;
+    if (err?.code === 404 || err?.response?.status === 404) return "gone";
     console.error(
       clfdate(),
       "Google Drive Client",
       `Could not remove access to folder ${folderId}:`,
       err?.message || err
     );
+    return "failed";
   }
 }
 
