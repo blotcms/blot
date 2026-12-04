@@ -10,10 +10,7 @@ const TMP_DIRECTORY = config.tmp_directory;
 // small text as crisp as the WebP copies (quality 80) at about two thirds
 // of their size; 50 began to blur it. sharp's default chroma subsampling
 // for AVIF is 4:4:4, which keeps coloured text and thin lines sharp too.
-// Effort 2 encodes about four and a half times faster than 4 for files 4%
-// larger: at 4, a build with no cache spent a minute on these, longer than
-// the specs wait for the documentation to build.
-const AVIF = { quality: 60, effort: 2 };
+const AVIF = { quality: 60, effort: 4 };
 
 module.exports = async function generateThumbnail(
   from,
