@@ -76,15 +76,12 @@ var NO_SUBSCRIPTION = "No subscription retrieved from Stripe";
 var NO_USER = "No user retrieved from the database";
 var NO_STRIPE_CLIENT = "Stripe secret is not configured";
 
-// The account default (2011-11-17) client, which reads subscriptions in
-// the shape stored on users
+// The Stripe client (see helper/stripe), pinned to the same API version as
+// the webhook endpoint
 function getStripeClient() {
-  return stripeClients.legacy();
+  return stripeClients.client();
 }
 
-// The client pinned to 2020-08-27 (see helper/stripe): invoices read
-// through it carry their PaymentIntent, which the account's default API
-// version (2011-11-17) has no notion of
 function getPinnedClient() {
   var stripe = stripeClients.client();
   if (!stripe) throw new Error(NO_STRIPE_CLIENT);
@@ -106,15 +103,23 @@ function failureStatus(err) {
   return isPermanent(err) ? 200 : 503;
 }
 
+// The PaymentIntent of an invoice's payment, read from Stripe when the
+// invoice only names it
+async function invoicePaymentIntent(invoice) {
+  var intent = stripeClients.invoicePaymentIntent(invoice);
+  if (!intent || typeof intent === "object") return intent;
+  return getPinnedClient().paymentIntents.retrieve(intent);
+}
+
 // An open invoice whose payment is only waiting for the customer to
-// confirm it with their bank (3D Secure). Expects payment_intent expanded.
-function awaitingAuthentication(invoice) {
-  var intent = invoice && invoice.payment_intent;
+// confirm it with their bank (3D Secure)
+async function awaitingAuthentication(invoice) {
+  if (!invoice || invoice.status !== "open") return false;
+
+  var intent = await invoicePaymentIntent(invoice);
 
   return (
-    invoice.status === "open" &&
     !!intent &&
-    typeof intent === "object" &&
     (intent.status === "requires_action" ||
       intent.status === "requires_source_action")
   );
@@ -129,12 +134,16 @@ async function invoiceAwaitingAuthentication(subscriptionId) {
     subscription: subscriptionId,
     status: "open",
     limit: 10,
-    expand: ["data.payment_intent"],
+    expand: ["data.payments"],
   });
 
   var open = (invoices && invoices.data) || [];
 
-  if (!open.length || !open.every(awaitingAuthentication)) return null;
+  if (!open.length) return null;
+
+  for (const invoice of open) {
+    if (!(await awaitingAuthentication(invoice))) return null;
+  }
 
   return open[0];
 }
@@ -170,15 +179,14 @@ async function sendConfirmPayment(user, invoice) {
 async function paymentActionRequired(event) {
   if (causedByRequest(event)) return;
 
-  // The event is in the account default API version's shape: read the
-  // invoice and its PaymentIntent afresh
+  // Read the invoice and its PaymentIntent afresh
   var invoice = await getPinnedClient().invoices.retrieve(
     event.data.object.id,
-    { expand: ["payment_intent"] }
+    { expand: ["payments.data.payment.payment_intent"] }
   );
 
   if (invoice.billing_reason !== "subscription_cycle") return;
-  if (!awaitingAuthentication(invoice)) return;
+  if (!(await awaitingAuthentication(invoice))) return;
 
   var user = await User.getByCustomerId(invoice.customer);
 
@@ -345,11 +353,7 @@ async function handleEvent(event) {
   ) {
     var stripe = getStripeClient();
 
-    if (
-      !stripe ||
-      !stripe.customers ||
-      !stripe.customers.retrieveSubscription
-    ) {
+    if (!stripe || !stripe.subscriptions || !stripe.subscriptions.retrieve) {
       console.error(NO_STRIPE_CLIENT);
       return 500;
     }
@@ -357,7 +361,7 @@ async function handleEvent(event) {
     let subscription;
 
     try {
-      subscription = await stripe.customers.retrieveSubscription(
+      subscription = await stripeClients.retrieveSubscription(
         event_data.customer,
         event_data.id
       );
@@ -544,8 +548,8 @@ module.exports = webhooks;
 module.exports.update_subscription = update_subscription;
 // For specs, which can also use helper/stripe's _set directly
 module.exports._setStripeClient = function (client) {
-  stripeClients._set({ legacy: client });
+  stripeClients._set({ client: client });
 };
 module.exports._resetStripeClient = function () {
-  stripeClients._set({ legacy: null });
+  stripeClients._set({ client: null });
 };

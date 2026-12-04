@@ -124,25 +124,14 @@ async function run() {
       var subscription;
 
       try {
-        subscription = await stripe
-          .legacy()
-          .customers.retrieveSubscription(
-            user.subscription.customer,
-            user.subscription.id
-          );
+        subscription = await stripe.retrieveSubscription(
+          user.subscription.customer,
+          user.subscription.id
+        );
       } catch (err) {
-        if (err.code === "resource_missing" && err.param === "id") {
-          console.log(
-            "used to have a Stripe subscription but no longer does, customer does not exist on Stripe"
-          );
-          return await main(user);
-        }
-
-        if (err.code === "resource_missing" && err.param === "subscription") {
-          // we should list any subscriptions this user has to make sure
-          console.log(
-            'used to have a Stripe subscription but no longer does, customer still exists on Stripe"'
-          );
+        // The subscription, or the customer with it, is gone from Stripe
+        if (err.code === "resource_missing") {
+          console.log("used to have a Stripe subscription but no longer does");
           return await main(user);
         }
 

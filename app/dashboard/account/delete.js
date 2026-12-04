@@ -14,7 +14,7 @@ var stripe = require("helper/stripe");
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function getStripeClient() {
-  return stripe.legacy();
+  return stripe.client();
 }
 
 Delete.route("/")
@@ -280,6 +280,7 @@ async function issueStripeRefund(req, now) {
   const invoicesResponse = await client.invoices.list({
     customer: req.user.subscription.customer,
     limit: 100,
+    expand: ["data.payments"],
   });
 
   const eligibleInvoices = (invoicesResponse?.data || [])
@@ -630,11 +631,11 @@ Delete.exports = {
 
 // For specs, which can also use helper/stripe's _set directly
 Delete._setStripeClient = function (client) {
-  stripe._set({ legacy: client });
+  stripe._set({ client: client });
 };
 
 Delete._resetStripeClient = function () {
-  stripe._set({ legacy: null });
+  stripe._set({ client: null });
 };
 
 module.exports = Delete;

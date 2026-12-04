@@ -1,14 +1,13 @@
 // A small Stripe client for the price scripts, separate from the app's
-// clients and pinned to its own API version, so the scripts can manage
-// Prices (which the app's stripe-node 6 has no resource for) whatever API
-// version the app uses.
+// client so it can use its own key, and pinned to the same API version.
 //
 // The key comes from BLOT_STRIPE_PRICES_SECRET (a restricted key with write
 // access to products and prices, and read access to subscriptions), falling
 // back to BLOT_STRIPE_SECRET.
 const fetch = require("node-fetch");
 
-const API_VERSION = "2026-11-18.endive";
+// The same version as the app's client (app/helper/stripe.js)
+const { API_VERSION } = require("helper/stripe");
 const API_BASE = "https://api.stripe.com/v1";
 
 // Stripe's form encoding: { a: { b: 1 }, c: [x] } -> a[b]=1&c[0]=x

@@ -6,7 +6,7 @@ var stripe = require("helper/stripe");
 module.exports = async function updateBillingEmail(user) {
   if (!user.subscription || !user.subscription.customer) return;
 
-  return await stripe.legacy().customers.update(user.subscription.customer, {
+  return await stripe.client().customers.update(user.subscription.customer, {
     email: user.email,
   });
 };

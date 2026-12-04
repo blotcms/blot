@@ -56,7 +56,7 @@ function checkCustomer(req, res, next) {
 async function listUnpaidInvoices(req, res, next) {
   try {
     const invoices = await stripe
-      .legacy()
+      .client()
       .invoices.list({ customer: req.customer });
 
     res.locals.amountDue = 0;
@@ -173,12 +173,10 @@ async function pay(req, res, next) {
 
 async function updateSubscription(req, res, next) {
   try {
-    const subscription = await stripe
-      .legacy()
-      .customers.retrieveSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id
-      );
+    const subscription = await stripe.retrieveSubscription(
+      req.user.subscription.customer,
+      req.user.subscription.id
+    );
 
     if (!subscription) return next(new Error("No subscription"));
 

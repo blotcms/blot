@@ -29,32 +29,19 @@ async function main(user) {
   var subscription;
 
   try {
-    subscription = await stripe
-      .legacy()
-      .customers.retrieveSubscription(
-        user.subscription.customer,
-        user.subscription.id
-      );
+    subscription = await stripe.retrieveSubscription(
+      user.subscription.customer,
+      user.subscription.id
+    );
   } catch (err) {
-    if (err.code === "resource_missing" && err.param === "subscription") {
+    // The subscription, or the customer with it, is gone from Stripe
+    if (err.code === "resource_missing") {
       console.log(
         colors.red(
           "User:",
           user.uid,
           user.email,
-          "used to have a Stripe subscription but no longer does, customer still exists on Stripe"
-        )
-      );
-      return;
-    }
-
-    if (err.code === "resource_missing" && err.param === "id") {
-      console.log(
-        colors.red(
-          "User:",
-          user.uid,
-          user.email,
-          "used to have a Stripe subscription but no longer does, customer does not exist on Stripe"
+          "used to have a Stripe subscription but no longer does"
         )
       );
       return;

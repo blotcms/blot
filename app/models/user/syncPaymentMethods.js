@@ -1,9 +1,8 @@
 var stripeClients = require("helper/stripe");
 var set = require("./set");
 
-// Pinned to 2020-08-27, which has the PaymentMethods resource and
-// customer.invoice_settings.default_payment_method, whatever the account's
-// default API version is. Null when Stripe isn't configured.
+// The Stripe client (see helper/stripe), or null when Stripe isn't
+// configured
 function getStripeClient() {
   return stripeClients.client();
 }
@@ -74,15 +73,15 @@ function listAllPaymentMethods(stripe, customerId) {
 // Stripe's Payment Methods API is backwards-compatible with those Cards: the
 // same object appears in paymentMethods.list with the same card_ id, just
 // object: "payment_method" instead of object: "card". We still fetch
-// listCards for any card Stripe does not surface that way.
+// the customer's card sources too, to tell which cards are legacy ones.
 async function fetchLegacyCards(stripe, customerId, defaultSourceId) {
   var cards;
 
   try {
     cards = await listAll(function (startingAfter) {
-      var params = { limit: 100 };
+      var params = { object: "card", limit: 100 };
       if (startingAfter) params.starting_after = startingAfter;
-      return stripe.customers.listCards(customerId, params);
+      return stripe.customers.listSources(customerId, params);
     });
   } catch (err) {
     if (err && err.code === "resource_missing") return [];
@@ -113,9 +112,10 @@ async function fetchSubscriptionDefault(stripe, customerId, subscriptionId) {
   var subscription;
 
   try {
-    subscription = await stripe.customers.retrieveSubscription(
+    subscription = await stripeClients.retrieveSubscription(
       customerId,
-      subscriptionId
+      subscriptionId,
+      stripe
     );
   } catch (err) {
     // A missing subscription (cancelled/replaced since we last cached it)

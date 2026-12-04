@@ -47,18 +47,18 @@ describe("dashboard subscription cancel", function () {
 
   afterEach(function () {
     Object.assign(config.paypal, paypalDefaults);
-    stripe._set({ legacy: null });
+    stripe._set({ client: null });
   });
 
-  // Stripe's customers resource, answering updates with the subscription
-  function fakeCustomers(subscription) {
-    const customers = {
-      updateSubscription: jasmine
-        .createSpy("updateSubscription")
+  // Stripe's subscriptions resource, answering updates with the subscription
+  function fakeSubscriptions(subscription) {
+    const subscriptions = {
+      update: jasmine
+        .createSpy("subscriptions.update")
         .and.callFake(async () => subscription),
     };
-    stripe._set({ legacy: { customers } });
-    return customers;
+    stripe._set({ client: { subscriptions } });
+    return subscriptions;
   }
 
   const paypalUser = (status) => ({
@@ -153,7 +153,7 @@ describe("dashboard subscription cancel", function () {
 
   it("sends the Stripe email for a Stripe user with historical cancelled PayPal data", async function () {
     const cancelled = { id: "sub_1", customer: "cus_1" };
-    fakeCustomers(cancelled);
+    fakeSubscriptions(cancelled);
     spyOn(User, "set").and.callFake(async () => undefined);
 
     const result = await post({
@@ -170,7 +170,7 @@ describe("dashboard subscription cancel", function () {
 
   it("still cancels a Stripe subscription and sends the cancellation email", async function () {
     const cancelled = { id: "sub_1", customer: "cus_1" };
-    const customers = fakeCustomers(cancelled);
+    const subscriptions = fakeSubscriptions(cancelled);
     spyOn(User, "set").and.callFake(async () => undefined);
 
     const result = await post({
@@ -179,11 +179,9 @@ describe("dashboard subscription cancel", function () {
     });
 
     expect(result.err).toBeUndefined();
-    expect(customers.updateSubscription).toHaveBeenCalledWith(
-      "cus_1",
-      "sub_1",
-      { cancel_at_period_end: true }
-    );
+    expect(subscriptions.update).toHaveBeenCalledWith("sub_1", {
+      cancel_at_period_end: true,
+    });
     expect(User.set).toHaveBeenCalledWith("uid", { subscription: cancelled });
     expect(fetch).not.toHaveBeenCalled();
     expect(paypal.updateSubscription).not.toHaveBeenCalled();

@@ -20,9 +20,10 @@ async function main() {
 
   console.log("Previous subscription is ", user.subscription);
 
-  var subscription = await stripe
-    .legacy()
-    .customers.retrieveSubscription(newCustomerID, newSubscriptionID);
+  var subscription = await stripe.retrieveSubscription(
+    newCustomerID,
+    newSubscriptionID
+  );
 
   if (!subscription) throw "No subscription found from Stripe";
 

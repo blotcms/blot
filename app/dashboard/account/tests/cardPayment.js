@@ -1,6 +1,6 @@
 describe("card payments with 3D Secure", function () {
   const cardPayment = require("dashboard/account/util/cardPayment");
-  const syncPaymentMethods = require("models/user/syncPaymentMethods");
+  const stripeClients = require("helper/stripe");
 
   const stored = { id: "sub_1", customer: "cus_1", status: "active" };
 
@@ -12,13 +12,28 @@ describe("card payments with 3D Secure", function () {
     );
   }
 
+  // An invoice whose payments name a PaymentIntent, an id or expanded
+  function payments(paymentIntent) {
+    return {
+      payments: {
+        data: [
+          {
+            is_default: true,
+            status: "open",
+            payment: { type: "payment_intent", payment_intent: paymentIntent },
+          },
+        ],
+      },
+    };
+  }
+
   function fakeStripe() {
     return {
       subscriptions: {
         create: jasmine.createSpy("subscriptions.create"),
         retrieve: jasmine.createSpy("subscriptions.retrieve"),
-        del: jasmine
-          .createSpy("subscriptions.del")
+        cancel: jasmine
+          .createSpy("subscriptions.cancel")
           .and.returnValue(Promise.resolve({})),
       },
       customers: {
@@ -58,20 +73,13 @@ describe("card payments with 3D Secure", function () {
 
   beforeEach(function () {
     this.stripe = fakeStripe();
-    syncPaymentMethods._setStripeClient(this.stripe);
-    this.legacy = {
-      customers: {
-        retrieveSubscription: jasmine
-          .createSpy("retrieveSubscription")
-          .and.returnValue(Promise.resolve(stored)),
-      },
-    };
-    cardPayment._setLegacyClient(this.legacy);
+    // Reads the subscription once it is paid, to store it
+    this.stripe.subscriptions.retrieve.and.returnValue(Promise.resolve(stored));
+    stripeClients._set({ client: this.stripe });
   });
 
   afterEach(function () {
-    syncPaymentMethods._resetStripeClient();
-    cardPayment._setLegacyClient(null);
+    stripeClients._set({ client: null });
   });
 
   function start(req, res) {
@@ -112,14 +120,22 @@ describe("card payments with 3D Secure", function () {
       Promise.resolve({
         id: "sub_1",
         status: "incomplete",
-        latest_invoice: { payment_intent: intent("requires_action") },
+        // The invoice's payments name the PaymentIntent, read on its own
+        latest_invoice: payments("pi_1"),
       })
+    );
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("requires_action"))
     );
 
     const req = request();
     const res = response();
 
     expect(await start(req, res)).toBeNull();
+    expect(this.stripe.paymentIntents.retrieve).toHaveBeenCalledWith("pi_1");
+    expect(
+      this.stripe.subscriptions.create.calls.argsFor(0)[0].billing_mode
+    ).toEqual({ type: "classic" });
 
     const [view, locals] = res.render.calls.argsFor(0);
     expect(view).toEqual("dashboard/account/confirm-payment");
@@ -136,7 +152,7 @@ describe("card payments with 3D Secure", function () {
       await cardPayment.finishSubscription(req, "sign-up", "pi_1")
     ).toEqual(stored);
     expect(req.session.pendingSubscription).toBeUndefined();
-    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it("discards the subscription and new customer when 3D Secure fails", async function () {
@@ -162,7 +178,7 @@ describe("card payments with 3D Secure", function () {
         .message
     ).toMatch(/Authentication failed/);
 
-    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_1");
+    expect(this.stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
   });
 
@@ -174,8 +190,11 @@ describe("card payments with 3D Secure", function () {
         latest_invoice: { payment_intent: intent("succeeded") },
       })
     );
-    this.stripe.subscriptions.retrieve.and.returnValue(
-      Promise.resolve({ id: "sub_old", status: "incomplete" })
+    // The abandoned subscription is still unpaid; the new one is paid
+    this.stripe.subscriptions.retrieve.and.callFake(async (id) =>
+      id === "sub_old"
+        ? { id: "sub_old", customer: "cus_old", status: "incomplete" }
+        : { id: id, customer: "cus_1", status: "active" }
     );
 
     const req = request();
@@ -189,16 +208,15 @@ describe("card payments with 3D Secure", function () {
 
     await start(req, response());
 
-    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_old");
+    expect(this.stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_old");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_old");
     expect(this.stripe.subscriptions.create).toHaveBeenCalled();
     expect(req.session.pendingSubscription).toBeUndefined();
   });
 
   it("resumes an abandoned payment the customer paid, instead of charging again", async function () {
-    this.stripe.subscriptions.retrieve.and.returnValue(
-      Promise.resolve({ id: "sub_old", status: "active" })
-    );
+    const paid = { id: "sub_old", customer: "cus_old", status: "active" };
+    this.stripe.subscriptions.retrieve.and.returnValue(Promise.resolve(paid));
 
     const req = request();
     req.session.pendingSubscription = {
@@ -210,16 +228,13 @@ describe("card payments with 3D Secure", function () {
     };
 
     // start() names cus_1, the customer this second attempt made
-    expect(await start(req, response())).toEqual(stored);
+    expect(await start(req, response())).toEqual(paid);
 
     expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
-    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
     expect(this.stripe.customers.del).not.toHaveBeenCalledWith("cus_old");
-    expect(this.legacy.customers.retrieveSubscription).toHaveBeenCalledWith(
-      "cus_old",
-      "sub_old"
-    );
+    expect(this.stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_old");
   });
 
   it("keeps an abandoned payment when Stripe can't say whether it was paid", async function () {
@@ -251,7 +266,7 @@ describe("card payments with 3D Secure", function () {
         latest_invoice: { payment_intent: intent("succeeded") },
       })
     );
-    this.legacy.customers.retrieveSubscription.and.returnValue(
+    this.stripe.subscriptions.retrieve.and.returnValue(
       Promise.reject(new Error("Request timed out"))
     );
 
@@ -259,7 +274,7 @@ describe("card payments with 3D Secure", function () {
     await rejection(start(req, response()));
 
     expect(req.session.pendingSubscription.subscription).toEqual("sub_1");
-    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it("keeps a pending payment until its subscription is read", async function () {
@@ -276,13 +291,13 @@ describe("card payments with 3D Secure", function () {
     this.stripe.paymentIntents.retrieve.and.returnValue(
       Promise.resolve(intent("succeeded"))
     );
-    this.legacy.customers.retrieveSubscription.and.returnValue(
+    this.stripe.subscriptions.retrieve.and.returnValue(
       Promise.reject(new Error("Request timed out"))
     );
 
     await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1"));
     expect(req.session.pendingSubscription).toBe(pending);
-    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it("keeps a pending payment whose status Stripe couldn't report", async function () {
@@ -301,7 +316,7 @@ describe("card payments with 3D Secure", function () {
     );
 
     await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1"));
-    expect(this.stripe.subscriptions.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
     expect(this.stripe.customers.del).not.toHaveBeenCalled();
     expect(req.session.pendingSubscription).toBe(pending);
 
@@ -329,7 +344,7 @@ describe("card payments with 3D Secure", function () {
     );
 
     await rejection(cardPayment.finishSubscription(req, "restart", "pi_1"));
-    expect(this.legacy.customers.retrieveSubscription).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.retrieve).not.toHaveBeenCalled();
     expect(this.stripe.customers.del).not.toHaveBeenCalled();
   });
 
@@ -358,7 +373,7 @@ describe("card payments with 3D Secure", function () {
 
     const err = await rejection(start(request(), response()));
     expect(err.message).toMatch(/insufficient funds/);
-    expect(this.stripe.subscriptions.del).toHaveBeenCalledWith("sub_1");
+    expect(this.stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
   });
 
@@ -366,10 +381,10 @@ describe("card payments with 3D Secure", function () {
     this.stripe.invoices.list.and.returnValue(
       Promise.resolve({
         data: [
-          { id: "in_new", paid: false, status: "open" },
-          { id: "in_paid", paid: true, status: "paid" },
-          { id: "in_void", paid: false, status: "void" },
-          { id: "in_old", paid: false, status: "open" },
+          { id: "in_new", status: "open" },
+          { id: "in_paid", status: "paid" },
+          { id: "in_void", status: "void" },
+          { id: "in_old", status: "open" },
         ],
       })
     );
@@ -405,14 +420,14 @@ describe("card payments with 3D Secure", function () {
     err.code = "invoice_payment_intent_requires_action";
     this.stripe.invoices.pay.and.returnValue(Promise.reject(err));
     this.stripe.invoices.retrieve.and.returnValue(
-      Promise.resolve({ payment_intent: intent("requires_action") })
+      Promise.resolve(payments(intent("requires_action")))
     );
 
     const result = await cardPayment.payUnpaidInvoices("cus_1", "pm_1");
 
     expect(result.id).toEqual("pi_1");
     expect(this.stripe.invoices.retrieve).toHaveBeenCalledWith("in_1", {
-      expand: ["payment_intent"],
+      expand: ["payments.data.payment.payment_intent"],
     });
   });
 
@@ -432,7 +447,7 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.setupIntents.create).toHaveBeenCalledWith({
       customer: "cus_1",
       payment_method: "pm_1",
-      payment_method_types: ["card"],
+      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       usage: "off_session",
       confirm: true,
     });

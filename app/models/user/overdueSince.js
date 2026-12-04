@@ -7,7 +7,7 @@ async function firstOpenInvoice(subscriptionId) {
   var oldest = null;
 
   await stripeClients
-    .legacy()
+    .client()
     .invoices.list({
       subscription: subscriptionId,
       status: "open",

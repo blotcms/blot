@@ -2,7 +2,6 @@ const Blog = require("models/blog");
 const email = require("helper/email");
 const User = require("models/user");
 const webhook = require("dashboard/webhooks/stripe_webhook");
-const syncPaymentMethods = require("models/user/syncPaymentMethods");
 const client = require("models/client");
 const key = require("models/user/key");
 
@@ -35,12 +34,12 @@ describe("Stripe subscription webhooks", function () {
 
   beforeEach(function () {
     this.stripeClient = {
-      customers: {
-        retrieveSubscription: jasmine
-          .createSpy("retrieveSubscription")
-          .and.callFake(async (customerId, subscriptionId) => ({
+      subscriptions: {
+        retrieve: jasmine
+          .createSpy("subscriptions.retrieve")
+          .and.callFake(async (subscriptionId) => ({
             id: subscriptionId,
-            customer: customerId,
+            customer: this.customerId,
             status: "active",
             plan: { amount: 700, interval: "month" },
             quantity: 2,
@@ -49,24 +48,18 @@ describe("Stripe subscription webhooks", function () {
       },
     };
 
-    webhook._setStripeClient(this.stripeClient);
-
-    // The client pinned to 2020-08-27, which reads invoices
-    this.pinnedClient = {
-      invoices: {
-        list: jasmine
-          .createSpy("invoices.list")
-          .and.returnValue(Promise.resolve({ data: [] })),
-        retrieve: jasmine.createSpy("invoices.retrieve"),
-      },
+    this.stripeClient.invoices = {
+      list: jasmine
+        .createSpy("invoices.list")
+        .and.returnValue(Promise.resolve({ data: [] })),
+      retrieve: jasmine.createSpy("invoices.retrieve"),
     };
 
-    syncPaymentMethods._setStripeClient(this.pinnedClient);
+    webhook._setStripeClient(this.stripeClient);
   });
 
   afterEach(function () {
     webhook._resetStripeClient();
-    syncPaymentMethods._resetStripeClient();
   });
 
   function post(test, event) {
@@ -101,10 +94,10 @@ describe("Stripe subscription webhooks", function () {
   }
 
   function pastDue(test) {
-    test.stripeClient.customers.retrieveSubscription.and.callFake(
-      async (customerId, subscriptionId) => ({
+    test.stripeClient.subscriptions.retrieve.and.callFake(
+      async (subscriptionId) => ({
         id: subscriptionId,
-        customer: customerId,
+        customer: test.customerId,
         status: "past_due",
         plan: { amount: 500, interval: "month" },
         quantity: 1,
@@ -122,14 +115,25 @@ describe("Stripe subscription webhooks", function () {
         id: "in_" + this.subscriptionId,
         object: "invoice",
         customer: this.customerId,
-        subscription: this.subscriptionId,
+        parent: {
+          type: "subscription_details",
+          subscription_details: { subscription: this.subscriptionId },
+        },
         status: "open",
         billing_reason: "subscription_cycle",
         amount_due: 500,
-        payment_intent: { id: "pi_1", status: "requires_action" },
+        payments: { data: [] },
       };
 
-      this.pinnedClient.invoices.retrieve.and.callFake(
+      // Expanded from the invoice's payments
+      this.intent = { id: "pi_1", status: "requires_action" };
+      this.invoice.payments.data.push({
+        is_default: true,
+        status: "open",
+        payment: { type: "payment_intent", payment_intent: this.intent },
+      });
+
+      this.stripeClient.invoices.retrieve.and.callFake(
         async () => this.invoice
       );
 
@@ -148,9 +152,9 @@ describe("Stripe subscription webhooks", function () {
       const response = await post(this, this.actionRequired);
 
       expect(response.status).toBe(200);
-      expect(this.pinnedClient.invoices.retrieve).toHaveBeenCalledWith(
+      expect(this.stripeClient.invoices.retrieve).toHaveBeenCalledWith(
         this.invoice.id,
-        { expand: ["payment_intent"] }
+        { expand: ["payments.data.payment.payment_intent"] }
       );
       expect(email.CONFIRM_PAYMENT).toHaveBeenCalledWith(this.user.uid, {
         amountDue: "$5",
@@ -199,7 +203,7 @@ describe("Stripe subscription webhooks", function () {
       this.actionRequired.request = { id: "req_123", idempotency_key: null };
       expect((await post(this, this.actionRequired)).status).toBe(200);
 
-      expect(this.pinnedClient.invoices.retrieve).not.toHaveBeenCalled();
+      expect(this.stripeClient.invoices.retrieve).not.toHaveBeenCalled();
       expect(email.CONFIRM_PAYMENT).not.toHaveBeenCalled();
     });
 
@@ -212,7 +216,7 @@ describe("Stripe subscription webhooks", function () {
 
     it("ignores an invoice that has been paid since", async function () {
       this.invoice.status = "paid";
-      this.invoice.payment_intent.status = "succeeded";
+      this.intent.status = "succeeded";
 
       expect((await post(this, this.actionRequired)).status).toBe(200);
       expect(email.CONFIRM_PAYMENT).not.toHaveBeenCalled();
@@ -226,7 +230,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("acknowledges an invoice Stripe no longer has", async function () {
-      this.pinnedClient.invoices.retrieve.and.callFake(async () => {
+      this.stripeClient.invoices.retrieve.and.callFake(async () => {
         const err = new Error("No such invoice");
         err.type = "StripeInvalidRequestError";
         throw err;
@@ -236,7 +240,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("lets Stripe retry when Stripe can't be reached", async function () {
-      this.pinnedClient.invoices.retrieve.and.callFake(async () => {
+      this.stripeClient.invoices.retrieve.and.callFake(async () => {
         const err = new Error("offline");
         err.type = "StripeConnectionError";
         throw err;
@@ -248,17 +252,17 @@ describe("Stripe subscription webhooks", function () {
     it("sends the confirm email instead of OVERDUE when the subscription falls past_due", async function () {
       await stored(this, "active");
       pastDue(this);
-      this.pinnedClient.invoices.list.and.callFake(async () => ({
+      this.stripeClient.invoices.list.and.callFake(async () => ({
         data: [this.invoice],
       }));
 
       expect((await post(this, subscriptionUpdated(this))).status).toBe(200);
 
-      expect(this.pinnedClient.invoices.list).toHaveBeenCalledWith({
+      expect(this.stripeClient.invoices.list).toHaveBeenCalledWith({
         subscription: this.subscriptionId,
         status: "open",
         limit: 10,
-        expand: ["data.payment_intent"],
+        expand: ["data.payments"],
       });
       expect(email.CONFIRM_PAYMENT).toHaveBeenCalledTimes(1);
       expect(email.OVERDUE).not.toHaveBeenCalled();
@@ -270,7 +274,7 @@ describe("Stripe subscription webhooks", function () {
     it("sends one email when both the subscription and invoice events arrive", async function () {
       await stored(this, "active");
       pastDue(this);
-      this.pinnedClient.invoices.list.and.callFake(async () => ({
+      this.stripeClient.invoices.list.and.callFake(async () => ({
         data: [this.invoice],
       }));
 
@@ -284,8 +288,8 @@ describe("Stripe subscription webhooks", function () {
     it("still sends OVERDUE when a card was declined", async function () {
       await stored(this, "active");
       pastDue(this);
-      this.invoice.payment_intent.status = "requires_payment_method";
-      this.pinnedClient.invoices.list.and.callFake(async () => ({
+      this.intent.status = "requires_payment_method";
+      this.stripeClient.invoices.list.and.callFake(async () => ({
         data: [this.invoice],
       }));
 
@@ -302,13 +306,11 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("acknowledges a subscription Stripe no longer has", async function () {
-      this.stripeClient.customers.retrieveSubscription.and.callFake(
-        async () => {
-          const err = new Error("Customer does not have a subscription");
-          err.type = "StripeInvalidRequestError";
-          throw err;
-        }
-      );
+      this.stripeClient.subscriptions.retrieve.and.callFake(async () => {
+        const err = new Error("Customer does not have a subscription");
+        err.type = "StripeInvalidRequestError";
+        throw err;
+      });
 
       expect((await post(this, subscriptionUpdated(this))).status).toBe(200);
       expect((await getUser(this.user.uid)).subscription.status).toBe(
@@ -461,9 +463,7 @@ describe("Stripe subscription webhooks", function () {
       expect((await post(this, event)).status).toBe(200);
       expect((await post(this, event)).status).toBe(200);
 
-      expect(
-        this.stripeClient.customers.retrieveSubscription
-      ).toHaveBeenCalledTimes(1);
+      expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledTimes(1);
       expect(email.OVERDUE).toHaveBeenCalledTimes(1);
     });
 
@@ -482,9 +482,7 @@ describe("Stripe subscription webhooks", function () {
       User.set.and.callThrough();
 
       expect((await post(this, event)).status).toBe(200);
-      expect(
-        this.stripeClient.customers.retrieveSubscription
-      ).toHaveBeenCalledTimes(2);
+      expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledTimes(2);
       expect(email.OVERDUE).toHaveBeenCalledTimes(1);
     });
   });
@@ -529,9 +527,9 @@ describe("Stripe subscription webhooks", function () {
     });
 
     expect(response.status).toBe(200);
-    expect(
-      this.stripeClient.customers.retrieveSubscription
-    ).toHaveBeenCalledWith(this.customerId, this.subscriptionId);
+    expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
+      this.subscriptionId
+    );
 
     await delay(100);
 
@@ -551,10 +549,10 @@ describe("Stripe subscription webhooks", function () {
     });
 
     async function sendPastDueUpdate(test, cancelAtPeriodEnd) {
-      test.stripeClient.customers.retrieveSubscription.and.callFake(
-        async (customerId, subscriptionId) => ({
+      test.stripeClient.subscriptions.retrieve.and.callFake(
+        async (subscriptionId) => ({
           id: subscriptionId,
-          customer: customerId,
+          customer: test.customerId,
           status: "past_due",
           plan: { amount: 500, interval: "month" },
           quantity: 1,
@@ -607,11 +605,16 @@ describe("Stripe subscription webhooks", function () {
     });
   });
 
-  it("disables the account on deleted event", async function () {
-    this.stripeClient.customers.retrieveSubscription.and.callFake(
-      async (customerId, subscriptionId) => ({
+  // The webhook reads the subscription afresh, and helper/stripe's
+  // retrieveSubscription answers 404 for an ended one, as 2011-11-17 does in
+  // production today. So a deleted event changes nothing: the account is
+  // closed by the cancel route or by the scheduler's subscription checks.
+  // Storing cancellations from this event is a separate decision (#3096).
+  it("acknowledges a deleted subscription without changing the account", async function () {
+    this.stripeClient.subscriptions.retrieve.and.callFake(
+      async (subscriptionId) => ({
         id: subscriptionId,
-        customer: customerId,
+        customer: this.customerId,
         status: "canceled",
         plan: { amount: 500, interval: "month" },
         quantity: 1,
@@ -626,9 +629,6 @@ describe("Stripe subscription webhooks", function () {
           id: this.subscriptionId,
           customer: this.customerId,
           status: "canceled",
-          plan: { amount: 500, interval: "month" },
-          quantity: 1,
-          cancel_at_period_end: false,
         },
       },
     };
@@ -640,18 +640,13 @@ describe("Stripe subscription webhooks", function () {
     });
 
     expect(response.status).toBe(200);
-    expect(
-      this.stripeClient.customers.retrieveSubscription
-    ).toHaveBeenCalledWith(this.customerId, this.subscriptionId);
-
-    await delay(100);
+    expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
+      this.subscriptionId
+    );
 
     const user = await getUser(this.user.uid);
-    expect(user.subscription.status).toBe("canceled");
-    expect(user.isDisabled).toBe(true);
-
-    const blog = await getBlog({ id: this.blog.id });
-    expect(blog.isDisabled).toBe(true);
+    expect(user.subscription.status).toBe("past_due");
+    expect(user.isDisabled).toBeFalsy();
   });
 
   it("disables active subscriptions once cancel_at_period_end has elapsed", async function () {
@@ -666,10 +661,10 @@ describe("Stripe subscription webhooks", function () {
       },
     });
 
-    this.stripeClient.customers.retrieveSubscription.and.callFake(
-      async (customerId, subscriptionId) => ({
+    this.stripeClient.subscriptions.retrieve.and.callFake(
+      async (subscriptionId) => ({
         id: subscriptionId,
-        customer: customerId,
+        customer: this.customerId,
         status: "active",
         plan: { amount: 500, interval: "month" },
         quantity: 1,
@@ -755,7 +750,7 @@ describe("Stripe subscription webhooks", function () {
   });
 
   it("returns 503 when subscription retrieval fails", async function () {
-    this.stripeClient.customers.retrieveSubscription.and.callFake(async () => {
+    this.stripeClient.subscriptions.retrieve.and.callFake(async () => {
       throw new Error("nope");
     });
 
@@ -780,7 +775,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     expect(response.status).toBe(503);
-    expect(this.stripeClient.customers.retrieveSubscription).toHaveBeenCalled();
+    expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalled();
 
     await delay(100);
 
@@ -809,9 +804,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     expect(response.status).toBe(400);
-    expect(
-      this.stripeClient.customers.retrieveSubscription
-    ).not.toHaveBeenCalled();
+    expect(this.stripeClient.subscriptions.retrieve).not.toHaveBeenCalled();
 
     await delay(100);
 

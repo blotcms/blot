@@ -11,12 +11,8 @@ describe("account Stripe subscription check", function () {
   // A fake Stripe client: retrieve answers with `retrieve`, list with `list`
   function client({ retrieve = async () => ({}), list = async () => ({}) }) {
     return {
-      customers: {
-        retrieveSubscription: jasmine
-          .createSpy("retrieveSubscription")
-          .and.callFake(retrieve),
-      },
       subscriptions: {
+        retrieve: jasmine.createSpy("retrieve").and.callFake(retrieve),
         list: jasmine.createSpy("list").and.callFake(list),
       },
     };
@@ -24,17 +20,48 @@ describe("account Stripe subscription check", function () {
 
   it("finds a subscription Stripe still has, without listing others", async function () {
     const stripe = client({
-      retrieve: async () => ({ id: "sub_1", status: "active" }),
+      retrieve: async () => ({
+        id: "sub_1",
+        customer: "cus_1",
+        status: "active",
+      }),
     });
 
     expect(await checkStripeSubscription(user, stripe)).toEqual({
       state: "found",
     });
-    expect(stripe.customers.retrieveSubscription).toHaveBeenCalledWith(
-      "cus_1",
-      "sub_1"
-    );
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
     expect(stripe.subscriptions.list).not.toHaveBeenCalled();
+  });
+
+  it("counts a cancelled subscription as gone, as the old API version did", async function () {
+    const stripe = client({
+      retrieve: async () => ({
+        id: "sub_1",
+        customer: "cus_1",
+        status: "canceled",
+      }),
+      list: async () => ({ data: [] }),
+    });
+
+    expect(await checkStripeSubscription(user, stripe)).toEqual({
+      state: "missing",
+    });
+  });
+
+  it("counts another customer's subscription as gone", async function () {
+    const stripe = client({
+      retrieve: async () => ({
+        id: "sub_1",
+        customer: "cus_other",
+        status: "active",
+      }),
+      list: async () => ({ data: [] }),
+    });
+
+    expect(await checkStripeSubscription(user, stripe)).toEqual({
+      state: "missing",
+    });
   });
 
   it("returns the customer's other active subscription when the stored one is gone", async function () {
@@ -113,6 +140,6 @@ describe("account Stripe subscription check", function () {
     expect(await checkStripeSubscription({ subscription: {} }, stripe)).toEqual(
       { state: "none" }
     );
-    expect(stripe.customers.retrieveSubscription).not.toHaveBeenCalled();
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
 });

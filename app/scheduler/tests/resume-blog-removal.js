@@ -105,12 +105,12 @@ describe("scheduler resume-blog-removal", function () {
       await removalBilling.record(this.blog.id, this.user.uid);
 
       this.update = jasmine
-        .createSpy("updateSubscription")
-        .and.callFake(async (customer, id, change) =>
+        .createSpy("subscriptions.update")
+        .and.callFake(async (id, change) =>
           subscription({ quantity: change.quantity })
         );
       stripe._set({
-        legacy: { customers: { updateSubscription: this.update } },
+        client: { subscriptions: { update: this.update } },
       });
       spyOn(email, "SUBSCRIPTION_DECREASE").and.returnValue(Promise.resolve());
       this.alert = spyOn(email, "BLOG_REMOVAL_ALERT").and.returnValue(
@@ -122,7 +122,7 @@ describe("scheduler resume-blog-removal", function () {
     afterEach(async function () {
       // Frees its handle for the next spec
       if (this.second) await Blog.remove(this.second.id).catch(() => {});
-      stripe._set({ legacy: null });
+      stripe._set({ client: null });
       await removalBilling.clear(this.blog.id);
       await client.del("notify:blog-removal:billing:" + this.blog.id);
     });
@@ -132,7 +132,7 @@ describe("scheduler resume-blog-removal", function () {
 
       expect(result.billed).toEqual([this.blog.id]);
       expect(this.update).toHaveBeenCalledTimes(1);
-      expect(this.update).toHaveBeenCalledWith("cus_test", "sub_test", {
+      expect(this.update).toHaveBeenCalledWith("sub_test", {
         quantity: 1,
         proration_behavior: "none",
       });
@@ -193,7 +193,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(2);
       expect((await removalBilling.pending()).length).toBe(1);
 
-      this.update.and.callFake(async (customer, id, change) =>
+      this.update.and.callFake(async (id, change) =>
         subscription({ quantity: change.quantity })
       );
       expect((await resume(this.later)).billed).toEqual([this.blog.id]);

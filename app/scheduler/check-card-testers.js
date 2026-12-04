@@ -24,7 +24,7 @@ module.exports = async function (startingAfter = null) {
   const parameters = startingAfter
     ? { limit: 100, starting_after: startingAfter }
     : { limit: 100 };
-  const response = await stripe.legacy().customers.list(parameters);
+  const response = await stripe.client().customers.list(parameters);
 
   for (const customer of response.data) {
     // if the customer was created more than 7 days ago, finish the script

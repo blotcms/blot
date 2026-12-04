@@ -31,7 +31,7 @@ async function clearExistingInvoices(subscriptionId) {
 
   await Promise.all([
     stripe
-      .legacy()
+      .client()
       .invoices.list({
         subscription: subscriptionId,
         status: "open",
@@ -41,7 +41,7 @@ async function clearExistingInvoices(subscriptionId) {
         toVoid.push(invoice.id);
       }),
     stripe
-      .legacy()
+      .client()
       .invoices.list({
         subscription: subscriptionId,
         status: "draft",
@@ -54,13 +54,13 @@ async function clearExistingInvoices(subscriptionId) {
 
   await Promise.all(
     toVoid.map(function (invoiceId) {
-      return stripe.legacy().invoices.voidInvoice(invoiceId);
+      return stripe.client().invoices.voidInvoice(invoiceId);
     })
   );
 
   await Promise.all(
     toDelete.map(function (invoiceId) {
-      return stripe.legacy().invoices.del(invoiceId);
+      return stripe.client().invoices.del(invoiceId);
     })
   );
 
@@ -114,22 +114,16 @@ async function main() {
   // copy: pause_collection can have a resumes_at in the past, or the cache
   // can simply be stale, so "already paused" isn't reliable evidence that
   // it's still paused right now.
-  var liveSubscription = await stripe
-    .legacy()
-    .customers.retrieveSubscription(
-      user.subscription.customer,
-      user.subscription.id
-    );
+  var liveSubscription = await stripe.retrieveSubscription(
+    user.subscription.customer,
+    user.subscription.id
+  );
 
   var subscription = liveSubscription.pause_collection
     ? liveSubscription
-    : await stripe
-        .legacy()
-        .customers.updateSubscription(
-          user.subscription.customer,
-          user.subscription.id,
-          { pause_collection: { behavior: "void" } }
-        );
+    : await stripe.client().subscriptions.update(user.subscription.id, {
+        pause_collection: { behavior: "void" },
+      });
 
   var cleared = await clearExistingInvoices(subscription.id);
 

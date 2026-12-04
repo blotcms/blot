@@ -10,12 +10,12 @@ const stripe = require("helper/stripe");
 // thrown, so a Stripe outage never looks like a lapsed subscription. A stored
 // subscription can go missing when its cancellation webhook was lost; nothing
 // here changes the stored state.
-async function checkStripeSubscription(user, client = stripe.legacy()) {
+async function checkStripeSubscription(user, client = stripe.client()) {
   const { customer, id } = (user && user.subscription) || {};
   if (!customer || !id) return { state: "none" };
 
   try {
-    await client.customers.retrieveSubscription(customer, id);
+    await stripe.retrieveSubscription(customer, id, client);
     return { state: "found" };
   } catch (err) {
     if (!isMissing(err)) throw err;

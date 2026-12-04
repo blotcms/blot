@@ -3,11 +3,18 @@ const stripe = require("helper/stripe");
 module.exports = async (customerID) => {
   // refund all of the customer's charges
   const invoices = await stripe
-    .legacy()
-    .invoices.list({ customer: customerID });
+    .client()
+    .invoices.list({ customer: customerID, expand: ["data.payments"] });
   for (const invoice of invoices.data) {
     if (invoice.status !== "paid") {
       console.log(`Skipping invoice ${invoice.id} because it is not paid`);
+      continue;
+    }
+
+    const target = stripe.invoiceRefundTarget(invoice);
+
+    if (!target) {
+      console.log(`Skipping invoice ${invoice.id} because nothing was paid`);
       continue;
     }
 
@@ -15,15 +22,15 @@ module.exports = async (customerID) => {
       console.log(
         `Refunding invoice ${invoice.id} for reasons of suspected fraud`
       );
-      await stripe.legacy().refunds.create({
-        ...stripe.invoiceRefundTarget(invoice),
+      await stripe.client().refunds.create({
+        ...target,
         reason: "fraudulent",
       });
     } catch (err) {
       if (err.code === "charge_already_refunded") {
-        console.log(`Charge ${invoice.charge} already refunded`);
+        console.log(`Invoice ${invoice.id} already refunded`);
       } else if (err.code === "charge_disputed") {
-        console.log(`Charge ${invoice.charge} is disputed`);
+        console.log(`Invoice ${invoice.id} is disputed`);
       } else {
         throw err;
       }
@@ -32,7 +39,7 @@ module.exports = async (customerID) => {
 
   // delete the customer
   console.log(`Deleting customer ${customerID}`);
-  await stripe.legacy().customers.del(customerID);
+  await stripe.client().customers.del(customerID);
 
   console.log(`Deleted customer ${customerID}`);
   return true;
