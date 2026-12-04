@@ -246,12 +246,121 @@ function init(root) {
           if (event.complete && name === "expiry") cvc.focus();
         });
       });
+
+      // Never in the card's way: wallets that can't load are just absent
+      try {
+        expressCheckout();
+      } catch (err) {
+        noExpress();
+      }
     })
     .catch(() => {
       stripeFailed = true;
       if (waitingToPay) working(false);
       showError(NO_STRIPE);
     });
+
+  // Apple Pay and Google Pay, above the list, on a device that has one.
+  // The wallet gives a card PaymentMethod and the email, and the form
+  // posts them as it does a typed card's, so the server charges both the
+  // same way, 3D Secure included
+  function noExpress() {
+    const express = find("[data-express]");
+    if (!express) return;
+    express.classList.remove("is-loading");
+    express.classList.add("is-unavailable");
+  }
+
+  function expressCheckout() {
+    const express = find("[data-express]");
+    const amount = parseInt(form.dataset.amount, 10);
+    if (!express) return;
+    if (!amount) return noExpress();
+
+    const elements = stripe.elements({
+      mode: "subscription",
+      amount: amount,
+      currency: form.dataset.currency || "usd",
+      // Wallets only, which pay with a card: no Link, PayPal through
+      // Stripe, Klarna or the rest (#3096's design constraints)
+      paymentMethodTypes: ["card"],
+    });
+
+    const element = elements.create("expressCheckout", {
+      buttonHeight: 44,
+      paymentMethods: {
+        applePay: "auto",
+        googlePay: "auto",
+        link: "never",
+        paypal: "never",
+        amazonPay: "never",
+        klarna: "never",
+      },
+    });
+
+    element.on("ready", (event) => {
+      const methods = event.availablePaymentMethods;
+      const any = methods && Object.keys(methods).some((key) => methods[key]);
+      if (any) pinCard();
+      express.classList.remove("is-loading");
+      express.classList.toggle("is-unavailable", !any);
+    });
+
+    // The sheet asks for the email Blot's account needs and, on Apple Pay,
+    // shows a monthly subscription, so Apple issues a token for renewals
+    element.on("click", (event) => {
+      if (submitting) return;
+      hideError();
+      event.resolve({
+        emailRequired: true,
+        applePay: {
+          recurringPaymentRequest: {
+            paymentDescription: "Blot",
+            managementURL: window.location.origin + "/sites/account",
+            regularBilling: {
+              amount: amount,
+              label: "Blot, per month",
+              recurringPaymentIntervalUnit: "month",
+              recurringPaymentIntervalCount: 1,
+            },
+          },
+        },
+      });
+    });
+
+    element.on("confirm", async (event) => {
+      working(true);
+
+      let result;
+
+      try {
+        const submitted = await elements.submit();
+        if (submitted.error) throw submitted.error;
+        result = await stripe.createPaymentMethod({
+          elements: elements,
+          params: { billing_details: event.billingDetails },
+        });
+      } catch (err) {
+        result = { error: err };
+      }
+
+      if (result.error) {
+        event.paymentFailed({ reason: "fail" });
+        working(false);
+        showError(
+          result.error.message ||
+            "Your payment could not be checked. Try again or pay by card."
+        );
+        return;
+      }
+
+      email.value = (event.billingDetails && event.billingDetails.email) || "";
+      find('input[name="paymentMethod"]').value = result.paymentMethod.id;
+      form.submit();
+    });
+
+    element.mount(find("#express-checkout"));
+  }
 
   // The card's brand in the number field, once Stripe knows it, as
   // Checkout shows it; the blank card otherwise. Its picture is the one

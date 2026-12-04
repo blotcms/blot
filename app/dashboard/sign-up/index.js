@@ -195,6 +195,8 @@ function renderPaymentForm(req, res, method) {
   res.locals.stripe_key = config.stripe.key;
   res.locals.currency = chosen;
   res.locals.price = plans.format(plan.amount, chosen);
+  // For Apple Pay and Google Pay's sheet, in the currency's minor units
+  res.locals.amount_minor = plan.amount;
   res.locals.total_due = plans.format(plan.amount, chosen, {
     minorUnits: true,
   });
