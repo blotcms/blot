@@ -159,6 +159,9 @@ Bring the last sign-up pages in line with the new form
 - Noticed restyling the password and 3D Secure steps (4 Dec 2026, #3128). The sign-up-link step (`app/views/dashboard/sign-up/paid.html`) still has the old inputs and an inline `onclick`. Create site (`app/views/dashboard/account/create-site.html`) has an inline `onclick`, an inline `<script>` and inline styles. The password route's errors ("Please choose a password" and others in `dashboard/sign-up/index.js`) are in an older voice than the payment step's ERRORS. `index.html`'s "Thank you for subscribing" block and `res.locals.subscription` on the password route look unused.
 - If Stripe.js is blocked on the 3D Secure page, nothing happens and nothing says so. Reloading re-posts the payment form, so the message needs care.
 
+Close card accounts on the date the overdue emails give
+- Billing plan (#3096), 4 Dec 2026. A Stripe subscription that stays `past_due` for more than 30 days, because Stripe keeps retrying, closes later than the overdue emails say. The safe direction (the customer keeps their sites longer), but the dates should agree: close on the date given, or give the date Blot will act on.
+
 ---
 
 Invalidate caches by version alone
