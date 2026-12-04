@@ -1,6 +1,6 @@
 <section class="authenticate-container">
 <!-- Its script is js/sign-up-form.js, which loads Stripe's and PayPal's -->
-<form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription&amp;currency={{paypal_currency}}"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
+<form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}" data-amount="{{amount_minor}}" data-currency="{{currency}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription&amp;currency={{paypal_currency}}"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
   <!-- The steps, price, terms and total, then the payment methods in
        their own card (css/authenticate.css) -->
   <div class="sign-up-panel">
@@ -31,6 +31,14 @@
     JavaScript.
   </p>
 </noscript>
+  </div>
+
+  <!-- Apple Pay and Google Pay, as Stripe Checkout has them above its
+       list: shown by js/sign-up-form.js only once Stripe says the device
+       has one (css/authenticate.css) -->
+  <div class="pay-express is-loading" data-express>
+    <div id="express-checkout"></div>
+    <p class="pay-express-or" aria-hidden="true"><span>Or pay another way</span></p>
   </div>
 
   <!-- The payment methods as Stripe Checkout lists them

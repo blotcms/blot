@@ -338,6 +338,45 @@
   visibility: hidden;
 }
 
+/* Apple Pay and Google Pay over the payment methods, as Stripe Checkout
+   has them, then a hairline with "Or pay another way" across it. Laid out
+   but unseen while Stripe checks the device, and gone if it has neither */
+.pay-express {
+  margin: 0 0 24px;
+}
+
+.pay-express.is-loading {
+  visibility: hidden;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.pay-express.is-unavailable {
+  display: none;
+}
+
+.pay-express-or {
+  display: flex;
+  align-items: center;
+  margin: 24px 0 0;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.pay-express-or::before,
+.pay-express-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border-color);
+}
+
+.pay-express-or span {
+  padding: 0 12px;
+}
+
 /* Sign up's payment methods (dashboard/sign-up/index.html) as Stripe
    Checkout lists them (checkout.stripe.dev), its sizes and colours
    measured from it: a white list with a hairline ring and a soft shadow,
