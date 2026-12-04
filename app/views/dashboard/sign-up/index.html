@@ -1,7 +1,8 @@
 <section class="authenticate-container">
 <form id="payment-form" class="sign-up-card" method="POST">
-  <!-- The steps, price, terms and total in the template cards' grey card,
-       the payment methods under it (css/authenticate.css) -->
+  <!-- One white card: the steps, price, terms and total, then a hairline
+       across it and the payment methods (css/authenticate.css) -->
+  <div class="sign-up-panel">
   <div class="sign-up-summary">
   {{> sign-up-header}}
   
@@ -21,8 +22,6 @@
          (css/authenticate.css) -->
     <p class="sign-up-total"><span>Total</span> <strong>{{ price }}.00</strong></p>
     {{/subscription}}
-  </div>
-
 <noscript>
   <p class="error">
     Enable JavaScript to purchase an account. Payments are
@@ -37,6 +36,7 @@
   {{^error}}
   <p id="error" class="error" role="alert" style="display: none"></p>
   {{/error}}
+  </div>
 
   <!-- The payment methods as Stripe Checkout lists them
        (checkout.stripe.dev, css/authenticate.css): a row each, a radio,
@@ -73,6 +73,7 @@
         <span class="pay-method-name">PayPal</span>
       </label>
     </div>
+  </div>
   </div>
 
   <!-- The chosen method's button: the one not chosen hidden but still laid

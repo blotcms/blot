@@ -191,15 +191,23 @@
   letter-spacing: -0.01em;
 }
 
-/* The top of sign-up's payment step (dashboard/sign-up/index.html), from
-   the steps to the total, in a white card with the template cards'
-   corners (css/blot.css, .template-preview-link), 32px over the payment
-   methods. A chosen template's own card keeps its grey in it */
-.sign-up-summary {
-  margin: 0 0 32px;
-  padding: 0 16px 16px;
-  border-radius: 5px;
+/* Sign up's payment step (dashboard/sign-up/index.html) in one white
+   card with Stripe Checkout's ring, shadow and corners (as its payment
+   list, .pay-methods, has them): the steps, price, terms and total, then a
+   hairline across the card and the payment methods' rows, which drop
+   their own ring and shadow. A chosen template's own card keeps its grey
+   in it */
+.sign-up-panel {
+  border-radius: 6px;
   background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+}
+
+.sign-up-summary {
+  padding: 0 16px 16px;
 }
 
 .sign-up-summary .sign-up-total {
@@ -208,6 +216,13 @@
 
 .sign-up-page .sign-up-summary .sign-up-template-card {
   background: var(--surface-muted-color, #f4f3f1);
+}
+
+.sign-up-panel .pay-methods {
+  margin: 0;
+  border-top: 1px solid rgba(26, 26, 26, 0.1);
+  border-radius: 0 0 6px 6px;
+  box-shadow: none;
 }
 
 /* The cancellation, refund and terms, small, over the total due */
@@ -593,9 +608,8 @@ form div:focus-within > .pay-field-label {
   display: none;
 }
 
-/* The button under the list, as far below it as the list is wide of the
-   card's edge */
-.pay-methods + .sign-up-methods input[type="submit"] {
+/* The chosen method's button 24px under the card */
+.sign-up-panel + .sign-up-methods input[type="submit"] {
   margin-top: 24px;
   margin-bottom: 0;
 }
@@ -621,7 +635,7 @@ form div:focus-within > .pay-field-label {
   fill: rgba(26, 26, 26, 0.8);
 }
 
-.pay-methods + .sign-up-methods #paypal-button-container {
+.sign-up-panel + .sign-up-methods #paypal-button-container {
   margin-top: 24px;
 }
 
