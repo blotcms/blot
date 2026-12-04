@@ -1,7 +1,6 @@
 var Express = require("express");
 var CreateBlog = new Express.Router();
 var Blog = require("models/blog");
-var _ = require("lodash");
 var prettyPrice = require("helper/prettyPrice");
 var plans = require("models/plans");
 var config = require("config");
@@ -26,7 +25,7 @@ const cardPayment = require("./util/cardPayment");
 const FLOW = "create-site";
 
 // The fields of the form kept while the bank confirms a payment
-const FORM_FIELDS = ["title", "no_title", "timeZone", "consent", "from_import"];
+const FORM_FIELDS = ["title", "no_title", "timeZone", "quote", "from_import"];
 
 const RESTART_PAY = "/sites/account/subscription/restart/pay";
 const ENDED =
@@ -158,46 +157,7 @@ CreateBlog.route("/")
   // has the subscription the account says it has
   .post(confirmSubscription)
 
-  .post(function (req, res, next) {
-    // For institutional accounts, we need to allow them to create
-    // at least one blog.
-    if (_.isEmpty(req.user.subscription) && req.user.blogs.length === 0) {
-      return next();
-    }
-
-    // If the user pays for more blogs than they have
-    // associated with their account, don't charge
-    // them anything. This usually happens when they
-    // delete their last blog.
-    if (
-      req.user.subscription &&
-      req.user.subscription.quantity !== null &&
-      req.user.subscription.quantity !== undefined &&
-      req.user.subscription.quantity > req.user.blogs.length
-    ) {
-      return next();
-    }
-
-    if (req.user.paypal && req.user.paypal.quantity > req.user.blogs.length) {
-      return next();
-    }
-
-    // Consent here isn't enough for a PayPal customer: PayPal revises the
-    // subscription first, on the PayPal page
-    if (paypalSeatNeeded(req.user)) {
-      return res.redirect(req.baseUrl + "/inform-paypal");
-    }
-
-    if (req.body.consent === "true") {
-      return next();
-    } else {
-      if (req.user.paypal && req.user.paypal.status) {
-        res.redirect(req.baseUrl + "/inform-paypal");
-      } else {
-        res.redirect(req.baseUrl);
-      }
-    }
-  })
+  .post(requireAgreedCost)
 
   // A Stripe customer pays now for the new site's share of the current
   // period, and for every site from the next renewal
@@ -284,19 +244,61 @@ function paypalSeatNeeded(user) {
   );
 }
 
-// What a new site costs, for the pages that ask for it: res.locals.cost is
-// { price, interval, sites, total, today }, prices in the subscription's own
-// currency from the price list, never the Price's own amount (USD on a
-// multi-currency Price). Left unset when the site costs nothing more: the
-// first site, or one the subscription already pays for.
+// Creates a site that changes the bill only for the change the page
+// showed: the form posts back the quote it was drawn with (costOf). A
+// price, quantity or cancellation that changed since, or a form from
+// elsewhere, goes back to the page to be read again. A PayPal customer adds the site on PayPal first.
+function requireAgreedCost(req, res, next) {
+  if (paypalSeatNeeded(req.user)) {
+    return res.redirect(req.baseUrl + "/inform-paypal");
+  }
+
+  const cost = costOf(req.user);
+
+  // Nothing to agree to: the first site, or one already paid for
+  if (!cost.change && !cost.restart) return next();
+
+  if (req.body.quote === cost.quote) return next();
+
+  // From a button with no amount beside it (the sites list, an import):
+  // the page shows it first
+  if (!req.body.quote) return res.redirect(req.baseUrl);
+
+  res.message(
+    req.baseUrl,
+    new Error(
+      "What a new site costs has changed. Check the new amount, then create the site."
+    )
+  );
+}
+
+// What creating a site does to the customer's bill, for the page to state
+// before they press Create site: res.locals.cost, from costOf. The form
+// posts back its quote, and the POST refuses one that no longer matches,
+// so what is charged is what the page showed.
+function describeCost(req, res, next) {
+  res.locals.cost = costOf(req.user);
+  next();
+}
+
+// { quote } alone when the site changes nothing (the first site, an
+// account with no subscription), else one of:
 //
+// - covered: the subscription already pays for a site more than the
+//   account has, so the bill doesn't change. { covered, restart, current }
+// - change: the bill goes from current to total, from the next renewal
+//   (date). { change, price, interval, sites, current, total, date,
+//   restart, paypal, today }
+//
+// Amounts are in the subscription's own currency, at its own price
+// (models/plans, legacy prices included), never the Price's USD amount.
 // today, Stripe only, is the new site's share of the current period, which
 // Stripe charges now (proration_behavior "always_invoice" in
-// updateSubscription). Stripe works it out to the second, and takes any
+// updateSubscription). Stripe works it out to the second and takes any
 // credit on the account off it, so the page's figure is close, not exact.
 // PayPal charges for the site from the next bill, so it has no today.
-function describeCost(req, res, next) {
-  var user = req.user;
+// restart: a Stripe subscription set to cancel, which a new site restarts.
+function costOf(user) {
   var subscription = user.subscription || {};
   var stripePlan = subscription.status
     ? plans.fromSubscription(subscription)
@@ -307,21 +309,38 @@ function describeCost(req, res, next) {
       : null;
   var plan = stripePlan || paypalPlan;
 
-  if (!plan) return next();
+  if (!plan) return { quote: "none" };
 
   var paidFor = stripePlan
-    ? subscription.quantity
-    : parseInt(user.paypal.quantity, 10);
+    ? parseInt(subscription.quantity, 10) || 0
+    : parseInt(user.paypal.quantity, 10) || 0;
+  var restart = !!(stripePlan && subscription.cancel_at_period_end);
+  var date = (user.pretty && user.pretty.expiry) || "";
+  var current = prettyPrice(plan.amount * Math.max(1, paidFor), plan.currency);
 
-  if (paidFor > user.blogs.length) return next();
+  if (paidFor > user.blogs.length) {
+    return {
+      covered: true,
+      restart: restart,
+      current: current,
+      interval: plan.interval,
+      date: date,
+      quote: ["covered", restart ? "restart" : "", current].join(":"),
+    };
+  }
 
   var sites = user.blogs.length + 1;
 
   var cost = {
+    change: true,
     price: prettyPrice(plan.amount, plan.currency),
     interval: plan.interval,
     sites: sites,
+    current: current,
     total: prettyPrice(plan.amount * sites, plan.currency),
+    date: date,
+    restart: restart,
+    paypal: !stripePlan,
   };
 
   var start = subscription.current_period_start;
@@ -335,9 +354,15 @@ function describeCost(req, res, next) {
     );
   }
 
-  res.locals.cost = cost;
+  // today moves by the second, so it isn't part of the quote
+  cost.quote = [
+    "change",
+    restart ? "restart" : "",
+    cost.current,
+    cost.total,
+  ].join(":");
 
-  next();
+  return cost;
 }
 
 // confirm-payment.html posts back the payment's id and nothing else: the

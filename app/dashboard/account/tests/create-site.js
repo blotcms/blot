@@ -13,13 +13,23 @@ function postStep(name) {
   }
 }
 
+function getStep(name) {
+  for (const layer of CreateSite.stack) {
+    if (!layer.route) continue;
+    const step = layer.route.stack.find(
+      (step) => step.method === "get" && step.name === name
+    );
+    if (step) return step.handle;
+  }
+}
+
 // Runs the step that changes the Stripe subscription. Resolves once it
 // has finished, whether it called next or rendered the confirm page.
 async function run(user, extra) {
   const req = Object.assign(
     {
       user,
-      body: { title: "My site", consent: "true" },
+      body: { title: "My site", quote: "q" },
       session: {},
       originalUrl: "/sites/account/create-site",
     },
@@ -239,7 +249,7 @@ describe("create site subscription change", function () {
         flow: "create-site",
         invoice: "in_1",
         quantity: 2,
-        keep: { title: "My site", consent: "true" },
+        keep: { title: "My site", quote: "q" },
       })
     );
     expect(this.client.invoices.voidInvoice).not.toHaveBeenCalled();
@@ -382,7 +392,7 @@ describe("create site after 3D Secure", function () {
       session: {
         pendingQuantity: {
           flow: "create-site",
-          keep: { title: "My site", consent: "true", timeZone: "UTC" },
+          keep: { title: "My site", quote: "q", timeZone: "UTC" },
         },
       },
     };
@@ -393,7 +403,7 @@ describe("create site after 3D Secure", function () {
     expect(next).toHaveBeenCalledWith();
     expect(req.body).toEqual({
       title: "My site",
-      consent: "true",
+      quote: "q",
       timeZone: "UTC",
       intent: "pi_1",
     });
@@ -491,5 +501,92 @@ describe("create site with the template chosen before signing up", function () {
 
     expect(err).toBeUndefined();
     expect(this.create.calls.mostRecent().args[1].template).toBeUndefined();
+  });
+});
+
+describe("create site states the bill before creating", function () {
+  const agreed = postStep("requireAgreedCost");
+
+  // A monthly subscription to the $6 Price, for quantity sites
+  const user = (quantity, blogs, extra) => ({
+    blogs: Array.from({ length: blogs }, (_, i) => "blog_" + i),
+    paypal: {},
+    pretty: { expiry: "January 1, 2027" },
+    subscription: Object.assign(
+      {
+        id: "sub_1",
+        customer: "cus_1",
+        status: "active",
+        currency: "usd",
+        quantity,
+        plan: {
+          id: "price_monthly",
+          object: "price",
+          lookup_key: "blot_monthly",
+          currency: "usd",
+          unit_amount: 600,
+          recurring: { interval: "month" },
+        },
+      },
+      extra
+    ),
+  });
+
+  function post(user, body) {
+    const req = { user, body, baseUrl: "/sites/account/create-site" };
+    const res = {
+      redirect: jasmine.createSpy("redirect"),
+      message: jasmine.createSpy("message"),
+    };
+    const next = jasmine.createSpy("next");
+    agreed(req, res, next);
+    return { res, next };
+  }
+
+  function quoteFor(user) {
+    const res = { locals: {} };
+    getStep("describeCost")({ user }, res, () => {});
+    return res.locals.cost;
+  }
+
+  it("states the bill going from one site's price to two", function () {
+    const cost = quoteFor(user(1, 1));
+    expect(cost.change).toBe(true);
+    expect(cost.current).toBe("$6");
+    expect(cost.total).toBe("$12");
+    expect(cost.sites).toBe(2);
+  });
+
+  it("creates the site when the form posts the quote it showed", function () {
+    const customer = user(1, 1);
+    const { next } = post(customer, { quote: quoteFor(customer).quote });
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("sends the customer back when the bill changed since the page", function () {
+    const before = quoteFor(user(1, 1)).quote;
+    const { next, res } = post(user(1, 2), { quote: before });
+    expect(next).not.toHaveBeenCalled();
+    expect(res.message).toHaveBeenCalled();
+  });
+
+  it("shows the page first to a form that showed no bill", function () {
+    const { next, res } = post(user(1, 1), {});
+    expect(next).not.toHaveBeenCalled();
+    expect(res.redirect).toHaveBeenCalledWith("/sites/account/create-site");
+  });
+
+  it("needs no quote for a site the subscription already pays for", function () {
+    const customer = user(2, 1);
+    expect(quoteFor(customer).covered).toBe(true);
+    expect(post(customer, {}).next).toHaveBeenCalled();
+  });
+
+  it("needs the quote to restart a cancelled subscription", function () {
+    const customer = user(2, 1, { cancel_at_period_end: true });
+    expect(post(customer, {}).next).not.toHaveBeenCalled();
+    expect(
+      post(customer, { quote: quoteFor(customer).quote }).next
+    ).toHaveBeenCalled();
   });
 });

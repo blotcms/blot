@@ -1,18 +1,12 @@
 <header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
 
-    {{#cost}}
-    <p class="card pricing-card" style="margin:48px 0 0;width:auto">
-      <span>{{price}}</span> 
-      <span class="pricing-card__period">per {{interval}} per site</span>
-    </p>
-    {{/cost}}
   
       {{#user.paypal.status}}
       <p>
       <!-- PayPal charges for an added site from the next bill, with
            nothing for the rest of the current one (describeCost in
            dashboard/account/create-site.js) -->
-      To create the site, authorize this change on PayPal. Nothing is charged today.{{#cost}} Your next bill{{#user.pretty.expiry}}, on {{user.pretty.expiry}},{{/user.pretty.expiry}} will be {{total}} for {{sites}} sites × {{price}}.{{/cost}}
+      {{#cost.change}}Your bill will go from {{cost.current}} to {{cost.total}} a {{cost.interval}} ({{cost.sites}} sites × {{cost.price}}), from your next bill{{#cost.date}} on {{cost.date}}{{/cost.date}}. Nothing is charged today. To create the site, approve the change on PayPal.{{/cost.change}}{{^cost.change}}To create the site, approve the change on PayPal. Nothing is charged today.{{/cost.change}}
       </p>
 
 
