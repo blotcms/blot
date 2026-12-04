@@ -201,7 +201,39 @@ describe("user extend", function () {
       expect(user.pretty.s).toEqual("s");
       expect(user.pretty.interval).toEqual("year");
       expect(user.pretty.price).toEqual(prettyPrice(4400 * 2));
+      expect(user.pretty.unit_price).toEqual(prettyPrice(4400));
+      expect(user.pretty.several).toBe(true);
       expect(user.pretty.expiry).toEqual(prettyDate(currentPeriodEnd * 1000));
+    });
+
+    it("prices one site in the subscription's own currency", function () {
+      var user = createUser({
+        subscription: {
+          status: "active",
+          customer: "cus_123",
+          currency: "eur",
+          quantity: 3,
+          items: {
+            data: [
+              {
+                quantity: 3,
+                price: {
+                  id: "price_1",
+                  lookup_key: "blot_monthly",
+                  currency: "usd",
+                  unit_amount: 600,
+                  recurring: { interval: "month" },
+                  currency_options: { eur: { unit_amount: 600 } },
+                },
+              },
+            ],
+          },
+          plan: { amount: 600, currency: "usd", interval: "month" },
+        },
+      });
+      extend(user);
+      expect(user.pretty.unit_price).toEqual(prettyPrice(600, "eur"));
+      expect(user.pretty.price).toEqual(prettyPrice(1800, "eur"));
     });
 
     it("sets pretty.s empty for quantity 1", function () {
@@ -262,6 +294,8 @@ describe("user extend", function () {
       extend(user);
       expect(user.totalFee).toBe(8800);
       expect(user.pretty.price).toBe("$88");
+      expect(user.pretty.unit_price).toBe("$44");
+      expect(user.pretty.several).toBe(true);
       expect(user.pretty.interval).toBe("year");
     });
 

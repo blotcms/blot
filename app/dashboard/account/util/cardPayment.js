@@ -510,8 +510,175 @@ async function finishSubscription(req, flow, intentId) {
   return subscription;
 }
 
+// Voids an invoice if it's still open: a raise the customer didn't pay for.
+// Voiding it drops the change it was waiting on. A failure is logged, since
+// Stripe voids it anyway when the change expires, about a day later.
+async function voidIfOpen(invoiceId) {
+  if (!invoiceId) return;
+
+  try {
+    var invoice = await client().invoices.retrieve(invoiceId);
+    if (invoice.status === "open")
+      await client().invoices.voidInvoice(invoiceId);
+  } catch (err) {
+    console.error("Failed to void an unpaid invoice", invoiceId, err);
+  }
+}
+
+// Raises the number of sites a Stripe subscription pays for, and charges now
+// for the rest of the current period (proration_behavior "always_invoice").
+// The change waits on that payment (payment_behavior "pending_if_incomplete"):
+// Stripe applies it once the prorated invoice is paid, and drops it if the
+// invoice is voided or the change expires after about a day. Checked in the
+// Billing upgrade sandbox, for classic subscriptions and those set to cancel.
+//
+// Resolves to the subscription (stored shape) once paid, or when nothing was
+// due. When the bank wants 3D Secure, keeps what finishQuantity needs in the
+// session, renders confirm-payment.html and resolves to null. A declined
+// payment voids the invoice, so nothing changes, and rejects.
+//
+// options: { flow, subscription, quantity, keep }, where subscription is the
+// one stored on the user and keep holds anything else the route needs to
+// finish, such as the form the customer sent.
+async function raiseQuantity(req, res, options) {
+  var subscription = options.subscription;
+
+  // A raise this session left on the confirm page: its invoice is dropped
+  // before another is made. Had the customer paid it after all, the
+  // subscription already has the quantity, and this raise charges nothing.
+  var abandoned = req.session && req.session.pendingQuantity;
+
+  if (abandoned) {
+    await voidIfOpen(abandoned.invoice);
+    delete req.session.pendingQuantity;
+  }
+
+  var updated = await client().subscriptions.update(subscription.id, {
+    ...stripeClients.itemChange(subscription, { quantity: options.quantity }),
+    proration_behavior: "always_invoice",
+    payment_behavior: "pending_if_incomplete",
+    expand: stripeClients.STORED_EXPAND,
+  });
+
+  // Paid, or nothing to pay: Stripe applied the change at once
+  if (!updated.pending_update) return stripeClients.toStored(updated);
+
+  var pending = {
+    flow: options.flow,
+    customer: subscription.customer,
+    subscription: subscription.id,
+    quantity: options.quantity,
+    invoice: idOf(updated.latest_invoice),
+    keep: options.keep || {},
+  };
+
+  var intent;
+
+  try {
+    intent = await firstPaymentIntent(
+      await client().invoices.retrieve(pending.invoice, {
+        expand: ["payments.data.payment.payment_intent"],
+      })
+    );
+  } catch (err) {
+    await voidIfOpen(pending.invoice);
+    throw err;
+  }
+
+  if (requiresAction(intent)) {
+    req.session.pendingQuantity = pending;
+    confirm(res, intent, { action: req.originalUrl });
+    return null;
+  }
+
+  if (succeeded(intent)) return appliedQuantity(pending);
+
+  await voidIfOpen(pending.invoice);
+  throw intent ? intentError(intent) : declined();
+}
+
+// The subscription once Stripe has applied a raise whose invoice is paid.
+// Stripe applies it as the invoice is paid, so this waits only briefly.
+// Rejects if it still hasn't, rather than create a site that isn't paid for.
+async function appliedQuantity(pending) {
+  var invoice = await client().invoices.retrieve(pending.invoice);
+
+  if (invoice.status !== "paid" || invoice.customer !== pending.customer)
+    throw new Error("Your payment for the new site hasn't gone through yet");
+
+  var latest;
+
+  for (var attempt = 0; attempt < 5; attempt++) {
+    latest = await stripeClients.retrieveSubscription(
+      pending.customer,
+      pending.subscription
+    );
+
+    var item = stripeClients.item(latest);
+    var quantity = item ? item.quantity : latest.quantity;
+
+    if (!latest.pending_update && quantity >= pending.quantity)
+      return stripeClients.toStored(latest);
+
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 500);
+    });
+  }
+
+  throw new Error(
+    "Your payment went through but your subscription hasn't changed yet. Please try again in a minute."
+  );
+}
+
+// Finishes a raise whose payment needed 3D Secure, once confirm-payment.html
+// posts the PaymentIntent back. Resolves to the subscription (stored shape).
+// A failed payment voids the invoice and rejects.
+async function finishQuantity(req, flow, intentId) {
+  var pending = req.session && req.session.pendingQuantity;
+
+  if (!pending || pending.flow !== flow) {
+    var expired = new Error("Your payment took too long. Please try again.");
+    expired.userMessage = true;
+    throw expired;
+  }
+
+  try {
+    await returnedPaymentIntent(intentId, pending.customer);
+  } catch (err) {
+    // Only a payment Stripe says failed is dropped. If its status couldn't
+    // be read, the customer may have paid: keep it so posting the confirm
+    // page again can finish it.
+    if (err.paymentFailed) {
+      delete req.session.pendingQuantity;
+      await voidIfOpen(pending.invoice);
+    }
+    throw err;
+  }
+
+  // The invoice itself must be paid, whichever intent was posted back.
+  // Cleared only once that's read, so a failed read can be retried.
+  var subscription = await appliedQuantity(pending);
+
+  delete req.session.pendingQuantity;
+
+  return subscription;
+}
+
+// The form a raise left on the confirm page kept, or null
+function pendingQuantityForm(req, flow) {
+  var pending = req.session && req.session.pendingQuantity;
+  return pending && pending.flow === flow ? pending.keep : null;
+}
+
+function idOf(value) {
+  return value && typeof value === "object" ? value.id : value;
+}
+
 module.exports = {
   client: client,
+  raiseQuantity: raiseQuantity,
+  finishQuantity: finishQuantity,
+  pendingQuantityForm: pendingQuantityForm,
   paymentMethodFrom: paymentMethodFrom,
   returnedIntent: returnedIntent,
   confirm: confirm,
