@@ -11,7 +11,6 @@ var sandboxFetch = require("sandbox/fetch");
 var stripe = require("helper/stripe");
 var User = require("models/user");
 var Email = require("helper/email");
-var BAD_CHARGE = "Could not charge your card.";
 var ERR = "Could not change your subscription.";
 var updatePayPalSubscription =
   require("dashboard/webhooks/paypal_webhook").updateSubscription;
@@ -21,6 +20,13 @@ const handleFromTitle = require("./util/handleFromTitle");
 const validateTitle = require("models/blog/validate/title");
 const checkStripeSubscription = require("./util/stripeSubscription");
 const signupSteps = require("dashboard/sign-up/steps");
+const cardPayment = require("./util/cardPayment");
+
+// The name of this page's payments in the session (util/cardPayment)
+const FLOW = "create-site";
+
+// The fields of the form kept while the bank confirms a payment
+const FORM_FIELDS = ["title", "no_title", "timeZone", "consent", "from_import"];
 
 const RESTART_PAY = "/sites/account/subscription/restart/pay";
 const ENDED =
@@ -72,7 +78,7 @@ CreateBlog.route("/inform-paypal")
     res.redirect(req.baseUrl);
   })
 
-  .all(calculateFee)
+  .all(describeCost)
 
   .get(function (req, res) {
     res.locals.breadcrumbs = res.locals.breadcrumbs.slice(0, -1);
@@ -104,6 +110,15 @@ CreateBlog.route("/inform-paypal")
 
 CreateBlog.route("/")
 
+  // A PayPal customer adds a site to their subscription on PayPal first
+  .get(function (req, res, next) {
+    if (paypalSeatNeeded(req.user))
+      return res.redirect(req.baseUrl + "/inform-paypal");
+    next();
+  })
+
+  .get(describeCost)
+
   .get(function (req, res) {
     const first_site = req.user.blogs.length === 0;
     const signupTemplate =
@@ -126,6 +141,10 @@ CreateBlog.route("/")
       signupTemplate,
     });
   })
+
+  // confirm-payment.html posts back only the payment: the form it was for
+  // was kept in the session
+  .post(restoreForm)
 
   // Before anything is billed: a title the new site can't have would
   // otherwise fail only after the subscription was raised or the card charged
@@ -163,6 +182,12 @@ CreateBlog.route("/")
       return next();
     }
 
+    // Consent here isn't enough for a PayPal customer: PayPal revises the
+    // subscription first, on the PayPal page
+    if (paypalSeatNeeded(req.user)) {
+      return res.redirect(req.baseUrl + "/inform-paypal");
+    }
+
     if (req.body.consent === "true") {
       return next();
     } else {
@@ -174,9 +199,9 @@ CreateBlog.route("/")
     }
   })
 
-  // As a matter of policy, we do not prorate the cost of an extra site when it
-  // is created; the additional cost is reflected at the next renewal.
-  .post(chargeForRemaining, updateSubscription, saveBlog, async (req, res) => {
+  // A Stripe customer pays now for the new site's share of the current
+  // period, and for every site from the next renewal
+  .post(updateSubscription, saveBlog, async (req, res) => {
     // A site created from an export starts its restore and shows it
     if (await restoreImport(req)) {
       return res.redirect("/sites/" + req.blog.handle + "/import/blot/restore");
@@ -247,55 +272,89 @@ async function restoreImport(req) {
   }
 }
 
-function calculateFee(req, res, next) {
-  // We dont need to do this for free users
-  if (canSkip(req.user)) return next();
+// Whether a PayPal customer must add a site to their subscription on PayPal
+// before creating one: they pay for no more sites than they have. PayPal
+// revises the subscription itself, so consent on Blot's form isn't enough.
+function paypalSeatNeeded(user) {
+  return Boolean(
+    !(user.subscription && user.subscription.status) &&
+    user.paypal &&
+    user.paypal.status === "ACTIVE" &&
+    !(parseInt(user.paypal.quantity, 10) > user.blogs.length)
+  );
+}
 
-  // Skip for PayPal users
-  if (!req.user.subscription.status) return next();
+// What a new site costs, for the pages that ask for it: res.locals.cost is
+// { price, interval, sites, total, today }, prices in the subscription's own
+// currency from the price list, never the Price's own amount (USD on a
+// multi-currency Price). Left unset when the site costs nothing more: the
+// first site, or one the subscription already pays for.
+//
+// today, Stripe only, is the new site's share of the current period, which
+// Stripe charges now (proration_behavior "always_invoice" in
+// updateSubscription). Stripe works it out to the second, and takes any
+// credit on the account off it, so the page's figure is close, not exact.
+// PayPal charges for the site from the next bill, so it has no today.
+function describeCost(req, res, next) {
+  var user = req.user;
+  var subscription = user.subscription || {};
+  var stripePlan = subscription.status
+    ? plans.fromSubscription(subscription)
+    : null;
+  var paypalPlan =
+    !subscription.status && user.paypal && user.paypal.status
+      ? plans.fromPaypal(user.paypal.plan_id)
+      : null;
+  var plan = stripePlan || paypalPlan;
 
-  // This happens when the latest subscription is not available from
-  // Stripe. Basically the end date for the subscription is in the
-  // past and the calculations below produce a negative amount to
-  if (end * 1000 < Date.now()) {
-    return next(new Error("Your subscription is out of date"));
+  if (!plan) return next();
+
+  var paidFor = stripePlan
+    ? subscription.quantity
+    : parseInt(user.paypal.quantity, 10);
+
+  if (paidFor > user.blogs.length) return next();
+
+  var sites = user.blogs.length + 1;
+
+  var cost = {
+    price: prettyPrice(plan.amount, plan.currency),
+    interval: plan.interval,
+    sites: sites,
+    total: prettyPrice(plan.amount * sites, plan.currency),
+  };
+
+  var start = subscription.current_period_start;
+  var end = subscription.current_period_end;
+
+  if (stripePlan && start && end && end * 1000 > Date.now()) {
+    var share = (end * 1000 - Date.now()) / ((end - start) * 1000);
+    cost.today = prettyPrice(
+      Math.round(Math.min(1, share) * plan.amount),
+      plan.currency
+    );
   }
 
-  var subscription = req.user.subscription;
-  var end = subscription.current_period_end;
-  var start = subscription.current_period_start;
+  res.locals.cost = cost;
 
-  // The price of a site in the subscription's own currency, from the price
-  // list or the Price. Its plan's amount is the USD one on a multi-currency
-  // Price, so it is never read directly.
-  var plan = plans.fromSubscription(subscription);
+  next();
+}
 
-  if (!plan) return next(new Error("Could not read your subscription's price"));
+// confirm-payment.html posts back the payment's id and nothing else: the
+// rest of the form the payment was for was kept in the session
+function restoreForm(req, res, next) {
+  var returned = cardPayment.returnedIntent(req.body, "pi_");
 
-  var currency = plan.currency;
-  var individual = plan.amount;
+  if (!returned) return next();
 
-  var remaining = end * 1000 - Date.now();
-  var length = (end - start) * 1000;
+  var form = cardPayment.pendingQuantityForm(req, FLOW);
 
-  var ratioToGo = remaining / length;
+  if (!form) {
+    var expired = new Error("Your payment took too long. Please try again.");
+    return next(expired);
+  }
 
-  var now = Math.round(ratioToGo * individual);
-  var later = individual * subscription.quantity + individual;
-
-  // This is used by the charge function so if you change it, also
-  // change the charge function
-  req.amount_due_now = now;
-  req.amount_due_currency = currency;
-
-  res.locals.monthly = plan.interval === "month";
-  res.locals.interval = plan.interval;
-  res.locals.price = prettyPrice(individual, currency);
-  res.locals.now = prettyPrice(now, currency);
-  res.locals.later = prettyPrice(later, currency);
-  res.locals.individual = prettyPrice(individual, currency);
-  res.locals.first_blog =
-    req.user.blogs.length === 0 && req.user.subscription.quantity === 1;
+  req.body = Object.assign({}, form, { intent: returned });
 
   next();
 }
@@ -502,30 +561,49 @@ async function updateSubscription(req, res, next) {
   // leaves the cancellation alone (helper/decreaseSubscription).
   const restart = !!req.user.subscription.cancel_at_period_end;
 
-  // This is their first blog, so don't charge the user twice
-  if (
-    req.user.blogs.length === 0 &&
-    req.user.subscription.quantity === 1 &&
-    !restart
-  ) {
-    return next();
-  }
+  // The first site is already paid for by a subscription for one site
+  const quantity = req.user.blogs.length + 1;
+  const returned = cardPayment.returnedIntent(req.body, "pi_");
+  let subscription = req.user.subscription;
 
   try {
-    const subscription = await stripe
-      .client()
-      .subscriptions.update(req.user.subscription.id, {
-        ...stripe.itemChange(req.user.subscription, {
-          quantity: req.user.blogs.length + 1,
-        }),
-        ...(restart ? { cancel_at_period_end: false } : {}),
-        proration_behavior: "none",
-        expand: stripe.STORED_EXPAND,
+    // A site more than the subscription pays for: the customer pays now
+    // for its share of the current period, through 3D Secure if the bank
+    // wants it. The quantity rises only once that is paid.
+    if (returned) {
+      subscription = await cardPayment.finishQuantity(req, FLOW, returned);
+      await User.set(req.user.uid, { subscription: subscription });
+    } else if (quantity > subscription.quantity) {
+      subscription = await cardPayment.raiseQuantity(req, res, {
+        flow: FLOW,
+        subscription: subscription,
+        quantity: quantity,
+        keep: keptForm(req.body),
       });
 
-    if (!subscription) return next(new Error(ERR));
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
 
-    await User.set(req.user.uid, { subscription: subscription });
+      await User.set(req.user.uid, { subscription: subscription });
+    }
+
+    // Restarting charges nothing, and neither does a subscription that
+    // paid for more sites than the account now has, which is lowered to
+    // match as before
+    if (restart || quantity < subscription.quantity) {
+      subscription = await stripe
+        .client()
+        .subscriptions.update(subscription.id, {
+          ...stripe.itemChange(subscription, { quantity: quantity }),
+          ...(restart ? { cancel_at_period_end: false } : {}),
+          proration_behavior: "none",
+          expand: stripe.STORED_EXPAND,
+        });
+
+      if (!subscription) return next(new Error(ERR));
+
+      await User.set(req.user.uid, { subscription: subscription });
+    }
   } catch (err) {
     return next(err);
   }
@@ -533,39 +611,16 @@ async function updateSubscription(req, res, next) {
   next();
 }
 
-async function chargeForRemaining(req, res, next) {
-  // We dont need to do this for free users
-  if (!req.user.subscription.status) {
-    return next();
+// The fields of the create-site form, kept while the bank confirms its
+// payment
+function keptForm(body) {
+  const form = {};
+
+  for (const field of FORM_FIELDS) {
+    if (typeof (body && body[field]) === "string") form[field] = body[field];
   }
 
-  /// We don't need to do this for users with monthly billing
-  if (req.user.subscription.plan.interval === "month") return next();
-
-  // This is their first blog, so don't charge the user twice
-  if (req.user.blogs.length === 0 && req.user.subscription.quantity === 1) {
-    return next();
-  }
-
-  if (!req.amount_due_now) return next();
-
-  // Stripe won't charge less than $0.50, we'll just take the hit
-  if (req.amount_due_now <= 50) return next();
-
-  try {
-    const charge = await stripe.client().charges.create({
-      amount: req.amount_due_now,
-      currency: req.amount_due_currency || "usd",
-      customer: req.user.subscription.customer,
-      description: "Charge for the remaining billing period",
-    });
-
-    if (!charge) return next(new Error(BAD_CHARGE));
-  } catch (err) {
-    return next(err);
-  }
-
-  next();
+  return form;
 }
 
 module.exports = CreateBlog;

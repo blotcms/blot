@@ -55,19 +55,22 @@
   <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
   {{/user.subscription.cancel_at_period_end}}
 
-  {{^user.isMonthly}} 
-  {{#now}}
-  <p>{{price}} per {{interval}} per site. You can add or delete sites at any point. You can create as many sites as you like.</p> 
+  <!-- What the new site costs, when it costs more (describeCost in
+       dashboard/account/create-site.js). Stripe charges its share of the
+       current period now, prorated -->
+  {{#cost}}
+  <p>{{price}} per {{interval}} per site. You can add or delete sites at any point.</p>
 
-  <p>If you create a new site, you will be charged {{now}} today.</p>
+  <p>Your next bill{{#user.pretty.expiry}}, on {{user.pretty.expiry}},{{/user.pretty.expiry}} will be {{total}} for {{sites}} sites × {{price}}.{{#today}} Today you pay {{today}} for the rest of this {{interval}}.{{/today}}</p>
 
+  {{#today}}
     <hr style="margin:0 0 1rem">
     <div style="display:flex;">
       <span style="Color:#a09d9c">Amount due today:</span>
-      <span style="flex-grow:1;text-align:right">{{now}}</span>
+      <span style="flex-grow:1;text-align:right">{{today}}</span>
     </div>
-  {{/now}}
-  {{/user.isMonthly}}
+  {{/today}}
+  {{/cost}}
 
     <div  style="margin-top: 24px;">
 <label for="title_input">Title</label>

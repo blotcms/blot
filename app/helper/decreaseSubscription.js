@@ -14,6 +14,10 @@ const Email = require("helper/email");
 //
 // A subscription is never for fewer than one site, and a customer with free
 // sites has more sites than quantity, which is left alone.
+//
+// No credit is given for the rest of the period: the lower quantity applies
+// from the next renewal (proration_behavior "none"). Adding a site charges
+// its share of the period at once (dashboard/account/create-site.js).
 async function decreaseSubscription(uid) {
   const user = await User.getById(uid);
 

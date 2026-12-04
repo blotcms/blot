@@ -2,29 +2,107 @@ const CreateSite = require("dashboard/account/create-site");
 const User = require("models/user");
 const stripe = require("helper/stripe");
 
-// The step of the create-site POST that changes the Stripe subscription
-function updateSubscription() {
+// A step of the create-site POST, by its function's name
+function postStep(name) {
   for (const layer of CreateSite.stack) {
     if (!layer.route) continue;
     const step = layer.route.stack.find(
-      (step) => step.method === "post" && step.name === "updateSubscription"
+      (step) => step.method === "post" && step.name === name
     );
     if (step) return step.handle;
   }
 }
 
-function run(user) {
-  return new Promise((resolve) => {
-    updateSubscription()({ user }, {}, resolve);
+// Runs the step that changes the Stripe subscription. Resolves once it
+// has finished, whether it called next or rendered the confirm page.
+async function run(user, extra) {
+  const req = Object.assign(
+    {
+      user,
+      body: { title: "My site", consent: "true" },
+      session: {},
+      originalUrl: "/sites/account/create-site",
+    },
+    extra
+  );
+  const res = { render: jasmine.createSpy("res.render") };
+  const outcome = { req, res, called: false };
+
+  await postStep("updateSubscription")(req, res, (err) => {
+    outcome.called = true;
+    outcome.err = err;
   });
+
+  return outcome;
 }
+
+const EXPAND = ["items.data.price.currency_options"];
 
 describe("create site subscription change", function () {
   beforeEach(function () {
+    // Stripe applies a raise at once when it is paid, or holds it as a
+    // pending update until its invoice is
     this.update = jasmine
       .createSpy("subscriptions.update")
-      .and.callFake(async (id) => ({ id, status: "active" }));
-    stripe._set({ client: { subscriptions: { update: this.update } } });
+      .and.callFake(async (id, params) => ({
+        id,
+        customer: "cus_1",
+        status: "active",
+        quantity: params.quantity,
+        pending_update: null,
+        latest_invoice: "in_1",
+      }));
+    this.invoice = { id: "in_1", customer: "cus_1", status: "paid" };
+    this.intent = {
+      id: "pi_1",
+      object: "payment_intent",
+      client_secret: "pi_1_secret",
+      customer: "cus_1",
+      status: "succeeded",
+    };
+    this.live = {
+      id: "sub_1",
+      customer: "cus_1",
+      status: "active",
+      quantity: 2,
+      pending_update: null,
+    };
+    this.client = {
+      subscriptions: {
+        update: this.update,
+        retrieve: jasmine
+          .createSpy("subscriptions.retrieve")
+          .and.callFake(async () => this.live),
+      },
+      invoices: {
+        retrieve: jasmine
+          .createSpy("invoices.retrieve")
+          .and.callFake(async () =>
+            Object.assign({}, this.invoice, {
+              payments: {
+                data: [
+                  {
+                    is_default: true,
+                    payment: {
+                      type: "payment_intent",
+                      payment_intent: this.intent,
+                    },
+                  },
+                ],
+              },
+            })
+          ),
+        voidInvoice: jasmine
+          .createSpy("invoices.voidInvoice")
+          .and.returnValue(Promise.resolve({ status: "void" })),
+      },
+      paymentIntents: {
+        retrieve: jasmine
+          .createSpy("paymentIntents.retrieve")
+          .and.callFake(async () => this.intent),
+      },
+    };
+    stripe._set({ client: this.client });
     spyOn(User, "set").and.returnValue(Promise.resolve());
   });
 
@@ -42,43 +120,301 @@ describe("create site subscription change", function () {
     ),
   });
 
-  it("restarts a subscription set to cancel", async function () {
-    const err = await run(user({ cancel_at_period_end: true }, ["blog_1"]));
+  // The bank wants 3D Secure: Stripe holds the raise until it's paid
+  function needsAuthentication(spec) {
+    spec.update.and.callFake(async (id, params) => ({
+      id,
+      customer: "cus_1",
+      status: "active",
+      quantity: 1,
+      pending_update: { subscription_items: [{ quantity: params.quantity }] },
+      latest_invoice: "in_1",
+    }));
+    spec.invoice.status = "open";
+    spec.intent.status = "requires_action";
+  }
 
+  it("charges for an added site now, prorated, before raising the quantity", async function () {
+    const { err, called } = await run(user({}, ["blog_1"]));
+
+    expect(called).toBe(true);
     expect(err).toBeUndefined();
+    expect(this.update).toHaveBeenCalledTimes(1);
     expect(this.update).toHaveBeenCalledWith("sub_1", {
       quantity: 2,
-      cancel_at_period_end: false,
-      proration_behavior: "none",
-      expand: ["items.data.price.currency_options"],
+      proration_behavior: "always_invoice",
+      payment_behavior: "pending_if_incomplete",
+      expand: EXPAND,
     });
+    expect(User.set).toHaveBeenCalledWith("uid", {
+      subscription: jasmine.objectContaining({ id: "sub_1", quantity: 2 }),
+    });
+  });
+
+  it("charges monthly subscriptions the same way", async function () {
+    await run(
+      user({ plan: { interval: "month", amount: 600 } }, ["blog_1", "blog_2"])
+    );
+
+    expect(this.update).toHaveBeenCalledWith(
+      "sub_1",
+      jasmine.objectContaining({
+        quantity: 3,
+        proration_behavior: "always_invoice",
+      })
+    );
+  });
+
+  it("changes the subscription's item when Blot knows its id", async function () {
+    await run(user({ items: { data: [{ id: "si_1" }] } }, ["blog_1"]));
+
+    expect(this.update).toHaveBeenCalledWith("sub_1", {
+      items: [{ id: "si_1", quantity: 2 }],
+      proration_behavior: "always_invoice",
+      payment_behavior: "pending_if_incomplete",
+      expand: EXPAND,
+    });
+  });
+
+  it("raises a cancelling subscription, then restarts it", async function () {
+    const { err } = await run(user({ cancel_at_period_end: true }, ["blog_1"]));
+
+    expect(err).toBeUndefined();
+    expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe(
+      "always_invoice"
+    );
+    expect(this.update.calls.argsFor(1)).toEqual([
+      "sub_1",
+      {
+        quantity: 2,
+        cancel_at_period_end: false,
+        proration_behavior: "none",
+        expand: EXPAND,
+      },
+    ]);
   });
 
   it("restarts it even for the first site, which costs nothing more", async function () {
     await run(user({ cancel_at_period_end: true }, []));
 
+    expect(this.update).toHaveBeenCalledTimes(1);
     expect(this.update).toHaveBeenCalledWith("sub_1", {
       quantity: 1,
       cancel_at_period_end: false,
       proration_behavior: "none",
-      expand: ["items.data.price.currency_options"],
-    });
-  });
-
-  it("only changes the quantity of a subscription that isn't cancelling", async function () {
-    await run(user({ cancel_at_period_end: false }, ["blog_1"]));
-
-    expect(this.update).toHaveBeenCalledWith("sub_1", {
-      quantity: 2,
-      proration_behavior: "none",
-      expand: ["items.data.price.currency_options"],
+      expand: EXPAND,
     });
   });
 
   it("leaves the first site of a subscription that isn't cancelling alone", async function () {
-    await run(user({}, []));
+    const { called } = await run(user({}, []));
 
+    expect(called).toBe(true);
     expect(this.update).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing for a site the subscription already pays for", async function () {
+    const { called } = await run(user({ quantity: 3 }, ["blog_1", "blog_2"]));
+
+    expect(called).toBe(true);
+    expect(this.update).not.toHaveBeenCalled();
+  });
+
+  it("asks for 3D Secure when the bank wants it, keeping the form", async function () {
+    needsAuthentication(this);
+
+    const { req, res, called } = await run(user({}, ["blog_1"]));
+
+    expect(called).toBe(false);
+    expect(User.set).not.toHaveBeenCalled();
+    expect(res.render).toHaveBeenCalledWith(
+      "dashboard/account/confirm-payment",
+      jasmine.objectContaining({
+        intentId: "pi_1",
+        action: "/sites/account/create-site",
+      })
+    );
+    expect(req.session.pendingQuantity).toEqual(
+      jasmine.objectContaining({
+        flow: "create-site",
+        invoice: "in_1",
+        quantity: 2,
+        keep: { title: "My site", consent: "true" },
+      })
+    );
+    expect(this.client.invoices.voidInvoice).not.toHaveBeenCalled();
+  });
+
+  it("finishes once 3D Secure succeeds and the invoice is paid", async function () {
+    const session = {
+      pendingQuantity: {
+        flow: "create-site",
+        customer: "cus_1",
+        subscription: "sub_1",
+        quantity: 2,
+        invoice: "in_1",
+        keep: {},
+      },
+    };
+
+    const { err, called } = await run(user({}, ["blog_1"]), {
+      session,
+      body: { intent: "pi_1", title: "My site" },
+    });
+
+    expect(called).toBe(true);
+    expect(err).toBeUndefined();
+    expect(this.update).not.toHaveBeenCalled();
+    expect(User.set).toHaveBeenCalledWith("uid", {
+      subscription: jasmine.objectContaining({ quantity: 2 }),
+    });
+    expect(session.pendingQuantity).toBeUndefined();
+  });
+
+  it("creates no site when the raise's invoice isn't paid, whatever payment comes back", async function () {
+    this.invoice.status = "open";
+    const session = {
+      pendingQuantity: {
+        flow: "create-site",
+        customer: "cus_1",
+        subscription: "sub_1",
+        quantity: 2,
+        invoice: "in_1",
+        keep: {},
+      },
+    };
+
+    const { err } = await run(user({}, ["blog_1"]), {
+      session,
+      body: { intent: "pi_other" },
+    });
+
+    expect(err).toEqual(jasmine.any(Error));
+    expect(User.set).not.toHaveBeenCalled();
+  });
+
+  it("won't finish with another customer's payment", async function () {
+    this.intent.customer = "cus_other";
+    const session = {
+      pendingQuantity: {
+        flow: "create-site",
+        customer: "cus_1",
+        subscription: "sub_1",
+        quantity: 2,
+        invoice: "in_1",
+        keep: {},
+      },
+    };
+
+    const { err } = await run(user({}, ["blog_1"]), {
+      session,
+      body: { intent: "pi_1" },
+    });
+
+    expect(err).toEqual(jasmine.any(Error));
+    expect(User.set).not.toHaveBeenCalled();
+  });
+
+  it("voids the invoice and creates no site when the card is declined", async function () {
+    needsAuthentication(this);
+    this.intent.status = "requires_payment_method";
+    this.intent.last_payment_error = {
+      type: "card_error",
+      message: "Your card was declined.",
+    };
+
+    const { err, req } = await run(user({}, ["blog_1"]));
+
+    expect(err.message).toBe("Your card was declined.");
+    expect(this.client.invoices.voidInvoice).toHaveBeenCalledWith("in_1");
+    expect(User.set).not.toHaveBeenCalled();
+    expect(req.session.pendingQuantity).toBeUndefined();
+  });
+
+  it("voids the invoice when 3D Secure fails", async function () {
+    this.invoice.status = "open";
+    this.intent.status = "requires_payment_method";
+    const session = {
+      pendingQuantity: {
+        flow: "create-site",
+        customer: "cus_1",
+        subscription: "sub_1",
+        quantity: 2,
+        invoice: "in_1",
+        keep: {},
+      },
+    };
+
+    const { err } = await run(user({}, ["blog_1"]), {
+      session,
+      body: { intent: "pi_1" },
+    });
+
+    expect(err).toEqual(jasmine.any(Error));
+    expect(this.client.invoices.voidInvoice).toHaveBeenCalledWith("in_1");
+    expect(session.pendingQuantity).toBeUndefined();
+  });
+
+  it("voids the invoice of a raise the session abandoned before charging again", async function () {
+    this.invoice.status = "open";
+    const session = {
+      pendingQuantity: {
+        flow: "create-site",
+        customer: "cus_1",
+        subscription: "sub_1",
+        quantity: 2,
+        invoice: "in_old",
+        keep: {},
+      },
+    };
+
+    await run(user({}, ["blog_1"]), { session });
+
+    expect(this.client.invoices.voidInvoice).toHaveBeenCalledWith("in_old");
+    expect(this.update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("create site after 3D Secure", function () {
+  it("restores the form the payment was for", function () {
+    const req = {
+      body: { _csrf: "token", intent: "pi_1" },
+      session: {
+        pendingQuantity: {
+          flow: "create-site",
+          keep: { title: "My site", consent: "true", timeZone: "UTC" },
+        },
+      },
+    };
+    const next = jasmine.createSpy("next");
+
+    postStep("restoreForm")(req, {}, next);
+
+    expect(next).toHaveBeenCalledWith();
+    expect(req.body).toEqual({
+      title: "My site",
+      consent: "true",
+      timeZone: "UTC",
+      intent: "pi_1",
+    });
+  });
+
+  it("says the payment took too long when the session has lost it", function () {
+    const req = { body: { intent: "pi_1" }, session: {} };
+    const next = jasmine.createSpy("next");
+
+    postStep("restoreForm")(req, {}, next);
+
+    expect(next).toHaveBeenCalledWith(jasmine.any(Error));
+  });
+
+  it("leaves a form without a payment alone", function () {
+    const body = { title: "My site" };
+    const req = { body, session: {} };
+
+    postStep("restoreForm")(req, {}, () => {});
+
+    expect(req.body).toBe(body);
   });
 });
 
