@@ -391,7 +391,7 @@ a.bordered-button {
 }
 
 /* At the top of the right column, the homepage carousel's arrows
-   (css/home.css, .home-carousel-arrow) to the previous and next template
+   (css/base.css, .home-carousel-arrow) to the previous and next template
    in /templates' order, and on the right the same circle back to
    /templates */
 .template-page-nav {
@@ -1111,7 +1111,7 @@ body.watch-page .public-account {
 .watch-screen .video-embed,
 .watch-screen .watch-close {
   opacity: 0;
-  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
 .watch-screen.is-active .video-embed,
@@ -1119,8 +1119,7 @@ body.watch-page .public-account {
 body.watch-page .watch-screen .video-embed,
 body.watch-page .watch-screen .watch-close {
   opacity: 1;
-  transition: opacity 0.5s ease 0.45s, background-color 0.2s ease,
-    color 0.2s ease;
+  transition: opacity 0.5s ease 0.45s, background-color 0.2s ease;
 }
 
 /* The logo turns white as the screen goes black, not at once */
@@ -1128,33 +1127,6 @@ body.watch-page .watch-screen .watch-close {
 .site-brand-logo {
   transition: background-color 0.2s ease, color 0.45s ease, filter 0.45s ease,
     opacity 0.45s ease;
-}
-
-.watch-close-icon {
-  position: relative;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.watch-close-icon::before,
-.watch-close-icon::after {
-  position: absolute;
-  top: 9px;
-  left: 0;
-  width: 20px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: currentColor;
-  content: '';
-}
-
-.watch-close-icon::before {
-  transform: rotate(45deg);
-}
-
-.watch-close-icon::after {
-  transform: rotate(-45deg);
 }
 
 body.watch-page .main-section {
