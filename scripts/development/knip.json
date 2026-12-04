@@ -21,6 +21,7 @@
     "app/views/js/home-carousel.js",
     "app/views/js/template-customise.js",
     "app/views/js/dashboard.js",
+    "app/views/js/apple-pay-wait-inline.js",
     "app/views/dashboard/template/js/index.js",
     "app/views/dashboard/template/js/source-code-editor.js",
     "app/blog/static/fonts/build.js",

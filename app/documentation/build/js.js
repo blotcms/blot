@@ -76,6 +76,28 @@ module.exports =
 
     console.log(clfdate(), "built partials/truncate-script.html");
 
+    // Sign up's wait for Apple Pay starts inline, inside the form, before
+    // the page is drawn (dashboard/sign-up/index.html)
+    const applePayWait = await build({
+      entryPoints: [join(source, "js/apple-pay-wait-inline.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      write: false,
+    });
+    const applePayWaitScript = applePayWait.outputFiles[0].text.trim();
+    if (/\{\{|<\/script/i.test(applePayWaitScript)) {
+      throw new Error(
+        "apple-pay-wait-inline.js can't be inlined: its output has {{ or </script"
+      );
+    }
+    await fs.outputFile(
+      join(destination, "partials/apple-pay-wait-script.html"),
+      "<script>" + applePayWaitScript + "</script>\n"
+    );
+
+    console.log(clfdate(), "built partials/apple-pay-wait-script.html");
+
     await build({
       entryPoints: [join(source, "dashboard/template/js/index.js")],
       bundle: true,
