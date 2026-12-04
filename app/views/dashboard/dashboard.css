@@ -130,6 +130,12 @@ html {
   border-radius: var(--radius-sm);
 }
 
+/* The 3D Secure page from the account pages
+   (account/confirm-payment.html) */
+.confirm-payment {
+  max-width: 500px;
+}
+
 .dashboard-support {
   max-width: 1100px;
 }

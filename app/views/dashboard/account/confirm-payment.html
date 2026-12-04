@@ -1,4 +1,13 @@
+<!-- The bank wants 3D Secure. From the account pages, a dashboard page.
+     During sign-up (signUpStep, dashboard/sign-up/index.js), the payment
+     step's card under its steps, its button still working
+     (css/authenticate.css) -->
+{{#signUpStep}}
+<section class="authenticate-container">
+{{/signUpStep}}
+{{^signUpStep}}
 <header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+{{/signUpStep}}
 
 <!-- js/account-confirm-payment.js runs 3D Secure with Stripe.js, then
      submits this form whatever the outcome: the server checks the intent's
@@ -7,14 +16,35 @@
   id="confirm-payment"
   method="POST"
   action="{{action}}"
-  class="account"
+  class="account confirm-payment {{signUpCardClass}}"
   data-stripe-key="{{stripe_key}}"
   data-client-secret="{{clientSecret}}"
-  data-intent-type="{{intentType}}"
-  style="max-width: 500px">
+  data-intent-type="{{intentType}}">
   <input type="hidden" name="_csrf" value="{{csrftoken}}" />
   <input type="hidden" name="intent" value="{{intentId}}" />
 
+  {{#signUpStep}}
+  <div class="sign-up-panel">
+    {{> sign-up-header}}
+
+    <p class="sign-up-terms sign-up-confirm" role="status" aria-live="polite">
+      Your bank wants to confirm this payment.
+      Follow the steps in the window that opens.
+    </p>
+
+    <noscript>
+      <p class="error sign-up-error" role="alert">Confirming a payment with
+      your bank needs JavaScript. Please turn it on and reload this page.</p>
+    </noscript>
+  </div>
+
+  <!-- The payment step's button, as it was left: nothing to press here -->
+  <div class="sign-up-action">
+    <input type="submit" class="working" value="Pay and subscribe" disabled />
+  </div>
+  {{/signUpStep}}
+
+  {{^signUpStep}}
   <p role="status" aria-live="polite">
     Your bank wants to confirm this {{#setup}}card{{/setup}}{{^setup}}payment{{/setup}}.
     Follow the steps in the window that opens.
@@ -24,6 +54,10 @@
     <p>Confirming a payment with your bank needs JavaScript. Please turn it
     on and reload this page.</p>
   </noscript>
+  {{/signUpStep}}
 </form>
+{{#signUpStep}}
+</section>
+{{/signUpStep}}
 
 <script src="https://js.stripe.com/v3/"></script>

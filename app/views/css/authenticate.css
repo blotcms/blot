@@ -476,8 +476,10 @@ form div:focus-within > .pay-method-header {
 }
 
 /* The email, in the card's row above its fields, as a Checkout input
-   (.pay-field) */
-.pay-method-content .pay-email-input {
+   (.pay-field), and the fields of the steps after the payment
+   (dashboard/sign-up/password.html) */
+.pay-method-content .pay-email-input,
+.sign-up-card .sign-up-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -499,7 +501,8 @@ form div:focus-within > .pay-method-header {
   transition: box-shadow 0.15s ease;
 }
 
-.pay-method-content .pay-email-input:focus {
+.pay-method-content .pay-email-input:focus,
+.sign-up-card .sign-up-input:focus {
   box-shadow:
     0 0 0 1px rgb(50, 151, 211),
     0 1px 1px rgba(0, 0, 0, 0.07),
@@ -644,8 +647,10 @@ form div:focus-within > .pay-field-label {
   display: none;
 }
 
-/* The chosen method's button 24px under the payment methods */
-.sign-up-panel + .sign-up-methods input[type="submit"] {
+/* The chosen method's button 24px under the payment methods, and a later
+   step's under its fields (.sign-up-action) */
+.sign-up-panel + .sign-up-methods input[type="submit"],
+.sign-up-panel + .sign-up-action input[type="submit"] {
   margin-top: 24px;
   margin-bottom: 0;
 }
@@ -669,6 +674,21 @@ form div:focus-within > .pay-field-label {
   height: 16px;
   vertical-align: middle;
   fill: rgba(26, 26, 26, 0.8);
+}
+
+/* The terms under the button, in the same small grey as the line above */
+.sign-up-agree {
+  margin: 12px 0 0;
+  color: rgba(26, 26, 26, 0.8);
+  font: 400 12px / 15.6px -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Ubuntu, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sign-up-agree a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .sign-up-panel + .sign-up-methods #paypal-button-container {
@@ -841,4 +861,70 @@ form div:focus-within > .pay-field-label {
 /* The button while the payment goes through: not pressed again */
 .sign-up-card input[type="submit"]:disabled {
   cursor: progress;
+}
+
+/* The steps after the payment (dashboard/sign-up/password.html, and
+   dashboard/account/confirm-payment.html when the bank asks for 3D
+   Secure): the payment step's card, labels, fields, error line and button.
+
+   Payment received, under the steps: the terms' words (.sign-up-terms)
+   after a tick, as Pricing's features have one */
+.sign-up-received {
+  margin: 0 0 24px;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sign-up-received .icon-small-check {
+  margin-right: 6px;
+  color: var(--light-text-color);
+}
+
+/* The last field ends the panel: the button's 24px follows it */
+.sign-up-field:last-child .sign-up-input,
+.sign-up-field:last-child .sign-up-email {
+  margin-bottom: 0;
+}
+
+/* The email paid with, in a field's shape and words but without its
+   shadow, since it can't be typed in: the address, cut short if it's
+   long, and Edit at its end */
+.sign-up-email {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  height: 44px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #e0e0e0;
+  color: rgba(26, 26, 26, 0.9);
+  font: 400 16px / 24px -apple-system, "system-ui", "Segoe UI", Roboto,
+    "Helvetica Neue", Ubuntu, sans-serif;
+}
+
+.sign-up-email-address {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign-up-email a {
+  flex: none;
+  margin-left: 12px;
+  color: var(--medium-text-color);
+  font-size: 13px;
+}
+
+.sign-up-email a:hover {
+  color: var(--text-color);
+}
+
+/* 3D Secure during sign-up: what the bank wants, as the terms are
+   written, over the payment step's button, still working */
+.sign-up-card .sign-up-confirm {
+  margin-bottom: 0;
 }

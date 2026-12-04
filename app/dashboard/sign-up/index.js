@@ -281,6 +281,12 @@ paymentForm.post(validateEmail, async function (req, res, next) {
   let customer;
   let subscription;
 
+  // Should the bank want 3D Secure, confirm-payment.html is drawn as one
+  // of these steps: in their card, under their line
+  res.locals.signUpStep = true;
+  res.locals.signUpCardClass = "sign-up-card";
+  res.locals.signupSteps = signupSteps(1);
+
   try {
     // Stripe.js makes a new PaymentMethod for each submission, so keyed on
     // it, a form sent twice at once (a double click, a resend) makes one
@@ -361,6 +367,11 @@ passwordForm.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.email = req.session.email;
   res.locals.subscription = !!req.session.subscription || !!req.session.paypal;
+  // Paid a moment ago, by card or PayPal: the page says so. Not for a
+  // sign-up link (alreadyPaid), whose payment was made some other time
+  res.locals.paymentReceived =
+    !!req.session.paypal ||
+    !!(req.session.subscription && req.session.subscription.customer);
   res.locals.change_email = req.query.change_email;
   res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/password");

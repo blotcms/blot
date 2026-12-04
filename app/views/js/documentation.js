@@ -22,6 +22,7 @@ require("./discover.js");
 require("./people-pick.js");
 require("./template-modal.js");
 require("./sign-up-modal.js");
+require("./sign-up-step.js");
 
 require("../../build/plugins/callouts/public.js");
 

@@ -1,0 +1,8 @@
+/* The notice on Create site that adding a site restarts a cancelled
+   subscription (account/create-site.html) */
+.create-site-restart {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted-color);
+}
