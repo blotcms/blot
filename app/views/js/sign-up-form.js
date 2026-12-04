@@ -111,8 +111,12 @@ function init(root) {
   cardRadio.addEventListener("change", showMethod);
   if (paypalRadio) paypalRadio.addEventListener("change", showMethod);
 
-  // PayPal chosen before this ran, or restored by the browser on going back
-  if (paypalRadio && paypalRadio.checked) showMethod();
+  // The browser kept another choice than the page drew (going back, or
+  // chosen before this ran)
+  const drawnCard = find('.pay-method[data-method="card"]').classList.contains(
+    "is-selected"
+  );
+  if (drawnCard !== cardRadio.checked) showMethod();
 
   function showError(message) {
     errorLine.textContent = message;
@@ -155,7 +159,11 @@ function init(root) {
   const active = document.activeElement;
   const started =
     active && active !== document.body && !active.closest(".public-header");
-  if (!started && !window.matchMedia("(pointer: coarse)").matches)
+  if (
+    !started &&
+    cardRadio.checked &&
+    !window.matchMedia("(pointer: coarse)").matches
+  )
     email.focus({ preventScroll: true });
 
   // Closes the modal, as Escape does anywhere else in it: Stripe's fields

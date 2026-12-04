@@ -107,11 +107,30 @@ describe("sign up", function () {
     expect(req.session.signUpEmail).toEqual("a@example.com");
   });
 
-  it("sends PayPal's errors to the payment form, not back to PayPal's return address", async function () {
-    const { redirect, req } = await run({ url: "/paypal" });
+  it("sends PayPal's errors to the form with PayPal chosen, not back to PayPal", async function () {
+    // A subscription that already has an account, so nothing asks PayPal
+    spyOn(User, "getByPayPalSubscriptionId").and.returnValue(
+      Promise.resolve({ uid: "user_1" })
+    );
 
-    expect(redirect).toEqual("/sites/sign-up?error");
-    expect(req.session.signUpError).toMatch(/PayPal/);
+    const { redirect, req } = await run({ url: "/paypal?subscriptionID=I-1" });
+
+    expect(redirect).toEqual("/sites/sign-up/paypal?error");
+    expect(req.session.signUpError).toMatch(/already has a Blot account/);
+  });
+
+  it("opens the form with PayPal chosen at /paypal", async function () {
+    const config = require("config");
+    const key = config.stripe.key;
+    config.stripe.key = config.stripe.key || "pk_test_spec";
+
+    try {
+      const { render, res } = await run({ url: "/paypal" });
+      expect(render).toEqual("dashboard/sign-up");
+      expect(res.locals.paypalChosen).toEqual(!!res.locals.paypal_plan);
+    } finally {
+      config.stripe.key = key;
+    }
   });
 
   it("shows only an error this session was sent, never one from the address", async function () {

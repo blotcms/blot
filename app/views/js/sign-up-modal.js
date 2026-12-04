@@ -15,8 +15,6 @@
 
 const signUpForm = require("./sign-up-form.js");
 
-const PATH = "/sites/sign-up";
-
 let dialog = null;
 let opener = null;
 let openerTitle = "";
@@ -37,7 +35,8 @@ function supported() {
 function signUpLink(target) {
   const link = target && target.closest && target.closest("a[href]");
   if (!link || link.origin !== window.location.origin) return null;
-  if (link.pathname !== PATH && link.pathname !== PATH + "/") return null;
+  // The form, or the form with PayPal chosen (Pricing's question about it)
+  if (!/^\/sites\/sign-up(\/paypal)?\/?$/.test(link.pathname)) return null;
   // Already on sign-up or log in, the link is followed as it is
   if (document.body.classList.contains("authenticate-page")) return null;
   if (dialog && dialog.contains(link)) return null;

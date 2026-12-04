@@ -48,7 +48,8 @@ signup.use(async function (req, res, next) {
     }
   } else if (
     (req.method === "GET" || req.method === "POST") &&
-    req.path === "/" &&
+    (req.path === "/" ||
+      (req.path === "/paypal" && !req.query.subscriptionID)) &&
     req.query.error === undefined &&
     req.session
   ) {
@@ -88,9 +89,17 @@ signup.use(function (req, res, next) {
   next();
 });
 
-signup.use("/paypal", require("./paypal"));
-
 var paymentForm = signup.route("/");
+
+// The form with PayPal chosen, which Pricing's question about PayPal links
+// to. PayPal sends people back to the same address with the subscription
+// it approved, which ./paypal checks
+signup.get("/paypal", function (req, res, next) {
+  if (req.query.subscriptionID) return next();
+  renderPaymentForm(req, res, "paypal");
+});
+
+signup.use("/paypal", require("./paypal"));
 var alreadyPaid = signup.route("/paid/:token");
 var passwordForm = signup.route("/create-account");
 signup.route("/first-site");
@@ -155,7 +164,12 @@ async function validateEmail(req, res, next) {
   next();
 }
 
-paymentForm.get(function (req, res, next) {
+paymentForm.get(function (req, res) {
+  renderPaymentForm(req, res, "card");
+});
+
+// method is the payment method chosen when the form opens, card or paypal
+function renderPaymentForm(req, res, method) {
   if (
     req.session &&
     req.session.email &&
@@ -174,8 +188,9 @@ paymentForm.get(function (req, res, next) {
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = plans.current("month").paypal[0];
   res.locals.paypal_client_id = config.paypal.client_id;
+  res.locals.paypalChosen = method === "paypal" && !!res.locals.paypal_plan;
   res.render("dashboard/sign-up");
-});
+}
 
 // The first payment needed 3D Secure: confirm-payment.html posts the
 // PaymentIntent back here, without the email field, so this runs first
@@ -364,14 +379,14 @@ passwordForm.post(async function (req, res, next) {
 signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
 
 // A step that failed goes back to its form, which shows the message once
-// (sign-up/index.html, password.html, paid.html). PayPal's return address
-// has no form of its own, so its errors go to the payment form. What was
-// typed as the email is kept for the form to fill in again.
+// (sign-up/index.html, password.html, paid.html). PayPal's errors go to
+// /paypal, the form with PayPal chosen: without a subscriptionID it never
+// goes back to PayPal. What was typed as the email is kept for the form
+// to fill in again.
 signup.use(function (err, req, res, next) {
   if (!err || !err.message || !req.session) return next(err);
 
-  var path =
-    req.path === "/" || req.path.indexOf("/paypal") === 0 ? "" : req.path;
+  var path = req.path === "/" ? "" : req.path;
 
   req.session.signUpError = err.message;
 
