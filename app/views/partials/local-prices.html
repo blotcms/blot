@@ -9,7 +9,9 @@
 <script>
 (function () {
   var prices = JSON.parse(document.getElementById("local-prices").textContent);
-  var KEY = "currency-suggested";
+  // Remembered with the currencies on offer, so a tab told "usd" before
+  // its own currency was offered asks again
+  var KEY = "currency-suggested:" + Object.keys(prices).sort().join(",");
 
   function show(code) {
     var list = code && prices[code];
