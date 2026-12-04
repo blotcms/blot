@@ -66,6 +66,35 @@ function query(customise) {
   return params;
 }
 
+// The demo is laid out at the width the screenshots are taken at
+// (templates/screenshots.js) and scaled down to the screenshot's box
+// (css/blot.css, .template-preview-screen), so it looks like the screenshot
+const DEMO_WIDTH = 1280;
+
+// The time the demo takes to fade in (css/blot.css, .template-preview-iframe)
+const FADE = 300;
+
+function fitToScreen(screen) {
+  const fit = () => {
+    if (!screen.clientWidth) return;
+    screen.style.setProperty(
+      "--template-preview-scale",
+      String(screen.clientWidth / DEMO_WIDTH)
+    );
+  };
+  fit();
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(fit).observe(screen);
+  } else {
+    const onResize = () => {
+      if (!screen.isConnected)
+        return window.removeEventListener("resize", onResize);
+      fit();
+    };
+    window.addEventListener("resize", onResize);
+  }
+}
+
 function createPreview(showcase, customise) {
   const origin = customise.getAttribute("data-preview-origin");
   const section = showcase.querySelector(".template-preview");
@@ -75,6 +104,7 @@ function createPreview(showcase, customise) {
   );
 
   let frame = null;
+  let screen = null;
   let shown = null;
   let pending = null;
   let timer = null;
@@ -90,15 +120,17 @@ function createPreview(showcase, customise) {
     if (!frame) {
       frame = document.createElement("div");
       frame.className = "template-preview-frame";
-      frame.innerHTML =
-        '<span class="template-preview-spinner" aria-hidden="true"></span>';
+      screen = document.createElement("div");
+      screen.className = "template-preview-screen";
+      const spinner = document.createElement("span");
+      spinner.className = "template-preview-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      // In the box's corner, over the demo
+      screen.appendChild(spinner);
+      frame.appendChild(screen);
       section.classList.add("is-customised");
       section.appendChild(frame);
-      // The screenshot's link is covered now
-      if (link) {
-        link.setAttribute("tabindex", "-1");
-        link.setAttribute("aria-hidden", "true");
-      }
+      fitToScreen(screen);
     }
 
     if (pending) pending.remove();
@@ -106,26 +138,31 @@ function createPreview(showcase, customise) {
     const iframe = document.createElement("iframe");
     iframe.className = "template-preview-iframe";
     iframe.title = "The template's demo with your colors and fonts";
-    // The demo may run its own scripts and follow its own links, but not
-    // navigate this page
-    iframe.setAttribute(
-      "sandbox",
-      "allow-scripts allow-same-origin allow-forms allow-popups"
-    );
+    // A picture of the demo, as the screenshot it covers is: it can't be
+    // clicked (css/blot.css), focused, scrolled or heard by screen readers,
+    // which hear the link around it. Its scripts run, as they did for the
+    // screenshot, but it can't navigate this page.
+    iframe.setAttribute("scrolling", "no");
+    iframe.setAttribute("tabindex", "-1");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
     pending = iframe;
     frame.classList.add("is-loading");
 
+    // It fades in over the screenshot, or the demo shown before, which
+    // goes once it is covered
     iframe.addEventListener("load", () => {
       if (iframe !== pending) return;
       pending = null;
-      if (shown) shown.remove();
+      const previous = shown;
       shown = iframe;
       iframe.classList.add("is-loaded");
       frame.classList.remove("is-loading");
+      if (previous) setTimeout(() => previous.remove(), FADE);
     });
 
     iframe.src = src;
-    frame.appendChild(iframe);
+    screen.appendChild(iframe);
   }
 
   // The first change shows the spinner at once; later ones wait for a pause

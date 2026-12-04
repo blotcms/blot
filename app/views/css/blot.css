@@ -619,7 +619,7 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
-/* The template's colours and fonts to try, under the buttons: the template
+/* The template's colours and fonts to try, under the folder: the template
    editor's own controls (dashboard/template/controls, color.html and
    font.html, styled by template-customise.min.css, which
    js/template-customise.js loads) in a bordered card. The dashboard's
@@ -656,10 +656,24 @@ a.bordered-button {
   --font-picker-bg: var(--background-color);
   --font-row-gap: 12px;
   align-self: stretch;
-  margin: -8px 0 24px;
+  margin: 0 0 24px;
   border: 1px solid var(--border-color);
   border-radius: 5px;
   font-size: 14px;
+}
+
+/* The sentence above them, in the sidebar's grey */
+.template-customise-intro {
+  align-self: stretch;
+  margin: 0 0 12px;
+  color: var(--light-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.template-customise-intro a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .template-customise-group + .template-customise-group {
@@ -681,10 +695,18 @@ a.bordered-button {
   outline-offset: -2px;
 }
 
-/* Once a colour or font is changed, the template's demo with them, in
-   the screenshot's grey card, over the screenshot
-   (js/template-customise.js): a spinner until it has loaded, then it fades
-   in. A later change loads behind the one shown and replaces it. */
+/* Once a colour or font is changed, the template's demo with them in
+   place of the screenshot (js/template-customise.js): a box over the card
+   laid out as the screenshot is (.template-preview-image), the same size,
+   corners and shadow, so nothing moves when it swaps in. The demo inside is
+   laid out at the screenshots' 1280px width (templates/screenshots.js)
+   and scaled down to the box by the script (--template-preview-scale),
+   without scrollbars, and can't be used: like the screenshot, a click
+   anywhere opens the demo in a new tab (.template-preview-link). The
+   screenshot stays in view under it, its shadow the box's, until the demo has
+   loaded, then the demo fades in over it; a later change loads in a second
+   iframe, which fades in over the first. A small spinner in the box's
+   corner while one loads. */
 .template-preview.is-customised {
   position: relative;
 }
@@ -695,19 +717,35 @@ a.bordered-button {
   right: 0;
   bottom: 0;
   left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  /* Clicks go through to the card, which opens the demo */
+  pointer-events: none;
+}
+
+.template-preview-screen {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 1200 / 883;
   overflow: hidden;
   border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
 }
 
 .template-preview-iframe {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
+  width: 1280px;
+  /* 1280 at the screenshots' 1200:883 */
+  height: 942px;
   border: 0;
+  /* A page with no background of its own is still opaque over the
+     screenshot; hidden until loaded, so never a white flash */
   background: #fff;
+  transform: scale(var(--template-preview-scale, 0.5));
+  transform-origin: 0 0;
+  pointer-events: none;
   opacity: 0;
   transition: opacity 300ms ease;
 }
@@ -718,15 +756,14 @@ a.bordered-button {
 
 .template-preview-spinner {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 8px;
+  right: 8px;
   z-index: 1;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
+  width: 14px;
+  height: 14px;
   box-sizing: border-box;
-  border: 3px solid rgba(0, 0, 0, 0.12);
-  border-top-color: rgba(0, 0, 0, 0.5);
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: rgba(0, 0, 0, 0.45);
   border-radius: 50%;
   opacity: 0;
   transition: opacity 150ms ease;

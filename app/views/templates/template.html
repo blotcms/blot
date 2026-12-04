@@ -42,11 +42,31 @@
             <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
         </div>
 
-        <!-- The template's colours and fonts to try on its demo, with the
-             template editor's controls (dashboard/template/controls, which
-             documentation/build/templates.js adds to the partials) and
-             js/template-customise.js, which js/template-modal.js loads -->
+
+        <!-- The template's folder in a grey card, under the actions. With a
+             ZIP, the whole card downloads it, its label at the card's
+             top; the window itself is a picture, hidden from screen
+             readers, so the link's name is the label -->
+        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
+        {{^zip}}<div class="template-folder-card">{{/zip}}
+            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+            {{#zip}}
+            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
+            {{/zip}}
+        {{#zip}}</a>{{/zip}}
+        {{^zip}}</div>{{/zip}}
+
+        <!-- Under the folder, the template's colours and fonts to try on
+             its demo, with the template editor's controls
+             (dashboard/template/controls, which documentation/build/
+             templates.js adds to the partials) and js/template-customise.js,
+             which js/template-modal.js loads -->
         {{#customise}}
+        <p class="template-customise-intro">Try its colours and fonts. Change much more in a few clicks, or <a href="/developers">edit its source</a> in full.</p>
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
             data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
@@ -66,23 +86,6 @@
             {{/fonts.length}}
         </aside>
         {{/customise}}
-
-        <!-- The template's folder in a grey card, under the actions. With a
-             ZIP, the whole card downloads it, its label at the card's
-             top; the window itself is a picture, hidden from screen
-             readers, so the link's name is the label -->
-        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
-        {{^zip}}<div class="template-folder-card">{{/zip}}
-            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
-                <div class="template-folder-scale">
-                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
-                </div>
-            </div>
-            {{#zip}}
-            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
-            {{/zip}}
-        {{#zip}}</a>{{/zip}}
-        {{^zip}}</div>{{/zip}}
 
 
         {{#README}}
