@@ -63,11 +63,10 @@ const documentationStaticImmutable = express.static(config.views_directory, {
 // The version of each file this process serves, hashed once per file. A
 // deploy hands out new URLs from one unit while the CDN may fetch them from
 // the other, still serving the previous files: a URL whose version isn't
-// this process's copy is redirected, uncached, to the URL of the file this
-// process has, so neither Bunny's Perma-Cache nor a browser keeps old bytes
-// under a new version. It can't be a 200 with no-store: Bunny's "Immutable
-// browser cache" rule gives every 200 a year of browser caching
-// (config/storage-bucket/README.md).
+// this process's copy gets a 404. Bunny keeps errors for 5 seconds, so the
+// URL recovers as soon as it reaches a unit with the right file. Neither a
+// no-store 200 nor a no-store redirect works: Bunny caches both for a year
+// whatever the origin says (seen 4 Dec 2026; config/storage-bucket/README.md).
 const servedVersions = new Map();
 
 function servedVersion(path) {
@@ -97,12 +96,8 @@ cdn.use("/documentation/v-:version", (req, res, next) => {
   if (!served) return documentationStaticImmutable(req, res, next);
 
   if (served !== version) {
-    const query = req.originalUrl.slice(req.originalUrl.split("?")[0].length);
     res.set("Cache-Control", "no-store");
-    return res.redirect(
-      302,
-      req.baseUrl.replace(/v-[^/]*$/, "v-" + served) + req.path + query
-    );
+    return res.sendStatus(404);
   }
 
   documentationStaticImmutable(req, res, next);
