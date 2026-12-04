@@ -134,7 +134,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(1);
       expect(this.update).toHaveBeenCalledWith("sub_test", {
         quantity: 1,
-        proration_behavior: "none",
+        proration_behavior: "create_prorations",
         expand: ["items.data.price.currency_options"],
       });
       expect((await User.getById(this.user.uid)).subscription.quantity).toBe(1);

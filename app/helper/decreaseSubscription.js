@@ -15,9 +15,11 @@ const Email = require("helper/email");
 // A subscription is never for fewer than one site, and a customer with free
 // sites has more sites than quantity, which is left alone.
 //
-// No credit is given for the rest of the period: the lower quantity applies
-// from the next renewal (proration_behavior "none"). Adding a site charges
-// its share of the period at once (dashboard/account/create-site.js).
+// The unused part of the period is credited (proration_behavior
+// "create_prorations"): Stripe keeps the credit on the customer's balance and
+// takes it off their next bill. Adding a site charges its share of the
+// period at once (dashboard/account/create-site.js), so deleting one and
+// adding another in the same period costs nothing extra.
 async function decreaseSubscription(uid) {
   const user = await User.getById(uid);
 
@@ -39,7 +41,7 @@ async function decreaseSubscription(uid) {
 
   const updated = await stripe.client().subscriptions.update(subscription.id, {
     ...stripe.itemChange(subscription, { quantity: quantity }),
-    proration_behavior: "none",
+    proration_behavior: "create_prorations",
     expand: stripe.STORED_EXPAND,
   });
 
