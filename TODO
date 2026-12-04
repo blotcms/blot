@@ -101,6 +101,9 @@ Stop removing a closed site from briefly republishing it
 Delete a removed site's Redis keys in batches
 - From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
 
+Warn when the Stripe publishable key can't show Apple Pay or Google Pay
+- 4 Dec 2026, #3096. Stripe.js refuses to create the Express Checkout Element with a legacy publishable key (one without the `pk_live_` or `pk_test_` prefix), and `wallets()` in `app/views/js/sign-up-form.js` swallows the error, so Apple Pay and Google Pay silently vanished from sign-up after `BLOT_STRIPE_KEY` was switched to such a key, until it was set to the `pk_live_` one. Log an error at startup (or fail the config check) when `config.stripe.key` lacks that prefix, and report a wallet that fails to load instead of hiding it silently.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
