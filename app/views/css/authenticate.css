@@ -584,9 +584,9 @@ form div:focus-within > .pay-field-label {
 }
 
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
-   across the top of the form, Sign up on the left and Create website on the right with a trail
-   of dots between them (the list's ::before, ordered between its two
-   items). This step's name in the darker grey */
+   across the top of the form, Sign up then an arrow then Create website
+   (the arrow is the list's ::before, ordered between its two items, in
+   the upcoming step's lighter grey). This step's name in the darker grey */
 .sign-up-steps {
   display: flex;
   align-items: center;
@@ -597,12 +597,13 @@ form div:focus-within > .pay-field-label {
 }
 
 .sign-up-steps::before {
-  flex: 1;
   order: 1;
-  height: 4px;
-  background: radial-gradient(circle, #d6d6d6 1px, transparent 1.5px) 0 50% /
-    6px 4px repeat-x;
-  content: "";
+  color: var(--light-text-color);
+  font-size: 11px;
+  line-height: 14px;
+  content: "\2192";
+  /* Decorative: screen readers skip it where alt text is supported */
+  content: "\2192" / "";
 }
 
 .sign-up-step {
