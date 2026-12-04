@@ -99,7 +99,8 @@
    (.pay-field, 44px), with its 6px corners and 16px words in Checkout's
    medium weight, so it sits with the fields above it and with PayPal's
    buttons, which are square-cornered too */
-.sign-up-card input[type="submit"] {
+.sign-up-card input[type="submit"],
+.sign-up-card .sign-up-button {
   box-sizing: border-box;
   height: 44px;
   padding: 9px 16px;
@@ -111,15 +112,18 @@
   letter-spacing: normal;
 }
 
-.sign-up-card input[type="submit"]:hover {
+.sign-up-card input[type="submit"]:hover,
+.sign-up-card .sign-up-button:hover {
   background: rgb(0, 119, 237);
 }
 
-.sign-up-card input[type="submit"]:active {
+.sign-up-card input[type="submit"]:active,
+.sign-up-card .sign-up-button:active {
   background: rgb(0, 110, 219);
 }
 
-.sign-up-card input[type="submit"]:focus-visible {
+.sign-up-card input[type="submit"]:focus-visible,
+.sign-up-card .sign-up-button:focus-visible {
   outline: 2px solid #0071e3;
   outline-offset: 3px;
 }
@@ -229,6 +233,54 @@
 
 .sign-up-page .authenticate-container form {
   max-width: 378px;
+}
+
+/* Pricing's plan (pricing.html) as sign-up's card, below at any width:
+   the price and terms without the steps, then the features in the terms'
+   words, and the steps' button as a link */
+.pricing-sign-up-card {
+  /* Sign-up's black, not the documentation layout's #111 */
+  --text-color: #000;
+  box-sizing: border-box;
+  width: 426px;
+  max-width: 100%;
+  color: var(--text-color);
+  padding: 8px 24px 24px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #ededed;
+}
+
+.pricing-sign-up-card .pricing-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pricing-sign-up-card .pricing-features li {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.pricing-sign-up-card .pricing-features .icon-small-check {
+  margin-right: 6px;
+  color: var(--light-text-color);
+}
+
+.pricing-sign-up-card .pricing-features li:last-child {
+  margin-bottom: 0;
+}
+
+.pricing-sign-up-card .sign-up-button {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  text-align: center;
+  text-decoration: none;
 }
 
 /* Wider than a phone, each step's whole form in a card of its own, as

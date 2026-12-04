@@ -140,8 +140,7 @@
   }
 }
 
-/* Create a website (the homepage's hero, the plan's card, partials/
-   pricing-plan.html) and Updates' Subscribe (css/public-pages.css,
+/* Create a website (the homepage's hero) and Updates' Subscribe (css/public-pages.css,
    .news-sign-up): Apple's hero Buy button (apple.com,
    .button-elevated), scaled to 15px words (15 / 17), 32px with 14px
    words on phones */
@@ -1060,14 +1059,14 @@
 }
 
 /* Pricing, here and on the Pricing page (pricing.html): the plan's card
-   and how Blot is funded, side by side on columns 2 and 3 here, the note
-   under the card, full width, on Pricing */
+   at sign-up's width (partials/pricing-plan.html), and how Blot is
+   funded under it, across the column */
 .home-pricing {
   margin-top: 16px;
 }
 
 .home-pricing-note {
-  margin-top: 16px;
+  margin-top: 24px;
 }
 
 .home-pricing-note > p {
@@ -1079,24 +1078,6 @@
 /* The pill to About, as the homepage's other onward links */
 .home-pricing-note > .home-onward {
   margin-top: 16px;
-}
-
-@media (min-width: 1081px) {
-  .home-pricing {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--page-gutter);
-    align-items: start;
-  }
-
-  .home-pricing-note {
-    margin: 0;
-  }
-
-  /* On the Pricing page the note sits under the card, across the page */
-  .pricing-page .home-pricing-note {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Tools: apps as the people under the hero are laid out (.home-people-

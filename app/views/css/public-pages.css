@@ -66,8 +66,7 @@
   border-top: 0;
 }
 
-/* A grey card, as Pricing's plan (css/blot.css, .pricing-plan) and the
-   documentation's cards (css/card-grid.css) */
+/* A grey card, as the documentation's cards (css/card-grid.css) */
 .public-page-card {
   max-width: none;
   margin: 0;

@@ -1149,69 +1149,6 @@ body.watch-page .main-section {
   font-size: var(--medium-font-size);
 }
 
-/* The pricing page (pricing.html): the plan in a grey card at the top of
-   the documentation layout's column, one feature per row, and the
-   homepage's grey button (css/home.css, .home-intro-cta) in white */
-.pricing-plan {
-  padding: 28px 24px;
-  border-radius: 8px;
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-/* The price, then the period beside it on the same baseline, in the
-   navigation links' grey */
-.pricing-amount {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 20px;
-}
-
-.documentation-article .pricing-price {
-  margin: 0;
-  font: 400 32px / 32px var(--font-family);
-  letter-spacing: normal;
-}
-
-.documentation-article .pricing-period {
-  margin: 0;
-  color: #767676;
-}
-
-.pricing-features {
-  margin: 0 0 24px;
-  padding: 0;
-  list-style: none;
-}
-
-.pricing-features li {
-  margin: 0 0 10px;
-  padding: 0;
-  border: 0;
-}
-
-.pricing-features li:last-child {
-  margin-bottom: 0;
-}
-
-.pricing-features .icon-small-check {
-  margin-right: 6px;
-  color: var(--light-text-color);
-}
-
-.pricing-plan .pricing-create {
-  display: block;
-  width: 100%;
-}
-
-/* The refund promise under the button, small and light */
-.pricing-plan .pricing-refund {
-  margin: 12px 0 0;
-  color: var(--light-text-color);
-  font-size: 12px;
-  line-height: 16px;
-}
-
 .feature-list {
   margin: 0 0 32px;
 }
