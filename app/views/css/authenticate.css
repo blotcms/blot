@@ -202,26 +202,6 @@
   line-height: 18px;
 }
 
-/* The currency menu, once Blot offers more than USD: a line like the
-   terms, Currency and the menu at either end, like Total below it */
-.sign-up-currency {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 16px;
-  color: var(--medium-text-color);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.sign-up-currency select {
-  color: var(--medium-text-color);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
-}
-
 /* The header (partials/header.css) with no fade behind it, scrolling
    away above the card on narrow screens */
 .sign-up-page .public-header {

@@ -189,16 +189,9 @@ function renderPaymentForm(req, res, method) {
     return res.redirect("/");
   }
 
-  var chosen = currency.choose(req, req.query.currency);
-
-  // A currency picked from this page's menu is kept, as the public footer's
-  // menu keeps it (js/currency.js), so other pages show it too
-  if (currency.offered(req.query.currency))
-    res.cookie("currency", chosen, {
-      maxAge: 365 * 24 * 60 * 60 * 1000,
-      sameSite: "lax",
-      secure: true,
-    });
+  // Suggested from the visitor's country, with no menu to change it: the
+  // form posts it back, and the server charges in it only if it's offered
+  var chosen = currency.suggest(req);
   var plan = plans.current("month", chosen);
 
   res.locals.title = "Sign up";
@@ -210,8 +203,6 @@ function renderPaymentForm(req, res, method) {
   res.locals.total_due = plans.format(plan.amount, chosen, {
     minorUnits: true,
   });
-  res.locals.currencies = currencyChoices(chosen);
-  res.locals.choose_currency = !!res.locals.currencies;
   // PayPal has one plan per currency: with none for this one, only cards
   res.locals.paypal_plan = plan.paypal[0] || null;
   res.locals.paypal_currency = chosen.toUpperCase();
@@ -229,27 +220,6 @@ function renderPaymentForm(req, res, method) {
     "/sites/sign-up" +
     (template ? "?template=" + encodeURIComponent(template.slug) : "");
   res.render("dashboard/sign-up");
-}
-
-// The offered currencies for the page's currency menu, or null when USD is
-// the only one, so the menu isn't shown
-function currencyChoices(chosen) {
-  var offered = plans.offeredCurrencies();
-
-  if (offered.length < 2) return null;
-
-  return offered.map(function (code) {
-    var monthly = plans.current("month", code);
-    return {
-      code: code,
-      label:
-        code.toUpperCase() +
-        " (" +
-        plans.format(monthly.amount, code) +
-        " per month)",
-      selected: code === chosen,
-    };
-  });
 }
 
 // The first payment needed 3D Secure: confirm-payment.html posts the

@@ -21,20 +21,6 @@
     <!-- Above the payment tabs, so it shows for card and PayPal alike:
          a hairline, then Total and the amount at either end of one line
          (css/authenticate.css) -->
-    {{#choose_currency}}
-    <!-- Once Blot offers more than USD (dashboard/sign-up/currency.js): the
-         currency, changed by loading the page again in it, since PayPal's
-         plan and the total depend on it. Its form sits outside this one -->
-    <p class="sign-up-currency">
-      <label for="currency">Currency</label>
-      <select id="currency" name="currency" form="currency-form" onchange="this.form.submit()">
-        {{#currencies}}
-        <option value="{{code}}"{{#selected}} selected{{/selected}}>{{label}}</option>
-        {{/currencies}}
-      </select>
-      <noscript><button type="submit" form="currency-form">Change</button></noscript>
-    </p>
-    {{/choose_currency}}
     <p class="sign-up-total"><span>Total</span> <strong>{{ total_due }}</strong></p>
     {{/subscription}}
 <noscript>
@@ -106,7 +92,4 @@
   <input type="hidden" name="paymentMethod">
   <input type="hidden" name="currency" value="{{currency}}">
 </form>
-{{#choose_currency}}
-<form id="currency-form" method="GET" action="/sites/sign-up"></form>
-{{/choose_currency}}
 </section>

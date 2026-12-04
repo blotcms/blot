@@ -34,10 +34,9 @@ describe("sign-up currency", function () {
     });
   });
 
-  describe("choose", function () {
+  describe("suggest", function () {
     it("suggests USD while only USD is offered", function () {
       expect(currency.suggest(from("GB"))).toBe("usd");
-      expect(currency.choose(from("GB"), "gbp")).toBe("usd");
     });
 
     it("suggests an offered currency from the visitor's country", function () {
@@ -46,25 +45,6 @@ describe("sign-up currency", function () {
       expect(currency.suggest(from("DE"))).toBe("usd");
       expect(currency.suggest(from(null))).toBe("usd");
       expect(currency.suggest({})).toBe("usd");
-    });
-
-    it("prefers the currency picked on the page, when it is offered", function () {
-      prices.CURRENCIES.gbp.offered = true;
-      prices.CURRENCIES.eur.offered = true;
-      expect(currency.choose(from("GB"), "EUR")).toBe("eur");
-      expect(currency.choose(from("GB"), "usd")).toBe("usd");
-      expect(currency.choose(from("GB"), "jpy")).toBe("gbp");
-      expect(currency.choose(from("GB"), ["eur"])).toBe("gbp");
-    });
-
-    it("then the one kept in the cookie", function () {
-      prices.CURRENCIES.gbp.offered = true;
-      prices.CURRENCIES.eur.offered = true;
-      expect(currency.choose(from("GB", { currency: "eur" }))).toBe("eur");
-      expect(currency.choose(from("GB", { currency: "eur" }), "usd")).toBe(
-        "usd"
-      );
-      expect(currency.choose(from("GB", { currency: "jpy" }))).toBe("gbp");
     });
   });
 });

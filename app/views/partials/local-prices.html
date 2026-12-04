@@ -1,0 +1,40 @@
+{{#localPrices}}
+<!-- Once Blot offers more than USD (site/views.js): shows prices (elements
+     marked data-price, partials/pricing-plan.html) in the currency /currency
+     suggests for the visitor's country, asked once a session. There is no
+     menu and no cookie: the sign-up form makes the same suggestion
+     (dashboard/sign-up/currency.js). It runs inline, where the footer is
+     parsed, so a visitor seen before this session doesn't see USD first. -->
+<script type="application/json" id="local-prices">{{{prices}}}</script>
+<script>
+(function () {
+  var prices = JSON.parse(document.getElementById("local-prices").textContent);
+  var KEY = "currency-suggested";
+
+  function show(code) {
+    var list = code && prices[code];
+    if (!list) return false;
+    var marked = document.querySelectorAll("[data-price]");
+    for (var i = 0; i < marked.length; i++) {
+      var price = list[marked[i].getAttribute("data-price")];
+      if (price) marked[i].textContent = price;
+    }
+    return true;
+  }
+
+  var stored = null;
+  try { stored = sessionStorage.getItem(KEY); } catch (e) {}
+
+  if (!show(stored) && window.fetch) {
+    fetch("/currency", { credentials: "same-origin" })
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .then(function (data) {
+        if (show(data.currency)) {
+          try { sessionStorage.setItem(KEY, data.currency); } catch (e) {}
+        }
+      })
+      .catch(function () {});
+  }
+})();
+</script>
+{{/localPrices}}

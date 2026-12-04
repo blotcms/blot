@@ -1,14 +1,10 @@
-// Which currency prices are shown in: the one the visitor picked, when the
-// price list offers it, otherwise one suggested from the country their IP
-// address is in, otherwise USD. Only currencies the price list
-// (config/billing/prices.js) marks as offered are ever chosen. A pick comes
-// from the sign-up page's menu or the public footer's (js/currency.js),
-// which keeps it in the "currency" cookie.
+// Which currency prices are shown and charged in: one suggested from the
+// country the visitor's IP address is in, when the price list
+// (config/billing/prices.js) offers it, otherwise USD. There is no menu or
+// cookie to choose another (#3113).
 //
 // The suggestion uses helper/geoip, a database on disk: nothing about the
-// visitor is stored, and it is only a suggestion that the page lets them
-// change. USD is always the cheapest price (#3096), so a pick never costs
-// Blot anything.
+// visitor is stored. USD is always the cheapest price (#3096).
 const plans = require("models/plans");
 const geoip = require("helper/geoip");
 
@@ -70,20 +66,4 @@ function suggest(req) {
   return currency && plans.isOffered(currency) ? currency : "usd";
 }
 
-function offered(picked) {
-  return typeof picked === "string" && plans.isOffered(picked)
-    ? picked.toLowerCase()
-    : null;
-}
-
-// The currency picked on a page, then the one kept in the cookie, when
-// offered, else the suggestion
-function choose(req, picked) {
-  return (
-    offered(picked) ||
-    offered(req && req.cookies && req.cookies.currency) ||
-    suggest(req)
-  );
-}
-
-module.exports = { suggest, choose, fromCountry, offered };
+module.exports = { suggest, fromCountry };
