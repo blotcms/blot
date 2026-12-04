@@ -11,7 +11,6 @@ const path = require("path");
 const zlib = require("zlib");
 const fetch = require("node-fetch");
 const clfdate = require("helper/clfdate");
-const { Reader } = require("mmdb-lib");
 const { FILE } = require("./index");
 
 // A fixed, trusted URL that Blot asks for itself, so it is fetched directly
@@ -42,6 +41,7 @@ async function download(url) {
 }
 
 function check(database) {
+  const { Reader } = require("mmdb-lib");
   const record = new Reader(database).get("8.8.8.8");
 
   if (!record || !record.country || record.country.iso_code !== "US")
