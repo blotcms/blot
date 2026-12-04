@@ -50,6 +50,7 @@ describe("create site subscription change", function () {
       quantity: 2,
       cancel_at_period_end: false,
       proration_behavior: "none",
+      expand: ["items.data.price.currency_options"],
     });
   });
 
@@ -60,6 +61,7 @@ describe("create site subscription change", function () {
       quantity: 1,
       cancel_at_period_end: false,
       proration_behavior: "none",
+      expand: ["items.data.price.currency_options"],
     });
   });
 
@@ -69,6 +71,7 @@ describe("create site subscription change", function () {
     expect(this.update).toHaveBeenCalledWith("sub_1", {
       quantity: 2,
       proration_behavior: "none",
+      expand: ["items.data.price.currency_options"],
     });
   });
 

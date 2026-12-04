@@ -115,6 +115,7 @@ Subscription.route("/billing-interval")
           }),
           cancel_at_period_end: false,
           proration_behavior: "create_prorations",
+          expand: stripe.STORED_EXPAND,
         });
 
       if (!subscription) {
@@ -342,6 +343,7 @@ async function cancelStripeSubscription(req, res, next) {
       .client()
       .subscriptions.update(req.user.subscription.id, {
         cancel_at_period_end: true,
+        expand: stripe.STORED_EXPAND,
       });
 
     if (!subscription) return next(new Error("No subscription"));
@@ -490,6 +492,7 @@ async function restartStripeSubscription(req, res, next) {
       .client()
       .subscriptions.update(req.user.subscription.id, {
         cancel_at_period_end: false,
+        expand: stripe.STORED_EXPAND,
       });
 
     if (!subscription) return next(new Error("No subscription"));

@@ -84,7 +84,11 @@ site.use("/paypal-webhook", require("dashboard/webhooks/paypal_webhook"));
 // the public footer's script asks for (partials/local-prices.html). Never
 // cached: it depends on the address asking.
 const currency = require("dashboard/sign-up/currency");
-site.get("/currency", (req, res) => {
+site.get("/currency", (req, res, next) => {
+  // Only this spelling: the proxy bypasses its cache for /currency alone
+  // (proxy/config/blot-site.conf), and Express would otherwise answer
+  // /currency/ and /Currency too, which the proxy caches
+  if (req.path !== "/currency") return next();
   res.set("Cache-Control", "private, no-store");
   res.json({ currency: currency.suggest(req) });
 });

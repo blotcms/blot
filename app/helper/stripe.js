@@ -56,7 +56,7 @@ async function retrieveSubscription(customer, id, stripe) {
   // The Price's currency_options say what it charges in each currency,
   // which toStored keeps for the subscription's own
   var subscription = await (stripe || client()).subscriptions.retrieve(id, {
-    expand: ["items.data.price.currency_options"],
+    expand: STORED_EXPAND,
   });
 
   if (
@@ -107,6 +107,13 @@ var ITEM_FIELDS = [
   "current_period_start",
   "current_period_end",
 ];
+
+// What to expand on a subscription Stripe returns that will be stored: the
+// Price's amount in every currency, which toStored trims to the
+// subscription's own. Without it, a Price whose lookup_key has moved to a
+// newer one can't say what it charges in a currency other than USD
+// (models/plans fromStripe)
+var STORED_EXPAND = ["items.data.price.currency_options"];
 
 function toStored(subscription) {
   if (!subscription || typeof subscription !== "object") return subscription;
@@ -295,6 +302,7 @@ module.exports = {
   retrieveSubscription: retrieveSubscription,
   itemChange: itemChange,
   toStored: toStored,
+  STORED_EXPAND: STORED_EXPAND,
   priceFor: priceFor,
   invoiceUnpaid: invoiceUnpaid,
   invoiceRefundTarget: invoiceRefundTarget,

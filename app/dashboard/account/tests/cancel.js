@@ -181,6 +181,7 @@ describe("dashboard subscription cancel", function () {
     expect(result.err).toBeUndefined();
     expect(subscriptions.update).toHaveBeenCalledWith("sub_1", {
       cancel_at_period_end: true,
+      expand: ["items.data.price.currency_options"],
     });
     expect(User.set).toHaveBeenCalledWith("uid", { subscription: cancelled });
     expect(fetch).not.toHaveBeenCalled();
