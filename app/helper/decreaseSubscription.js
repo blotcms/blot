@@ -20,6 +20,13 @@ const Email = require("helper/email");
 // takes it off their next bill. Adding a site charges its share of the
 // period at once (dashboard/account/create-site.js), so deleting one and
 // adding another in the same period costs nothing extra.
+//
+// Only for a period that began once added sites were charged straight
+// away (CHARGED_FROM, the deploy of step 7 of #3096). Before then a site
+// added mid-period was free until renewal, so crediting it would pay back
+// time never charged for. A period that began earlier gets no credit, as
+// before; every subscription has renewed past it within a year.
+const CHARGED_FROM = Date.UTC(2026, 11, 5) / 1000;
 async function decreaseSubscription(uid) {
   const user = await User.getById(uid);
 
@@ -41,7 +48,10 @@ async function decreaseSubscription(uid) {
 
   const updated = await stripe.client().subscriptions.update(subscription.id, {
     ...stripe.itemChange(subscription, { quantity: quantity }),
-    proration_behavior: "create_prorations",
+    proration_behavior:
+      subscription.current_period_start >= CHARGED_FROM
+        ? "create_prorations"
+        : "none",
     expand: stripe.STORED_EXPAND,
   });
 
@@ -54,3 +64,4 @@ async function decreaseSubscription(uid) {
 }
 
 module.exports = decreaseSubscription;
+module.exports.CHARGED_FROM = CHARGED_FROM;

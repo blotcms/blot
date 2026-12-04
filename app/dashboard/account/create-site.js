@@ -573,6 +573,16 @@ async function updateSubscription(req, res, next) {
     if (returned) {
       subscription = await cardPayment.finishQuantity(req, FLOW, returned);
       await User.set(req.user.uid, { subscription: subscription });
+
+      // The site this paid for was taken meanwhile by another Create site:
+      // this one needs a payment of its own
+      if (quantity > subscription.quantity) {
+        const taken = new Error(
+          "Your payment went through and was used for a site you created meanwhile. Please create this site again."
+        );
+        taken.userMessage = true;
+        throw taken;
+      }
     } else if (quantity > subscription.quantity) {
       subscription = await cardPayment.raiseQuantity(req, res, {
         flow: FLOW,

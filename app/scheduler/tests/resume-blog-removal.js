@@ -134,12 +134,38 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(1);
       expect(this.update).toHaveBeenCalledWith("sub_test", {
         quantity: 1,
-        proration_behavior: "create_prorations",
+        proration_behavior: "none",
         expand: ["items.data.price.currency_options"],
       });
       expect((await User.getById(this.user.uid)).subscription.quantity).toBe(1);
       expect(await removalBilling.pending()).toEqual([]);
       expect(this.alert).not.toHaveBeenCalled();
+    });
+
+    it("credits the unused part for a period begun once added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM + 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe(
+        "create_prorations"
+      );
+    });
+
+    it("gives no credit for a period begun before added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM - 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe("none");
     });
 
     it("is not reduced twice", async function () {
