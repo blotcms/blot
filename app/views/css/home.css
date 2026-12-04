@@ -1345,6 +1345,12 @@
   display: contents;
 }
 
+/* Its <source>s aren't hidden by browsers' own styles, so inside the
+   grid they would each take a row and push the image down */
+.home-template-stage > picture > source {
+  display: none;
+}
+
 .home-template-screenshot {
   display: block;
   width: 70%;
