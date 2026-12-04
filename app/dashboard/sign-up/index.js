@@ -11,6 +11,8 @@ var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
+var Template = require("models/template");
+var signupSteps = require("./steps");
 var plans = require("models/plans");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
@@ -21,6 +23,48 @@ signup.use(function (req, res, next) {
   res.header("Cache-Control", "no-cache");
 
   return next();
+});
+
+// "Use this template" on a template's page (views/templates/template.html)
+// links here with ?template=<slug>. The template is kept in the session
+// through the sign-up steps, shown on each of them (sign-up-header.html),
+// and installed on the first site when it's created
+// (dashboard/account/create-site.js). A slug that isn't one of Blot's
+// templates is ignored.
+var TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+signup.use(async function (req, res, next) {
+  var slug = req.query.template;
+
+  if (typeof slug === "string" && TEMPLATE_SLUG.test(slug)) {
+    try {
+      var metadata = await Template.getMetadata("SITE:" + slug);
+      req.session.signupTemplate = { slug: slug, name: metadata.name || slug };
+    } catch (err) {
+      if (err.code !== "ENOENT") return next(err);
+    }
+  } else if (
+    req.method === "GET" &&
+    req.path === "/" &&
+    req.query.error === undefined &&
+    req.session
+  ) {
+    // The form opened afresh, without a template, starts without one.
+    // A failed payment comes back here with ?error, and keeps it.
+    delete req.session.signupTemplate;
+  }
+
+  res.locals.signupTemplate = req.session && req.session.signupTemplate;
+
+  // Each step's form in a white card on grey (css/authenticate.css)
+  res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
+
+  // Wide enough, the template sits beside the form (css/authenticate.css)
+  if (res.locals.signupTemplate)
+    res.locals.bodyClass =
+      (res.locals.bodyClass || "") + " has-sign-up-template";
+
+  next();
 });
 
 signup.use("/paypal", require("./paypal"));
@@ -37,6 +81,7 @@ alreadyPaid.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.error = req.query.error;
+  res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/paid");
 });
 
@@ -105,6 +150,7 @@ paymentForm.get(function (req, res, next) {
 
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
+  res.locals.signupSteps = signupSteps(1);
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = plans.current("month").paypal[0];
@@ -209,6 +255,7 @@ passwordForm.get(function (req, res) {
   res.locals.subscription = !!req.session.subscription || !!req.session.paypal;
   res.locals.error = req.query.error;
   res.locals.change_email = req.query.change_email;
+  res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/password");
 });
 

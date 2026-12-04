@@ -16,27 +16,7 @@
   margin: 8vh auto 0;
 }
 
-.public-header .public-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: -4px -8px 0 0;
-  border-radius: 6px;
-  color: #555;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.public-header .public-close:hover {
-  background: #f4f4f4;
-  color: #111;
-}
-
-.public-header .public-close:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
+/* The close is the template page's round one (css/base.css) */
 
 /* Sign up and Log in's title (views/dashboard/sign-up/sign-up-header.html,
    log-in/index.html): a heading for screen readers, the size of the text
@@ -51,4 +31,771 @@
 .authenticate-title span {
   color: var(--medium-text-color);
   font-weight: 400;
+}
+
+/* The template picked with "Use this template" (dashboard/sign-up/
+   sign-up-header.html): its screenshot in the template cards' grey card,
+   its name and a line saying the site starts with it. Under the title on
+   narrow screens */
+.sign-up-template {
+  margin: 24px 0;
+  color: var(--medium-text-color);
+}
+
+.sign-up-template p {
+  margin: 0;
+}
+
+.sign-up-template .sign-up-template-name {
+  margin: 12px 0 4px;
+  color: var(--light-text-color);
+}
+
+.sign-up-template strong {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.sign-up-template-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.sign-up-template-card img {
+  display: block;
+  width: 70%;
+  height: auto;
+  aspect-ratio: 1200 / 883;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Wide enough, a sidebar: the form moves left by half the sidebar and its
+   gap, so the two together stay centred, and the template hangs a gap to
+   its right, level with the title */
+@media (min-width: 900px) {
+  .has-sign-up-template main form {
+    position: relative;
+    left: -150px;
+  }
+
+  .has-sign-up-template .sign-up-template {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 60px);
+    width: 240px;
+    margin: 0;
+  }
+}
+
+/* Each sign-up step's button (Pay and subscribe, Create account and
+   Create site: dashboard/sign-up/, dashboard/account/create-site.html)
+   as Stripe Checkout's own: across the card, as tall as a payment field
+   (.pay-field, 44px), with its 6px corners and 16px words in Checkout's
+   medium weight, so it sits with the fields above it and with PayPal's
+   buttons, which are square-cornered too */
+.sign-up-card input[type="submit"],
+.sign-up-card .sign-up-button {
+  box-sizing: border-box;
+  height: 44px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(0, 113, 227);
+  color: rgb(255, 255, 255);
+  font: 500 16px / 24px var(--font-family);
+  letter-spacing: normal;
+}
+
+.sign-up-card input[type="submit"]:hover,
+.sign-up-card .sign-up-button:hover {
+  background: rgb(0, 119, 237);
+}
+
+.sign-up-card input[type="submit"]:active,
+.sign-up-card .sign-up-button:active {
+  background: rgb(0, 110, 219);
+}
+
+.sign-up-card input[type="submit"]:focus-visible,
+.sign-up-card .sign-up-button:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+.sign-up-card input[type="submit"].working {
+  background: var(--light-background-color);
+  color: var(--light-text-color);
+}
+
+/* Sign up's total (dashboard/sign-up/index.html), as a checkout's last
+   line: under a hairline, Total on the left and the amount on the right,
+   as the terms above them (.sign-up-terms), both on one baseline */
+.sign-up-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-color);
+  font-size: 13px;
+  line-height: 24px;
+}
+
+/* "Total" as the steps' current one (.sign-up-step.is-current) */
+.sign-up-total span {
+  color: var(--medium-text-color);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sign-up-total strong {
+  color: var(--medium-text-color);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sign up's price (dashboard/sign-up/index.html), as a checkout states
+   it: the amount large with its period beside it, smaller, on its
+   baseline, in a line of 32px */
+.sign-up-price {
+  margin: 16px 0 24px;
+}
+
+.sign-up-price p {
+  margin: 0;
+}
+
+.sign-up-price-amount {
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 32px;
+}
+
+.sign-up-price-amount strong {
+  margin-right: 4px;
+  color: var(--text-color);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+/* Sign up's payment step (dashboard/sign-up/index.html): the steps,
+   price, terms and total on the page's white, 32px over the payment
+   methods' own card (.pay-methods) */
+.sign-up-summary .sign-up-total {
+  margin-bottom: 32px;
+}
+
+/* The cancellation, refund and terms, small, over the total due */
+.sign-up-terms {
+  margin: 0 0 16px;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The header (partials/header.css) with no fade behind it, scrolling
+   away above the card on narrow screens */
+.sign-up-page .public-header {
+  position: relative;
+  background: none;
+}
+
+.sign-up-page .public-header::before,
+.sign-up-page .public-header::after {
+  content: none;
+}
+
+/* Main's and its section's padding and main's 101vh (base.css) would
+   push the card down and leave the page scrolling past it */
+.sign-up-page main.content,
+.sign-up-page .main-section {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Sign up's steps (dashboard/sign-up/) on the page's white, as wide as
+   Stripe Checkout's column, 378px (its payment list, .pay-methods) */
+.sign-up-page .authenticate-container {
+  max-width: 378px;
+  margin: 0 auto;
+  padding: 0 0 2rem;
+}
+
+.sign-up-page .authenticate-container form {
+  max-width: 378px;
+}
+
+/* Pricing's plan (pricing.html) as sign-up's card, below at any width:
+   the price and terms without the steps, then the features in the terms'
+   words, and the steps' button as a link */
+.pricing-sign-up-card {
+  /* Sign-up's black, not the documentation layout's #111 */
+  --text-color: #000;
+  box-sizing: border-box;
+  width: 426px;
+  max-width: 100%;
+  color: var(--text-color);
+  padding: 8px 24px 24px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #ededed;
+}
+
+.pricing-sign-up-card .pricing-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pricing-sign-up-card .pricing-features li {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.pricing-sign-up-card .pricing-features .icon-small-check {
+  margin-right: 6px;
+  color: var(--light-text-color);
+}
+
+.pricing-sign-up-card .pricing-features li:last-child {
+  margin-bottom: 0;
+}
+
+.pricing-sign-up-card .sign-up-button {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Wider than a phone, each step's whole form in a card of its own, as
+   Stripe's checkout draws one: the payment methods' ring (.pay-methods),
+   in a lighter grey, without their shadow. The container widens by the card's
+   padding, so what's inside keeps its width */
+@media (min-width: 480px) {
+  .sign-up-page .authenticate-container {
+    max-width: 426px;
+  }
+
+  .sign-up-page .authenticate-container form.sign-up-card {
+    box-sizing: border-box;
+    max-width: none;
+    padding: 8px 24px 24px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #ededed;
+  }
+}
+
+/* Wide enough that the card clears the logo and the close button, the
+   header floats over the page, out of its flow, and the card centres in
+   the viewport, at least 2rem from its top and bottom */
+@media (min-width: 900px) {
+  .sign-up-page .public-header {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .sign-up-page .authenticate-container {
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 0;
+  }
+}
+
+/* Once someone switches between card and PayPal, the card stops
+   centring and stays where it was, its top fixed while its height follows
+   the tab (dashboard/sign-up/index.html sets the padding-top) */
+@media (min-width: 900px) {
+  .sign-up-page .authenticate-container.is-pinned {
+    justify-content: flex-start;
+  }
+}
+
+/* The method not chosen, out of the card's flow so the card is the chosen
+   one's height, but still laid out at its width, so PayPal's buttons
+   render while hidden. Clipped to no height as well as hidden: PayPal's
+   buttons have a 0.2s transition of their own, which holds them visible
+   over the card fields for that long after switching back to card */
+.sign-up-methods {
+  position: relative;
+}
+
+.sign-up-methods > .is-hidden {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Sign up's payment methods (dashboard/sign-up/index.html) as Stripe
+   Checkout lists them (checkout.stripe.dev), its sizes and colours
+   measured from it: a white list with a hairline ring and a soft shadow,
+   a row each, the chosen one opening beneath its row */
+.pay-methods {
+  margin: 4px 0 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  color: rgba(26, 26, 26, 0.9);
+}
+
+.pay-method + .pay-method {
+  border-top: 1px solid rgba(26, 26, 26, 0.1);
+}
+
+/* A row: radio, icon, name and, for the card when it isn't chosen, the
+   brands at the far end. Grey on hover, inset 4px with rounded corners */
+.pay-method-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 16px;
+  color: rgba(26, 26, 26, 0.9);
+  font-size: 14px;
+  line-height: 18.2px;
+  cursor: pointer;
+}
+
+/* Not blue when its radio has focus, as other labels go in a form
+   (css/base.css) */
+form div:focus-within > .pay-method-header {
+  color: rgba(26, 26, 26, 0.9);
+}
+
+.pay-method-header::before {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  z-index: 0;
+  border-radius: 6px;
+  background: #f7f7f7;
+  opacity: 0;
+  transition: opacity 0.15s cubic-bezier(0.3, 0.3, 0.3, 1);
+  content: "";
+}
+
+.pay-method-header:hover::before {
+  opacity: 1;
+}
+
+.pay-method-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* The real radio, hidden but focusable; the drawn one beside it */
+.pay-method-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.pay-radio {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(26, 26, 26, 0.4);
+}
+
+.pay-method-input:checked + .pay-radio {
+  box-shadow: inset 0 0 0 5px #000;
+}
+
+.pay-method-input:focus-visible + .pay-radio {
+  outline: 2px solid rgb(50, 151, 211);
+  outline-offset: 2px;
+}
+
+.pay-method-icon {
+  flex: none;
+  width: 24px;
+  height: 16px;
+  margin-right: 8px;
+}
+
+.pay-method-name {
+  flex: 1;
+}
+
+.pay-brands {
+  display: flex;
+  gap: 4px;
+}
+
+.pay-brands img {
+  display: block;
+  width: 24px;
+  height: 16px;
+}
+
+.pay-method.is-selected .pay-method-brands {
+  display: none;
+}
+
+/* The email, in the card's row above its fields, as a Checkout input
+   (.pay-field) */
+.pay-method-content .pay-email-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  color: rgba(26, 26, 26, 0.9);
+  font: 400 16px / 24px -apple-system, "system-ui", "Segoe UI", Roboto,
+    "Helvetica Neue", Ubuntu, sans-serif;
+  transition: box-shadow 0.15s ease;
+}
+
+.pay-method-content .pay-email-input:focus {
+  box-shadow:
+    0 0 0 1px rgb(50, 151, 211),
+    0 1px 1px rgba(0, 0, 0, 0.07),
+    0 0 0 3px rgba(50, 151, 211, 0.3);
+}
+
+/* The chosen card's fields: Card information, then the number across
+   the top and the expiry and CVC side by side beneath it, each Checkout's
+   input, their rings meeting */
+.pay-method-content {
+  padding: 0 16px 16px;
+}
+
+.pay-method:not(.is-selected) .pay-method-content {
+  display: none;
+}
+
+/* Grey whatever has focus, not blue as other labels go in a form
+   (css/base.css) */
+form div:focus-within > .pay-field-label {
+  color: rgba(26, 26, 26, 0.7);
+}
+
+/* In a 20.8px line, its words 3px down, as Checkout's label sits */
+.pay-field-label {
+  display: block;
+  box-sizing: border-box;
+  height: 20.8px;
+  margin-bottom: 4.2px;
+  padding-top: 3px;
+  color: rgba(26, 26, 26, 0.7);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16.9px;
+}
+
+.pay-card-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pay-field {
+  position: relative;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 10px 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.15s ease;
+}
+
+.pay-field-number {
+  grid-column: 1 / 3;
+  padding-right: 48px;
+  border-radius: 6px 6px 0 0;
+}
+
+.pay-field-expiry {
+  border-radius: 0 0 0 6px;
+}
+
+.pay-field-cvc {
+  padding-right: 48px;
+  border-radius: 0 0 6px;
+}
+
+/* Invalid once Stripe says so: a pale red ring, red words (the element's
+   own style) and a warning at the field's end in place of its icon. A
+   focused field keeps its blue ring (.is-focused, after) */
+.pay-field.is-invalid {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px rgb(239, 152, 150),
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+}
+
+.pay-field.is-focused {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px rgb(50, 151, 211),
+    0 1px 1px rgba(0, 0, 0, 0.07),
+    0 0 0 3px rgba(50, 151, 211, 0.3);
+}
+
+.pay-field-end {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  height: 16px;
+}
+
+.pay-field-error-icon {
+  display: none;
+  width: 12px;
+  height: 12px;
+  color: rgb(220, 39, 39);
+}
+
+.pay-field.is-invalid .pay-field-error-icon {
+  display: block;
+}
+
+.pay-field.is-invalid .pay-card-icon,
+.pay-field.is-invalid .pay-cvc-icon {
+  display: none;
+}
+
+/* Stripe's grey card for any card number (its "unknown" brand icon), and
+   its CVC icon, 12px from the end */
+.pay-card-icon {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 24px;
+  height: 16px;
+}
+
+.pay-cvc-icon {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 30px;
+  height: 16px;
+}
+
+/* The first field's error under the fields */
+.pay-field-error {
+  margin: 0;
+  padding-top: 4px;
+  color: rgb(220, 39, 39);
+  font-size: 13px;
+  line-height: 16.9px;
+}
+
+.pay-field-error:empty {
+  display: none;
+}
+
+/* The chosen method's button 24px under the payment methods */
+.sign-up-panel + .sign-up-methods input[type="submit"] {
+  margin-top: 24px;
+  margin-bottom: 0;
+}
+
+/* Powered by Stripe under the pay button, as Stripe Checkout's footer:
+   12px words and the 33px logo in the same grey, the logo centred on the
+   line, the words 16px below the button */
+.sign-up-powered {
+  margin: 16px 0 0;
+  color: rgba(26, 26, 26, 0.8);
+  font: 400 12px / 15.6px -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Ubuntu, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sign-up-powered svg {
+  width: 33px;
+  height: 16px;
+  vertical-align: middle;
+  fill: rgba(26, 26, 26, 0.8);
+}
+
+.sign-up-panel + .sign-up-methods #paypal-button-container {
+  margin-top: 24px;
+}
+
+/* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
+   across the top of the form, Sign up then an arrow then Create website
+   (the arrow is the list's ::before, ordered between its two items, in
+   the upcoming step's lighter grey). This step's name in the darker grey.
+   The size of Powered by Stripe (.sign-up-powered), the smallest words in
+   the payment methods' card, and the weight of its labels */
+.sign-up-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 16px 0;
+  list-style: none;
+}
+
+.sign-up-steps::before {
+  order: 1;
+  color: var(--light-text-color);
+  font-size: 12px;
+  line-height: 15.6px;
+  content: "\2192";
+  /* Decorative: screen readers skip it where alt text is supported */
+  content: "\2192" / "";
+}
+
+.sign-up-step {
+  margin: 0;
+  padding: 0;
+  color: var(--light-text-color);
+  font-size: 12px;
+  line-height: 15.6px;
+}
+
+.sign-up-step:last-child {
+  order: 2;
+}
+
+.sign-up-step.is-current {
+  color: var(--medium-text-color);
+  font-weight: 500;
+}
+
+/* The first site's title (dashboard/account/create-site.html), as wide as
+   the email and password fields, and Skip under its button as a small
+   link, as Powered by Stripe is under the card's */
+.sign-up-card input[name="title"] {
+  display: block;
+  width: 100%;
+}
+
+.sign-up-skip {
+  margin: 0;
+  text-align: center;
+}
+
+.sign-up-skip button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--medium-text-color);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sign-up-skip button:hover {
+  color: var(--text-color);
+}
+
+/* Sign up opened from a link on another page (js/sign-up-modal.js): the
+   sign-up page as a sheet over the whole window, the page behind kept
+   still. The dialog carries sign-up's body classes, so it looks as the
+   page does visited directly */
+.sign-up-modal {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--background-color);
+  color: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sign-up-modal::backdrop {
+  background: transparent;
+}
+
+/* :root, to outrank documentation-layout.css's scrollbar on html, which
+   would leave the sheet that much narrower than the page */
+:root.has-sign-up-modal,
+:root.has-sign-up-modal body {
+  overflow: hidden;
+}
+
+/* Stripe's card fields, each with a grey bar where its placeholder will
+   be, until Stripe has drawn all three (dashboard/sign-up/index.html) */
+.pay-card-fields.is-loading .pay-field::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  width: 150px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.pay-card-fields.is-loading .pay-field-expiry::before {
+  width: 64px;
+}
+
+.pay-card-fields.is-loading .pay-field-cvc::before {
+  width: 36px;
+}
+
+/* PayPal's buttons in grey until they've rendered: the height they
+   render at (its button and the debit or credit card button, 138px), so
+   the card's height doesn't change when they arrive */
+#paypal-button-container.is-loading {
+  min-height: 138px;
+  border-radius: 4px;
+  background: var(--surface-muted-color, #f4f3f1);
 }

@@ -1,60 +1,9 @@
 <section class="authenticate-container">
-
-
-
-<style> 
-
-#card {
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 12px 10px;
-  height: 16px;
-}
-
-.tabs {
-        margin: 0 0 2em 0;
-        display: flex;
-        border-bottom: 1px solid var(--border-color);
-      }
-      .tabs input {
-        display: none;
-      }
-    
-      .tabs label {
-        display: inline-block;
-        box-sizing: border-box;
-        font-size: var(--small-font-size);
-        padding: 0 0 0.5em;
-        margin: 0 1.4em -1px 0;
-        border-bottom: 1px solid transparent;
-        cursor: pointer;
-        color: var(--medium-text-color);
-      }
-      .tabs label:hover {
-        color: var(--text-color);
-      }
-    
-      .tabs input:checked + label {
-        color: var(--text-color);
-        border-bottom-color: var(--text-color)
-      }
-    
-      svg.Footer-PoweredBy-Icon {
-        width: 33px;
-        height: 15px;
-        vertical-align: middle;
-        position: relative;
-        top: -0.5px
-      }
-    
-      svg.Footer-PoweredBy-Icon path {
-        fill: var(--light-text-color);
-      }
-    
-        
-</style>
-<form id="payment-form" method="POST" style="flex-basis:50%;max-width: 360px;">
-  
+<form id="payment-form" class="sign-up-card" method="POST">
+  <!-- The steps, price, terms and total, then the payment methods in
+       their own card (css/authenticate.css) -->
+  <div class="sign-up-panel">
+  <div class="sign-up-summary">
   {{> sign-up-header}}
   
     {{#subscription}}
@@ -62,9 +11,17 @@
     {{/subscription}}
 
     {{^subscription}}
-      <p style="margin-top: 0;">{{price}} per month per site. You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p><br>
+    <!-- What it costs, as a checkout states it, then the terms and the
+         total (css/authenticate.css) -->
+    <div class="sign-up-price">
+      <p class="sign-up-price-amount"><strong>{{price}}</strong> per month per site</p>
+    </div>
+    <p class="sign-up-terms">Billed monthly. We refund your payment in full if you delete your account in the first 30 days. You can cancel at any point. You must agree to the <a href="/terms">terms of use</a>.</p>
+    <!-- Above the payment tabs, so it shows for card and PayPal alike:
+         a hairline, then Total and the amount at either end of one line
+         (css/authenticate.css) -->
+    <p class="sign-up-total"><span>Total</span> <strong>{{ price }}.00</strong></p>
     {{/subscription}}
-
 <noscript>
   <p class="error">
     Enable JavaScript to purchase an account. Payments are
@@ -73,60 +30,65 @@
   </p>
 </noscript>
 
-  <div class="tabs">
-   <input type="radio" id="card-radio" name="payment_method" value="card" checked>
-    <label for="card-radio" style="cursor:pointer">Pay by card</label>
-    <input type="radio" id="paypal-radio" name="payment_method" value="paypal">
-    <label for="paypal-radio" style="cursor:pointer">Pay with PayPal</label>
-  </div>
-   
-<div id="card_method">
-
   {{#error}}
-<p id="error" class="error" role="alert">{{ error }}</p>
-{{/error}}
-{{^error}}
-<p id="error" class="error" role="alert" style="display: none"></p>
-{{/error}}
+  <p id="error" class="error" role="alert">{{ error }}</p>
+  {{/error}}
+  {{^error}}
+  <p id="error" class="error" role="alert" style="display: none"></p>
+  {{/error}}
+  </div>
 
-
-        <p>
-          <label for="email">Your email address</label>
-          <input id="email" type="email" autocomplete="email" class="email" name="email" maxlength="{{maxEmailLength}}" autofocus />
-        </p>
-
-        <div>
-        <label for="card">
-          Your card
-        </label>
-        <div id="card" class="field"></div>
-      </div>
-
-
-        
-        <p style="margin-bottom: 0;">
-          <label>Total due today</label>
-        </p>
-        <hr
-          style="
-            margin: 2px 0;
-            border: none;
-            border-top: 1px solid var(--border-color)
-          " />
-        <p style="margin-top: 4px">{{ price }}.00</p>
-        <input
-          type="submit"
-          value="Subscribe"
-          onclick="this.classList.add('working')" />
-
-          <p style="font-size: 12px;color:var(--light-text-color);text-align: center;margin-top: 0;">Powered by <svg class="Footer-PoweredBy-Icon" focusable="false" width="33" height="15" role="img" aria-labelledby="stripe-title"><title id="stripe-title">Stripe</title><g fill-rule="evenodd"><path d="M32.956 7.925c0-2.313-1.12-4.138-3.261-4.138-2.15 0-3.451 1.825-3.451 4.12 0 2.719 1.535 4.092 3.74 4.092 1.075 0 1.888-.244 2.502-.587V9.605c-.614.307-1.319.497-2.213.497-.876 0-1.653-.307-1.753-1.373h4.418c0-.118.018-.588.018-.804zm-4.463-.859c0-1.02.624-1.445 1.193-1.445.55 0 1.138.424 1.138 1.445h-2.33zM22.756 3.787c-.885 0-1.454.415-1.77.704l-.118-.56H18.88v10.535l2.259-.48.009-2.556c.325.235.804.57 1.6.57 1.616 0 3.089-1.302 3.089-4.166-.01-2.62-1.5-4.047-3.08-4.047zm-.542 6.225c-.533 0-.85-.19-1.066-.425l-.009-3.352c.235-.262.56-.443 1.075-.443.822 0 1.391.922 1.391 2.105 0 1.211-.56 2.115-1.39 2.115zM18.04 2.766V.932l-2.268.479v1.843zM15.772 3.94h2.268v7.905h-2.268zM13.342 4.609l-.144-.669h-1.952v7.906h2.259V6.488c.533-.696 1.436-.57 1.716-.47V3.94c-.289-.108-1.346-.307-1.879.669zM8.825 1.98l-2.205.47-.009 7.236c0 1.337 1.003 2.322 2.34 2.322.741 0 1.283-.135 1.581-.298V9.876c-.289.117-1.716.533-1.716-.804V5.865h1.716V3.94H8.816l.009-1.96zM2.718 6.235c0-.352.289-.488.767-.488.687 0 1.554.208 2.241.578V4.202a5.958 5.958 0 0 0-2.24-.415c-1.835 0-3.054.957-3.054 2.557 0 2.493 3.433 2.096 3.433 3.17 0 .416-.361.552-.867.552-.75 0-1.708-.307-2.467-.723v2.15c.84.362 1.69.515 2.467.515 1.879 0 3.17-.93 3.17-2.548-.008-2.692-3.45-2.213-3.45-3.225z"></path></g></svg></span>
+  <!-- The payment methods as Stripe Checkout lists them
+       (checkout.stripe.dev, css/authenticate.css): a row each, a radio,
+       its icon and name; the chosen one opens beneath its row (the card's
+       fields), and the button under the list is the chosen method's own -->
+  <div class="pay-methods" role="radiogroup" aria-label="Payment method">
+    <div class="pay-method is-selected" data-method="card">
+      <label class="pay-method-header">
+        <input class="pay-method-input" type="radio" id="card-radio" name="payment_method" value="card" checked>
+        <span class="pay-radio" aria-hidden="true"></span>
+        <img class="pay-method-icon" src="{{#cdn}}/images/payment/card.svg{{/cdn}}" alt="" width="24" height="16">
+        <span class="pay-method-name">Card</span>
+        <span class="pay-brands pay-method-brands" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span>
+      </label>
+      <div class="pay-method-content" id="card_method">
+        <!-- The card's, since PayPal gives its own -->
+        <label class="pay-field-label" for="email">Your email address</label>
+        <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" maxlength="{{maxEmailLength}}" autofocus />
+        <span class="pay-field-label" id="card-information">Card information</span>
+        <div class="pay-card-fields is-loading" role="group" aria-labelledby="card-information">
+          <div class="pay-field pay-field-number"><div id="card-number"></div><img class="pay-card-icon" src="{{#cdn}}/images/payment/unknown.svg{{/cdn}}" alt="" width="24" height="16"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
+          <div class="pay-field pay-field-expiry"><div id="card-expiry"></div><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
+          <div class="pay-field pay-field-cvc"><div id="card-cvc"></div><img class="pay-cvc-icon" src="{{#cdn}}/images/payment/cvc.svg{{/cdn}}" alt="" width="30" height="20"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
         </div>
+        <!-- The first of the fields' errors, as Checkout gives one -->
+        <p class="pay-field-error" id="card-error" role="alert"></p>
+      </div>
+    </div>
+    <div class="pay-method" data-method="paypal">
+      <label class="pay-method-header">
+        <input class="pay-method-input" type="radio" id="paypal-radio" name="payment_method" value="paypal">
+        <span class="pay-radio" aria-hidden="true"></span>
+        <img class="pay-method-icon" src="{{#cdn}}/images/payment/paypal.svg{{/cdn}}" alt="" width="24" height="16">
+        <span class="pay-method-name">PayPal</span>
+      </label>
+    </div>
+  </div>
+  </div>
+
+  <!-- The chosen method's button: the one not chosen hidden but still laid
+       out, so PayPal's buttons render (css/authenticate.css) -->
+  <div class="sign-up-methods">
+    <div id="card_action">
+      <input type="submit" value="Pay and subscribe" onclick="this.classList.add('working')" />
+      <p class="sign-up-powered">Powered by <svg focusable="false" width="33" height="15" role="img" aria-labelledby="stripe-title"><title id="stripe-title">Stripe</title><g fill-rule="evenodd"><path d="M32.956 7.925c0-2.313-1.12-4.138-3.261-4.138-2.15 0-3.451 1.825-3.451 4.12 0 2.719 1.535 4.092 3.74 4.092 1.075 0 1.888-.244 2.502-.587V9.605c-.614.307-1.319.497-2.213.497-.876 0-1.653-.307-1.753-1.373h4.418c0-.118.018-.588.018-.804zm-4.463-.859c0-1.02.624-1.445 1.193-1.445.55 0 1.138.424 1.138 1.445h-2.33zM22.756 3.787c-.885 0-1.454.415-1.77.704l-.118-.56H18.88v10.535l2.259-.48.009-2.556c.325.235.804.57 1.6.57 1.616 0 3.089-1.302 3.089-4.166-.01-2.62-1.5-4.047-3.08-4.047zm-.542 6.225c-.533 0-.85-.19-1.066-.425l-.009-3.352c.235-.262.56-.443 1.075-.443.822 0 1.391.922 1.391 2.105 0 1.211-.56 2.115-1.39 2.115zM18.04 2.766V.932l-2.268.479v1.843zM15.772 3.94h2.268v7.905h-2.268zM13.342 4.609l-.144-.669h-1.952v7.906h2.259V6.488c.533-.696 1.436-.57 1.716-.47V3.94c-.289-.108-1.346-.307-1.879.669zM8.825 1.98l-2.205.47-.009 7.236c0 1.337 1.003 2.322 2.34 2.322.741 0 1.283-.135 1.581-.298V9.876c-.289.117-1.716.533-1.716-.804V5.865h1.716V3.94H8.816l.009-1.96zM2.718 6.235c0-.352.289-.488.767-.488.687 0 1.554.208 2.241.578V4.202a5.958 5.958 0 0 0-2.24-.415c-1.835 0-3.054.957-3.054 2.557 0 2.493 3.433 2.096 3.433 3.17 0 .416-.361.552-.867.552-.75 0-1.708-.307-2.467-.723v2.15c.84.362 1.69.515 2.467.515 1.879 0 3.17-.93 3.17-2.548-.008-2.692-3.45-2.213-3.45-3.225z"></path></g></svg></p>
+    </div>
+    <div id="paypal_method" class="is-hidden">
+      <div id="paypal-button-container" class="is-loading"></div>
+    </div>
+  </div>
         <input type="hidden" name="_csrf" value="{{csrftoken}}">
         <input type="hidden" class="paymentMethod" name="paymentMethod" />
-        <div id="paypal_method" style="display: none">
-         
-          <div id="paypal-button-container"></div>
-        </div>  
       </form>
 
       <script src="https://www.paypal.com/sdk/js?client-id={{
@@ -136,33 +98,54 @@
 
 
     <script>
-        // show or hide the card or paypal method based on the radio button selected
-        const cardMethod = document.getElementById("card_method");
-      const paypalMethod = document.getElementById("paypal_method");
+      // The chosen method's row open, its button under the list
       const cardRadio = document.getElementById("card-radio");
       const paypalRadio = document.getElementById("paypal-radio");
+      const cardAction = document.getElementById("card_action");
+      const paypalMethod = document.getElementById("paypal_method");
 
-      // when the page loads, detect which radio button is selected and show the appropriate method
-      window.onload = function () {
-        if (cardRadio.checked) {
-          cardMethod.style.display = "block";
-          paypalMethod.style.display = "none";
-        } else if (paypalRadio.checked) {
-          cardMethod.style.display = "none";
-          paypalMethod.style.display = "block";
-        }
-      };
+      // Before the card's height changes, hold its top where it is: the
+      // container stops centring it and pads down to the same place
+      const container = document.querySelector(".authenticate-container");
+      const signupCard = document.getElementById("payment-form");
+      function pinCard() {
+        if (container.classList.contains("is-pinned")) return;
+        const offset =
+          signupCard.getBoundingClientRect().top -
+          container.getBoundingClientRect().top;
+        container.style.paddingTop = offset + "px";
+        container.classList.add("is-pinned");
+      }
 
-      cardRadio.addEventListener("click", () => {
-        cardMethod.style.display = "block";
-        paypalMethod.style.display = "none";
+      function showMethod() {
+        pinCard();
+        const card = cardRadio.checked;
+        document
+          .querySelector('.pay-method[data-method="card"]')
+          .classList.toggle("is-selected", card);
+        document
+          .querySelector('.pay-method[data-method="paypal"]')
+          .classList.toggle("is-selected", !card);
+        cardAction.classList.toggle("is-hidden", !card);
+        paypalMethod.classList.toggle("is-hidden", card);
+      }
+
+      // A browser that restores the chosen method on going back
+      window.addEventListener("pageshow", function () {
+        if (paypalRadio.checked) showMethod();
       });
-      paypalRadio.addEventListener("click", () => {
-        cardMethod.style.display = "none";
-        paypalMethod.style.display = "block";
-      });        
 
-      paypal
+      cardRadio.addEventListener("change", showMethod);
+      paypalRadio.addEventListener("change", showMethod);
+
+      // PayPal chosen before this ran (opened over another page,
+      // js/sign-up-modal.js, the form can be clicked before its scripts load)
+      if (paypalRadio.checked) showMethod();
+
+      // Grey until PayPal's buttons have rendered (css/authenticate.css). A
+      // blocker that stops PayPal's script leaves the card working
+      const paypalContainer = document.getElementById("paypal-button-container");
+      if (window.paypal) paypal
         .Buttons({
           createSubscription: function (data, actions) {
             return actions.subscription.create({
@@ -178,7 +161,11 @@
               "/sign-up/paypal?subscriptionID=" + data.subscriptionID;
           }
         })
-        .render("#paypal-button-container"); // Renders the PayPal button
+        .render("#paypal-button-container") // Renders the PayPal button
+        .then(function () {
+          paypalContainer.classList.remove("is-loading");
+        });
+      else paypalContainer.classList.remove("is-loading");
     </script>
 
 <script src="https://js.stripe.com/v3/"></script>
@@ -186,42 +173,79 @@
  var stripe = Stripe('{{stripe_key}}');  // Use your actual publishable key
   var elements = stripe.elements();
 
+  // As Stripe Checkout's own fields (css/authenticate.css, .pay-field)
   var style = {
     base: {
+      color: 'rgba(26, 26, 26, 0.9)',
+      fontFamily: '-apple-system, "system-ui", "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif',
       fontSize: '16px',
-      color: "#000",
-      iconColor: "#909bb0",
+      lineHeight: '24px',
+      fontVariantNumeric: 'tabular-nums',
       '::placeholder': {
-        color: "#909bb0"
-      },
+        color: 'rgba(26, 26, 26, 0.6)'
+      }
+    },
+    invalid: {
+      color: 'rgb(220, 39, 39)'
     }
   };
 
+  // The number, expiry and CVC each in their own field, as Checkout has them
+  // Without Stripe's Link button in the number field, which Checkout's
+  // own field doesn't show either
+  var card = elements.create('cardNumber', {style: style, placeholder: '1234 1234 1234 1234', disableLink: true});
+  var cardExpiry = elements.create('cardExpiry', {style: style});
+  var cardCvc = elements.create('cardCvc', {style: style, placeholder: 'CVC'});
 
-  // Create a single card input
-  var card = elements.create('card', {style: style});
+  card.mount('#card-number');
+  cardExpiry.mount('#card-expiry');
+  cardCvc.mount('#card-cvc');
 
-  card.mount('#card');
+  // Each field grey until Stripe has drawn all three (css/authenticate.css)
+  var cardFields = document.querySelector('.pay-card-fields');
+  var waiting = 3;
+  [card, cardExpiry, cardCvc].forEach(function (element) {
+    element.on('ready', function () {
+      if (--waiting === 0) cardFields.classList.remove('is-loading');
+    });
+  });
 
-  function setFocusColor(elementId) {
-    document.getElementById(elementId).style.borderColor = 'var(--accent-color)';
-    document.querySelector('label[for="' + elementId + '"]').style.color = 'var(--accent-color)';
+  // Each field's state as Checkout shows it: blue while focused; once
+  // Stripe finds an error, red with a warning icon at its end, and the
+  // first field's error under them all
+  var fieldErrors = {};
+  var cardError = document.getElementById('card-error');
+
+  function showFirstError() {
+    var first = ['number', 'expiry', 'cvc'].filter(function (name) {
+      return fieldErrors[name];
+    })[0];
+    cardError.textContent = first ? fieldErrors[first] : '';
   }
 
-  function resetFocusColor(elementId) {
-    document.getElementById(elementId).style.borderColor = 'var(--border-color)';
-    document.querySelector('label[for="' + elementId + '"]').style.color = '';
-  }
+  [[card, 'number'], [cardExpiry, 'expiry'], [cardCvc, 'cvc']].forEach(function (pair) {
+    var element = pair[0];
+    var name = pair[1];
+    var field = document.querySelector('.pay-field-' + name);
 
-  card.on('focus', function () {
+    element.on('focus', function () {
+      // Hold the card's top before an error line can change its height
+      pinCard();
       // reset the error message and enable the submit button
       document.getElementById('error').style.display = 'none';
       document.querySelector('input[type="submit"]').classList.remove('working');
-      setFocusColor(card._parent.id);
+      field.classList.add('is-focused');
     });
-    card.on('blur', function () {
-      resetFocusColor(card._parent.id);
+    element.on('blur', function () {
+      field.classList.remove('is-focused');
     });
+    element.on('change', function (event) {
+      fieldErrors[name] = event.error ? event.error.message : '';
+      field.classList.toggle('is-invalid', !!event.error);
+      showFirstError();
+
+    });
+  });
 
   function renderError(message){
     var errorElement = document.getElementById('error');

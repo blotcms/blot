@@ -391,7 +391,7 @@ a.bordered-button {
 }
 
 /* At the top of the right column, the homepage carousel's arrows
-   (css/home.css, .home-carousel-arrow) to the previous and next template
+   (css/base.css, .home-carousel-arrow) to the previous and next template
    in /templates' order, and on the right the same circle back to
    /templates */
 .template-page-nav {
@@ -525,6 +525,31 @@ a.bordered-button {
 .has-template-modal,
 .has-template-modal body {
   overflow: hidden;
+}
+
+/* While the page loads, the room its two buttons take, so nothing moves
+   when they arrive */
+.template-page-actions-placeholder {
+  height: 80px;
+}
+
+/* The screenshot and the folder each hidden in their grey card until all
+   their pictures have loaded, then faded in */
+.template-modal .template-preview-link > *,
+.template-modal .template-folder {
+  transition: opacity 300ms ease;
+}
+
+.template-modal .template-preview.is-loading .template-preview-link > *,
+.template-modal .template-folder.is-loading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-modal .template-preview-link > *,
+  .template-modal .template-folder {
+    transition: none;
+  }
 }
 
 /* The screenshot on the left, three quarters of the width; the folder,
@@ -696,6 +721,12 @@ a.bordered-button {
    to lay out as the card's own child */
 .template-preview-link > picture {
   display: contents;
+}
+
+/* Its <source>s aren't hidden by browsers' own styles, so inside the
+   grid they would each take a row and push the image down */
+.template-preview-link > picture > source {
+  display: none;
 }
 
 .template-preview-image {
@@ -1080,7 +1111,7 @@ body.watch-page .public-account {
 .watch-screen .video-embed,
 .watch-screen .watch-close {
   opacity: 0;
-  transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
 .watch-screen.is-active .video-embed,
@@ -1088,8 +1119,7 @@ body.watch-page .public-account {
 body.watch-page .watch-screen .video-embed,
 body.watch-page .watch-screen .watch-close {
   opacity: 1;
-  transition: opacity 0.5s ease 0.45s, background-color 0.2s ease,
-    color 0.2s ease;
+  transition: opacity 0.5s ease 0.45s, background-color 0.2s ease;
 }
 
 /* The logo turns white as the screen goes black, not at once */
@@ -1097,33 +1127,6 @@ body.watch-page .watch-screen .watch-close {
 .site-brand-logo {
   transition: background-color 0.2s ease, color 0.45s ease, filter 0.45s ease,
     opacity 0.45s ease;
-}
-
-.watch-close-icon {
-  position: relative;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.watch-close-icon::before,
-.watch-close-icon::after {
-  position: absolute;
-  top: 9px;
-  left: 0;
-  width: 20px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: currentColor;
-  content: '';
-}
-
-.watch-close-icon::before {
-  transform: rotate(45deg);
-}
-
-.watch-close-icon::after {
-  transform: rotate(-45deg);
 }
 
 body.watch-page .main-section {
@@ -1144,69 +1147,6 @@ body.watch-page .main-section {
 
 .pricing-card__period {
   font-size: var(--medium-font-size);
-}
-
-/* The pricing page (pricing.html): the plan in a grey card at the top of
-   the documentation layout's column, one feature per row, and the
-   homepage's grey button (css/home.css, .home-intro-cta) in white */
-.pricing-plan {
-  padding: 28px 24px;
-  border-radius: 8px;
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-/* The price, then the period beside it on the same baseline, in the
-   navigation links' grey */
-.pricing-amount {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 20px;
-}
-
-.documentation-article .pricing-price {
-  margin: 0;
-  font: 400 32px / 32px var(--font-family);
-  letter-spacing: normal;
-}
-
-.documentation-article .pricing-period {
-  margin: 0;
-  color: #767676;
-}
-
-.pricing-features {
-  margin: 0 0 24px;
-  padding: 0;
-  list-style: none;
-}
-
-.pricing-features li {
-  margin: 0 0 10px;
-  padding: 0;
-  border: 0;
-}
-
-.pricing-features li:last-child {
-  margin-bottom: 0;
-}
-
-.pricing-features .icon-small-check {
-  margin-right: 6px;
-  color: var(--light-text-color);
-}
-
-.pricing-plan .pricing-create {
-  display: block;
-  width: 100%;
-}
-
-/* The refund promise under the button, small and light */
-.pricing-plan .pricing-refund {
-  margin: 12px 0 0;
-  color: var(--light-text-color);
-  font-size: 12px;
-  line-height: 16px;
 }
 
 .feature-list {
