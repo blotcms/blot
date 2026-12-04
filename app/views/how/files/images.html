@@ -104,4 +104,4 @@ Trip to France
   </tbody>
 </table>
 
-<p>The images themselves which are served on your site always have their EXIF removed regardless of this setting.</p>
+<p>This setting changes only what Blot reads from your photos, not what readers can download. When the <span class="ui-action">Cache</span> image plugin optimizes a JPEG or PNG in a post, the copy it serves has no EXIF data, and neither do thumbnails. The original file keeps all of its metadata, location included, and <a href="/how#your-folder-is-public">anyone can open it at its own address</a>. Blot also serves the original when the plugin is off or can't optimize the image, when the image's address ends in <code>?static</code>, and for other formats. To keep a photo's location private, remove it before you add the photo to your folder.</p>
