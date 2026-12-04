@@ -671,6 +671,21 @@ form div:focus-within > .pay-field-label {
   fill: rgba(26, 26, 26, 0.8);
 }
 
+/* The terms under the button, in the same small grey as the line above */
+.sign-up-agree {
+  margin: 12px 0 0;
+  color: rgba(26, 26, 26, 0.8);
+  font: 400 12px / 15.6px -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Ubuntu, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sign-up-agree a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .sign-up-panel + .sign-up-methods #paypal-button-container {
   margin-top: 24px;
 }
