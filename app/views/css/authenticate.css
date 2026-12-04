@@ -246,7 +246,9 @@
 
 /* The method not chosen, out of the card's flow so the card is the chosen
    one's height, but still laid out at its width, so PayPal's buttons
-   render while hidden */
+   render while hidden. Clipped to no height as well as hidden: PayPal's
+   buttons have a 0.2s transition of their own, which holds them visible
+   over the card fields for that long after switching back to card */
 .sign-up-methods {
   position: relative;
 }
@@ -256,6 +258,8 @@
   top: 0;
   right: 0;
   left: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
 }
 
