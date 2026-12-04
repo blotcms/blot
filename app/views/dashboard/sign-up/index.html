@@ -1,6 +1,15 @@
 <section class="authenticate-container">
 <!-- Its script is js/sign-up-form.js, which loads Stripe's and PayPal's -->
 <form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}" data-amount="{{amount_minor}}" data-currency="{{currency}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription&amp;currency={{paypal_currency}}"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
+{{^paypalChosen}}{{^error}}
+<!-- On a phone that may have Apple Pay, the payment methods wait, unseen,
+     for Stripe to say whether it does, so Apple Pay can be chosen before
+     they show (js/sign-up-form.js). Set here, before the page is drawn,
+     since that script is deferred; given up after 3 seconds whatever
+     happens. The modal's form, where this doesn't run, gets the same from
+     the script itself. -->
+<script>(function(f){f.setAttribute("data-wallet-checked","");try{if(window.ApplePaySession&&ApplePaySession.canMakePayments()&&matchMedia("(pointer: coarse)").matches){f.classList.add("is-wallet-pending");setTimeout(function(){f.classList.remove("is-wallet-pending")},3000)}}catch(e){}})(document.currentScript.parentNode)</script>
+{{/error}}{{/paypalChosen}}
   <!-- The steps, price, terms and total, then the payment methods in
        their own card (css/authenticate.css) -->
   <div class="sign-up-panel">

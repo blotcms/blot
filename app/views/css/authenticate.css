@@ -344,6 +344,15 @@
   margin-top: 24px;
 }
 
+/* While a phone that may have Apple Pay waits for Stripe to say whether
+   it does (dashboard/sign-up/index.html, js/sign-up-form.js), the
+   payment methods and their button keep their place but aren't drawn, so
+   they show once, with Apple Pay already chosen if it's there */
+.sign-up-card.is-wallet-pending .pay-methods,
+.sign-up-card.is-wallet-pending .sign-up-methods {
+  visibility: hidden;
+}
+
 .pay-method[hidden] {
   display: none;
 }

@@ -55,6 +55,23 @@ const STYLE = {
   invalid: { color: "rgb(220, 39, 39)" },
 };
 
+// The longest the payment methods wait, unseen, for Stripe to say whether
+// a phone has Apple Pay (css/authenticate.css, .is-wallet-pending)
+const WALLET_WAIT_MS = 3000;
+
+// A phone whose Safari may have Apple Pay
+function mayHaveApplePay() {
+  try {
+    return Boolean(
+      window.ApplePaySession &&
+      window.ApplePaySession.canMakePayments() &&
+      window.matchMedia("(pointer: coarse)").matches
+    );
+  } catch (err) {
+    return false;
+  }
+}
+
 const NO_STRIPE =
   "The card form could not load. Check your connection, or allow js.stripe.com if you use a content blocker, then reload the page.";
 const NO_PAYPAL =
@@ -119,6 +136,43 @@ function init(root) {
     "is-selected"
   );
   if (drawnCard !== cardRadio.checked) showMethod();
+
+  // On a phone that may have Apple Pay, the methods wait unseen until
+  // Stripe says whether it does, then show with Apple Pay chosen if so.
+  // The page's form is already waiting (dashboard/sign-up/index.html); the
+  // modal's starts here. Not when PayPal was chosen, nor after an error,
+  // which has to be seen at once. Only on such a phone: elsewhere the
+  // methods show at once
+  let walletPending = form.classList.contains("is-wallet-pending");
+  if (
+    !form.hasAttribute("data-wallet-checked") &&
+    mayHaveApplePay() &&
+    cardRadio.checked &&
+    find("[data-sign-up-error]").hidden
+  ) {
+    walletPending = true;
+    form.classList.add("is-wallet-pending");
+  }
+  const walletTimer = walletPending
+    ? setTimeout(walletSettled, WALLET_WAIT_MS)
+    : null;
+
+  function walletSettled(applePay) {
+    if (!walletPending) return;
+    walletPending = false;
+    clearTimeout(walletTimer);
+    const applePayRadio = find(
+      'input[name="payment_method"][value="applepay"]'
+    );
+    // Not once the methods have shown (the page's own wait ran out
+    // first): nothing changes under a finger
+    const unseen = form.classList.contains("is-wallet-pending");
+    if (applePay && unseen && cardRadio.checked && applePayRadio) {
+      applePayRadio.checked = true;
+      showMethod();
+    }
+    form.classList.remove("is-wallet-pending");
+  }
 
   function showError(message) {
     errorLine.textContent = message;
@@ -252,6 +306,7 @@ function init(root) {
       wallets();
     })
     .catch(() => {
+      walletSettled(false);
       stripeFailed = true;
       if (waitingToPay) working(false);
       showError(NO_STRIPE);
@@ -268,9 +323,11 @@ function init(root) {
   function wallets() {
     Object.keys(WALLETS).forEach((method) => {
       try {
-        wallet(method, WALLETS[method]);
+        if (!wallet(method, WALLETS[method]) && method === "applepay")
+          walletSettled(false);
       } catch (err) {
         // stays hidden
+        if (method === "applepay") walletSettled(false);
       }
     });
   }
@@ -279,7 +336,7 @@ function init(root) {
     const row = find('.pay-method[data-method="' + method + '"]');
     const action = find('[data-wallet-action="' + method + '"]');
     const amount = parseInt(form.dataset.amount, 10);
-    if (!row || !action || !amount) return;
+    if (!row || !action || !amount) return false;
 
     const elements = stripe.elements({
       mode: "subscription",
@@ -327,6 +384,7 @@ function init(root) {
         wallet === true || Boolean(wallet && wallet.available === true);
       if (shown && row.hidden) pinCard();
       row.hidden = !shown;
+      if (name === "applePay") walletSettled(shown);
     });
 
     // The sheet asks for the email Blot's account needs and, on Apple Pay,
@@ -384,6 +442,7 @@ function init(root) {
 
     // Inside the action, whose classes Stripe would otherwise replace
     element.mount(action.querySelector("[data-wallet-button]"));
+    return true;
   }
 
   // The card's brand in the number field, once Stripe knows it, as
