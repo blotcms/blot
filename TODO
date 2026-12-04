@@ -1,3 +1,10 @@
+Offer lifetime accounts
+- From the billing plan (#3096), moved here 4 Dec 2026. Add an explicit lifetime flag on the user, read by every check that today infers a free account from a missing subscription (`create-site.js` `canSkip`, account removal, `providerCheck`), and take a one-time payment for it.
+- Decide how many sites a lifetime purchase covers.
+
+Decide what an organisation plan should offer
+- From the billing plan (#3096), moved here 4 Dec 2026. Waiting on what it should mean: several people publishing to one account's sites, or one bill and invoice for a company's sites.
+
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
