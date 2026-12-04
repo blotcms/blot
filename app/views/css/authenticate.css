@@ -114,20 +114,14 @@
 }
 
 /* Sign up's price (dashboard/sign-up/index.html), as a checkout states
-   it: what you're subscribing to in grey, then the amount large with its
-   period beside it, smaller, on its baseline */
+   it: the amount large with its period beside it, smaller, on its
+   baseline */
 .sign-up-price {
   margin: 16px 0 24px;
 }
 
 .sign-up-price p {
   margin: 0;
-}
-
-.sign-up-price-label {
-  color: var(--medium-text-color);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 .sign-up-price-amount {
