@@ -295,13 +295,220 @@
   visibility: hidden;
 }
 
-/* The email field close under the payment tabs */
-.sign-up-card .tabs {
-  margin-bottom: 16px;
+/* Sign up's payment methods (dashboard/sign-up/index.html) as Stripe
+   Checkout lists them (checkout.stripe.dev), its sizes and colours
+   measured from it: a white list with a hairline ring and a soft shadow,
+   a row each, the chosen one opening beneath its row */
+.pay-email {
+  margin-top: 0;
 }
 
-.sign-up-methods #card_method > p {
-  margin-top: 0;
+.pay-methods {
+  margin: 4px 0 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  color: rgba(26, 26, 26, 0.9);
+}
+
+.pay-method + .pay-method {
+  border-top: 1px solid rgba(26, 26, 26, 0.1);
+}
+
+/* A row: radio, icon, name and, for the card when it isn't chosen, the
+   brands at the far end. Grey on hover, inset 4px with rounded corners */
+.pay-method-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 16px;
+  color: rgba(26, 26, 26, 0.9);
+  font-size: 14px;
+  line-height: 18.2px;
+  cursor: pointer;
+}
+
+/* Not blue when its radio has focus, as other labels go in a form
+   (css/base.css) */
+form div:focus-within > .pay-method-header {
+  color: rgba(26, 26, 26, 0.9);
+}
+
+.pay-method-header::before {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  z-index: 0;
+  border-radius: 6px;
+  background: #f7f7f7;
+  opacity: 0;
+  transition: opacity 0.15s cubic-bezier(0.3, 0.3, 0.3, 1);
+  content: "";
+}
+
+.pay-method-header:hover::before {
+  opacity: 1;
+}
+
+.pay-method-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* The real radio, hidden but focusable; the drawn one beside it */
+.pay-method-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.pay-radio {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(26, 26, 26, 0.4);
+}
+
+.pay-method-input:checked + .pay-radio {
+  box-shadow: inset 0 0 0 5px #000;
+}
+
+.pay-method-input:focus-visible + .pay-radio {
+  outline: 2px solid rgb(50, 151, 211);
+  outline-offset: 2px;
+}
+
+.pay-method-icon {
+  flex: none;
+  width: 24px;
+  height: 16px;
+  margin-right: 8px;
+}
+
+.pay-method-name {
+  flex: 1;
+}
+
+.pay-brands {
+  display: flex;
+  gap: 4px;
+}
+
+.pay-brands img {
+  display: block;
+  width: 24px;
+  height: 16px;
+}
+
+.pay-method.is-selected .pay-method-brands {
+  display: none;
+}
+
+/* The chosen card's fields: Card information, then the number across
+   the top and the expiry and CVC side by side beneath it, each Checkout's
+   input, their rings meeting */
+.pay-method-content {
+  padding: 0 16px 16px;
+}
+
+.pay-method:not(.is-selected) .pay-method-content {
+  display: none;
+}
+
+/* In a 20.8px line, its words 3px down, as Checkout's label sits */
+.pay-field-label {
+  display: block;
+  box-sizing: border-box;
+  height: 20.8px;
+  margin-bottom: 4.2px;
+  padding-top: 3px;
+  color: rgba(26, 26, 26, 0.7);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16.9px;
+}
+
+.pay-card-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pay-field {
+  position: relative;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 10px 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.15s ease;
+}
+
+.pay-field-number {
+  grid-column: 1 / 3;
+  padding-right: 132px;
+  border-radius: 6px 6px 0 0;
+}
+
+.pay-field-expiry {
+  border-radius: 0 0 0 6px;
+}
+
+.pay-field-cvc {
+  padding-right: 48px;
+  border-radius: 0 0 6px;
+}
+
+.pay-field.is-focused {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px rgb(50, 151, 211),
+    0 1px 1px rgba(0, 0, 0, 0.07),
+    0 0 0 3px rgba(50, 151, 211, 0.3);
+}
+
+.pay-field.is-invalid {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px #df1b41,
+    0 2px 4px rgba(0, 0, 0, 0.07);
+}
+
+.pay-field .pay-brands {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+}
+
+.pay-cvc-icon {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 30px;
+  height: 16px;
+}
+
+/* The button under the list, as far below it as the list is wide of the
+   card's edge */
+.pay-methods + .sign-up-methods input[type="submit"] {
+  margin-top: 24px;
+}
+
+.pay-methods + .sign-up-methods #paypal-button-container {
+  margin-top: 24px;
 }
 
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
