@@ -246,7 +246,8 @@
   width: 426px;
   max-width: 100%;
   color: var(--text-color);
-  padding: 8px 24px 24px;
+  /* With the price's 16px above it, 32px over the price */
+  padding: 16px 24px 24px;
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 0 0 1px #ededed;
@@ -268,12 +269,18 @@
 }
 
 .pricing-sign-up-card .pricing-features .icon-small-check {
-  margin-right: 6px;
+  margin-right: 8px;
   color: var(--light-text-color);
 }
 
 .pricing-sign-up-card .pricing-features li:last-child {
   margin-bottom: 0;
+}
+
+/* The billing and refund under the features, as far below them as the
+   price is above them */
+.pricing-sign-up-card .sign-up-terms {
+  margin: 24px 0 0;
 }
 
 .pricing-sign-up-card .sign-up-button {
