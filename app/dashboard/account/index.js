@@ -8,8 +8,7 @@ const { LRUCache } = require("lru-cache");
 const Email = require("helper/email");
 const { errorHandler } = require("dashboard/util/message");
 const paymentHistory = require("./util/paymentHistory");
-const deletionWarning = require("models/user/deletionWarning");
-const prettyDate = require("helper/prettyDate");
+const deletionDates = require("models/user/deletionDates");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
@@ -119,8 +118,8 @@ Account.get(
     // Once warned, the account is deleted on the date the warning gave
     if (res.locals.closedAccount) {
       try {
-        var warning = await deletionWarning.record(req.user.uid);
-        if (warning) req.user.pretty.deletion = prettyDate(warning.deleteAfter);
+        var dates = await deletionDates.cancelledFor(req.user);
+        if (dates) req.user.pretty.deletion = dates.deletion;
       } catch (err) {
         return next(err);
       }

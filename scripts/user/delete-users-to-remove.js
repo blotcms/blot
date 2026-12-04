@@ -136,7 +136,10 @@ async function collectCandidates() {
     var held;
 
     try {
-      held = await deletionWarning.holdReason(user.uid);
+      held = await deletionWarning.holdReason(
+        user.uid,
+        removal.deletionDueAt(user, overdue)
+      );
     } catch (err) {
       logUserError(user, "checking the deletion warning for", err);
       return;

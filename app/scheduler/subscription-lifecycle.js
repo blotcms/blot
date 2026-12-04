@@ -33,7 +33,9 @@ module.exports = async function processSubscriptionLifecycle() {
 
     if (!candidate || !wasDisabled) return;
 
-    if (!(await deletionWarning.allowsDeletion(user.uid))) return;
+    var dueAt = removal.deletionDueAt(user, overdue);
+
+    if (!(await deletionWarning.allowsDeletion(user.uid, dueAt))) return;
 
     candidates.push({
       uid: user.uid,
@@ -167,14 +169,23 @@ module.exports = async function processSubscriptionLifecycle() {
     // Only an account closed before this run: one closed just now has had
     // its closure email, and is warned on the next run. Its own try, so a
     // failure here only delays the removal, which waits for the warning.
+    // Stripe and PayPal are asked first, so an account they would keep
+    // isn't warned (removal.warnOfDeletion).
     try {
-      var dueAt = user.isDisabled && removal.deletionDueAt(user, overdue);
+      var warned = await removal.warnOfDeletion(user, overdue);
 
-      if (dueAt && (await deletionWarning.send(user, dueAt))) {
+      if (warned && warned.sent) {
         console.log(
           clfdate(),
           "Subscription lifecycle sent deletion warning",
           user.email
+        );
+      } else if (warned && warned.skipped) {
+        console.log(
+          clfdate(),
+          "Subscription lifecycle not warning of deletion",
+          user.email,
+          warned.skipped
         );
       }
     } catch (warningErr) {

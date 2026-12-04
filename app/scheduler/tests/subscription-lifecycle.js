@@ -108,12 +108,15 @@ describe("scheduler subscription-lifecycle", function () {
       if (!user.isDisabled) return { keep: "the account is open" };
       if (context.unfinished.includes(uid) && !removal.isPaused(user))
         return { user: user, description: "finishing a removal cut short" };
-      const candidate = removal.removalCandidate(
-        user,
-        await removal.overdueFor(user)
-      );
+      const overdue = await removal.overdueFor(user);
+      const candidate = removal.removalCandidate(user, overdue);
       if (!candidate) return { keep: "no longer due for removal" };
-      if (!(await deletionWarning.allowsDeletion(uid)))
+      if (
+        !(await deletionWarning.allowsDeletion(
+          uid,
+          removal.deletionDueAt(user, overdue)
+        ))
+      )
         return { keep: "not warned" };
       return { user: user, description: candidate.description };
     });
@@ -122,16 +125,25 @@ describe("scheduler subscription-lifecycle", function () {
     // warned long ago. Those set warned = false to use the real records.
     this.warned = true;
     const allowsDeletion = deletionWarning.allowsDeletion;
-    spyOn(deletionWarning, "allowsDeletion").and.callFake(function (uid) {
+    spyOn(deletionWarning, "allowsDeletion").and.callFake(function (...args) {
       if (context.warned) return Promise.resolve(true);
-      return allowsDeletion(uid);
+      return allowsDeletion(...args);
     });
     const send = deletionWarning.send;
     spyOn(deletionWarning, "send").and.callFake(function (...args) {
       if (context.warned) return Promise.resolve(false);
       return send(...args);
     });
-    spyOn(email, "DELETION_WARNING").and.returnValue(Promise.resolve());
+    // Mailgun accepted it, with a message id
+    spyOn(email, "DELETION_WARNING").and.returnValue(
+      Promise.resolve([{ id: "<message@mailgun>" }])
+    );
+
+    // Stripe and PayPal, asked before a warning goes out, would let every
+    // account go unless a spec says otherwise
+    this.providerCheck = spyOn(removal, "providerCheck").and.returnValue(
+      Promise.resolve(null)
+    );
 
     this.unfinished = [];
     spyOn(removal, "unfinished").and.callFake(async function () {
@@ -468,10 +480,47 @@ describe("scheduler subscription-lifecycle", function () {
       expect(await deletionWarning.record("failing")).toBeNull();
       expect(this.deleteAccount).not.toHaveBeenCalled();
 
-      email.DELETION_WARNING.and.returnValue(Promise.resolve());
+      email.DELETION_WARNING.and.returnValue(
+        Promise.resolve([{ id: "<message@mailgun>" }])
+      );
       await job();
 
       expect(await deletionWarning.record("failing")).not.toBeNull();
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it("does not warn an account Stripe or PayPal would keep", async function () {
+      this.users = { warn: cancelled("warn") };
+      this.providerCheck.and.returnValue(
+        Promise.resolve("PayPal subscription I-1 is ACTIVE")
+      );
+
+      await job();
+
+      expect(email.DELETION_WARNING).not.toHaveBeenCalled();
+      expect(await deletionWarning.record("warn")).toBeNull();
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+
+      // Asked about the date the account is due, not today
+      const asked = this.providerCheck.calls.argsFor(0);
+      expect(asked[1]).toEqual({ reason: "cancelled" });
+      expect(asked[2]).toBeGreaterThanOrEqual(Date.now() - 3 * DAY);
+    });
+
+    it("warns again, and holds the removal, when the warning has gone stale", async function () {
+      this.users = { warn: cancelled("warn") };
+
+      await job();
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+
+      // Its date passed more than two weeks ago without a removal
+      const record = await deletionWarning.record("warn");
+      record.deleteAfter = Date.now() - deletionWarning.STALE_MS - DAY;
+      await client.set(key.deletionWarning("warn"), JSON.stringify(record));
+
+      await job();
+
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(2);
       expect(this.deleteAccount).not.toHaveBeenCalled();
     });
 

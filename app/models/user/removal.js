@@ -92,6 +92,36 @@ function deletionDueAt(user, overdue) {
   return null;
 }
 
+// Warns a closed account a week before Blot deletes it
+// (models/user/deletionWarning). Asks Stripe and PayPal first, as
+// confirmRemoval does, whether they would keep the account on its due date,
+// so a customer the providers show still paying isn't told their account
+// is going. Resolves to { sent: true }, { skipped: reason } when the
+// providers would keep it, or null when no warning is due. Rejects when a
+// provider can't be reached or the email isn't sent, so the next run tries
+// again.
+async function warnOfDeletion(user, overdue, now) {
+  now = now || Date.now();
+
+  if (!user || !user.isDisabled) return null;
+
+  var dueAt = deletionDueAt(user, overdue);
+
+  if (!dueAt || !(await deletionWarning.due(user.uid, dueAt, now))) return null;
+
+  var reason = await module.exports.providerCheck(
+    user,
+    { reason: overdue && overdue.overdue ? "overdue" : "cancelled" },
+    Math.max(dueAt, now)
+  );
+
+  if (reason) return { skipped: reason };
+
+  if (await deletionWarning.send(user, dueAt, now)) return { sent: true };
+
+  return null;
+}
+
 // Runs one of the dashboard's account deletion steps (Express middleware
 // style); rejects with its error
 function runStep(step, req, res) {
@@ -149,7 +179,10 @@ async function confirmRemoval(uid) {
   if (!candidate) return { keep: "no longer due for removal" };
 
   // Never without the warning, and never before the date it gave
-  var held = await deletionWarning.holdReason(uid);
+  var held = await deletionWarning.holdReason(
+    uid,
+    deletionDueAt(user, overdue)
+  );
 
   if (held) return { keep: held };
 
@@ -216,4 +249,5 @@ module.exports = {
   providerCheck: providerCheck,
   removalCandidate: removalCandidate,
   unfinished: unfinished,
+  warnOfDeletion: warnOfDeletion,
 };

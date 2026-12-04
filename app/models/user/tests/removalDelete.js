@@ -64,11 +64,14 @@ describe("removal confirmRemoval and deleteAccount", function () {
     this.user = await User.getById(this.user.uid);
     await User.disable(this.user);
 
-    // Warned more than a week ago, on the date the warning gave
+    // Warned more than a week ago of this closure, whose deletion was due
+    // a month after its paid period ended, on the date the warning gave
+    this.deletesAt = subscription.current_period_end * 1000 + MONTH;
     await client.set(
       key.deletionWarning(this.user.uid),
       JSON.stringify({
         sentAt: Date.now() - 8 * DAY,
+        deletesAt: this.deletesAt,
         deleteAfter: Date.now() - DAY,
       })
     );
@@ -177,6 +180,7 @@ describe("removal confirmRemoval and deleteAccount", function () {
       key.deletionWarning(this.user.uid),
       JSON.stringify({
         sentAt: Date.now() - DAY,
+        deletesAt: this.deletesAt,
         deleteAfter: Date.now() + 6 * DAY,
       })
     );
@@ -186,10 +190,72 @@ describe("removal confirmRemoval and deleteAccount", function () {
     );
   });
 
+  it("does not warn an account Stripe would keep", async function () {
+    await client.del(key.deletionWarning(this.user.uid));
+    providerCheck._setStripe(
+      stripeWith([
+        { id: "sub_gone", status: "canceled" },
+        { id: "sub_new", status: "active" },
+      ])
+    );
+    spyOn(Email, "DELETION_WARNING");
+
+    const user = await User.getById(this.user.uid);
+    const result = await removal.warnOfDeletion(user, { overdue: false });
+
+    expect(result.skipped).toContain("active");
+    expect(Email.DELETION_WARNING).not.toHaveBeenCalled();
+    expect(await client.exists(key.deletionWarning(this.user.uid))).toBe(0);
+  });
+
+  it("warns an account the providers would let go", async function () {
+    await client.del(key.deletionWarning(this.user.uid));
+    spyOn(Email, "DELETION_WARNING").and.returnValue(
+      Promise.resolve([{ id: "<message@mailgun>" }])
+    );
+
+    const user = await User.getById(this.user.uid);
+    const result = await removal.warnOfDeletion(user, { overdue: false });
+
+    expect(result).toEqual({ sent: true });
+    expect(Email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an account warned only of an earlier closure", async function () {
+    await client.set(
+      key.deletionWarning(this.user.uid),
+      JSON.stringify({
+        sentAt: Date.now() - 100 * DAY,
+        deletesAt: this.deletesAt - 90 * DAY,
+        deleteAfter: Date.now() - 93 * DAY,
+      })
+    );
+
+    const result = await removal.confirmRemoval(this.user.uid);
+
+    expect(result.keep).toContain("not been warned");
+    expect(this.stripe.subscriptions.list).not.toHaveBeenCalled();
+  });
+
   it("forgets the warning when the account reopens", async function () {
     await User.enable(this.user);
 
     expect(await client.exists(key.deletionWarning(this.user.uid))).toBe(0);
+  });
+
+  it("forgets the warning when the account closes again", async function () {
+    await User.enable(this.user);
+    await client.set(key.deletionWarning(this.user.uid), "{}");
+
+    await User.disable(await User.getById(this.user.uid));
+
+    expect(await client.exists(key.deletionWarning(this.user.uid))).toBe(0);
+  });
+
+  it("keeps the warning when a closed account is disabled again", async function () {
+    await User.disable(await User.getById(this.user.uid));
+
+    expect(await client.exists(key.deletionWarning(this.user.uid))).toBe(1);
   });
 
   it("keeps an open account", async function () {
