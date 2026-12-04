@@ -168,6 +168,10 @@ module.exports = {
     // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset to
     // skip verification, preserving the previous behaviour.
     webhook_secret: process.env.BLOT_STRIPE_WEBHOOK_SECRET,
+    // The signing secret of the second endpoint, pinned to a newer API
+    // version, which posts to /stripe-webhook?version=... (#3096). Its events
+    // are refused until this is set.
+    webhook_secret_v2: process.env.BLOT_STRIPE_WEBHOOK_SECRET_V2,
     // Blot's plans and prices are in config/billing/prices.js, read through
     // app/models/plans
   },

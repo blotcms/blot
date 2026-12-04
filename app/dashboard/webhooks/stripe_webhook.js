@@ -54,7 +54,8 @@ var emailRecovered = require("models/user/emailRecovered");
 var emailConfirmPayment = require("models/user/emailConfirmPayment");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
-var createStripe = require("stripe");
+var stripeClients = require("helper/stripe");
+var stripeEvents = require("./stripeEvents");
 
 var webhooks = Express.Router();
 
@@ -75,23 +76,17 @@ var NO_SUBSCRIPTION = "No subscription retrieved from Stripe";
 var NO_USER = "No user retrieved from the database";
 var NO_STRIPE_CLIENT = "Stripe secret is not configured";
 
-var stripeClient;
-
+// The account default (2011-11-17) client, which reads subscriptions in
+// the shape stored on users
 function getStripeClient() {
-  if (stripeClient) return stripeClient;
-
-  if (!config.stripe || !config.stripe.secret) return null;
-
-  stripeClient = createStripe(config.stripe.secret);
-
-  return stripeClient;
+  return stripeClients.legacy();
 }
 
-// The client pinned to 2020-08-27 (see syncPaymentMethods): invoices read
+// The client pinned to 2020-08-27 (see helper/stripe): invoices read
 // through it carry their PaymentIntent, which the account's default API
 // version (2011-11-17) has no notion of
 function getPinnedClient() {
-  var stripe = syncPaymentMethods.getClient();
+  var stripe = stripeClients.client();
   if (!stripe) throw new Error(NO_STRIPE_CLIENT);
   return stripe;
 }
@@ -194,7 +189,11 @@ async function paymentActionRequired(event) {
 
   // An invoice of a subscription the customer has since replaced, or of
   // one they've cancelled or an admin has paused: not worth chasing
-  if (subscription.id && subscription.id !== invoice.subscription) return;
+  if (
+    subscription.id &&
+    subscription.id !== stripeClients.invoiceSubscription(invoice)
+  )
+    return;
   if (subscription.pause_collection || subscription.cancel_at_period_end)
     return;
 
@@ -214,9 +213,27 @@ async function paymentActionRequired(event) {
 // configured we fall back to parsing the (unverified) body, so this change is
 // safe to deploy before BLOT_STRIPE_WEBHOOK_SECRET is set. Returns the event,
 // or null after already sending an error response.
+//
+// A second endpoint, pinned to a newer API version so that the old one can
+// be retired (#3096), posts to /stripe-webhook?version=<its version>. It is
+// verified with its own signing secret, BLOT_STRIPE_WEBHOOK_SECRET_V2, and
+// is never accepted unverified: until that secret is set its events are
+// refused, and Stripe retries them. Both endpoints are handled alike, since
+// the handlers read what they need afresh from Stripe.
 function verifyStripeEvent(req, res) {
   var rawBody = req.body;
-  var signingSecret = config.stripe && config.stripe.webhook_secret;
+  var second = !!(req.query && req.query.version);
+  var signingSecret =
+    config.stripe &&
+    (second ? config.stripe.webhook_secret_v2 : config.stripe.webhook_secret);
+
+  if (second && !signingSecret) {
+    console.error(
+      "Stripe webhook for the second endpoint refused: set BLOT_STRIPE_WEBHOOK_SECRET_V2"
+    );
+    res.sendStatus(503);
+    return null;
+  }
 
   if (signingSecret) {
     var stripe = getStripeClient();
@@ -268,130 +285,165 @@ webhooks.post(
     // verifyStripeEvent has already sent a response if it returned null.
     if (!event) return;
 
-    if (!event.type) {
-      console.error("Stripe webhook missing event type");
-      return res.sendStatus(400);
+    var claimed;
+
+    try {
+      claimed = await stripeEvents.claim(event.id);
+    } catch (err) {
+      console.error("Failed to claim Stripe event", event.id, err);
+      return res.sendStatus(503);
     }
 
-    var event_data = event.data && event.data.object;
+    // Another delivery of this event, from the other endpoint or a repeat
+    if (!claimed) return res.sendStatus(200);
 
-    if (
-      event.type === UPDATED_SUBSCRIPTION ||
-      event.type === DELETED_SUBSCRIPTION
-    ) {
-      if (!event_data || !event_data.customer || !event_data.id) {
-        console.error("Stripe subscription event missing identifiers");
-        return res.sendStatus(400);
-      }
+    var status;
+
+    // A throw still answers, and releases the claim so Stripe's retry runs
+    try {
+      status = await handleEvent(event);
+    } catch (err) {
+      console.error("Failed to handle Stripe event", event.id, err);
+      status = 503;
     }
 
-    // A customer's subscription was changed, save changed info
-    if (
-      event.type === UPDATED_SUBSCRIPTION ||
-      event.type === DELETED_SUBSCRIPTION
-    ) {
-      var stripe = getStripeClient();
-
-      if (
-        !stripe ||
-        !stripe.customers ||
-        !stripe.customers.retrieveSubscription
-      ) {
-        console.error(NO_STRIPE_CLIENT);
-        return res.sendStatus(500);
-      }
-
-      let subscription;
-
-      try {
-        subscription = await stripe.customers.retrieveSubscription(
-          event_data.customer,
-          event_data.id
-        );
-      } catch (err) {
-        console.error("Failed to retrieve Stripe subscription", err);
-        return res.sendStatus(failureStatus(err));
-      }
-
-      if (!subscription) {
-        console.error("Failed to retrieve Stripe subscription");
-        return res.sendStatus(503);
-      }
-
-      try {
-        await update_subscription(event_data.customer, subscription);
-      } catch (updateErr) {
-        console.error("Failed to update subscription", updateErr);
-        return res.sendStatus(failureStatus(updateErr));
-      }
-
-      return res.sendStatus(200);
+    try {
+      if (status >= 500) await stripeEvents.release(event.id);
+      else await stripeEvents.done(event.id);
+    } catch (err) {
+      console.error("Failed to record Stripe event", event.id, err);
     }
 
-    if (event.type === PAYMENT_ACTION_REQUIRED) {
-      if (!event_data || !event_data.id) {
-        console.error("Stripe invoice event missing identifiers");
-        return res.sendStatus(400);
-      }
-
-      try {
-        await paymentActionRequired(event);
-      } catch (err) {
-        console.error("Failed to handle an invoice needing confirmation", err);
-        return res.sendStatus(failureStatus(err));
-      }
-
-      return res.sendStatus(200);
-    }
-
-    // A customer's payment methods changed, either through this app or
-    // directly on Stripe (e.g. Radar auto-updating an expiring card, or a
-    // change made from the Stripe dashboard) - refresh our cached list.
-    if (PAYMENT_METHOD_EVENTS.indexOf(event.type) !== -1) {
-      // customer.updated events are the customer object itself; the others
-      // carry the customer id in event_data.customer. A detached payment
-      // method's event no longer has a customer on it at all (Stripe clears
-      // it before sending the event), so a detach performed directly on the
-      // Stripe dashboard - as opposed to through this app, which always
-      // refreshes its own cache right after detaching - has no reliable way
-      // to be resolved back to a Blot user from this event alone. Properly
-      // closing that gap would need a paymentMethodId -> uid index maintained
-      // alongside the customer/paypal ones in models/user; until then, a
-      // dashboard-side removal can leave a stale entry (and any expiry
-      // warning) in user.paymentMethods until the next sync.
-      var customerId =
-        event.type === "customer.updated"
-          ? event_data && event_data.id
-          : event_data && event_data.customer;
-
-      if (!customerId) return res.sendStatus(200);
-
-      let user;
-
-      try {
-        user = await User.getByCustomerId(customerId);
-      } catch (err) {
-        console.error("Failed to look up user by customer id", err);
-        return res.sendStatus(503);
-      }
-
-      // Not a Blot customer (or Radar touched a card on some other
-      // Stripe object entirely) - nothing for us to do.
-      if (!user) return res.sendStatus(200);
-
-      try {
-        await syncPaymentMethods(user);
-      } catch (err) {
-        console.error("Failed to sync payment methods", err);
-        return res.sendStatus(503);
-      }
-
-      return res.sendStatus(200);
-    }
-
-    return res.sendStatus(200);
+    res.sendStatus(status);
   }
 );
+
+// Handles a verified event. Resolves to the HTTP status to answer Stripe
+// with: Stripe retries anything but a 2xx.
+async function handleEvent(event) {
+  if (!event.type) {
+    console.error("Stripe webhook missing event type");
+    return 400;
+  }
+
+  var event_data = event.data && event.data.object;
+
+  if (
+    event.type === UPDATED_SUBSCRIPTION ||
+    event.type === DELETED_SUBSCRIPTION
+  ) {
+    if (!event_data || !event_data.customer || !event_data.id) {
+      console.error("Stripe subscription event missing identifiers");
+      return 400;
+    }
+  }
+
+  // A customer's subscription was changed, save changed info
+  if (
+    event.type === UPDATED_SUBSCRIPTION ||
+    event.type === DELETED_SUBSCRIPTION
+  ) {
+    var stripe = getStripeClient();
+
+    if (
+      !stripe ||
+      !stripe.customers ||
+      !stripe.customers.retrieveSubscription
+    ) {
+      console.error(NO_STRIPE_CLIENT);
+      return 500;
+    }
+
+    let subscription;
+
+    try {
+      subscription = await stripe.customers.retrieveSubscription(
+        event_data.customer,
+        event_data.id
+      );
+    } catch (err) {
+      console.error("Failed to retrieve Stripe subscription", err);
+      return failureStatus(err);
+    }
+
+    if (!subscription) {
+      console.error("Failed to retrieve Stripe subscription");
+      return 503;
+    }
+
+    try {
+      await update_subscription(event_data.customer, subscription);
+    } catch (updateErr) {
+      console.error("Failed to update subscription", updateErr);
+      return failureStatus(updateErr);
+    }
+
+    return 200;
+  }
+
+  if (event.type === PAYMENT_ACTION_REQUIRED) {
+    if (!event_data || !event_data.id) {
+      console.error("Stripe invoice event missing identifiers");
+      return 400;
+    }
+
+    try {
+      await paymentActionRequired(event);
+    } catch (err) {
+      console.error("Failed to handle an invoice needing confirmation", err);
+      return failureStatus(err);
+    }
+
+    return 200;
+  }
+
+  // A customer's payment methods changed, either through this app or
+  // directly on Stripe (e.g. Radar auto-updating an expiring card, or a
+  // change made from the Stripe dashboard) - refresh our cached list.
+  if (PAYMENT_METHOD_EVENTS.indexOf(event.type) !== -1) {
+    // customer.updated events are the customer object itself; the others
+    // carry the customer id in event_data.customer. A detached payment
+    // method's event no longer has a customer on it at all (Stripe clears
+    // it before sending the event), so a detach performed directly on the
+    // Stripe dashboard - as opposed to through this app, which always
+    // refreshes its own cache right after detaching - has no reliable way
+    // to be resolved back to a Blot user from this event alone. Properly
+    // closing that gap would need a paymentMethodId -> uid index maintained
+    // alongside the customer/paypal ones in models/user; until then, a
+    // dashboard-side removal can leave a stale entry (and any expiry
+    // warning) in user.paymentMethods until the next sync.
+    var customerId =
+      event.type === "customer.updated"
+        ? event_data && event_data.id
+        : event_data && event_data.customer;
+
+    if (!customerId) return 200;
+
+    let user;
+
+    try {
+      user = await User.getByCustomerId(customerId);
+    } catch (err) {
+      console.error("Failed to look up user by customer id", err);
+      return 503;
+    }
+
+    // Not a Blot customer (or Radar touched a card on some other
+    // Stripe object entirely) - nothing for us to do.
+    if (!user) return 200;
+
+    try {
+      await syncPaymentMethods(user);
+    } catch (err) {
+      console.error("Failed to sync payment methods", err);
+      return 503;
+    }
+
+    return 200;
+  }
+
+  return 200;
+}
 
 // Saves the Stripe subscription on its user, then emails them about the
 // change and disables or re-enables their account if it calls for that.
@@ -409,11 +461,21 @@ async function update_subscription(customer_id, subscription) {
   var shouldDisable =
     subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription);
 
-  // A customer who has already cancelled still gets Stripe's retries of the
-  // unpaid renewal invoice, each of which can report past_due; they have
-  // been told their cancellation went through, so don't chase them.
+  // Only when the subscription falls overdue, not on every update while it
+  // is: changing the card on the overdue payment page updates a past_due
+  // subscription moments before the page pays it, and must not tell the
+  // customer their card was declined. A customer who has already cancelled
+  // still gets Stripe's retries of the unpaid renewal invoice, each of which
+  // can report past_due; they have been told their cancellation went
+  // through, so don't chase them.
+  var wasOverdue =
+    previousSubscription.id === subscription.id &&
+    (previousSubscription.status === "past_due" ||
+      previousSubscription.status === "unpaid");
+
   var overdue =
     subscription.status === "past_due" &&
+    !wasOverdue &&
     !subscription.pause_collection &&
     !subscription.cancel_at_period_end;
 
@@ -480,9 +542,10 @@ async function update_subscription(customer_id, subscription) {
 
 module.exports = webhooks;
 module.exports.update_subscription = update_subscription;
+// For specs, which can also use helper/stripe's _set directly
 module.exports._setStripeClient = function (client) {
-  stripeClient = client;
+  stripeClients._set({ legacy: client });
 };
 module.exports._resetStripeClient = function () {
-  stripeClient = null;
+  stripeClients._set({ legacy: null });
 };

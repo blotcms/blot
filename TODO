@@ -133,9 +133,6 @@ Stop wide equations pushing pages sideways
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
 
-Move posts off a page a template adds later
-- From the change that lets template pages beat posts at a URL Blot picked (1 Dec 2026). When a template gains a view at a fixed URL (e.g. `/writing`) that a post or page already holds without `Link` metadata, the blog route serves the view and the post is hidden until it is saved again. `scripts/entry/move-entries-off-template-views.js` fixes it by hand. Consider queueing those saves when a template's view URLs change, or running the script after template saves.
-
 Check that accounts left past due are removed in the end
 - From the review of the automatic account removal (1 Dec 2026). For a `past_due` subscription `models/user/overdueSince.js` returns null, so `overdueDetails` dates the start from the cached `current_period_end`. If Stripe keeps rolling that forward while it retries, a past-due account may never reach the deletion phase. Check what Stripe does with `current_period_end` on past-due subscriptions and, if needed, look up the oldest open invoice for them too.
 - 3 Dec 2026, test clock in test mode (#3096 step 2): a renewal whose payment failed (needing 3D Secure) left the subscription `past_due` with `current_period_end` already moved on to the end of the new, unpaid period. So `overdueDetails` dates a past-due account a whole period late. Date it from the oldest open invoice instead.

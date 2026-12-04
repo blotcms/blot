@@ -1,6 +1,7 @@
 var ensure = require("helper/ensure");
 
 var MODEL = require("../model");
+var toStored = require("helper/stripe").toStored;
 
 var validators = {
   email: require("./email"),
@@ -12,6 +13,13 @@ module.exports = async function validate(user, updates) {
   ensure(user, MODEL).and(updates, "object");
 
   var changes = [];
+
+  // Every write of a Stripe subscription, whichever API version it was read
+  // in, stores the fields its readers expect (see helper/stripe)
+  if (updates.subscription)
+    updates = Object.assign({}, updates, {
+      subscription: toStored(updates.subscription),
+    });
 
   ensure(updates, MODEL);
 

@@ -27,9 +27,16 @@ function resolvePaypalIntervalMs(paypal) {
   return plan ? plan.intervalMs : null;
 }
 
+// API versions since 2025-03-31 give the period on the subscription's item
 function stripePeriodEndAtMs(subscription) {
   if (!subscription) return null;
-  return toMs(subscription.current_period_end);
+
+  var item =
+    subscription.items && subscription.items.data && subscription.items.data[0];
+
+  return toMs(
+    subscription.current_period_end || (item && item.current_period_end)
+  );
 }
 
 function paypalPeriodEndAtMs(paypal) {

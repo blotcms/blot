@@ -86,6 +86,20 @@ describe("Stripe subscription webhooks", function () {
     };
   }
 
+  // The subscription as Blot last saved it, before the event
+  function stored(test, status) {
+    return setUser(test.user.uid, {
+      subscription: {
+        id: test.subscriptionId,
+        customer: test.customerId,
+        status: status,
+        plan: { amount: 500, interval: "month" },
+        quantity: 1,
+        cancel_at_period_end: false,
+      },
+    });
+  }
+
   function pastDue(test) {
     test.stripeClient.customers.retrieveSubscription.and.callFake(
       async (customerId, subscriptionId) => ({
@@ -232,6 +246,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("sends the confirm email instead of OVERDUE when the subscription falls past_due", async function () {
+      await stored(this, "active");
       pastDue(this);
       this.pinnedClient.invoices.list.and.callFake(async () => ({
         data: [this.invoice],
@@ -253,6 +268,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("sends one email when both the subscription and invoice events arrive", async function () {
+      await stored(this, "active");
       pastDue(this);
       this.pinnedClient.invoices.list.and.callFake(async () => ({
         data: [this.invoice],
@@ -266,6 +282,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("still sends OVERDUE when a card was declined", async function () {
+      await stored(this, "active");
       pastDue(this);
       this.invoice.payment_intent.status = "requires_payment_method";
       this.pinnedClient.invoices.list.and.callFake(async () => ({
@@ -307,6 +324,7 @@ describe("Stripe subscription webhooks", function () {
     });
 
     it("sends no email when the save fails, so Stripe's retry sends it once", async function () {
+      await stored(this, "active");
       pastDue(this);
       spyOn(User, "set").and.callFake(async () => {
         throw new Error("Redis is down");
@@ -358,6 +376,117 @@ describe("Stripe subscription webhooks", function () {
     expect(seen[0].body.toString("utf8")).toBe(raw);
     expect(seen[0].signature).toBe("t=1,v1=abc");
     expect(seen[0].secret).toBe("whsec_test");
+  });
+
+  describe("the second endpoint", function () {
+    const config = require("config");
+
+    beforeEach(function () {
+      this.secrets = {
+        webhook_secret: config.stripe.webhook_secret,
+        webhook_secret_v2: config.stripe.webhook_secret_v2,
+      };
+      config.stripe.webhook_secret = "whsec_first";
+      this.stripeClient.webhooks = {
+        constructEvent: jasmine
+          .createSpy("constructEvent")
+          .and.returnValue({ type: "ignored.event", data: { object: {} } }),
+      };
+    });
+
+    afterEach(function () {
+      Object.assign(config.stripe, this.secrets);
+    });
+
+    function postSigned(test, path) {
+      return test.fetch(path, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "stripe-signature": "t=1,v1=abc",
+        },
+        body: '{"type":"ignored.event","data":{"object":{}}}',
+      });
+    }
+
+    it("is verified with its own signing secret", async function () {
+      config.stripe.webhook_secret_v2 = "whsec_second";
+
+      const response = await postSigned(this, "/?version=2026-11-18.endive");
+
+      expect(response.status).toBe(200);
+      expect(
+        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
+      ).toBe("whsec_second");
+    });
+
+    it("refuses events until its signing secret is set", async function () {
+      config.stripe.webhook_secret_v2 = "";
+
+      const response = await postSigned(this, "/?version=2026-11-18.endive");
+
+      expect(response.status).toBe(503);
+      expect(this.stripeClient.webhooks.constructEvent).not.toHaveBeenCalled();
+    });
+
+    it("leaves the first endpoint on the first secret", async function () {
+      config.stripe.webhook_secret_v2 = "whsec_second";
+
+      expect((await postSigned(this, "/")).status).toBe(200);
+      expect(
+        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
+      ).toBe("whsec_first");
+    });
+  });
+
+  describe("an event delivered twice", function () {
+    const stripeEvents = require("dashboard/webhooks/stripeEvents");
+
+    beforeEach(function () {
+      this.eventId = "evt_" + this.subscriptionId;
+      spyOn(email, "OVERDUE");
+    });
+
+    afterEach(async function () {
+      await client.del(stripeEvents.key(this.eventId));
+    });
+
+    it("is handled once, as when both endpoints deliver it", async function () {
+      await stored(this, "active");
+      pastDue(this);
+      const event = Object.assign(subscriptionUpdated(this), {
+        id: this.eventId,
+      });
+
+      expect((await post(this, event)).status).toBe(200);
+      expect((await post(this, event)).status).toBe(200);
+
+      expect(
+        this.stripeClient.customers.retrieveSubscription
+      ).toHaveBeenCalledTimes(1);
+      expect(email.OVERDUE).toHaveBeenCalledTimes(1);
+    });
+
+    it("is handled again when the first delivery failed", async function () {
+      await stored(this, "active");
+      pastDue(this);
+      const event = Object.assign(subscriptionUpdated(this), {
+        id: this.eventId,
+      });
+      spyOn(User, "set").and.callFake(async () => {
+        throw new Error("Redis is down");
+      });
+
+      expect((await post(this, event)).status).toBe(503);
+
+      User.set.and.callThrough();
+
+      expect((await post(this, event)).status).toBe(200);
+      expect(
+        this.stripeClient.customers.retrieveSubscription
+      ).toHaveBeenCalledTimes(2);
+      expect(email.OVERDUE).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("preserves an independently disabled blog on an active subscription update", async function () {
@@ -447,12 +576,32 @@ describe("Stripe subscription webhooks", function () {
       expect(response.status).toBe(200);
     }
 
-    it("sends the overdue email for a past_due subscription", async function () {
+    it("sends the overdue email when the subscription falls past_due", async function () {
+      await stored(this, "active");
+      await sendPastDueUpdate(this, false);
+      expect(email.OVERDUE).toHaveBeenCalledWith(this.user.uid);
+    });
+
+    it("sends nothing on a later update while it stays past_due", async function () {
+      // As when the customer adds a card on the overdue payment page
+      await sendPastDueUpdate(this, false);
+      expect(email.OVERDUE).not.toHaveBeenCalled();
+    });
+
+    it("sends the overdue email for a new subscription that falls past_due", async function () {
+      await setUser(this.user.uid, {
+        subscription: {
+          id: "sub_replaced",
+          customer: this.customerId,
+          status: "past_due",
+        },
+      });
       await sendPastDueUpdate(this, false);
       expect(email.OVERDUE).toHaveBeenCalledWith(this.user.uid);
     });
 
     it("does not send the overdue email once the subscription is cancelled", async function () {
+      await stored(this, "active");
       await sendPastDueUpdate(this, true);
       expect(email.OVERDUE).not.toHaveBeenCalled();
     });

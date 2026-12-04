@@ -1,5 +1,5 @@
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
 var prettyPrice = require("helper/prettyPrice");
 var emailRecovered = require("models/user/emailRecovered");
@@ -55,12 +55,15 @@ function checkCustomer(req, res, next) {
 
 async function listUnpaidInvoices(req, res, next) {
   try {
-    const invoices = await stripe.invoices.list({ customer: req.customer });
+    const invoices = await stripe
+      .legacy()
+      .invoices.list({ customer: req.customer });
 
     res.locals.amountDue = 0;
 
     invoices.data.forEach(function (invoice) {
-      if (invoice.paid === false) res.locals.amountDue += invoice.amount_due;
+      if (stripe.invoiceUnpaid(invoice))
+        res.locals.amountDue += invoice.amount_due;
     });
 
     if (!res.locals.amountDue) {
@@ -170,10 +173,12 @@ async function pay(req, res, next) {
 
 async function updateSubscription(req, res, next) {
   try {
-    const subscription = await stripe.customers.retrieveSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id
-    );
+    const subscription = await stripe
+      .legacy()
+      .customers.retrieveSubscription(
+        req.user.subscription.customer,
+        req.user.subscription.id
+      );
 
     if (!subscription) return next(new Error("No subscription"));
 

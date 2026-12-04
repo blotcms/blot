@@ -1,7 +1,4 @@
-var config = require("config");
-var createStripe = require("stripe");
-
-var stripe;
+var stripeClients = require("helper/stripe");
 
 // Stripe rolls current_period_end forward on unpaid subscriptions, so it can't
 // say when the account went overdue. The renewal that first failed stays
@@ -14,12 +11,15 @@ module.exports = async function overdueSince(user) {
   if (!subscription || subscription.status !== "unpaid" || !subscription.id)
     return null;
 
-  stripe = stripe || createStripe(config.stripe.secret);
-
   var oldest = null;
 
-  await stripe.invoices
-    .list({ subscription: subscription.id, status: "open", limit: 100 })
+  await stripeClients
+    .legacy()
+    .invoices.list({
+      subscription: subscription.id,
+      status: "open",
+      limit: 100,
+    })
     .autoPagingEach(function (invoice) {
       if (oldest === null || invoice.created < oldest) oldest = invoice.created;
     });

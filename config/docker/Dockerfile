@@ -5,9 +5,9 @@
 ARG NODE_BASE
 ## Stage 1 (base)
 # Runtime-only foundation shared by every downstream stage. It carries the
-# things that must exist at *run* time (git, tini, pandoc, the libvips and
-# ExifTool runtimes) but NOT the C/C++ toolchain or the -dev headers used to
-# compile native npm modules - those live in the throwaway `deps` stage and
+# things that must exist at *run* time (git, tini, pandoc, the ExifTool
+# runtime; libvips comes later, in `runtime`) but NOT the C/C++ toolchain or
+# the -dev headers used to compile native npm modules - those live in the throwaway `deps` stage and
 # never reach a published image. Keeping them out of `base` shrinks both the
 # `dev` test image (pulled by all ~17 CI matrix jobs) and the `prod` image.
 FROM ${NODE_BASE} AS base
@@ -65,37 +65,10 @@ RUN : "${PANDOC_VERSION:?}" \
   && chmod +x /usr/local/bin/pandoc \
   && rm -r pandoc-${PANDOC_VERSION}
 
-# Runtime libraries only (the -dev headers and toolchain used to *compile*
-# sharp live in the throwaway `deps` stage):
-#  - `sharp` is built against the system libvips (see `deps`), so the final
-#    image needs both libvips.so (vips) and libvips-cpp.so (vips-cpp) plus the
-#    HEIC/AVIF decode path: vips-heif -> libheif -> its libde265 plugin. This
-#    is what gives `car.heic` (HEVC-coded) a working decoder; sharp's own
-#    prebuilt libvips ships without HEVC.
-#  - exiftool pulls in the perl runtime it needs; used for image/file metadata.
-# One layer, no apk cache left behind. The vips-cpp it installed is written to
-# /usr/local/share/blot/vips-cpp (e.g. vips-cpp-8.18.8-r0): `deps` compiles
-# sharp against exactly that version. Edge moves on, and a build may reuse this
-# layer from the cache while running `deps` afresh, so `deps` would otherwise
-# get newer headers than the libvips here. An addon built against a newer
-# libvips doesn't load (a missing symbol), and sharp then quietly falls back to
-# its prebuilt libvips, which can't decode HEIC. The check in `dev` and `unit`
-# fails the build if that happens anyway.
-RUN apk add --no-cache --upgrade $ALPINE_EDGE \
-    vips \
-    vips-cpp \
-    vips-heif \
-    libheif \
-    libheif-libde265 \
-    libpng \
-    libjpeg-turbo \
-    libde265 \
-    libwebp \
-    exiftool \
- && exiftool -ver \
- && mkdir -p /usr/local/share/blot \
- && apk list -I vips-cpp | cut -d' ' -f1 > /usr/local/share/blot/vips-cpp \
- && grep -q '^vips-cpp-' /usr/local/share/blot/vips-cpp
+# ExifTool (with the perl runtime it needs) reads image and file metadata.
+# libvips is not installed here but in `runtime`, after `deps` (see there).
+RUN apk add --no-cache exiftool \
+ && exiftool -ver
 
 # The lockfile records sharp's optional @img/* binaries for every platform, so
 # the same one installs here (linux-musl arm64) and on macOS. sharp's prebuilt
@@ -111,11 +84,13 @@ COPY package.json package-lock.json ./
 FROM base AS deps
 ARG ALPINE_EDGE
 
-# vips-dev at the version of base's vips-cpp (see base): it fails if edge no
-# longer has it, and then the build needs base rebuilt (--no-cache)
-RUN VIPS="$(sed 's/^vips-cpp-//' /usr/local/share/blot/vips-cpp)" \
- && apk add --no-cache --upgrade $ALPINE_EDGE build-base python3 pkgconfig "vips-dev=$VIPS" \
- && [ "$(apk list -I vips-cpp | cut -d' ' -f1)" = "$(cat /usr/local/share/blot/vips-cpp)" ]
+# vips-dev from edge, whatever version it has now. The vips-cpp it brings is
+# written to /usr/local/share/blot/vips-cpp (e.g. vips-cpp-8.19.0-r0), and
+# `runtime` installs exactly that version (see there).
+RUN apk add --no-cache --upgrade $ALPINE_EDGE build-base python3 pkgconfig vips-dev \
+ && mkdir -p /usr/local/share/blot \
+ && apk list -I vips-cpp | cut -d' ' -f1 > /usr/local/share/blot/vips-cpp \
+ && grep -q '^vips-cpp-' /usr/local/share/blot/vips-cpp
 
 # Build sharp against the system libvips rather than its bundled prebuilt, so
 # HEIC/HEVC decode (car.heic in app/build) works - the prebuilt libvips omits
@@ -186,11 +161,47 @@ RUN echo "node_modules before prune: $(find node_modules -type f | wc -l) files,
  && node -e "require('sharp'); require('re2')" \
  && echo "node_modules after prune: $(find node_modules -type f | wc -l) files, $(du -sm node_modules | cut -f1)MB"
 
+## Stage 3b (runtime)
+# `base` plus the libvips that `deps` compiled sharp against. sharp is built
+# against the system libvips (see `deps`), so the final images need both
+# libvips.so (vips) and libvips-cpp.so (vips-cpp) plus the HEIC/AVIF decode
+# path: vips-heif -> libheif -> its libde265 plugin. This is what gives
+# `car.heic` (HEVC-coded) a working decoder; sharp's own prebuilt libvips
+# ships without HEVC.
+#
+# Installed here rather than in `base` so the two can't drift apart. Edge only
+# keeps its newest vips, and `base` is reused from the build cache while
+# `deps` reruns whenever package-lock.json changes: with libvips in `base`, a
+# cached `base` held an older vips-cpp than edge, `deps` could no longer get
+# matching headers, and every PR that changed dependencies failed to build.
+# This layer is keyed on the version file copied in, so it reruns exactly
+# when `deps` picked up a different version. An addon built against a newer
+# libvips doesn't load (a missing symbol), and sharp then quietly falls back
+# to its prebuilt libvips, which can't decode HEIC. The check in `dev` and
+# `unit` fails the build if that happens anyway.
+FROM base AS runtime
+ARG ALPINE_EDGE
+
+COPY --from=deps /usr/local/share/blot/vips-cpp /usr/local/share/blot/vips-cpp
+
+RUN VIPS="$(sed 's/^vips-cpp-//' /usr/local/share/blot/vips-cpp)" \
+ && apk add --no-cache --upgrade $ALPINE_EDGE \
+    "vips=$VIPS" \
+    "vips-cpp=$VIPS" \
+    vips-heif \
+    libheif \
+    libheif-libde265 \
+    libpng \
+    libjpeg-turbo \
+    libde265 \
+    libwebp \
+ && [ "$(apk list -I vips-cpp | cut -d' ' -f1)" = "$(cat /usr/local/share/blot/vips-cpp)" ]
+
 ## Stage 4 (development)
 # The image the CI test matrix runs against. Source is NOT baked in - it's bind
 # mounted at run time (see scripts/tests/invoke.sh and .github/workflows/node.yml)
 # so this image only needs to change when dependencies or system packages do.
-FROM base AS dev
+FROM runtime AS dev
 
 ENV NODE_ENV=development
 ENV PATH=/usr/src/app/node_modules/.bin:$PATH
@@ -199,7 +210,7 @@ ENV PATH=/usr/src/app/node_modules/.bin:$PATH
 COPY --from=dev-deps /usr/src/app/node_modules ./node_modules
 
 # Fail the build here rather than in a test shard if the runtime libvips
-# closure copied into base can't satisfy the system-linked sharp addon: sharp
+# installed in `runtime` can't satisfy the system-linked sharp addon: sharp
 # then loads its prebuilt libvips instead, which reports an `aom` version
 RUN node -e "const s=require('sharp'); const want=require('fs').readFileSync('/usr/local/share/blot/vips-cpp','utf8').trim(); if ('aom' in s.versions || !want.startsWith('vips-cpp-'+s.versions.vips+'-')) { console.error('sharp is not on the system libvips ('+want+'), got '+JSON.stringify(s.versions)); process.exit(1) } console.log('sharp loads against libvips '+s.versions.vips)"
 
@@ -243,7 +254,7 @@ FROM base AS app-source
 COPY ./app /src/app
 RUN rm -rf /src/app/templates/folders && mkdir /src/app/templates/folders
 
-FROM base AS source
+FROM runtime AS source
 
 WORKDIR /usr/src/app
 

@@ -11,7 +11,7 @@
 
 var config = require("config");
 var createStripe = require("stripe");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var stripeClients = require("helper/stripe");
 
 // stripe-node 6 has no SetupIntents resource
 var SetupIntents = createStripe.StripeResource.extend({
@@ -21,10 +21,10 @@ var SetupIntents = createStripe.StripeResource.extend({
 
 var setupIntentResources = new WeakMap();
 
-// Pinned to 2020-08-27 (see syncPaymentMethods), so intents and
+// Pinned to 2020-08-27 (see helper/stripe), so intents and
 // payment_behavior work whatever the account's default version is
 function client() {
-  var stripe = syncPaymentMethods.getClient();
+  var stripe = stripeClients.client();
   if (!stripe) throw new Error("Stripe is not configured");
   return stripe;
 }
@@ -38,11 +38,10 @@ function setupIntents(stripe) {
 
 // The account default (2011-11-17) client. Subscriptions are stored on the
 // user in this shape, the one the webhooks deliver.
-var legacyClient;
-
 function legacy() {
-  legacyClient = legacyClient || createStripe(config.stripe.secret);
-  return legacyClient;
+  var stripe = stripeClients.legacy();
+  if (!stripe) throw new Error("Stripe is not configured");
+  return stripe;
 }
 
 function paymentMethodFrom(body) {
@@ -155,7 +154,7 @@ async function unpaidInvoices(customer) {
 
   return invoices.data
     .filter(function (invoice) {
-      return invoice.paid === false && invoice.status !== "void";
+      return stripeClients.invoiceUnpaid(invoice) && invoice.status !== "void";
     })
     .reverse();
 }
@@ -409,7 +408,7 @@ module.exports = {
   finishSubscription: finishSubscription,
 };
 
-// For specs: syncPaymentMethods._setStripeClient fakes the pinned client
+// For specs, which can also use helper/stripe's _set directly
 module.exports._setLegacyClient = function (stripe) {
-  legacyClient = stripe;
+  stripeClients._set({ legacy: stripe });
 };

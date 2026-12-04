@@ -1,7 +1,6 @@
 var Blog = require("models/blog");
 var User = require("models/user");
-var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var email = "dmerfield" + Date.now() + "@gmail.com";
 var { v4: uuid } = require("uuid");
 var debug = require("debug")("scripts:user:overdue-subscription");
@@ -46,7 +45,7 @@ if (require.main === module)
 // Polls Stripe until the customer has an unpaid invoice, 5s apart
 async function waitForUnpaidInvoices(customerID) {
   for (;;) {
-    var res = await stripe.invoices.list({ customer: customerID });
+    var res = await stripe.legacy().invoices.list({ customer: customerID });
 
     var invoices = res.data.filter(function (invoice) {
       return !invoice.paid;
@@ -63,7 +62,7 @@ async function waitForUnpaidInvoices(customerID) {
 }
 
 async function main() {
-  var stripeCustomer = await stripe.customers.create(customer);
+  var stripeCustomer = await stripe.legacy().customers.create(customer);
 
   debug("Created stripe customer");
 
@@ -84,20 +83,22 @@ async function main() {
 
   debug("Created blog", createdBlog);
 
-  await stripe.customers.update(stripeCustomer.id, {
+  await stripe.legacy().customers.update(stripeCustomer.id, {
     card: "tok_chargeCustomerFail",
   });
 
   debug("Updated stripe subscription to bad card");
 
-  await stripe.customers.updateSubscription(
-    stripeCustomer.id,
-    stripeCustomer.subscription.id,
-    {
-      trial_end: Math.round(Date.now() / 1000) + 3,
-      prorate: false,
-    }
-  );
+  await stripe
+    .legacy()
+    .customers.updateSubscription(
+      stripeCustomer.id,
+      stripeCustomer.subscription.id,
+      {
+        trial_end: Math.round(Date.now() / 1000) + 3,
+        proration_behavior: "none",
+      }
+    );
 
   debug("Ended stripe subscription trial");
 
@@ -107,7 +108,7 @@ async function main() {
     await Promise.all(
       invoices.map(function (invoice) {
         if (invoice.paid) return;
-        return stripe.invoices.pay(invoice.id);
+        return stripe.legacy().invoices.pay(invoice.id);
       })
     );
   } catch {
