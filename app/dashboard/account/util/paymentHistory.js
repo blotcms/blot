@@ -100,7 +100,37 @@ function describeRefund(charge) {
 
 const OVERDUE = ["past_due", "unpaid"];
 
-function stripeInvoice(invoice, chargesById, subscription) {
+// Under the pinned API version (helper/stripe) neither an invoice nor a
+// charge names the other. An invoice lists its payments (expanded below),
+// each a payment intent or, for old invoices, a charge
+function invoicePayments(invoice) {
+  return ((invoice.payments && invoice.payments.data) || [])
+    .map((invoicePayment) => invoicePayment.payment || {})
+    .filter((payment) => payment.payment_intent || payment.charge);
+}
+
+// The charge behind a paid invoice, to read its refunds from
+function chargeFor(invoice, charges) {
+  for (const payment of invoicePayments(invoice)) {
+    const charge = payment.charge
+      ? charges.byId.get(idOf(payment.charge))
+      : charges.byIntent.get(idOf(payment.payment_intent));
+    if (charge && (charge.status === "succeeded" || charge.paid)) return charge;
+  }
+  return null;
+}
+
+// An expandable field is an id or the object itself
+function idOf(field) {
+  return field && typeof field === "object" ? field.id : field;
+}
+
+function subscriptionOf(invoice) {
+  const details = invoice.parent && invoice.parent.subscription_details;
+  return (details && idOf(details.subscription)) || null;
+}
+
+function stripeInvoice(invoice, charges, subscription) {
   let status;
   let payNow = false;
 
@@ -110,13 +140,13 @@ function stripeInvoice(invoice, chargesById, subscription) {
     // of an invoice. One that took no money, such as a free first period or
     // one paid from credit, is not a payment
     if (!invoice.amount_paid) return null;
-    const charge = invoice.charge && chargesById.get(invoice.charge);
+    const charge = chargeFor(invoice, charges);
     status = describeRefund(charge) || "Paid";
   } else if (invoice.status === "open") {
     // Only what the current subscription still owes. Drafts, voided and
     // uncollectible invoices, and open ones from an old subscription, are
     // left out (#3096, for the maintainer to confirm)
-    if (!subscription.id || invoice.subscription !== subscription.id)
+    if (!subscription.id || subscriptionOf(invoice) !== subscription.id)
       return null;
     status = "Unpaid";
     payNow = OVERDUE.includes(subscription.status);
@@ -142,10 +172,12 @@ function stripeInvoice(invoice, chargesById, subscription) {
   };
 }
 
-// Charges made with charges.create, for extra sites, have no invoice. Only
-// those that took money are listed.
-function stripeCharge(charge) {
-  if (charge.invoice) return null;
+// Charges made with charges.create, for extra sites, have no invoice: those
+// that no invoice's payments point to. Only those that took money are listed.
+function stripeCharge(charge, invoiced) {
+  if (invoiced.has(charge.id)) return null;
+  if (charge.payment_intent && invoiced.has(idOf(charge.payment_intent)))
+    return null;
 
   let status;
   if (charge.status === "succeeded" || (!charge.status && charge.paid))
@@ -172,15 +204,38 @@ async function loadStripe(subscription) {
 
   const customer = subscription.customer;
   const [invoices, charges] = await Promise.all([
-    listAll((params) => stripe.invoices.list({ ...params, customer })),
+    listAll((params) =>
+      stripe.invoices.list({
+        ...params,
+        customer,
+        expand: ["data.payments"],
+      })
+    ),
     listAll((params) => stripe.charges.list({ ...params, customer })),
   ]);
 
-  const chargesById = new Map(charges.map((charge) => [charge.id, charge]));
+  const byId = new Map(charges.map((charge) => [charge.id, charge]));
+  const byIntent = new Map();
+  charges.forEach((charge) => {
+    const intent = idOf(charge.payment_intent);
+    // A payment intent retried after a decline has several charges: the
+    // one that succeeded is the one refunds are made against
+    if (intent && (!byIntent.has(intent) || charge.status === "succeeded"))
+      byIntent.set(intent, charge);
+  });
+
+  // Every payment intent and charge an invoice was paid with
+  const invoiced = new Set();
+  invoices.forEach((invoice) =>
+    invoicePayments(invoice).forEach((payment) => {
+      if (payment.payment_intent) invoiced.add(idOf(payment.payment_intent));
+      if (payment.charge) invoiced.add(idOf(payment.charge));
+    })
+  );
 
   return invoices
-    .map((invoice) => stripeInvoice(invoice, chargesById, subscription))
-    .concat(charges.map(stripeCharge))
+    .map((invoice) => stripeInvoice(invoice, { byId, byIntent }, subscription))
+    .concat(charges.map((charge) => stripeCharge(charge, invoiced)))
     .filter(Boolean);
 }
 
