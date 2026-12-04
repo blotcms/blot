@@ -54,12 +54,6 @@
   <p id="error" class="error" role="alert" style="display: none"></p>
   {{/error}}
 
-  <!-- PayPal gives its own email, so this is the card's -->
-  <p class="pay-email">
-    <label for="email">Your email address</label>
-    <input id="email" type="email" autocomplete="email" class="email" name="email" maxlength="{{maxEmailLength}}" autofocus />
-  </p>
-
   <!-- The payment methods as Stripe Checkout lists them
        (checkout.stripe.dev, css/authenticate.css): a row each, a radio,
        its icon and name; the chosen one opens beneath its row (the card's
@@ -74,6 +68,9 @@
         <span class="pay-brands pay-method-brands" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span>
       </label>
       <div class="pay-method-content" id="card_method">
+        <!-- The card's, since PayPal gives its own -->
+        <label class="pay-field-label" for="email">Your email address</label>
+        <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" maxlength="{{maxEmailLength}}" autofocus />
         <span class="pay-field-label" id="card-information">Card information</span>
         <div class="pay-card-fields" role="group" aria-labelledby="card-information">
           <div class="pay-field pay-field-number"><div id="card-number"></div><span class="pay-brands" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span></div>
@@ -119,7 +116,6 @@
       const paypalRadio = document.getElementById("paypal-radio");
       const cardAction = document.getElementById("card_action");
       const paypalMethod = document.getElementById("paypal_method");
-      const emailField = document.querySelector(".pay-email");
 
       // Before the card's height changes, hold its top where it is: the
       // container stops centring it and pads down to the same place
@@ -143,7 +139,6 @@
         document
           .querySelector('.pay-method[data-method="paypal"]')
           .classList.toggle("is-selected", !card);
-        emailField.hidden = !card;
         cardAction.classList.toggle("is-hidden", !card);
         paypalMethod.classList.toggle("is-hidden", card);
       }

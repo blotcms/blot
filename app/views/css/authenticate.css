@@ -299,10 +299,6 @@
    Checkout lists them (checkout.stripe.dev), its sizes and colours
    measured from it: a white list with a hairline ring and a soft shadow,
    a row each, the chosen one opening beneath its row */
-.pay-email {
-  margin-top: 0;
-}
-
 .pay-methods {
   margin: 4px 0 0;
   border-radius: 6px;
@@ -415,6 +411,36 @@ form div:focus-within > .pay-method-header {
   display: none;
 }
 
+/* The email, in the card's row above its fields, as a Checkout input
+   (.pay-field) */
+.pay-method-content .pay-email-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+  color: rgba(26, 26, 26, 0.9);
+  font: 400 16px / 24px -apple-system, "system-ui", "Segoe UI", Roboto,
+    "Helvetica Neue", Ubuntu, sans-serif;
+  transition: box-shadow 0.15s ease;
+}
+
+.pay-method-content .pay-email-input:focus {
+  box-shadow:
+    0 0 0 1px rgb(50, 151, 211),
+    0 1px 1px rgba(0, 0, 0, 0.07),
+    0 0 0 3px rgba(50, 151, 211, 0.3);
+}
+
 /* The chosen card's fields: Card information, then the number across
    the top and the expiry and CVC side by side beneath it, each Checkout's
    input, their rings meeting */
@@ -424,6 +450,12 @@ form div:focus-within > .pay-method-header {
 
 .pay-method:not(.is-selected) .pay-method-content {
   display: none;
+}
+
+/* Grey whatever has focus, not blue as other labels go in a form
+   (css/base.css) */
+form div:focus-within > .pay-field-label {
+  color: rgba(26, 26, 26, 0.7);
 }
 
 /* In a 20.8px line, its words 3px down, as Checkout's label sits */
