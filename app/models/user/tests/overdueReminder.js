@@ -104,9 +104,9 @@ describe("user overdueReminder", function () {
 
   it("releases the claim when the send fails, so the next run retries", async function () {
     failed(8);
-    email.OVERDUE_REMINDER.and.returnValue(
-      Promise.reject(new Error("mailgun"))
-    );
+    email.OVERDUE_REMINDER.and.callFake(async () => {
+      throw new Error("mailgun");
+    });
 
     await expectAsync(overdueReminder.send(user(), now)).toBeRejected();
     expect(await client.get(key.overdueReminderEmail(uid, "in_1"))).toBe(null);

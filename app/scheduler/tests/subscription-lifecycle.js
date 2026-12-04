@@ -341,7 +341,9 @@ describe("scheduler subscription-lifecycle", function () {
 
   it("carries on when the reminder fails", async function () {
     this.users = { a: active("a"), b: active("b") };
-    this.reminder.and.returnValue(Promise.reject(new Error("Stripe is down")));
+    this.reminder.and.callFake(async () => {
+      throw new Error("Stripe is down");
+    });
 
     await job();
 
