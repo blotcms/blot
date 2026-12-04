@@ -325,11 +325,15 @@ RUN git config --global user.email "you@example.com" && git config --global user
 # Build the documentation. It reads the demo folders (their trees, and the
 # hash in each ZIP's URL) from the build context: they aren't in the image.
 # The template screenshots' copies come from the `screenshots` stage's
-# thumbnail cache, mounted where the build looks for it (writable, but
-# nothing written there stays), and the build fails if any AVIF is missing
+# thumbnail cache, copied in where the build looks for it, and the build
+# fails if any AVIF is missing. It is mounted outside data/ and copied, not
+# mounted in place: a mount there would make data/tmp as root, where the
+# build (as 1000) can't write its lock
 RUN --mount=type=bind,source=app/templates/folders,target=/usr/src/app/app/templates/folders \
-  --mount=type=bind,from=screenshots,source=/usr/src/app/data/tmp/documentation-thumbs,target=/usr/src/app/data/tmp/documentation-thumbs,rw \
-  BLOT_REQUIRE_AVIF=1 node app/documentation/build
+  --mount=type=bind,from=screenshots,source=/usr/src/app/data/tmp/documentation-thumbs,target=/tmp/screenshot-thumbs \
+  mkdir -p data/tmp/documentation-thumbs \
+  && cp /tmp/screenshot-thumbs/* data/tmp/documentation-thumbs/ \
+  && BLOT_REQUIRE_AVIF=1 node app/documentation/build
 
 CMD ["node", "/usr/src/app/app/index.js"]
 
@@ -457,6 +461,14 @@ CMD ["/usr/local/bin/unit-supervisor"]
 FROM blot-proxy-runtime AS proxy-runtime
 
 FROM dev AS dev-unit
+ARG ALPINE_EDGE
+
+# libheif's aom encoder, so the local documentation build makes the
+# template screenshots' AVIF copies the pages link to (the image build
+# makes them in its `screenshots` stage instead). Only the local stack's
+# image: the test image (`dev`) keeps skipping them, as encoding them all
+# takes minutes
+RUN apk add --no-cache $ALPINE_EDGE libheif-aom
 
 # The unit stage's runtime packages and user (see there). The dev image has no
 # USER, so git is configured again for ec2-user, who runs node-a; bind mounts
