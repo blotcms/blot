@@ -176,8 +176,8 @@ async function poster(browser) {
   // The live scene, out of its <template> and with pane's stylesheet
   // (partials/video-thumbnail.html), in its card at the scene's own size:
   // its rules in css/home.css are under .home-video. The card's grey shows
-  // where the scene has nothing; its corners, shadow, play button and the
-  // poster itself are left out
+  // where the scene has nothing; its corners, play button and the poster
+  // itself, and the grey around the scene, are left out
   await page.evaluate(async () => {
     const card = document.querySelector(".home-video");
     const scene = card.querySelector(".home-video-scene");
@@ -194,10 +194,10 @@ async function poster(browser) {
     }
     const style = document.createElement("style");
     style.textContent =
-      ".home-video::after, .home-video-play, .home-video-poster { display: none !important }";
+      ".home-video-play, .home-video-poster { display: none !important }";
     document.head.append(style);
     card.style.cssText =
-      "position:fixed;top:0;left:0;z-index:99999;margin:0;width:1280px;border-radius:0;box-shadow:none;transform:none;transition:none";
+      "position:fixed;top:0;left:0;z-index:99999;margin:0;--home-video-w:1280px;--home-video-pad:0px;border-radius:0;box-shadow:none;transform:none;transition:none";
     scene.style.transform = "none";
   });
   await settle(page);
