@@ -140,9 +140,18 @@
   line-height: 24px;
 }
 
+/* "Total" as the steps' current one (.sign-up-step.is-current) */
+.sign-up-total span {
+  color: var(--medium-text-color);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* The amount as the terms above it (.sign-up-terms) */
 .sign-up-total strong {
-  font-size: 18px;
-  font-weight: 500;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
