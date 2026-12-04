@@ -64,6 +64,15 @@ describe("removal confirmRemoval and deleteAccount", function () {
     this.user = await User.getById(this.user.uid);
     await User.disable(this.user);
 
+    // Warned more than a week ago, on the date the warning gave
+    await client.set(
+      key.deletionWarning(this.user.uid),
+      JSON.stringify({
+        sentAt: Date.now() - 8 * DAY,
+        deleteAfter: Date.now() - DAY,
+      })
+    );
+
     this.stripe = stripeWith([
       {
         id: "sub_gone",
@@ -152,6 +161,35 @@ describe("removal confirmRemoval and deleteAccount", function () {
     expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
       "paused"
     );
+  });
+
+  it("keeps an account it has not warned", async function () {
+    await client.del(key.deletionWarning(this.user.uid));
+
+    const result = await removal.confirmRemoval(this.user.uid);
+
+    expect(result.keep).toContain("not been warned");
+    expect(this.stripe.subscriptions.list).not.toHaveBeenCalled();
+  });
+
+  it("keeps an account until the date its warning gave", async function () {
+    await client.set(
+      key.deletionWarning(this.user.uid),
+      JSON.stringify({
+        sentAt: Date.now() - DAY,
+        deleteAfter: Date.now() + 6 * DAY,
+      })
+    );
+
+    expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
+      "deletion warning"
+    );
+  });
+
+  it("forgets the warning when the account reopens", async function () {
+    await User.enable(this.user);
+
+    expect(await client.exists(key.deletionWarning(this.user.uid))).toBe(0);
   });
 
   it("keeps an open account", async function () {

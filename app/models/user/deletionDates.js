@@ -3,9 +3,10 @@ var subscriptionLifecycle = require("./subscriptionLifecycle");
 
 var DAY_MS = 24 * 60 * 60 * 1000;
 
-// Blot deletes accounts in its daily lifecycle run, and never one it closed
-// in the same run, so a deletion date already past is really the next run
-var EARLIEST_MS = DAY_MS;
+// Blot never deletes an account until a week after warning it
+// (models/user/deletionWarning), so an account not yet warned can't be
+// deleted sooner than that, whatever its schedule says
+var EARLIEST_MS = 7 * DAY_MS;
 
 function pretty(schedule, now) {
   return {

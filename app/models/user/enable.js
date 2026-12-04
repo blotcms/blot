@@ -20,5 +20,11 @@ module.exports = async function enable(user, updates) {
     })
   );
 
-  return await set(user.uid, updates);
+  var changes = await set(user.uid, updates);
+
+  // A reopened account is warned afresh if it ever closes again. Required
+  // here so the warning's email module isn't loaded with models/user.
+  await require("./deletionWarning").clear(user.uid);
+
+  return changes;
 };
