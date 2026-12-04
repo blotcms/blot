@@ -152,8 +152,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 0 24px;
-  padding-top: 16px;
+  margin: 0 0 32px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-color);
   color: var(--text-color);
   font-size: 14px;
@@ -193,7 +193,7 @@
 
 /* The cancellation, refund and terms, small, over the total due */
 .sign-up-terms {
-  margin: 0 0 24px;
+  margin: 0 0 16px;
   color: var(--medium-text-color);
   font-size: 13px;
   line-height: 18px;
