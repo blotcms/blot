@@ -1,4 +1,5 @@
 const config = require("config");
+const cdnURL = require("documentation/tools/cdn-url-helper");
 const express = require("express");
 const cdn = new express.Router();
 const mime = require("mime-types");
@@ -53,16 +54,54 @@ cdn.use("/plugins", static(GLOBAL_STATIC_FILES + "/plugins"));
 // browsers the revalidation they otherwise send on reload. "missing" is the
 // version of a file that couldn't be hashed, so it isn't.
 const documentationStatic = static(config.views_directory);
+// A file whose version isn't this process's copy, served without a
+// Cache-Control of its own so no-store stands
+const documentationStaticUncached = express.static(config.views_directory, {
+  cacheControl: false,
+  fallthrough: false,
+});
 const documentationStaticImmutable = express.static(config.views_directory, {
   maxAge: "1y",
   immutable: true,
   fallthrough: false,
 });
-cdn.use("/documentation/v-:version", (req, res, next) =>
-  req.params.version === "missing"
-    ? documentationStatic(req, res, next)
-    : documentationStaticImmutable(req, res, next)
-);
+
+// The version of each file this process serves, hashed once per file. A
+// deploy hands out new URLs from one unit while the CDN may fetch them from
+// the other, still serving the previous files: a URL whose version isn't
+// this process's copy gets the file it has, but marked not to be stored, so
+// Bunny's Perma-Cache can't keep old bytes under a new version for a year.
+const servedVersions = new Map();
+
+function servedVersion(path) {
+  if (config.environment === "development")
+    return cdnURL.versionOf(config.views_directory, path);
+
+  if (servedVersions.has(path)) return servedVersions.get(path);
+
+  // Only files that exist are remembered, so requests for made-up paths
+  // can't grow the map
+  const version = cdnURL.versionOf(config.views_directory, path);
+  if (version) servedVersions.set(path, version);
+  return version;
+}
+
+cdn.use("/documentation/v-:version", (req, res, next) => {
+  const version = req.params.version;
+
+  if (version === cdnURL.MISSING) return documentationStatic(req, res, next);
+
+  // express.static refuses paths that climb out of the directory; don't
+  // hash them either
+  if (req.path.split("/").includes("..")) return next();
+
+  if (servedVersion(req.path) !== version) {
+    res.set("Cache-Control", "no-store");
+    return documentationStaticUncached(req, res, next);
+  }
+
+  documentationStaticImmutable(req, res, next);
+});
 
 // The download ZIPs of the demo folders, e.g. /folders/bees-0123456789abcdef.zip,
 // from the storage bucket's private folders/ prefix (templates/demo/
