@@ -6,6 +6,12 @@ const fs = require("fs-extra");
 const hashString = require("helper/hash");
 const TMP_DIRECTORY = config.tmp_directory;
 
+// The template screenshots' AVIF copies: quality 60 keeps the screenshots'
+// small text as crisp as the WebP copies (quality 80) at about two thirds
+// of their size; 50 began to blur it. sharp's default chroma subsampling
+// for AVIF is 4:4:4, which keeps coloured text and thin lines sharp too.
+const AVIF = { quality: 60, effort: 4 };
+
 module.exports = async function generateThumbnail(
   from,
   to,
@@ -13,8 +19,8 @@ module.exports = async function generateThumbnail(
 ) {
   if (from.includes(".mobile.")) return;
 
-  const options = { width };
   const extension = extname(to);
+  const options = { width, ...(extension === ".avif" ? AVIF : {}) };
   const hash = await hashFile(from);
   const optionsHash = hashString(
     Object.entries(options)
@@ -34,7 +40,9 @@ module.exports = async function generateThumbnail(
   }
 
   try {
-    await sharp(from).resize(options).toFile(to);
+    let image = sharp(from).resize({ width });
+    if (extension === ".avif") image = image.avif(AVIF);
+    await image.toFile(to);
 
     await fs.copy(to, cachedFilePath);
   } catch (e) {}

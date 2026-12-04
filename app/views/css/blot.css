@@ -717,6 +717,12 @@ a.bordered-button {
   outline-offset: 4px;
 }
 
+/* The screenshot's <picture> (its AVIF and WebP copies) leaves the image
+   to lay out as the card's own child */
+.template-preview-link > picture {
+  display: contents;
+}
+
 .template-preview-image {
   display: block;
   width: 70%;
