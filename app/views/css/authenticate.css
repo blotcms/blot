@@ -216,8 +216,10 @@
 
 .sign-up-currency select {
   color: var(--medium-text-color);
-  font: 400 13px / 18px inherit;
   font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
 }
 
 /* The header (partials/header.css) with no fade behind it, scrolling
