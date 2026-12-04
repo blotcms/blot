@@ -121,7 +121,7 @@ describe("payment webhook delivery reliability", function () {
     expect(res.code).toBe(503);
   });
   it("returns a retryable Stripe response on a provider failure", async function () {
-    stripeClient.customers.retrieveSubscription = async () => {
+    stripeClient.subscriptions.retrieve = async () => {
       throw new Error("offline");
     };
     const res = response();

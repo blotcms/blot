@@ -94,10 +94,6 @@ Stop removing a closed site from briefly republishing it
 Delete a removed site's Redis keys in batches
 - From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
 
-Let pull requests that change dependencies build the image again
-- 4 Dec 2026, found on #3112 (stripe-node upgrade). Any PR that changes `package-lock.json` rebuilds the image, and the build fails at `apk add ... "vips-dev=$VIPS"` in `config/docker/Dockerfile`: Alpine edge now has vips-dev 8.19.0, while the cached base layer pins vips-cpp 8.18.8. The node workflow's test jobs then wait for the image forever and have to be cancelled.
-- Either rebuild the base layer with `--no-cache` so it picks up vips-cpp 8.19, or move the pin to 8.19. Either way, check `sharp.versions.vips` matches the system libvips and run the whole `app/build` shard (its `car.heic` spec is the only one that catches a mismatch). Production deploys of such a PR fail the same way.
-
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -136,9 +132,6 @@ Stop wide equations pushing pages sideways
 
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
-
-Move posts off a page a template adds later
-- From the change that lets template pages beat posts at a URL Blot picked (1 Dec 2026). When a template gains a view at a fixed URL (e.g. `/writing`) that a post or page already holds without `Link` metadata, the blog route serves the view and the post is hidden until it is saved again. `scripts/entry/move-entries-off-template-views.js` fixes it by hand. Consider queueing those saves when a template's view URLs change, or running the script after template saves.
 
 Check that accounts left past due are removed in the end
 - From the review of the automatic account removal (1 Dec 2026). For a `past_due` subscription `models/user/overdueSince.js` returns null, so `overdueDetails` dates the start from the cached `current_period_end`. If Stripe keeps rolling that forward while it retries, a past-due account may never reach the deletion phase. Check what Stripe does with `current_period_end` on past-due subscriptions and, if needed, look up the oldest open invoice for them too.

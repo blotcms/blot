@@ -193,7 +193,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(2);
       expect((await removalBilling.pending()).length).toBe(1);
 
-      this.update.and.callFake(async (customer, id, change) =>
+      this.update.and.callFake(async (id, change) =>
         subscription({ quantity: change.quantity })
       );
       expect((await resume(this.later)).billed).toEqual([this.blog.id]);

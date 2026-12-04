@@ -216,8 +216,11 @@ describe("card payments with 3D Secure", function () {
         latest_invoice: { payment_intent: intent("succeeded") },
       })
     );
-    this.stripe.subscriptions.retrieve.and.returnValue(
-      Promise.resolve({ id: "sub_old", status: "incomplete" })
+    // The abandoned subscription is still unpaid; the new one is paid
+    this.stripe.subscriptions.retrieve.and.callFake(async (id) =>
+      id === "sub_old"
+        ? { id: "sub_old", customer: "cus_old", status: "incomplete" }
+        : { id: id, customer: "cus_1", status: "active" }
     );
 
     const req = request();
