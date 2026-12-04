@@ -1,4 +1,12 @@
-<section class="authenticate-container">
+<section class="authenticate-container sign-up-has-columns">
+<!-- Two columns the card's width when there's room, the card on the left
+     and on the right the template, if one was picked, and the terms; above
+     the card otherwise (css/authenticate.css) -->
+<div class="sign-up-columns">
+<div class="sign-up-aside">
+  {{> sign-up-template}}
+  <p class="sign-up-terms">You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
+</div>
 <form id="payment-form" class="sign-up-card" method="POST">
   
   {{> sign-up-header}}
@@ -8,12 +16,11 @@
     {{/subscription}}
 
     {{^subscription}}
-    <!-- What it costs, as a checkout states it, then the terms and the
-         total (css/authenticate.css) -->
+    <!-- What it costs, as a checkout states it, then the total
+         (css/authenticate.css) -->
     <div class="sign-up-price">
       <p class="sign-up-price-amount"><strong>{{price}}</strong> per month per site</p>
     </div>
-    <p class="sign-up-terms">You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
     <!-- Above the payment tabs, so it shows for card and PayPal alike:
          a hairline, then Total and the amount at either end of one line
          (css/authenticate.css) -->
@@ -102,12 +109,13 @@
 
       // Before the card's height changes, hold its top where it is: the
       // container stops centring it and pads down to the same place
+      // (the columns, card and terms, as one)
       const container = document.querySelector(".authenticate-container");
-      const signupCard = document.getElementById("payment-form");
+      const columns = container.querySelector(".sign-up-columns");
       function pinCard() {
         if (container.classList.contains("is-pinned")) return;
         const offset =
-          signupCard.getBoundingClientRect().top -
+          columns.getBoundingClientRect().top -
           container.getBoundingClientRect().top;
         container.style.paddingTop = offset + "px";
         container.classList.add("is-pinned");
@@ -288,4 +296,5 @@
 </script>
   </div>
 </form>
+</div>
 </section>

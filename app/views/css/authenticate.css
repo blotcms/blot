@@ -252,6 +252,53 @@
   max-width: 378px;
 }
 
+/* The payment step (dashboard/sign-up/index.html): the template, if one
+   was picked, and the terms above the card, or with room, two columns the
+   card's width a 32px gutter apart, the card on the left and the terms
+   on the right, their first line level with the card's steps */
+.sign-up-aside .sign-up-terms {
+  margin: 0 0 24px;
+}
+
+.has-sign-up-template .sign-up-aside .sign-up-template {
+  position: static;
+  width: auto;
+  margin: 0 0 24px;
+}
+
+@media (min-width: 1000px) {
+  .sign-up-page .authenticate-container.sign-up-has-columns {
+    max-width: 916px;
+  }
+
+  .sign-up-columns {
+    display: grid;
+    grid-template-columns: 442px 442px;
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .sign-up-columns > .sign-up-card {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  /* Not moved aside for the template, which is in this column */
+  .has-sign-up-template .sign-up-columns > .sign-up-card {
+    left: 0;
+  }
+
+  .sign-up-columns > .sign-up-aside {
+    grid-row: 1;
+    grid-column: 2;
+    padding-top: 15px;
+  }
+
+  .sign-up-aside .sign-up-terms {
+    margin: 0;
+  }
+}
+
 /* Wide enough that the card clears the logo and the close button, the
    header floats over the page, out of its flow, and the card centres in
    the viewport, at least 2rem from its top and bottom */
