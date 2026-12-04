@@ -33,6 +33,8 @@ These instructions apply to work on the brochure and its documentation views.
 
 ## Editing guidance
 
+- Every page here is cached by the proxy, locally too, and served unchanged to every visitor until the next deploy (see Proxy cache in the root `AGENTS.md` and `proxy/README.md`). Render nothing per visitor: no session, cookie, CSRF token, GeoIP or signed-in state in a public view or its route. Put that behind an uncached proxy location and fetch it in the browser. `res.cookie` on a public route reaches only the first visitor.
+
 - Avoid Mustache section tags ({{#...}} and {{^...}}) inside HTML attributes. They can be parsed as unclosed sections by this app's Mustache renderer. Compute conditional attribute values in route locals and interpolate a plain value, or wrap the whole element in a section.
 
 - Preserve unrelated worktree changes; do not reset, discard, or overwrite them.

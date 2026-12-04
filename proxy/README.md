@@ -327,6 +327,50 @@ sharing the directory share the cache and a restart keeps it warm.
   `flock`), and evicts the least recently read entries when the cache is over
   200 GB or the filesystem is over 90% full.
 
+#### What it caches, and how to keep something out
+
+`reverse-proxy-cache.conf` is included by `location /` in `blot-site.conf`
+(blot.im) and `blot-blogs.conf` (every blog). It deliberately behaves like a
+shared static cache, not an HTTP cache:
+
+- GET and HEAD only; other methods to a cached location get 403
+  (`limit_except`).
+- Statuses 200, 301, 302, 400 and 404 are stored (`CACHEABLE` in
+  `diskcache.lua`), keyed on `$scheme://$host$request_uri`, so the query
+  string is part of the key and nothing else is.
+- `Cache-Control`, `Vary` and cookies are ignored. `Set-Cookie` is stored
+  but never sent on a hit (`SKIP_HEADERS`). So Node must answer a cached path
+  the same way for everyone: a response that depends on the visitor's
+  session, address (GeoIP), CSRF token or signed-in state is served to every
+  later visitor, and a cookie it sets reaches only the first.
+- An entry lasts until its host is purged: blot.im on every Node start and
+  when questions or featured sites change
+  (`app/documentation/tools/flush-cache.js`), a blog when it changes
+  (`app/models/blog/flushCache.js`). Locally the docs watcher also purges
+  blot.localhost after each rebuild.
+- `Blot-Cache: HIT` or `MISS` on a response shows which path it took.
+
+To serve something per visitor, keep it off the cached location:
+
+1. Add an exact location above `location /` in `config/blot-site.conf`, using
+   the uncached `reverse-proxy.conf`, as `/discover` and the webhooks do:
+
+   ```nginx
+   location = /discover {
+     {{> reverse-proxy.conf}}
+   }
+   ```
+
+   Use a regex location for a family of paths, as `/sites` does.
+2. List it in `e2e/parity-checks.js` (`SITE_ROUTES`), `e2e/request-matrix.js`
+   (the uncached routes, which must reach Node twice) and `e2e/parity/AUDIT.md`.
+3. It ships with the proxy, so it reaches production only when the units are
+   deployed, which the normal deploy does.
+
+Where only part of a page varies, keep the page cacheable and fetch that part
+in the browser from an uncached endpoint, as the footer's local prices ask
+`/currency` (#3113).
+
 ### Cache purging
 
 Node purges each proxy in `BLOT_REVERSE_PROXY_URLS` independently

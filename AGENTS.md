@@ -89,6 +89,18 @@ Prefer plain commands and `multi()`/`exec()`. Use a Lua script (`client.eval`) o
 
 Bunny does not sit in front of blogs. Blog pages, on subdomains and custom domains, reach the openresty proxy directly, so the proxy sees every visitor's request. Bunny serves only `cdn.blot.im` URLs: static assets, blog CSS and JS, and folder files and generated assets that blog links point there (see `config/storage-bucket/README.md`).
 
+# Proxy cache
+
+The openresty proxy caches the public site and every blog (`location /` in `proxy/config/blot-site.conf` and `blot-blogs.conf`, `proxy/config/diskcache.lua`). Anything Node answers there is served to every later visitor until a purge, so a response must be the same for everyone.
+
+- It stores GET and HEAD responses with status 200, 301, 302, 400 or 404, keyed on scheme, host and URL, query string included.
+- It ignores `Cache-Control`, cookies and `Vary`, and never sends a stored `Set-Cookie` again. A page that differs by visitor (session, CSRF token, GeoIP, signed-in state) shows the first visitor's version to everyone, and a cookie it sets reaches only the first visitor.
+- Other methods to a cached path get 403.
+- blot.im is purged when a Node process starts (every deploy) and when questions or featured sites change; a blog when it changes (`helper/flushProxies`). Purges are per host, never per URL. The local proxy caches the same way, and the docs watcher purges blot.localhost after each rebuild, so check a per-visitor change in two browsers, not one.
+- `/sites`, `/clients`, `/dashboard`, the webhooks and a few others are uncached. A response says `Blot-Cache: HIT` or `MISS`.
+
+For anything per visitor on the public site, either give it an exact uncached location in `blot-site.conf` above `location /` (`location = /path { {{> reverse-proxy.conf}} }`) and add it to the proxy checks, or keep the page the same for everyone and fetch the per-visitor part from such a location in the browser, as the footer's local prices do from `/currency` (#3113). See `proxy/README.md` (Cache).
+
 # Front end and the dashboard
 
 The maintainer's priorities, in order: pages that load fast and work without bugs, then everything else. Concretely:
