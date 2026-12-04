@@ -54,6 +54,19 @@ module.exports = {
     return "user:" + uid + ":deletion_warning:sending";
   },
 
+  // Claimed when Blot tells a PayPal customer a payment failed, once per
+  // missed payment (keyed on when it was due); holds when it was sent
+  paypalOverdueEmail: function (uid, subscriptionId, startedAt) {
+    return (
+      "user:" +
+      uid +
+      ":paypal_overdue_email:" +
+      subscriptionId +
+      ":" +
+      startedAt
+    );
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },

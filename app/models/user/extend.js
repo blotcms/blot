@@ -95,6 +95,15 @@ module.exports = function extend(user) {
     if (subscriptionLifecycle.shouldDisableFromPaypalSubscription(user.paypal))
       user.isDisabled = true;
 
+    // Behind on payments, whether PayPal is still retrying or has suspended
+    // the subscription: like a Stripe past_due one, the customer is sent to
+    // the overdue payment page (dashboard/account/pay-subscription)
+    if (subscriptionLifecycle.paypalOverdueStartedAtMs(user.paypal)) {
+      user.isPastDue = true;
+      user.needsToPay = true;
+      user.paypalOverdue = true;
+    }
+
     // Null for a plan that isn't in the price list (config/billing/prices.js):
     // the account still works, without a price to show
     const plan = plans.fromPaypal(user.paypal.plan_id);

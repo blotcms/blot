@@ -1,0 +1,7 @@
+PayPal could not take your Blot payment
+
+PayPal could not take the payment to renew your Blot subscription. Please [log in]({{{site}}}/sites/log-in?then=/sites/account/pay-subscription) to Blot to pay it. If your PayPal payment method has changed, update it on [PayPal](https://www.paypal.com/myaccount/autopay/) first.
+
+If it stays unpaid, Blot will close your account{{#sites}} and take {{sites}} offline{{/sites}} on {{dates.closes}}, then delete your account{{#sites}} and {{sites}}{{/sites}} on {{dates.deletion}}.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.

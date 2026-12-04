@@ -1,6 +1,7 @@
 var config = require("config");
 var stripeClients = require("helper/stripe");
 var plans = require("models/plans");
+var subscriptionLifecycle = require("./subscriptionLifecycle");
 
 var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
@@ -116,7 +117,7 @@ async function stripeReason(user, candidate, now) {
 // expired or suspended and a month has passed since the period the last
 // payment bought. When the plan isn't in config that period is taken to be a
 // year, so a yearly customer is never removed with time left.
-async function paypalReason(user, now) {
+async function paypalReason(user, candidate, now) {
   var id = user.paypal && user.paypal.id;
 
   if (!id) return null;
@@ -142,6 +143,22 @@ async function paypalReason(user, now) {
 
   var live = await response.json();
   var status = String(live.status || "").toUpperCase();
+
+  // An account removed for missed PayPal payments goes only if PayPal still
+  // shows them missing. The subscription may still be ACTIVE: PayPal
+  // suspends it only after several failed payments.
+  var behind = subscriptionLifecycle.paypalOverdueStartedAtMs(live);
+
+  if (candidate && candidate.reason === "overdue" && behind) return null;
+
+  if (status === "ACTIVE" || (status === "SUSPENDED" && behind))
+    return (
+      "PayPal subscription " +
+      id +
+      " is " +
+      status +
+      (behind ? ", behind on payments rather than cancelled" : "")
+    );
 
   if (status !== "CANCELLED" && status !== "EXPIRED" && status !== "SUSPENDED")
     return "PayPal subscription " + id + " is " + (status || "unknown");
@@ -176,7 +193,7 @@ module.exports = async function providerCheck(user, candidate, now) {
 
   return (
     (await stripeReason(user, candidate, now)) ||
-    (await paypalReason(user, now))
+    (await paypalReason(user, candidate, now))
   );
 };
 

@@ -8,6 +8,7 @@ const email = require("helper/email");
 const client = require("models/client");
 const key = require("models/user/key");
 const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const paypalOverdue = require("models/user/paypalOverdue");
 
 const SUBSCRIPTION_EVENTS = [
   "BILLING.SUBSCRIPTION.CANCELLED",
@@ -17,7 +18,13 @@ const SUBSCRIPTION_EVENTS = [
   "BILLING.SUBSCRIPTION.RE-ACTIVATED",
   "BILLING.SUBSCRIPTION.UPDATED",
   "BILLING.SUBSCRIPTION.CREATED",
+  "BILLING.SUBSCRIPTION.PAYMENT.FAILED",
 ];
+
+// A payment on a subscription, whose resource is the sale: the subscription
+// is its billing_agreement_id. A completed one can settle a missed payment,
+// a denied one can be a missed payment.
+const SALE_EVENTS = ["PAYMENT.SALE.COMPLETED", "PAYMENT.SALE.DENIED"];
 
 const CANCEL_EMAIL_TTL_SECONDS = 90 * 24 * 60 * 60;
 
@@ -113,6 +120,30 @@ paypal.post("/", parser.json(), async (req, res) => {
       console.log(prefix(), err);
       return res.sendStatus(503);
     }
+  } else if (SALE_EVENTS.includes(eventType)) {
+    const agreementID =
+      req.body.resource && req.body.resource.billing_agreement_id;
+
+    // A sale that isn't a subscription payment has nothing to update
+    if (typeof agreementID !== "string" || !agreementID) {
+      console.log(prefix(), eventType, "without a subscription, ignored");
+      return res.status(200).send("OK");
+    }
+
+    console.log(prefix(), eventType, agreementID);
+
+    try {
+      if (!(await User.getByPayPalSubscriptionId(agreementID))) {
+        console.log(prefix(), "No user with subscription", agreementID);
+        return res.status(200).send("OK");
+      }
+
+      await updateSubscription(agreementID);
+      console.log(prefix(), "Updated subscription successfully");
+    } catch (err) {
+      console.log(prefix(), err);
+      return res.sendStatus(503);
+    }
   } else {
     console.log(prefix(), "Unhandled event", req.body);
   }
@@ -158,7 +189,11 @@ const updateSubscription = async (subscriptionID) => {
     subscriptionLifecycle.shouldDisableFromPaypalSubscription(paypal);
   // Preserve deliberate per-blog availability when the account is unchanged.
   // The model saves the account flag last to keep failures retryable.
-  const shouldEnable = paypal.status === "ACTIVE" && user.isDisabled;
+  // An account Blot closed for missed payments reopens only once PayPal
+  // shows them paid, not merely ACTIVE: PayPal keeps a subscription ACTIVE
+  // through its first failed payments.
+  const behind = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
+  const shouldEnable = paypal.status === "ACTIVE" && user.isDisabled && !behind;
 
   if (shouldDisable && !user.isDisabled) await User.disable(user, updates);
   else if (shouldEnable) await User.enable(user, updates);
@@ -210,6 +245,18 @@ const updateSubscription = async (subscriptionID) => {
   } catch (emailErr) {
     // The save succeeded, so don't fail the webhook over a missed email.
     console.log(prefix(), "cancellation email error", emailErr);
+  }
+
+  // A missed payment: tell the customer, once for this missed payment
+  // however many times PayPal retries it or this webhook, and with the
+  // same grace period as a card. The daily lifecycle run sends it if this
+  // fails.
+  if (behind) {
+    try {
+      await paypalOverdue.sendFirst(Object.assign({}, user, { paypal }));
+    } catch (emailErr) {
+      console.log(prefix(), "overdue email error", emailErr);
+    }
   }
 
   return paypal;

@@ -59,6 +59,60 @@ function paypalPeriodEndAtMs(paypal) {
   return toMs(paypal.status_update_time);
 }
 
+// Whether the PayPal record is the customer's plan: a Stripe customer's
+// leftover PayPal record is history, and PayPal only takes over from Stripe
+// once it is ACTIVE (the same rule as models/user/extend)
+function paypalIsCurrent(user) {
+  var paypal = user && user.paypal;
+  if (!paypal || !paypal.status) return false;
+
+  var stripe = user.subscription;
+  return (
+    String(paypal.status).toUpperCase() === "ACTIVE" ||
+    !(stripe && stripe.customer)
+  );
+}
+
+// When the first payment a PayPal subscription missed was due, as ms, or
+// null if it isn't behind on payments. PayPal retries a failed payment
+// twice, five days apart, before it counts a failure, and suspends the
+// subscription only after payment_failure_threshold (3) failures, so the
+// subscription can stay ACTIVE for a while after it first missed one. The
+// missed payment was due one interval after the last one that went
+// through; failing that, the last failure, or when it was suspended.
+// A subscription suspended without any failed payment (by hand on PayPal)
+// is not overdue.
+function paypalOverdueStartedAtMs(paypal) {
+  if (!paypal || !paypal.status) return null;
+
+  var status = String(paypal.status).toUpperCase();
+  if (status !== "ACTIVE" && status !== "SUSPENDED") return null;
+
+  var billing = paypal.billing_info || {};
+  var failed = toMs(
+    billing.last_failed_payment && billing.last_failed_payment.time
+  );
+  var paid = toMs(billing.last_payment && billing.last_payment.time);
+  var failures = parseInt(billing.failed_payments_count, 10) || 0;
+  var outstanding = parseFloat(
+    billing.outstanding_balance && billing.outstanding_balance.value
+  );
+
+  var behind =
+    failures > 0 ||
+    (failed && (!paid || failed > paid)) ||
+    (status === "SUSPENDED" && outstanding > 0);
+
+  if (!behind) return null;
+
+  var intervalMs = resolvePaypalIntervalMs(paypal);
+  var due = paid && intervalMs ? paid + intervalMs : null;
+
+  if (due && failed) return Math.min(due, failed);
+
+  return due || failed || toMs(paypal.status_update_time) || null;
+}
+
 function shouldDisableFromStripeSubscription(subscription, now) {
   now = now || Date.now();
 
@@ -80,7 +134,13 @@ function shouldDisableFromPaypalSubscription(paypal, now) {
   if (!paypal || !paypal.status) return false;
 
   var status = paypal.status.toUpperCase();
-  if (status === "EXPIRED" || status === "SUSPENDED") return true;
+  if (status === "EXPIRED") return true;
+
+  // A subscription PayPal suspended for missed payments is overdue, like a
+  // Stripe past_due one: its sites stay up through the same grace period,
+  // and the daily lifecycle run closes it a month after the first missed
+  // payment. Only one suspended by hand closes at once.
+  if (status === "SUSPENDED") return !paypalOverdueStartedAtMs(paypal);
 
   if (status !== "CANCELLED") return false;
 
@@ -132,10 +192,12 @@ function cancellationDetails(user, now) {
 
   if (paypalStatus) {
     var paypalPeriodEnd = paypalPeriodEndAtMs(paypal);
+    // Suspended for missed payments is overdue, not cancelled: see
+    // overdueDetails
     var cancelled =
       paypalStatus === "CANCELLED" ||
       paypalStatus === "EXPIRED" ||
-      paypalStatus === "SUSPENDED";
+      (paypalStatus === "SUSPENDED" && !paypalOverdueStartedAtMs(paypal));
 
     if (cancelled) {
       cancellationCandidates.push({
@@ -232,47 +294,38 @@ function overdueSchedule(startedAtMs) {
   };
 }
 
-// startedAtMs optionally overrides when the subscription went overdue. Stripe
-// rolls current_period_end forward on unpaid subscriptions, so for those the
-// caller should pass the date from models/user/overdueSince instead.
+// When the customer's current PayPal subscription first missed a payment,
+// or null (see paypalOverdueStartedAtMs)
+function paypalOverdueSince(user) {
+  if (!paypalIsCurrent(user)) return null;
+  return paypalOverdueStartedAtMs(user.paypal);
+}
+
+var NOT_OVERDUE = { overdue: false, startedAt: null, phase: null };
+
+// startedAtMs optionally overrides when the Stripe subscription went
+// overdue. Stripe rolls current_period_end forward on unpaid subscriptions,
+// so for those the caller should pass the date from models/user/overdueSince
+// instead. A PayPal subscription behind on payments is overdue from the
+// first payment it missed, on the same schedule.
 function overdueDetails(user, now, startedAtMs) {
   now = now || Date.now();
 
   var stripe = user && user.subscription;
+  var startedAt = null;
 
-  if (!stripe) {
-    return {
-      overdue: false,
-      startedAt: null,
-      phase: null,
-    };
-  }
+  if (stripe && (stripe.status === "past_due" || stripe.status === "unpaid"))
+    startedAt = startedAtMs || stripePeriodEndAtMs(stripe);
 
-  var status = stripe.status;
-  if (status !== "past_due" && status !== "unpaid") {
-    return {
-      overdue: false,
-      startedAt: null,
-      phase: null,
-    };
-  }
+  // Not once Stripe has taken over: a Stripe subscription that isn't
+  // overdue means the PayPal record is history
+  if (
+    (!startedAt || startedAt > now) &&
+    !(stripe && stripe.status === "active")
+  )
+    startedAt = paypalOverdueSince(user);
 
-  var startedAt = startedAtMs || stripePeriodEndAtMs(stripe);
-  if (!startedAt) {
-    return {
-      overdue: false,
-      startedAt: null,
-      phase: null,
-    };
-  }
-
-  if (startedAt > now) {
-    return {
-      overdue: false,
-      startedAt: null,
-      phase: null,
-    };
-  }
+  if (!startedAt || startedAt > now) return Object.assign({}, NOT_OVERDUE);
 
   var elapsed = now - startedAt;
   var phase = "grace_active";
@@ -296,6 +349,9 @@ module.exports = {
   isFirstPeriod: isFirstPeriod,
   overdueDetails: overdueDetails,
   overdueSchedule: overdueSchedule,
+  paypalIsCurrent: paypalIsCurrent,
+  paypalOverdueSince: paypalOverdueSince,
+  paypalOverdueStartedAtMs: paypalOverdueStartedAtMs,
   paypalPeriodEndAtMs: paypalPeriodEndAtMs,
   shouldDisableFromPaypalSubscription: shouldDisableFromPaypalSubscription,
   shouldDisableFromStripeSubscription: shouldDisableFromStripeSubscription,

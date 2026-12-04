@@ -1,0 +1,41 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+
+{{> message}}
+
+<div class="account">
+
+  <p>PayPal could not take the payment to renew the subscription for <b>{{user.email}}</b>{{#suspended}}, so it has suspended the subscription{{/suspended}}.{{#retry}} PayPal will try again on {{retry}}.{{/retry}}</p>
+
+  {{#closed}}
+  <p>Blot has closed your account{{#user.blogs.length}} and taken your site{{user.s}} offline{{/user.blogs.length}}. If it stays unpaid, Blot will delete your account{{#user.blogs.length}} and its site{{user.s}}{{/user.blogs.length}} on <b>{{deletion}}</b>. Paying reopens it as it was.</p>
+  {{/closed}}
+  {{^closed}}
+  <p>If it stays unpaid, Blot will close your account{{#user.blogs.length}} and take your site{{user.s}} offline{{/user.blogs.length}} on <b>{{closes}}</b>, then delete your account{{#user.blogs.length}} and its site{{user.s}}{{/user.blogs.length}} on <b>{{deletion}}</b>.</p>
+  {{/closed}}
+
+  <p>If your payment method has changed, first update it on <a href="https://www.paypal.com/myaccount/autopay/">PayPal</a>. Then pay here, and Blot will take the amount due from your PayPal account.</p>
+
+  {{#amountDue}}
+  <div class="line">
+    <span class="label">Amount due</span>
+    <span class="center">{{amountDue}}</span>
+  </div>
+  {{/amountDue}}
+
+  <form method="POST">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <div class="buttons">
+      <button type="submit">Pay{{#amountDue}} {{amountDue}}{{/amountDue}} with PayPal</button>
+    </div>
+  </form>
+
+  <p><a href="/sites/account/export">Export your site{{user.s}}</a></p>
+  <p><a href="/support">Contact support</a></p>
+  <p><a href="/sites/account/subscription/delete">Delete your account</a></p>
+
+  <form action="/sites/account/log-out" method="post">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <button type="submit" class="btn btn-quiet btn-sm">Log out</button>
+  </form>
+
+</div>
