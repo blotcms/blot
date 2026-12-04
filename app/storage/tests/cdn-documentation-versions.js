@@ -1,6 +1,6 @@
 // A versioned documentation URL is cached for a year only when its version
 // is the file this process serves: during a deploy the CDN can fetch a new
-// URL from the unit still serving the previous file
+// URL from the unit still serving the previous file, which redirects it
 describe("cdn serving versioned documentation files", function () {
   const Express = require("express");
   const fs = require("fs-extra");
@@ -43,11 +43,27 @@ describe("cdn serving versioned documentation files", function () {
     expect(res.headers.get("cache-control")).toContain("immutable");
   });
 
-  it("serves the file uncached under another version", async function () {
-    const res = await fetch(origin + "/documentation/v-0000abcd" + name);
+  it("redirects another version to its own, uncached", async function () {
+    const res = await fetch(
+      origin + "/documentation/v-0000abcd" + name + "?x=1",
+      {
+        redirect: "manual",
+      }
+    );
 
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe("console.log('current');");
+    expect(res.status).toBe(302);
     expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(new URL(res.headers.get("location"), origin).pathname).toBe(
+      "/documentation/v-" + version + name
+    );
+    expect(res.headers.get("location")).toContain("?x=1");
+  });
+
+  it("answers a file it doesn't have with a 404", async function () {
+    const res = await fetch(
+      origin + "/documentation/v-0000abcd/no-such-file.js"
+    );
+
+    expect(res.status).toBe(404);
   });
 });

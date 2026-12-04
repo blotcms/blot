@@ -54,12 +54,6 @@ cdn.use("/plugins", static(GLOBAL_STATIC_FILES + "/plugins"));
 // browsers the revalidation they otherwise send on reload. "missing" is the
 // version of a file that couldn't be hashed, so it isn't.
 const documentationStatic = static(config.views_directory);
-// A file whose version isn't this process's copy, served without a
-// Cache-Control of its own so no-store stands
-const documentationStaticUncached = express.static(config.views_directory, {
-  cacheControl: false,
-  fallthrough: false,
-});
 const documentationStaticImmutable = express.static(config.views_directory, {
   maxAge: "1y",
   immutable: true,
@@ -69,8 +63,11 @@ const documentationStaticImmutable = express.static(config.views_directory, {
 // The version of each file this process serves, hashed once per file. A
 // deploy hands out new URLs from one unit while the CDN may fetch them from
 // the other, still serving the previous files: a URL whose version isn't
-// this process's copy gets the file it has, but marked not to be stored, so
-// Bunny's Perma-Cache can't keep old bytes under a new version for a year.
+// this process's copy is redirected, uncached, to the URL of the file this
+// process has, so neither Bunny's Perma-Cache nor a browser keeps old bytes
+// under a new version. It can't be a 200 with no-store: Bunny's "Immutable
+// browser cache" rule gives every 200 a year of browser caching
+// (config/storage-bucket/README.md).
 const servedVersions = new Map();
 
 function servedVersion(path) {
@@ -95,9 +92,17 @@ cdn.use("/documentation/v-:version", (req, res, next) => {
   // hash them either
   if (req.path.split("/").includes("..")) return next();
 
-  if (servedVersion(req.path) !== version) {
+  const served = servedVersion(req.path);
+  // A file this process doesn't have: express.static answers the 404
+  if (!served) return documentationStaticImmutable(req, res, next);
+
+  if (served !== version) {
+    const query = req.originalUrl.slice(req.originalUrl.split("?")[0].length);
     res.set("Cache-Control", "no-store");
-    return documentationStaticUncached(req, res, next);
+    return res.redirect(
+      302,
+      req.baseUrl.replace(/v-[^/]*$/, "v-" + served) + req.path + query
+    );
   }
 
   documentationStaticImmutable(req, res, next);
