@@ -31,7 +31,7 @@ async function clearExistingInvoices(subscriptionId) {
 
   await Promise.all([
     stripe
-      .legacy()
+      .client()
       .invoices.list({
         subscription: subscriptionId,
         status: "open",
@@ -41,7 +41,7 @@ async function clearExistingInvoices(subscriptionId) {
         toVoid.push(invoice.id);
       }),
     stripe
-      .legacy()
+      .client()
       .invoices.list({
         subscription: subscriptionId,
         status: "draft",
