@@ -697,3 +697,67 @@ form div:focus-within > .pay-field-label {
 .sign-up-skip button:hover {
   color: var(--text-color);
 }
+
+/* Sign up opened from a link on another page (js/sign-up-modal.js): the
+   sign-up page as a sheet over the whole window, the page behind kept
+   still. The dialog carries sign-up's body classes, so it looks as the
+   page does visited directly */
+.sign-up-modal {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--background-color);
+  color: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sign-up-modal::backdrop {
+  background: transparent;
+}
+
+/* :root, to outrank documentation-layout.css's scrollbar on html, which
+   would leave the sheet that much narrower than the page */
+:root.has-sign-up-modal,
+:root.has-sign-up-modal body {
+  overflow: hidden;
+}
+
+/* Stripe's card fields, each with a grey bar where its placeholder will
+   be, until Stripe has drawn all three (dashboard/sign-up/index.html) */
+.pay-card-fields.is-loading .pay-field::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  width: 150px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.pay-card-fields.is-loading .pay-field-expiry::before {
+  width: 64px;
+}
+
+.pay-card-fields.is-loading .pay-field-cvc::before {
+  width: 36px;
+}
+
+/* PayPal's buttons in grey until they've rendered: the height they
+   render at (its button and the debit or credit card button, 138px), so
+   the card's height doesn't change when they arrive */
+#paypal-button-container.is-loading {
+  min-height: 138px;
+  border-radius: 4px;
+  background: var(--surface-muted-color, #f4f3f1);
+}

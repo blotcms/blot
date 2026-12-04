@@ -12,7 +12,7 @@
     {{#authenticatePage}}
     <!-- Sign up and log in (dashboard/index.js): no navigation, just a way
          back out -->
-    <a class="public-close" href="/" aria-label="Close">
+    <a class="public-close" href="{{closeURL}}{{^closeURL}}/{{/closeURL}}" aria-label="Close">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
     </a>
     {{/authenticatePage}}

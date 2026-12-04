@@ -21,6 +21,7 @@ require("./relative-dates.js");
 require("./discover.js");
 require("./people-pick.js");
 require("./template-modal.js");
+require("./sign-up-modal.js");
 
 require("../../build/plugins/callouts/public.js");
 
