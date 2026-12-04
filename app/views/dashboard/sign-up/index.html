@@ -4,11 +4,9 @@
 {{^paypalChosen}}{{^error}}
 <!-- On a phone that may have Apple Pay, the payment methods wait, unseen,
      for Stripe to say whether it does, so Apple Pay can be chosen before
-     they show (js/sign-up-form.js). Set here, before the page is drawn,
-     since that script is deferred; given up after 3 seconds whatever
-     happens. The modal's form, where this doesn't run, gets the same from
-     the script itself. -->
-<script>(function(f){f.setAttribute("data-wallet-checked","");try{if(window.ApplePaySession&&ApplePaySession.canMakePayments()&&matchMedia("(pointer: coarse)").matches){f.classList.add("is-wallet-pending");setTimeout(function(){f.classList.remove("is-wallet-pending")},3000)}}catch(e){}})(document.currentScript.parentNode)</script>
+     they show (js/apple-pay-wait.js, js/sign-up-form.js). Inlined by the
+     build, since the form's script is deferred. -->
+{{> apple-pay-wait-script}}
 {{/error}}{{/paypalChosen}}
   <!-- The steps, price, terms and total, then the payment methods in
        their own card (css/authenticate.css) -->

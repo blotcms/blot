@@ -55,22 +55,7 @@ const STYLE = {
   invalid: { color: "rgb(220, 39, 39)" },
 };
 
-// The longest the payment methods wait, unseen, for Stripe to say whether
-// a phone has Apple Pay (css/authenticate.css, .is-wallet-pending)
-const WALLET_WAIT_MS = 3000;
-
-// A phone whose Safari may have Apple Pay
-function mayHaveApplePay() {
-  try {
-    return Boolean(
-      window.ApplePaySession &&
-      window.ApplePaySession.canMakePayments() &&
-      window.matchMedia("(pointer: coarse)").matches
-    );
-  } catch (err) {
-    return false;
-  }
-}
+const applePayWait = require("./apple-pay-wait.js");
 
 const NO_STRIPE =
   "The card form could not load. Check your connection, or allow js.stripe.com if you use a content blocker, then reload the page.";
@@ -146,15 +131,12 @@ function init(root) {
   let walletPending = form.classList.contains("is-wallet-pending");
   if (
     !form.hasAttribute("data-wallet-checked") &&
-    mayHaveApplePay() &&
     cardRadio.checked &&
     find("[data-sign-up-error]").hidden
-  ) {
-    walletPending = true;
-    form.classList.add("is-wallet-pending");
-  }
+  )
+    walletPending = applePayWait.start(form);
   const walletTimer = walletPending
-    ? setTimeout(walletSettled, WALLET_WAIT_MS)
+    ? setTimeout(walletSettled, applePayWait.WAIT_MS)
     : null;
 
   function walletSettled(applePay) {
