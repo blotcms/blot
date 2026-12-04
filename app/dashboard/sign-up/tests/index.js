@@ -19,6 +19,9 @@ describe("sign up", function () {
         baseUrl: "/sites/sign-up",
         query: Object.fromEntries(new URL(url, "https://blot.im").searchParams),
         headers: {},
+        // Express's own ip getter needs the app's settings, which this
+        // request has none of; the currency is suggested from it
+        ip: "203.0.113.1",
         session,
         body,
       };

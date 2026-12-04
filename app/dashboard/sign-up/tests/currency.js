@@ -9,13 +9,22 @@ describe("sign-up currency", function () {
     return { ip: "203.0.113.1", cookies: cookies || {} };
   };
 
+  // Each spec starts with only USD offered, and the price list's own flags
+  // are put back afterwards
+  let offered;
+
   beforeEach(function () {
     spyOn(geoip, "country").and.returnValue(null);
+    offered = {};
+    for (const [code, entry] of Object.entries(prices.CURRENCIES)) {
+      offered[code] = entry.offered;
+      if (code !== "usd") entry.offered = false;
+    }
   });
 
   afterEach(function () {
-    prices.CURRENCIES.gbp.offered = false;
-    prices.CURRENCIES.eur.offered = false;
+    for (const [code, flag] of Object.entries(offered))
+      prices.CURRENCIES[code].offered = flag;
   });
 
   describe("fromCountry", function () {

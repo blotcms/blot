@@ -1,6 +1,5 @@
 describe("scheduler check-prices", function () {
   const checkPrices = require("../check-prices");
-  const prices = require("../../../config/billing/prices");
 
   const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
@@ -83,7 +82,10 @@ describe("scheduler check-prices", function () {
     const send = jasmine.createSpy("send");
 
     const result = await checkPrices({
-      currencies: checkPrices.offeredCurrencies(prices.CURRENCIES),
+      currencies: checkPrices.offeredCurrencies({
+        usd: { monthly: 600, offered: true },
+        gbp: { monthly: 500, offered: false },
+      }),
       getRates,
       send,
     });

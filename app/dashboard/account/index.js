@@ -116,9 +116,16 @@ Account.use("/pay-subscription", require("./pay-subscription"));
 Account.use("/payments", require("./payments"));
 
 const { updateSubscription } = require("dashboard/webhooks/paypal_webhook");
+const plans = require("models/plans");
 
 Account.get("/delete-blog-paypal", function (req, res) {
   res.locals.paypal_client_id = config.paypal.client_id;
+  // PayPal's script must load in the currency of the plan it revises
+  // (as create-site.js does for adding a site)
+  res.locals.paypal_currency = (
+    (plans.fromPaypal(req.user.paypal && req.user.paypal.plan_id) || {})
+      .currency || "usd"
+  ).toUpperCase();
   res.locals.new_quantity = req.user.blogs.length;
   res.render("dashboard/account/delete-blog-paypal");
 });
