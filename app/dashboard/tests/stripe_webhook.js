@@ -565,7 +565,12 @@ describe("Stripe subscription webhooks", function () {
     });
   });
 
-  it("disables the account on deleted event", async function () {
+  // The webhook reads the subscription afresh, and helper/stripe's
+  // retrieveSubscription answers 404 for an ended one, as 2011-11-17 does in
+  // production today. So a deleted event changes nothing: the account is
+  // closed by the cancel route or by the scheduler's subscription checks.
+  // Storing cancellations from this event is a separate decision (#3096).
+  it("acknowledges a deleted subscription without changing the account", async function () {
     this.stripeClient.subscriptions.retrieve.and.callFake(
       async (subscriptionId) => ({
         id: subscriptionId,
@@ -584,9 +589,6 @@ describe("Stripe subscription webhooks", function () {
           id: this.subscriptionId,
           customer: this.customerId,
           status: "canceled",
-          plan: { amount: 500, interval: "month" },
-          quantity: 1,
-          cancel_at_period_end: false,
         },
       },
     };
@@ -602,14 +604,9 @@ describe("Stripe subscription webhooks", function () {
       this.subscriptionId
     );
 
-    await delay(100);
-
     const user = await getUser(this.user.uid);
-    expect(user.subscription.status).toBe("canceled");
-    expect(user.isDisabled).toBe(true);
-
-    const blog = await getBlog({ id: this.blog.id });
-    expect(blog.isDisabled).toBe(true);
+    expect(user.subscription.status).toBe("past_due");
+    expect(user.isDisabled).toBeFalsy();
   });
 
   it("disables active subscriptions once cancel_at_period_end has elapsed", async function () {
