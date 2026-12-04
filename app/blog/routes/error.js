@@ -35,6 +35,9 @@ module.exports = function register(blog) {
     }
   });
 
+  // A feed address from another platform: on to this site's feed
+  blog.use(require("./feedAliases"));
+
   // 404s
   function notFound(req, res, next) {
     res.locals.error = { ...NOT_FOUND_LOCALS };
