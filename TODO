@@ -98,6 +98,9 @@ Keep iCloud sync running when the Mac's host has an outage
 Stop removing a closed site from briefly republishing it
 - From the review of the automatic account removal (1 Dec 2026). `models/blog/remove.js` sets `isDisabled: false` on a disabled blog with a sync client so it can disconnect it, so every closed account's site is public again for the length of the Dropbox or Drive disconnect, and longer if a deploy kills the process in that gap (until `resume-blog-removal` finishes it). Disconnect without re-enabling the blog.
 
+Stop syncing disabled sites that still have a Google Drive account
+- Seen 4 Dec 2026 while running the Drive folder access backfill (#3153). Drive's change webhook (`routes/site.js`) syncs every blog on the service account, including a disabled blog whose Drive account was never removed. Each of those syncs fails in `sync/index.js` acquire with "Cannot sync blog", and its follow-up retries until "Follow-up sync keeps failing, leaving it to the next change" (also on 2 and 3 Dec). Skip disabled blogs in the webhook and in `syncChanges`, and work out why the disabled blog still has a Drive account (a removal or disable that didn't disconnect).
+
 Delete a removed site's Redis keys in batches
 - From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
 
