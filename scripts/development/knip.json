@@ -19,6 +19,7 @@
     "app/build/plugins/*/public.js",
     "app/views/js/documentation.js",
     "app/views/js/home-carousel.js",
+    "app/views/js/template-customise.js",
     "app/views/js/dashboard.js",
     "app/views/dashboard/template/js/index.js",
     "app/views/dashboard/template/js/source-code-editor.js",

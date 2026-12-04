@@ -45,6 +45,7 @@
             <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
         </div>
 
+
         <!-- The template's folder in a grey card, under the actions. With a
              ZIP, the whole card downloads it, its label at the card's
              top; the window itself is a picture, hidden from screen
@@ -61,6 +62,33 @@
             {{/zip}}
         {{#zip}}</a>{{/zip}}
         {{^zip}}</div>{{/zip}}
+
+        <!-- Under the folder, the template's colours and fonts to try on
+             its demo, with the template editor's controls
+             (dashboard/template/controls, which documentation/build/
+             templates.js adds to the partials) and js/template-customise.js,
+             which js/template-modal.js loads -->
+        {{#customise}}
+        <p class="template-customise-intro">Try its colours and fonts. Change much more in a few clicks, or <a href="/developers">edit its source</a> in full.</p>
+        <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
+            data-preview-origin="{{{origin}}}"
+            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
+            data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
+            data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
+            {{#colors.length}}
+            <div class="template-customise-group">
+                <h2 class="template-customise-heading">Colors</h2>
+                {{#colors}}{{> color}}{{/colors}}
+            </div>
+            {{/colors.length}}
+            {{#fonts.length}}
+            <div class="template-customise-group">
+                <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
+                {{#fonts}}{{> font}}{{/fonts}}
+            </div>
+            {{/fonts.length}}
+        </aside>
+        {{/customise}}
 
 
         {{#README}}
