@@ -193,11 +193,14 @@
    laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
    it; clicking opens the video. It grows a little on hover. */
 .home-video {
+  /* The scene's width, and the grey around it: wider and taller than the
+     scene, which keeps its size (.home-video-scene, .home-video-poster) */
   --home-video-w: 264px;
+  --home-video-pad: calc(var(--home-video-w) * 0.04);
   position: relative;
   display: block;
-  width: var(--home-video-w);
-  aspect-ratio: 16 / 9;
+  width: calc(var(--home-video-w) + 2 * var(--home-video-pad));
+  height: calc(var(--home-video-w) * 9 / 16 + 2 * var(--home-video-pad));
   /* 28px, plus the 4px under the heading's words in its 32px line: the
      same 32px as the button's below */
   margin: 28px auto 0;
@@ -229,6 +232,7 @@
 
 .docs-video .home-video {
   --home-video-w: 80px;
+  --home-video-pad: 0px;
   flex: 0 0 auto;
   margin: 0;
   border-radius: 5px;
@@ -332,8 +336,8 @@
 
 .home-video-scene {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--home-video-pad);
+  left: var(--home-video-pad);
   width: 1280px;
   height: 720px;
   text-align: left;
@@ -353,11 +357,11 @@
    has put the live scene in place (partials/video-thumbnail.html) */
 .home-video-poster {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--home-video-pad);
+  left: var(--home-video-pad);
   display: block;
-  width: 100%;
-  height: 100%;
+  width: var(--home-video-w);
+  height: auto;
 }
 
 /* Finder on the left with the desktop icons under it, Safari on the right */
