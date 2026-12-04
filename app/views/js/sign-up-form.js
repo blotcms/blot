@@ -284,6 +284,9 @@ function init(root) {
       // Wallets only, which pay with a card: no Link, PayPal through
       // Stripe, Klarna or the rest (#3096's design constraints)
       paymentMethodTypes: ["card"],
+      // The form posts a PaymentMethod, as a typed card's, and the server
+      // confirms it: Stripe only lets Elements make one with this
+      paymentMethodCreation: "manual",
     });
 
     const element = elements.create("expressCheckout", {
