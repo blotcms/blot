@@ -113,10 +113,11 @@
   }
 }
 
-/* Sign up's Pay and subscribe (dashboard/sign-up/index.html) as the
-   homepage's Create a website (css/home.css, .home-intro-cta): a blue
-   pill with 15px words, here across the card */
-#payment-form input[type="submit"] {
+/* Each sign-up step's button (Pay and subscribe, Create account and
+   Create site: dashboard/sign-up/, dashboard/account/create-site.html)
+   as the homepage's Create a website (css/home.css, .home-intro-cta): a
+   blue pill with 15px words, here across the card */
+.sign-up-card input[type="submit"] {
   padding: calc(11px * 15 / 17) calc(21px * 15 / 17);
   border: 1px solid transparent;
   border-radius: 980px;
@@ -126,20 +127,20 @@
   letter-spacing: normal;
 }
 
-#payment-form input[type="submit"]:hover {
+.sign-up-card input[type="submit"]:hover {
   background: rgb(0, 119, 237);
 }
 
-#payment-form input[type="submit"]:active {
+.sign-up-card input[type="submit"]:active {
   background: rgb(0, 110, 219);
 }
 
-#payment-form input[type="submit"]:focus-visible {
+.sign-up-card input[type="submit"]:focus-visible {
   outline: 2px solid #0071e3;
   outline-offset: 3px;
 }
 
-#payment-form input[type="submit"].working {
+.sign-up-card input[type="submit"].working {
   background: var(--light-background-color);
   color: var(--light-text-color);
 }
