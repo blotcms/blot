@@ -7,7 +7,7 @@ var config = require("config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
 var sandboxFetch = require("sandbox/fetch");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
 var Email = require("helper/email");
 var BAD_CHARGE = "Could not charge your card.";
@@ -471,14 +471,16 @@ async function updateSubscription(req, res, next) {
   }
 
   try {
-    const subscription = await stripe.customers.updateSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      {
-        quantity: req.user.blogs.length + 1,
-        prorate: false,
-      }
-    );
+    const subscription = await stripe
+      .legacy()
+      .customers.updateSubscription(
+        req.user.subscription.customer,
+        req.user.subscription.id,
+        {
+          quantity: req.user.blogs.length + 1,
+          proration_behavior: "none",
+        }
+      );
 
     if (!subscription) return next(new Error(ERR));
 
@@ -510,7 +512,7 @@ async function chargeForRemaining(req, res, next) {
   if (req.amount_due_now <= 50) return next();
 
   try {
-    const charge = await stripe.charges.create({
+    const charge = await stripe.legacy().charges.create({
       amount: req.amount_due_now,
       currency: "usd",
       customer: req.user.subscription.customer,

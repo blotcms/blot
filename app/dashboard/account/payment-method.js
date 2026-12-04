@@ -192,7 +192,7 @@ PaymentMethod.route("/")
       var updatedSubscription = await stripe.customers.updateSubscription(
         customer.id,
         subscription.id,
-        { quantity: req.user.blogs.length || 1, prorate: false }
+        { quantity: req.user.blogs.length || 1, proration_behavior: "none" }
       );
 
       await User.set(req.user.uid, { subscription: updatedSubscription });

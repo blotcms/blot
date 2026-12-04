@@ -1,6 +1,5 @@
 var User = require("models/user");
-var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var getConfirmation = require("../util/getConfirmation");
 var each = require("../each/user");
 var colors = require("colors/safe");
@@ -30,10 +29,12 @@ async function main(user) {
   var subscription;
 
   try {
-    subscription = await stripe.customers.retrieveSubscription(
-      user.subscription.customer,
-      user.subscription.id
-    );
+    subscription = await stripe
+      .legacy()
+      .customers.retrieveSubscription(
+        user.subscription.customer,
+        user.subscription.id
+      );
   } catch (err) {
     if (err.code === "resource_missing" && err.param === "subscription") {
       console.log(

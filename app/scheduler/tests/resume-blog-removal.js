@@ -85,7 +85,7 @@ describe("scheduler resume-blog-removal", function () {
     const email = require("helper/email");
     const removalBilling = require("models/blog/removalBilling");
     const decreaseSubscription = require("helper/decreaseSubscription");
-    const stripe = decreaseSubscription.stripe;
+    const stripe = require("helper/stripe");
 
     const subscription = (overrides = {}) => ({
       id: "sub_test",
@@ -104,13 +104,14 @@ describe("scheduler resume-blog-removal", function () {
       await User.set(this.user.uid, { subscription: subscription() });
       await removalBilling.record(this.blog.id, this.user.uid);
 
-      this.original = stripe.customers.updateSubscription;
       this.update = jasmine
         .createSpy("updateSubscription")
         .and.callFake(async (customer, id, change) =>
           subscription({ quantity: change.quantity })
         );
-      stripe.customers.updateSubscription = this.update;
+      stripe._set({
+        legacy: { customers: { updateSubscription: this.update } },
+      });
       spyOn(email, "SUBSCRIPTION_DECREASE").and.returnValue(Promise.resolve());
       this.alert = spyOn(email, "BLOG_REMOVAL_ALERT").and.returnValue(
         Promise.resolve()
@@ -121,7 +122,7 @@ describe("scheduler resume-blog-removal", function () {
     afterEach(async function () {
       // Frees its handle for the next spec
       if (this.second) await Blog.remove(this.second.id).catch(() => {});
-      stripe.customers.updateSubscription = this.original;
+      stripe._set({ legacy: null });
       await removalBilling.clear(this.blog.id);
       await client.del("notify:blog-removal:billing:" + this.blog.id);
     });
@@ -133,7 +134,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(1);
       expect(this.update).toHaveBeenCalledWith("cus_test", "sub_test", {
         quantity: 1,
-        prorate: false,
+        proration_behavior: "none",
       });
       expect((await User.getById(this.user.uid)).subscription.quantity).toBe(1);
       expect(await removalBilling.pending()).toEqual([]);

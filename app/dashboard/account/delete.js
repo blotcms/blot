@@ -9,18 +9,12 @@ var Blog = require("models/blog");
 var config = require("config");
 var prettyPrice = require("helper/prettyPrice");
 
-var Stripe = require("stripe");
+var stripe = require("helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-let stripeClient = null;
-
 function getStripeClient() {
-  if (!stripeClient) {
-    stripeClient = Stripe(config.stripe.secret);
-  }
-
-  return stripeClient;
+  return stripe.legacy();
 }
 
 Delete.route("/")
@@ -289,7 +283,12 @@ async function issueStripeRefund(req, now) {
   });
 
   const eligibleInvoices = (invoicesResponse?.data || [])
-    .filter((invoice) => invoice && invoice.paid && invoice.charge)
+    .filter(
+      (invoice) =>
+        invoice &&
+        !stripe.invoiceUnpaid(invoice) &&
+        stripe.invoiceRefundTarget(invoice)
+    )
     .map((invoice) => ({ invoice, createdMs: toMs(invoice.created) }))
     .filter(
       ({ createdMs }) =>
@@ -307,8 +306,10 @@ async function issueStripeRefund(req, now) {
 
   if (!invoiceCreatedMs) return false;
 
+  const target = stripe.invoiceRefundTarget(targetInvoice);
+
   const refund = await client.refunds.create({
-    charge: targetInvoice.charge,
+    ...target,
     reason: "requested_by_customer",
   });
 
@@ -323,7 +324,7 @@ async function issueStripeRefund(req, now) {
     providerPretty: "Stripe",
     id: refund.id,
     invoice: targetInvoice.id,
-    charge: targetInvoice.charge,
+    ...target,
     amount,
     currency,
     amountPretty: formatAmount(amount, currency),
@@ -627,12 +628,13 @@ Delete.exports = {
   ensureRefund: ensureIssueDeletionRefund,
 };
 
+// For specs, which can also use helper/stripe's _set directly
 Delete._setStripeClient = function (client) {
-  stripeClient = client;
+  stripe._set({ legacy: client });
 };
 
 Delete._resetStripeClient = function () {
-  stripeClient = null;
+  stripe._set({ legacy: null });
 };
 
 module.exports = Delete;
