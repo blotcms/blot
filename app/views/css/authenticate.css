@@ -253,6 +253,16 @@
   box-shadow: 0 0 0 1px #ededed;
 }
 
+/* Where the page has a margin to hang into, the card sits out by its
+   padding so its text lines up with the column's. The hairline is a
+   shadow outside the box, so it takes no room. Phones keep it flush, inside
+   their 20px gutter */
+@media (min-width: 769px) {
+  .pricing-sign-up-card {
+    margin-left: -24px;
+  }
+}
+
 .pricing-sign-up-card .pricing-features {
   margin: 0;
   padding: 0;
