@@ -21,7 +21,9 @@
 //   shared, and a site set to Drive without a Drive account (whose folder
 //   can't be told apart from an unused one) is protected through its owner.
 // The run stops before removing anything if no account names a folder, which
-// would mean the accounts weren't read.
+// would mean the accounts weren't read. It also stops on any Drive error
+// other than a 404 while it works out which folders hold or sit inside a
+// named folder, since a chain cut short would leave a folder unprotected.
 //
 // Just before each removal the folder is checked again against freshly read
 // accounts and mappings. Removal is the same call disconnect makes
@@ -146,6 +148,9 @@ async function sharedFolders(drive) {
   return folders;
 }
 
+// Drive answers 404 for a file the service account can't see
+const notFound = (err) => err?.code === 404 || err?.response?.status === 404;
+
 // The ids of every folder the service account can see that holds a folder an
 // account names on that service account
 async function ancestorsOfNamed(drive, folderIds) {
@@ -161,6 +166,7 @@ async function ancestorsOfNamed(drive, folderIds) {
         supportsAllDrives: true,
       }));
     } catch (err) {
+      if (!notFound(err)) throw err;
       continue;
     }
     while (parents.length) {
@@ -176,7 +182,10 @@ async function ancestorsOfNamed(drive, folderIds) {
           });
           next.push(...(data.parents || []));
         } catch (err) {
-          // Not visible to the service account: the chain ends here
+          // Not visible to the service account: the chain ends here. Any
+          // other error stops the run, since a chain cut short would leave
+          // a folder unprotected.
+          if (!notFound(err)) throw err;
         }
       }
       parents = next;
@@ -206,6 +215,7 @@ async function insideNamed(drive, folder, named) {
         next.push(...(data.parents || []));
       } catch (err) {
         // Not visible to the service account: the chain ends here
+        if (!notFound(err)) throw err;
       }
     }
     parents = next;
