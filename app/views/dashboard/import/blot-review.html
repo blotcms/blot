@@ -37,7 +37,6 @@
   {{^empty}}
   <form method="post" action="/sites/account/create-site">
     <input type="hidden" name="_csrf" value="{{csrftoken}}">
-    <input type="hidden" name="consent" value="true">
     <input type="hidden" name="from_import" value="{{importRecord.id}}">
     <input type="hidden" name="title" value="{{newSite.title}}">
     <input type="hidden" name="timeZone" value="{{newSite.timeZone}}">

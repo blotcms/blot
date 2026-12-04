@@ -1,0 +1,26 @@
+<!-- The end of each importer's page and the Import index: how to finish
+     the move, and what an import leaves behind. Feed addresses are the ones
+     app/blog/routes/feedAliases.js sends on to /feed.rss -->
+<h2>After the import</h2>
+
+<p>
+  Check your site on its Blot address, then <a href="/how/configure/domain">point your domain at Blot</a>. Posts keep their old addresses, so links to them keep working.
+</p>
+
+<p>
+  For a few days afterwards, check your site’s <a href="/sites/default/settings/redirects/404s">404 log</a> and add <a href="/how/configure/redirects">redirects</a> for anything that moved.
+</p>
+
+<p>
+  Feed readers following your old feed, such as <code>/feed/</code> or <code>/rss</code>, are sent on to your site’s feed at <code>/feed.rss</code>.
+</p>
+
+<h3>What stays behind</h3>
+
+<p>
+  Comments aren’t imported. Blot has no comments of its own, but you can add <a href="/how/configure/bluesky-comments">Bluesky comments</a> or <a href="/how/configure/comments">Disqus</a>.
+</p>
+
+<p>
+  Your old design isn’t imported. Choose a <a href="/templates">template</a>, or <a href="/sites/default/import">ask us to import your site</a> and we’ll move your design by hand.
+</p>

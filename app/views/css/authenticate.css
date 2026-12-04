@@ -338,6 +338,16 @@
   visibility: hidden;
 }
 
+/* Apple Pay's or Google Pay's own button, where the pay button is, once
+   its row is chosen (dashboard/sign-up/index.html) */
+.sign-up-panel + .sign-up-methods [data-wallet-action] {
+  margin-top: 24px;
+}
+
+.pay-method[hidden] {
+  display: none;
+}
+
 /* Sign up's payment methods (dashboard/sign-up/index.html) as Stripe
    Checkout lists them (checkout.stripe.dev), its sizes and colours
    measured from it: a white list with a hairline ring and a soft shadow,
