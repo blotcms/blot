@@ -21,8 +21,10 @@
 // here. It never changes a plan's price, which would reach its subscribers.
 //
 // A currency is offered to customers only once `offered` is true. Until then
-// its prices exist at Stripe and PayPal but nothing sells them (step 6 of
-// #3096 turns them on). The monthly price check (app/scheduler/check-prices.js)
+// its prices exist at Stripe and PayPal but nothing sells them. Once it is,
+// the sign-up page lists it and suggests it to visitors whose browser
+// language points to it (app/dashboard/sign-up/currency.js). Run
+// scripts/billing/stripe.js and paypal.js before offering a currency. The monthly price check (app/scheduler/check-prices.js)
 // only looks at offered currencies.
 
 // Stripe lets us choose the Product's id, so it is the same in every account
@@ -44,9 +46,11 @@ const CURRENCIES = {
   usd: {
     monthly: 600,
     offered: true,
-    // Today's USD plans: Stripe's legacy Plan ids, still used for sign-ups,
-    // and the environment variables production keeps the PayPal plan ids in.
-    // The variables win over the ids below, as they did before this file.
+    // Stripe's legacy Plans at the same price: subscribers on them switch
+    // interval between them, and sign-ups fall back to them until the
+    // lookup_key Prices exist (helper/stripe's priceFor). And the
+    // environment variables production keeps the PayPal plan ids in, which
+    // win over the ids below, as they did before this file.
     stripe: { month: "monthly_6", year: "yearly_72" },
     paypalEnv: {
       month: "BLOT_PAYPAL_MONTHLY_6",

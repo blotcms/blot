@@ -1,6 +1,7 @@
 const express = require("express");
 const Delete = new express.Router();
 const pretty = require("helper/prettyPrice");
+const plans = require("models/plans");
 
 const checkPassword = require("dashboard/account/util/checkPassword");
 
@@ -157,9 +158,14 @@ function calculateSubscriptionChange(req, res, next) {
   // reasons. Handle this case here.
   if (newQuantity >= currentQuantity) return next();
 
-  res.locals.reduction = pretty(
-    (currentQuantity - newQuantity) * req.user.subscription.plan.amount
-  );
+  // In the subscription's own currency, from the price list or the Price
+  var plan = plans.fromSubscription(req.user.subscription);
+
+  if (plan)
+    res.locals.reduction = pretty(
+      (currentQuantity - newQuantity) * plan.amount,
+      plan.currency
+    );
   req.newQuantity = newQuantity;
 
   return next();

@@ -245,7 +245,9 @@ describe("helper/stripe", function () {
       expect(await stripe.retrieveSubscription("cus_1", "sub_1")).toBe(
         subscription
       );
-      expect(client.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
+      expect(client.subscriptions.retrieve).toHaveBeenCalledWith("sub_1", {
+        expand: ["items.data.price.currency_options"],
+      });
     });
 
     it("rejects as missing for a cancelled subscription", async function () {
@@ -311,6 +313,95 @@ describe("helper/stripe", function () {
       expect(stripe.invoicePaymentIntent({ payments: { data: [] } })).toBe(
         null
       );
+    });
+  });
+
+  describe("toStored with a multi-currency Price", function () {
+    it("keeps only the subscription's currency in currency_options", function () {
+      const subscription = current();
+      subscription.currency = "eur";
+      subscription.items.data[0].price = {
+        id: "price_monthly",
+        currency: "usd",
+        unit_amount: 600,
+        currency_options: {
+          usd: { unit_amount: 600 },
+          eur: { unit_amount: 600 },
+          gbp: { unit_amount: 500 },
+        },
+      };
+
+      const stored = stripe.toStored(subscription);
+
+      expect(stored.items.data[0].price.currency_options).toEqual({
+        eur: { unit_amount: 600 },
+      });
+      // The subscription Stripe returned is left alone
+      expect(
+        Object.keys(subscription.items.data[0].price.currency_options).length
+      ).toBe(3);
+    });
+  });
+
+  describe("priceFor", function () {
+    const plans = require("models/plans");
+
+    afterEach(function () {
+      stripe._reset();
+    });
+
+    function fake(prices) {
+      const client = {
+        prices: {
+          list: jasmine
+            .createSpy("list")
+            .and.returnValue(Promise.resolve({ data: prices })),
+        },
+      };
+      stripe._set({ client });
+      return client;
+    }
+
+    it("finds the Price by the plan's lookup_key, once", async function () {
+      const client = fake([{ id: "price_m", lookup_key: "blot_monthly" }]);
+
+      expect(await stripe.priceFor(plans.current("month", "eur"))).toBe(
+        "price_m"
+      );
+      expect(await stripe.priceFor(plans.current("month", "gbp"))).toBe(
+        "price_m"
+      );
+      expect(client.prices.list).toHaveBeenCalledTimes(1);
+      expect(client.prices.list).toHaveBeenCalledWith({
+        lookup_keys: ["blot_monthly"],
+        active: true,
+        limit: 1,
+      });
+    });
+
+    it("falls back to the legacy Plan for USD before the Prices exist", async function () {
+      fake([]);
+      spyOn(console, "warn");
+
+      expect(await stripe.priceFor(plans.current("month", "usd"))).toBe(
+        "monthly_6"
+      );
+      expect(await stripe.priceFor(plans.current("year", "usd"))).toBe(
+        "yearly_72"
+      );
+    });
+
+    it("refuses another currency before the Prices exist", async function () {
+      fake([]);
+      let error;
+
+      try {
+        await stripe.priceFor(plans.current("month", "eur"));
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error && error.message).toContain("no active Price");
     });
   });
 });

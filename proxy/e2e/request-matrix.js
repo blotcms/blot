@@ -1960,6 +1960,7 @@ section("12 methods and requests that are never cached", async () => {
     ["POST /stripe-webhook", "/stripe-webhook", "POST"],
     ["POST /paypal-webhook", "/paypal-webhook", "POST"],
     ["GET /redis-health", "/redis-health", "GET"],
+    ["GET /currency", "/currency", "GET"],
     ["GET /dashboard", "/dashboard", "GET"],
     ["POST /dashboard/x", "/dashboard/x", "POST"],
     ["GET /sites/someone", "/sites/someone", "GET"],

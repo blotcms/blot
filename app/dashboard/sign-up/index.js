@@ -11,6 +11,7 @@ var ERRORS = {
   noEmail: "Enter your email address.",
   emailTooLong: "That email address is too long.",
   inUse: "That email address already has a Blot account.",
+  noCurrency: "Blot is not available in that currency. Please choose another.",
 };
 
 var Express = require("express");
@@ -21,6 +22,8 @@ var User = require("models/user");
 var Template = require("models/template");
 var signupSteps = require("./steps");
 var plans = require("models/plans");
+var stripe = require("helper/stripe");
+var currency = require("./currency");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -186,11 +189,23 @@ function renderPaymentForm(req, res, method) {
     return res.redirect("/");
   }
 
+  // Suggested from the visitor's country, with no menu to change it: the
+  // form posts it back, and the server charges in it only if it's offered
+  var chosen = currency.suggest(req);
+  var plan = plans.current("month", chosen);
+
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.signupSteps = signupSteps(1);
   res.locals.stripe_key = config.stripe.key;
-  res.locals.paypal_plan = plans.current("month").paypal[0];
+  res.locals.currency = chosen;
+  res.locals.price = plans.format(plan.amount, chosen);
+  res.locals.total_due = plans.format(plan.amount, chosen, {
+    minorUnits: true,
+  });
+  // PayPal has one plan per currency: with none for this one, only cards
+  res.locals.paypal_plan = plan.paypal[0] || null;
+  res.locals.paypal_currency = chosen.toUpperCase();
   res.locals.paypal_client_id = config.paypal.client_id;
   res.locals.paypalChosen = method === "paypal" && !!res.locals.paypal_plan;
   // Plain values for attributes: a Mustache section inside an attribute's
@@ -247,6 +262,22 @@ paymentForm.post(validateEmail, async function (req, res, next) {
   }
 
   const email = req.email;
+
+  // The currency the page showed. One no longer offered is refused rather
+  // than charged in another currency than the one shown.
+  const chosen = String((req.body && req.body.currency) || "usd").toLowerCase();
+
+  if (!plans.isOffered(chosen)) return next(new Error(ERRORS.noCurrency));
+
+  const plan = plans.current("month", chosen);
+  let price;
+
+  try {
+    price = await stripe.priceFor(plan);
+  } catch (err) {
+    return next(err);
+  }
+
   let customer;
   let subscription;
 
@@ -268,7 +299,8 @@ paymentForm.post(validateEmail, async function (req, res, next) {
       flow: "sign-up",
       customer: customer.id,
       newCustomer: true,
-      plan: plans.current("month").stripe.plan,
+      plan: price,
+      currency: plan.currency,
       quantity: 1,
       paymentMethod: paymentMethod,
       idempotencyKey: "sign-up-subscription-" + paymentMethod,

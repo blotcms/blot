@@ -43,6 +43,9 @@ module.exports = function configureViews(app) {
   app.locals.interval = monthly.interval;
   // For the pricing page's answer about annual billing
   app.locals.annualPrice = plans.format(yearly.amount, yearly.currency);
+  // Prices in the visitor's currency in the public footer's script, once
+  // more than USD is offered
+  app.locals.localPrices = localPrices(plans);
   app.locals.cacheID = cacheID;
   // The public footer's "Updated …" (partials/footer.html)
   app.locals.updated = require("documentation/tools/last-commit");
@@ -50,3 +53,29 @@ module.exports = function configureViews(app) {
   app.locals.cdnURL = config.cdn.origin;
   app.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });
 };
+
+// Each offered currency's prices for the elements marked data-price
+// (partials/pricing-plan.html), which the footer's script swaps in
+// (partials/local-prices.html). Null while USD is the only one.
+function localPrices(plans) {
+  const offered = plans.offeredCurrencies();
+
+  if (offered.length < 2) return null;
+
+  const prices = {};
+
+  for (const code of offered) {
+    const month = plans.current("month", code);
+    const year = plans.current("year", code);
+
+    prices[code] = {
+      month: plans.format(month.amount, code),
+      year: plans.format(year.amount, code),
+    };
+  }
+
+  return {
+    // Inside a script element: no "<" may close it early
+    prices: JSON.stringify(prices).replace(/</g, "\\u003c"),
+  };
+}

@@ -528,7 +528,8 @@ describe("Stripe subscription webhooks", function () {
 
     expect(response.status).toBe(200);
     expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
-      this.subscriptionId
+      this.subscriptionId,
+      { expand: ["items.data.price.currency_options"] }
     );
 
     await delay(100);
@@ -641,7 +642,8 @@ describe("Stripe subscription webhooks", function () {
 
     expect(response.status).toBe(200);
     expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
-      this.subscriptionId
+      this.subscriptionId,
+      { expand: ["items.data.price.currency_options"] }
     );
 
     const user = await getUser(this.user.uid);

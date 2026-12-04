@@ -53,7 +53,11 @@ function item(subscription) {
 var ENDED = ["canceled", "incomplete_expired"];
 
 async function retrieveSubscription(customer, id, stripe) {
-  var subscription = await (stripe || client()).subscriptions.retrieve(id);
+  // The Price's currency_options say what it charges in each currency,
+  // which toStored keeps for the subscription's own
+  var subscription = await (stripe || client()).subscriptions.retrieve(id, {
+    expand: ["items.data.price.currency_options"],
+  });
 
   if (
     subscription &&
@@ -107,6 +111,8 @@ var ITEM_FIELDS = [
 function toStored(subscription) {
   if (!subscription || typeof subscription !== "object") return subscription;
 
+  subscription = trimCurrencyOptions(subscription);
+
   var first = item(subscription);
 
   if (!first) return subscription;
@@ -128,6 +134,86 @@ function toStored(subscription) {
   });
 
   return stored;
+}
+
+// A multi-currency Price lists what it charges in every currency (when
+// currency_options is expanded). Only the subscription's own currency
+// matters to Blot, so the stored copy keeps just that one.
+function trimCurrencyOptions(subscription) {
+  var first = item(subscription);
+  var price = first && first.price;
+  var options = price && price.currency_options;
+
+  if (!options || typeof options !== "object") return subscription;
+
+  var currency = String(subscription.currency || price.currency || "");
+  var keys = Object.keys(options);
+
+  if (keys.length === 1 && keys[0] === currency) return subscription;
+
+  var trimmed = {};
+  if (options[currency]) trimmed[currency] = options[currency];
+
+  var items = Object.assign({}, subscription.items, {
+    data: [
+      Object.assign({}, first, {
+        price: Object.assign({}, price, { currency_options: trimmed }),
+      }),
+    ].concat(subscription.items.data.slice(1)),
+  });
+
+  return Object.assign({}, subscription, { items: items });
+}
+
+// The id of the Stripe Price a new subscription to this plan (from
+// models/plans) starts on: the active Price holding the plan's lookup_key,
+// which charges every currency of the price list through its
+// currency_options. Pass the plan's currency to subscriptions.create too, or
+// Stripe charges USD.
+//
+// Until scripts/billing/stripe.js has created the Prices, USD falls back to
+// the plan's legacy Plan id (monthly_6), the same price, so sign-ups keep
+// working. Other currencies have no fallback and reject.
+var PRICE_TTL_MS = 10 * 60 * 1000;
+var priceIds = {};
+
+async function priceFor(plan) {
+  if (!plan) throw new Error("No plan to price");
+
+  var key = plan.stripe && plan.stripe.lookup_key;
+  var cached = key && priceIds[key];
+  var id = cached && cached.expires > Date.now() ? cached.id : null;
+
+  if (key && !id) {
+    var prices = await client().prices.list({
+      lookup_keys: [key],
+      active: true,
+      limit: 1,
+    });
+
+    var price = prices && prices.data && prices.data[0];
+
+    if (price && price.lookup_key === key) {
+      id = price.id;
+      priceIds[key] = { id: id, expires: Date.now() + PRICE_TTL_MS };
+    }
+  }
+
+  if (id) return id;
+
+  if (plan.currency === "usd" && plan.stripe && plan.stripe.plan) {
+    console.warn(
+      "Stripe has no active Price for " +
+        key +
+        ": using the Plan " +
+        plan.stripe.plan
+    );
+    return plan.stripe.plan;
+  }
+
+  throw new Error(
+    "Stripe has no active Price for " + key + " in " + plan.currency
+  );
 }
 
 // Whether an invoice is not paid. API versions before 2025-03-31 say so with
@@ -209,6 +295,7 @@ module.exports = {
   retrieveSubscription: retrieveSubscription,
   itemChange: itemChange,
   toStored: toStored,
+  priceFor: priceFor,
   invoiceUnpaid: invoiceUnpaid,
   invoiceRefundTarget: invoiceRefundTarget,
   invoiceSubscription: invoiceSubscription,
@@ -225,4 +312,5 @@ module.exports._set = function (clients) {
 module.exports._reset = function () {
   fakes = {};
   stripeClient = null;
+  priceIds = {};
 };

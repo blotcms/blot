@@ -4,6 +4,7 @@ describe("scheduler", function () {
   const client = require("models/client");
   const email = require("helper/email");
   const User = require("models/user");
+  const geoipUpdate = require("helper/geoip/update");
 
   const indexPath = require.resolve("../index");
 
@@ -12,6 +13,7 @@ describe("scheduler", function () {
     "subscription-lifecycle",
     "check-card-testers",
     "check-prices",
+    "geoip",
     "renew-wildcard-ssl",
     "check-ssl-certificates",
     "check-redis-host",
@@ -44,6 +46,8 @@ describe("scheduler", function () {
 
       // Startup tasks: don't scan blogs or users
       spyOn(User, "getAllIds").and.callFake(async () => []);
+      // Nor download the GeoIP database
+      spyOn(geoipUpdate, "update").and.callFake(async () => null);
       delete require.cache[indexPath];
     });
 

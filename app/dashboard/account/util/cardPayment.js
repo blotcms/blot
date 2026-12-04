@@ -333,10 +333,12 @@ function nothingCreated(err) {
 // payment discards the subscription, and the customer when newCustomer is
 // set, and rejects.
 //
-// options: { flow, customer, newCustomer, plan, quantity, paymentMethod,
-// idempotencyKey, keep }, where keep holds anything else the route needs
-// to finish. With an idempotencyKey, the same request sent twice starts
-// one subscription: Stripe answers the second with the first's result
+// options: { flow, customer, newCustomer, plan, currency, quantity,
+// paymentMethod, idempotencyKey, keep }, where plan is a Stripe Price or
+// Plan id, currency the one to charge (a multi-currency Price charges USD
+// without it), and keep holds anything else the route needs to finish.
+// With an idempotencyKey, the same request sent twice starts one
+// subscription: Stripe answers the second with the first's result
 async function startSubscription(req, res, options) {
   var pending = {
     keep: options.keep || {},
@@ -393,19 +395,23 @@ async function startSubscription(req, res, options) {
 
   var subscription;
 
+  var params = {
+    customer: options.customer,
+    items: [{ price: options.plan, quantity: options.quantity }],
+    default_payment_method: options.paymentMethod,
+    payment_behavior: "allow_incomplete",
+    // API versions since 2025-09-30 make new subscriptions flexible by
+    // default. Blot's existing subscriptions are all classic, so new ones
+    // are too, until a switch is decided and tested on its own (#3096)
+    billing_mode: { type: "classic" },
+    expand: ["latest_invoice.payments"],
+  };
+
+  if (options.currency) params.currency = options.currency;
+
   try {
     subscription = await client().subscriptions.create(
-      {
-        customer: options.customer,
-        items: [{ price: options.plan, quantity: options.quantity }],
-        default_payment_method: options.paymentMethod,
-        payment_behavior: "allow_incomplete",
-        // API versions since 2025-09-30 make new subscriptions flexible by
-        // default. Blot's existing subscriptions are all classic, so new ones
-        // are too, until a switch is decided and tested on its own (#3096)
-        billing_mode: { type: "classic" },
-        expand: ["latest_invoice.payments"],
-      },
+      params,
       options.idempotencyKey
         ? { idempotencyKey: options.idempotencyKey }
         : undefined

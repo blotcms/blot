@@ -61,9 +61,14 @@ async function listUnpaidInvoices(req, res, next) {
 
     res.locals.amountDue = 0;
 
+    // A customer's invoices share the currency of their subscription
+    let currency;
+
     invoices.data.forEach(function (invoice) {
-      if (stripe.invoiceUnpaid(invoice))
+      if (stripe.invoiceUnpaid(invoice)) {
         res.locals.amountDue += invoice.amount_due;
+        currency = currency || invoice.currency;
+      }
     });
 
     if (!res.locals.amountDue) {
@@ -73,7 +78,7 @@ async function listUnpaidInvoices(req, res, next) {
       );
     }
 
-    res.locals.amountDue = prettyPrice(res.locals.amountDue);
+    res.locals.amountDue = prettyPrice(res.locals.amountDue, currency);
   } catch (err) {
     return next(err);
   }

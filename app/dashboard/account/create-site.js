@@ -3,6 +3,7 @@ var CreateBlog = new Express.Router();
 var Blog = require("models/blog");
 var _ = require("lodash");
 var prettyPrice = require("helper/prettyPrice");
+var plans = require("models/plans");
 var config = require("config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
@@ -85,6 +86,10 @@ CreateBlog.route("/inform-paypal")
       not_paid: true,
       breadcrumb: "Create site",
       paypal_client_id: config.paypal.client_id,
+      // PayPal's script must load in the currency of the plan it revises
+      paypal_currency: (
+        (plans.fromPaypal(req.user.paypal.plan_id) || {}).currency || "usd"
+      ).toUpperCase(),
       new_quantity: req.user.blogs.length + 1,
     });
   })
@@ -261,7 +266,16 @@ function calculateFee(req, res, next) {
   var subscription = req.user.subscription;
   var end = subscription.current_period_end;
   var start = subscription.current_period_start;
-  var individual = subscription.plan.amount;
+
+  // The price of a site in the subscription's own currency, from the price
+  // list or the Price. Its plan's amount is the USD one on a multi-currency
+  // Price, so it is never read directly.
+  var plan = plans.fromSubscription(subscription);
+
+  if (!plan) return next(new Error("Could not read your subscription's price"));
+
+  var currency = plan.currency;
+  var individual = plan.amount;
 
   var remaining = end * 1000 - Date.now();
   var length = (end - start) * 1000;
@@ -269,19 +283,19 @@ function calculateFee(req, res, next) {
   var ratioToGo = remaining / length;
 
   var now = Math.round(ratioToGo * individual);
-  var later =
-    subscription.plan.amount * subscription.quantity + subscription.plan.amount;
+  var later = individual * subscription.quantity + individual;
 
   // This is used by the charge function so if you change it, also
   // change the charge function
   req.amount_due_now = now;
+  req.amount_due_currency = currency;
 
-  res.locals.monthly = subscription.plan.interval === "month";
-  res.locals.interval = subscription.plan.interval;
-  res.locals.price = prettyPrice(subscription.plan.amount);
-  res.locals.now = prettyPrice(now);
-  res.locals.later = prettyPrice(later);
-  res.locals.individual = prettyPrice(individual);
+  res.locals.monthly = plan.interval === "month";
+  res.locals.interval = plan.interval;
+  res.locals.price = prettyPrice(individual, currency);
+  res.locals.now = prettyPrice(now, currency);
+  res.locals.later = prettyPrice(later, currency);
+  res.locals.individual = prettyPrice(individual, currency);
   res.locals.first_blog =
     req.user.blogs.length === 0 && req.user.subscription.quantity === 1;
 
@@ -542,7 +556,7 @@ async function chargeForRemaining(req, res, next) {
   try {
     const charge = await stripe.client().charges.create({
       amount: req.amount_due_now,
-      currency: "usd",
+      currency: req.amount_due_currency || "usd",
       customer: req.user.subscription.customer,
       description: "Charge for the remaining billing period",
     });

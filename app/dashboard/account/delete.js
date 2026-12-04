@@ -403,7 +403,7 @@ async function issuePaypalRefund(req, now, startMs) {
     amountInfo?.amount ??
     amountInfo?.gross;
 
-  const amountCents = toCents(amountValue);
+  const amountCents = toCents(amountValue, currency);
 
   req.refund = {
     issued: true,
@@ -445,19 +445,20 @@ function formatAmount(amount, currency) {
   const upperCurrency = currency ? currency.toUpperCase() : currency;
 
   if (typeof amount === "number" && Number.isFinite(amount)) {
-    if (!upperCurrency || upperCurrency === "USD") {
-      return prettyPrice(amount);
+    try {
+      return prettyPrice(amount, upperCurrency);
+    } catch (err) {
+      // A currency code Intl doesn't know
+      const value = (amount / 100).toFixed(2);
+      return `${value} ${upperCurrency}`.trim();
     }
-
-    const value = (amount / 100).toFixed(2);
-    return `${value} ${upperCurrency}`.trim();
   }
 
   if (typeof amount === "string" && amount !== "") {
     const numeric = Number(amount);
 
     if (Number.isFinite(numeric)) {
-      return formatAmount(Math.round(numeric * 100), upperCurrency);
+      return formatAmount(toCents(numeric, upperCurrency), upperCurrency);
     }
 
     return upperCurrency ? `${amount} ${upperCurrency}` : amount;
@@ -486,15 +487,19 @@ function toMs(timestamp) {
   return null;
 }
 
-function toCents(value) {
+// PayPal gives amounts in major units ("6.00", or "1100" for yen): this is
+// the same amount in the currency's minor units, as Stripe counts them
+function toCents(value, currency) {
+  const factor = Math.pow(10, prettyPrice.decimals(currency));
+
   if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.round(value * 100);
+    return Math.round(value * factor);
   }
 
   if (typeof value === "string" && value !== "") {
     const numeric = Number(value);
 
-    return Number.isFinite(numeric) ? Math.round(numeric * 100) : null;
+    return Number.isFinite(numeric) ? Math.round(numeric * factor) : null;
   }
 
   return null;
