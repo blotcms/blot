@@ -39,11 +39,19 @@ describe("plans", function () {
       }
     });
 
-    it("offers only USD for now", function () {
+    it("offers every currency it prices", function () {
       const offered = Object.keys(prices.CURRENCIES).filter(
         (currency) => prices.CURRENCIES[currency].offered
       );
-      expect(offered).toEqual(["usd"]);
+      expect(offered).toEqual(Object.keys(prices.CURRENCIES));
+    });
+
+    it("has a live PayPal plan for every offered currency", function () {
+      for (const [code, entry] of Object.entries(prices.CURRENCIES)) {
+        if (!entry.offered) continue;
+        expect(entry.paypal.month.live).withContext(code).toMatch(/^P-/);
+        expect(entry.paypal.year.live).withContext(code).toMatch(/^P-/);
+      }
     });
 
     it("keeps today's USD prices", function () {
@@ -201,11 +209,17 @@ describe("plans", function () {
 
   describe("paypalPlanIdsForSignUp", function () {
     it("includes today's and legacy plans but not unoffered currencies", function () {
-      const ids = plans.paypalPlanIdsForSignUp();
-      expect(ids).toContain("P-ENV-6");
-      expect(ids).toContain("P-LEGACY-4");
-      expect(ids).toContain(prices.CURRENCIES.usd.paypal.year.sandbox);
-      expect(ids).not.toContain(prices.CURRENCIES.gbp.paypal.month.sandbox);
+      const gbp = prices.CURRENCIES.gbp.offered;
+      prices.CURRENCIES.gbp.offered = false;
+      try {
+        const ids = plans.paypalPlanIdsForSignUp();
+        expect(ids).toContain("P-ENV-6");
+        expect(ids).toContain("P-LEGACY-4");
+        expect(ids).toContain(prices.CURRENCIES.usd.paypal.year.sandbox);
+        expect(ids).not.toContain(prices.CURRENCIES.gbp.paypal.month.sandbox);
+      } finally {
+        prices.CURRENCIES.gbp.offered = gbp;
+      }
     });
   });
 
@@ -330,17 +344,24 @@ describe("plans", function () {
 
   describe("offeredCurrencies", function () {
     it("lists USD and the currencies the price list offers", function () {
-      expect(plans.offeredCurrencies()).toEqual(["usd"]);
-      expect(plans.isOffered("USD")).toBe(true);
-      expect(plans.isOffered("eur")).toBe(false);
-      expect(plans.isOffered("xyz")).toBe(false);
+      const saved = {};
+      for (const [code, entry] of Object.entries(prices.CURRENCIES)) {
+        saved[code] = entry.offered;
+        if (code !== "usd") entry.offered = false;
+      }
 
-      prices.CURRENCIES.eur.offered = true;
       try {
+        expect(plans.offeredCurrencies()).toEqual(["usd"]);
+        expect(plans.isOffered("USD")).toBe(true);
+        expect(plans.isOffered("eur")).toBe(false);
+        expect(plans.isOffered("xyz")).toBe(false);
+
+        prices.CURRENCIES.eur.offered = true;
         expect(plans.offeredCurrencies()).toEqual(["usd", "eur"]);
         expect(plans.isOffered("eur")).toBe(true);
       } finally {
-        prices.CURRENCIES.eur.offered = false;
+        for (const [code, flag] of Object.entries(saved))
+          prices.CURRENCIES[code].offered = flag;
       }
     });
   });
