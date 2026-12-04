@@ -298,17 +298,27 @@ async function startSubscription(req, res, options) {
   // A payment this session left on the confirm page before starting again.
   // If the customer paid it after all, finish that one rather than start
   // a second subscription, and drop the customer this attempt made.
-  // The same request sent again (a double click whose second request saw
-  // the first's session) is this payment, not an abandoned one: Stripe
-  // answers its create with the same subscription
   var abandoned = req.session && req.session.pendingSubscription;
 
+  // The same request sent again (a double click whose second request saw
+  // the first's session, or the form resent after 3D Secure) is this
+  // payment, not an abandoned one, so it is never discarded. Stripe would
+  // answer its create with the first answer, which may be out of date: a
+  // payment confirmed since is read as it is now and finished.
   if (
     abandoned &&
     options.idempotencyKey &&
     abandoned.idempotencyKey === options.idempotencyKey
-  )
+  ) {
+    var current = await client().subscriptions.retrieve(abandoned.subscription);
+
+    if (current.status === "active" || current.status === "trialing") {
+      delete req.session.pendingSubscription;
+      return storedSubscription(abandoned.customer, abandoned.subscription);
+    }
+
     abandoned = null;
+  }
 
   if (abandoned) {
     var resumed = await resumeOrDiscard(abandoned, options.flow);
@@ -373,6 +383,15 @@ async function startSubscription(req, res, options) {
     req.session.pendingSubscription = pending;
     confirm(res, intent, { action: req.originalUrl });
     return null;
+  }
+
+  // Paid after all: a replayed create's subscription whose payment was
+  // confirmed since. Never discarded
+  if (succeeded(intent)) {
+    req.session.pendingSubscription = pending;
+    var paid = await storedSubscription(options.customer, subscription.id);
+    delete req.session.pendingSubscription;
+    return paid;
   }
 
   await discard(pending);
