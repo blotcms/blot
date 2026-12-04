@@ -287,6 +287,16 @@ describe("removal confirmRemoval and deleteAccount", function () {
       },
     });
 
+    // Warned of this closure, so only the PayPal check can keep it
+    await client.set(
+      key.deletionWarning(this.user.uid),
+      JSON.stringify({
+        sentAt: Date.now() - 8 * DAY,
+        deletesAt: removal.deletionDueAt(await User.getById(this.user.uid)),
+        deleteAfter: Date.now() - DAY,
+      })
+    );
+
     // A yearly plan that isn't in config, paid four months ago
     global.fetch.and.returnValue(
       Promise.resolve({
