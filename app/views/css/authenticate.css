@@ -214,27 +214,49 @@
   }
 }
 
-/* Card and PayPal stacked in one cell (dashboard/sign-up/index.html) */
-.sign-up-methods {
-  display: grid;
+/* Once someone switches between card and PayPal, the card stops
+   centring and stays where it was, its top fixed while its height follows
+   the tab (dashboard/sign-up/index.html sets the padding-top) */
+@media (min-width: 900px) {
+  .sign-up-page .authenticate-container.is-pinned {
+    justify-content: flex-start;
+  }
 }
 
-.sign-up-methods > * {
-  grid-area: 1 / 1;
+/* The method not chosen, out of the card's flow so the card is the chosen
+   one's height, but still laid out at its width, so PayPal's buttons
+   render while hidden */
+.sign-up-methods {
+  position: relative;
+}
+
+.sign-up-methods > .is-hidden {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+/* The email field close under the payment tabs */
+.sign-up-card .tabs {
+  margin-bottom: 16px;
+}
+
+.sign-up-methods #card_method > p {
+  margin-top: 0;
 }
 
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
-   across the top of the card, with a hairline under it the card's full
-   width, Sign up on the left and Create website on the right with a trail
+   across the top of the card, Sign up on the left and Create website on the right with a trail
    of dots between them (the list's ::before, ordered between its two
    items). This step's name in the darker grey */
 .sign-up-steps {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -32px -32px 32px;
+  margin: -32px -32px 16px;
   padding: 16px 32px;
-  border-bottom: 1px solid var(--border-color);
   list-style: none;
 }
 
