@@ -279,6 +279,31 @@ COPY ./scripts ./scripts
 COPY --from=app-source --chown=1000:1000 /src/app ./app
 COPY ./TODO ./TODO
 
+## Stage (screenshots) - THROWAWAY
+# The template screenshots' WebP and AVIF copies
+# (app/documentation/build/screenshot-copies.js), made into the thumbnail
+# cache for the docs build in `prod` to copy. The runtime's libheif can
+# decode AVIF but not encode it, so this stage adds libheif's aom encoder,
+# which never reaches the image. It copies in only the screenshots and the
+# few files that make the copies, so the registry cache keeps it until a
+# screenshot, those files or the dependencies change: encoding every AVIF
+# takes minutes, and most builds skip it. Fails if any AVIF can't be made.
+FROM runtime AS screenshots
+ARG ALPINE_EDGE
+
+RUN apk add --no-cache $ALPINE_EDGE libheif-aom
+
+WORKDIR /usr/src/app
+
+COPY --from=deps /usr/src/app/node_modules ./node_modules
+COPY ./config/index.js ./config/index.js
+COPY ./app/config.js ./app/config.js
+COPY ./app/helper/hash.js ./app/helper/hashFile.js ./app/helper/
+COPY ./app/documentation/build/generate-thumbnail.js ./app/documentation/build/screenshot-copies.js ./app/documentation/build/screenshots.js ./app/documentation/build/
+COPY ./app/views/images/examples ./app/views/images/examples
+
+RUN BLOT_REQUIRE_AVIF=1 node app/documentation/build/screenshots.js
+
 ## Stage 6 (production)
 # The final production stage
 FROM source AS prod
@@ -299,8 +324,12 @@ RUN git config --global user.email "you@example.com" && git config --global user
 
 # Build the documentation. It reads the demo folders (their trees, and the
 # hash in each ZIP's URL) from the build context: they aren't in the image.
+# The template screenshots' copies come from the `screenshots` stage's
+# thumbnail cache, mounted where the build looks for it (writable, but
+# nothing written there stays), and the build fails if any AVIF is missing
 RUN --mount=type=bind,source=app/templates/folders,target=/usr/src/app/app/templates/folders \
-  node app/documentation/build
+  --mount=type=bind,from=screenshots,source=/usr/src/app/data/tmp/documentation-thumbs,target=/usr/src/app/data/tmp/documentation-thumbs,rw \
+  BLOT_REQUIRE_AVIF=1 node app/documentation/build
 
 CMD ["node", "/usr/src/app/app/index.js"]
 
