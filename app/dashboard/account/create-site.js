@@ -479,8 +479,17 @@ async function updateSubscription(req, res, next) {
   // skip for PayPal users
   if (!req.user.subscription.status) return next();
 
+  // Adding a site restarts a subscription set to cancel at the end of its
+  // period: the customer has chosen to keep using Blot. Deleting a site
+  // leaves the cancellation alone (helper/decreaseSubscription).
+  const restart = !!req.user.subscription.cancel_at_period_end;
+
   // This is their first blog, so don't charge the user twice
-  if (req.user.blogs.length === 0 && req.user.subscription.quantity === 1) {
+  if (
+    req.user.blogs.length === 0 &&
+    req.user.subscription.quantity === 1 &&
+    !restart
+  ) {
     return next();
   }
 
@@ -491,6 +500,7 @@ async function updateSubscription(req, res, next) {
         ...stripe.itemChange(req.user.subscription, {
           quantity: req.user.blogs.length + 1,
         }),
+        ...(restart ? { cancel_at_period_end: false } : {}),
         proration_behavior: "none",
       });
 

@@ -1339,6 +1339,12 @@
   aspect-ratio: 4 / 3;
 }
 
+/* The screenshot's <picture> (its AVIF and WebP copies) leaves the image
+   to lay out as the stage's own child */
+.home-template-stage > picture {
+  display: contents;
+}
+
 .home-template-screenshot {
   display: block;
   width: 70%;
