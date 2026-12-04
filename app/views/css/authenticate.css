@@ -602,6 +602,29 @@ form div:focus-within > .pay-field-label {
    card's edge */
 .pay-methods + .sign-up-methods input[type="submit"] {
   margin-top: 24px;
+  margin-bottom: 0;
+}
+
+/* Powered by Stripe under the pay button, as Stripe Checkout's footer:
+   12px words and the 33px logo in the same grey, the logo centred on the
+   line, the words about 45px below the button */
+.sign-up-powered {
+  margin: 42px 0 0;
+  padding-top: 3px;
+  color: rgba(26, 26, 26, 0.8);
+  font: 400 12px / 15.6px -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Ubuntu, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sign-up-powered svg {
+  width: 33px;
+  height: 16px;
+  vertical-align: middle;
+  fill: rgba(26, 26, 26, 0.8);
 }
 
 .pay-methods + .sign-up-methods #paypal-button-container {
