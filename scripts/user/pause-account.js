@@ -30,13 +30,23 @@ async function clearExistingInvoices(subscriptionId) {
   var toDelete = [];
 
   await Promise.all([
-    stripe.invoices
-      .list({ subscription: subscriptionId, status: "open", limit: 100 })
+    stripe
+      .client()
+      .invoices.list({
+        subscription: subscriptionId,
+        status: "open",
+        limit: 100,
+      })
       .autoPagingEach(function (invoice) {
         toVoid.push(invoice.id);
       }),
-    stripe.invoices
-      .list({ subscription: subscriptionId, status: "draft", limit: 100 })
+    stripe
+      .client()
+      .invoices.list({
+        subscription: subscriptionId,
+        status: "draft",
+        limit: 100,
+      })
       .autoPagingEach(function (invoice) {
         toDelete.push(invoice.id);
       }),

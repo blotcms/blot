@@ -244,9 +244,9 @@ function invoiceRefundTarget(invoice) {
   if (payment && payment.payment_intent)
     return { payment_intent: idOf(payment.payment_intent) };
   if (payment && payment.charge) return { charge: idOf(payment.charge) };
-  if (invoice.payment_intent)
-    return { payment_intent: idOf(invoice.payment_intent) };
 
+  // Not invoice.payment_intent: on older versions a paid invoice without a
+  // charge was paid out of band, and has nothing to refund
   return null;
 }
 
