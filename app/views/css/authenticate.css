@@ -228,6 +228,25 @@
   max-width: 378px;
 }
 
+/* Wider than a phone, each step's whole form in a card of its own, as
+   Stripe's checkout draws one: the payment methods' ring (.pay-methods),
+   in a lighter grey, without their shadow. The container widens by the card's
+   padding, so what's inside keeps its width */
+@media (min-width: 480px) {
+  .sign-up-page .authenticate-container {
+    max-width: 426px;
+  }
+
+  .sign-up-page .authenticate-container form.sign-up-card {
+    box-sizing: border-box;
+    max-width: none;
+    padding: 8px 24px 24px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #ededed;
+  }
+}
+
 /* Wide enough that the card clears the logo and the close button, the
    header floats over the page, out of its flow, and the card centres in
    the viewport, at least 2rem from its top and bottom */
