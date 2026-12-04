@@ -1,16 +1,12 @@
 var prettyDate = require("helper/prettyDate");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
-
-// Blot deletes accounts in its daily lifecycle run, and never one it closed
-// in the same run, so a deletion date already past is really the next run
-var EARLIEST_MS = DAY_MS;
-
+// A date already past is shown as today: the daily lifecycle run deletes
+// the account on its next pass
 function pretty(schedule, now) {
   return {
     closes: prettyDate(Math.max(schedule.closesAt, now)),
-    deletion: prettyDate(Math.max(schedule.deletesAt, now + EARLIEST_MS)),
+    deletion: prettyDate(Math.max(schedule.deletesAt, now)),
   };
 }
 
@@ -35,5 +31,4 @@ function overdue(startedAtMs, now) {
 module.exports = {
   cancelled: cancelled,
   overdue: overdue,
-  EARLIEST_MS: EARLIEST_MS,
 };

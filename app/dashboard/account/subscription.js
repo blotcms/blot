@@ -421,7 +421,7 @@ async function recreateStripeSubscription(req, res, next) {
       if (!subscription) return;
     }
 
-    await User.set(req.user.uid, { subscription: subscription });
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
@@ -469,12 +469,21 @@ async function createStripeSubscription(req, res, next) {
       if (!subscription) return;
     }
 
-    await User.set(req.user.uid, { subscription: subscription });
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
 
   next();
+}
+
+// A closed account reopens once its new subscription is paid: the account
+// and its sites come back, as the webhook does on a subscription update
+async function saveStartedSubscription(user, subscription) {
+  if (user.isDisabled && subscription.status === "active")
+    return await User.enable(user, { subscription: subscription });
+
+  await User.set(user.uid, { subscription: subscription });
 }
 
 async function retrieveSubscription(req, res, next) {
