@@ -28,7 +28,20 @@ async function overdueFor(user) {
 
   var startedAt = await overdueSince(user);
 
-  return subscriptionLifecycle.overdueDetails(user, Date.now(), startedAt);
+  // The first missed PayPal payment of this episode, as Blot stored it.
+  // Required here: paypalOverdue loads the email module.
+  var paypalOverdue = require("./paypalOverdue");
+  var missed = paypalOverdue.episode(user);
+  var paypalStartedAt = missed
+    ? await paypalOverdue.episodeStart(user.uid, missed, false)
+    : null;
+
+  return subscriptionLifecycle.overdueDetails(
+    user,
+    Date.now(),
+    startedAt,
+    paypalStartedAt
+  );
 }
 
 // Decides whether a user has passed their grace period and is due for removal,

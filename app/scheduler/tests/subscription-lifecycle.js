@@ -482,6 +482,35 @@ describe("scheduler subscription-lifecycle", function () {
 
       expect(refresh).not.toHaveBeenCalled();
     });
+
+    it("looks up a PayPal customer whose stored renewal date has passed", async function () {
+      const user = {
+        uid: "missed",
+        email: "missed@example.com",
+        isDisabled: false,
+        subscription: {},
+        paypal: {
+          id: "I-missed",
+          status: "ACTIVE",
+          billing_info: {
+            last_payment: {
+              time: new Date(Date.now() - 33 * DAY).toISOString(),
+            },
+            next_billing_time: new Date(Date.now() - 3 * DAY).toISOString(),
+          },
+        },
+      };
+      this.users = { missed: user };
+
+      const refresh = spyOn(
+        paypalWebhook,
+        "updateSubscription"
+      ).and.returnValue(Promise.resolve(user.paypal));
+
+      await job();
+
+      expect(refresh).toHaveBeenCalledWith("I-missed");
+    });
   });
 
   it("carries on when the reminder fails", async function () {

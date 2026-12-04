@@ -13,10 +13,12 @@ var REMINDER_AFTER_MS = 7 * DAY_MS;
 // Longer than an account stays overdue before Blot deletes it
 var CLAIM_SECONDS = 90 * 24 * 60 * 60;
 
-// How far the start of a missed payment can move and still be the same
-// one: PayPal moves last_failed_payment with each retry, which can move the
-// start (subscriptionLifecycle.paypalOverdueStartedAtMs). The next missed
-// payment is a billing period later.
+// How far before the stored start a missed payment's start can be and still
+// be the same one: PayPal moves last_failed_payment with each retry, which
+// can move the start (subscriptionLifecycle.paypalOverdueStartedAtMs). A
+// later start is always the same one: a subscription still unpaid when its
+// next payment fails too is one episode from its first missed payment, and
+// an episode ends only once PayPal shows it paid up (endEpisode).
 var SAME_EPISODE_MS = 25 * DAY_MS;
 
 // The missed payment this customer is behind on, as { subscriptionID,
@@ -31,11 +33,7 @@ function episode(user) {
 }
 
 function sameEpisode(stored, startedAt) {
-  return (
-    Boolean(stored) &&
-    startedAt > stored - SAME_EPISODE_MS &&
-    startedAt < stored + SAME_EPISODE_MS
-  );
+  return Boolean(stored) && startedAt > stored - SAME_EPISODE_MS;
 }
 
 // When the missed payment started, as Blot first saw it: the start stored

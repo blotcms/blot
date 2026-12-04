@@ -1,4 +1,5 @@
 const express = require("express");
+const paypalAPI = require("helper/paypal");
 const paypal = new express.Router();
 const parser = require("helper/bodyParser");
 const User = require("models/user");
@@ -161,7 +162,7 @@ const updateSubscription = async (subscriptionID) => {
   }
 
   const paypal = await fetchJSON(
-    `${config.paypal.api_base}/v1/billing/subscriptions/${encodeURIComponent(subscriptionID)}`,
+    `${config.paypal.api_base}/v1/billing/subscriptions/${encodeURIComponent(subscriptionID)}${paypalAPI.LOOKUP_QUERY}`,
     {
       headers: {
         "Content-Type": "application/json",

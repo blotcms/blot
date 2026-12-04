@@ -4,6 +4,7 @@ var prettyPrice = require("helper/prettyPrice");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var deletionDates = require("models/user/deletionDates");
 var paypalCapture = require("models/user/paypalCapture");
+var paypalOverdue = require("models/user/paypalOverdue");
 
 // The overdue payment page for a PayPal customer behind on payments. Blot
 // can only take the payment PayPal owes it through PayPal's capture API,
@@ -92,6 +93,17 @@ PayPal.get("/", async function (req, res, next) {
   var startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
 
   if (!startedAt) return res.message("/sites", GOOD_STANDING);
+
+  // The first missed payment of this episode, as the emails gave it
+  try {
+    startedAt = await paypalOverdue.episodeStart(
+      req.user.uid,
+      { subscriptionID: id, startedAt: startedAt },
+      false
+    );
+  } catch (err) {
+    return next(err);
+  }
 
   var billing = paypal.billing_info || {};
   var failed = billing.last_failed_payment || {};

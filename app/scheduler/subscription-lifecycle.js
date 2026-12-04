@@ -21,14 +21,30 @@ function paypalWebhook() {
   return require("dashboard/webhooks/paypal_webhook");
 }
 
+// How long after a renewal was due PayPal has had to take it or report it
+var RENEWAL_SETTLED_MS = 24 * 60 * 60 * 1000;
+
 // Whether this run is about to act on a PayPal account from its stored
 // record: one overdue on PayPal (to close it, email it or queue its
-// removal), or one whose PayPal subscription has ended and isn't closed yet
+// removal), or one whose PayPal subscription has ended and isn't closed yet.
+// Also one that looks paid up but whose stored renewal date has passed: the
+// webhook for that renewal, paid or failed, was missed, and only PayPal can
+// say which.
 function paypalNeedsRefresh(user, overdue) {
   if (!user.paypal || !user.paypal.id) return false;
   if (!subscriptionLifecycle.paypalIsCurrent(user)) return false;
 
   if (overdue.overdue) return overdue.provider === "paypal";
+
+  var billing = user.paypal.billing_info || {};
+  var renewal = Date.parse(billing.next_billing_time);
+
+  if (
+    String(user.paypal.status).toUpperCase() === "ACTIVE" &&
+    renewal &&
+    renewal < Date.now() - RENEWAL_SETTLED_MS
+  )
+    return true;
 
   if (user.isDisabled) return false;
 

@@ -1,4 +1,5 @@
 var config = require("config");
+var paypalAPI = require("helper/paypal");
 var stripeClients = require("helper/stripe");
 var plans = require("models/plans");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
@@ -126,7 +127,10 @@ async function paypalReason(user, candidate, now) {
   if (!id) return null;
 
   var response = await fetch(
-    config.paypal.api_base + "/v1/billing/subscriptions/" + id,
+    config.paypal.api_base +
+      "/v1/billing/subscriptions/" +
+      encodeURIComponent(id) +
+      paypalAPI.LOOKUP_QUERY,
     {
       headers: {
         Authorization:

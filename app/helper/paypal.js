@@ -46,12 +46,22 @@ async function request(method, path, body, headers) {
   }
 }
 
+// PayPal leaves last_failed_payment out of a subscription unless asked, and
+// the overdue rules need it (models/user/subscriptionLifecycle)
+var LOOKUP_QUERY = "?fields=last_failed_payment";
+
+// A subscription's path, or with action one of its endpoints. The
+// subscription itself is looked up with LOOKUP_QUERY.
 function subscriptionPath(id, action) {
   return (
     "/v1/billing/subscriptions/" +
     encodeURIComponent(id) +
-    (action ? "/" + action : "")
+    (action ? "/" + action : LOOKUP_QUERY)
   );
 }
 
-module.exports = { request: request, subscriptionPath: subscriptionPath };
+module.exports = {
+  request: request,
+  subscriptionPath: subscriptionPath,
+  LOOKUP_QUERY: LOOKUP_QUERY,
+};

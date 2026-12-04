@@ -349,8 +349,10 @@ var NOT_OVERDUE = {
 // overdue. Stripe rolls current_period_end forward on unpaid subscriptions,
 // so for those the caller should pass the date from models/user/overdueSince
 // instead. A PayPal subscription behind on payments is overdue from the
-// first payment it missed, on the same schedule.
-function overdueDetails(user, now, startedAtMs) {
+// first payment it missed, on the same schedule: paypalStartedAtMs, when
+// Blot stored one for this episode (models/user/paypalOverdue), keeps the
+// first missed payment's start while later ones fail too.
+function overdueDetails(user, now, startedAtMs, paypalStartedAtMs) {
   now = now || Date.now();
 
   var stripe = user && user.subscription;
@@ -365,6 +367,8 @@ function overdueDetails(user, now, startedAtMs) {
   // overdue means the PayPal record is history
   if (!provider && !(stripe && stripe.status === "active")) {
     startedAt = paypalOverdueSince(user);
+    if (startedAt && paypalStartedAtMs)
+      startedAt = Math.min(startedAt, paypalStartedAtMs);
     provider = "paypal";
   }
 
