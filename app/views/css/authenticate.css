@@ -497,7 +497,7 @@ form div:focus-within > .pay-field-label {
 
 .pay-field-number {
   grid-column: 1 / 3;
-  padding-right: 132px;
+  padding-right: 48px;
   border-radius: 6px 6px 0 0;
 }
 
@@ -529,18 +529,6 @@ form div:focus-within > .pay-field-label {
     0 0 0 3px rgba(50, 151, 211, 0.3);
 }
 
-/* The brands until a digit is typed, then the one detected, 12px from
-   the end */
-.pay-field .pay-brands {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-}
-
-.pay-field.is-filled .pay-brands-all {
-  display: none;
-}
-
 .pay-field-end {
   position: absolute;
   top: 14px;
@@ -548,16 +536,6 @@ form div:focus-within > .pay-field-label {
   display: flex;
   align-items: center;
   height: 16px;
-}
-
-.pay-brand {
-  display: none;
-  width: 24px;
-  height: 16px;
-}
-
-.pay-brand.is-shown {
-  display: block;
 }
 
 .pay-field-error-icon {
@@ -571,10 +549,19 @@ form div:focus-within > .pay-field-label {
   display: block;
 }
 
-.pay-field.is-invalid .pay-brand,
-.pay-field.is-invalid .pay-brands,
+.pay-field.is-invalid .pay-card-icon,
 .pay-field.is-invalid .pay-cvc-icon {
   display: none;
+}
+
+/* Stripe's grey card for any card number (its "unknown" brand icon), and
+   its CVC icon, 12px from the end */
+.pay-card-icon {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 24px;
+  height: 16px;
 }
 
 .pay-cvc-icon {
@@ -607,10 +594,9 @@ form div:focus-within > .pay-field-label {
 
 /* Powered by Stripe under the pay button, as Stripe Checkout's footer:
    12px words and the 33px logo in the same grey, the logo centred on the
-   line, the words about 45px below the button */
+   line, the words 16px below the button */
 .sign-up-powered {
-  margin: 42px 0 0;
-  padding-top: 3px;
+  margin: 16px 0 0;
   color: rgba(26, 26, 26, 0.8);
   font: 400 12px / 15.6px -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, "Helvetica Neue", Ubuntu, sans-serif;

@@ -54,7 +54,7 @@
         <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" maxlength="{{maxEmailLength}}" autofocus />
         <span class="pay-field-label" id="card-information">Card information</span>
         <div class="pay-card-fields is-loading" role="group" aria-labelledby="card-information">
-          <div class="pay-field pay-field-number"><div id="card-number"></div><span class="pay-brands pay-brands-all" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span><span class="pay-field-end" aria-hidden="true"><img class="pay-brand" data-brand="visa" src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="mastercard" src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="amex" src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="discover" src="{{#cdn}}/images/payment/discover.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="diners" src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="jcb" src="{{#cdn}}/images/payment/jcb.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="unionpay" src="{{#cdn}}/images/payment/unionpay.svg{{/cdn}}" alt="" width="24" height="16"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
+          <div class="pay-field pay-field-number"><div id="card-number"></div><img class="pay-card-icon" src="{{#cdn}}/images/payment/unknown.svg{{/cdn}}" alt="" width="24" height="16"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
           <div class="pay-field pay-field-expiry"><div id="card-expiry"></div><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
           <div class="pay-field pay-field-cvc"><div id="card-cvc"></div><img class="pay-cvc-icon" src="{{#cdn}}/images/payment/cvc.svg{{/cdn}}" alt="" width="30" height="20"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
         </div>
@@ -187,7 +187,9 @@
   };
 
   // The number, expiry and CVC each in their own field, as Checkout has them
-  var card = elements.create('cardNumber', {style: style, placeholder: '1234 1234 1234 1234'});
+  // Without Stripe's Link button in the number field, which Checkout's
+  // own field doesn't show either
+  var card = elements.create('cardNumber', {style: style, placeholder: '1234 1234 1234 1234', disableLink: true});
   var cardExpiry = elements.create('cardExpiry', {style: style});
   var cardCvc = elements.create('cardCvc', {style: style, placeholder: 'CVC'});
 
@@ -206,8 +208,7 @@
 
   // Each field's state as Checkout shows it: blue while focused; once
   // Stripe finds an error, red with a warning icon at its end, and the
-  // first field's error under them all. The number field lists the brands
-  // until a digit is typed, then shows the one Stripe detects
+  // first field's error under them all
   var fieldErrors = {};
   var cardError = document.getElementById('card-error');
 
@@ -239,11 +240,6 @@
       field.classList.toggle('is-invalid', !!event.error);
       showFirstError();
 
-      if (name !== 'number') return;
-      field.classList.toggle('is-filled', !event.empty);
-      field.querySelectorAll('.pay-brand').forEach(function (img) {
-        img.classList.toggle('is-shown', !event.empty && img.getAttribute('data-brand') === event.brand);
-      });
     });
   });
 
