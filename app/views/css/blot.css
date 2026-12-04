@@ -723,6 +723,12 @@ a.bordered-button {
   display: contents;
 }
 
+/* Its <source>s aren't hidden by browsers' own styles, so inside the
+   grid they would each take a row and push the image down */
+.template-preview-link > picture > source {
+  display: none;
+}
+
 .template-preview-image {
   display: block;
   width: 70%;
