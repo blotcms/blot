@@ -8,6 +8,11 @@
   <input type="hidden" name="consent" value="true">
   <input type="hidden" name="timeZone" value="">
   {{> message}}
+  {{#user.willCancel}}
+  <!-- Adding a site starts a cancelled subscription again
+       (updateSubscription in dashboard/account/create-site.js) -->
+  <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
+  {{/user.willCancel}}
 
   <p style="margin-top: 0;">Choose a title for your site. You can change it later.</p>
 
@@ -42,6 +47,11 @@
 
   <input type="hidden" name="timeZone" value="">  
   {{> message}}
+  {{#user.willCancel}}
+  <!-- Adding a site starts a cancelled subscription again
+       (updateSubscription in dashboard/account/create-site.js) -->
+  <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
+  {{/user.willCancel}}
 
   {{^user.isMonthly}} 
   {{#now}}
