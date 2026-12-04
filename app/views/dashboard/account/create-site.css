@@ -1,6 +1,8 @@
-/* The notice on Create site that adding a site restarts a cancelled
-   subscription (account/create-site.html) */
-.create-site-restart {
+/* What creating a site does to the bill, right above the button, and on
+   the first site that it restarts a cancelled subscription
+   (account/create-site.html) */
+.create-site-restart,
+.create-site-cost {
   margin: 0 0 var(--space-5);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);

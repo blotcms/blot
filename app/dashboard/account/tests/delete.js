@@ -172,6 +172,76 @@ describe("Dashboard account deletion refunds", function () {
     );
   });
 
+  it("refunds every Stripe payment in the first month, an added site's included", async function () {
+    const now = Date.now();
+    const signedUp = Math.floor((now - 10 * 24 * 60 * 60 * 1000) / 1000);
+    const addedSite = Math.floor((now - 3 * 24 * 60 * 60 * 1000) / 1000);
+    const amounts = { ch_signup: 600, ch_added: 420 };
+
+    const stripeClient = {
+      invoices: {
+        list: jasmine.createSpy("list").and.returnValue(
+          Promise.resolve({
+            data: [
+              {
+                id: "in_signup",
+                paid: true,
+                charge: "ch_signup",
+                created: signedUp,
+              },
+              {
+                id: "in_added",
+                paid: true,
+                charge: "ch_added",
+                created: addedSite,
+              },
+            ],
+          })
+        ),
+      },
+      refunds: {
+        create: jasmine.createSpy("create").and.callFake((args) =>
+          Promise.resolve({
+            id: "re_" + args.charge,
+            amount: amounts[args.charge],
+            currency: "usd",
+          })
+        ),
+      },
+      customers: { del: jasmine.createSpy("del") },
+    };
+
+    Delete._setStripeClient(stripeClient);
+
+    const req = {
+      user: {
+        subscription: { customer: "cus_added", created: signedUp },
+        email: "user@example.com",
+      },
+    };
+
+    await runMiddleware(Delete.exports.refund, req);
+
+    expect(stripeClient.refunds.create).toHaveBeenCalledTimes(2);
+    expect(stripeClient.refunds.create).toHaveBeenCalledWith({
+      charge: "ch_signup",
+      reason: "requested_by_customer",
+    });
+    expect(stripeClient.refunds.create).toHaveBeenCalledWith({
+      charge: "ch_added",
+      reason: "requested_by_customer",
+    });
+    expect(req.refund).toEqual(
+      jasmine.objectContaining({
+        issued: true,
+        invoice: "in_added",
+        invoices: ["in_added", "in_signup"],
+        amount: 1020,
+        currency: "USD",
+      })
+    );
+  });
+
   it("skips Stripe refunds outside the first month", async function () {
     const created = Math.floor((Date.now() - 40 * 24 * 60 * 60 * 1000) / 1000);
 

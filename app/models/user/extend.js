@@ -38,11 +38,18 @@ module.exports = function extend(user) {
       user.pretty.amount_in_words = amountInWords(subscription.quantity);
       user.pretty.interval = interval;
       user.pretty.expiry = prettyDate(subscription.current_period_end * 1000);
-      if (stripePlan)
+      if (stripePlan) {
         user.pretty.price = plans.format(
           stripePlan.amount * subscription.quantity,
           stripePlan.currency
         );
+        // The price of one site, for "2 sites × $6"
+        user.pretty.unit_price = plans.format(
+          stripePlan.amount,
+          stripePlan.currency
+        );
+      }
+      user.pretty.several = subscription.quantity > 1;
       user.isMonthly = interval === "month";
     }
 
@@ -122,8 +129,11 @@ module.exports = function extend(user) {
       );
     }
 
-    if (plan)
+    if (plan) {
       user.pretty.price = plans.format(plan.amount * quantity, plan.currency);
+      user.pretty.unit_price = plans.format(plan.amount, plan.currency);
+    }
+    user.pretty.several = quantity > 1;
   }
 
   // Whether to show a "manage payment methods" link at all: true for any
