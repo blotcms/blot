@@ -497,10 +497,14 @@ describe("PayPal overdue payments against a fake PayPal", function () {
       expect(fake.get(this.id).status).toBe("SUSPENDED");
       expect(fake.get(this.id).charges).toBe(1);
 
-      expect(email.PAYPAL_ACTIVATION_FAILED).toHaveBeenCalledOnceWith(uid, {
-        subscriptionID: this.id,
-        captured: true,
-      });
+      expect(email.PAYPAL_ACTIVATION_FAILED).toHaveBeenCalledTimes(1);
+      expect(email.PAYPAL_ACTIVATION_FAILED.calls.argsFor(0)).toEqual([
+        uid,
+        {
+          subscriptionID: this.id,
+          captured: true,
+        },
+      ]);
       expect(
         await client.exists(key.paypalCapturedAwaitingActivation(uid, this.id))
       ).toBe(1);
