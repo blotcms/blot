@@ -78,13 +78,85 @@ async function listAll(list) {
   return all;
 }
 
-const INVOICE_DESCRIPTIONS = {
-  subscription_create: "Subscription started",
-  subscription_cycle: "Renewal",
-  subscription_update: "Subscription change",
-  subscription_threshold: "Subscription",
-  manual: "Payment",
-};
+// What each payment was for, in words, never Stripe's ids or invoice
+// numbers (the PDF carries those): "Subscription started", "December
+// renewal" ("2027 renewal" on a yearly plan), "Added site, rest of
+// December", otherwise "Payment"
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// Longer than any month: a yearly plan's period
+const YEARLY_SECONDS = 40 * 24 * 60 * 60;
+
+function isYearly(period) {
+  return period.end - period.start > YEARLY_SECONDS;
+}
+
+// A period's month, from its start, or on a yearly plan the year most of
+// it falls in: a year from 3 December 2026 is 2027's
+function periodName(period) {
+  if (isYearly(period)) {
+    const middle = new Date(((period.start + period.end) / 2) * 1000);
+    return String(middle.getUTCFullYear());
+  }
+  return MONTHS[new Date(period.start * 1000).getUTCMonth()];
+}
+
+// Whether a line is a proration, in the pinned API's shape (under its
+// parent's details) or an older one's
+function isProration(line) {
+  const parent = line.parent || {};
+  const details =
+    parent.subscription_item_details || parent.invoice_item_details;
+  return Boolean((details && details.proration) || line.proration);
+}
+
+function hasPeriod(line) {
+  return Boolean(line.period && line.period.end > line.period.start);
+}
+
+function describeInvoice(invoice) {
+  const lines = (invoice.lines && invoice.lines.data) || [];
+  // The plan for a whole period: what a renewal, or a switch between
+  // monthly and yearly, which starts a new period, pays for
+  const plan = lines.find(
+    (line) => line.amount > 0 && hasPeriod(line) && !isProration(line)
+  );
+  // The rest of the period for sites added during it (proration_behavior
+  // "always_invoice" in dashboard/account/util/cardPayment.js)
+  const added = lines.find(
+    (line) => line.amount > 0 && hasPeriod(line) && isProration(line)
+  );
+
+  switch (invoice.billing_reason) {
+    case "subscription_create":
+      return "Subscription started";
+    case "subscription_cycle":
+      return plan ? periodName(plan.period) + " renewal" : "Renewal";
+    case "subscription_update":
+      if (plan) return periodName(plan.period) + " renewal";
+      if (added)
+        return (
+          "Added site, rest of " +
+          (isYearly(added.period) ? "the year" : periodName(added.period))
+        );
+      return "Payment";
+    default:
+      return "Payment";
+  }
+}
 
 // Amounts in this table always show the currency's minor digits: "$6.00"
 function money(amount, currency) {
@@ -157,10 +229,7 @@ function stripeInvoice(invoice, charges, subscription) {
   return {
     id: invoice.id,
     created: invoice.created * 1000,
-    description:
-      INVOICE_DESCRIPTIONS[invoice.billing_reason] ||
-      invoice.description ||
-      "Payment",
+    description: describeInvoice(invoice),
     amount: money(
       status === "Unpaid" ? invoice.amount_remaining : invoice.amount_paid,
       invoice.currency
@@ -188,10 +257,13 @@ function stripeCharge(charge, invoiced) {
   return {
     id: charge.id,
     created: charge.created * 1000,
+    // Extra sites were charged without an invoice before invoices were
+    // used for them; any other charge's description may be Stripe's
+    // ("Invoice 1A2B3C4D-0002"), so it isn't shown
     description:
       charge.description === "Charge for the remaining billing period"
         ? "Extra site"
-        : charge.description || "Payment",
+        : "Payment",
     amount: money(charge.amount, charge.currency),
     status,
     pdf: null,
