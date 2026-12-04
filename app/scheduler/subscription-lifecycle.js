@@ -5,6 +5,7 @@ var eachUser = require("../../scripts/each/user");
 var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var removal = require("models/user/removal");
+var overdueReminder = require("models/user/overdueReminder");
 
 // A run that finds more accounts than this to remove deletes none of them and
 // emails the list instead, in case a bug (or a Stripe outage that makes
@@ -148,6 +149,30 @@ module.exports = async function processSubscriptionLifecycle() {
         user.email,
         user.uid,
         processErr
+      );
+    }
+
+    // A week into an unpaid renewal, remind the customer what happens if
+    // it stays unpaid. Not once this job is closing the account, which
+    // sends OVERDUE_CLOSURE instead. Its own try, so a failure here changes
+    // nothing above.
+    if (overdue.overdue && overdue.phase !== "grace_active") return;
+
+    try {
+      if (await overdueReminder.send(user)) {
+        console.log(
+          clfdate(),
+          "Subscription lifecycle sent overdue reminder",
+          user.email
+        );
+      }
+    } catch (reminderErr) {
+      console.log(
+        clfdate(),
+        "Subscription lifecycle could not send overdue reminder",
+        user.email,
+        user.uid,
+        reminderErr
       );
     }
   }

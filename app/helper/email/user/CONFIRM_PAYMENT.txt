@@ -1,7 +1,7 @@
 Confirm your Blot payment with your bank
 
-Blot tried to renew your subscription, but your bank needs you to approve the payment of {{amountDue}} first. Nothing is wrong with your card.
+Blot tried to renew your subscription, but your bank needs you to approve the payment of {{amountDue}} first.
 
-Please [log in]({{{site}}}/log-in?then=/sites/account/pay-subscription) to Blot and pay{{#last4}} with the card ending {{last4}}{{/last4}}. Your bank will then ask you to approve the payment. If it isn't approved, Blot will eventually close your account.
+Please [log in]({{{site}}}/log-in?then=/sites/account/pay-subscription) to Blot and pay{{#last4}} with the card ending {{last4}}{{/last4}}. Your bank will then ask you to approve the payment.
 
 Please reply to this email if you have any questions, thoughts or feedback about Blot.
