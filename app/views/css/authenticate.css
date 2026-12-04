@@ -199,26 +199,6 @@
   line-height: 18px;
 }
 
-/* Sign up's payment form (dashboard/sign-up/index.html) in a white card
-   on the template cards' grey: the page's background colour is the grey,
-   and white again in the card. The card's padding widens the container, so the fields stay
-   360px wide */
-.sign-up-page {
-  --background-color: var(--surface-muted-color, #f4f3f1);
-}
-
-.sign-up-card {
-  --background-color: #fff;
-  padding: 32px;
-  border-radius: 12px;
-  background: var(--background-color);
-}
-
-/* The chosen template's card, white so it shows on the grey */
-.sign-up-page .sign-up-template-card {
-  background: #fff;
-}
-
 /* The header (partials/header.css) with no fade behind it, scrolling
    away above the card on narrow screens */
 .sign-up-page .public-header {
@@ -240,10 +220,10 @@
   padding-bottom: 0;
 }
 
-/* As wide inside as Stripe Checkout's column, 378px (its payment list,
-   .pay-methods), with the card's 32px padding either side */
+/* Sign up's steps (dashboard/sign-up/) on the page's white, as wide as
+   Stripe Checkout's column, 378px (its payment list, .pay-methods) */
 .sign-up-page .authenticate-container {
-  max-width: 442px;
+  max-width: 378px;
   margin: 0 auto;
   padding: 0 0 2rem;
 }
@@ -618,15 +598,15 @@ form div:focus-within > .pay-field-label {
 }
 
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
-   across the top of the card, Sign up on the left and Create website on the right with a trail
+   across the top of the form, Sign up on the left and Create website on the right with a trail
    of dots between them (the list's ::before, ordered between its two
    items). This step's name in the darker grey */
 .sign-up-steps {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -32px -32px 16px;
-  padding: 16px 32px;
+  margin: 0 0 16px;
+  padding: 16px 0;
   list-style: none;
 }
 
