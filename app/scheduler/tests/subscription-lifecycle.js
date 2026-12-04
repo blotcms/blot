@@ -4,6 +4,7 @@ describe("scheduler subscription-lifecycle", function () {
   const email = require("helper/email");
   const User = require("models/user");
   const removal = require("models/user/removal");
+  const overdueReminder = require("models/user/overdueReminder");
   const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 
   const DAY = 24 * 60 * 60 * 1000;
@@ -127,6 +128,9 @@ describe("scheduler subscription-lifecycle", function () {
     spyOn(email, "USERS_DUE_FOR_REMOVAL").and.returnValue(Promise.resolve());
     spyOn(email, "OVERDUE_CLOSURE");
     spyOn(email, "CLOSED");
+    this.reminder = spyOn(overdueReminder, "send").and.returnValue(
+      Promise.resolve(false)
+    );
     spyOn(console, "log");
   });
 
@@ -307,5 +311,42 @@ describe("scheduler subscription-lifecycle", function () {
 
     await expectAsync(job()).toBeResolved();
     expect(removedUids(this)).toEqual(["a"]);
+  });
+
+  it("offers each open account the overdue reminder", async function () {
+    this.users = { paying: active("paying") };
+
+    await job();
+
+    expect(this.reminder).toHaveBeenCalledTimes(1);
+    expect(this.reminder.calls.argsFor(0)[0].uid).toBe("paying");
+  });
+
+  it("sends no reminder to an account it is closing", async function () {
+    this.users = {
+      closing: overdue("closing", {
+        isDisabled: false,
+        subscription: {
+          status: "unpaid",
+          current_period_end: seconds(Date.now() - MONTH - 2 * DAY),
+        },
+      }),
+    };
+
+    await job();
+
+    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith("closing");
+    expect(this.reminder).not.toHaveBeenCalled();
+  });
+
+  it("carries on when the reminder fails", async function () {
+    this.users = { a: active("a"), b: active("b") };
+    this.reminder.and.callFake(async () => {
+      throw new Error("Stripe is down");
+    });
+
+    await job();
+
+    expect(this.reminder).toHaveBeenCalledTimes(2);
   });
 });

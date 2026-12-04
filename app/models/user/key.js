@@ -36,6 +36,12 @@ module.exports = {
     return "user:" + uid + ":confirm_payment_email:" + invoiceId;
   },
 
+  // Claimed when Blot reminds a customer that a renewal is still unpaid,
+  // once per failed renewal invoice
+  overdueReminderEmail: function (uid, invoiceId) {
+    return "user:" + uid + ":overdue_reminder_email:" + invoiceId;
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },
