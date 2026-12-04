@@ -7,6 +7,7 @@ const prettyPrice = require("helper/prettyPrice");
 const { LRUCache } = require("lru-cache");
 const Email = require("helper/email");
 const { errorHandler } = require("dashboard/util/message");
+const paymentHistory = require("./util/paymentHistory");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
@@ -68,7 +69,10 @@ Account.route("/").get(
   function (req, res) {
     res.locals.title = "Account";
     res.locals.isAccountView = true;
-    res.render("dashboard/account/index", { monthly: req.user.isMonthly });
+    res.render("dashboard/account/index", {
+      monthly: req.user.isMonthly,
+      hasPaymentHistory: paymentHistory.hasPaymentHistory(req.user),
+    });
   }
 );
 
@@ -105,6 +109,7 @@ Account.use("/email", require("./email"));
 Account.use("/create-site", require("./create-site"));
 Account.use("/subscription", require("./subscription"));
 Account.use("/pay-subscription", require("./pay-subscription"));
+Account.use("/payments", require("./payments"));
 
 const { updateSubscription } = require("dashboard/webhooks/paypal_webhook");
 
