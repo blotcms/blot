@@ -142,6 +142,32 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.alert).not.toHaveBeenCalled();
     });
 
+    it("credits the unused part for a period begun once added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM + 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe(
+        "create_prorations"
+      );
+    });
+
+    it("gives no credit for a period begun before added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM - 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe("none");
+    });
+
     it("is not reduced twice", async function () {
       await decreaseSubscription(this.user.uid);
       await decreaseSubscription(this.user.uid);

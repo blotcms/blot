@@ -15,6 +15,44 @@ describe("errors", function () {
     expect(location).toEqual("/");
   });
 
+  it("sends another platform's feed address to the site's feed", async function () {
+    await this.template({ "feed.rss": "<rss></rss>" });
+
+    for (const path of [
+      "/feed/",
+      "/RSS",
+      "/feeds/posts/default?alt=rss",
+      "/blog?format=rss",
+      "/?format=rss",
+    ]) {
+      const res = await this.get(path, { redirect: "manual" });
+      expect(res.status).withContext(path).toEqual(301);
+      expect(res.headers.get("location"))
+        .withContext(path)
+        .toEqual("/feed.rss");
+    }
+  });
+
+  it("leaves another platform's feed address alone without a feed", async function () {
+    await this.template({
+      "entries.html": "{{#entries}}{{/entries}}",
+      "error.html": "Not found",
+    });
+
+    const res = await this.get("/feed/", { redirect: "manual" });
+    expect(res.status).toEqual(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("lets a redirect take another platform's feed address", async function () {
+    await this.template({ "feed.rss": "<rss></rss>" });
+    await set(this.blog.id, [{ from: "/feed", to: "/elsewhere.xml" }]);
+
+    const res = await this.get("/feed", { redirect: "manual" });
+    expect(res.status).toEqual(301);
+    expect(res.headers.get("location")).toEqual("/elsewhere.xml");
+  });
+
   it("returns a nice error when the template does not exist", async function () {
     await this.blog.update({ template: "INVALID" });
 

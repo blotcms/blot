@@ -298,34 +298,56 @@ async function issueStripeRefund(req, now) {
 
   if (!eligibleInvoices.length) return false;
 
-  const { invoice: targetInvoice, createdMs: invoiceCreatedMs } =
-    eligibleInvoices.reduce((latest, current) => {
-      if (!latest) return current;
+  // Every payment in the first month is refunded, newest first: the sign-up
+  // and any site added since, which is charged on its own invoice
+  // (create-site.js). The record names the newest and adds up the amounts.
+  eligibleInvoices.sort((a, b) => b.createdMs - a.createdMs);
 
-      return current.createdMs >= latest.createdMs ? current : latest;
-    }, null);
+  let first = null;
+  let amount = 0;
+  const refunds = [];
+  const invoices = [];
 
-  if (!invoiceCreatedMs) return false;
+  for (const { invoice } of eligibleInvoices) {
+    const target = stripe.invoiceRefundTarget(invoice);
 
-  const target = stripe.invoiceRefundTarget(targetInvoice);
+    let refund;
 
-  const refund = await client.refunds.create({
-    ...target,
-    reason: "requested_by_customer",
-  });
+    try {
+      refund = await client.refunds.create({
+        ...target,
+        reason: "requested_by_customer",
+      });
+    } catch (error) {
+      // Once one is refunded, the rest are logged and the email still goes
+      if (!first) throw error;
+      console.error("Stripe refund failed:", invoice.id, error);
+      continue;
+    }
 
-  if (!refund) return false;
+    if (!refund) continue;
 
-  const currency = refund.currency ? refund.currency.toUpperCase() : undefined;
-  const amount = refund.amount;
+    if (!first) first = { invoice, target, refund };
+    amount += refund.amount || 0;
+    refunds.push(refund.id);
+    invoices.push(invoice.id);
+  }
+
+  if (!first) return false;
+
+  const currency = first.refund.currency
+    ? first.refund.currency.toUpperCase()
+    : undefined;
 
   req.refund = {
     issued: true,
     provider: "stripe",
     providerPretty: "Stripe",
-    id: refund.id,
-    invoice: targetInvoice.id,
-    ...target,
+    id: first.refund.id,
+    invoice: first.invoice.id,
+    ...first.target,
+    refunds,
+    invoices,
     amount,
     currency,
     amountPretty: formatAmount(amount, currency),

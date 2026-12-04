@@ -5,7 +5,7 @@
 <form method="POST" class="sign-up-card">
   {{> sign-up-header}}
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
-  <input type="hidden" name="consent" value="true">
+  <input type="hidden" name="quote" value="{{cost.quote}}">
   <input type="hidden" name="timeZone" value="">
   {{> message}}
   {{#user.subscription.cancel_at_period_end}}
@@ -44,38 +44,28 @@
 
 <form method="POST" class="dashboard-form">
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
-  <input type="hidden" name="consent" value="true">
-
-  <input type="hidden" name="timeZone" value="">  
+  <!-- The bill this page states (costOf in dashboard/account/create-site.js):
+       a site that changes it is created only for this one -->
+  <input type="hidden" name="quote" value="{{cost.quote}}">
+  <input type="hidden" name="timeZone" value="">
+  {{#fromImport}}<input type="hidden" name="from_import" value="{{fromImport}}">{{/fromImport}}
   {{> message}}
-  {{#user.subscription.cancel_at_period_end}}
-  <!-- Adding a site starts a cancelled subscription again
-       (updateSubscription in dashboard/account/create-site.js). Stripe
-       only: a cancelled PayPal subscription can't be restarted -->
-  <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
-  {{/user.subscription.cancel_at_period_end}}
-
-  {{^user.isMonthly}} 
-  {{#now}}
-  <p>{{price}} per {{interval}} per site. You can add or delete sites at any point. You can create as many sites as you like.</p> 
-
-  <p>If you create a new site, you will be charged {{now}} today.</p>
-
-    <hr style="margin:0 0 1rem">
-    <div style="display:flex;">
-      <span style="Color:#a09d9c">Amount due today:</span>
-      <span style="flex-grow:1;text-align:right">{{now}}</span>
-    </div>
-  {{/now}}
-  {{/user.isMonthly}}
-
     <div  style="margin-top: 24px;">
 <label for="title_input">Title</label>
-<input id="title_input" type="text" name="title" value="Untitled site">
+<input id="title_input" type="text" name="title" value="{{siteTitle}}">
+
+  <!-- What creating the site does to the bill, in one sentence, right
+       above the button that agrees to it (costOf in
+       dashboard/account/create-site.js) -->
+  {{#cost.covered}}
+  <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Creating this site restarts it at {{current}} a {{interval}}, renewing on {{date}}. Nothing is charged today.{{/restart}}{{^restart}}Your subscription already pays for this site, so your bill won't change.{{/restart}}</p>
+  {{/cost.covered}}
+  {{#cost.change}}
+  <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Creating this site restarts it, and your bill goes from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), renewing on {{date}}.{{/restart}}{{^restart}}Your bill will go from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), from {{date}}.{{/restart}}{{#today}} Today you pay {{today}} for the rest of this {{interval}}.{{/today}}</p>
+  {{/cost.change}}
 
   <div class="buttons">
-    <button type="submit" >
-      Create site</button>
+    <button type="submit">{{#cost.today}}Create site and pay {{cost.today}}{{/cost.today}}{{^cost.today}}Create site{{/cost.today}}</button>
     <a href="/sites">Cancel</a>
   </div>
 </div>
