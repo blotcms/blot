@@ -74,6 +74,9 @@ function scene(photos) {
       title: "My site",
       os: "mac",
       theme: "light",
+      // The template screenshots' lighter shadow, scaled up as much as the
+      // scene is scaled down (css/home.css)
+      shadow: "soft",
       // Two icon columns wide, with 10px either side
       width: "244px",
       height: "340px",
@@ -87,6 +90,7 @@ function scene(photos) {
       title: "My site",
       os: "mac",
       theme: "light",
+      shadow: "soft",
       width: "812px",
       height: "608px",
     })

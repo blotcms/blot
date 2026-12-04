@@ -36,6 +36,9 @@
 //            (the copy around it may say "Finder"); only that OS's markup is emitted
 //   theme    "light" | "dark": pin the colour scheme (default: prefers-color-scheme)
 //   width, height   CSS lengths, set as --pane-w / --pane-h (default: the reference size)
+//   shadow   "soft": a lighter shadow than the window's own, the one the template screenshots have
+//            (macOS; the other skins draw none). A page that scales the window down sets
+//            --pane-shadow-scale to one over that scale, so the shadow keeps its size on screen
 //   iconSize "large": the icons view (and desktop) at 128px icons instead of 64px (macOS Finder's large icons)
 //   toolbar  "view": the icons view's toolbar also shows Finder's view-mode button (icon grid and chevron)
 // An option a function doesn't take is ignored with one console.warn per function and key (never a
@@ -49,7 +52,7 @@
 // In the icons view a name too long for two lines is shortened in the middle, as Finder does (the end,
 // with the extension, stays).
 //
-// Editor windows (text, code) take the same title, os, theme, width, height, now, plus
+// Editor windows (text, code) take the same title, os, theme, width, height, now, shadow, plus
 //   title     the file name in the title bar and the window's accessible name ("Text"/"Code" if absent)
 //   chrome    false: the text panel alone, without the title bar and traffic lights (default true)
 //   language  code only: a highlight.js language name (default "html"); "text" or an unknown name
@@ -57,7 +60,7 @@
 //   highlight true: colour the syntax where the OS's own editor doesn't (macOS TextEdit is plain); class
 //             pane-hl on the window, palette in the skin. transform() takes it as an option (one value per
 //             build) or from data-highlight="true".
-// Browser windows: pane.browser({ url, html | src, title, tint, sandbox, os, theme, width, height }). No
+// Browser windows: pane.browser({ url, html | src, title, tint, sandbox, os, theme, width, height, shadow }). No
 // first argument: the page is either static or live, so both are options.
 //   url      the address the field shows, in the OS's own way (Safari: the host alone; Edge and GNOME Web
 //            the whole address). A bare host gets https://. Defaults to src. Never fetched.
@@ -176,6 +179,7 @@ function transform($, options = {}) {
           undefined,
         iconSize: $(el).attr("data-icon-size") || undefined,
         toolbar: $(el).attr("data-toolbar") || undefined,
+        shadow: $(el).attr("data-shadow") || undefined,
         width: $(el).attr("data-width") || undefined,
         height: $(el).attr("data-height") || undefined,
       })

@@ -231,7 +231,7 @@ function folder(tree, options = {}) {
       ? `<div class="pane-bar" aria-hidden="true">${escape(title)}</div><div class="pane-head" aria-hidden="true"><i></i><i></i><i></i></div>`
       : "";
   return (
-    `<figure class="pane${widerDates ? " pane-yd" : ""}${large && view !== "list" ? " pane-lg" : ""}${options.toolbar === "view" && view === "icons" ? " pane-vb" : ""}" data-view="${view}"${pin ? ` data-pin="${pin}"` : ""}${theme ? ` data-theme="${theme}"` : ""}${size ? ` style="${size}"` : ""} aria-label="${escape(title)}">` +
+    `<figure class="pane${widerDates ? " pane-yd" : ""}${large && view !== "list" ? " pane-lg" : ""}${options.toolbar === "view" && view === "icons" ? " pane-vb" : ""}${options.shadow === "soft" ? " pane-soft" : ""}" data-view="${view}"${pin ? ` data-pin="${pin}"` : ""}${theme ? ` data-theme="${theme}"` : ""}${size ? ` style="${size}"` : ""} aria-label="${escape(title)}">` +
     chrome +
     body +
     "</figure>"

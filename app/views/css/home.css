@@ -67,6 +67,7 @@
 /* 234.26 / 1280 */
 .home-hero .home-video-scene {
   transform: scale(0.18302);
+  --pane-shadow-scale: 5.464;
 }
 
 .home-hero .home-intro-cta {
@@ -90,6 +91,7 @@
   /* 312.35 / 1280 */
   .home-hero .home-video-scene {
     transform: scale(0.24402);
+    --pane-shadow-scale: 4.098;
   }
 
   .home-hero .home-intro-cta {
@@ -347,6 +349,10 @@
      1280px): an older browser keeps a var() value it can't compute, and the
      scene is then not scaled at all. */
   transform: scale(0.20625);
+  /* One over that scale (1 / 0.20625), so the windows' soft shadow (pane's
+     shadow: "soft") is the template screenshots' on screen. The
+     documentation's smaller thumbnail keeps it, shrunk with the scene */
+  --pane-shadow-scale: 4.848;
 }
 
 .home-video-scene .pane {
@@ -668,6 +674,9 @@
   transform: scale(0.45);
   --folder-width: 100cqw;
   transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  /* One over that scale, so its soft shadow (pane's shadow: "soft") is the
+     screenshot's on screen */
+  --pane-shadow-scale: max(1, tan(atan2(600px, var(--folder-width))));
 }
 
 /* The card's width as a registered length: Chrome before about 135 reads

@@ -855,6 +855,9 @@ a.bordered-button {
      which resolves 100cqw to pixels first */
   --folder-width: 100cqw;
   transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  /* One over that scale, so the window's soft shadow (pane's shadow:
+     "soft") is the screenshot's on screen */
+  --pane-shadow-scale: max(1, tan(atan2(600px, var(--folder-width))));
 }
 
 .template-folder .pane {

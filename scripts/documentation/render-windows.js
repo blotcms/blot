@@ -34,6 +34,11 @@ const VIEWS = join(__dirname, "../../app/views");
 // picture to match
 const WINDOW = { width: 600, height: 375 };
 const MARGIN = { top: 32, side: 48, bottom: 72 };
+// The folder shows about 200px wide on a desktop (js/home-folders.js's
+// sizes over 1.16), a third of the 600px window: its soft shadow (pane's
+// shadow: "soft") is drawn three times as large, so it is the template
+// screenshots' once the picture is scaled down. It fits in MARGIN
+const SHADOW_SCALE = "3";
 // The picture, 696px wide with its margin, shows at about 120 to 330px
 // (js/home-folders.js's sizes): these cover one, two and three pixels to
 // the point
@@ -135,7 +140,7 @@ async function folders(browser) {
         // scales it by the folder's width over 600px, so at 600px it isn't
         // scaled, and the rest of the page is hidden
         await page.evaluate(
-          (i, { WINDOW, MARGIN }) => {
+          (i, { WINDOW, MARGIN, SHADOW_SCALE }) => {
             document.querySelector("[data-capture]")?.remove();
             const folders = document.querySelectorAll(".home-template-folder");
             const folder = folders[i].cloneNode(true);
@@ -143,11 +148,16 @@ async function folders(browser) {
             stage.setAttribute("data-capture", "");
             stage.style.cssText = `position:fixed;top:0;left:0;z-index:99999;padding:${MARGIN.top}px ${MARGIN.side}px ${MARGIN.bottom}px;visibility:visible`;
             folder.style.cssText = `width:${WINDOW.width}px;opacity:1;transition:none`;
+            // The soft shadow at the size the picture shows, not the
+            // window's own (css/home.css works it out for a live window)
+            folder
+              .querySelector(".pane")
+              ?.style.setProperty("--pane-shadow-scale", SHADOW_SCALE);
             stage.append(folder);
             document.body.append(stage);
           },
           i,
-          { WINDOW, MARGIN }
+          { WINDOW, MARGIN, SHADOW_SCALE }
         );
         await settle(page);
         const png = await (
