@@ -78,3 +78,79 @@ describe("create site subscription change", function () {
     expect(this.update).not.toHaveBeenCalled();
   });
 });
+
+// "Use this template" before signing up (dashboard/sign-up/index.js) keeps
+// the template in the session until the first site is created with it
+describe("create site with the template chosen before signing up", function () {
+  const Blog = require("models/blog");
+  const Email = require("helper/email");
+  const sandboxFetch = require("sandbox/fetch");
+
+  // The step of the create-site POST that creates the site
+  function saveBlog() {
+    for (const layer of CreateSite.stack) {
+      if (!layer.route) continue;
+      const step = layer.route.stack.find(
+        (step) => step.method === "post" && step.name === "saveBlog"
+      );
+      if (step) return step.handle;
+    }
+  }
+
+  function run(blogs, session) {
+    const req = {
+      user: { uid: "uid", blogs },
+      body: { title: "My site", timeZone: "UTC" },
+      session,
+    };
+    return new Promise((resolve) => {
+      saveBlog()(req, {}, (err) => resolve({ err, req }));
+    });
+  }
+
+  beforeEach(function () {
+    this.create = spyOn(Blog, "create").and.callFake(async (uid, info) =>
+      Object.assign({ id: "blog_new", handle: info.handle }, info)
+    );
+    spyOn(Blog, "extend").and.callFake((blog) =>
+      Object.assign({ url: "https://example.com" }, blog)
+    );
+    spyOn(Email, "CREATED_BLOG");
+    spyOn(sandboxFetch, "one").and.returnValue(Promise.resolve());
+  });
+
+  it("installs it on the first site and forgets it", async function () {
+    const session = {
+      signupTemplate: { slug: "portfolio", name: "Portfolio" },
+    };
+    const { err } = await run([], session);
+
+    expect(err).toBeUndefined();
+    expect(this.create).toHaveBeenCalledWith(
+      "uid",
+      jasmine.objectContaining({ title: "My site", template: "SITE:portfolio" })
+    );
+    expect(session.signupTemplate).toBeUndefined();
+  });
+
+  it("leaves a later site on the default template", async function () {
+    const session = {
+      signupTemplate: { slug: "portfolio", name: "Portfolio" },
+    };
+    const { err } = await run(["blog_1"], session);
+
+    expect(err).toBeUndefined();
+    expect(this.create.calls.mostRecent().args[1].template).toBeUndefined();
+    expect(session.signupTemplate).toEqual({
+      slug: "portfolio",
+      name: "Portfolio",
+    });
+  });
+
+  it("uses the default template when none was chosen", async function () {
+    const { err } = await run([], {});
+
+    expect(err).toBeUndefined();
+    expect(this.create.calls.mostRecent().args[1].template).toBeUndefined();
+  });
+});
