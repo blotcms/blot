@@ -1,6 +1,5 @@
 var from = process.argv[2];
-var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
 
 async function main() {
@@ -16,13 +15,10 @@ async function main() {
 
   console.log("Removing:", user.subscription);
 
-  var customerID = user.subscription.customer;
   var subscriptionID = user.subscription.id;
 
   try {
-    await stripe.customers.cancelSubscription(customerID, subscriptionID, {
-      at_period_end: false,
-    });
+    await stripe.client().subscriptions.cancel(subscriptionID);
   } catch (err) {
     console.error(err);
   }

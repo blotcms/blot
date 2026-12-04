@@ -1,5 +1,5 @@
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var Express = require("express");
 var Account = new Express.Router();
 var logout = require("./util/logout");
@@ -42,7 +42,7 @@ function loadSubscriptionBalance({ cached } = {}) {
     let customer;
 
     try {
-      customer = await stripe.customers.retrieve(customerID);
+      customer = await stripe.client().customers.retrieve(customerID);
     } catch (err) {
       // If we're offline or Stripe is down don't take the settings
       // page

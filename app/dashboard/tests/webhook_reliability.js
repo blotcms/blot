@@ -73,10 +73,10 @@ describe("payment webhook delivery reliability", function () {
       json: async () => ({ id: "I-TEST", status: "ACTIVE" }),
     }));
     stripeClient = {
-      customers: {
-        retrieveSubscription: async (customer, id) => ({
+      subscriptions: {
+        retrieve: async (id) => ({
           id,
-          customer,
+          customer: "cus_test",
           status: "active",
         }),
       },
@@ -121,7 +121,7 @@ describe("payment webhook delivery reliability", function () {
     expect(res.code).toBe(503);
   });
   it("returns a retryable Stripe response on a provider failure", async function () {
-    stripeClient.customers.retrieveSubscription = async () => {
+    stripeClient.subscriptions.retrieve = async () => {
       throw new Error("offline");
     };
     const res = response();

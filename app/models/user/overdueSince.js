@@ -1,7 +1,25 @@
-var config = require("config");
-var createStripe = require("stripe");
+var stripeClients = require("helper/stripe");
 
-var stripe;
+// The oldest invoice of a subscription still open: the renewal that first
+// failed, since later invoices stay drafts. Resolves to { id, created } with
+// created in epoch seconds, or null if none is open.
+async function firstOpenInvoice(subscriptionId) {
+  var oldest = null;
+
+  await stripeClients
+    .client()
+    .invoices.list({
+      subscription: subscriptionId,
+      status: "open",
+      limit: 100,
+    })
+    .autoPagingEach(function (invoice) {
+      if (oldest === null || invoice.created < oldest.created)
+        oldest = { id: invoice.id, created: invoice.created };
+    });
+
+  return oldest;
+}
 
 // Stripe rolls current_period_end forward on unpaid subscriptions, so it can't
 // say when the account went overdue. The renewal that first failed stays
@@ -14,15 +32,9 @@ module.exports = async function overdueSince(user) {
   if (!subscription || subscription.status !== "unpaid" || !subscription.id)
     return null;
 
-  stripe = stripe || createStripe(config.stripe.secret);
+  var oldest = await firstOpenInvoice(subscription.id);
 
-  var oldest = null;
-
-  await stripe.invoices
-    .list({ subscription: subscription.id, status: "open", limit: 100 })
-    .autoPagingEach(function (invoice) {
-      if (oldest === null || invoice.created < oldest) oldest = invoice.created;
-    });
-
-  return oldest === null ? null : oldest * 1000;
+  return oldest === null ? null : oldest.created * 1000;
 };
+
+module.exports.firstOpenInvoice = firstOpenInvoice;

@@ -30,6 +30,18 @@ module.exports = {
     return "user:" + uid + ":recovered_email:" + subscriptionId;
   },
 
+  // Claimed when Blot emails a customer that a renewal invoice is waiting
+  // for their bank's confirmation, so Stripe's retries send it once
+  confirmPaymentEmail: function (uid, invoiceId) {
+    return "user:" + uid + ":confirm_payment_email:" + invoiceId;
+  },
+
+  // Claimed when Blot reminds a customer that a renewal is still unpaid,
+  // once per failed renewal invoice
+  overdueReminderEmail: function (uid, invoiceId) {
+    return "user:" + uid + ":overdue_reminder_email:" + invoiceId;
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },

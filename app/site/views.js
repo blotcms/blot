@@ -32,20 +32,17 @@ module.exports = function configureViews(app) {
     app.enable("view cache");
   }
 
-  const { plan } = config.stripe;
+  const plans = require("models/plans");
+  const monthly = plans.current("month");
+  const yearly = plans.current("year");
 
   app.locals.layout = "partials/layout";
   app.locals.ip = config.ip;
   app.locals.date = require("documentation/dates");
-  app.locals.price = "$" + plan.split("_").pop();
-  app.locals.interval = plan.startsWith("monthly") ? "month" : "year";
-  // The plan on the other interval (config.stripe.plan_map), for the
-  // pricing page's answer about annual billing
-  app.locals.annualPrice =
-    "$" +
-    (plan.startsWith("yearly") ? plan : config.stripe.plan_map[plan])
-      .split("_")
-      .pop();
+  app.locals.price = plans.format(monthly.amount, monthly.currency);
+  app.locals.interval = monthly.interval;
+  // For the pricing page's answer about annual billing
+  app.locals.annualPrice = plans.format(yearly.amount, yearly.currency);
   app.locals.cacheID = cacheID;
   // The public footer's "Updated …" (partials/footer.html)
   app.locals.updated = require("documentation/tools/last-commit");

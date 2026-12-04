@@ -1,7 +1,7 @@
 <!-- The documentation's layout (css/documentation-layout.css), as on
      Contact (css/public-pages.css): everything in the column, column 1
-     empty as on the homepage. The title, the plan in a grey card
-     (css/blot.css) with the note about funding under it (css/home.css,
+     empty as on the homepage. The title, the plan as sign-up's card
+     (partials/pricing-plan.html) with the note about funding under it (css/home.css,
      .home-pricing), then the questions, each one opening to its answer
      (css/public-pages.css, .pricing-faq) -->
 <div class="documentation-layout public-page pricing-page">
@@ -17,17 +17,21 @@
 
     <h2>Questions</h2>
     <div class="pricing-faq">
-      <details id="free-trial">
+      <details id="free-trial" open>
         <summary>Can I try Blot first?</summary>
         <p>Yes. Create a website and try it with your own folder. If Blot isn’t for you, delete your account in the first 30 days and the refund is automatic.</p>
       </details>
       <details id="refunds">
         <summary>What is your refund policy?</summary>
-        <p>We offer a full refund of your last payment for 30 days, no questions asked.</p>
+        <p>Delete your account in the first 30 days and we refund your payment in full, automatically.</p>
       </details>
       <details id="annual">
         <summary>Can I pay annually?</summary>
         <p>Yes. Annual billing is {{annualPrice}} per year per site. After you <a href="/sites/sign-up">create a website</a>, you can switch to it on the <a href="/sites/account/subscription">subscription page</a>.</p>
+      </details>
+      <details id="pay-with-paypal">
+        <summary>Do you accept PayPal?</summary>
+        <p>Yes. When you <a href="/sites/sign-up/paypal">create a website</a>, choose PayPal instead of a card.</p>
       </details>
       <details id="cancel">
         <summary>How do I cancel?</summary>

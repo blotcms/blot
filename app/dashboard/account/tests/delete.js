@@ -48,9 +48,19 @@ describe("Dashboard account deletion refunds", function () {
             data: [
               {
                 id: "in_123",
-                paid: true,
-                charge: "ch_123",
+                status: "paid",
                 created,
+                payments: {
+                  data: [
+                    {
+                      status: "paid",
+                      payment: {
+                        type: "payment_intent",
+                        payment_intent: "pi_123",
+                      },
+                    },
+                  ],
+                },
               },
             ],
           })
@@ -82,9 +92,10 @@ describe("Dashboard account deletion refunds", function () {
     expect(stripeClient.invoices.list).toHaveBeenCalledWith({
       customer: "cus_123",
       limit: 100,
+      expand: ["data.payments"],
     });
     expect(stripeClient.refunds.create).toHaveBeenCalledWith({
-      charge: "ch_123",
+      payment_intent: "pi_123",
       reason: "requested_by_customer",
     });
     expect(req.refund).toEqual(

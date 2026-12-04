@@ -7,7 +7,7 @@ var config = require("config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
 var sandboxFetch = require("sandbox/fetch");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
 var Email = require("helper/email");
 var BAD_CHARGE = "Could not charge your card.";
@@ -19,6 +19,7 @@ const randomChars = require("./util/randomChars");
 const handleFromTitle = require("./util/handleFromTitle");
 const validateTitle = require("models/blog/validate/title");
 const checkStripeSubscription = require("./util/stripeSubscription");
+const signupSteps = require("dashboard/sign-up/steps");
 
 const RESTART_PAY = "/sites/account/subscription/restart/pay";
 const ENDED =
@@ -100,15 +101,26 @@ CreateBlog.route("/")
 
   .get(function (req, res) {
     const first_site = req.user.blogs.length === 0;
+    const signupTemplate =
+      first_site && req.session && req.session.signupTemplate;
 
-    // remove breadcrumbs for first site
+    // The first site is sign-up's last step, so it looks like the others:
+    // the public header with its close button, no sidebar or footer, and
+    // the form in the white card under the steps (css/authenticate.css)
     if (first_site) {
       res.locals.breadcrumbs = [];
+      res.locals.selected = {};
+      res.locals.authenticatePage = true;
+      res.locals.bodyClass =
+        "authenticate-page sign-up-page" +
+        (signupTemplate ? " has-sign-up-template" : "");
+      res.locals.signupSteps = signupSteps(2);
     }
 
     res.render("dashboard/account/create-site", {
       title: "Create site",
       first_site,
+      signupTemplate,
     });
   })
 
@@ -400,6 +412,12 @@ async function saveBlog(req, res, next) {
     timeZone: req.body.timeZone,
   };
 
+  // The template picked before signing up ("Use this template", sign-up/
+  // index.js) is installed on the first site as it's created
+  var chosen =
+    req.user.blogs.length === 0 && req.session && req.session.signupTemplate;
+  if (chosen) newBlog.template = "SITE:" + chosen.slug;
+
   var blog;
 
   // Blog.create rejects with an object of errors keyed by field when
@@ -443,6 +461,8 @@ async function saveBlog(req, res, next) {
     .then(function () {})
     .catch(function () {});
 
+  if (chosen) delete req.session.signupTemplate;
+
   Email.CREATED_BLOG(req.user.uid);
 
   req.blog = blog;
@@ -465,20 +485,30 @@ async function updateSubscription(req, res, next) {
   // skip for PayPal users
   if (!req.user.subscription.status) return next();
 
+  // Adding a site restarts a subscription set to cancel at the end of its
+  // period: the customer has chosen to keep using Blot. Deleting a site
+  // leaves the cancellation alone (helper/decreaseSubscription).
+  const restart = !!req.user.subscription.cancel_at_period_end;
+
   // This is their first blog, so don't charge the user twice
-  if (req.user.blogs.length === 0 && req.user.subscription.quantity === 1) {
+  if (
+    req.user.blogs.length === 0 &&
+    req.user.subscription.quantity === 1 &&
+    !restart
+  ) {
     return next();
   }
 
   try {
-    const subscription = await stripe.customers.updateSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      {
-        quantity: req.user.blogs.length + 1,
-        prorate: false,
-      }
-    );
+    const subscription = await stripe
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        ...stripe.itemChange(req.user.subscription, {
+          quantity: req.user.blogs.length + 1,
+        }),
+        ...(restart ? { cancel_at_period_end: false } : {}),
+        proration_behavior: "none",
+      });
 
     if (!subscription) return next(new Error(ERR));
 
@@ -510,7 +540,7 @@ async function chargeForRemaining(req, res, next) {
   if (req.amount_due_now <= 50) return next();
 
   try {
-    const charge = await stripe.charges.create({
+    const charge = await stripe.client().charges.create({
       amount: req.amount_due_now,
       currency: "usd",
       customer: req.user.subscription.customer,

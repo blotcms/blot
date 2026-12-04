@@ -51,12 +51,16 @@
                 <!-- sizes is half again the card's width: a copy no more than a
                      little wider than the card looks softer than the 840px one
                      scaled down, so the browser picks the next size up. The
-                     widths are made by documentation/build/index.js -->
-                <img class="home-template-screenshot"
-                  src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
-                  srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
-                  sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)"
-                  width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade>
+                     widths are made by documentation/build/index.js, in WebP. Its
+                     <picture> waits for AVIF copies again: production's
+                     image can't encode AVIF yet -->
+                <picture>
+                  <img class="home-template-screenshot"
+                    src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
+                    sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)"
+                    width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade>
+                </picture>
                 <div class="home-template-folder" data-folder="{{slug}}"></div>
               </div>
               <div class="home-template-caption">
@@ -92,7 +96,7 @@
     {{> client_list}}
     <p class="home-onward"><a class="link-pill" href="/how"><span>Read the documentation</span></a></p>
 
-    <!-- The plan on column 2, how Blot is funded on column 3 -->
+    <!-- The plan, how Blot is funded under it -->
     <h2>Pricing</h2>
     <div class="home-pricing">
       {{> pricing-plan}}
@@ -147,6 +151,6 @@
 <section class="watch-screen" data-watch-screen role="dialog" aria-modal="true" aria-label="Blot video" aria-hidden="true" inert>
   {{> video}}
   <button class="watch-close" data-watch-close type="button" aria-label="Close video">
-    <span class="watch-close-icon" aria-hidden="true"></span>
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
   </button>
 </section>

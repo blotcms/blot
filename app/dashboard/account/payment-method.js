@@ -2,6 +2,7 @@ var Express = require("express");
 var PaymentMethod = new Express.Router();
 var User = require("models/user");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var stripeClients = require("helper/stripe");
 var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var config = require("config");
 var email = require("helper/email");
@@ -175,24 +176,29 @@ PaymentMethod.route("/")
         description: "Blot subscription",
       });
 
-      // Create the subscription as its own step rather than relying on
-      // customer.subscription from the create response above: this
-      // client is pinned to a modern Stripe API version (see
-      // syncPaymentMethods.js) where customers.create no longer embeds a
-      // single subscription object on the response.
-      var subscription = await stripe.customers.createSubscription(
-        customer.id,
-        {
-          plan: req.user.subscription.plan && req.user.subscription.plan.id,
-          quantity: 0,
-          default_payment_method: req.newPaymentMethodId,
-        }
-      );
+      // Started at no sites, so nothing is charged now, then raised to the
+      // sites they have without proration. Classic billing mode, like
+      // every subscription Blot has made so far (see cardPayment).
+      var subscription = await stripe.subscriptions.create({
+        customer: customer.id,
+        items: [
+          {
+            price: req.user.subscription.plan && req.user.subscription.plan.id,
+            quantity: 0,
+          },
+        ],
+        default_payment_method: req.newPaymentMethodId,
+        billing_mode: { type: "classic" },
+      });
 
-      var updatedSubscription = await stripe.customers.updateSubscription(
-        customer.id,
+      var updatedSubscription = await stripe.subscriptions.update(
         subscription.id,
-        { quantity: req.user.blogs.length || 1, prorate: false }
+        {
+          ...stripeClients.itemChange(subscription, {
+            quantity: req.user.blogs.length || 1,
+          }),
+          proration_behavior: "none",
+        }
       );
 
       await User.set(req.user.uid, { subscription: updatedSubscription });
@@ -294,7 +300,7 @@ PaymentMethod.route("/:id/remove").post(async function (req, res, next) {
     }
 
     if (paymentMethod.isLegacy) {
-      await stripe.customers.deleteCard(
+      await stripe.customers.deleteSource(
         req.user.subscription.customer,
         paymentMethod.id
       );
@@ -340,11 +346,10 @@ async function makeDefault(stripe, user, paymentMethod) {
 
     if (!user.subscription.id) return;
 
-    await stripe.customers.updateSubscription(
-      user.subscription.customer,
-      user.subscription.id,
-      { default_source: paymentMethod.id, default_payment_method: "" }
-    );
+    await stripe.subscriptions.update(user.subscription.id, {
+      default_source: paymentMethod.id,
+      default_payment_method: "",
+    });
     return;
   }
 
@@ -354,11 +359,9 @@ async function makeDefault(stripe, user, paymentMethod) {
 
   if (!user.subscription.id) return;
 
-  await stripe.customers.updateSubscription(
-    user.subscription.customer,
-    user.subscription.id,
-    { default_payment_method: paymentMethod.id }
-  );
+  await stripe.subscriptions.update(user.subscription.id, {
+    default_payment_method: paymentMethod.id,
+  });
 }
 
 // Handle our own POST errors rather than letting them bubble up to the

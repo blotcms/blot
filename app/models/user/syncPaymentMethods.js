@@ -1,22 +1,10 @@
-var config = require("config");
-var createStripe = require("stripe");
+var stripeClients = require("helper/stripe");
 var set = require("./set");
 
-var stripeClient;
-
+// The Stripe client (see helper/stripe), or null when Stripe isn't
+// configured
 function getStripeClient() {
-  if (stripeClient) return stripeClient;
-
-  if (!config.stripe || !config.stripe.secret) return null;
-
-  stripeClient = createStripe(config.stripe.secret);
-
-  // Pin an API version that supports the PaymentMethods resource and
-  // customer.invoice_settings.default_payment_method, regardless of
-  // whichever version is configured as the account default on Stripe.
-  if (stripeClient.setApiVersion) stripeClient.setApiVersion("2020-08-27");
-
-  return stripeClient;
+  return stripeClients.client();
 }
 
 // Legacy Card objects use title-cased brand names ("Visa", "American
@@ -85,15 +73,15 @@ function listAllPaymentMethods(stripe, customerId) {
 // Stripe's Payment Methods API is backwards-compatible with those Cards: the
 // same object appears in paymentMethods.list with the same card_ id, just
 // object: "payment_method" instead of object: "card". We still fetch
-// listCards for any card Stripe does not surface that way.
+// the customer's card sources too, to tell which cards are legacy ones.
 async function fetchLegacyCards(stripe, customerId, defaultSourceId) {
   var cards;
 
   try {
     cards = await listAll(function (startingAfter) {
-      var params = { limit: 100 };
+      var params = { object: "card", limit: 100 };
       if (startingAfter) params.starting_after = startingAfter;
-      return stripe.customers.listCards(customerId, params);
+      return stripe.customers.listSources(customerId, params);
     });
   } catch (err) {
     if (err && err.code === "resource_missing") return [];
@@ -124,9 +112,10 @@ async function fetchSubscriptionDefault(stripe, customerId, subscriptionId) {
   var subscription;
 
   try {
-    subscription = await stripe.customers.retrieveSubscription(
+    subscription = await stripeClients.retrieveSubscription(
       customerId,
-      subscriptionId
+      subscriptionId,
+      stripe
     );
   } catch (err) {
     // A missing subscription (cancelled/replaced since we last cached it)
@@ -218,10 +207,11 @@ module.exports = syncPaymentMethods;
 
 module.exports.getClient = getStripeClient;
 
+// For specs, which can also use helper/stripe's _set directly
 module.exports._setStripeClient = function (client) {
-  stripeClient = client;
+  stripeClients._set({ client: client });
 };
 
 module.exports._resetStripeClient = function () {
-  stripeClient = null;
+  stripeClients._set({ client: null });
 };

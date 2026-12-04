@@ -45,8 +45,12 @@ const HOME_VIDEO_ICON = 80;
 // The width of the larger copies the thumbnail's site shows, in px
 const HOME_VIDEO_LARGE = 640;
 
-// The template cards' screenshots, 0-<width>.webp, beside 0-card.webp (840)
+// The template screenshots' copies, 0-<width>.webp (0-card.webp at 840) and
+// 0-<width>.avif. The cards show at 90 to 430px wide and use up to 840; the
+// template's page shows it at about half the window's width, up to 1600
 const CARD_WIDTHS = [240, 360, 480, 640];
+const PAGE_WIDTHS = [1200, 1600];
+const AVIF_WIDTHS = [...CARD_WIDTHS, 840, ...PAGE_WIDTHS];
 const gitCommits = require("../tools/git-commits").build;
 const prerender = require("../prerender");
 
@@ -572,10 +576,20 @@ const handle =
           // template-list.html): the cards show at 90 to 430px wide, so
           // a browser picks the nearest of these for its screen instead
           // of downscaling the 840px copy
-          for (const width of CARD_WIDTHS) {
+          for (const width of [...CARD_WIDTHS, ...PAGE_WIDTHS]) {
             await generateThumbnail(
               join(SOURCE_DIRECTORY, path),
               join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.webp`),
+              { width }
+            );
+          }
+          // The same in AVIF, which browsers that read it take instead
+          // (<picture> in index.html, templates/template-list.html and
+          // templates/template.html)
+          for (const width of AVIF_WIDTHS) {
+            await generateThumbnail(
+              join(SOURCE_DIRECTORY, path),
+              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.avif`),
               { width }
             );
           }

@@ -3,14 +3,13 @@ var _ = require("lodash");
 var urlNormalizer = require("helper/urlNormalizer");
 var UID = require("helper/makeUid");
 var makeSlug = require("helper/makeSlug");
+var metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
 var withoutExtension = require("helper/withoutExtension");
 var redis = require("models/client");
 var Permalink = require("build/prepare/permalink");
 var Key = require("./key").url;
 var model = require("./model");
 var Blog = require("models/blog");
-var hasExactView = require("models/template/hasExactView");
-var hasURLMetadata = require("./hasURLMetadata");
 var get = require("./get");
 var debug = require("debug")("blot:entry:set");
 
@@ -49,6 +48,7 @@ function isFolderPostEntry(entry) {
 
 function Candidates(blog, entry) {
   var candidates = [];
+  var metadataByLowercaseKey = metadataCaseInsensitive(entry.metadata);
   var folderPost = isFolderPostEntry(entry);
 
   var format = blog.permalink.isCustom
@@ -57,7 +57,12 @@ function Candidates(blog, entry) {
 
   // Don't use the permalink format for pages
   // or posts with user specified permalinks.
-  if (!hasURLMetadata(entry) && !entry.page) {
+  if (
+    !metadataByLowercaseKey.permalink &&
+    !metadataByLowercaseKey.link &&
+    !metadataByLowercaseKey.url &&
+    !entry.page
+  ) {
     entry.permalink = Permalink(blog.timeZone, format, entry);
     debug("Permalink", entry.permalink);
   }
@@ -135,10 +140,10 @@ function Candidates(blog, entry) {
     // no file behind it, so they may use their plus-stripped path as URL.
     if (entry.path && candidate === entry.path && !folderPost) return false;
 
-    // A URL can match a template view here: setUrl skips the ones Blot
-    // picked if the template has a view at exactly that URL, but keeps the
-    // one the author chose with metadata. This lets us set an index page
-    // for example directly from the folder using the metadata `Link: /`.
+    // Otherwise we are pretty liberal: we allow posts and pages
+    // to have the same URL as a template view. This lets us set
+    // an index page for example directly from the folder using
+    // the metadata `Link: /`. Think carefuly before changing this.
     return true;
   });
 
@@ -219,11 +224,6 @@ async function setUrl(blogID, entry) {
 
   var candidates = Candidates(blog, entry);
   var firstCandidate = candidates[0];
-
-  // The URL the author chose with metadata, which beats a template view at
-  // the same URL. Every other candidate gives way to one (see below).
-  var chosenURL =
-    hasURLMetadata(entry) && entry.permalink ? firstCandidate : null;
   var firstCandidateTaken = false;
   var firstCandidateConflictingPath = null;
 
@@ -242,16 +242,6 @@ async function setUrl(blogID, entry) {
 
       continue;
     }
-
-    // A URL Blot picked gives way to a template view at exactly that URL,
-    // which would otherwise be hidden behind the entry (e.g. a post called
-    // "Writing" over the template's /writing page). Checked only for a free
-    // candidate, so most saves check one URL.
-    if (
-      candidate !== chosenURL &&
-      (await hasExactView(blog.template, candidate))
-    )
-      continue;
 
     await redis.set(Key(blogID, candidate), entry.id);
 

@@ -168,28 +168,12 @@ module.exports = {
     // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset to
     // skip verification, preserving the previous behaviour.
     webhook_secret: process.env.BLOT_STRIPE_WEBHOOK_SECRET,
-    // Ensure that each monthly plan has a corresponding
-    // annual plan, and vice versa, and that these IDs
-    // correspond to plans on Stripe in both live and
-    // test modes when you change Blot's price.
-    plan: "monthly_6",
-
-    plan_map: {
-      yearly_30: "monthly_3",
-      monthly_3: "yearly_30",
-
-      yearly_20: "monthly_2",
-      monthly_2: "yearly_20",
-
-      yearly_44: "monthly_4",
-      monthly_4: "yearly_44",
-
-      yearly_55: "monthly_5",
-      monthly_5: "yearly_55",
-
-      monthly_6: "yearly_72",
-      yearly_72: "monthly_6",
-    },
+    // The signing secret of the second endpoint, pinned to a newer API
+    // version, which posts to /stripe-webhook?version=... (#3096). Its events
+    // are refused until this is set.
+    webhook_secret_v2: process.env.BLOT_STRIPE_WEBHOOK_SECRET_V2,
+    // Blot's plans and prices are in config/billing/prices.js, read through
+    // app/models/plans
   },
 
   // Whether the pandoc converters are loaded. Its heap and time limits are
@@ -244,16 +228,8 @@ module.exports = {
     // Leave it unset to skip verification, preserving the previous behaviour.
     webhook_id: process.env.BLOT_PAYPAL_WEBHOOK_ID,
 
-    plan: process.env.BLOT_PAYPAL_MONTHLY_6,
-
-    plans: {
-      monthly_4: process.env.BLOT_PAYPAL_MONTHLY_4,
-      yearly_44: process.env.BLOT_PAYPAL_YEARLY_44,
-      monthly_5: process.env.BLOT_PAYPAL_MONTHLY_5,
-      yearly_55: process.env.BLOT_PAYPAL_YEARLY_55,
-      monthly_6: process.env.BLOT_PAYPAL_MONTHLY_6,
-      yearly_72: process.env.BLOT_PAYPAL_YEARLY_72,
-    },
+    // The plan ids are in config/billing/prices.js, which reads the older
+    // ones from BLOT_PAYPAL_MONTHLY_4 and the like
 
     api_base: `https://api.${
       environment === "development" ? "sandbox." : ""

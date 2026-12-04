@@ -64,9 +64,11 @@ env:
     - config/redis
     - config/storage-bucket
     - proxy
+    - scripts/billing
     - scripts/deploy
     - scripts/entry
     - scripts/storage
+    - scripts/stripe
     - scripts/template
 
   # The nightly run, and a manual one. It slows the specs down too much for

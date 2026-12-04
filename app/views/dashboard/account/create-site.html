@@ -1,3 +1,45 @@
+{{#first_site}}
+<!-- The first site: sign-up's last step, in its card under the steps,
+     the chosen template beside it (dashboard/account/create-site.js) -->
+<section class="authenticate-container">
+<form method="POST" class="sign-up-card">
+  {{> sign-up-header}}
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <input type="hidden" name="consent" value="true">
+  <input type="hidden" name="timeZone" value="">
+  {{> message}}
+  {{#user.subscription.cancel_at_period_end}}
+  <!-- Adding a site starts a cancelled subscription again
+       (updateSubscription in dashboard/account/create-site.js). Stripe
+       only: a cancelled PayPal subscription can't be restarted -->
+  <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
+  {{/user.subscription.cancel_at_period_end}}
+
+  <p style="margin-top: 0;">Choose a title for your site. You can change it later.</p>
+
+  <p>
+    <label for="title_input">Title</label>
+    <input id="title_input" type="text" name="title" value="Untitled site">
+  </p>
+
+  <input type="submit" value="Create site" onclick="this.classList.add('working')" />
+  <p class="sign-up-skip"><button type="submit" name="no_title">Skip</button></p>
+</form>
+</section>
+
+<!-- The dashboard's script does this on its pages (js/determine-timezone.js):
+     the site starts in the browser's time zone, its title selected -->
+<script>
+(function () {
+  var zone = document.querySelector('input[name="timeZone"]');
+  try { zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  var title = document.getElementById("title_input");
+  if (title) { title.focus(); title.select(); }
+})();
+</script>
+{{/first_site}}
+
+{{^first_site}}
 <header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
 
 <form method="POST" class="dashboard-form">
@@ -6,19 +48,13 @@
 
   <input type="hidden" name="timeZone" value="">  
   {{> message}}
+  {{#user.subscription.cancel_at_period_end}}
+  <!-- Adding a site starts a cancelled subscription again
+       (updateSubscription in dashboard/account/create-site.js). Stripe
+       only: a cancelled PayPal subscription can't be restarted -->
+  <p class="create-site-restart">Your subscription is cancelled and ends on {{user.pretty.expiry}}. Creating a site restarts it, and it will renew on that date as usual.</p>
+  {{/user.subscription.cancel_at_period_end}}
 
-  {{#first_site}}
-  <p style="margin-top: 0;">
-    <span style="color: var(--medium-text-color);">
-     Sign up &nbsp;&rarr;&nbsp;
-    </span>
-    <strong style="font-weight: 600;"> Create site</strong>
-  </p>
-  <p style="margin-top: 36px;">Please choose a title for your site. You can edit this later.</p>
-  {{/first_site}}
-
-
-  {{^first_site}}
   {{^user.isMonthly}} 
   {{#now}}
   <p>{{price}} per {{interval}} per site. You can add or delete sites at any point. You can create as many sites as you like.</p> 
@@ -32,7 +68,6 @@
     </div>
   {{/now}}
   {{/user.isMonthly}}
-  {{/first_site}}
 
     <div  style="margin-top: 24px;">
 <label for="title_input">Title</label>
@@ -41,12 +76,8 @@
   <div class="buttons">
     <button type="submit" >
       Create site</button>
-      {{#first_site}}
-    <button type="submit" name="no_title">Skip</button>
-    {{/first_site}}
-    {{^first_site}}
     <a href="/sites">Cancel</a>
-    {{/first_site}}
   </div>
 </div>
 </form>
+{{/first_site}}

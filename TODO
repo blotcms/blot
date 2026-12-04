@@ -58,7 +58,7 @@ Don't lose work when Blot restarts during a deploy
 - Restart resilience, left over from #2918 (22 Nov 2026). A deploy gives each process 25s to drain, then kills it; these still lose or stall work when that lands mid-task
 - Google Drive setup: a copy-stage failure other than a timeout (a Drive API error mid-copy) still stores SETUP_ERROR and nulls folderId, so Retry makes a new folder rather than resuming into the one already half copied. Keeping it needs changes to `/set-up-folder` (#2930 left it out).
 - Blogs half removed before #2921 shipped (hash still there, the owner no longer listing them) aren't in `blogs:removing`, so the resumer never finds them. A one-off read-only scan for blog hashes whose owner doesn't list them would show whether there are any.
-- Emails sent after a state change aren't retried if the process dies between the two: subscription-lifecycle's OVERDUE_CLOSURE after `User.disable`, the Stripe webhook's CLOSED/OVERDUE/RECOVERED (sent before the save, so a Stripe retry can also send twice), PayPal's cancellation email after its claim. Send after the write, and record an owed email the way the welcome email does.
+- Emails sent after a state change aren't retried if the process dies between the two: subscription-lifecycle's OVERDUE_CLOSURE after `User.disable`, the Stripe webhook's CLOSED/OVERDUE/RECOVERED (sent after the save since #3096 step 2), PayPal's cancellation email after its claim. Record an owed email the way the welcome email does.
 - A handle or domain change runs `rebuildEntriesOnNewHosts` and `updateCdnManifest` from a bare `setImmediate` (models/blog/set.js), with no record, so a kill leaves entries linking to the old host's origin URLs until each is rebuilt. Route it through `sync/pendingRebuilds` (#2929).
 - Docx/odt/rtf media is written under `_assets/<hash(path)>/`, overwritten in place file by file, so a reconversion killed mid-commit mixes old and new images under URLs the CDN caches. Hash the content into the directory name.
 - Dropbox: a kill between `mkdir` and recording `move_folder` in a second blog's setup leaves an empty subfolder, which a retry moves into the new one (#2931). Harmless, but visible in the person's Dropbox.
@@ -133,11 +133,24 @@ Stop wide equations pushing pages sideways
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
 
-Move posts off a page a template adds later
-- From the change that lets template pages beat posts at a URL Blot picked (1 Dec 2026). When a template gains a view at a fixed URL (e.g. `/writing`) that a post or page already holds without `Link` metadata, the blog route serves the view and the post is hidden until it is saved again. `scripts/entry/move-entries-off-template-views.js` fixes it by hand. Consider queueing those saves when a template's view URLs change, or running the script after template saves.
-
 Check that accounts left past due are removed in the end
 - From the review of the automatic account removal (1 Dec 2026). For a `past_due` subscription `models/user/overdueSince.js` returns null, so `overdueDetails` dates the start from the cached `current_period_end`. If Stripe keeps rolling that forward while it retries, a past-due account may never reach the deletion phase. Check what Stripe does with `current_period_end` on past-due subscriptions and, if needed, look up the oldest open invoice for them too.
+- 3 Dec 2026, test clock in test mode (#3096 step 2): a renewal whose payment failed (needing 3D Secure) left the subscription `past_due` with `current_period_end` already moved on to the end of the new, unpaid period. So `overdueDetails` dates a past-due account a whole period late. Date it from the oldest open invoice instead.
+
+Stop two sign-up tabs both charging a card
+- From the review of the sign-up payment form (4 Dec 2026, #3122). The idempotency keys cover the same card sent twice, but two tabs of one session paying with different cards, or one with a card and one with PayPal, can each start a subscription, and the session keeps only the last. Hold a short per-session lock in Redis (`SET NX PX`) around the payment step in `dashboard/sign-up/index.js` and `paypal.js`, and send the loser to create-account if the winner paid.
+
+Fix adding a site on an annual card plan
+- Found reviewing #3122 (4 Dec 2026), not new: the annual add-site path charges with `charges.create({customer})`, which needs a default source. Customers created since #3096 have only a PaymentMethod, so the charge fails. Charge through an invoice or a PaymentIntent with the customer's default PaymentMethod instead.
+- Adding a site restarts a subscription without asking again in some paths; the maintainer to decide whether that needs consent.
+
+Keep stored subscriptions right after cancellations and plan switches
+- From the #3122 review (4 Dec 2026). The Stripe webhook doesn't store `canceled` from `customer.subscription.deleted`, so a cancelled subscription can stay stored as active. `toStored` reads the top-level `plan` and `quantity`, still present at API 2026-11-18 but deprecated: read them from the first item instead, for the interval switch and the replaced path.
+- `paypal.js` puts the `subscriptionID` from the address into the session without tying it to the browser that approved it. Check it belongs to a subscription created on this page (keep the ids PayPal's button created in the session) and encode it wherever it goes back into a URL.
+
+Bring the last sign-up pages in line with the new form
+- Noticed restyling the password and 3D Secure steps (4 Dec 2026, #3128). The sign-up-link step (`app/views/dashboard/sign-up/paid.html`) still has the old inputs and an inline `onclick`. Create site (`app/views/dashboard/account/create-site.html`) has an inline `onclick`, an inline `<script>` and inline styles. The password route's errors ("Please choose a password" and others in `dashboard/sign-up/index.js`) are in an older voice than the payment step's ERRORS. `index.html`'s "Thank you for subscribing" block and `res.locals.subscription` on the password route look unused.
+- If Stripe.js is blocked on the 3D Secure page, nothing happens and nothing says so. Reloading re-posts the payment form, so the message needs care.
 
 ---
 
@@ -253,7 +266,6 @@ Fix problems found during the async/await migration
 - `app/sync/fix/tag-ghosts.js` passes a callback to `multi.exec()`. In node-redis 6 that argument is `execAsPipeline`, so the tag repairs go out as a pipeline, not one MULTI/EXEC transaction. Call `exec()` with no argument if the repairs should be atomic.
 - Two importer helpers, `app/dashboard/site/import/helper/each_el.js` and `process.js`, have no callers. Delete them.
 - A logged-out dashboard tab polls `/sites/<handle>/status` forever: one site's status stream drew more than 8,000 401s today, about 1,500 an hour. The client's `ReconnectingEventSource` reconnects on any close. Stop reconnecting (or reload to the log-in page) when the server answers 401.
-- `POST /stripe-webhook` answers 503 when a Stripe customer has no subscription ("Failed to retrieve Stripe subscription ... does not have a subscription"). Stripe retries 5xx for days, so a permanent condition becomes a retry storm. Answer 2xx (or 4xx) for permanent errors and keep 5xx for transient ones.
 - `Entry.get`, `Entries.getRange`/`getRecent`/`getAll` call back with no error argument (`callback(entries)`), so errors are silently dropped and every caller needs a hand-written adapter (`blog/lib/models.js`, `entry/search.js`, ...). The migration gives them promise APIs (#2559); until then, treat an empty result there as "maybe an error".
 - The PR benchmark's render peak RSS is bimodal (about 470 MB or about 530 MB on the same code), so it flags "regressed" at random. Pin the runner, raise the iteration count, or compare against the same runner's previous run.
 - `POST /sites/<handle>/template/new` (`app/dashboard/site/template/index.js`) calls `Template.create(blogID, name, callback)` without the metadata argument, so it has always failed `create`'s argument check (a 500). The "new template" page only posts to `/new/upload`, so the route looks dead: delete it, or pass `{}` if something still uses it.

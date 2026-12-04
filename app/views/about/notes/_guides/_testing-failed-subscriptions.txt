@@ -1,9 +1,17 @@
 # Testing failed subscription renewals
 
+The quickest way is a Stripe test clock. With a test or sandbox key, this makes an account whose renewal was declined and prints a link to log in as it (pass `pm_card_authenticationRequired` for a renewal waiting on 3D Secure):
+
+```
+node scripts/user/overdue-subscription.js
+```
+
+The older way, without test clocks:
+
 To simulate failed renewals:
 
 1. Create new Stripe test plan ```blot_10``` which costs $10 per day.
-   Switch to using this guide in config/index.js  (config.stripe.plan)
+   Switch to it in config/billing/prices.js (the USD `stripe.month` plan)
 
 2. Create new test users on this plan with the valid test card number ```4242 4242 4242 4242 ```
 ```
@@ -36,4 +44,4 @@ Then I updated the subscription for each user before logging in, since Stripe's 
 node scripts/user/updateSubscription.js one@failed-subscription.com
 ```
 
-If needed, refer to the [version of the Stripe API Docs](https://web.archive.org/web/20140625062328/https://stripe.com/docs/api) which Blot uses.
+Blot pins its Stripe API version in app/helper/stripe.js.

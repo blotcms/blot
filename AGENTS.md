@@ -89,6 +89,18 @@ Prefer plain commands and `multi()`/`exec()`. Use a Lua script (`client.eval`) o
 
 Bunny does not sit in front of blogs. Blog pages, on subdomains and custom domains, reach the openresty proxy directly, so the proxy sees every visitor's request. Bunny serves only `cdn.blot.im` URLs: static assets, blog CSS and JS, and folder files and generated assets that blog links point there (see `config/storage-bucket/README.md`).
 
+# Proxy cache
+
+The openresty proxy caches the public site and every blog (`location /` in `proxy/config/blot-site.conf` and `blot-blogs.conf`, `proxy/config/diskcache.lua`). Anything Node answers there is served to every later visitor until a purge, so a response must be the same for everyone.
+
+- It stores GET and HEAD responses with status 200, 301, 302, 400 or 404, keyed on scheme, host and URL, query string included.
+- It ignores `Cache-Control`, cookies and `Vary`, and never sends a stored `Set-Cookie` again. A page that differs by visitor (session, CSRF token, GeoIP, signed-in state) shows the first visitor's version to everyone, and a cookie it sets reaches only the first visitor.
+- Other methods to a cached path get 403.
+- blot.im is purged when a Node process starts (every deploy) and when questions or featured sites change; a blog when it changes (`helper/flushProxies`). Purges are per host, never per URL. The local proxy caches the same way, and the docs watcher purges blot.localhost after each rebuild, so check a per-visitor change in two browsers, not one.
+- `/sites`, `/clients`, `/dashboard`, the webhooks and a few others are uncached. A response says `Blot-Cache: HIT` or `MISS`.
+
+For anything per visitor on the public site, either give it an exact uncached location in `blot-site.conf` above `location /` (`location = /path { {{> reverse-proxy.conf}} }`) and add it to the proxy checks, or keep the page the same for everyone and fetch the per-visitor part from such a location in the browser, as the footer's local prices do from `/currency` (#3113). See `proxy/README.md` (Cache).
+
 # Front end and the dashboard
 
 The maintainer's priorities, in order: pages that load fast and work without bugs, then everything else. Concretely:
@@ -128,7 +140,7 @@ The maintainer's priorities, in order: pages that load fast and work without bug
 - Ask the maintainer before each command on production (`ssh blot`, `ssh macserver`, `docker exec` on a unit), read-only ones included, unless they have given you autonomy for the task at hand. A grant covers only the goal it was given for.
 - Batch approval requests. The maintainer often approves from a phone, so plan the production steps for a goal up front and ask once: list each command, say which are read-only, and what you will do with the result. Then run the approved list without asking again; ask again only for a step that wasn't on it.
 - `scripts/prod/read.sh` is the exception: its subcommands (container status and logs, the access and error logs, host disk and memory, Redis INFO, slowlog and logs, fail2ban status) are read-only and may run without asking. Prefer it to hand-written `ssh blot` reads, and filter its output locally. Add a subcommand to it rather than asking for a one-off read you expect to repeat.
-- Run scripts that touch blog folders as the app user: `docker exec -u 1000 blot-blue ...`. As root, git fails its ownership check.
+- Run scripts that touch blog folders as the app user, and as a standalone process: `docker exec -u 1000 -e BLOT_WORKER_SOCKET= blot-blue ...`. As root, git fails its ownership check. Without clearing `BLOT_WORKER_SOCKET`, the script inherits node-a's and counts as the serving-only process (`helper/servesOnly`), so anything that takes a folder lock (a sync, a client's disconnect when a site is removed) fails with `ESERVESONLY`.
 - For a one-off read-only scan, write the script outside the repo, `docker cp` it into the unit, run it and delete it. Only scripts that write data (migrations, backfills with `--apply`) go in a PR.
 - A script run with `docker exec` in a unit gets a 256 MB heap by default (the container's `NODE_OPTIONS`) and starts at `oom_score_adj` 1000, so it is killed first under memory pressure. Never raise the heap above 256 MB inside a unit (`node --max-old-space-size=N` included). Anything heavier goes through the runner, one at a time in its own 512 MiB container with a 384 MB heap and the data directory read-write: `node scripts/prod/run-script.js scripts/some/backfill.js --apply` (it asks for confirmation; `--wait` queues behind a run in progress). The runner has no sandbox, so a script that fetches remote URLs or takes screenshots stops with an error there: run it inside a unit with `docker exec` under the 256 MB default, or split it into smaller runs.
 - Before reading keys from a broad Redis pattern, check their `TYPE`. WRONGTYPE errors from scripts count towards the Redis host alert.

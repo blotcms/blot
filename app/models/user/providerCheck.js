@@ -1,18 +1,14 @@
 var config = require("config");
-var createStripe = require("stripe");
+var stripeClients = require("helper/stripe");
+var plans = require("models/plans");
 
 var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
-// Without a version, stripe-node 6 uses the account's default, which predates
-// 2016-07-06 and so rejects status: "all" when listing subscriptions
-var STRIPE_API_VERSION = "2020-08-27";
-
-var stripe;
-
+// The pinned client: the account's default API version predates 2016-07-06
+// and so rejects status: "all" when listing subscriptions
 function getStripe() {
-  stripe = stripe || createStripe(config.stripe.secret, STRIPE_API_VERSION);
-  return stripe;
+  return stripeClients.client();
 }
 
 function toMs(value) {
@@ -26,19 +22,11 @@ function secondsToMs(value) {
   return typeof value === "number" && Number.isFinite(value) ? value * 1000 : 0;
 }
 
-// The plan's billing interval, from the plans in config, or null when the plan
+// The plan's billing interval, from the price list, or null when the plan
 // isn't one of ours any more
 function paypalIntervalMs(planID) {
-  var plans = (config.paypal && config.paypal.plans) || {};
-
-  var name = Object.keys(plans).find(function (id) {
-    return plans[id] === planID;
-  });
-
-  if (!name) return null;
-  if (name.indexOf("monthly") !== -1) return ONE_MONTH_MS;
-  if (name.indexOf("yearly") !== -1) return ONE_YEAR_MS;
-  return null;
+  var plan = plans.fromPaypal(planID);
+  return plan ? plan.intervalMs : null;
 }
 
 // Stripe's own view of the customer's subscriptions, not the copy the
@@ -193,5 +181,5 @@ module.exports = async function providerCheck(user, candidate, now) {
 };
 
 module.exports._setStripe = function (client) {
-  stripe = client;
+  stripeClients._set({ client: client });
 };

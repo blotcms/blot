@@ -2,13 +2,13 @@ var Express = require("express");
 var Subscription = new Express.Router();
 var User = require("models/user");
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var prettyPrice = require("helper/prettyPrice");
 var checkStripeSubscription = require("./util/stripeSubscription");
 var cardPayment = require("./util/cardPayment");
-const PLAN_MAP = config.stripe.plan_map;
+const plans = require("models/plans");
 
 Subscription.route("/").get(function (req, res) {
   res.redirect("/sites/account");
@@ -104,16 +104,16 @@ Subscription.route("/billing-interval")
     let subscription;
 
     try {
-      subscription = await stripe.customers.updateSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id,
-        {
-          quantity: req.user.subscription.quantity,
+      subscription = await stripe
+        .client()
+        .subscriptions.update(req.user.subscription.id, {
+          ...stripe.itemChange(req.user.subscription, {
+            plan: req.new_plan_id,
+            quantity: req.user.subscription.quantity,
+          }),
           cancel_at_period_end: false,
           proration_behavior: "create_prorations",
-          plan: req.new_plan_id,
-        }
-      );
+        });
 
       if (!subscription) {
         return next(new Error("No subscription"));
@@ -137,11 +137,12 @@ Subscription.route("/create")
   .all(requireLackOfSubscription)
 
   .get(function (req, res) {
-    res.locals.price =
-      "$" +
-      parseInt(config.stripe.plan.split("_").pop()) * req.user.blogs.length;
-    res.locals.interval =
-      config.stripe.plan.indexOf("monthly") === 0 ? "month" : "year";
+    const plan = plans.current("month");
+    res.locals.price = plans.format(
+      plan.amount * req.user.blogs.length,
+      plan.currency
+    );
+    res.locals.interval = plan.interval;
     res.locals.stripe_key = config.stripe.key;
     res.render("dashboard/account/create-subscription", {
       title: "Create subscription",
@@ -190,7 +191,11 @@ Subscription.route("/restart/pay")
   });
 
 function determineNewPlan(req, res, next) {
-  let new_plan_id = PLAN_MAP[req.user.subscription.plan.id];
+  // The same price on the other interval, from the price list
+  const counterpart = plans.counterpart(
+    plans.fromStripe(req.user.subscription.plan)
+  );
+  let new_plan_id = counterpart && counterpart.stripe.plan;
 
   if (!new_plan_id) return next(new Error("You cannot switch your plan"));
 
@@ -310,11 +315,11 @@ async function cancelStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
 
   try {
-    const subscription = await stripe.customers.cancelSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      { at_period_end: true }
-    );
+    const subscription = await stripe
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: true,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 
@@ -396,7 +401,7 @@ async function createStripeSubscription(req, res, next) {
         flow: "create",
         customer: customer.id,
         newCustomer: true,
-        plan: config.stripe.plan,
+        plan: plans.current("month").stripe.plan,
         quantity: req.user.blogs.length,
         paymentMethod: paymentMethod,
       });
@@ -419,7 +424,7 @@ async function retrieveSubscription(req, res, next) {
   let subscription;
 
   try {
-    subscription = await stripe.customers.retrieveSubscription(
+    subscription = await stripe.retrieveSubscription(
       req.user.subscription.customer,
       req.user.subscription.id
     );
@@ -446,11 +451,11 @@ async function restartStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
 
   try {
-    const subscription = await stripe.customers.updateSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      {}
-    );
+    const subscription = await stripe
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: false,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 

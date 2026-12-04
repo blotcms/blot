@@ -905,34 +905,63 @@ body.watch-page .watch-screen {
   transition-delay: 0s;
 }
 
+/* The public site's round buttons: grey circles the size of a person's
+   picture, the template cards' grey. The homepage carousel's arrows, the
+   template page's arrows and close (templates/template.html), and the
+   close on sign-up and log in (partials/public-header.html) */
+.home-carousel-arrow,
+.public-header .public-close,
+.watch-close {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f3f1;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.home-carousel-arrow svg,
+.public-header .public-close svg,
+.watch-close svg {
+  display: block;
+  fill: currentColor;
+}
+
+.home-carousel-arrow:hover,
+.public-header .public-close:hover {
+  background: #ecebe8;
+}
+
+.home-carousel-arrow:focus-visible,
+.public-header .public-close:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The video's close, the same circle inverted on the black screen */
 .watch-close {
   position: absolute;
   z-index: 100;
   top: 1.25rem;
   right: 4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #c9c9c9;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.watch-close:hover,
-.watch-close:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.14);
   color: #fff;
+  transition: background-color 0.2s ease;
+}
+
+.watch-close:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .watch-close:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 body.watch-page .content {

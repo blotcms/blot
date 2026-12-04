@@ -9,12 +9,9 @@ a:active {color: var(--accent-active-color);}
 {{> message}}
 
 
-<form id="payment-form" data-stripe-key="{{stripe_key}}" method="POST" style="max-width: 600px;padding:11px 20px;border:1px solid var(--border-color);border-radius: var(--border-radius);" id="payment-form">
+<div style="max-width: 600px;padding:11px 20px;border:1px solid var(--border-color);border-radius: var(--border-radius);">
 
-  <p style="max-width:600px;margin-bottom:0">The subscription for <b>{{user.email}}</b> couldn’t be renewed. Please update your payment method to restore access to your account.</p>
-
-  <input type="hidden" name="_csrf" value="{{csrftoken}}">
-
+  <p style="max-width:600px;margin-bottom:0">The subscription for <b>{{user.email}}</b> couldn’t be renewed. {{#savedCard}}Pay with your card on file or a new card to restore access to your account.{{/savedCard}}{{^savedCard}}Please update your payment method to restore access to your account.{{/savedCard}}</p>
 
   <div class="clear"></div>
 <div class="line" style="margin: 20px 0 10px;padding-left: 0;padding-bottom: 10px; ">
@@ -22,6 +19,23 @@ a:active {color: var(--accent-active-color);}
 <span class="center">{{amountDue}}</span>
 </div>
 
+{{#savedCard}}
+<!-- Pays with the card Stripe already has. If the bank wants to confirm
+     the payment, 3D Secure runs on the next page (confirm-payment.html) -->
+<form method="POST">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <input type="hidden" name="card" value="saved">
+  <div class="buttons">
+    <button type="submit">Pay with the card ending {{last4}}</button>
+  </div>
+</form>
+
+<p style="margin-top: 20px">Or pay with a new card:</p>
+{{/savedCard}}
+
+<form id="payment-form" data-stripe-key="{{stripe_key}}" method="POST">
+
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
   {{> card-form}}
 
@@ -33,6 +47,7 @@ a:active {color: var(--accent-active-color);}
   <br>
 
 </form>
+</div>
 
 <br><br>
 

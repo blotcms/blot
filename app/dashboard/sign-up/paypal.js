@@ -1,20 +1,31 @@
 const config = require("config");
 const fetch = require("node-fetch");
 const User = require("models/user");
+const plans = require("models/plans");
 const express = require("express");
 const paypal = new express.Router();
+
+// Shown on the payment form (sign-up/index.js sends PayPal's errors there)
+function paypalError(message) {
+  return new Error(
+    message || "PayPal could not confirm your subscription. Please try again."
+  );
+}
 
 paypal.get("/", async (req, res, next) => {
   try {
     const { subscriptionID } = req.query;
 
     if (!subscriptionID) {
-      return next(new Error("No subscription from PayPal"));
+      return next(paypalError());
     }
 
     const user = await User.getByPayPalSubscriptionId(subscriptionID);
 
-    if (user && user.uid) return next(new Error("You already have an account"));
+    if (user && user.uid)
+      return next(
+        paypalError("That PayPal subscription already has a Blot account.")
+      );
 
     const response = await fetch(
       `${config.paypal.api_base}/v1/billing/subscriptions/${subscriptionID}`,
@@ -30,7 +41,7 @@ paypal.get("/", async (req, res, next) => {
     );
 
     if (!response.ok) {
-      return next(new Error("Could not verify subscription with PayPal"));
+      return next(paypalError());
     }
 
     const json = await response.json();
@@ -38,24 +49,22 @@ paypal.get("/", async (req, res, next) => {
     // Only accept an active subscription on a plan Blot actually sells - a
     // cancelled, suspended or legacy-plan subscription id must not create an
     // account.
-    const configuredPlans = Object.values(config.paypal.plans || {}).filter(
-      Boolean
-    );
+    const configuredPlans = plans.paypalPlanIdsForSignUp();
     if (
       !["ACTIVE", "APPROVED"].includes(json.status) ||
       (configuredPlans.length && !configuredPlans.includes(json.plan_id))
     ) {
-      return next(new Error("Subscription is not active on a valid plan"));
+      return next(paypalError());
     }
 
     if (!json.subscriber || !json.subscriber.email_address) {
-      return next(new Error("No subscriber email from PayPal"));
+      return next(paypalError());
     }
 
     req.session.paypal = json;
     req.session.email = json.subscriber.email_address;
 
-    res.redirect("/sign-up/create-account");
+    res.redirect(req.baseUrl.replace(/\/paypal$/, "") + "/create-account");
   } catch (err) {
     next(err);
   }
