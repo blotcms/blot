@@ -13,15 +13,62 @@ var REMINDER_AFTER_MS = 7 * DAY_MS;
 // Longer than an account stays overdue before Blot deletes it
 var CLAIM_SECONDS = 90 * 24 * 60 * 60;
 
+// How far the start of a missed payment can move and still be the same
+// one: PayPal moves last_failed_payment with each retry, which can move the
+// start (subscriptionLifecycle.paypalOverdueStartedAtMs). The next missed
+// payment is a billing period later.
+var SAME_EPISODE_MS = 25 * DAY_MS;
+
 // The missed payment this customer is behind on, as { subscriptionID,
 // startedAt }, or null. One missed payment, however many times PayPal
 // retries it or reports it, is one episode: its emails are keyed on when it
-// was due.
+// started as Blot first saw it (episodeStart).
 function episode(user) {
   var startedAt = subscriptionLifecycle.paypalOverdueSince(user);
   if (!startedAt || !user.paypal.id) return null;
 
   return { subscriptionID: user.paypal.id, startedAt: startedAt };
+}
+
+function sameEpisode(stored, startedAt) {
+  return (
+    Boolean(stored) &&
+    startedAt > stored - SAME_EPISODE_MS &&
+    startedAt < stored + SAME_EPISODE_MS
+  );
+}
+
+// When the missed payment started, as Blot first saw it: the start stored
+// for this subscription when it is the same missed payment, otherwise the
+// one PayPal shows now. With save, a new start is stored, so later calls
+// key on it whatever PayPal's retries do to the dates.
+async function episodeStart(uid, missed, save) {
+  var episodeKey = key.paypalOverdueEpisode(uid, missed.subscriptionID);
+  var stored = parseInt(await client.get(episodeKey), 10);
+
+  if (sameEpisode(stored, missed.startedAt)) return stored;
+  if (!save) return missed.startedAt;
+
+  var value = String(missed.startedAt);
+
+  // A start from an earlier missed payment is replaced; otherwise the first
+  // caller to store one wins, and the others key on it
+  if (stored) {
+    await client.set(episodeKey, value, { EX: CLAIM_SECONDS });
+  } else if (
+    !(await client.set(episodeKey, value, { NX: true, EX: CLAIM_SECONDS }))
+  ) {
+    var winner = parseInt(await client.get(episodeKey), 10);
+    if (sameEpisode(winner, missed.startedAt)) return winner;
+  }
+
+  return missed.startedAt;
+}
+
+// PayPal shows the subscription paid up: the next missed payment is a new
+// episode
+async function endEpisode(uid, subscriptionID) {
+  await client.del(key.paypalOverdueEpisode(uid, subscriptionID));
 }
 
 function sites(user) {
@@ -63,8 +110,10 @@ async function sendFirst(user, now) {
   var missed = episode(user);
   if (!missed || user.isDisabled) return false;
 
+  var startedAt = await episodeStart(user.uid, missed, true);
+
   return await sendOnce(
-    key.paypalOverdueEmail(user.uid, missed.subscriptionID, missed.startedAt),
+    key.paypalOverdueEmail(user.uid, missed.subscriptionID, startedAt),
     String(now),
     function () {
       return email.PAYPAL_OVERDUE(user.uid, {
@@ -84,9 +133,11 @@ async function sendReminder(user, now) {
   var missed = episode(user);
   if (!missed || user.isDisabled) return false;
 
+  var startedAt = await episodeStart(user.uid, missed, false);
+
   var firstSentAt = parseInt(
     await client.get(
-      key.paypalOverdueEmail(user.uid, missed.subscriptionID, missed.startedAt)
+      key.paypalOverdueEmail(user.uid, missed.subscriptionID, startedAt)
     ),
     10
   );
@@ -96,7 +147,7 @@ async function sendReminder(user, now) {
   return await sendOnce(
     key.overdueReminderEmail(
       user.uid,
-      "paypal-" + missed.subscriptionID + "-" + missed.startedAt
+      "paypal-" + missed.subscriptionID + "-" + startedAt
     ),
     "1",
     function () {
@@ -109,7 +160,9 @@ async function sendReminder(user, now) {
 }
 
 module.exports = {
+  endEpisode: endEpisode,
   episode: episode,
+  episodeStart: episodeStart,
   sendFirst: sendFirst,
   sendReminder: sendReminder,
   REMINDER_AFTER_MS: REMINDER_AFTER_MS,

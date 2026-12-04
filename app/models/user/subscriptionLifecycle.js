@@ -1,6 +1,12 @@
 var plans = require("models/plans");
 
-var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+var DAY_MS = 24 * 60 * 60 * 1000;
+var ONE_MONTH_MS = 30 * DAY_MS;
+
+// The furthest before a PayPal failure the missed payment's due date is
+// trusted (see paypalOverdueStartedAtMs): PayPal's retries of one missed
+// payment span about ten days
+var DUE_BEFORE_FAILURE_MS = 15 * DAY_MS;
 
 function toMs(value) {
   if (!value) return null;
@@ -59,18 +65,42 @@ function paypalPeriodEndAtMs(paypal) {
   return toMs(paypal.status_update_time);
 }
 
+// Stripe statuses of a subscription Stripe is still running or collecting
+// for: while it has one, the Stripe subscription is the customer's plan
+var STRIPE_LIVE = ["active", "trialing", "past_due", "unpaid"];
+
+function stripeIsLive(stripe) {
+  return Boolean(stripe && STRIPE_LIVE.indexOf(stripe.status) > -1);
+}
+
+// Whether a PayPal subscription has taken over from any Stripe one: it is
+// ACTIVE, or PayPal suspended it for missed payments and the Stripe
+// subscription is over (a customer who left Stripe for PayPal keeps their
+// old, cancelled Stripe record). The suspended one is overdue, not
+// cancelled through the old Stripe period.
+function paypalTakesOver(user) {
+  var paypal = user && user.paypal;
+  if (!paypal || !paypal.status) return false;
+
+  var status = String(paypal.status).toUpperCase();
+  if (status === "ACTIVE") return true;
+
+  return (
+    status === "SUSPENDED" &&
+    Boolean(paypalOverdueStartedAtMs(paypal)) &&
+    !stripeIsLive(user.subscription)
+  );
+}
+
 // Whether the PayPal record is the customer's plan: a Stripe customer's
 // leftover PayPal record is history, and PayPal only takes over from Stripe
-// once it is ACTIVE (the same rule as models/user/extend)
+// as paypalTakesOver says (the same rule as models/user/extend)
 function paypalIsCurrent(user) {
   var paypal = user && user.paypal;
   if (!paypal || !paypal.status) return false;
 
   var stripe = user.subscription;
-  return (
-    String(paypal.status).toUpperCase() === "ACTIVE" ||
-    !(stripe && stripe.customer)
-  );
+  return paypalTakesOver(user) || !(stripe && stripe.customer);
 }
 
 // When the first payment a PayPal subscription missed was due, as ms, or
@@ -80,6 +110,10 @@ function paypalIsCurrent(user) {
 // subscription can stay ACTIVE for a while after it first missed one. The
 // missed payment was due one interval after the last one that went
 // through; failing that, the last failure, or when it was suspended.
+// PayPal moves last_failed_payment on each retry, so the due date counts
+// while it is close to the failure; an older one (a last payment long ago,
+// before a pause or a plan change) would put the start months back, so the
+// start is then taken as DUE_BEFORE_FAILURE_MS before the failure.
 // A subscription suspended without any failed payment (by hand on PayPal)
 // is not overdue.
 function paypalOverdueStartedAtMs(paypal) {
@@ -108,7 +142,8 @@ function paypalOverdueStartedAtMs(paypal) {
   var intervalMs = resolvePaypalIntervalMs(paypal);
   var due = paid && intervalMs ? paid + intervalMs : null;
 
-  if (due && failed) return Math.min(due, failed);
+  if (due && failed)
+    return Math.min(failed, Math.max(due, failed - DUE_BEFORE_FAILURE_MS));
 
   return due || failed || toMs(paypal.status_update_time) || null;
 }
@@ -163,7 +198,9 @@ function cancellationDetails(user, now) {
     (!stripePeriodEnd || stripePeriodEnd > now);
 
   var paypalStatus = paypal && paypal.status && paypal.status.toUpperCase();
-  var paypalActive = paypalStatus === "ACTIVE";
+  // Suspended for missed payments, once it has taken over from Stripe, is
+  // overdue rather than cancelled (see overdueDetails)
+  var paypalActive = paypalTakesOver(user);
 
   if (stripeActive || paypalActive) {
     return {
@@ -301,7 +338,12 @@ function paypalOverdueSince(user) {
   return paypalOverdueStartedAtMs(user.paypal);
 }
 
-var NOT_OVERDUE = { overdue: false, startedAt: null, phase: null };
+var NOT_OVERDUE = {
+  overdue: false,
+  startedAt: null,
+  phase: null,
+  provider: null,
+};
 
 // startedAtMs optionally overrides when the Stripe subscription went
 // overdue. Stripe rolls current_period_end forward on unpaid subscriptions,
@@ -317,13 +359,14 @@ function overdueDetails(user, now, startedAtMs) {
   if (stripe && (stripe.status === "past_due" || stripe.status === "unpaid"))
     startedAt = startedAtMs || stripePeriodEndAtMs(stripe);
 
+  var provider = startedAt && startedAt <= now ? "stripe" : null;
+
   // Not once Stripe has taken over: a Stripe subscription that isn't
   // overdue means the PayPal record is history
-  if (
-    (!startedAt || startedAt > now) &&
-    !(stripe && stripe.status === "active")
-  )
+  if (!provider && !(stripe && stripe.status === "active")) {
     startedAt = paypalOverdueSince(user);
+    provider = "paypal";
+  }
 
   if (!startedAt || startedAt > now) return Object.assign({}, NOT_OVERDUE);
 
@@ -337,6 +380,7 @@ function overdueDetails(user, now, startedAtMs) {
     overdue: true,
     startedAt: startedAt,
     phase: phase,
+    provider: provider,
   };
 }
 
@@ -353,6 +397,7 @@ module.exports = {
   paypalOverdueSince: paypalOverdueSince,
   paypalOverdueStartedAtMs: paypalOverdueStartedAtMs,
   paypalPeriodEndAtMs: paypalPeriodEndAtMs,
+  paypalTakesOver: paypalTakesOver,
   shouldDisableFromPaypalSubscription: shouldDisableFromPaypalSubscription,
   shouldDisableFromStripeSubscription: shouldDisableFromStripeSubscription,
   stripePeriodEndAtMs: stripePeriodEndAtMs,

@@ -61,6 +61,7 @@ function removalCandidate(user, overdue) {
     return {
       user: user,
       reason: "overdue",
+      provider: overdue.provider || null,
       description:
         "overdue since " +
         moment(overdue.startedAt).fromNow() +
@@ -111,7 +112,9 @@ async function warnOfDeletion(user, overdue, now) {
 
   var reason = await module.exports.providerCheck(
     user,
-    { reason: overdue && overdue.overdue ? "overdue" : "cancelled" },
+    overdue && overdue.overdue
+      ? { reason: "overdue", provider: overdue.provider || null }
+      : { reason: "cancelled" },
     Math.max(dueAt, now)
   );
 
