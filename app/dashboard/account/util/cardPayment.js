@@ -369,8 +369,11 @@ async function startSubscription(req, res, options) {
       current &&
       (current.status === "active" || current.status === "trialing")
     ) {
+      // Cleared only once it's read: if the read fails, the next try
+      // still finds this payment rather than starting another
+      var resent = await storedSubscription(abandoned.customer, current.id);
       delete req.session.pendingSubscription;
-      return storedSubscription(abandoned.customer, current.id);
+      return resent;
     }
 
     abandoned = null;

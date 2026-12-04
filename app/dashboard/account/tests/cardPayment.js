@@ -462,6 +462,43 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
+  it("keeps a resent payment found paid until its subscription is read", async function () {
+    // The first read finds it paid; reading it to store fails
+    let reads = 0;
+    this.stripe.subscriptions.retrieve.and.callFake(async () => {
+      if (reads++) throw new Error("Request timed out");
+      return { id: "sub_1", customer: "cus_1", status: "active" };
+    });
+
+    const pending = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+    const req = request();
+    req.session.pendingSubscription = pending;
+
+    await rejection(
+      cardPayment.startSubscription(req, response(), {
+        flow: "sign-up",
+        customer: "cus_1",
+        newCustomer: true,
+        plan: "monthly_6",
+        quantity: 1,
+        paymentMethod: "pm_1",
+        idempotencyKey: "sign-up-subscription-pm_1",
+        keep: {},
+      })
+    );
+
+    // Still there, so the next try finds this payment, not a new one
+    expect(req.session.pendingSubscription).toEqual(pending);
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+  });
+
   it("keeps a pending payment until its subscription is read", async function () {
     const pending = {
       flow: "sign-up",

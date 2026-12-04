@@ -193,6 +193,17 @@ function renderPaymentForm(req, res, method) {
   res.locals.paypal_plan = plans.current("month").paypal[0];
   res.locals.paypal_client_id = config.paypal.client_id;
   res.locals.paypalChosen = method === "paypal" && !!res.locals.paypal_plan;
+  // Plain values for attributes: a Mustache section inside an attribute's
+  // value can be read as unclosed (views/AGENTS.md)
+  res.locals.payMethodClass = {
+    card: res.locals.paypalChosen ? "" : "is-selected",
+    paypal: res.locals.paypalChosen ? "is-selected" : "",
+  };
+  // The form posts to its own template (see the template middleware above)
+  const template = res.locals.signupTemplate;
+  res.locals.signUpAction =
+    "/sites/sign-up" +
+    (template ? "?template=" + encodeURIComponent(template.slug) : "");
   res.render("dashboard/sign-up");
 }
 

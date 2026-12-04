@@ -1,6 +1,6 @@
 <section class="authenticate-container">
 <!-- Its script is js/sign-up-form.js, which loads Stripe's and PayPal's -->
-<form id="payment-form" class="sign-up-card" method="POST" action="/sites/sign-up{{#signupTemplate}}?template={{slug}}{{/signupTemplate}}" data-stripe-key="{{stripe_key}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
+<form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
   <!-- The steps, price, terms and total, then the payment methods in
        their own card (css/authenticate.css) -->
   <div class="sign-up-panel">
@@ -37,7 +37,7 @@
        its icon and name; the chosen one opens beneath its row (the card's
        fields), and the button under the list is the chosen method's own -->
   <div class="pay-methods" role="radiogroup" aria-label="Payment method">
-    <div class="pay-method{{^paypalChosen}} is-selected{{/paypalChosen}}" data-method="card">
+    <div class="pay-method {{payMethodClass.card}}" data-method="card">
       <label class="pay-method-header">
         <input class="pay-method-input" type="radio" id="card-radio" name="payment_method" value="card"{{^paypalChosen}} checked{{/paypalChosen}}>
         <span class="pay-radio" aria-hidden="true"></span>
@@ -59,7 +59,7 @@
         <p class="pay-field-error" id="card-error" role="alert"></p>
       </div>
     </div>
-    <div class="pay-method{{#paypalChosen}} is-selected{{/paypalChosen}}" data-method="paypal">
+    <div class="pay-method {{payMethodClass.paypal}}" data-method="paypal">
       <label class="pay-method-header">
         <input class="pay-method-input" type="radio" id="paypal-radio" name="payment_method" value="paypal"{{#paypalChosen}} checked{{/paypalChosen}}>
         <span class="pay-radio" aria-hidden="true"></span>
