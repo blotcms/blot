@@ -191,38 +191,11 @@
   letter-spacing: -0.01em;
 }
 
-/* Sign up's payment step (dashboard/sign-up/index.html) in one white
-   card with Stripe Checkout's ring, shadow and corners (as its payment
-   list, .pay-methods, has them): the steps, price, terms and total, then a
-   hairline across the card and the payment methods' rows, which drop
-   their own ring and shadow. A chosen template's own card keeps its grey
-   in it */
-.sign-up-panel {
-  border-radius: 6px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #e0e0e0,
-    0 2px 4px rgba(0, 0, 0, 0.07),
-    0 1px 1.5px rgba(0, 0, 0, 0.05);
-}
-
-.sign-up-summary {
-  padding: 0 16px 16px;
-}
-
+/* Sign up's payment step (dashboard/sign-up/index.html): the steps,
+   price, terms and total on the page's white, 32px over the payment
+   methods' own card (.pay-methods) */
 .sign-up-summary .sign-up-total {
-  margin-bottom: 0;
-}
-
-.sign-up-page .sign-up-summary .sign-up-template-card {
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-.sign-up-panel .pay-methods {
-  margin: 0;
-  border-top: 1px solid rgba(26, 26, 26, 0.1);
-  border-radius: 0 0 6px 6px;
-  box-shadow: none;
+  margin-bottom: 32px;
 }
 
 /* The cancellation, refund and terms, small, over the total due */
@@ -254,17 +227,8 @@
   padding-bottom: 0;
 }
 
-/* Sign up's steps (dashboard/sign-up/) on the template cards' grey, as
-   wide as Stripe Checkout's column, 378px (its payment list,
-   .pay-methods). A chosen template's card is white on it, so it shows */
-.sign-up-page {
-  --background-color: var(--surface-muted-color, #f4f3f1);
-}
-
-.sign-up-page .sign-up-template-card {
-  background: #fff;
-}
-
+/* Sign up's steps (dashboard/sign-up/) on the page's white, as wide as
+   Stripe Checkout's column, 378px (its payment list, .pay-methods) */
 .sign-up-page .authenticate-container {
   max-width: 378px;
   margin: 0 auto;
@@ -608,7 +572,7 @@ form div:focus-within > .pay-field-label {
   display: none;
 }
 
-/* The chosen method's button 24px under the card */
+/* The chosen method's button 24px under the payment methods */
 .sign-up-panel + .sign-up-methods input[type="submit"] {
   margin-top: 24px;
   margin-bottom: 0;
