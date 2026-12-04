@@ -11,13 +11,10 @@ const prices = require("../../../config/billing/prices");
 const DAY_MS = 24 * 60 * 60 * 1000;
 const INTERVAL_MS = { month: 30 * DAY_MS, year: 365 * DAY_MS };
 
-// Currencies with no minor unit, as Stripe and PayPal count them, among the
-// ones the price list uses
-const ZERO_DECIMAL = ["jpy"];
+const prettyPrice = require("helper/prettyPrice");
 
-function decimals(currency) {
-  return ZERO_DECIMAL.includes(String(currency).toLowerCase()) ? 0 : 2;
-}
+// How many minor units a currency has: 0 for yen, 2 for the rest
+const decimals = prettyPrice.decimals;
 
 // "sandbox" or "live", whichever PayPal API this process talks to
 function paypalEnvironment() {
@@ -118,7 +115,16 @@ function fromStripe(planOrId, currency) {
         plan.stripe.lookup_key === object.lookup_key &&
         plan.currency === currency
     );
-    if (byKey) return byKey;
+    // A copy of the Price with its currency_options is the Price itself:
+    // it wins if the list has moved on since
+    const option = object.currency_options && object.currency_options[currency];
+    if (
+      byKey &&
+      (!option ||
+        typeof option.unit_amount !== "number" ||
+        option.unit_amount === byKey.amount)
+    )
+      return byKey;
   }
 
   if (!object) return null;
@@ -128,14 +134,19 @@ function fromStripe(planOrId, currency) {
 
   if (!INTERVAL_MS[interval]) return null;
 
-  // On a multi-currency Price the charged amount is in currency_options
+  // On a multi-currency Price the charged amount is in currency_options.
+  // Its own amount (unit_amount, or a Plan's amount) is in its own currency,
+  // USD for Blot's Prices, so it only counts when that is the currency
+  // charged: otherwise the amount is unknown, never the USD one.
   const option = object.currency_options && object.currency_options[currency];
-  const amount =
-    option && typeof option.unit_amount === "number"
-      ? option.unit_amount
-      : typeof object.amount === "number"
-        ? object.amount
-        : object.unit_amount;
+  const ownCurrency = String(object.currency || currency).toLowerCase();
+  let amount;
+
+  if (option && typeof option.unit_amount === "number")
+    amount = option.unit_amount;
+  else if (ownCurrency === currency)
+    amount =
+      typeof object.amount === "number" ? object.amount : object.unit_amount;
 
   if (typeof amount !== "number") return null;
 
@@ -206,29 +217,57 @@ function paypalPlanIdsForSignUp() {
     .reduce((ids, plan) => ids.concat(plan.paypal), []);
 }
 
-// "$6" for USD exactly as helper/prettyPrice shows it, and the currency's own
-// format otherwise
-function format(amount, currency) {
-  currency = String(currency || "usd").toLowerCase();
-  const units = amount / Math.pow(10, decimals(currency));
+// "$6" for USD, "€6" for EUR (helper/prettyPrice, which takes the options)
+function format(amount, currency, options) {
+  return prettyPrice(amount, currency, options);
+}
 
-  if (currency === "usd") return require("helper/prettyPrice")(amount);
+// The plan a Stripe subscription pays, priced in the currency it charges.
+// Read from the subscription's item (or its plan, as stored before #3096's
+// step 3) and the subscription's currency, never from the Price's own
+// amount alone: on a multi-currency Price that is the USD amount. Takes a
+// subscription as Stripe returns it or as it is stored on the user. Null
+// when the price can't be told.
+function fromSubscription(subscription) {
+  if (!subscription || typeof subscription !== "object") return null;
 
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    minimumFractionDigits: Number.isInteger(units) ? 0 : decimals(currency),
-  }).format(units);
+  const item =
+    subscription.items &&
+    Array.isArray(subscription.items.data) &&
+    subscription.items.data[0];
+
+  const price = (item && (item.price || item.plan)) || subscription.plan;
+
+  if (!price) return null;
+
+  const currency =
+    subscription.currency || (typeof price === "object" && price.currency);
+
+  return fromStripe(price, currency);
+}
+
+// The currencies offered to new customers, USD first, as lowercase codes
+function offeredCurrencies() {
+  return Object.keys(prices.CURRENCIES).filter(
+    (currency) => currency === "usd" || prices.CURRENCIES[currency].offered
+  );
+}
+
+function isOffered(currency) {
+  return offeredCurrencies().includes(String(currency || "").toLowerCase());
 }
 
 module.exports = {
   all,
   fromPaypal,
   fromStripe,
+  fromSubscription,
   counterpart,
   current,
   paypalPlanIdsForSignUp,
   paypalEnvironment,
+  offeredCurrencies,
+  isOffered,
   decimals,
   format,
   INTERVAL_MS,

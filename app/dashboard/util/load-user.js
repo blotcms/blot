@@ -1,4 +1,4 @@
-var prettyPrice = require("helper/prettyPrice");
+var plans = require("models/plans");
 var User = require("models/user");
 
 var PAY = "/sites/account/pay-subscription";
@@ -59,9 +59,15 @@ module.exports = async function (req, res, next) {
       return res.redirect(PAY);
     }
 
-    if (user.subscription && user.subscription.plan) {
-      res.locals.price = prettyPrice(user.subscription.plan.amount);
-      res.locals.interval = user.subscription.plan.interval;
+    // A site's price in the subscription's own currency, never the USD
+    // amount a multi-currency Price carries
+    var plan = user.usesPaypal
+      ? plans.fromPaypal(user.paypal.plan_id)
+      : user.subscription && plans.fromSubscription(user.subscription);
+
+    if (plan) {
+      res.locals.price = plans.format(plan.amount, plan.currency);
+      res.locals.interval = plan.interval;
     }
   } catch (err) {
     return next(err);

@@ -33,7 +33,7 @@ module.exports = async function emailConfirmPayment(user, invoice) {
 
   try {
     await email.CONFIRM_PAYMENT(user.uid, {
-      amountDue: prettyPrice(invoice.amount_due || 0),
+      amountDue: prettyPrice(invoice.amount_due || 0, invoice.currency),
       last4: defaultCardLast4(user),
     });
   } catch (err) {

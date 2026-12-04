@@ -113,6 +113,32 @@ describe("card payments with 3D Secure", function () {
     const params = this.stripe.subscriptions.create.calls.argsFor(0)[0];
     expect(params.payment_behavior).toEqual("allow_incomplete");
     expect(params.default_payment_method).toEqual("pm_1");
+    // No currency given: the Price or Plan's own, as before
+    expect("currency" in params).toBe(false);
+  });
+
+  it("charges the currency it is given, not the Price's default USD", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "active",
+        latest_invoice: { payment_intent: intent("succeeded") },
+      })
+    );
+
+    await cardPayment.startSubscription(request(), response(), {
+      flow: "sign-up",
+      customer: "cus_1",
+      newCustomer: true,
+      plan: "price_monthly",
+      currency: "eur",
+      quantity: 1,
+      paymentMethod: "pm_1",
+    });
+
+    const params = this.stripe.subscriptions.create.calls.argsFor(0)[0];
+    expect(params.currency).toBe("eur");
+    expect(params.items).toEqual([{ price: "price_monthly", quantity: 1 }]);
   });
 
   it("asks for 3D Secure when the bank wants it, then finishes", async function () {

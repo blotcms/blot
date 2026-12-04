@@ -171,6 +171,7 @@ async function main({
 module.exports = main;
 module.exports.check = check;
 module.exports.parseRates = parseRates;
+module.exports.fetchRates = fetchRates;
 module.exports.roundUp = roundUp;
 module.exports.offeredCurrencies = offeredCurrencies;
 

@@ -62,7 +62,19 @@
     {{/subscription}}
 
     {{^subscription}}
-      <p style="margin-top: 0;">{{price}} per month per site. You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p><br>
+      <p style="margin-top: 0;">{{price}} per month per site. You can cancel at any point. We automatically refund your payment in full if you delete your account in the first 30 days. You must agree to the <a href="/terms">terms of use</a>.</p>
+      {{#choose_currency}}
+      <p>
+        <label for="currency">Currency</label>
+        <select id="currency" name="currency" form="currency-form" onchange="this.form.submit()">
+          {{#currencies}}
+          <option value="{{code}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+          {{/currencies}}
+        </select>
+        <noscript><button type="submit" form="currency-form">Change</button></noscript>
+      </p>
+      {{/choose_currency}}
+      {{^choose_currency}}<br>{{/choose_currency}}
     {{/subscription}}
 
 <noscript>
@@ -73,12 +85,14 @@
   </p>
 </noscript>
 
+  {{#paypal_plan}}
   <div class="tabs">
    <input type="radio" id="card-radio" name="payment_method" value="card" checked>
     <label for="card-radio" style="cursor:pointer">Pay by card</label>
     <input type="radio" id="paypal-radio" name="payment_method" value="paypal">
     <label for="paypal-radio" style="cursor:pointer">Pay with PayPal</label>
   </div>
+  {{/paypal_plan}}
    
 <div id="card_method">
 
@@ -113,7 +127,7 @@
             border: none;
             border-top: 1px solid var(--border-color)
           " />
-        <p style="margin-top: 4px">{{ price }}.00</p>
+        <p style="margin-top: 4px">{{ total_due }}</p>
         <input
           type="submit"
           value="Subscribe"
@@ -123,15 +137,23 @@
         </div>
         <input type="hidden" name="_csrf" value="{{csrftoken}}">
         <input type="hidden" class="paymentMethod" name="paymentMethod" />
+        <input type="hidden" name="currency" value="{{currency}}" />
+        {{#paypal_plan}}
         <div id="paypal_method" style="display: none">
-         
+
           <div id="paypal-button-container"></div>
-        </div>  
+        </div>
+        {{/paypal_plan}}
       </form>
 
+      {{#choose_currency}}
+      <form id="currency-form" method="GET" action="/sign-up"></form>
+      {{/choose_currency}}
+
+      {{#paypal_plan}}
       <script src="https://www.paypal.com/sdk/js?client-id={{
           paypal_client_id
-        }}&vault=true&intent=subscription">
+        }}&vault=true&intent=subscription&currency={{paypal_currency}}">
     </script>
 
 
@@ -180,6 +202,7 @@
         })
         .render("#paypal-button-container"); // Renders the PayPal button
     </script>
+      {{/paypal_plan}}
 
 <script src="https://js.stripe.com/v3/"></script>
 <script>

@@ -179,17 +179,27 @@ PaymentMethod.route("/")
       // Started at no sites, so nothing is charged now, then raised to the
       // sites they have without proration. Classic billing mode, like
       // every subscription Blot has made so far (see cardPayment).
-      var subscription = await stripe.subscriptions.create({
+      // The same price, in the same currency: on a multi-currency Price,
+      // Stripe charges USD unless told otherwise
+      var previousItem = stripeClients.item(req.user.subscription);
+      var params = {
         customer: customer.id,
         items: [
           {
-            price: req.user.subscription.plan && req.user.subscription.plan.id,
+            price:
+              (previousItem && previousItem.price && previousItem.price.id) ||
+              (req.user.subscription.plan && req.user.subscription.plan.id),
             quantity: 0,
           },
         ],
         default_payment_method: req.newPaymentMethodId,
         billing_mode: { type: "classic" },
-      });
+      };
+
+      if (req.user.subscription.currency)
+        params.currency = req.user.subscription.currency;
+
+      var subscription = await stripe.subscriptions.create(params);
 
       var updatedSubscription = await stripe.subscriptions.update(
         subscription.id,

@@ -30,7 +30,9 @@ describe("account Stripe subscription check", function () {
     expect(await checkStripeSubscription(user, stripe)).toEqual({
       state: "found",
     });
-    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_1", {
+      expand: ["items.data.price.currency_options"],
+    });
     expect(stripe.subscriptions.list).not.toHaveBeenCalled();
   });
 

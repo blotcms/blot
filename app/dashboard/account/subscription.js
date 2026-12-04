@@ -65,10 +65,14 @@ Subscription.route("/billing-interval")
       req.user.subscription.plan &&
       req.user.subscription.plan.interval === "month";
 
-    let new_plan_amount_integer =
-      parseInt(req.new_plan_id.split("_").pop()) * 100;
+    // Both amounts in the subscription's own currency, from the price list
+    // or the Price, never the Price's USD amount
+    let currency = req.current_plan.currency;
+    let current_amount = req.current_plan.amount;
+    let new_plan_amount_integer = req.new_plan.amount;
     let new_amount = prettyPrice(
-      new_plan_amount_integer * req.user.subscription.quantity
+      new_plan_amount_integer * req.user.subscription.quantity,
+      currency
     );
     let percentage =
       (req.user.subscription.current_period_end - now) /
@@ -78,16 +82,14 @@ Subscription.route("/billing-interval")
     if (monthly) {
       proration = prettyPrice(
         new_plan_amount_integer * req.user.subscription.quantity -
-          percentage *
-            req.user.subscription.plan.amount *
-            req.user.subscription.quantity
+          percentage * current_amount * req.user.subscription.quantity,
+        currency
       );
     } else {
       credit = prettyPrice(
-        percentage *
-          req.user.subscription.plan.amount *
-          req.user.subscription.quantity -
-          new_plan_amount_integer * req.user.subscription.quantity
+        percentage * current_amount * req.user.subscription.quantity -
+          new_plan_amount_integer * req.user.subscription.quantity,
+        currency
       );
     }
 
@@ -128,7 +130,7 @@ Subscription.route("/billing-interval")
     res.message(
       req.baseUrl,
       "You are now billed once a " +
-        (subscription.plan.interval === "month" ? "month" : "year")
+        (req.new_plan.interval === "month" ? "month" : "year")
     );
   });
 
@@ -190,16 +192,37 @@ Subscription.route("/restart/pay")
     res.message(req.baseUrl, "Restarted your subscription");
   });
 
-function determineNewPlan(req, res, next) {
-  // The same price on the other interval, from the price list
-  const counterpart = plans.counterpart(
-    plans.fromStripe(req.user.subscription.plan)
-  );
-  let new_plan_id = counterpart && counterpart.stripe.plan;
+async function determineNewPlan(req, res, next) {
+  // The same price on the other interval, in the same currency, from the
+  // price list. A legacy plan switches to its legacy counterpart; a current
+  // one to the Price with the other interval's lookup_key, which charges
+  // the subscription's currency.
+  const current = plans.fromSubscription(req.user.subscription);
+  const counterpart = plans.counterpart(current);
 
-  if (!new_plan_id) return next(new Error("You cannot switch your plan"));
+  if (!counterpart) return next(new Error("You cannot switch your plan"));
 
-  req.new_plan_id = new_plan_id;
+  // A subscription on one of Stripe's legacy Plans (monthly_6) moves to the
+  // Plan for the other interval (yearly_72), as before the Prices
+  const item = stripe.item(req.user.subscription);
+  const priceID =
+    (item && item.price && item.price.id) ||
+    (req.user.subscription.plan && req.user.subscription.plan.id);
+  const onPlan = !!current.stripe.plan && current.stripe.plan === priceID;
+
+  try {
+    req.new_plan_id =
+      counterpart.legacy || (onPlan && counterpart.stripe.plan)
+        ? counterpart.stripe.plan
+        : await stripe.priceFor(counterpart);
+  } catch (err) {
+    return next(err);
+  }
+
+  if (!req.new_plan_id) return next(new Error("You cannot switch your plan"));
+
+  req.current_plan = current;
+  req.new_plan = counterpart;
 
   return next();
 }
@@ -355,10 +378,17 @@ async function recreateStripeSubscription(req, res, next) {
 
       await cardPayment.attachAsDefault(customer, paymentMethod);
 
+      // The same price as before, in the same currency: a subscription
+      // keeps the currency it started in (#3096)
+      var item = stripe.item(req.user.subscription);
+      var previousPrice =
+        (item && item.price && item.price.id) || req.user.subscription.plan.id;
+
       subscription = await cardPayment.startSubscription(req, res, {
         flow: "restart",
         customer: customer,
-        plan: req.user.subscription.plan.id,
+        plan: previousPrice,
+        currency: req.user.subscription.currency,
         quantity: req.user.subscription.quantity || 1,
         paymentMethod: paymentMethod,
       });
@@ -392,6 +422,10 @@ async function createStripeSubscription(req, res, next) {
       );
     } else {
       var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      // Priced in USD, as the page shows: these accounts were set up by
+      // hand, and the currency menu is only on the sign-up page
+      var plan = plans.current("month");
+      var price = await stripe.priceFor(plan);
       var customer = await cardPayment.createCustomer(
         req.user.email,
         paymentMethod
@@ -401,7 +435,8 @@ async function createStripeSubscription(req, res, next) {
         flow: "create",
         customer: customer.id,
         newCustomer: true,
-        plan: plans.current("month").stripe.plan,
+        plan: price,
+        currency: plan.currency,
         quantity: req.user.blogs.length,
         paymentMethod: paymentMethod,
       });

@@ -29,8 +29,14 @@ function rowFor(user) {
   }
 
   if (subscription.customer && STRIPE_CURRENT.includes(subscription.status)) {
-    const object = subscription.plan || {};
-    const plan = plans.fromStripe(object, subscription.currency);
+    // The item's Price when there is one (a multi-currency Price's plan
+    // carries only its USD amount), else the stored plan
+    const item =
+      subscription.items &&
+      Array.isArray(subscription.items.data) &&
+      subscription.items.data[0];
+    const object = (item && item.price) || subscription.plan || {};
+    const plan = plans.fromSubscription(subscription);
     return {
       key: "stripe " + object.id + " " + (subscription.currency || ""),
       provider: "stripe",

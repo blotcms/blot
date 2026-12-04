@@ -61,7 +61,7 @@ The module is consumed directly by the dashboard routes (sign-up, log-in, accoun
 
 | File | Description |
 |------|-------------|
-| `extend.js` | Annotates a user object with derived display properties before passing it to view templates. Removes sensitive fields (`passwordHash`, `credentials`, `created`, `welcomeEmailSent`). Adds `isSubscribed`, `willCancel`, `isFreeForLife`, `isUnpaid`, `isPastDue`, `needsToPay`, `isMonthly`, `totalFee`, `hasExpiredPaymentMethod`, `hasExpiringSoonPaymentMethod`, and formatted `pretty.*` fields. Also adds blog plurality helpers (`multipleBlogs`, `s`, `are`). |
+| `extend.js` | Annotates a user object with derived display properties before passing it to view templates. Removes sensitive fields (`passwordHash`, `credentials`, `created`, `welcomeEmailSent`). Adds `isSubscribed`, `willCancel`, `isFreeForLife`, `isUnpaid`, `isPastDue`, `needsToPay`, `isMonthly`, `totalFee` (in the minor units of `currency`), `currency`, `hasExpiredPaymentMethod`, `hasExpiringSoonPaymentMethod`, and formatted `pretty.*` fields. Also adds blog plurality helpers (`multipleBlogs`, `s`, `are`). |
 
 ### Email Scheduling
 

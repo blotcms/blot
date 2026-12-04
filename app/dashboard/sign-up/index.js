@@ -5,6 +5,8 @@ var NO_EMAIL = "Please enter an email address";
 var IN_USE = "That email address is already used by another Blot account.";
 var DECLINED = "Your card was declined, please try again.";
 var NO_CUSTOMER = "No Customer";
+var NO_CURRENCY =
+  "Blot is not available in that currency. Please choose another.";
 
 var Express = require("express");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
@@ -12,6 +14,8 @@ var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
 var plans = require("models/plans");
+var stripe = require("helper/stripe");
+var currency = require("./currency");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -103,14 +107,47 @@ paymentForm.get(function (req, res, next) {
     return res.redirect("/");
   }
 
+  var chosen = currency.choose(req, req.query.currency);
+  var plan = plans.current("month", chosen);
+
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
-  res.locals.paypal_plan = plans.current("month").paypal[0];
+  res.locals.currency = chosen;
+  res.locals.price = plans.format(plan.amount, chosen);
+  res.locals.total_due = plans.format(plan.amount, chosen, {
+    minorUnits: true,
+  });
+  res.locals.currencies = currencyChoices(chosen);
+  res.locals.choose_currency = !!res.locals.currencies;
+  // PayPal has one plan per currency: with none for this one, only cards
+  res.locals.paypal_plan = plan.paypal[0] || null;
+  res.locals.paypal_currency = chosen.toUpperCase();
   res.locals.paypal_client_id = config.paypal.client_id;
   res.render("dashboard/sign-up");
 });
+
+// The offered currencies for the page's currency menu, or null when USD is
+// the only one, so the menu isn't shown
+function currencyChoices(chosen) {
+  var offered = plans.offeredCurrencies();
+
+  if (offered.length < 2) return null;
+
+  return offered.map(function (code) {
+    var monthly = plans.current("month", code);
+    return {
+      code: code,
+      label:
+        code.toUpperCase() +
+        " (" +
+        plans.format(monthly.amount, code) +
+        " per month)",
+      selected: code === chosen,
+    };
+  });
+}
 
 // The first payment needed 3D Secure: confirm-payment.html posts the
 // PaymentIntent back here, without the email field, so this runs first
@@ -145,6 +182,22 @@ paymentForm.post(validateEmail, async function (req, res, next) {
   }
 
   const email = req.email;
+
+  // The currency the page showed. One no longer offered is refused rather
+  // than charged in another currency than the one shown.
+  const chosen = String((req.body && req.body.currency) || "usd").toLowerCase();
+
+  if (!plans.isOffered(chosen)) return next(new Error(NO_CURRENCY));
+
+  const plan = plans.current("month", chosen);
+  let price;
+
+  try {
+    price = await stripe.priceFor(plan);
+  } catch (err) {
+    return next(err);
+  }
+
   let customer;
 
   try {
@@ -168,7 +221,8 @@ paymentForm.post(validateEmail, async function (req, res, next) {
       flow: "sign-up",
       customer: customer.id,
       newCustomer: true,
-      plan: plans.current("month").stripe.plan,
+      plan: price,
+      currency: plan.currency,
       quantity: 1,
       paymentMethod: paymentMethod,
       keep: { email: email },
@@ -285,10 +339,22 @@ signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
 // This is error handling middleware
 // specific to the sign up page
 signup.use(function (err, req, res, next) {
-  if (err && err.message)
+  if (err && err.message) {
+    // Back to the page in the currency it was showing
+    var picked = req.body && req.body.currency;
+    var query =
+      typeof picked === "string" && plans.isOffered(picked)
+        ? "&currency=" + encodeURIComponent(picked.toLowerCase())
+        : "";
+
     return res.redirect(
-      req.baseUrl + req.path + "?error=" + encodeURIComponent(err.message)
+      req.baseUrl +
+        req.path +
+        "?error=" +
+        encodeURIComponent(err.message) +
+        query
     );
+  }
 
   next();
 });

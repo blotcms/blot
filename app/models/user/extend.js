@@ -1,6 +1,5 @@
 var amountInWords = require("helper/amountInWords");
 var prettyDate = require("helper/prettyDate");
-var prettyPrice = require("helper/prettyPrice");
 var plans = require("models/plans");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var markPaymentMethodExpiry = require("./paymentMethodExpiry");
@@ -22,16 +21,29 @@ module.exports = function extend(user) {
 
   if (subscription) {
     if (subscription.plan) {
-      user.totalFee = subscription.plan.amount * subscription.quantity;
+      // Priced in the subscription's own currency, from the price list or
+      // the Price: on a multi-currency Price the plan's amount is in USD.
+      // Null for a price that can't be told, which shows no price.
+      var stripePlan = plans.fromSubscription(subscription);
+      var interval = stripePlan
+        ? stripePlan.interval
+        : subscription.plan.interval;
+
+      user.totalFee = stripePlan
+        ? stripePlan.amount * subscription.quantity
+        : 0;
+      user.currency = stripePlan ? stripePlan.currency : undefined;
       user.pretty.amount = subscription.quantity;
       user.pretty.s = subscription.quantity === 1 ? "" : "s";
       user.pretty.amount_in_words = amountInWords(subscription.quantity);
-      user.pretty.interval = subscription.plan.interval;
+      user.pretty.interval = interval;
       user.pretty.expiry = prettyDate(subscription.current_period_end * 1000);
-      user.pretty.price = prettyPrice(
-        subscription.plan.amount * subscription.quantity
-      );
-      user.isMonthly = subscription.plan.interval === "month";
+      if (stripePlan)
+        user.pretty.price = plans.format(
+          stripePlan.amount * subscription.quantity,
+          stripePlan.currency
+        );
+      user.isMonthly = interval === "month";
     }
 
     if (subscription.cancel_at_period_end) user.cancel_at_period_end = true;
@@ -90,6 +102,7 @@ module.exports = function extend(user) {
 
     user.isMonthly = plan ? plan.interval === "month" : undefined;
     user.totalFee = plan ? plan.amount * quantity : 0;
+    user.currency = plan ? plan.currency : undefined;
     if (plan) user.pretty.interval = plan.interval;
     user.pretty.amount = quantity;
     user.pretty.s = quantity === 1 ? "" : "s";

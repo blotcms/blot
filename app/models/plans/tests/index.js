@@ -214,5 +214,134 @@ describe("plans", function () {
       expect(plans.format(600, "usd")).toBe("$6");
       expect(plans.format(7200, "usd")).toBe("$72");
     });
+
+    it("shows other currencies in their own format", function () {
+      expect(plans.format(600, "eur")).toBe("€6");
+      expect(plans.format(500, "gbp")).toBe("£5");
+      expect(plans.format(1000, "aud")).toBe("A$10");
+    });
+  });
+
+  describe("fromSubscription", function () {
+    // A subscription to the multi-currency Price as Stripe returns it: the
+    // item's plan and price carry the Price's own amount, in USD
+    function subscription(currency, priceOverrides) {
+      const price = Object.assign(
+        {
+          id: "price_monthly",
+          object: "price",
+          lookup_key: "blot_monthly",
+          currency: "usd",
+          unit_amount: 600,
+          recurring: { interval: "month" },
+        },
+        priceOverrides
+      );
+      return {
+        id: "sub_1",
+        currency,
+        quantity: 2,
+        plan: { id: "price_monthly", amount: 600, currency: "usd" },
+        items: {
+          data: [
+            {
+              quantity: 2,
+              plan: { id: "price_monthly", amount: 600, currency: "usd" },
+              price,
+            },
+          ],
+        },
+      };
+    }
+
+    it("prices the subscription in the currency it charges, not the Price's USD amount", function () {
+      const plan = plans.fromSubscription(subscription("aud"));
+      expect(plan.currency).toBe("aud");
+      expect(plan.amount).toBe(1000);
+      expect(plan.interval).toBe("month");
+      expect(plan.legacy).toBe(false);
+    });
+
+    it("reads yen without a minor unit", function () {
+      expect(plans.fromSubscription(subscription("jpy")).amount).toBe(1100);
+    });
+
+    it("prefers the Price's own currency_options when the list has moved on", function () {
+      const plan = plans.fromSubscription(
+        subscription("eur", { currency_options: { eur: { unit_amount: 500 } } })
+      );
+      expect(plan.amount).toBe(500);
+      expect(plan.currency).toBe("eur");
+    });
+
+    it("never falls back to the USD amount for another currency", function () {
+      // An older Price whose lookup_key moved on, stored without its
+      // currency_options: its amount in EUR can't be told
+      expect(
+        plans.fromSubscription(subscription("eur", { lookup_key: null }))
+      ).toBeNull();
+    });
+
+    it("reads a USD subscription on the Price", function () {
+      const plan = plans.fromSubscription(subscription("usd"));
+      expect(plan.amount).toBe(600);
+      expect(plan.currency).toBe("usd");
+    });
+
+    it("reads a subscription on a legacy Plan", function () {
+      const plan = plans.fromSubscription({
+        currency: "usd",
+        plan: { id: "monthly_4", amount: 400, interval: "month" },
+        items: {
+          data: [
+            {
+              plan: { id: "monthly_4", amount: 400, interval: "month" },
+              price: { id: "monthly_4", unit_amount: 400, currency: "usd" },
+            },
+          ],
+        },
+      });
+      expect(plan.amount).toBe(400);
+      expect(plans.counterpart(plan).stripe.plan).toBe("yearly_44");
+    });
+
+    it("reads a subscription stored in the 2011 shape, with no items", function () {
+      const plan = plans.fromSubscription({
+        plan: { id: "yearly_72", amount: 7200, interval: "year" },
+      });
+      expect(plan.amount).toBe(7200);
+      expect(plan.interval).toBe("year");
+    });
+
+    it("pairs a currency's monthly subscription with the yearly price in the same currency", function () {
+      const year = plans.counterpart(
+        plans.fromSubscription(subscription("gbp"))
+      );
+      expect(year.currency).toBe("gbp");
+      expect(year.amount).toBe(6000);
+      expect(year.stripe.lookup_key).toBe("blot_yearly");
+    });
+
+    it("returns null without a subscription", function () {
+      expect(plans.fromSubscription(null)).toBeNull();
+      expect(plans.fromSubscription({})).toBeNull();
+    });
+  });
+
+  describe("offeredCurrencies", function () {
+    it("lists USD and the currencies the price list offers", function () {
+      expect(plans.offeredCurrencies()).toEqual(["usd"]);
+      expect(plans.isOffered("USD")).toBe(true);
+      expect(plans.isOffered("eur")).toBe(false);
+      expect(plans.isOffered("xyz")).toBe(false);
+
+      prices.CURRENCIES.eur.offered = true;
+      try {
+        expect(plans.offeredCurrencies()).toEqual(["usd", "eur"]);
+        expect(plans.isOffered("eur")).toBe(true);
+      } finally {
+        prices.CURRENCIES.eur.offered = false;
+      }
+    });
   });
 });

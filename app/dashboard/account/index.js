@@ -22,10 +22,13 @@ Account.use(function (req, res, next) {
 // cache; the subscription pages always ask Stripe, and refresh the cache.
 const balances = new LRUCache({ max: 1000, ttl: 10 * 60 * 1000 });
 
-function describeBalance(balance) {
+// The customer's balance is in their currency, set by their first
+// subscription
+function describeBalance({ balance, currency }) {
   if (balance < 0)
-    return { credit: true, amount: prettyPrice(Math.abs(balance)) };
-  if (balance > 0) return { debit: true, amount: prettyPrice(balance) };
+    return { credit: true, amount: prettyPrice(Math.abs(balance), currency) };
+  if (balance > 0)
+    return { debit: true, amount: prettyPrice(balance, currency) };
 }
 
 function loadSubscriptionBalance({ cached } = {}) {
@@ -50,8 +53,9 @@ function loadSubscriptionBalance({ cached } = {}) {
       return next(err);
     }
 
-    balances.set(customerID, customer.balance);
-    res.locals.balance = describeBalance(customer.balance);
+    const balance = { balance: customer.balance, currency: customer.currency };
+    balances.set(customerID, balance);
+    res.locals.balance = describeBalance(balance);
     next();
   };
 }
