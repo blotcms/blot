@@ -12,7 +12,6 @@ const fs = require("fs");
 const path = require("path");
 const config = require("config");
 const clfdate = require("helper/clfdate");
-const { Reader } = require("mmdb-lib");
 
 const FILE = path.join(config.data_directory, "geoip", "dbip-country.mmdb");
 
@@ -33,6 +32,9 @@ function load() {
     const { mtimeMs } = fs.statSync(FILE);
 
     if (mtimeMs !== loadedMtime) {
+      // Required here, so processes that never look up a country never
+      // load it
+      const { Reader } = require("mmdb-lib");
       reader = new Reader(fs.readFileSync(FILE));
       loadedMtime = mtimeMs;
     }
