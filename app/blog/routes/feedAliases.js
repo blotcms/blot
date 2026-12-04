@@ -6,7 +6,7 @@ const { getViewByURL } = require("../lib/models");
 // Only requests nothing else answered reach here: a post, page, template
 // view, folder file or redirect at one of these addresses wins. Lower case,
 // without a trailing slash, matched on the path alone, since Blogger adds a
-// query string
+// query string. Squarespace's ?format=rss is formatRSS, below
 const FEED_PATHS = new Set([
   // WordPress, Substack, Medium, Bear Blog; Ghost redirects /feed/ to /rss/
   "/feed",
@@ -32,19 +32,12 @@ const FEED_PATHS = new Set([
   "/index.xml",
 ]);
 
-// Squarespace puts a blog's feed at its own address with ?format=rss
-function isFeedRequest(req) {
-  const path = req.path.toLowerCase().replace(/\/+$/, "");
-  return FEED_PATHS.has(path) || req.query.format === "rss";
-}
-
 const BLOT_FEED = "/feed.rss";
 
-module.exports = async function feedAliases(req, res, next) {
+// Sends the request to the site's feed, when its template has one
+async function toFeed(req, res, next) {
   try {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
-
-    if (!isFeedRequest(req)) return next();
 
     // A template without a feed has nowhere to send the reader
     const template = req.blog && req.blog.template;
@@ -57,4 +50,23 @@ module.exports = async function feedAliases(req, res, next) {
   } catch (err) {
     return next(err);
   }
-};
+}
+
+// After everything else: a feed address nothing on the site answered
+function feedAliases(req, res, next) {
+  const path = req.path.toLowerCase().replace(/\/+$/, "");
+  if (!FEED_PATHS.has(path)) return next();
+  return toFeed(req, res, next);
+}
+
+// Before posts and pages: Squarespace puts a blog's feed at the blog's own
+// address with ?format=rss, and that address is often the homepage, which a
+// Blot site always answers. Blot reads ?format= itself (?format=json on a
+// post), so ?format=rss means the feed wherever it appears
+function formatRSS(req, res, next) {
+  if (!req.query || req.query.format !== "rss") return next();
+  return toFeed(req, res, next);
+}
+
+module.exports = feedAliases;
+module.exports.formatRSS = formatRSS;

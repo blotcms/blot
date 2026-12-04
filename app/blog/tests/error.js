@@ -23,6 +23,7 @@ describe("errors", function () {
       "/RSS",
       "/feeds/posts/default?alt=rss",
       "/blog?format=rss",
+      "/?format=rss",
     ]) {
       const res = await this.get(path, { redirect: "manual" });
       expect(res.status).withContext(path).toEqual(301);
