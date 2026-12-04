@@ -35,9 +35,10 @@
 
 /* The template picked with "Use this template" (dashboard/sign-up/
    sign-up-header.html): one short row inside each step's card, under the
-   steps. A small screenshot, as tall as a field (.pay-field, 44px), in
-   the fields' ring and corners, then the template's name over a line
-   saying the site starts with it, in the terms' words (.sign-up-terms) */
+   steps, or under the price on the payment form. A small screenshot, as
+   tall as a field (.pay-field, 44px), in the fields' ring and corners,
+   then a line saying the site starts with it, in the terms' words
+   (.sign-up-terms) */
 .sign-up-template {
   display: flex;
   align-items: center;
@@ -66,12 +67,7 @@
   line-height: 18px;
 }
 
-.sign-up-template-name,
-.sign-up-template-note {
-  display: block;
-}
-
-.sign-up-template-name strong {
+.sign-up-template-text strong {
   color: var(--text-color);
   font-weight: 500;
 }

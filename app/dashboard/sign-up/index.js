@@ -199,6 +199,8 @@ function renderPaymentForm(req, res, method) {
   res.locals.signUpAction =
     "/sites/sign-up" +
     (template ? "?template=" + encodeURIComponent(template.slug) : "");
+  // The chosen template under the price, not the steps (sign-up-header.html)
+  res.locals.templateUnderPrice = true;
   res.render("dashboard/sign-up");
 }
 
