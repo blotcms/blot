@@ -73,10 +73,12 @@
         <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" maxlength="{{maxEmailLength}}" autofocus />
         <span class="pay-field-label" id="card-information">Card information</span>
         <div class="pay-card-fields" role="group" aria-labelledby="card-information">
-          <div class="pay-field pay-field-number"><div id="card-number"></div><span class="pay-brands" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span></div>
-          <div class="pay-field pay-field-expiry"><div id="card-expiry"></div></div>
-          <div class="pay-field pay-field-cvc"><div id="card-cvc"></div><img class="pay-cvc-icon" src="{{#cdn}}/images/payment/cvc.svg{{/cdn}}" alt="" width="30" height="20"></div>
+          <div class="pay-field pay-field-number"><div id="card-number"></div><span class="pay-brands pay-brands-all" aria-hidden="true"><img src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"></span><span class="pay-field-end" aria-hidden="true"><img class="pay-brand" data-brand="visa" src="{{#cdn}}/images/payment/visa.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="mastercard" src="{{#cdn}}/images/payment/mastercard.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="amex" src="{{#cdn}}/images/payment/amex.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="discover" src="{{#cdn}}/images/payment/discover.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="diners" src="{{#cdn}}/images/payment/diners.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="jcb" src="{{#cdn}}/images/payment/jcb.svg{{/cdn}}" alt="" width="24" height="16"><img class="pay-brand" data-brand="unionpay" src="{{#cdn}}/images/payment/unionpay.svg{{/cdn}}" alt="" width="24" height="16"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
+          <div class="pay-field pay-field-expiry"><div id="card-expiry"></div><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
+          <div class="pay-field pay-field-cvc"><div id="card-cvc"></div><img class="pay-cvc-icon" src="{{#cdn}}/images/payment/cvc.svg{{/cdn}}" alt="" width="30" height="20"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
         </div>
+        <!-- The first of the fields' errors, as Checkout gives one -->
+        <p class="pay-field-error" id="card-error" role="alert"></p>
       </div>
     </div>
     <div class="pay-method" data-method="paypal">
@@ -188,7 +190,7 @@
       }
     },
     invalid: {
-      color: '#df1b41'
+      color: 'rgb(220, 39, 39)'
     }
   };
 
@@ -201,10 +203,28 @@
   cardExpiry.mount('#card-expiry');
   cardCvc.mount('#card-cvc');
 
-  [[card, '#card-number'], [cardExpiry, '#card-expiry'], [cardCvc, '#card-cvc']].forEach(function (pair) {
+  // Each field's state as Checkout shows it: blue while focused; once
+  // Stripe finds an error, red with a warning icon at its end, and the
+  // first field's error under them all. The number field lists the brands
+  // until a digit is typed, then shows the one Stripe detects
+  var fieldErrors = {};
+  var cardError = document.getElementById('card-error');
+
+  function showFirstError() {
+    var first = ['number', 'expiry', 'cvc'].filter(function (name) {
+      return fieldErrors[name];
+    })[0];
+    cardError.textContent = first ? fieldErrors[first] : '';
+  }
+
+  [[card, 'number'], [cardExpiry, 'expiry'], [cardCvc, 'cvc']].forEach(function (pair) {
     var element = pair[0];
-    var field = document.querySelector(pair[1]).parentNode;
+    var name = pair[1];
+    var field = document.querySelector('.pay-field-' + name);
+
     element.on('focus', function () {
+      // Hold the card's top before an error line can change its height
+      pinCard();
       // reset the error message and enable the submit button
       document.getElementById('error').style.display = 'none';
       document.querySelector('input[type="submit"]').classList.remove('working');
@@ -214,7 +234,15 @@
       field.classList.remove('is-focused');
     });
     element.on('change', function (event) {
+      fieldErrors[name] = event.error ? event.error.message : '';
       field.classList.toggle('is-invalid', !!event.error);
+      showFirstError();
+
+      if (name !== 'number') return;
+      field.classList.toggle('is-filled', !event.empty);
+      field.querySelectorAll('.pay-brand').forEach(function (img) {
+        img.classList.toggle('is-shown', !event.empty && img.getAttribute('data-brand') === event.brand);
+      });
     });
   });
 

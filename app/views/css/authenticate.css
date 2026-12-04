@@ -240,10 +240,16 @@
   padding-bottom: 0;
 }
 
+/* As wide inside as Stripe Checkout's column, 378px (its payment list,
+   .pay-methods), with the card's 32px padding either side */
 .sign-up-page .authenticate-container {
-  max-width: 424px;
+  max-width: 442px;
   margin: 0 auto;
   padding: 0 0 2rem;
+}
+
+.sign-up-page .authenticate-container form {
+  max-width: 378px;
 }
 
 /* Wide enough that the card clears the logo and the close button, the
@@ -504,6 +510,17 @@ form div:focus-within > .pay-field-label {
   border-radius: 0 0 6px;
 }
 
+/* Invalid once Stripe says so: a pale red ring, red words (the element's
+   own style) and a warning at the field's end in place of its icon. A
+   focused field keeps its blue ring (.is-focused, after) */
+.pay-field.is-invalid {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px rgb(239, 152, 150),
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+}
+
 .pay-field.is-focused {
   z-index: 2;
   box-shadow:
@@ -512,17 +529,52 @@ form div:focus-within > .pay-field-label {
     0 0 0 3px rgba(50, 151, 211, 0.3);
 }
 
-.pay-field.is-invalid {
-  z-index: 1;
-  box-shadow:
-    0 0 0 1px #df1b41,
-    0 2px 4px rgba(0, 0, 0, 0.07);
-}
-
+/* The brands until a digit is typed, then the one detected, 12px from
+   the end */
 .pay-field .pay-brands {
   position: absolute;
   top: 14px;
   right: 16px;
+}
+
+.pay-field.is-filled .pay-brands-all {
+  display: none;
+}
+
+.pay-field-end {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  height: 16px;
+}
+
+.pay-brand {
+  display: none;
+  width: 24px;
+  height: 16px;
+}
+
+.pay-brand.is-shown {
+  display: block;
+}
+
+.pay-field-error-icon {
+  display: none;
+  width: 12px;
+  height: 12px;
+  color: rgb(220, 39, 39);
+}
+
+.pay-field.is-invalid .pay-field-error-icon {
+  display: block;
+}
+
+.pay-field.is-invalid .pay-brand,
+.pay-field.is-invalid .pay-brands,
+.pay-field.is-invalid .pay-cvc-icon {
+  display: none;
 }
 
 .pay-cvc-icon {
@@ -531,6 +583,19 @@ form div:focus-within > .pay-field-label {
   right: 12px;
   width: 30px;
   height: 16px;
+}
+
+/* The first field's error under the fields */
+.pay-field-error {
+  margin: 0;
+  padding-top: 4px;
+  color: rgb(220, 39, 39);
+  font-size: 13px;
+  line-height: 16.9px;
+}
+
+.pay-field-error:empty {
+  display: none;
 }
 
 /* The button under the list, as far below it as the list is wide of the
