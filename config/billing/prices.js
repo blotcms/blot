@@ -63,7 +63,7 @@ const CURRENCIES = {
   },
   gbp: {
     monthly: 500,
-    offered: true,
+    offered: false,
     paypal: {
       month: { sandbox: "P-71Y32415YV010252UNMI7B7Q", live: null },
       year: { sandbox: "P-262182599L772471DNMI7B7Y", live: null },
@@ -71,7 +71,7 @@ const CURRENCIES = {
   },
   eur: {
     monthly: 600,
-    offered: true,
+    offered: false,
     paypal: {
       month: { sandbox: "P-6RA55942G60756647NMI7B7Y", live: null },
       year: { sandbox: "P-1JV372605V9733912NMI7CAA", live: null },
@@ -95,7 +95,7 @@ const CURRENCIES = {
   },
   sek: {
     monthly: 7000,
-    offered: true,
+    offered: false,
     paypal: {
       month: { sandbox: "P-42H71353018221615NMI7CAQ", live: null },
       year: { sandbox: "P-58823115HD713943DNMI7CAY", live: null },
