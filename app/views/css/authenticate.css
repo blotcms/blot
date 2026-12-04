@@ -191,6 +191,25 @@
   letter-spacing: -0.01em;
 }
 
+/* The top of sign-up's payment step (dashboard/sign-up/index.html), from
+   the steps to the total, in the template cards' grey card (css/blot.css,
+   .template-preview-link), 32px over the payment methods. A chosen
+   template's own grey card is white in it, so it still shows */
+.sign-up-summary {
+  margin: 0 0 32px;
+  padding: 0 16px 16px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.sign-up-summary .sign-up-total {
+  margin-bottom: 0;
+}
+
+.sign-up-summary .sign-up-template-card {
+  background: #fff;
+}
+
 /* The cancellation, refund and terms, small, over the total due */
 .sign-up-terms {
   margin: 0 0 16px;
