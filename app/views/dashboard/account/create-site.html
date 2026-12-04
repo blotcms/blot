@@ -48,10 +48,11 @@
        a site that changes it is created only for this one -->
   <input type="hidden" name="quote" value="{{cost.quote}}">
   <input type="hidden" name="timeZone" value="">
+  {{#fromImport}}<input type="hidden" name="from_import" value="{{fromImport}}">{{/fromImport}}
   {{> message}}
     <div  style="margin-top: 24px;">
 <label for="title_input">Title</label>
-<input id="title_input" type="text" name="title" value="Untitled site">
+<input id="title_input" type="text" name="title" value="{{siteTitle}}">
 
   <!-- What creating the site does to the bill, in one sentence, right
        above the button that agrees to it (costOf in

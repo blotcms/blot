@@ -576,6 +576,27 @@ describe("create site states the bill before creating", function () {
     expect(res.redirect).toHaveBeenCalledWith("/sites/account/create-site");
   });
 
+  it("keeps an import and title when it shows the page first", function () {
+    const { res } = post(user(1, 1), {
+      from_import: "0123456789abcdef0123456789abcdef",
+      title: "Restored",
+    });
+    const url = res.redirect.calls.argsFor(0)[0];
+    expect(url).toContain("import=0123456789abcdef0123456789abcdef");
+    expect(url).toContain("title=Restored");
+  });
+
+  it("charges today for every site the subscription starts paying for", function () {
+    const now = Math.floor(Date.now() / 1000);
+    const customer = user(1, 3, {
+      current_period_start: now - 15 * 86400,
+      current_period_end: now + 15 * 86400,
+    });
+    const cost = quoteFor(customer);
+    // Three more sites paid for, half a month each: $9 of $6 a site
+    expect(cost.today).toBe("$9");
+  });
+
   it("needs no quote for a site the subscription already pays for", function () {
     const customer = user(2, 1);
     expect(quoteFor(customer).covered).toBe(true);

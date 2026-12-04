@@ -134,10 +134,23 @@ CreateBlog.route("/")
       res.locals.signupSteps = signupSteps(2);
     }
 
+    // Sent here from an import or the sites list to see the bill first:
+    // the form posts their import and title again
+    const imports = require("export/imports");
+    const fromImport = imports.validID(req.query.import)
+      ? req.query.import
+      : null;
+    const siteTitle =
+      typeof req.query.title === "string" && req.query.title.trim()
+        ? req.query.title.trim().slice(0, 200)
+        : "Untitled site";
+
     res.render("dashboard/account/create-site", {
       title: "Create site",
       first_site,
       signupTemplate,
+      fromImport,
+      siteTitle,
     });
   })
 
@@ -261,8 +274,16 @@ function requireAgreedCost(req, res, next) {
   if (req.body.quote === cost.quote) return next();
 
   // From a button with no amount beside it (the sites list, an import):
-  // the page shows it first
-  if (!req.body.quote) return res.redirect(req.baseUrl);
+  // the page shows it first, keeping the import and title to post again
+  if (!req.body.quote) {
+    const query = new URLSearchParams();
+    if (require("export/imports").validID(req.body.from_import))
+      query.set("import", req.body.from_import);
+    if (typeof req.body.title === "string" && req.body.title.trim())
+      query.set("title", req.body.title.trim().slice(0, 200));
+    const search = query.toString();
+    return res.redirect(req.baseUrl + (search ? "?" + search : ""));
+  }
 
   res.message(
     req.baseUrl,
@@ -348,8 +369,11 @@ function costOf(user) {
 
   if (stripePlan && start && end && end * 1000 > Date.now()) {
     var share = (end * 1000 - Date.now()) / ((end - start) * 1000);
+    // Every site the subscription starts paying for: one, or more for an
+    // account with sites it never paid for (dashboard/site/delete.js),
+    // whose quantity rises to all of them
     cost.today = prettyPrice(
-      Math.round(Math.min(1, share) * plan.amount),
+      Math.round(Math.min(1, share) * plan.amount * (sites - paidFor)),
       plan.currency
     );
   }
