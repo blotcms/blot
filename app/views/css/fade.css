@@ -10,7 +10,11 @@
    image (a person, a tool) is hidden and shown with it, words and all. The fade is an animation, not a
    transition, so it leaves the cards' own opacity transitions alone. */
 @media (prefers-reduced-motion: no-preference) {
-  .js-fade img[data-fade]:not(.is-loaded),
+  /* A group is hidden by its opacity. An image isn't: it is hidden by its
+     visibility (below) and fades in by the animation alone. Hiding it by
+     opacity too would start the template cards' own opacity transition
+     as it loads, under the animation, and Safari can leave the two stuck
+     part way, a screenshot showing faint for good */
   .js-fade [data-fade-group]:not(.is-loaded) {
     opacity: 0;
   }
