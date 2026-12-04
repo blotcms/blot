@@ -1,7 +1,9 @@
-<!-- The plan in a grey card (css/blot.css), on Pricing and the homepage -->
+<!-- The plan in a grey card (css/blot.css), on Pricing and the homepage.
+     The footer's currency menu (partials/currency-menu.html) swaps the
+     price marked data-price for the visitor's currency -->
 <section class="pricing-plan" aria-label="Plan">
   <div class="pricing-amount">
-    <p class="pricing-price">{{price}}</p>
+    <p class="pricing-price"><span data-price="month">{{price}}</span></p>
     <p class="pricing-period">per month per site</p>
   </div>
 

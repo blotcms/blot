@@ -16,11 +16,24 @@ describe("prettyPrice", function () {
     expect(prettyPrice(650, "EUR")).toBe("€6.50");
     expect(prettyPrice(500, "gbp")).toBe("£5");
     expect(prettyPrice(1000, "aud")).toBe("A$10");
+    expect(prettyPrice(1000, "cad")).toBe("CA$10");
+    expect(prettyPrice(1000, "nzd")).toBe("NZ$10");
     expect(prettyPrice(600, "chf")).toMatch(/^CHF\s6$/);
-    expect(prettyPrice(7000, "sek")).toMatch(/^SEK\s70$/);
     // Yen has no minor unit: 1100 is ¥1,100
     expect(prettyPrice(1100, "jpy")).toBe("¥1,100");
     expect(prettyPrice(600, "usd")).toBe("$6");
+  });
+
+  it("writes each currency as its home country's shops do", function () {
+    // Intl puts a no-break space between number and symbol
+    const spaced = (price) => price.replace(/\s/g, " ");
+    expect(spaced(prettyPrice(7000, "sek"))).toBe("70 kr");
+    expect(spaced(prettyPrice(6950, "sek"))).toBe("69,50 kr");
+    expect(spaced(prettyPrice(4500, "dkk"))).toBe("45 kr.");
+    expect(spaced(prettyPrice(7000, "nok"))).toBe("70 kr");
+    expect(spaced(prettyPrice(2500, "pln"))).toBe("25 zł");
+    expect(spaced(prettyPrice(15000, "czk"))).toBe("150 Kč");
+    expect(spaced(prettyPrice(1234500, "sek"))).toBe("12 345 kr");
   });
 
   it("can always show the minor units", function () {

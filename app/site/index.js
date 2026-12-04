@@ -80,6 +80,15 @@ site.use("/stripe-webhook", require("dashboard/webhooks/stripe_webhook"));
 
 site.use("/paypal-webhook", require("dashboard/webhooks/paypal_webhook"));
 
+// The currency to suggest for this visitor's country (helper/geoip), which
+// the public footer's script asks for (partials/currency-menu.html). Never
+// cached: it depends on the address asking.
+const currency = require("dashboard/sign-up/currency");
+site.get("/currency", (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  res.json({ currency: currency.suggest(req) });
+});
+
 // The documentation
 // ------------
 // The least important application. It serves the documentation

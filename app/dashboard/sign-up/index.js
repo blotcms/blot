@@ -108,6 +108,15 @@ paymentForm.get(function (req, res, next) {
   }
 
   var chosen = currency.choose(req, req.query.currency);
+
+  // A currency picked from this page's menu is kept, as the public footer's
+  // menu keeps it (js/currency.js), so other pages show it too
+  if (currency.offered(req.query.currency))
+    res.cookie("currency", chosen, {
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      sameSite: "lax",
+      secure: true,
+    });
   var plan = plans.current("month", chosen);
 
   res.locals.title = "Sign up";

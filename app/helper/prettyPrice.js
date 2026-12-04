@@ -5,12 +5,30 @@ const ensure = require("helper/ensure");
 // ones the price list (config/billing/prices.js) uses
 const ZERO_DECIMAL = ["jpy"];
 
+// How each currency is written, after the retailers in its home country:
+// "70 kr", "45 kr.", "25 zł", "150 Kč", "CHF 6". The euro is written as in
+// Ireland, "€6.50", the English form, so pages and emails match wherever
+// the customer is. Dollars outside the US keep their prefix ("A$9",
+// "CA$8"), as Apple's Australian store does, so they are never taken for
+// USD. Anything not listed is written in English.
+const LOCALES = {
+  eur: "en-IE",
+  gbp: "en-GB",
+  sek: "sv-SE",
+  dkk: "da-DK",
+  nok: "nb-NO",
+  pln: "pl-PL",
+  czk: "cs-CZ",
+  chf: "de-CH",
+  jpy: "en-JP",
+};
+
 function decimals(currency) {
   return ZERO_DECIMAL.includes(String(currency || "usd").toLowerCase()) ? 0 : 2;
 }
 
 // An amount in the currency's minor units, as Stripe and PayPal count them,
-// for people to read: "$6", "$6.50", "€6", "£5", "¥1,100". Whole amounts
+// for people to read: "$6", "$6.50", "€6", "£5", "¥1,100", "70 kr". Whole amounts
 // drop their minor unit, unless options.minorUnits is set ("$6.00"). USD
 // unless a currency is given.
 function prettyPrice(amount, currency, options) {
@@ -34,7 +52,7 @@ function prettyPrice(amount, currency, options) {
   const units = amount / Math.pow(10, places);
   const whole = Number.isInteger(units) && !options.minorUnits;
 
-  return new Intl.NumberFormat("en", {
+  return new Intl.NumberFormat(LOCALES[currency] || "en", {
     style: "currency",
     currency: currency.toUpperCase(),
     minimumFractionDigits: whole ? 0 : places,

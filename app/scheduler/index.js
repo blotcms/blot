@@ -17,6 +17,8 @@ const zombies = require("./zombies");
 const checkCardTesters = require("./check-card-testers");
 const subscriptionLifecycleJob = require("./subscription-lifecycle");
 const checkPrices = require("./check-prices");
+const geoipUpdate = require("helper/geoip/update");
+const geoip = require("helper/geoip");
 const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
@@ -331,6 +333,24 @@ module.exports = function () {
       }
     }
   );
+
+  // The country database that suggests a currency (helper/geoip). DB-IP
+  // publishes a new one at the start of each month. Fetched straight away
+  // when it is missing, as on a new host.
+  console.log(clfdate(), "Scheduled monthly update of the GeoIP database");
+  lock.cron("geoip", { date: 3, hour: 6, minute: 0 }, async function () {
+    try {
+      await geoipUpdate.update();
+    } catch (err) {
+      console.log(clfdate(), "Error updating the GeoIP database", err);
+    }
+  });
+
+  if (!fs.existsSync(geoip.FILE)) {
+    geoipUpdate.update().catch(function (err) {
+      console.log(clfdate(), "Error downloading the GeoIP database", err);
+    });
+  }
 
   console.log(clfdate(), "Scheduled daily check of suspected fraudulent users");
   lock.cron("check-card-testers", { hour: 11, minute: 0 }, async function () {

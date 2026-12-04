@@ -19,6 +19,12 @@
 
     <p>Blot does not sell your personal information and shares it only as required by law.</p>
 
+    {{#currencyMenu}}
+    <!-- Only once more than USD is offered (site/views.js), when the
+         lookup runs. DB-IP's licence (CC BY 4.0) asks for the credit -->
+    <p>To show prices in your currency, Blot looks up which country your IP address is in, using <a href="https://db-ip.com">IP geolocation by DB-IP</a>. Blot does not store the result. A currency you pick is kept in a cookie in your browser.</p>
+    {{/currencyMenu}}
+
     <p>Blot monitors request volumes and response times, including pages with exceptional response times, to maintain the service.</p>
 
     <p>You may delete your account and its associated data at any time, subject to a 30-day backup retention period.</p>
