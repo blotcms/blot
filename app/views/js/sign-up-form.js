@@ -68,7 +68,6 @@ function init(root) {
   const find = (selector) => form.querySelector(selector);
 
   const cardRadio = find('input[name="payment_method"][value="card"]');
-  const paypalRadio = find('input[name="payment_method"][value="paypal"]');
   const cardAction = find("#card_action");
   const paypalMethod = find("#paypal_method");
   const button = find('input[type="submit"]');
@@ -89,27 +88,30 @@ function init(root) {
     container.classList.add("is-pinned");
   }
 
-  // The chosen method's row open, its button under the list
+  // The chosen method's row open, its button under the list: the card's
+  // blue one, PayPal's, or Apple Pay's or Google Pay's
   function showMethod() {
     pinCard();
-    const card = cardRadio.checked;
-    find('.pay-method[data-method="card"]').classList.toggle(
-      "is-selected",
-      card
-    );
-    if (paypalRadio) {
-      find('.pay-method[data-method="paypal"]').classList.toggle(
-        "is-selected",
-        !card
+    const chosen = find('input[name="payment_method"]:checked');
+    const method = chosen ? chosen.value : "card";
+    form.querySelectorAll(".pay-method").forEach((row) => {
+      row.classList.toggle("is-selected", row.dataset.method === method);
+    });
+    if (paypalMethod)
+      paypalMethod.classList.toggle("is-hidden", method !== "paypal");
+    form.querySelectorAll("[data-wallet-action]").forEach((action) => {
+      action.classList.toggle(
+        "is-hidden",
+        action.dataset.walletAction !== method
       );
-      paypalMethod.classList.toggle("is-hidden", card);
-    }
-    cardAction.classList.toggle("is-hidden", !card);
+    });
+    cardAction.classList.toggle("is-hidden", method !== "card");
     hideError();
   }
 
-  cardRadio.addEventListener("change", showMethod);
-  if (paypalRadio) paypalRadio.addEventListener("change", showMethod);
+  form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+    radio.addEventListener("change", showMethod);
+  });
 
   // The browser kept another choice than the page drew (going back, or
   // chosen before this ran)
@@ -247,12 +249,7 @@ function init(root) {
         });
       });
 
-      // Never in the card's way: wallets that can't load are just absent
-      try {
-        expressCheckout();
-      } catch (err) {
-        noExpress();
-      }
+      wallets();
     })
     .catch(() => {
       stripeFailed = true;
@@ -260,53 +257,63 @@ function init(root) {
       showError(NO_STRIPE);
     });
 
-  // Apple Pay and Google Pay, above the list, on a device that has one.
-  // The wallet gives a card PaymentMethod and the email, and the form
-  // posts them as it does a typed card's, so the server charges both the
-  // same way, 3D Secure included
-  function noExpress() {
-    const express = find("[data-express]");
-    if (!express) return;
-    express.classList.remove("is-loading");
-    express.classList.add("is-unavailable");
+  // Apple Pay and Google Pay, each its own row in the list on a device that
+  // has it, with its own button under the list once chosen. The wallet
+  // gives a card PaymentMethod and the email, and the form posts them as it
+  // does a typed card's, so the server charges both the same way, 3D Secure
+  // included. A wallet that can't load (an old-style publishable key, a
+  // blocker) is just absent, and the card is never in its way
+  const WALLETS = { applepay: "applePay", googlepay: "googlePay" };
+
+  function wallets() {
+    Object.keys(WALLETS).forEach((method) => {
+      try {
+        wallet(method, WALLETS[method]);
+      } catch (err) {
+        // stays hidden
+      }
+    });
   }
 
-  function expressCheckout() {
-    const express = find("[data-express]");
+  function wallet(method, name) {
+    const row = find('.pay-method[data-method="' + method + '"]');
+    const action = find('[data-wallet-action="' + method + '"]');
     const amount = parseInt(form.dataset.amount, 10);
-    if (!express) return;
-    if (!amount) return noExpress();
+    if (!row || !action || !amount) return;
 
     const elements = stripe.elements({
       mode: "subscription",
       amount: amount,
       currency: form.dataset.currency || "usd",
-      // Wallets only, which pay with a card: no Link, PayPal through
-      // Stripe, Klarna or the rest (#3096's design constraints)
+      // Wallets pay with a card: nothing else Stripe offers here
+      // (#3096's design constraints)
       paymentMethodTypes: ["card"],
       // The form posts a PaymentMethod, as a typed card's, and the server
       // confirms it: Stripe only lets Elements make one with this
       paymentMethodCreation: "manual",
     });
 
+    const paymentMethods = {
+      applePay: "never",
+      googlePay: "never",
+      link: "never",
+      paypal: "never",
+      amazonPay: "never",
+      klarna: "never",
+    };
+    paymentMethods[name] = "auto";
+
     const element = elements.create("expressCheckout", {
       buttonHeight: 44,
-      paymentMethods: {
-        applePay: "auto",
-        googlePay: "auto",
-        link: "never",
-        paypal: "never",
-        amazonPay: "never",
-        klarna: "never",
-      },
+      paymentMethods: paymentMethods,
     });
 
+    // The row only once Stripe says the device can pay this way
     element.on("ready", (event) => {
-      const methods = event.availablePaymentMethods;
-      const any = methods && Object.keys(methods).some((key) => methods[key]);
-      if (any) pinCard();
-      express.classList.remove("is-loading");
-      express.classList.toggle("is-unavailable", !any);
+      const available = event.availablePaymentMethods;
+      if (!available || !available[name]) return;
+      pinCard();
+      row.hidden = false;
     });
 
     // The sheet asks for the email Blot's account needs and, on Apple Pay,
@@ -362,7 +369,8 @@ function init(root) {
       form.submit();
     });
 
-    element.mount(find("#express-checkout"));
+    // Inside the action, whose classes Stripe would otherwise replace
+    element.mount(action.querySelector("[data-wallet-button]"));
   }
 
   // The card's brand in the number field, once Stripe knows it, as
