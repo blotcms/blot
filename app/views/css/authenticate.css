@@ -113,6 +113,27 @@
   }
 }
 
+/* Sign up's total (dashboard/sign-up/index.html), as a checkout's last
+   line: under a hairline, Total on the left and the amount on the right,
+   a little larger, both on one baseline */
+.sign-up-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.sign-up-total strong {
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Sign up's price (dashboard/sign-up/index.html), as a checkout states
    it: the amount large with its period beside it, smaller, on its
    baseline */
