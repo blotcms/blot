@@ -202,8 +202,10 @@
      same 32px as the button's below */
   margin: 28px auto 0;
   overflow: hidden;
-  border-radius: 12px;
-  background: #4f4f52;
+  /* The template cards' corners and grey (.home-template), the desktop
+     under the windows */
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
   box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
   transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
 }
@@ -390,6 +392,13 @@
 /* (pane's own rule is keyed on html[data-os], hence the long selector) */
 .home-video .home-video-scene .home-video-desktop .pane[data-view="desktop"][data-pin] .pane-tree {
   column-gap: 24px;
+}
+
+/* pane draws desktop labels white with a shadow, for a dark desktop:
+   dark and plain on the light grey one */
+.home-video .home-video-scene .home-video-desktop .pane-label {
+  color: #1a1a1a;
+  text-shadow: none;
 }
 
 .home-video-browser {
