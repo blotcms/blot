@@ -127,7 +127,7 @@
 
 /* Sign up's total (dashboard/sign-up/index.html), as a checkout's last
    line: under a hairline, Total on the left and the amount on the right,
-   a little larger, both on one baseline */
+   as the terms above them (.sign-up-terms), both on one baseline */
 .sign-up-total {
   display: flex;
   align-items: baseline;
@@ -136,28 +136,26 @@
   padding-top: 12px;
   border-top: 1px solid var(--border-color);
   color: var(--text-color);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 24px;
 }
 
 /* "Total" as the steps' current one (.sign-up-step.is-current) */
 .sign-up-total span {
   color: var(--medium-text-color);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
 }
 
-/* The amount as the terms above it (.sign-up-terms) */
 .sign-up-total strong {
   color: var(--medium-text-color);
-  font-size: 13px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
 /* Sign up's price (dashboard/sign-up/index.html), as a checkout states
    it: the amount large with its period beside it, smaller, on its
-   baseline */
+   baseline, in a line of 32px */
 .sign-up-price {
   margin: 16px 0 24px;
 }
@@ -177,6 +175,7 @@
   color: var(--text-color);
   font-size: 24px;
   font-weight: 600;
+  line-height: 24px;
   letter-spacing: -0.01em;
 }
 
@@ -580,10 +579,22 @@ form div:focus-within > .pay-field-label {
   display: none;
 }
 
-/* The chosen method's button 24px under the payment methods */
+/* The chosen method's button 24px under the payment methods. Pay and
+   subscribe as Stripe Checkout's own button rather than the other steps'
+   pill: as tall as a payment field (.pay-field, 44px), with its corners
+   and its 16px words, in Checkout's medium weight, so it sits with the
+   fields above it and with PayPal's buttons, which are square-cornered
+   too */
 .sign-up-panel + .sign-up-methods input[type="submit"] {
+  box-sizing: border-box;
+  height: 44px;
   margin-top: 24px;
   margin-bottom: 0;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
 }
 
 /* Powered by Stripe under the pay button, as Stripe Checkout's footer:
@@ -614,7 +625,9 @@ form div:focus-within > .pay-field-label {
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
    across the top of the form, Sign up then an arrow then Create website
    (the arrow is the list's ::before, ordered between its two items, in
-   the upcoming step's lighter grey). This step's name in the darker grey */
+   the upcoming step's lighter grey). This step's name in the darker grey.
+   The size of Powered by Stripe (.sign-up-powered), the smallest words in
+   the payment methods' card, and the weight of its labels */
 .sign-up-steps {
   display: flex;
   align-items: center;
@@ -627,8 +640,8 @@ form div:focus-within > .pay-field-label {
 .sign-up-steps::before {
   order: 1;
   color: var(--light-text-color);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 15.6px;
   content: "\2192";
   /* Decorative: screen readers skip it where alt text is supported */
   content: "\2192" / "";
@@ -638,8 +651,8 @@ form div:focus-within > .pay-field-label {
   margin: 0;
   padding: 0;
   color: var(--light-text-color);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 15.6px;
 }
 
 .sign-up-step:last-child {
@@ -648,7 +661,7 @@ form div:focus-within > .pay-field-label {
 
 .sign-up-step.is-current {
   color: var(--medium-text-color);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* The first site's title (dashboard/account/create-site.html), as wide as
