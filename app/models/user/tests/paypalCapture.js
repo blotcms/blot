@@ -146,8 +146,8 @@ describe("PayPal capture", function () {
       throw new Error("The operation was aborted");
     };
 
-    expect((await paypalCapture.pay(user, now)).outcome).toBe("declined");
-    expect((await paypalCapture.pay(user, now)).outcome).toBe("declined");
+    expect((await paypalCapture.pay(user, now)).outcome).toBe("unconfirmed");
+    expect((await paypalCapture.pay(user, now)).outcome).toBe("unconfirmed");
 
     this.state.capture = async () => ({
       status: 422,

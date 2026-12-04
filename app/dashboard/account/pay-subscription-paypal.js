@@ -69,6 +69,11 @@ var OUTCOMES = {
     "PayPal could not take the payment. Please check your payment method on PayPal, then try again.",
     true,
   ],
+  unconfirmed: [
+    PAGE,
+    "PayPal didn't confirm whether it took the payment. Please wait a few minutes, then reload this page before trying again: paying again won't charge you twice.",
+    true,
+  ],
   stuck: [
     PAGE,
     "Something went wrong: PayPal took your payment but would not restart your subscription. Blot has been told and will sort it out, so please don't pay again.",

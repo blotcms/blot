@@ -122,6 +122,8 @@ async function activate(id, reason) {
 //   busy       another payment for this account is in progress
 //   pending    PayPal shows a payment still pending
 //   declined   PayPal would not take the payment
+//   unconfirmed the capture timed out or PayPal failed: it may have been
+//              taken, and paying again reuses its request id
 //   stuck      captured, but PayPal would not reactivate the subscription:
 //              marked (awaitingActivation) and the admin emailed
 //
@@ -179,6 +181,8 @@ async function payLocked(user, id, now) {
 
   var suspendedHere = false;
   var captured = false;
+  var capturing = false;
+  var unconfirmed = false;
 
   try {
     if (String(paypal.status).toUpperCase() === "ACTIVE") {
@@ -188,6 +192,7 @@ async function payLocked(user, id, now) {
       suspendedHere = true;
     }
 
+    capturing = true;
     await call(
       "POST",
       id,
@@ -210,12 +215,14 @@ async function payLocked(user, id, now) {
       await client.set(attemptKey, String(attempt + 1), {
         EX: ATTEMPT_SECONDS,
       });
+    else if (capturing) unconfirmed = true;
   }
 
   // Reactivated once paid, or put back as it was if Blot suspended it and
   // the payment failed, so PayPal carries on retrying. A subscription PayPal
   // itself suspended stays suspended until it is paid.
-  if (!captured && !suspendedHere) return { outcome: "declined" };
+  if (!captured && !suspendedHere)
+    return { outcome: unconfirmed ? "unconfirmed" : "declined" };
 
   var active = await activate(
     id,
@@ -224,7 +231,10 @@ async function payLocked(user, id, now) {
       : "Payment failed, PayPal carries on retrying"
   );
 
-  if (active) return { outcome: captured ? "paid" : "declined" };
+  if (active)
+    return {
+      outcome: captured ? "paid" : unconfirmed ? "unconfirmed" : "declined",
+    };
 
   if (captured)
     await client.set(
@@ -242,7 +252,9 @@ async function payLocked(user, id, now) {
     console.error("Could not email the admin about", id, err);
   }
 
-  return { outcome: captured ? "stuck" : "declined" };
+  return {
+    outcome: captured ? "stuck" : unconfirmed ? "unconfirmed" : "declined",
+  };
 }
 
 module.exports = {
