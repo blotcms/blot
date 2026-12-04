@@ -34,10 +34,14 @@ describe("errors", function () {
   });
 
   it("leaves another platform's feed address alone without a feed", async function () {
-    await this.template({ "entries.html": "{{#entries}}{{/entries}}" });
+    await this.template({
+      "entries.html": "{{#entries}}{{/entries}}",
+      "error.html": "Not found",
+    });
 
     const res = await this.get("/feed/", { redirect: "manual" });
     expect(res.status).toEqual(404);
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("lets a redirect take another platform's feed address", async function () {
