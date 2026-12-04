@@ -3,13 +3,14 @@ var _ = require("lodash");
 var urlNormalizer = require("helper/urlNormalizer");
 var UID = require("helper/makeUid");
 var makeSlug = require("helper/makeSlug");
-var metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
 var withoutExtension = require("helper/withoutExtension");
 var redis = require("models/client");
 var Permalink = require("build/prepare/permalink");
 var Key = require("./key").url;
 var model = require("./model");
 var Blog = require("models/blog");
+var hasExactView = require("models/template/hasExactView");
+var hasURLMetadata = require("./hasURLMetadata");
 var get = require("./get");
 var debug = require("debug")("blot:entry:set");
 
@@ -48,7 +49,6 @@ function isFolderPostEntry(entry) {
 
 function Candidates(blog, entry) {
   var candidates = [];
-  var metadataByLowercaseKey = metadataCaseInsensitive(entry.metadata);
   var folderPost = isFolderPostEntry(entry);
 
   var format = blog.permalink.isCustom
@@ -57,12 +57,7 @@ function Candidates(blog, entry) {
 
   // Don't use the permalink format for pages
   // or posts with user specified permalinks.
-  if (
-    !metadataByLowercaseKey.permalink &&
-    !metadataByLowercaseKey.link &&
-    !metadataByLowercaseKey.url &&
-    !entry.page
-  ) {
+  if (!hasURLMetadata(entry) && !entry.page) {
     entry.permalink = Permalink(blog.timeZone, format, entry);
     debug("Permalink", entry.permalink);
   }
@@ -140,10 +135,10 @@ function Candidates(blog, entry) {
     // no file behind it, so they may use their plus-stripped path as URL.
     if (entry.path && candidate === entry.path && !folderPost) return false;
 
-    // Otherwise we are pretty liberal: we allow posts and pages
-    // to have the same URL as a template view. This lets us set
-    // an index page for example directly from the folder using
-    // the metadata `Link: /`. Think carefuly before changing this.
+    // A candidate may match a template view here: setUrl skips it only
+    // when it is new to the blog (see below). The URL the author chose
+    // with metadata always stays, which lets us set an index page for
+    // example directly from the folder using the metadata `Link: /`.
     return true;
   });
 
@@ -153,18 +148,20 @@ function Candidates(blog, entry) {
 }
 
 // Resolves to whether the candidate url is taken by another visible entry,
-// and if so the path of that entry.
+// and if so the path of that entry. held is whether any entry, this one
+// included, has claimed the url before (its url key exists).
 async function check(blogID, candidate, entryID) {
   var key = Key(blogID, candidate);
 
   var existingID = await redis.get(key);
 
   // This url is available and unused
-  if (!existingID) return { taken: false, conflictingEntryPath: null };
+  if (!existingID)
+    return { taken: false, held: false, conflictingEntryPath: null };
 
   // This url points to this entry already
   if (existingID === entryID)
-    return { taken: false, conflictingEntryPath: null };
+    return { taken: false, held: true, conflictingEntryPath: null };
 
   // This url points to a different entry
   var existingEntry;
@@ -177,18 +174,19 @@ async function check(blogID, candidate, entryID) {
 
   // For some reason (bug) the url key was
   // set but the entry does not exist. Claim the url.
-  if (!existingEntry) return { taken: false, conflictingEntryPath: null };
+  if (!existingEntry)
+    return { taken: false, held: true, conflictingEntryPath: null };
 
   // The existing entry has since moved to a different url
   // (perhaps the author modified its permalink etc...)
   // so this entry can claim this url.
   if (existingEntry.url !== candidate)
-    return { taken: false, conflictingEntryPath: null };
+    return { taken: false, held: true, conflictingEntryPath: null };
 
   // The existing entry was deleted after claiming this
   // url, so this entry can claim it.
   if (existingEntry.deleted)
-    return { taken: false, conflictingEntryPath: null };
+    return { taken: false, held: true, conflictingEntryPath: null };
 
   // If we reach this far down, it means the entry
   // which has claimed this url is still visible and
@@ -224,6 +222,10 @@ async function setUrl(blogID, entry) {
 
   var candidates = Candidates(blog, entry);
   var firstCandidate = candidates[0];
+
+  // The URL the author chose with metadata, which may match a template view
+  var chosenURL =
+    hasURLMetadata(entry) && entry.permalink ? firstCandidate : null;
   var firstCandidateTaken = false;
   var firstCandidateConflictingPath = null;
 
@@ -242,6 +244,18 @@ async function setUrl(blogID, entry) {
 
       continue;
     }
+
+    // A URL Blot picks never takes a template view's URL, so a post called
+    // "Writing" doesn't hide the template's /writing page. Only a URL new to
+    // the blog is skipped: one an entry already holds or held (this entry's
+    // own, or a renamed file's) stays, so no page a visitor sees moves. The
+    // blog route still serves the entry over the view at its URL.
+    if (
+      !checked.held &&
+      candidate !== chosenURL &&
+      (await hasExactView(blog.template, candidate))
+    )
+      continue;
 
     await redis.set(Key(blogID, candidate), entry.id);
 
