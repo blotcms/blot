@@ -3,6 +3,7 @@ var eachUser = require("../each/user");
 var getConfirmation = require("../util/getConfirmation");
 var Blog = require("models/blog");
 var removal = require("models/user/removal");
+var deletionWarning = require("models/user/deletionWarning");
 
 var argv = process.argv.slice(2);
 var FAST_MODE = argv.indexOf("-fast") !== -1 || argv.indexOf("--fast") !== -1;
@@ -129,6 +130,25 @@ async function collectCandidates() {
     var candidate = removal.removalCandidate(user, overdue);
 
     if (!candidate) return;
+
+    // Not until the daily job has warned the customer and the date the
+    // warning gave has come (confirmRemoval checks this again)
+    var held;
+
+    try {
+      held = await deletionWarning.holdReason(
+        user.uid,
+        removal.deletionDueAt(user, overdue)
+      );
+    } catch (err) {
+      logUserError(user, "checking the deletion warning for", err);
+      return;
+    }
+
+    if (held) {
+      console.log(colors.dim("Not yet " + user.email + ": " + held));
+      return;
+    }
 
     await withBlogs(user, candidate);
   });

@@ -6,6 +6,7 @@ var stripe = require("helper/stripe");
 var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var prettyPrice = require("helper/prettyPrice");
+var prettyDate = require("helper/prettyDate");
 var checkStripeSubscription = require("./util/stripeSubscription");
 var cardPayment = require("./util/cardPayment");
 const plans = require("models/plans");
@@ -23,7 +24,17 @@ Subscription.route("/cancel")
   .all(requireSubscription)
 
   .get(function (req, res) {
+    // The account closes when the paid period ends and is deleted a month
+    // later (subscriptionLifecycle.deletionDue)
+    var periodEnd = req.user.usesPaypal
+      ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
+      : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
+
+    periodEnd = Math.max(periodEnd || 0, Date.now());
+
     res.render("dashboard/account/cancel", {
+      closes: prettyDate(periodEnd),
+      deletion: prettyDate(periodEnd + subscriptionLifecycle.ONE_MONTH_MS),
       title: "Cancel your subscription",
       // Only an ACTIVE PayPal subscription is cancelled at PayPal
       paypal: req.user.paypal && req.user.paypal.status === "ACTIVE",
@@ -164,6 +175,14 @@ Subscription.route("/restart")
 
   .all(requireCancelledSubscription)
 
+  // A subscription Stripe has ended can't be resumed, only started again,
+  // as when a closed account restarts
+  .all(function (req, res, next) {
+    if (req.user.subscription.status === "canceled")
+      return res.redirect("/sites/account/subscription/restart/pay");
+    next();
+  })
+
   .get(function (req, res) {
     res.render("dashboard/account/restart", {
       title: "Restart your subscription",
@@ -232,7 +251,10 @@ async function requireCancelledSubscription(req, res, next) {
   // Only a cancelled Stripe subscription can be restarted: PayPal can't
   // reactivate a cancelled subscription. Historical PayPal data on a user
   // with a Stripe subscription doesn't matter.
+  // A closed PayPal account reopens with a new subscription, paid by card.
   if (!req.user.subscription || !req.user.subscription.customer) {
+    if (req.user.isDisabled && !req.user.isSubscribed)
+      return res.redirect("/sites/account/subscription/create");
     return res.redirect("/account/subscription");
   }
 
@@ -399,7 +421,7 @@ async function recreateStripeSubscription(req, res, next) {
       if (!subscription) return;
     }
 
-    await User.set(req.user.uid, { subscription: subscription });
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
@@ -447,12 +469,21 @@ async function createStripeSubscription(req, res, next) {
       if (!subscription) return;
     }
 
-    await User.set(req.user.uid, { subscription: subscription });
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
 
   next();
+}
+
+// A closed account reopens once its new subscription is paid: the account
+// and its sites come back, as the webhook does on a subscription update
+async function saveStartedSubscription(user, subscription) {
+  if (user.isDisabled && subscription.status === "active")
+    return await User.enable(user, { subscription: subscription });
+
+  await User.set(user.uid, { subscription: subscription });
 }
 
 async function retrieveSubscription(req, res, next) {

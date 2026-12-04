@@ -53,6 +53,7 @@ var User = require("models/user");
 var emailRecovered = require("models/user/emailRecovered");
 var emailConfirmPayment = require("models/user/emailConfirmPayment");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+var deletionDates = require("models/user/deletionDates");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
 var stripeClients = require("helper/stripe");
 var stripeEvents = require("./stripeEvents");
@@ -537,7 +538,8 @@ async function update_subscription(customer_id, subscription) {
     email.CLOSED(user.uid);
 
   if (confirmInvoice) await sendConfirmPayment(user, confirmInvoice);
-  else if (overdue) email.OVERDUE(user.uid);
+  else if (overdue)
+    email.OVERDUE(user.uid, { dates: deletionDates.overdue(null) });
 
   if (recovered) await emailRecovered(user.uid, subscription.id);
 

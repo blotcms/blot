@@ -295,7 +295,10 @@ describe("Stripe subscription webhooks", function () {
 
       await post(this, subscriptionUpdated(this));
 
-      expect(email.OVERDUE).toHaveBeenCalledWith(this.user.uid);
+      expect(email.OVERDUE).toHaveBeenCalledWith(
+        this.user.uid,
+        jasmine.any(Object)
+      );
       expect(email.CONFIRM_PAYMENT).not.toHaveBeenCalled();
     });
   });
@@ -578,7 +581,10 @@ describe("Stripe subscription webhooks", function () {
     it("sends the overdue email when the subscription falls past_due", async function () {
       await stored(this, "active");
       await sendPastDueUpdate(this, false);
-      expect(email.OVERDUE).toHaveBeenCalledWith(this.user.uid);
+      expect(email.OVERDUE).toHaveBeenCalledWith(
+        this.user.uid,
+        jasmine.any(Object)
+      );
     });
 
     it("sends nothing on a later update while it stays past_due", async function () {
@@ -596,7 +602,10 @@ describe("Stripe subscription webhooks", function () {
         },
       });
       await sendPastDueUpdate(this, false);
-      expect(email.OVERDUE).toHaveBeenCalledWith(this.user.uid);
+      expect(email.OVERDUE).toHaveBeenCalledWith(
+        this.user.uid,
+        jasmine.any(Object)
+      );
     });
 
     it("does not send the overdue email once the subscription is cancelled", async function () {

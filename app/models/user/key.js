@@ -42,6 +42,18 @@ module.exports = {
     return "user:" + uid + ":overdue_reminder_email:" + invoiceId;
   },
 
+  // When Blot warned a closed account that it will delete it, and the date
+  // the warning gave (models/user/deletionWarning). Cleared when the
+  // account reopens.
+  deletionWarning: function (uid) {
+    return "user:" + uid + ":deletion_warning";
+  },
+
+  // Held while the deletion warning is being sent
+  deletionWarningClaim: function (uid) {
+    return "user:" + uid + ":deletion_warning:sending";
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },

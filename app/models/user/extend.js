@@ -3,6 +3,7 @@ var prettyDate = require("helper/prettyDate");
 var plans = require("models/plans");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var markPaymentMethodExpiry = require("./paymentMethodExpiry");
+var deletionDates = require("./deletionDates");
 
 module.exports = function extend(user) {
   // True if the user has set a password, false otherwise
@@ -134,6 +135,16 @@ module.exports = function extend(user) {
       user.pretty.unit_price = plans.format(plan.amount, plan.currency);
     }
     user.pretty.several = quantity > 1;
+  }
+
+  // A cancelled account closes when its paid period ends and Blot deletes
+  // it a month later: the dates the cancel page, the closed account page
+  // and the cancellation emails give
+  var cancelled = deletionDates.cancelled(user);
+
+  if (cancelled) {
+    user.pretty.closes = cancelled.closes;
+    user.pretty.deletion = cancelled.deletion;
   }
 
   // Whether to show a "manage payment methods" link at all: true for any

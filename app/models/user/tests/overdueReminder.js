@@ -3,6 +3,7 @@ var email = require("helper/email");
 var key = require("../key");
 var overdueSince = require("../overdueSince");
 var overdueReminder = require("../overdueReminder");
+var prettyDate = require("helper/prettyDate");
 
 describe("user overdueReminder", function () {
   var uid = "user_overdue_reminder_test";
@@ -51,6 +52,10 @@ describe("user overdueReminder", function () {
     expect(overdueSince.firstOpenInvoice).toHaveBeenCalledWith("sub_1");
     expect(email.OVERDUE_REMINDER).toHaveBeenCalledWith(uid, {
       sites: "your site",
+      dates: {
+        closes: prettyDate(now - 8 * DAY + 30 * DAY),
+        deletion: prettyDate(now - 8 * DAY + 60 * DAY),
+      },
     });
   });
 
@@ -77,12 +82,10 @@ describe("user overdueReminder", function () {
     await client.del(key.overdueReminderEmail(uid, "in_1"));
     await overdueReminder.send(user({ blogs: [] }), now);
 
-    expect(email.OVERDUE_REMINDER.calls.argsFor(0)[1]).toEqual({
-      sites: "your sites",
-    });
-    expect(email.OVERDUE_REMINDER.calls.argsFor(1)[1]).toEqual({
-      sites: null,
-    });
+    expect(email.OVERDUE_REMINDER.calls.argsFor(0)[1].sites).toEqual(
+      "your sites"
+    );
+    expect(email.OVERDUE_REMINDER.calls.argsFor(1)[1].sites).toBeNull();
   });
 
   it("leaves paying, paused, cancelling and closed accounts alone", async function () {

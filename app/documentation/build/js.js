@@ -28,6 +28,20 @@ module.exports =
 
     console.log(clfdate(), "built home-carousel.min.js");
 
+    // The template pages' colours and fonts to try, with the template
+    // editor's controls: js/template-modal.js loads it when a page that has
+    // them is shown, so the rest of the brochure doesn't carry its colour
+    // picker
+    await build({
+      entryPoints: [join(source, "js/template-customise.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      outfile: join(destination, "template-customise.min.js"),
+    });
+
+    console.log(clfdate(), "built template-customise.min.js");
+
     await build({
       entryPoints: [join(source, "js/dashboard.js")],
       bundle: true,

@@ -1,0 +1,7 @@
+Blot will delete your account on {{{deletion}}}
+
+Your Blot account is closed{{#blogs.length}} and your site{{s}} {{are}} offline{{/blogs.length}}. On {{deletion}}, Blot will delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}}, and this can't be undone.
+
+To keep your account, [log in]({{{site}}}/sites/log-in) and restart your subscription. To keep a copy, [export your site{{s}}]({{{site}}}/sites/log-in?then=/sites/account/export) before then.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.

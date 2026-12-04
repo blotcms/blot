@@ -3,8 +3,9 @@
 
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
-  <p>If you <b>cancel your subscription</b>, {{#blogs.length}}your site{{user.s}} will go offline and {{/blogs.length}}your account will close on <b>{{user.pretty.expiry}}</b>. Until then you can use your account as normal, and you can restart your subscription at any time before that date to carry on as you were.{{#paypal}} PayPal will not take any further payments.{{/paypal}}</p>
+  <p>If you <b>cancel your subscription</b>, your account will close on <b>{{closes}}</b>{{#user.blogs.length}} and your site{{user.s}} will go offline{{/user.blogs.length}}. Until then you can use your account as normal, and you can restart your subscription at any time to carry on as you were.{{#paypal}} PayPal will not take any further payments.{{/paypal}}</p>
 
+  <p>A month after it closes, on <b>{{deletion}}</b>, Blot will delete your account{{#user.blogs.length}} and its site{{user.s}}{{/user.blogs.length}}. Until then you can <a href="/sites/account/export">export your site{{user.s}}</a> to keep a copy.</p>
 
   <p>If you would rather close your account immediately, consider <a href="/sites/account/subscription/delete">deleting your account</a> instead.</p>
 

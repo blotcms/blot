@@ -23,9 +23,12 @@
             <!-- 70% of the page's first column, three quarters of the window
                  less its margins and gap (css/blot.css), or of the whole
                  width on phones. The widths are made by documentation/build/
-                 index.js, in WebP. Its <picture> waits for AVIF copies again:
-                 production's image can't encode AVIF yet -->
+                 index.js, in AVIF for the browsers that read it and WebP for
+                 the rest -->
             <picture>
+                <source type="image/avif"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w, {{#cdn}}/images/examples/{{slug}}/0-1200.avif{{/cdn}} 1200w, {{#cdn}}/images/examples/{{slug}}/0-1600.avif{{/cdn}} 1600w"
+                    sizes="(max-width: 480px) calc(70vw - 22px), (max-width: 768px) calc(70vw - 34px), calc(52.5vw - 50px)">
                 <img class="template-preview-image" data-fade
                     src="{{#cdn}}/images/examples/{{slug}}/0-1200.webp{{/cdn}}"
                     srcset="{{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w, {{#cdn}}/images/examples/{{slug}}/0-1200.webp{{/cdn}} 1200w, {{#cdn}}/images/examples/{{slug}}/0-1600.webp{{/cdn}} 1600w"
@@ -41,6 +44,7 @@
             <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Use this template</a>
             <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
         </div>
+
 
         <!-- The template's folder in a grey card, under the actions. With a
              ZIP, the whole card downloads it, its label at the card's
@@ -58,6 +62,33 @@
             {{/zip}}
         {{#zip}}</a>{{/zip}}
         {{^zip}}</div>{{/zip}}
+
+        <!-- Under the folder, the template's colours and fonts to try on
+             its demo, with the template editor's controls
+             (dashboard/template/controls, which documentation/build/
+             templates.js adds to the partials) and js/template-customise.js,
+             which js/template-modal.js loads -->
+        {{#customise}}
+        <p class="template-customise-intro">Try its colours and fonts. Change much more in a few clicks, or <a href="/developers">edit its source</a> in full.</p>
+        <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
+            data-preview-origin="{{{origin}}}"
+            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
+            data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
+            data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
+            {{#colors.length}}
+            <div class="template-customise-group">
+                <h2 class="template-customise-heading">Colors</h2>
+                {{#colors}}{{> color}}{{/colors}}
+            </div>
+            {{/colors.length}}
+            {{#fonts.length}}
+            <div class="template-customise-group">
+                <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
+                {{#fonts}}{{> font}}{{/fonts}}
+            </div>
+            {{/fonts.length}}
+        </aside>
+        {{/customise}}
 
 
         {{#README}}

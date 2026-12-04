@@ -38,6 +38,7 @@ const zip = require("templates/demo/zip");
 const tools = require("./tools");
 const templates = require("./templates");
 const generateThumbnail = require("./generate-thumbnail");
+const screenshotCopies = require("./screenshot-copies");
 const featuredAvatar = require("./featured-avatar");
 
 // The longer side of the video thumbnail's photos, in px
@@ -45,12 +46,6 @@ const HOME_VIDEO_ICON = 80;
 // The width of the larger copies the thumbnail's site shows, in px
 const HOME_VIDEO_LARGE = 640;
 
-// The template screenshots' copies, 0-<width>.webp (0-card.webp at 840) and
-// 0-<width>.avif. The cards show at 90 to 430px wide and use up to 840; the
-// template's page shows it at about half the window's width, up to 1600
-const CARD_WIDTHS = [240, 360, 480, 640];
-const PAGE_WIDTHS = [1200, 1600];
-const AVIF_WIDTHS = [...CARD_WIDTHS, 840, ...PAGE_WIDTHS];
 const gitCommits = require("../tools/git-commits").build;
 const prerender = require("../prerender");
 
@@ -89,6 +84,11 @@ function scriptInputs() {
     join(__dirname, "html.js"),
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
+    // templates.js bakes the template editor's colour and font controls
+    // into each template's page
+    join(__dirname, "../../dashboard/site/template/load/color-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/font-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/util/font.js"),
     join(__dirname, "pageSpecificAssets.js"),
     // This file's own copy step (handle) and the thumbnails it makes
     __filename,
@@ -567,32 +567,10 @@ const handle =
           { width: 48 }
         );
         if (basename(path) === "0.png") {
-          await generateThumbnail(
+          await screenshotCopies(
             join(SOURCE_DIRECTORY, path),
-            join(DESTINATION_DIRECTORY, dirname(path), "0-card.webp"),
-            { width: 840 }
+            join(DESTINATION_DIRECTORY, dirname(path))
           );
-          // The template cards' srcset (index.html, templates/
-          // template-list.html): the cards show at 90 to 430px wide, so
-          // a browser picks the nearest of these for its screen instead
-          // of downscaling the 840px copy
-          for (const width of [...CARD_WIDTHS, ...PAGE_WIDTHS]) {
-            await generateThumbnail(
-              join(SOURCE_DIRECTORY, path),
-              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.webp`),
-              { width }
-            );
-          }
-          // The same in AVIF, which browsers that read it take instead
-          // (<picture> in index.html, templates/template-list.html and
-          // templates/template.html)
-          for (const width of AVIF_WIDTHS) {
-            await generateThumbnail(
-              join(SOURCE_DIRECTORY, path),
-              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.avif`),
-              { width }
-            );
-          }
         }
       } else if (
         path.startsWith("images/home-video/") &&

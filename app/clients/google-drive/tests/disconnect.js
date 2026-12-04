@@ -6,6 +6,7 @@ function load(file, stubs) {
   vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
     module,
     exports: module.exports,
+    console,
     require: (name) =>
       Object.prototype.hasOwnProperty.call(stubs, name)
         ? stubs[name]
@@ -68,20 +69,34 @@ const loadForget = (database) =>
     },
   });
 
+function loadDisconnect(database) {
+  const removed = [];
+  const set = [];
+  const accessRemoved = [];
+  const disconnect = load("../disconnect", {
+    "./database": database,
+    "./forget": loadForget(database),
+    "./serviceAccount/removeFolderAccess": async (account) =>
+      accessRemoved.push({
+        folderId: account.folderId,
+        serviceAccountId: account.serviceAccountId,
+      }),
+    "sync/seize": async (blogID, fn) => fn(),
+    "clients/util/placeholders": {
+      removeAtDisconnect: async (blogID) => removed.push(blogID),
+    },
+    "models/blog": { set: async (blogID, data) => set.push([blogID, data]) },
+  });
+  return { disconnect, removed, set, accessRemoved };
+}
+
 describe("Drive disconnect", function () {
   it("forgets the blog's records, removes its placeholders and clears its client", async function () {
     const { database, calls } = fakeDatabase({
       "blog-1": { folderId: "folder-1", serviceAccountId: "account" },
     });
-    const removed = [];
-    const set = [];
-    const disconnect = load("../disconnect", {
-      "./forget": loadForget(database),
-      "clients/util/placeholders": {
-        removeAtDisconnect: async (blogID) => removed.push(blogID),
-      },
-      "models/blog": { set: async (blogID, data) => set.push([blogID, data]) },
-    });
+    const { disconnect, removed, set, accessRemoved } =
+      loadDisconnect(database);
 
     await disconnect("blog-1");
 
@@ -91,6 +106,109 @@ describe("Drive disconnect", function () {
     ]);
     expect(removed).toEqual(["blog-1"]);
     expect(set).toEqual([["blog-1", { client: "" }]]);
+    expect(accessRemoved).toEqual([
+      { folderId: "folder-1", serviceAccountId: "account" },
+    ]);
+  });
+
+  it("keeps access to a folder another blog syncs on the same service account", async function () {
+    const { database } = fakeDatabase({
+      "blog-1": { folderId: "folder-1", serviceAccountId: "account" },
+      "blog-2": { folderId: "folder-1", serviceAccountId: "account" },
+    });
+    const { disconnect, accessRemoved } = loadDisconnect(database);
+
+    await disconnect("blog-1");
+
+    expect(accessRemoved).toEqual([]);
+  });
+
+  it("removes access when the other blog uses a different service account", async function () {
+    const { database } = fakeDatabase({
+      "blog-1": { folderId: "folder-1", serviceAccountId: "account" },
+      "blog-2": { folderId: "folder-1", serviceAccountId: "other" },
+    });
+    const { disconnect, accessRemoved } = loadDisconnect(database);
+
+    await disconnect("blog-1");
+
+    expect(accessRemoved).toEqual([
+      { folderId: "folder-1", serviceAccountId: "account" },
+    ]);
+  });
+
+  it("removes no access for a blog with no Drive account", async function () {
+    const { database } = fakeDatabase({});
+    const { disconnect, accessRemoved, set } = loadDisconnect(database);
+
+    await disconnect("blog-1");
+
+    expect(accessRemoved).toEqual([]);
+    expect(set).toEqual([["blog-1", { client: "" }]]);
+  });
+});
+
+describe("Drive folder access removal", function () {
+  function loadRemove(drive) {
+    return load("../serviceAccount/removeFolderAccess", {
+      "./createDriveClient": async () => drive,
+      "helper/clfdate": () => "",
+    });
+  }
+
+  function fakeDrive({ deleteError } = {}) {
+    const deleted = [];
+    return {
+      deleted,
+      about: {
+        get: async () => ({ data: { user: { permissionId: "perm-1" } } }),
+      },
+      permissions: {
+        delete: async (params) => {
+          if (deleteError) throw deleteError;
+          deleted.push(params);
+        },
+      },
+    };
+  }
+
+  it("deletes the service account's own permission on the folder", async function () {
+    const drive = fakeDrive();
+
+    await loadRemove(drive)({
+      folderId: "folder-1",
+      serviceAccountId: "account",
+    });
+
+    expect(drive.deleted).toEqual([
+      { fileId: "folder-1", permissionId: "perm-1", supportsAllDrives: true },
+    ]);
+  });
+
+  it("swallows Drive's errors, so a disconnect still finishes", async function () {
+    const error = Object.assign(new Error("insufficientFilePermissions"), {
+      code: 403,
+    });
+    spyOn(console, "error");
+
+    await loadRemove(fakeDrive({ deleteError: error }))({
+      folderId: "folder-1",
+      serviceAccountId: "account",
+    });
+
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("is quiet when the folder is no longer shared", async function () {
+    const error = Object.assign(new Error("not found"), { code: 404 });
+    spyOn(console, "error");
+
+    await loadRemove(fakeDrive({ deleteError: error }))({
+      folderId: "folder-1",
+      serviceAccountId: "account",
+    });
+
+    expect(console.error).not.toHaveBeenCalled();
   });
 });
 
