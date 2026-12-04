@@ -163,9 +163,14 @@ async function payLocked(user, id, now) {
   // repeated after a timeout or a double submit is one payment. Each one
   // PayPal turned down bumps the attempt, so the customer can try again
   // after fixing their payment method.
-  var episode = await require("./paypalOverdue").episodeStart(
+  var paypalOverdue = require("./paypalOverdue");
+  var episode = await paypalOverdue.episodeStart(
     user.uid,
-    { subscriptionID: id, startedAt: startedAt },
+    {
+      subscriptionID: id,
+      startedAt: startedAt,
+      paidAt: paypalOverdue.lastPaidAt(paypal),
+    },
     false
   );
   var attemptKey = key.paypalCaptureAttempt(user.uid, id, episode);

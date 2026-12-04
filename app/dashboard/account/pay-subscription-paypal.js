@@ -98,7 +98,11 @@ PayPal.get("/", async function (req, res, next) {
   try {
     startedAt = await paypalOverdue.episodeStart(
       req.user.uid,
-      { subscriptionID: id, startedAt: startedAt },
+      {
+        subscriptionID: id,
+        startedAt: startedAt,
+        paidAt: paypalOverdue.lastPaidAt(paypal),
+      },
       false
     );
   } catch (err) {

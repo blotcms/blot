@@ -159,6 +159,25 @@ async function paypalReason(user, candidate, now) {
   // failed payments.
   var behind = subscriptionLifecycle.paypalOverdueStartedAtMs(live);
 
+  // Later failures move PayPal's latest failure forward: the episode's
+  // first missed payment, as Blot stored it, counts while PayPal shows no
+  // payment since. Required here: paypalOverdue loads the email module.
+  if (behind && candidate && candidate.reason === "overdue") {
+    var paypalOverdue = require("./paypalOverdue");
+    behind = Math.min(
+      behind,
+      await paypalOverdue.episodeStart(
+        user.uid,
+        {
+          subscriptionID: id,
+          startedAt: behind,
+          paidAt: paypalOverdue.lastPaidAt(live),
+        },
+        false
+      )
+    );
+  }
+
   if (candidate && candidate.reason === "overdue" && behind) {
     if (behind + 2 * ONE_MONTH_MS <= now) return null;
 

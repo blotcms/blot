@@ -29,11 +29,28 @@ function episode(user) {
   var startedAt = subscriptionLifecycle.paypalOverdueSince(user);
   if (!startedAt || !user.paypal.id) return null;
 
-  return { subscriptionID: user.paypal.id, startedAt: startedAt };
+  return {
+    subscriptionID: user.paypal.id,
+    startedAt: startedAt,
+    paidAt: lastPaidAt(user.paypal),
+  };
 }
 
-function sameEpisode(stored, startedAt) {
-  return Boolean(stored) && startedAt > stored - SAME_EPISODE_MS;
+// When PayPal last took a payment on the subscription, as ms, or null
+function lastPaidAt(paypal) {
+  var billing = (paypal && paypal.billing_info) || {};
+  var time = billing.last_payment && Date.parse(billing.last_payment.time);
+  return time || null;
+}
+
+// A stored start PayPal has had a payment since is an episode the customer
+// paid off, even if Blot missed the event that would have ended it
+function sameEpisode(stored, missed) {
+  return (
+    Boolean(stored) &&
+    missed.startedAt > stored - SAME_EPISODE_MS &&
+    !(missed.paidAt && missed.paidAt > stored)
+  );
 }
 
 // When the missed payment started, as Blot first saw it: the start stored
@@ -44,7 +61,7 @@ async function episodeStart(uid, missed, save) {
   var episodeKey = key.paypalOverdueEpisode(uid, missed.subscriptionID);
   var stored = parseInt(await client.get(episodeKey), 10);
 
-  if (sameEpisode(stored, missed.startedAt)) return stored;
+  if (sameEpisode(stored, missed)) return stored;
   if (!save) return missed.startedAt;
 
   var value = String(missed.startedAt);
@@ -57,7 +74,7 @@ async function episodeStart(uid, missed, save) {
     !(await client.set(episodeKey, value, { NX: true, EX: CLAIM_SECONDS }))
   ) {
     var winner = parseInt(await client.get(episodeKey), 10);
-    if (sameEpisode(winner, missed.startedAt)) return winner;
+    if (sameEpisode(winner, missed)) return winner;
   }
 
   return missed.startedAt;
@@ -116,7 +133,7 @@ async function sendFirst(user, now) {
     function () {
       return email.PAYPAL_OVERDUE(user.uid, {
         sites: sites(user),
-        dates: deletionDates.overdue(missed.startedAt, now),
+        dates: deletionDates.overdue(startedAt, now),
       });
     }
   );
@@ -151,7 +168,7 @@ async function sendReminder(user, now) {
     function () {
       return email.OVERDUE_REMINDER(user.uid, {
         sites: sites(user),
-        dates: deletionDates.overdue(missed.startedAt, now),
+        dates: deletionDates.overdue(startedAt, now),
       });
     }
   );
@@ -161,6 +178,7 @@ module.exports = {
   endEpisode: endEpisode,
   episode: episode,
   episodeStart: episodeStart,
+  lastPaidAt: lastPaidAt,
   sendFirst: sendFirst,
   sendReminder: sendReminder,
   REMINDER_AFTER_MS: REMINDER_AFTER_MS,
