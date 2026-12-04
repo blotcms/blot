@@ -18,6 +18,7 @@ const font = require("../dashboard/template/controls/font.js");
 const {
   createFontPicker,
 } = require("../dashboard/template/controls/font-picker.js");
+const safeURL = require("./safe-url");
 
 // How long changes must pause before the demo loads again
 const DEBOUNCE = 300;
@@ -30,7 +31,9 @@ let fontList = null;
 
 function loadFontList(url) {
   if (!fontList) {
-    const origin = new URL(url, window.location.href).origin;
+    url = safeURL(url);
+    // scheme://host
+    const origin = url.split("/").slice(0, 3).join("/");
     fontList = fetch(url)
       .then((response) => {
         if (!response.ok) throw new Error("HTTP " + response.status);
@@ -45,22 +48,22 @@ function loadFontList(url) {
 
 // The choices as the demo's query: every colour and font of the template
 function query(customise) {
-  const params = new URLSearchParams();
+  const params = {};
 
   customise.querySelectorAll("form.color-picker").forEach((form) => {
     const key = form.querySelector("input.name");
     const value = form.querySelector("input.value");
     if (key && value && key.value && value.value)
-      params.set(key.value, value.value);
+      params[key.value] = value.value;
   });
 
   customise.querySelectorAll("[data-font-picker-form]").forEach((form) => {
     const key = form.getAttribute("data-font-picker-key");
     const value = form.querySelector("[data-font-picker-value]");
-    if (key && value && value.value) params.set(key, value.value);
+    if (key && value && value.value) params[key] = value.value;
   });
 
-  return params.toString();
+  return params;
 }
 
 function createPreview(showcase, customise) {
@@ -80,7 +83,7 @@ function createPreview(showcase, customise) {
     timer = null;
     if (!section || !origin) return;
 
-    const src = origin + "/?" + query(customise);
+    const src = safeURL(origin + "/", query(customise));
     if (live) live.href = src;
     if (link) link.href = src;
 

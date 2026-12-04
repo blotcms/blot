@@ -14,6 +14,8 @@
 // takes their place when it arrives, and the screenshot and the folder each
 // fade in once their pictures have loaded in full (css/blot.css).
 
+const safeURL = require("./safe-url");
+
 const CARD = "a.home-template";
 
 // A picture that never loads doesn't keep its card empty for long
@@ -44,14 +46,14 @@ function customise(root) {
 
   const script = () => {
     const element = document.createElement("script");
-    element.src = controls.getAttribute("data-script");
+    element.src = safeURL(controls.getAttribute("data-script"));
     element.async = true;
     document.head.appendChild(element);
   };
 
   const style = document.createElement("link");
   style.rel = "stylesheet";
-  style.href = controls.getAttribute("data-style");
+  style.href = safeURL(controls.getAttribute("data-style"));
   style.addEventListener("load", script, { once: true });
   style.addEventListener("error", script, { once: true });
   document.head.appendChild(style);
