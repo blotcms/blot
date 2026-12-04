@@ -11,6 +11,9 @@
 // - Blot still has a mapping for it (blot:google-drive:<folderId>:folder or
 //   :path), which a connected folder always has
 // - it sits inside a folder an account names (its parents lead there)
+// - it holds a folder an account names on the same service account. Removing
+//   it would also take away the access that folder may depend on, and Drive
+//   reports every file in it as removed.
 // - it was shared with the service account in the last week
 // - it was shared by, or is owned by, an email that any Drive account holds,
 //   or that belongs to the owner of a site whose sync method is Google Drive.
@@ -78,6 +81,7 @@ async function accounts() {
   } while (cursor !== "0");
 
   const named = new Map(); // folderId -> [blogID]
+  const byServiceAccount = new Map(); // serviceAccountId -> Set of folderIds
   const emails = new Set();
   for (const blogID of ids) {
     const type = await client.type(`${PREFIX}blogs:${blogID}`);
@@ -92,9 +96,12 @@ async function accounts() {
       const id = String(account.folderId);
       if (!named.has(id)) named.set(id, []);
       named.get(id).push(blogID);
+      const sa = account.serviceAccountId || "";
+      if (!byServiceAccount.has(sa)) byServiceAccount.set(sa, new Set());
+      byServiceAccount.get(sa).add(id);
     }
   }
-  return { named, emails };
+  return { named, emails, byServiceAccount };
 }
 
 // The emails of the owners of every site whose sync method is Google Drive,
@@ -137,6 +144,45 @@ async function sharedFolders(drive) {
     pageToken = data.nextPageToken;
   } while (pageToken);
   return folders;
+}
+
+// The ids of every folder the service account can see that holds a folder an
+// account names on that service account
+async function ancestorsOfNamed(drive, folderIds) {
+  const ancestors = new Set();
+  for (const folderId of folderIds) {
+    let parents;
+    try {
+      ({
+        data: { parents = [] },
+      } = await drive.files.get({
+        fileId: folderId,
+        fields: "parents",
+        supportsAllDrives: true,
+      }));
+    } catch (err) {
+      continue;
+    }
+    while (parents.length) {
+      const next = [];
+      for (const id of parents) {
+        if (ancestors.has(id)) continue;
+        ancestors.add(id);
+        try {
+          const { data } = await drive.files.get({
+            fileId: id,
+            fields: "parents",
+            supportsAllDrives: true,
+          });
+          next.push(...(data.parents || []));
+        } catch (err) {
+          // Not visible to the service account: the chain ends here
+        }
+      }
+      parents = next;
+    }
+  }
+  return ancestors;
 }
 
 // Whether one of the folder's ancestors that the service account can see is a
@@ -185,10 +231,11 @@ async function freshAccounts() {
 }
 
 // Why a folder must keep its access, or null when it is unused
-async function reasonToKeep(drive, folder, owners) {
+async function reasonToKeep(drive, folder, owners, holdsNamed) {
   const { named, emails } = await freshAccounts();
   if (named.has(folder.id)) return "named";
   if (await hasMapping(folder.id)) return "mapped";
+  if (holdsNamed.has(folder.id)) return "holds a named folder";
   if (await insideNamed(drive, folder, named)) return "inside";
   const sharedAt = Date.parse(folder.sharedWithMeTime);
   if (!(Date.now() - sharedAt > RECENT_MS)) return "recent";
@@ -215,7 +262,11 @@ async function inspectFolder(folderId, owners) {
       console.log(`${serviceAccountId}: can't see the folder (${err.code})`);
       continue;
     }
-    const { named } = await freshAccounts();
+    const { named, byServiceAccount } = await freshAccounts();
+    const holdsNamed = await ancestorsOfNamed(
+      drive,
+      byServiceAccount.get(serviceAccountId) || []
+    );
     console.log(`${serviceAccountId}: can see the folder`, {
       trashed: folder.trashed,
       canEdit: folder.capabilities?.canEdit,
@@ -223,7 +274,7 @@ async function inspectFolder(folderId, owners) {
       hasVisibleParent: !!folder.parents?.length,
       namedBy: named.get(folderId) || [],
       mapped: await hasMapping(folderId),
-      reasonToKeep: await reasonToKeep(drive, folder, owners),
+      reasonToKeep: await reasonToKeep(drive, folder, owners, holdsNamed),
     });
 
     // The Blot accounts and sites of whoever shared or owns the folder
@@ -266,11 +317,16 @@ async function main() {
   for (const { client_id: serviceAccountId } of serviceAccounts) {
     const drive = await createDriveClient(serviceAccountId);
     const folders = await sharedFolders(drive);
+    const { byServiceAccount } = await freshAccounts();
+    const holdsNamed = await ancestorsOfNamed(
+      drive,
+      byServiceAccount.get(serviceAccountId) || []
+    );
     totals.shared += folders.length;
     let unused = 0;
 
     for (const folder of folders) {
-      const reason = await reasonToKeep(drive, folder, owners);
+      const reason = await reasonToKeep(drive, folder, owners, holdsNamed);
       if (reason) {
         kept[reason] = (kept[reason] || 0) + 1;
         continue;
