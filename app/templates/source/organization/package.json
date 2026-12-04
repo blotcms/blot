@@ -6,6 +6,9 @@
     "hide_dates": false,
     "date_display": "MMMM D, Y",
     "demo_folder": "lecture",
+    "font": {
+      "id": "newsreader"
+    },
     "profile_image": {}
   },
   "views": {
