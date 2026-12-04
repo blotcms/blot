@@ -938,6 +938,7 @@ function corpus() {
   const SITE_ROUTES = [
     "/health",
     "/redis-health",
+    "/currency",
     "/cdn/fonts/x.woff2",
     "/sites",
     "/sites/log-in",
