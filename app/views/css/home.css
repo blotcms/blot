@@ -1010,6 +1010,10 @@
   align-items: center;
   gap: var(--page-gutter);
   margin-top: 16px;
+  /* The arrows' height (css/base.css, .home-carousel-arrow) from the
+     start, so the page under the cards doesn't move down when
+     js/home-carousel.js shows them */
+  min-height: 32px;
 }
 
 .home-carousel-foot > .home-carousel-arrows {
