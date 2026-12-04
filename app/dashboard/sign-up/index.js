@@ -70,11 +70,6 @@ signup.use(async function (req, res, next) {
   // Each step's form in a white card on grey (css/authenticate.css)
   res.locals.bodyClass = (res.locals.bodyClass || "") + " sign-up-page";
 
-  // Wide enough, the template sits beside the form (css/authenticate.css)
-  if (res.locals.signupTemplate)
-    res.locals.bodyClass =
-      (res.locals.bodyClass || "") + " has-sign-up-template";
-
   next();
 });
 
