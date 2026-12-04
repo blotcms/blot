@@ -238,6 +238,8 @@ const folderHTMLForTemplate = (
       // The homepage shows it on hover: the folder's top level as icons
       view: "icons",
       now: BUILD_NOW,
+      // The template screenshots' lighter shadow (css/home.css scales it)
+      shadow: "soft",
     })
     .html.replace(/<img src="/g, '<img data-pane-src="');
 

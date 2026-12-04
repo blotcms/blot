@@ -92,6 +92,16 @@ function sections(pane, fx) {
             ),
         },
         { label: "Icons view (hero)", ref: "-icons", render: iconsRender },
+        {
+          label: "Icons view, soft shadow",
+          ref: "-icons",
+          render: (theme) =>
+            folder(
+              fx.finderIcons.tree,
+              { ...fx.finderIcons.options, shadow: "soft" },
+              theme
+            ),
+        },
       ],
     },
     {
