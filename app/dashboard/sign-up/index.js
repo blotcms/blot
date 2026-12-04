@@ -151,8 +151,6 @@ paymentForm.get(function (req, res, next) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.signupSteps = signupSteps(1);
-  // The template in the column beside the card (sign-up-header.html)
-  res.locals.signupTemplateBeside = true;
   res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = plans.current("month").paypal[0];
