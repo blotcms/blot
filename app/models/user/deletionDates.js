@@ -1,11 +1,13 @@
 var prettyDate = require("helper/prettyDate");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 
-// A date already past is shown as today: the daily lifecycle run deletes
-// the account on its next pass
-function pretty(schedule, now) {
+// A date already past is shown as today, since the daily lifecycle run acts
+// on its next pass. Except on an account that has closed: that says when.
+function pretty(schedule, now, closed) {
   return {
-    closes: prettyDate(Math.max(schedule.closesAt, now)),
+    closes: prettyDate(
+      closed ? schedule.closesAt : Math.max(schedule.closesAt, now)
+    ),
     deletion: prettyDate(Math.max(schedule.deletesAt, now)),
   };
 }
@@ -17,7 +19,7 @@ function cancelled(user, now) {
 
   var schedule = subscriptionLifecycle.cancelledSchedule(user, now);
 
-  return schedule ? pretty(schedule, now) : null;
+  return schedule ? pretty(schedule, now, Boolean(user.isDisabled)) : null;
 }
 
 // The same for an account whose renewal failed at startedAtMs (now if not
