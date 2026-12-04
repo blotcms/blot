@@ -94,10 +94,6 @@ Stop removing a closed site from briefly republishing it
 Delete a removed site's Redis keys in batches
 - From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
 
-Let pull requests that change dependencies build the image again
-- 4 Dec 2026, found on #3112 (stripe-node upgrade). Any PR that changes `package-lock.json` rebuilds the image, and the build fails at `apk add ... "vips-dev=$VIPS"` in `config/docker/Dockerfile`: Alpine edge now has vips-dev 8.19.0, while the cached base layer pins vips-cpp 8.18.8. The node workflow's test jobs then wait for the image forever and have to be cancelled.
-- Either rebuild the base layer with `--no-cache` so it picks up vips-cpp 8.19, or move the pin to 8.19. Either way, check `sharp.versions.vips` matches the system libvips and run the whole `app/build` shard (its `car.heic` spec is the only one that catches a mismatch). Production deploys of such a PR fail the same way.
-
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
