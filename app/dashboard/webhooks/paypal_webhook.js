@@ -9,6 +9,7 @@ const client = require("models/client");
 const key = require("models/user/key");
 const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 const paypalOverdue = require("models/user/paypalOverdue");
+const paypalCapture = require("models/user/paypalCapture");
 
 const SUBSCRIPTION_EVENTS = [
   "BILLING.SUBSCRIPTION.CANCELLED",
@@ -185,14 +186,29 @@ const updateSubscription = async (subscriptionID) => {
     paypal.status === "CANCELLED" && previousStatus !== "CANCELLED";
 
   const updates = { paypal };
-  const shouldDisable =
-    subscriptionLifecycle.shouldDisableFromPaypalSubscription(paypal);
   // Preserve deliberate per-blog availability when the account is unchanged.
   // The model saves the account flag last to keep failures retryable.
   // An account Blot closed for missed payments reopens only once PayPal
   // shows them paid, not merely ACTIVE: PayPal keeps a subscription ACTIVE
   // through its first failed payments.
   const behind = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
+
+  // Suspended with nothing owed looks suspended by hand, which closes the
+  // account, unless Blot took the balance and PayPal would not reactivate
+  // it (models/user/paypalCapture)
+  const shouldDisable =
+    subscriptionLifecycle.shouldDisableFromPaypalSubscription(paypal) &&
+    !(
+      paypal.status === "SUSPENDED" &&
+      !behind &&
+      (await paypalCapture.awaitingActivation(user.uid, subscriptionID))
+    );
+
+  // Paid up: the next missed payment is a new one, and a capture waiting
+  // for reactivation is done
+  if (!behind) await paypalOverdue.endEpisode(user.uid, subscriptionID);
+  if (paypal.status === "ACTIVE")
+    await paypalCapture.activated(user.uid, subscriptionID);
   const shouldEnable = paypal.status === "ACTIVE" && user.isDisabled && !behind;
 
   if (shouldDisable && !user.isDisabled) await User.disable(user, updates);

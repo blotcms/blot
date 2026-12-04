@@ -1,17 +1,17 @@
 var Express = require("express");
-var paypalAPI = require("helper/paypal");
 var prettyDate = require("helper/prettyDate");
 var prettyPrice = require("helper/prettyPrice");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var deletionDates = require("models/user/deletionDates");
+var paypalCapture = require("models/user/paypalCapture");
 
 // The overdue payment page for a PayPal customer behind on payments. Blot
 // can only take the payment PayPal owes it through PayPal's capture API,
 // which works on a suspended subscription: so an ACTIVE subscription still
 // being retried is suspended first, the outstanding balance captured from
-// the customer's PayPal account, and the subscription reactivated. Once
-// PayPal shows the balance paid, updateSubscription reopens the account
-// (dashboard/webhooks/paypal_webhook).
+// the customer's PayPal account, and the subscription reactivated
+// (models/user/paypalCapture). Once PayPal shows the balance paid,
+// updateSubscription reopens the account (dashboard/webhooks/paypal_webhook).
 var PayPal = new Express.Router();
 
 var PAGE = "/sites/account/pay-subscription";
@@ -42,24 +42,38 @@ function present(money) {
   return prettyPrice(Math.round(value * Math.pow(10, places)), currency);
 }
 
-async function call(method, id, action, body) {
-  var response = await paypalAPI.request(
-    method,
-    paypalAPI.subscriptionPath(id, action),
-    body
-  );
+var GOOD_STANDING = "Thank you, your account is in good standing!";
 
-  if (response.status < 200 || response.status >= 300) {
-    var err = new Error(
-      "PayPal " + (action || "lookup") + " failed: " + response.status
-    );
-    err.status = response.status;
-    err.details = response.body;
-    throw err;
-  }
-
-  return response.body;
-}
+// What the customer is told after each outcome of paypalCapture.pay, as
+// [page, message, isError]
+var OUTCOMES = {
+  current: ["/sites", GOOD_STANDING, false],
+  "no-balance": [
+    PAGE,
+    "PayPal shows nothing to pay yet. Please try again later, or contact support.",
+    true,
+  ],
+  busy: [
+    PAGE,
+    "Your payment is already being processed. Please wait a minute, then reload this page.",
+    true,
+  ],
+  pending: [
+    PAGE,
+    "PayPal shows a payment on your subscription that is still pending. Your account will reopen once PayPal completes it, so please don't pay again.",
+    false,
+  ],
+  declined: [
+    PAGE,
+    "PayPal could not take the payment. Please check your payment method on PayPal, then try again.",
+    true,
+  ],
+  stuck: [
+    PAGE,
+    "Something went wrong: PayPal took your payment but would not restart your subscription. Blot has been told and will sort it out, so please don't pay again.",
+    true,
+  ],
+};
 
 PayPal.get("/", async function (req, res, next) {
   if (!applies(req)) return next();
@@ -77,23 +91,27 @@ PayPal.get("/", async function (req, res, next) {
 
   var startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
 
-  if (!startedAt)
-    return res.message(
-      "/sites",
-      "Thank you, your account is in good standing!"
-    );
+  if (!startedAt) return res.message("/sites", GOOD_STANDING);
 
   var billing = paypal.billing_info || {};
   var failed = billing.last_failed_payment || {};
-  var dates = deletionDates.overdue(startedAt);
+  var status = String(paypal.status).toUpperCase();
+
+  var dates;
+
+  try {
+    // The date a deletion warning gave, once the customer has had one
+    dates = await deletionDates.overdueFor(req.user, startedAt);
+  } catch (err) {
+    return next(err);
+  }
 
   res.render("dashboard/account/pay-subscription-paypal", {
     title: "Restart subscription",
     amountDue: present(billing.outstanding_balance) || present(failed.amount),
-    suspended: String(paypal.status).toUpperCase() === "SUSPENDED",
+    suspended: status === "SUSPENDED",
     retry:
-      String(paypal.status).toUpperCase() === "ACTIVE" &&
-      failed.next_payment_retry_time
+      status === "ACTIVE" && failed.next_payment_retry_time
         ? prettyDate(failed.next_payment_retry_time)
         : null,
     closes: dates.closes,
@@ -107,93 +125,39 @@ PayPal.post("/", async function (req, res, next) {
   if (!applies(req)) return next();
 
   var id = req.user.paypal.id;
-  var paypal;
+  var result;
 
   try {
-    paypal = await call("GET", id);
+    result = await paypalCapture.pay(req.user);
   } catch (err) {
     return next(err);
   }
 
-  if (!subscriptionLifecycle.paypalOverdueStartedAtMs(paypal))
-    return res.message(
-      "/sites",
-      "Thank you, your account is in good standing!"
-    );
+  var paypal = null;
 
-  var balance = (paypal.billing_info || {}).outstanding_balance;
-
-  if (!balance || !(parseFloat(balance.value) > 0))
-    return res.message(
-      PAGE,
-      new Error(
-        "PayPal shows nothing to pay yet. Please try again later, or contact support."
-      )
-    );
-
-  var suspendedHere = false;
-  var captured = false;
-  var failure = null;
-
-  try {
-    // PayPal captures an outstanding balance only from a suspended
-    // subscription
-    if (String(paypal.status).toUpperCase() === "ACTIVE") {
-      await call("POST", id, "suspend", {
-        reason: "Collecting the outstanding balance",
-      });
-      suspendedHere = true;
-    }
-
-    await call("POST", id, "capture", {
-      note: "Outstanding balance for Blot",
-      capture_type: "OUTSTANDING_BALANCE",
-      amount: { value: balance.value, currency_code: balance.currency_code },
-    });
-
-    captured = true;
-  } catch (err) {
-    console.error("PayPal capture failed", id, err, err.details);
-    failure = err;
-  }
-
-  // Reactivated once paid, or put back as it was if Blot suspended it and
-  // the payment failed, so PayPal carries on retrying. A subscription PayPal
-  // itself suspended stays suspended until it is paid.
-  if (captured || suspendedHere) {
+  if (result.outcome !== "busy") {
     try {
-      await call("POST", id, "activate", {
-        reason: captured
-          ? "Outstanding balance paid"
-          : "Payment failed, PayPal carries on retrying",
-      });
+      paypal = await webhook().updateSubscription(id);
     } catch (err) {
-      console.error("PayPal activate failed", id, err, err.details);
-      if (!failure) failure = err;
+      console.error("Could not refresh PayPal subscription", id, err);
     }
   }
 
-  try {
-    paypal = await webhook().updateSubscription(id);
-  } catch (err) {
-    console.error("Could not refresh PayPal subscription", id, err);
-  }
+  if (result.outcome === "paid") {
+    if (paypal && !subscriptionLifecycle.paypalOverdueStartedAtMs(paypal))
+      return res.message("/sites", "Payment received, thank you!");
 
-  if (!captured)
-    return res.message(
-      PAGE,
-      new Error(
-        "PayPal could not take the payment. Please check your payment method on PayPal, then try again."
-      )
-    );
-
-  if (failure || subscriptionLifecycle.paypalOverdueStartedAtMs(paypal))
     return res.message(
       PAGE,
       "PayPal has taken your payment and is still processing it. Your account will reopen once it has."
     );
+  }
 
-  res.message("/sites", "Payment received, thank you!");
+  var shown = OUTCOMES[result.outcome];
+
+  if (!shown) return next(new Error("Unknown outcome " + result.outcome));
+
+  res.message(shown[0], shown[2] ? new Error(shown[1]) : shown[1]);
 });
 
 module.exports = PayPal;
