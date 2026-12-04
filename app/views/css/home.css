@@ -216,8 +216,8 @@
   transform: scale(1.08);
 }
 
-/* On the documentation page, one row in a grey rounded box (the template
-   cards' grey): a line that opens the video, after riff 13's "See it in
+/* On the documentation page, one row in a box drawn as the pricing card
+   is (css/authenticate.css, .pricing-sign-up-card): a line that opens the video, after riff 13's "See it in
    two minutes" (a round play button, the words, the length), and the
    thumbnail on the right, smaller than the homepage's (how/index.html) */
 .docs-video {
@@ -226,8 +226,8 @@
   gap: 24px;
   margin: 24px 0 8px;
   padding: 16px 16px 16px 20px;
-  border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #ededed;
 }
 
 .docs-video .home-video {

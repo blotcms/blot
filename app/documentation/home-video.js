@@ -74,7 +74,8 @@ function scene(photos) {
       title: "My site",
       os: "mac",
       theme: "light",
-      width: "300px",
+      // Two icon columns wide, with 10px either side
+      width: "244px",
       height: "340px",
     }
   ).html;
