@@ -19,6 +19,44 @@ const CARD = "a.home-template";
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
 
+// The list of fonts stays in the page a moment after it closes, until
+// hidden (dashboard/template/controls/font-picker.js)
+const OPEN_FONT_LIST = "[data-template-font-picker]:not([hidden])";
+
+const CUSTOMISE = "[data-template-customise]";
+let customiseRequested = false;
+
+// A template's colours and fonts to try (js/template-customise.js), in its
+// own bundle, loaded the first time a page with them is shown: its
+// stylesheet first, so the pickers are never drawn unstyled
+function customise(root) {
+  const controls = root && root.querySelector(CUSTOMISE);
+  if (!controls) return;
+
+  if (typeof window.blotTemplateCustomise === "function") {
+    window.blotTemplateCustomise(root);
+    return;
+  }
+
+  // The bundle sets up every page with them in the document once it runs
+  if (customiseRequested) return;
+  customiseRequested = true;
+
+  const script = () => {
+    const element = document.createElement("script");
+    element.src = controls.getAttribute("data-script");
+    element.async = true;
+    document.head.appendChild(element);
+  };
+
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = controls.getAttribute("data-style");
+  style.addEventListener("load", script, { once: true });
+  style.addEventListener("error", script, { once: true });
+  document.head.appendChild(style);
+}
+
 let dialog = null;
 let opener = null;
 let openerTitle = "";
@@ -234,6 +272,10 @@ function ensureDialog() {
   dialog.addEventListener("click", onDialogClick);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
+    // Escape closes an open colour picker or list of fonts
+    // (js/template-customise.js) before the template
+    if (dialog.querySelector(".color-picker.is-open, " + OPEN_FONT_LIST))
+      return;
     history.back();
   });
   document.body.appendChild(dialog);
@@ -304,6 +346,7 @@ async function load(url, mode) {
   // Only once in this document do pictures say whether they've loaded:
   // in the parsed page every one says it has
   fadeInWhenLoaded(dialog.querySelector(".template-showcase"));
+  customise(dialog.querySelector(".template-showcase"));
   if (title) document.title = title;
   refocus(stillFocused);
 }
@@ -350,6 +393,13 @@ function onDialogClick(event) {
 function onIntent(event) {
   const card = event.target.closest && event.target.closest(CARD);
   if (card) prefetch(card.href).catch(() => {});
+}
+
+// A template's own page, visited directly, has its colours and fonts too
+if (typeof window.fetch === "function") {
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", () => customise(document));
+  else customise(document);
 }
 
 if (supported()) {

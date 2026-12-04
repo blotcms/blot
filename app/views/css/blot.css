@@ -619,6 +619,141 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
+/* The template's colours and fonts to try, under the buttons: the template
+   editor's own controls (dashboard/template/controls, color.html and
+   font.html, styled by template-customise.min.css, which
+   js/template-customise.js loads) in a bordered card. The dashboard's
+   tokens those controls use (dashboard/css/tokens.css,
+   template/css/template-editor.css) aren't on these pages, so the ones they
+   need are set here, the font list's and the colour picker's included, as
+   both are drawn inside the card */
+.template-customise {
+  --space-2: 8px;
+  --space-3: 12px;
+  --text-xs: 12px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --hover-background-color: var(--surface-muted-color, #f4f3f1);
+  --active-background-color: #ececea;
+  --selected-background-color: #ececea;
+  --accent-active-color: #0058c2;
+  --light-background-color: var(--surface-muted-color, #f4f3f1);
+  --template-editor-divider-color: var(--border-color);
+  --template-setting-spacing-horizontal: 12px;
+  --template-setting-spacing-vertical: 8px;
+  --template-setting-control-height: 30px;
+  --template-setting-row-padding: 8px 12px;
+  --select-control-font-size: 14px;
+  /* font.css works these out from the tokens above on :root, where they
+     aren't set on these pages */
+  --font-option-padding: 8px 12px;
+  --font-filter-border-radius: 12px;
+  --font-filter-font-size: 12px;
+  --font-option-selected-bg: #ececea;
+  --font-option-hover-bg: var(--surface-muted-color, #f4f3f1);
+  --font-option-active-bg: #ececea;
+  --font-picker-bg: var(--background-color);
+  --font-row-gap: 12px;
+  align-self: stretch;
+  margin: -8px 0 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.template-customise-group + .template-customise-group {
+  border-top: 1px solid var(--border-color);
+}
+
+.template-customise-heading {
+  margin: 0;
+  padding: 10px 12px 2px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.template-customise .color-picker-popup:focus-visible,
+.template-customise .font-picker-trigger:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+/* Once a colour or font is changed, the template's demo with them, in
+   the screenshot's grey card, over the screenshot
+   (js/template-customise.js): a spinner until it has loaded, then it fades
+   in. A later change loads behind the one shown and replaces it. */
+.template-preview.is-customised {
+  position: relative;
+}
+
+.template-preview-frame {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.template-preview-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.template-preview-iframe.is-loaded {
+  opacity: 1;
+}
+
+.template-preview-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  box-sizing: border-box;
+  border: 3px solid rgba(0, 0, 0, 0.12);
+  border-top-color: rgba(0, 0, 0, 0.5);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  animation: template-preview-spin 800ms linear infinite;
+}
+
+.template-preview-frame.is-loading .template-preview-spinner {
+  opacity: 1;
+}
+
+@keyframes template-preview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-preview-iframe,
+  .template-preview-spinner {
+    transition: none;
+  }
+
+  .template-preview-spinner {
+    animation-duration: 2400ms;
+  }
+}
+
 /* The label a gutter in from the card's top; the window centred in the
    room left under it, a gutter clear of the card's foot */
 .template-folder-download-label {

@@ -7,8 +7,30 @@ const { execFileSync } = require("child_process");
 const html = require("./html");
 const pane = require("helper/pane");
 const { url: cdnURL } = require("../tools/cdn-url-helper");
+const {
+  colorInputs,
+} = require("../../dashboard/site/template/load/color-inputs");
+const {
+  fontInputs,
+  fontPickerOptions,
+} = require("../../dashboard/site/template/load/font-inputs");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
+
+// The template editor's colour and font controls, which each template's
+// page shows for trying its colours and fonts (template.html,
+// js/template-customise.js)
+const controlsDirectory = path.join(
+  __dirname,
+  "../../views/dashboard/template/controls"
+);
+
+// The list of fonts those controls open, built once from the editor's
+// (controls/font-picker-popup.html) beside the pages, and fetched from the
+// CDN when a page needs it. It names the CDN's origin as CDN_ORIGIN_TOKEN,
+// which js/template-customise.js replaces with the origin it fetched it from.
+const FONT_LIST = "customise-fonts.html";
+const CDN_ORIGIN_TOKEN = "%%BLOT_CDN_ORIGIN%%";
 const outputDirectory = path.join(config.views_directory, "templates");
 const templatesSourceDirectory = path.join(__dirname, "../../templates/source");
 
@@ -244,8 +266,65 @@ const loadPartials = async () => {
     "utf8"
   );
 
+  for (const control of ["color", "font"]) {
+    partials[control] = await fs.readFile(
+      path.join(controlsDirectory, `${control}.html`),
+      "utf8"
+    );
+  }
+
   return partials;
 };
+
+// A font's specimen as the CDN at origin serves it
+const withSpecimenOrigin = (font, origin) =>
+  font.specimenURL
+    ? {
+        ...font,
+        specimenURL: font.specimenURL.split(config.cdn.origin).join(origin),
+      }
+    : font;
+
+// What a template's page needs for its colours and fonts to try, from its
+// locals as the template editor reads them (dashboard/site/template/load),
+// or null if it has neither. Only the font, not its size, can be changed:
+// there is no stepper. origin: the demo they're tried on, which
+// blog/middleware/demo-overrides.js renders with them, its host left for
+// the served page to fill in, like preview_host below.
+const customiseFor = (template, locals) => {
+  const colors = colorInputs(locals);
+  const fonts = fontInputs(locals).map(({ key, label, value }) => ({
+    key,
+    label,
+    // A font with no id (Magazine's) has no name either, which Mustache
+    // would otherwise look for further up and find the template's
+    value: { name: null, ...withSpecimenOrigin(value, SERVED_CDN_ORIGIN) },
+    stepper: null,
+  }));
+
+  if (!colors.length && !fonts.length) return null;
+
+  return {
+    origin: `${config.protocol}preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
+    colors,
+    fonts,
+    singleFontInput: fonts.length === 1,
+  };
+};
+
+// The list of fonts (see FONT_LIST)
+const renderFontList = async () =>
+  mustache.render(
+    await fs.readFile(
+      path.join(controlsDirectory, "font-picker-popup.html"),
+      "utf8"
+    ),
+    {
+      fontPickerOptions: fontPickerOptions().map((font) =>
+        withSpecimenOrigin(font, CDN_ORIGIN_TOKEN)
+      ),
+    }
+  );
 
 // "Latest" sorting is driven by each template's most recent commit,
 // so it stays accurate without a value anyone has to remember to update.
@@ -348,10 +427,13 @@ const readTemplates = async () => {
     const pkg = await fs.readJson(packagePath);
     const latest_commit = getLatestCommitTimestamp(slug);
 
+    const demo_folder = (pkg.locals && pkg.locals.demo_folder) || "david";
+
     templates.push({
       name: NAME_MAP[slug] || slug[0].toUpperCase() + slug.slice(1),
       slug,
-      demo_folder: (pkg.locals && pkg.locals.demo_folder) || "david",
+      demo_folder,
+      customise: customiseFor({ slug, demo_folder }, pkg.locals),
       source: `https://github.com/blotcms/blot/tree/master/app/templates/source/${slug}`,
       // Estimated for now (see package.json) — there's no usage tracking
       // to derive this from yet.
@@ -482,6 +564,7 @@ module.exports = async () => {
   // reachable and the next cache save keeps it.
   const bakedOutputs = [
     "index.html",
+    FONT_LIST,
     ...categories.map((category) =>
       path.join(`for-${category.slug}`, "index.html")
     ),
@@ -502,6 +585,11 @@ module.exports = async () => {
   await fs.copy(viewsDirectory, outputDirectory, {
     filter: (src) => path.relative(viewsDirectory, src) !== "index.html",
   });
+
+  await fs.outputFile(
+    path.join(outputDirectory, FONT_LIST),
+    await renderFontList()
+  );
 
   await renderView(
     "index.html",

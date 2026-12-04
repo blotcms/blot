@@ -89,6 +89,11 @@ function scriptInputs() {
     join(__dirname, "html.js"),
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
+    // templates.js bakes the template editor's colour and font controls
+    // into each template's page
+    join(__dirname, "../../dashboard/site/template/load/color-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/font-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/util/font.js"),
     join(__dirname, "pageSpecificAssets.js"),
     // This file's own copy step (handle) and the thumbnails it makes
     __filename,
