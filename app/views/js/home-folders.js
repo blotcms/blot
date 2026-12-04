@@ -8,10 +8,10 @@
 // build/folder-windows.js), fetched once the page has loaded.
 
 // The folder is 60% of the card, whose sizes are the screenshot's in
-// index.html, and the picture 116% of the folder (its shadow's margin,
-// css/home.css): 69.6% of the card
+// index.html, and the picture 124% of the folder (its shadow's margin,
+// css/home.css): 74.4% of the card
 const SIZES =
-  "(max-width: 768px) calc(60.97vw - 25.06px), (max-width: 1080px) 127px, calc(18.27vw - 20.88px)";
+  "(max-width: 768px) calc(65.17vw - 26.78px), (max-width: 1080px) 135px, calc(19.53vw - 22.32px)";
 
 const carousel = document.querySelector("[data-folder-windows]");
 

@@ -658,7 +658,7 @@
    seen smaller rather than a cramped one. tan(atan2(a, b)) is a/b as a plain number, the
    card's width over the window's; older browsers get the fixed scale before it. */
 .home-template-folder .pane {
-  --pane-w: 600px;
+  --pane-w: 400px;
   --pane-max: none;
   position: absolute;
   top: 0;
@@ -666,9 +666,9 @@
   max-width: none;
   aspect-ratio: 1.6;
   transform-origin: 0 0;
-  transform: scale(0.45);
+  transform: scale(0.65);
   --folder-width: 100cqw;
-  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  transform: scale(min(1, tan(atan2(var(--folder-width), 400px))));
 }
 
 /* The card's width as a registered length: Chrome before about 135 reads
@@ -687,15 +687,15 @@
 
 /* The homepage's folder is a picture of the window (js/home-folders.js),
    with a transparent margin for its whole shadow (scripts/documentation/
-   render-windows.js): 32px above the 600 x 375 window, 48px to the sides
-   and 72px below, so 8% of its width to the sides and 8.533% of its
+   render-windows.js): 32px above the 400 x 250 window, 48px to the sides
+   and 72px below, so 12% of its width to the sides and 12.8% of its
    height above */
 .home-template-folder > img {
   position: absolute;
-  top: -8.533%;
-  left: -8%;
+  top: -12.8%;
+  left: -12%;
   display: block;
-  width: 116%;
+  width: 124%;
   /* Wider than the folder, past the pages' max-width: 100% on images */
   max-width: none;
   height: auto;

@@ -27,17 +27,17 @@ const { join } = require("path");
 const ORIGIN = (process.argv[2] || "https://blot.localhost").replace(/\/$/, "");
 const VIEWS = join(__dirname, "../../app/views");
 
-// The window's own size (css/home.css lays it out at 600px and scales it
+// The window's own size (css/home.css lays it out at 400px and scales it
 // down to the card), and the transparent margin around it that holds its
 // whole shadow: pane's is 0 18px 40px (--sh), so it reaches about 22px
 // above, 40px to the sides and 58px below. css/home.css places the
 // picture to match
-const WINDOW = { width: 600, height: 375 };
+const WINDOW = { width: 400, height: 250 };
 const MARGIN = { top: 32, side: 48, bottom: 72 };
-// The picture, 696px wide with its margin, shows at about 120 to 330px
+// The picture, 496px wide with its margin, shows at about 130 to 250px
 // (js/home-folders.js's sizes): these cover one, two and three pixels to
 // the point
-const FOLDER_WIDTHS = [348, 522, 696];
+const FOLDER_WIDTHS = [248, 496, 744];
 // pane's icons view has only the mac skin so far (DESIGN.md): win and
 // linux show it too, so their images would be the mac ones. Add them here
 // once pane builds css/win-icons.css or css/linux-icons.css
@@ -132,7 +132,7 @@ async function folders(browser) {
           throw new Error(`Unexpected template slug: ${slugs[i]}`);
         // One folder at a time, out of its card, at the window's own size
         // with room around it for its shadow, on nothing: css/home.css
-        // scales it by the folder's width over 600px, so at 600px it isn't
+        // scales it by the folder's width over 400px, so at 400px it isn't
         // scaled, and the rest of the page is hidden
         await page.evaluate(
           (i, { WINDOW, MARGIN }) => {

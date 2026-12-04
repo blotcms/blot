@@ -654,7 +654,7 @@ a.bordered-button {
 
 /* The template's folder exactly as the templates index's cards show it on
    hover (css/home.css, .home-template-folder), only scaled to this card:
-   a 600px window at 1.6:1, laid out at that desktop size and scaled as a
+   a 400px window at 1.6:1, laid out at that desktop size and scaled as a
    whole to 60% of the card's width, so it looks like the same window seen
    smaller rather than one that reflows. tan(atan2(a, b)) is a/b as a
    plain number; older browsers get the fixed scale before it */
@@ -675,21 +675,21 @@ a.bordered-button {
   position: absolute;
   top: 0;
   left: 0;
-  width: 600px;
+  width: 400px;
   transform-origin: 0 0;
-  transform: scale(0.45);
+  transform: scale(0.65);
   /* Chrome before about 135 reads 100cqw inside atan2 as 100px, so the
      width goes through a registered length (--folder-width, css/home.css),
      which resolves 100cqw to pixels first */
   --folder-width: 100cqw;
-  transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  transform: scale(min(1, tan(atan2(var(--folder-width), 400px))));
 }
 
 .template-folder .pane {
   margin: 0;
-  --pane-w: 600px;
+  --pane-w: 400px;
   --pane-max: none;
-  width: 600px;
+  width: 400px;
   max-width: none;
   aspect-ratio: 1.6;
 }
