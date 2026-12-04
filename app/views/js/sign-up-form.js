@@ -12,15 +12,21 @@
 
 const STRIPE_SRC = "https://js.stripe.com/v3/";
 
+// PayPal's script goes in a global of its own, not window.paypal: a page
+// with an element whose id is "paypal" (Pricing's question about PayPal)
+// already has a window.paypal, the element
+const PAYPAL = "blotPayPal";
+
 // Each external script once a page, by address
 const scripts = new Map();
 
-function loadScript(src) {
+function loadScript(src, namespace) {
   if (scripts.has(src)) return scripts.get(src);
 
   const loaded = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = src;
+    if (namespace) script.setAttribute("data-namespace", namespace);
     script.onload = resolve;
     script.onerror = () => {
       // Tried again the next time the form opens
@@ -141,6 +147,17 @@ function init(root) {
     email.setAttribute("aria-invalid", "true");
   });
 
+  // Ready to type the email, without scrolling to it, which on a short
+  // window would hide the price and template above it. Not on a phone,
+  // where focus opens the keyboard over the form, nor once someone has
+  // chosen where to start
+  // (opening the modal focuses its header, which doesn't count)
+  const active = document.activeElement;
+  const started =
+    active && active !== document.body && !active.closest(".public-header");
+  if (!started && !window.matchMedia("(pointer: coarse)").matches)
+    email.focus({ preventScroll: true });
+
   // Closes the modal, as Escape does anywhere else in it: Stripe's fields
   // are frames of their own, whose keys never reach the dialog
   function escape() {
@@ -212,9 +229,13 @@ function init(root) {
         element.on("escape", escape);
 
         // Blue while focused; once Stripe finds an error, red with a
-        // warning at its end, and the first field's error under them all
+        // warning at its end, and the first field's error under them all.
+        // Complete, on to the next field, as Checkout's do
         element.on("change", (event) => {
           setFieldError(name, event.error && event.error.message);
+          if (name === "number") showBrand(event.brand);
+          if (event.complete && name === "number") expiry.focus();
+          if (event.complete && name === "expiry") cvc.focus();
         });
       });
     })
@@ -223,6 +244,25 @@ function init(root) {
       if (waitingToPay) working(false);
       showError(NO_STRIPE);
     });
+
+  // The card's brand in the number field, once Stripe knows it, as
+  // Checkout shows it; the blank card otherwise. Its picture is the one
+  // the Card row already shows (each has its own address on the CDN)
+  const brandIcon = find(".pay-card-icon");
+  const blankCard = brandIcon && brandIcon.getAttribute("src");
+  const brands = {};
+
+  form.querySelectorAll(".pay-method-brands img").forEach((img) => {
+    const match = /\/(\w+)\.svg$/.exec(img.getAttribute("src"));
+    if (match) brands[match[1]] = img.getAttribute("src");
+  });
+
+  function showBrand(brand) {
+    if (!brandIcon) return;
+    const src = brands[brand] || blankCard;
+    if (brandIcon.getAttribute("src") !== src)
+      brandIcon.setAttribute("src", src);
+  }
 
   // The field an incomplete or invalid card's error belongs to
   function fieldFor(error) {
@@ -281,27 +321,25 @@ function init(root) {
   // PayPal, with its own button
   if (!paypalContainer || !form.dataset.paypalSrc) return;
 
-  loadScript(form.dataset.paypalSrc)
+  loadScript(form.dataset.paypalSrc, PAYPAL)
     .then(() =>
-      window.paypal
-        .Buttons({
-          // PayPal's own button alone: the form has its own for cards
-          fundingSource: window.paypal.FUNDING.PAYPAL,
-          style: { height: 44 },
-          createSubscription: (data, actions) =>
-            actions.subscription.create({ plan_id: form.dataset.paypalPlan }),
-          onApprove: (data) => {
-            paypalContainer.textContent = "Confirming your subscription…";
-            paypalContainer.classList.add("is-confirming");
-            window.location.href =
-              "/sites/sign-up/paypal?subscriptionID=" +
-              encodeURIComponent(data.subscriptionID) +
-              (form.dataset.template
-                ? "&template=" + encodeURIComponent(form.dataset.template)
-                : "");
-          },
-        })
-        .render(paypalContainer)
+      window[PAYPAL].Buttons({
+        // PayPal's own button alone: the form has its own for cards
+        fundingSource: window[PAYPAL].FUNDING.PAYPAL,
+        style: { height: 44 },
+        createSubscription: (data, actions) =>
+          actions.subscription.create({ plan_id: form.dataset.paypalPlan }),
+        onApprove: (data) => {
+          paypalContainer.textContent = "Confirming your subscription…";
+          paypalContainer.classList.add("is-confirming");
+          window.location.href =
+            "/sites/sign-up/paypal?subscriptionID=" +
+            encodeURIComponent(data.subscriptionID) +
+            (form.dataset.template
+              ? "&template=" + encodeURIComponent(form.dataset.template)
+              : "");
+        },
+      }).render(paypalContainer)
     )
     .then(() => paypalContainer.classList.remove("is-loading"))
     .catch(() => {

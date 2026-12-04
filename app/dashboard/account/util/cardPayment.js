@@ -42,11 +42,22 @@ function declined(message) {
   return err;
 }
 
+// What to tell the person paying about an intent's error. A card_error's
+// message is written for them; others, such as a failed 3D Secure check,
+// are written for developers ("The provided PaymentMethod has failed
+// authentication...")
+function customerMessage(error) {
+  if (!error) return null;
+  if (error.code === "payment_intent_authentication_failure")
+    return "Your bank didn't confirm the payment. Try again, or use another card.";
+  return error.type === "card_error" ? error.message : null;
+}
+
 // The error for an intent Stripe says has failed. paymentFailed tells it
 // apart from not being able to read the intent at all.
 function intentError(intent) {
   var error = intent.last_payment_error || intent.last_setup_error;
-  var err = declined(error && error.message);
+  var err = declined(customerMessage(error));
   err.paymentFailed = true;
   return err;
 }

@@ -196,6 +196,8 @@ paymentForm.post(async function (req, res, next) {
 
     finishPayment(req, res, email, subscription);
   } catch (err) {
+    // The confirm page posts no email: the form gets back the one typed
+    if (email) req.body.email = email;
     next(paymentError(err));
   }
 });

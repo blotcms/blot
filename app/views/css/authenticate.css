@@ -668,6 +668,13 @@ form div:focus-within > .pay-field-label {
   margin-top: 24px;
 }
 
+/* PayPal draws its button inline-block, which would leave a line's
+   descender under it: in a column, the container is the button's 44px */
+#paypal-button-container {
+  display: flex;
+  flex-direction: column;
+}
+
 /* Where this step is in signing up (dashboard/sign-up/sign-up-header.html):
    across the top of the form, Sign up then an arrow then Create website
    (the arrow is the list's ::before, ordered between its two items, in

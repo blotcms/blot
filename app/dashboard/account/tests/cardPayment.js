@@ -168,15 +168,23 @@ describe("card payments with 3D Secure", function () {
     this.stripe.paymentIntents.retrieve.and.returnValue(
       Promise.resolve(
         intent("requires_payment_method", {
-          last_payment_error: { message: "Authentication failed." },
+          last_payment_error: {
+            type: "invalid_request_error",
+            code: "payment_intent_authentication_failure",
+            message:
+              "The provided PaymentMethod has failed authentication. You can provide payment_method_data or a new PaymentMethod to attempt to fulfill this PaymentIntent again.",
+          },
         })
       )
     );
 
+    // In words for the person paying, not Stripe's for developers
     expect(
       (await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1")))
         .message
-    ).toMatch(/Authentication failed/);
+    ).toEqual(
+      "Your bank didn't confirm the payment. Try again, or use another card."
+    );
 
     expect(this.stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
@@ -404,6 +412,8 @@ describe("card payments with 3D Secure", function () {
         latest_invoice: {
           payment_intent: intent("requires_payment_method", {
             last_payment_error: {
+              type: "card_error",
+              code: "card_declined",
               message: "Your card has insufficient funds.",
             },
           }),

@@ -168,9 +168,7 @@ async function open(url) {
   if (page.title) document.title = page.title;
   dialog.scrollTop = 0;
 
-  const email = dialog.querySelector("input[autofocus]");
-  if (email) email.focus({ preventScroll: true });
-
+  // Which focuses the email, as on the page
   signUpForm.init(dialog);
 }
 

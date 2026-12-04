@@ -48,7 +48,7 @@
       <div class="pay-method-content" id="card_method">
         <!-- The card's, since PayPal gives its own -->
         <label class="pay-field-label" for="email">Your email address</label>
-        <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" value="{{typedEmail}}" maxlength="{{maxEmailLength}}" required autofocus />
+        <input id="email" type="email" autocomplete="email" class="email pay-email-input" name="email" value="{{typedEmail}}" maxlength="{{maxEmailLength}}" required />
         <span class="pay-field-label" id="card-information">Card information</span>
         <div class="pay-card-fields is-loading" role="group" aria-labelledby="card-information">
           <div class="pay-field pay-field-number"><div id="card-number"></div><img class="pay-card-icon" src="{{#cdn}}/images/payment/unknown.svg{{/cdn}}" alt="" width="24" height="16"><span class="pay-field-end" aria-hidden="true"><svg class="pay-field-error-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><g fill="none" fill-rule="evenodd" transform="matrix(1 0 0 -1 0 12)"><circle cx="6" cy="3.2" fill="currentColor" r="1"/><g stroke="currentColor"><circle cx="6" cy="6" r="5.5"/><path d="m6 9.2v-3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span></div>
