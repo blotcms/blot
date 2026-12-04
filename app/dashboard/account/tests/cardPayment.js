@@ -237,6 +237,46 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_old");
   });
 
+  it("sends the same form twice as one subscription", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({ id: "sub_1", status: "active", latest_invoice: {} })
+    );
+
+    const options = {
+      flow: "sign-up",
+      customer: "cus_1",
+      newCustomer: true,
+      plan: "monthly_6",
+      quantity: 1,
+      paymentMethod: "pm_1",
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+
+    // The second request saw the first's payment waiting in the session
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+
+    expect(
+      await cardPayment.startSubscription(req, response(), options)
+    ).toEqual(stored);
+
+    // Not discarded as abandoned: Stripe answers the create with the same
+    // subscription, because of the key
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.create.calls.argsFor(0)[1]).toEqual({
+      idempotencyKey: "sign-up-subscription-pm_1",
+    });
+  });
+
   it("keeps an abandoned payment when Stripe can't say whether it was paid", async function () {
     this.stripe.subscriptions.retrieve.and.returnValue(
       Promise.reject(new Error("Request timed out"))

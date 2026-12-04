@@ -33,12 +33,13 @@ function returnedIntent(body, prefix) {
   return typeof id === "string" && id.indexOf(prefix) === 0 ? id : null;
 }
 
+// Stripe's own words for a refused payment are written for the person
+// paying, so they are shown as they are ("Your card has insufficient
+// funds."). The error's userMessage says so to the routes
 function declined(message) {
-  return new Error(
-    message
-      ? "Your card was declined: " + message
-      : "Your card was declined, please try again."
-  );
+  var err = new Error(message || "Your card was declined. Try another card.");
+  err.userMessage = true;
+  return err;
 }
 
 // The error for an intent Stripe says has failed. paymentFailed tells it
@@ -209,14 +210,19 @@ async function storedSubscription(customer, subscription) {
   return stripeClients.toStored(latest);
 }
 
-// A new Stripe customer whose default is the card the form sent
-async function createCustomer(email, paymentMethod) {
-  return client().customers.create({
-    email: email,
-    description: "Blot subscription",
-    payment_method: paymentMethod,
-    invoice_settings: { default_payment_method: paymentMethod },
-  });
+// A new Stripe customer whose default is the card the form sent.
+// requestOptions can carry an idempotencyKey, so the same form sent twice
+// makes one customer
+async function createCustomer(email, paymentMethod, requestOptions) {
+  return client().customers.create(
+    {
+      email: email,
+      description: "Blot subscription",
+      payment_method: paymentMethod,
+      invoice_settings: { default_payment_method: paymentMethod },
+    },
+    requestOptions
+  );
 }
 
 // Undoes a subscription (and a customer made for it) whose first payment
@@ -266,19 +272,32 @@ async function resumeOrDiscard(pending, flow) {
 // set, and rejects.
 //
 // options: { flow, customer, newCustomer, plan, quantity, paymentMethod,
-// keep }, where keep holds anything else the route needs to finish
+// idempotencyKey, keep }, where keep holds anything else the route needs
+// to finish. With an idempotencyKey, the same request sent twice starts
+// one subscription: Stripe answers the second with the first's result
 async function startSubscription(req, res, options) {
   var pending = {
     keep: options.keep || {},
     flow: options.flow,
     customer: options.customer,
     newCustomer: !!options.newCustomer,
+    idempotencyKey: options.idempotencyKey || null,
   };
 
   // A payment this session left on the confirm page before starting again.
   // If the customer paid it after all, finish that one rather than start
   // a second subscription, and drop the customer this attempt made.
+  // The same request sent again (a double click whose second request saw
+  // the first's session) is this payment, not an abandoned one: Stripe
+  // answers its create with the same subscription
   var abandoned = req.session && req.session.pendingSubscription;
+
+  if (
+    abandoned &&
+    options.idempotencyKey &&
+    abandoned.idempotencyKey === options.idempotencyKey
+  )
+    abandoned = null;
 
   if (abandoned) {
     var resumed = await resumeOrDiscard(abandoned, options.flow);
@@ -295,17 +314,22 @@ async function startSubscription(req, res, options) {
   var subscription;
 
   try {
-    subscription = await client().subscriptions.create({
-      customer: options.customer,
-      items: [{ price: options.plan, quantity: options.quantity }],
-      default_payment_method: options.paymentMethod,
-      payment_behavior: "allow_incomplete",
-      // API versions since 2025-09-30 make new subscriptions flexible by
-      // default. Blot's existing subscriptions are all classic, so new ones
-      // are too, until a switch is decided and tested on its own (#3096)
-      billing_mode: { type: "classic" },
-      expand: ["latest_invoice.payments"],
-    });
+    subscription = await client().subscriptions.create(
+      {
+        customer: options.customer,
+        items: [{ price: options.plan, quantity: options.quantity }],
+        default_payment_method: options.paymentMethod,
+        payment_behavior: "allow_incomplete",
+        // API versions since 2025-09-30 make new subscriptions flexible by
+        // default. Blot's existing subscriptions are all classic, so new ones
+        // are too, until a switch is decided and tested on its own (#3096)
+        billing_mode: { type: "classic" },
+        expand: ["latest_invoice.payments"],
+      },
+      options.idempotencyKey
+        ? { idempotencyKey: options.idempotencyKey }
+        : undefined
+    );
   } catch (err) {
     await discard(pending);
     throw err;
@@ -359,8 +383,11 @@ async function firstPaymentIntent(invoice) {
 async function finishSubscription(req, flow, intentId) {
   var pending = req.session && req.session.pendingSubscription;
 
-  if (!pending || pending.flow !== flow)
-    throw new Error("Your payment took too long, please try again.");
+  if (!pending || pending.flow !== flow) {
+    var expired = new Error("Your payment took too long. Please try again.");
+    expired.userMessage = true;
+    throw expired;
+  }
 
   try {
     await returnedPaymentIntent(intentId, pending.customer);

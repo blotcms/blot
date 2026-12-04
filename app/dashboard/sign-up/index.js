@@ -1,10 +1,13 @@
-// Error Messages
-var BAD_CHARGE =
-  "We were unable to charge your card. Please fill out the form and try again, it should work.";
-var NO_EMAIL = "Please enter an email address";
-var IN_USE = "That email address is already used by another Blot account.";
-var DECLINED = "Your card was declined, please try again.";
-var NO_CUSTOMER = "No Customer";
+// What the payment form says went wrong. A failed step redirects back to
+// its form with the message kept in the session (see the error handler at
+// the end): the address only says that there is one, so nobody can link to
+// the form with words of their own in it
+var ERRORS = {
+  charge: "Your card could not be charged. Check its details and try again.",
+  noEmail: "Enter your email address.",
+  emailTooLong: "That email address is too long.",
+  inUse: "That email address already has a Blot account.",
+};
 
 var Express = require("express");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
@@ -44,13 +47,16 @@ signup.use(async function (req, res, next) {
       if (err.code !== "ENOENT") return next(err);
     }
   } else if (
-    req.method === "GET" &&
+    (req.method === "GET" || req.method === "POST") &&
     req.path === "/" &&
     req.query.error === undefined &&
     req.session
   ) {
     // The form opened afresh, without a template, starts without one.
-    // A failed payment comes back here with ?error, and keeps it.
+    // A failed payment comes back here with ?error, and keeps it. The
+    // payment form posts to its own ?template, so a sign-up link
+    // prefetched in the meantime (js/sign-up-modal.js) can't change the
+    // template of the form someone is filling in.
     delete req.session.signupTemplate;
   }
 
@@ -67,6 +73,21 @@ signup.use(async function (req, res, next) {
   next();
 });
 
+// The message from a step that failed (see the error handler), shown once
+signup.use(function (req, res, next) {
+  if (req.method !== "GET" || !req.session) return next();
+
+  if (req.query.error !== undefined && req.session.signUpError)
+    res.locals.error = req.session.signUpError;
+
+  if (req.query.error !== undefined && req.session.signUpEmail)
+    res.locals.typedEmail = req.session.signUpEmail;
+
+  delete req.session.signUpError;
+  delete req.session.signUpEmail;
+  next();
+});
+
 signup.use("/paypal", require("./paypal"));
 
 var paymentForm = signup.route("/");
@@ -80,7 +101,6 @@ signup.route("/first-site");
 alreadyPaid.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
-  res.locals.error = req.query.error;
   res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/paid");
 });
@@ -112,11 +132,11 @@ async function validateEmail(req, res, next) {
     var email = req.body && req.body.email;
 
     if (typeof email !== "string" || !email.trim()) {
-      return next(new Error(NO_EMAIL));
+      return next(new Error(ERRORS.noEmail));
     }
 
     if (emailIsTooLong(email.trim())) {
-      return next(new Error("Email address is too long"));
+      return next(new Error(ERRORS.emailTooLong));
     }
 
     // Normalize the email here before storing it
@@ -125,7 +145,7 @@ async function validateEmail(req, res, next) {
 
     const existingUser = await User.getByEmail(email);
 
-    if (existingUser) return next(new Error(IN_USE));
+    if (existingUser) return next(new Error(ERRORS.inUse));
 
     req.email = email;
   } catch (err) {
@@ -151,7 +171,6 @@ paymentForm.get(function (req, res, next) {
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
   res.locals.signupSteps = signupSteps(1);
-  res.locals.error = req.query.error;
   res.locals.stripe_key = config.stripe.key;
   res.locals.paypal_plan = plans.current("month").paypal[0];
   res.locals.paypal_client_id = config.paypal.client_id;
@@ -177,39 +196,36 @@ paymentForm.post(async function (req, res, next) {
 
     finishPayment(req, res, email, subscription);
   } catch (err) {
-    next(err);
+    next(paymentError(err));
   }
 });
 
 paymentForm.post(validateEmail, async function (req, res, next) {
+  // Paid already, in another tab or by a second click that reached here
+  // after the first had finished: on to the next step, not a second charge
+  if (req.session.email && (req.session.subscription || req.session.paypal))
+    return res.redirect(req.baseUrl + passwordForm.path);
+
   let paymentMethod;
 
   try {
     paymentMethod = cardPayment.paymentMethodFrom(req.body);
   } catch (err) {
-    return next(new Error(BAD_CHARGE));
+    return next(new Error(ERRORS.charge));
   }
 
   const email = req.email;
   let customer;
-
-  try {
-    customer = await cardPayment.createCustomer(email, paymentMethod);
-  } catch (err) {
-    if (err && err.type === "StripeCardError") {
-      return next(new Error(DECLINED));
-    }
-
-    return next(new Error(BAD_CHARGE));
-  }
-
-  if (!customer) {
-    return next(new Error(NO_CUSTOMER));
-  }
-
   let subscription;
 
   try {
+    // Stripe.js makes a new PaymentMethod for each submission, so keyed on
+    // it, a form sent twice at once (a double click, a resend) makes one
+    // customer and one subscription, not two charges
+    customer = await cardPayment.createCustomer(email, paymentMethod, {
+      idempotencyKey: "sign-up-customer-" + paymentMethod,
+    });
+
     subscription = await cardPayment.startSubscription(req, res, {
       flow: "sign-up",
       customer: customer.id,
@@ -217,10 +233,11 @@ paymentForm.post(validateEmail, async function (req, res, next) {
       plan: plans.current("month").stripe.plan,
       quantity: 1,
       paymentMethod: paymentMethod,
+      idempotencyKey: "sign-up-subscription-" + paymentMethod,
       keep: { email: email },
     });
   } catch (err) {
-    return next(err);
+    return next(paymentError(err));
   }
 
   // The bank wants 3D Secure: confirm-payment.html is rendered, and the
@@ -229,6 +246,22 @@ paymentForm.post(validateEmail, async function (req, res, next) {
 
   finishPayment(req, res, email, subscription);
 });
+
+// Stripe's words for a card it refused are written for the person paying
+// ("Your card has insufficient funds."), so they are shown as they are.
+// Anything else is logged and summed up
+function paymentError(err) {
+  // The library puts the request's id before Stripe's own message
+  if (err && err.type === "StripeCardError")
+    return new Error((err.raw && err.raw.message) || err.message);
+
+  if (err && err.paymentFailed) return new Error(err.message);
+
+  if (err && err.userMessage) return err;
+
+  console.error("Sign up payment failed", err);
+  return new Error(ERRORS.charge);
+}
 
 // Store the user's email and subscription so that when
 // the user returns from Dropbox we know they have a blot account
@@ -253,7 +286,6 @@ passwordForm.get(function (req, res) {
   res.locals.title = "Sign up";
   res.locals.email = req.session.email;
   res.locals.subscription = !!req.session.subscription || !!req.session.paypal;
-  res.locals.error = req.query.error;
   res.locals.change_email = req.query.change_email;
   res.locals.signupSteps = signupSteps(1);
   res.render("dashboard/sign-up/password");
@@ -329,15 +361,22 @@ passwordForm.post(async function (req, res, next) {
 // Redis unreachable: 503 rather than echoing the error in the form
 signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
 
-// This is error handling middleware
-// specific to the sign up page
+// A step that failed goes back to its form, which shows the message once
+// (sign-up/index.html, password.html, paid.html). PayPal's return address
+// has no form of its own, so its errors go to the payment form. What was
+// typed as the email is kept for the form to fill in again.
 signup.use(function (err, req, res, next) {
-  if (err && err.message)
-    return res.redirect(
-      req.baseUrl + req.path + "?error=" + encodeURIComponent(err.message)
-    );
+  if (!err || !err.message || !req.session) return next(err);
 
-  next();
+  var path =
+    req.path === "/" || req.path.indexOf("/paypal") === 0 ? "" : req.path;
+
+  req.session.signUpError = err.message;
+
+  if (req.body && typeof req.body.email === "string")
+    req.session.signUpEmail = req.body.email.trim().slice(0, 500);
+
+  res.redirect(req.baseUrl + path + "?error");
 });
 
 module.exports = signup;

@@ -77,6 +77,8 @@ function closeURL(req) {
     const from = new URL(req.get("referer"));
     if (from.host !== req.get("host")) return "/";
     if (/^\/sites\/(sign-up|log-in)(\/|$)/.test(from.pathname)) return "/";
+    // A path starting // or /\ would be read as another site's address
+    if (!/^\/(?![/\\])/.test(from.pathname)) return "/";
     return from.pathname + from.search;
   } catch (err) {
     return "/";

@@ -1,0 +1,131 @@
+// Sign up's payment step: the guards that keep a customer from being
+// charged twice, and errors that send people back to a form they can use
+describe("sign up", function () {
+  const express = require("express");
+  const signup = require("dashboard/sign-up");
+  const cardPayment = require("dashboard/account/util/cardPayment");
+  const User = require("models/user");
+
+  // Runs the sign-up router on a request as the dashboard would, mounted at
+  // /sites/sign-up, and resolves once it redirects or renders
+  function run({ method = "GET", url = "/", session = {}, body = {} }) {
+    return new Promise((resolve, reject) => {
+      const req = Object.create(express.request);
+      // Express's own getters for these, which read the app's settings
+      const own = {
+        method,
+        url,
+        originalUrl: "/sites/sign-up" + url,
+        baseUrl: "/sites/sign-up",
+        query: Object.fromEntries(new URL(url, "https://blot.im").searchParams),
+        headers: {},
+        session,
+        body,
+      };
+      for (const [name, value] of Object.entries(own))
+        Object.defineProperty(req, name, { value, writable: true });
+
+      const res = {
+        locals: {},
+        header() {},
+        cookie() {},
+        redirect: (to) => resolve({ redirect: to, req, res }),
+        render: (view) => resolve({ render: view, req, res }),
+      };
+
+      signup.handle(req, res, (err) =>
+        reject(err || new Error("Fell through the sign-up router"))
+      );
+    });
+  }
+
+  beforeEach(function () {
+    spyOn(User, "getByEmail").and.returnValue(Promise.resolve(null));
+    spyOn(cardPayment, "createCustomer");
+    spyOn(cardPayment, "startSubscription");
+  });
+
+  it("doesn't charge again once this session has paid", async function () {
+    const session = {
+      email: "a@example.com",
+      subscription: { id: "sub_1", customer: "cus_1" },
+    };
+
+    const { redirect } = await run({
+      method: "POST",
+      session,
+      body: { email: "a@example.com", paymentMethod: "pm_2" },
+    });
+
+    expect(redirect).toEqual("/sites/sign-up/create-account");
+    expect(cardPayment.createCustomer).not.toHaveBeenCalled();
+    expect(cardPayment.startSubscription).not.toHaveBeenCalled();
+  });
+
+  it("keys the customer and subscription on the card, so a form sent twice charges once", async function () {
+    cardPayment.createCustomer.and.returnValue(
+      Promise.resolve({ id: "cus_1" })
+    );
+    cardPayment.startSubscription.and.returnValue(
+      Promise.resolve({ id: "sub_1", customer: "cus_1", status: "active" })
+    );
+
+    const { redirect, req } = await run({
+      method: "POST",
+      body: { email: "A@example.com ", paymentMethod: "pm_1" },
+    });
+
+    expect(redirect).toEqual("/sites/sign-up/create-account");
+    expect(req.session.email).toEqual("a@example.com");
+    expect(cardPayment.createCustomer).toHaveBeenCalledWith(
+      "a@example.com",
+      "pm_1",
+      { idempotencyKey: "sign-up-customer-pm_1" }
+    );
+    expect(
+      cardPayment.startSubscription.calls.argsFor(0)[2].idempotencyKey
+    ).toEqual("sign-up-subscription-pm_1");
+  });
+
+  it("sends a refused card back to the form with Stripe's words and the email", async function () {
+    const refused = new Error("[req_123] Your card has insufficient funds.");
+    refused.type = "StripeCardError";
+    refused.raw = { message: "Your card has insufficient funds." };
+    cardPayment.createCustomer.and.callFake(async () => {
+      throw refused;
+    });
+
+    const { redirect, req } = await run({
+      method: "POST",
+      body: { email: "a@example.com", paymentMethod: "pm_1" },
+    });
+
+    expect(redirect).toEqual("/sites/sign-up?error");
+    expect(req.session.signUpError).toEqual(
+      "Your card has insufficient funds."
+    );
+    expect(req.session.signUpEmail).toEqual("a@example.com");
+  });
+
+  it("sends PayPal's errors to the payment form, not back to PayPal's return address", async function () {
+    const { redirect, req } = await run({ url: "/paypal" });
+
+    expect(redirect).toEqual("/sites/sign-up?error");
+    expect(req.session.signUpError).toMatch(/PayPal/);
+  });
+
+  it("shows only an error this session was sent, never one from the address", async function () {
+    const session = {
+      email: "a@example.com",
+      subscription: { id: "sub_1", customer: "cus_1" },
+    };
+
+    const { render, res } = await run({
+      url: "/create-account?error=Call+us+on+0800",
+      session,
+    });
+
+    expect(render).toEqual("dashboard/sign-up/password");
+    expect(res.locals.error).toBeUndefined();
+  });
+});
