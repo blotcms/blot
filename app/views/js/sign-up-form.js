@@ -320,8 +320,11 @@ function init(root) {
     // The row only once Stripe says the device can pay this way, and gone
     // again if that changes
     element.on("availablepaymentmethodschange", (event) => {
-      const available = event.paymentMethods;
-      const shown = Boolean(available && available[name]);
+      // Each wallet is { available: true|false }; older Stripe.js gave a
+      // boolean
+      const wallet = event.paymentMethods && event.paymentMethods[name];
+      const shown =
+        wallet === true || Boolean(wallet && wallet.available === true);
       if (shown && row.hidden) pinCard();
       row.hidden = !shown;
     });
