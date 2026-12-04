@@ -3,7 +3,7 @@
 // so the author could not tell why nothing changed: warn once per function and key instead.
 // Never throws.
 
-const COMMON = ["title", "os", "theme", "width", "height", "now"];
+const COMMON = ["title", "os", "theme", "width", "height", "now", "shadow"];
 
 const ACCEPTED = {
   folder: [...COMMON, "view", "files", "iconSize", "toolbar"],
