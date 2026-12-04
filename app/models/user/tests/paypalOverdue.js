@@ -80,6 +80,18 @@ describe("PayPal overdue", function () {
       expect(subscriptionLifecycle.paypalOverdueStartedAtMs(paypal)).toBeNull();
     });
 
+    it("does not let an old last payment put the start months back", function () {
+      // Paid three years ago, then a failure three days ago: the due date
+      // the last payment gives is two years back
+      const paypal = behind("ACTIVE", 0);
+      paypal.billing_info.last_payment.time = iso(now - 3 * YEAR);
+      paypal.billing_info.last_failed_payment.time = iso(now - 3 * DAY);
+
+      expect(subscriptionLifecycle.paypalOverdueStartedAtMs(paypal)).toBe(
+        now - 18 * DAY
+      );
+    });
+
     it("is not overdue when suspended by hand, with nothing missed", function () {
       const paypal = {
         status: "SUSPENDED",
@@ -132,6 +144,42 @@ describe("PayPal overdue", function () {
       );
     });
 
+    it("treats a customer who left Stripe for PayPal as overdue, not cancelled", function () {
+      const user = {
+        blogs: ["a"],
+        subscription: {
+          customer: "cus_old",
+          status: "canceled",
+          current_period_end: Math.floor((now - YEAR) / 1000),
+        },
+        paypal: behind("SUSPENDED", 5 * DAY),
+      };
+
+      expect(subscriptionLifecycle.paypalIsCurrent(user)).toBe(true);
+      expect(subscriptionLifecycle.cancellationDetails(user).cancelled).toBe(
+        false
+      );
+
+      const overdue = subscriptionLifecycle.overdueDetails(user, now);
+      expect(overdue.overdue).toBe(true);
+      expect(overdue.provider).toBe("paypal");
+      expect(overdue.phase).toBe("grace_active");
+
+      const extended = extend(JSON.parse(JSON.stringify(user)));
+      expect(extended.isDisabled).toBeUndefined();
+      expect(extended.usesPaypal).toBe(true);
+      expect(extended.needsToPay).toBe(true);
+    });
+
+    it("leaves a suspended PayPal record alone while Stripe is the plan", function () {
+      const user = {
+        subscription: { customer: "cus_1", status: "past_due" },
+        paypal: behind("SUSPENDED", 5 * DAY),
+      };
+
+      expect(subscriptionLifecycle.paypalIsCurrent(user)).toBe(false);
+    });
+
     it("sends the customer to the overdue payment page", function () {
       const user = extend({
         blogs: ["a"],
@@ -174,10 +222,54 @@ describe("PayPal overdue", function () {
     async function clear(missedAgo) {
       const startedAt = now - missedAgo;
       await client.del([
+        key.paypalOverdueEpisode(uid, "I-BEHIND"),
         key.paypalOverdueEmail(uid, "I-BEHIND", startedAt),
         key.overdueReminderEmail(uid, "paypal-I-BEHIND-" + startedAt),
       ]);
     }
+
+    it("tells the customer once however PayPal's retries move the dates", async function () {
+      // No plan in the price list, so the start is the last failure, which
+      // each retry moves
+      const retried = user(12 * DAY);
+      delete retried.paypal.plan_id;
+      retried.paypal.billing_info.last_failed_payment.time = iso(
+        now - 12 * DAY
+      );
+
+      expect(await paypalOverdue.sendFirst(retried, now)).toBe(true);
+
+      retried.paypal.billing_info.last_failed_payment.time = iso(now - 7 * DAY);
+      expect(await paypalOverdue.sendFirst(retried, now + 5 * DAY)).toBe(false);
+
+      retried.paypal.billing_info.last_failed_payment.time = iso(now - 2 * DAY);
+      expect(await paypalOverdue.sendFirst(retried, now + 10 * DAY)).toBe(
+        false
+      );
+
+      expect(email.PAYPAL_OVERDUE).toHaveBeenCalledTimes(1);
+
+      // The reminder keys on the same start
+      expect(await paypalOverdue.sendReminder(retried, now + 7 * DAY)).toBe(
+        true
+      );
+    });
+
+    it("tells the customer again about a later missed payment", async function () {
+      expect(await paypalOverdue.sendFirst(user(12 * DAY), now)).toBe(true);
+
+      // Paid, then the next one missed: PayPal shows it paid up first
+      await paypalOverdue.endEpisode(uid, "I-BEHIND");
+
+      const later = user(12 * DAY);
+      delete later.paypal.plan_id;
+      later.paypal.billing_info.last_failed_payment.time = iso(now + MONTH);
+
+      expect(await paypalOverdue.sendFirst(later, now + MONTH)).toBe(true);
+      expect(email.PAYPAL_OVERDUE).toHaveBeenCalledTimes(2);
+
+      await client.del(key.paypalOverdueEmail(uid, "I-BEHIND", now + MONTH));
+    });
 
     beforeEach(async function () {
       await clear(12 * DAY);

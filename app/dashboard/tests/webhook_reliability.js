@@ -460,6 +460,32 @@ describe("payment webhook delivery reliability", function () {
       expect(paypalOverdue.sendFirst).not.toHaveBeenCalled();
     });
 
+    it("keeps open an account Blot took the balance for but PayPal left suspended", async function () {
+      const paypalCapture = require("models/user/paypalCapture");
+      const key = require("models/user/key");
+
+      // Suspended with nothing owed, as if by hand
+      subscription.billing_info = {
+        last_payment: { time: new Date().toISOString() },
+      };
+
+      await client.set(
+        key.paypalCapturedAwaitingActivation(user.uid, "I-TEST"),
+        "1"
+      );
+
+      try {
+        await paypal.updateSubscription("I-TEST");
+        expect(User.disable).not.toHaveBeenCalled();
+
+        await paypalCapture.activated(user.uid, "I-TEST");
+        await paypal.updateSubscription("I-TEST");
+        expect(User.disable).toHaveBeenCalled();
+      } finally {
+        await paypalCapture.activated(user.uid, "I-TEST");
+      }
+    });
+
     it("finds the subscription of a sale event", async function () {
       const res = response();
 
