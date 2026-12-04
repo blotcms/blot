@@ -1,4 +1,5 @@
 const config = require("config");
+const cdnURL = require("documentation/tools/cdn-url-helper");
 const express = require("express");
 const cdn = new express.Router();
 const mime = require("mime-types");
@@ -58,11 +59,54 @@ const documentationStaticImmutable = express.static(config.views_directory, {
   immutable: true,
   fallthrough: false,
 });
-cdn.use("/documentation/v-:version", (req, res, next) =>
-  req.params.version === "missing"
-    ? documentationStatic(req, res, next)
-    : documentationStaticImmutable(req, res, next)
-);
+
+// The version of each file this process serves, hashed once per file. A
+// deploy hands out new URLs from one unit while the CDN may fetch them from
+// the other, still serving the previous files: a URL whose version isn't
+// this process's copy is redirected, uncached, to the URL of the file this
+// process has, so neither Bunny's Perma-Cache nor a browser keeps old bytes
+// under a new version. It can't be a 200 with no-store: Bunny's "Immutable
+// browser cache" rule gives every 200 a year of browser caching
+// (config/storage-bucket/README.md).
+const servedVersions = new Map();
+
+function servedVersion(path) {
+  if (config.environment === "development")
+    return cdnURL.versionOf(config.views_directory, path);
+
+  if (servedVersions.has(path)) return servedVersions.get(path);
+
+  // Only files that exist are remembered, so requests for made-up paths
+  // can't grow the map
+  const version = cdnURL.versionOf(config.views_directory, path);
+  if (version) servedVersions.set(path, version);
+  return version;
+}
+
+cdn.use("/documentation/v-:version", (req, res, next) => {
+  const version = req.params.version;
+
+  if (version === cdnURL.MISSING) return documentationStatic(req, res, next);
+
+  // express.static refuses paths that climb out of the directory; don't
+  // hash them either
+  if (req.path.split("/").includes("..")) return next();
+
+  const served = servedVersion(req.path);
+  // A file this process doesn't have: express.static answers the 404
+  if (!served) return documentationStaticImmutable(req, res, next);
+
+  if (served !== version) {
+    const query = req.originalUrl.slice(req.originalUrl.split("?")[0].length);
+    res.set("Cache-Control", "no-store");
+    return res.redirect(
+      302,
+      req.baseUrl.replace(/v-[^/]*$/, "v-" + served) + req.path + query
+    );
+  }
+
+  documentationStaticImmutable(req, res, next);
+});
 
 // The download ZIPs of the demo folders, e.g. /folders/bees-0123456789abcdef.zip,
 // from the storage bucket's private folders/ prefix (templates/demo/
