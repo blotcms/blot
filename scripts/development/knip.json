@@ -26,6 +26,7 @@
     "app/blog/static/fonts/parse.js",
     "app/documentation/featured/build.js",
     "app/documentation/featured/candidates.js",
+    "app/documentation/build/screenshots.js",
     "proxy/build/index.js",
     "proxy/e2e/*.js",
     "proxy/deploy/e2e/*.js",
