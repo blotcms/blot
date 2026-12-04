@@ -301,19 +301,32 @@ function init(root) {
       amazonPay: "never",
       klarna: "never",
     };
-    paymentMethods[name] = "auto";
+
+    // Stripe's "auto" can hold Apple Pay back when it judges it won't help
+    // conversion, which hid it on iPhones that have it. "always" shows it
+    // wherever Safari supports it; outside Safari, where Apple Pay would
+    // mean signing in with a QR code, it stays off.
+    if (name === "applePay") {
+      paymentMethods.applePay = window.ApplePaySession ? "always" : "never";
+    } else {
+      paymentMethods[name] = "auto";
+    }
 
     const element = elements.create("expressCheckout", {
       buttonHeight: 44,
       paymentMethods: paymentMethods,
     });
 
-    // The row only once Stripe says the device can pay this way
-    element.on("ready", (event) => {
-      const available = event.availablePaymentMethods;
-      if (!available || !available[name]) return;
-      pinCard();
-      row.hidden = false;
+    // The row only once Stripe says the device can pay this way, and gone
+    // again if that changes
+    element.on("availablepaymentmethodschange", (event) => {
+      // Each wallet is { available: true|false }; older Stripe.js gave a
+      // boolean
+      const wallet = event.paymentMethods && event.paymentMethods[name];
+      const shown =
+        wallet === true || Boolean(wallet && wallet.available === true);
+      if (shown && row.hidden) pinCard();
+      row.hidden = !shown;
     });
 
     // The sheet asks for the email Blot's account needs and, on Apple Pay,
