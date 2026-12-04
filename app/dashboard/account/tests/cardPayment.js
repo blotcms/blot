@@ -32,6 +32,7 @@ describe("card payments with 3D Secure", function () {
       subscriptions: {
         create: jasmine.createSpy("subscriptions.create"),
         retrieve: jasmine.createSpy("subscriptions.retrieve"),
+        list: jasmine.createSpy("subscriptions.list"),
         cancel: jasmine
           .createSpy("subscriptions.cancel")
           .and.returnValue(Promise.resolve({})),
@@ -194,15 +195,23 @@ describe("card payments with 3D Secure", function () {
     this.stripe.paymentIntents.retrieve.and.returnValue(
       Promise.resolve(
         intent("requires_payment_method", {
-          last_payment_error: { message: "Authentication failed." },
+          last_payment_error: {
+            type: "invalid_request_error",
+            code: "payment_intent_authentication_failure",
+            message:
+              "The provided PaymentMethod has failed authentication. You can provide payment_method_data or a new PaymentMethod to attempt to fulfill this PaymentIntent again.",
+          },
         })
       )
     );
 
+    // In words for the person paying, not Stripe's for developers
     expect(
       (await rejection(cardPayment.finishSubscription(req, "sign-up", "pi_1")))
         .message
-    ).toMatch(/Authentication failed/);
+    ).toEqual(
+      "Your bank didn't confirm the payment. Try again, or use another card."
+    );
 
     expect(this.stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
     expect(this.stripe.customers.del).toHaveBeenCalledWith("cus_1");
@@ -263,6 +272,182 @@ describe("card payments with 3D Secure", function () {
     expect(this.stripe.subscriptions.retrieve).toHaveBeenCalledWith("sub_old");
   });
 
+  it("sends the same form twice as one subscription", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({ id: "sub_1", status: "active", latest_invoice: {} })
+    );
+
+    const options = {
+      flow: "sign-up",
+      customer: "cus_1",
+      newCustomer: true,
+      plan: "monthly_6",
+      quantity: 1,
+      paymentMethod: "pm_1",
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+
+    // The second request saw the first's payment waiting in the session,
+    // not yet paid when it looked
+    let reads = 0;
+    this.stripe.subscriptions.retrieve.and.callFake(async () =>
+      reads++
+        ? stored
+        : { id: "sub_1", customer: "cus_1", status: "incomplete" }
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+
+    expect(
+      await cardPayment.startSubscription(req, response(), options)
+    ).toEqual(stored);
+
+    // Not discarded as abandoned: Stripe answers the create with the same
+    // subscription, because of the key
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.create.calls.argsFor(0)[1]).toEqual({
+      idempotencyKey: "sign-up-subscription-pm_1",
+    });
+  });
+
+  it("finishes a resent payment whose 3D Secure was confirmed since, rather than discarding it", async function () {
+    // Stripe replays the first create: incomplete, waiting on 3D Secure
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "incomplete",
+        latest_invoice: payments("pi_1"),
+      })
+    );
+    // which the customer has since confirmed
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded"))
+    );
+    this.stripe.subscriptions.retrieve.and.returnValue(
+      Promise.resolve({ id: "sub_1", customer: "cus_1", status: "active" })
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+
+    const result = await cardPayment.startSubscription(req, response(), {
+      flow: "sign-up",
+      customer: "cus_1",
+      newCustomer: true,
+      plan: "monthly_6",
+      quantity: 1,
+      paymentMethod: "pm_1",
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    });
+
+    expect(result.status).toEqual("active");
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription).toBeUndefined();
+  });
+
+  it("never discards a replayed subscription whose payment has succeeded", async function () {
+    this.stripe.subscriptions.create.and.returnValue(
+      Promise.resolve({
+        id: "sub_1",
+        status: "incomplete",
+        latest_invoice: payments("pi_1"),
+      })
+    );
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve(intent("succeeded"))
+    );
+
+    expect(await start(request(), response())).toEqual(stored);
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+  });
+
+  it("keeps the customer when the create fails without saying whether Stripe made it", async function () {
+    const dropped = new Error("Connection reset");
+    dropped.type = "StripeConnectionError";
+    this.stripe.subscriptions.create.and.callFake(async () => {
+      throw dropped;
+    });
+
+    const req = request();
+    expect(await rejection(start(req, response()))).toBe(dropped);
+
+    expect(this.stripe.customers.del).not.toHaveBeenCalled();
+    expect(req.session.pendingSubscription.customer).toEqual("cus_1");
+    expect(req.session.pendingSubscription.subscription).toBeUndefined();
+  });
+
+  it("finds and resumes the subscription a dropped create made, if it was paid", async function () {
+    const paid = { id: "sub_old", customer: "cus_old", status: "active" };
+    this.stripe.subscriptions.list.and.returnValue(
+      Promise.resolve({ data: [paid] })
+    );
+    this.stripe.subscriptions.retrieve.and.returnValue(Promise.resolve(paid));
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    expect(await start(req, response())).toEqual(paid);
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+    expect(this.stripe.customers.del).not.toHaveBeenCalledWith("cus_old");
+  });
+
+  it("resumes an abandoned payment whose 3D Secure succeeded before Stripe marked it active", async function () {
+    let reads = 0;
+    this.stripe.subscriptions.retrieve.and.callFake(async () =>
+      reads++
+        ? { id: "sub_old", customer: "cus_old", status: "active" }
+        : {
+            id: "sub_old",
+            customer: "cus_old",
+            status: "incomplete",
+            latest_invoice: "in_1",
+          }
+    );
+    this.stripe.invoices.retrieve.and.returnValue(
+      Promise.resolve(payments(intent("succeeded")))
+    );
+
+    const req = request();
+    req.session.pendingSubscription = {
+      flow: "sign-up",
+      customer: "cus_old",
+      subscription: "sub_old",
+      newCustomer: true,
+      keep: {},
+    };
+
+    const result = await start(req, response());
+
+    expect(result.status).toEqual("active");
+    expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
+  });
+
   it("keeps an abandoned payment when Stripe can't say whether it was paid", async function () {
     this.stripe.subscriptions.retrieve.and.returnValue(
       Promise.reject(new Error("Request timed out"))
@@ -301,6 +486,43 @@ describe("card payments with 3D Secure", function () {
 
     expect(req.session.pendingSubscription.subscription).toEqual("sub_1");
     expect(this.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  it("keeps a resent payment found paid until its subscription is read", async function () {
+    // The first read finds it paid; reading it to store fails
+    let reads = 0;
+    this.stripe.subscriptions.retrieve.and.callFake(async () => {
+      if (reads++) throw new Error("Request timed out");
+      return { id: "sub_1", customer: "cus_1", status: "active" };
+    });
+
+    const pending = {
+      flow: "sign-up",
+      customer: "cus_1",
+      subscription: "sub_1",
+      newCustomer: true,
+      idempotencyKey: "sign-up-subscription-pm_1",
+      keep: {},
+    };
+    const req = request();
+    req.session.pendingSubscription = pending;
+
+    await rejection(
+      cardPayment.startSubscription(req, response(), {
+        flow: "sign-up",
+        customer: "cus_1",
+        newCustomer: true,
+        plan: "monthly_6",
+        quantity: 1,
+        paymentMethod: "pm_1",
+        idempotencyKey: "sign-up-subscription-pm_1",
+        keep: {},
+      })
+    );
+
+    // Still there, so the next try finds this payment, not a new one
+    expect(req.session.pendingSubscription).toEqual(pending);
+    expect(this.stripe.subscriptions.create).not.toHaveBeenCalled();
   });
 
   it("keeps a pending payment until its subscription is read", async function () {
@@ -390,6 +612,8 @@ describe("card payments with 3D Secure", function () {
         latest_invoice: {
           payment_intent: intent("requires_payment_method", {
             last_payment_error: {
+              type: "card_error",
+              code: "card_declined",
               message: "Your card has insufficient funds.",
             },
           }),

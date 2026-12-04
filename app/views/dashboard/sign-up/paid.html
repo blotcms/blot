@@ -3,13 +3,17 @@
 
   {{> sign-up-header}}
 
+  {{#error}}
+  <p class="error" role="alert">{{ error }}</p>
+  {{/error}}
+
   <p>Welcome to Blot! Please enter your email address to create your account.</p>
   
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
   
   <p>
     <label for="email">Your email address</label>
-    <input id="email" type="email" autocomplete="email" size="20" name="email" maxlength="{{maxEmailLength}}" value="{{email}}" autofocus />
+    <input id="email" type="email" autocomplete="email" size="20" name="email" maxlength="{{maxEmailLength}}" value="{{typedEmail}}" required autofocus />
   </p>
   
   <input type="submit" value="Create your account" onclick="this.classList.add('working')" />

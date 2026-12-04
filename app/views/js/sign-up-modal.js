@@ -6,13 +6,14 @@
 //
 // Pointing at a sign-up link (or focusing or touching it) fetches the
 // form's HTML, but none of the payment scripts: Stripe's and PayPal's
-// load only once the modal opens. A click opens the modal at once, with
+// load only once the modal opens, from the form's own script
+// (js/sign-up-form.js), the same as on its own page. A click opens the modal at once, with
 // just its logo and x if the form hasn't arrived yet. The card comes whole,
 // as the page draws it, its card fields and PayPal's buttons grey at their
 // own sizes until their scripts have drawn them (css/authenticate.css), so
 // nothing in it changes size as it loads.
 
-const PATH = "/sites/sign-up";
+const signUpForm = require("./sign-up-form.js");
 
 let dialog = null;
 let opener = null;
@@ -21,10 +22,6 @@ let loading = 0;
 
 // The form's HTML as it's fetched, by address
 const pages = new Map();
-
-// Each external script once, by address: Stripe's and PayPal's stay loaded
-// between openings
-const scripts = new Map();
 
 function supported() {
   return (
@@ -38,28 +35,38 @@ function supported() {
 function signUpLink(target) {
   const link = target && target.closest && target.closest("a[href]");
   if (!link || link.origin !== window.location.origin) return null;
-  if (link.pathname !== PATH && link.pathname !== PATH + "/") return null;
+  // The form, or the form with PayPal chosen (Pricing's question about it)
+  if (!/^\/sites\/sign-up(\/paypal)?\/?$/.test(link.pathname)) return null;
   // Already on sign-up or log in, the link is followed as it is
   if (document.body.classList.contains("authenticate-page")) return null;
   if (dialog && dialog.contains(link)) return null;
   return link;
 }
 
+// The last fetch started. Each waits for the one before: a first visit has
+// no session yet, and two fetches at once would each start one, leaving
+// the form with one's CSRF token and the browser with the other's cookie
+let previous = Promise.resolve();
+
 function prefetch(url) {
   if (pages.has(url)) return pages.get(url);
 
-  const page = fetch(url, { credentials: "same-origin" }).then((response) => {
-    // Signed in, sign-up redirects to the dashboard
-    if (!response.ok || response.redirected)
-      throw new Error("No sign-up form at " + url);
-    return response.text();
-  });
+  const after = previous.catch(() => {});
+  const page = after
+    .then(() => fetch(url, { credentials: "same-origin" }))
+    .then((response) => {
+      // Signed in, sign-up redirects to the dashboard
+      if (!response.ok || response.redirected)
+        throw new Error("No sign-up form at " + url);
+      return response.text();
+    });
 
   // A failed fetch is tried again next time. Each opening takes the form
   // it was given and the next fetches its own, so none starts with what
   // was typed into the last
   page.catch(() => pages.delete(url));
   pages.set(url, page);
+  previous = page;
   return page;
 }
 
@@ -100,6 +107,8 @@ function ensureDialog() {
     event.preventDefault();
     history.back();
   });
+  // Escape in Stripe's card fields, which are frames of their own
+  dialog.addEventListener("sign-up-escape", () => history.back());
   document.body.appendChild(dialog);
 }
 
@@ -107,54 +116,16 @@ function show(header, container, bodyClass) {
   ensureDialog();
   dialog.className = "sign-up-modal " + bodyClass;
   dialog.setAttribute("aria-label", "Sign up");
-  dialog.replaceChildren(header, container);
+  // In the page's .content, so it has the page's margins at every width
+  const content = document.createElement("div");
+  content.className = "content";
+  content.appendChild(container);
+  dialog.replaceChildren(header, content);
 
   if (!dialog.open) {
     document.documentElement.classList.add("has-sign-up-modal");
     dialog.showModal();
   }
-}
-
-function loadScript(src) {
-  if (scripts.has(src)) return scripts.get(src);
-  const loaded = new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = src;
-    // A blocked script (PayPal's often is) leaves the rest working
-    script.onload = resolve;
-    script.onerror = () => {
-      scripts.delete(src);
-      resolve();
-    };
-    document.head.appendChild(script);
-  });
-  scripts.set(src, loaded);
-  return loaded;
-}
-
-// The form's scripts, which parsing left inert: Stripe's and PayPal's at
-// once, then the form's own together in one function, so that opening it
-// again doesn't redeclare them
-async function runScripts(container) {
-  const found = Array.from(container.querySelectorAll("script"));
-  found.forEach((script) => script.remove());
-
-  await Promise.all(
-    found.filter((script) => script.src).map((script) => loadScript(script.src))
-  );
-
-  const source = found
-    .filter((script) => !script.src)
-    .map((script) => script.textContent)
-    .join("\n;\n");
-
-  return source;
-}
-
-function execute(source) {
-  const script = document.createElement("script");
-  script.textContent = "(function () {\n" + source + "\n})();";
-  dialog.appendChild(script);
 }
 
 async function open(url) {
@@ -189,7 +160,8 @@ async function open(url) {
     page = parse(await ready);
     if (!page.container) throw new Error("No sign-up form at " + url);
   } catch (err) {
-    window.location.replace(url);
+    // Closed meanwhile, the page stays as it is. Otherwise the plain page
+    if (ticket === loading) window.location.replace(url);
     return;
   }
 
@@ -200,18 +172,12 @@ async function open(url) {
   const header = page.header
     ? document.adoptNode(page.header)
     : placeholderHeader();
-  const source = runScripts(container);
-
   show(header, container, page.bodyClass);
   if (page.title) document.title = page.title;
   dialog.scrollTop = 0;
 
-  const email = dialog.querySelector("input[autofocus]");
-  if (email) email.focus({ preventScroll: true });
-
-  const code = await source;
-  if (ticket !== loading || !dialog) return;
-  execute(code);
+  // Which focuses the email, as on the page
+  signUpForm.init(dialog);
 }
 
 function close() {
