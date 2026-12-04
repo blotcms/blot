@@ -1,17 +1,14 @@
 var prettyDate = require("helper/prettyDate");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
-
-// Blot never deletes an account until a week after warning it
-// (models/user/deletionWarning), so an account not yet warned can't be
-// deleted sooner than that, whatever its schedule says
-var EARLIEST_MS = 7 * DAY_MS;
-
-function pretty(schedule, now) {
+// A date already past is shown as today, since the daily lifecycle run acts
+// on its next pass. Except on an account that has closed: that says when.
+function pretty(schedule, now, closed) {
   return {
-    closes: prettyDate(Math.max(schedule.closesAt, now)),
-    deletion: prettyDate(Math.max(schedule.deletesAt, now + EARLIEST_MS)),
+    closes: prettyDate(
+      closed ? schedule.closesAt : Math.max(schedule.closesAt, now)
+    ),
+    deletion: prettyDate(Math.max(schedule.deletesAt, now)),
   };
 }
 
@@ -22,7 +19,7 @@ function cancelled(user, now) {
 
   var schedule = subscriptionLifecycle.cancelledSchedule(user, now);
 
-  return schedule ? pretty(schedule, now) : null;
+  return schedule ? pretty(schedule, now, Boolean(user.isDisabled)) : null;
 }
 
 // The same for an account whose renewal failed at startedAtMs (now if not
@@ -36,5 +33,4 @@ function overdue(startedAtMs, now) {
 module.exports = {
   cancelled: cancelled,
   overdue: overdue,
-  EARLIEST_MS: EARLIEST_MS,
 };
