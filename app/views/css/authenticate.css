@@ -95,15 +95,19 @@
 
 /* Each sign-up step's button (Pay and subscribe, Create account and
    Create site: dashboard/sign-up/, dashboard/account/create-site.html)
-   as the homepage's Create a website (css/home.css, .home-intro-cta): a
-   blue pill with 15px words, here across the card */
+   as Stripe Checkout's own: across the card, as tall as a payment field
+   (.pay-field, 44px), with its 6px corners and 16px words in Checkout's
+   medium weight, so it sits with the fields above it and with PayPal's
+   buttons, which are square-cornered too */
 .sign-up-card input[type="submit"] {
-  padding: calc(11px * 15 / 17) calc(21px * 15 / 17);
+  box-sizing: border-box;
+  height: 44px;
+  padding: 9px 16px;
   border: 1px solid transparent;
-  border-radius: 980px;
+  border-radius: 6px;
   background: rgb(0, 113, 227);
   color: rgb(255, 255, 255);
-  font: 400 15px / 1.23536 var(--font-family);
+  font: 500 16px / 24px var(--font-family);
   letter-spacing: normal;
 }
 
@@ -579,22 +583,10 @@ form div:focus-within > .pay-field-label {
   display: none;
 }
 
-/* The chosen method's button 24px under the payment methods. Pay and
-   subscribe as Stripe Checkout's own button rather than the other steps'
-   pill: as tall as a payment field (.pay-field, 44px), with its corners
-   and its 16px words, in Checkout's medium weight, so it sits with the
-   fields above it and with PayPal's buttons, which are square-cornered
-   too */
+/* The chosen method's button 24px under the payment methods */
 .sign-up-panel + .sign-up-methods input[type="submit"] {
-  box-sizing: border-box;
-  height: 44px;
   margin-top: 24px;
   margin-bottom: 0;
-  padding: 9px 16px;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
 }
 
 /* Powered by Stripe under the pay button, as Stripe Checkout's footer:
