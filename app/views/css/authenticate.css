@@ -34,63 +34,42 @@
 }
 
 /* The template picked with "Use this template" (dashboard/sign-up/
-   sign-up-header.html): its screenshot in the template cards' grey card,
-   its name and a line saying the site starts with it. Under the title on
-   narrow screens */
+   sign-up-header.html): one short row inside each step's card, under the
+   steps, or under the price on the payment form. A small screenshot, as
+   tall as a field (.pay-field, 44px), in the fields' ring and corners,
+   then a line saying the site starts with it, in the terms' words
+   (.sign-up-terms) */
 .sign-up-template {
-  margin: 24px 0;
-  color: var(--medium-text-color);
+  display: flex;
+  align-items: center;
+  margin: 0 0 24px;
 }
 
-.sign-up-template p {
-  margin: 0;
-}
-
-.sign-up-template .sign-up-template-name {
-  margin: 12px 0 4px;
-  color: var(--light-text-color);
-}
-
-.sign-up-template strong {
-  color: var(--text-color);
-  font-weight: 500;
-}
-
-.sign-up-template-card {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
-}
-
-.sign-up-template-card img {
+.sign-up-template-thumbnail {
   display: block;
-  width: 70%;
-  height: auto;
-  aspect-ratio: 1200 / 883;
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
+  flex: none;
+  width: 58px;
+  height: 44px;
+  margin-right: 12px;
+  border-radius: 6px;
+  background: var(--surface-muted-color, #f4f3f1);
+  box-shadow: 0 0 0 1px #e0e0e0;
   object-fit: cover;
   object-position: top;
 }
 
-/* Wide enough, a sidebar: the form moves left by half the sidebar and its
-   gap, so the two together stay centred, and the template hangs a gap to
-   its right, level with the title */
-@media (min-width: 900px) {
-  .has-sign-up-template .authenticate-container form {
-    position: relative;
-    left: -150px;
-  }
+.sign-up-template-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
 
-  .has-sign-up-template .sign-up-template {
-    position: absolute;
-    top: 0;
-    left: calc(100% + 60px);
-    width: 240px;
-    margin: 0;
-  }
+.sign-up-template-text strong {
+  color: var(--text-color);
+  font-weight: 500;
 }
 
 /* Each sign-up step's button (Pay and subscribe, Create account and

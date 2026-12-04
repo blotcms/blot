@@ -116,9 +116,7 @@ CreateBlog.route("/")
       res.locals.breadcrumbs = [];
       res.locals.selected = {};
       res.locals.authenticatePage = true;
-      res.locals.bodyClass =
-        "authenticate-page sign-up-page" +
-        (signupTemplate ? " has-sign-up-template" : "");
+      res.locals.bodyClass = "authenticate-page sign-up-page";
       res.locals.signupSteps = signupSteps(2);
     }
 
