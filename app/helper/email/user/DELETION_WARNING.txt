@@ -1,4 +1,4 @@
-Blot will delete your account on {{deletion}}
+Blot will delete your account on {{{deletion}}}
 
 Your Blot account is closed{{#blogs.length}} and your site{{s}} {{are}} offline{{/blogs.length}}. On {{deletion}}, Blot will delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}}, and this can't be undone.
 
