@@ -54,6 +54,7 @@ var MESSAGES = [
   "CREATED_BLOG",
   "DAILY_UPDATE",
   "DELETED",
+  "DELETION_WARNING",
   "DEPLOYED",
   "DISABLED",
   "DROPBOX_SYNC_ISSUE",
@@ -251,6 +252,11 @@ async function send(locals, messageFile, to) {
       '"' + email.subject + '"',
       "(" + (body && body.id) + ")"
     );
+
+    // Mailgun's reply, with the message's id: a caller that must know the
+    // email went out checks for it (models/user/deletionWarning). A send
+    // skipped above resolves to undefined.
+    return body;
   } catch (err) {
     console.log(
       clfdate(),

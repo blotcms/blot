@@ -5,6 +5,9 @@ describe("scheduler subscription-lifecycle", function () {
   const User = require("models/user");
   const removal = require("models/user/removal");
   const overdueReminder = require("models/user/overdueReminder");
+  const deletionWarning = require("models/user/deletionWarning");
+  const client = require("models/client");
+  const key = require("models/user/key");
   const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 
   const DAY = 24 * 60 * 60 * 1000;
@@ -105,13 +108,42 @@ describe("scheduler subscription-lifecycle", function () {
       if (!user.isDisabled) return { keep: "the account is open" };
       if (context.unfinished.includes(uid) && !removal.isPaused(user))
         return { user: user, description: "finishing a removal cut short" };
-      const candidate = removal.removalCandidate(
-        user,
-        await removal.overdueFor(user)
-      );
+      const overdue = await removal.overdueFor(user);
+      const candidate = removal.removalCandidate(user, overdue);
       if (!candidate) return { keep: "no longer due for removal" };
+      if (
+        !(await deletionWarning.allowsDeletion(
+          uid,
+          removal.deletionDueAt(user, overdue)
+        ))
+      )
+        return { keep: "not warned" };
       return { user: user, description: candidate.description };
     });
+
+    // The specs above the deletion warning ones treat every account as
+    // warned long ago. Those set warned = false to use the real records.
+    this.warned = true;
+    const allowsDeletion = deletionWarning.allowsDeletion;
+    spyOn(deletionWarning, "allowsDeletion").and.callFake(function (...args) {
+      if (context.warned) return Promise.resolve(true);
+      return allowsDeletion(...args);
+    });
+    const send = deletionWarning.send;
+    spyOn(deletionWarning, "send").and.callFake(function (...args) {
+      if (context.warned) return Promise.resolve(false);
+      return send(...args);
+    });
+    // Mailgun accepted it, with a message id
+    spyOn(email, "DELETION_WARNING").and.returnValue(
+      Promise.resolve([{ id: "<message@mailgun>" }])
+    );
+
+    // Stripe and PayPal, asked before a warning goes out, would let every
+    // account go unless a spec says otherwise
+    this.providerCheck = spyOn(removal, "providerCheck").and.returnValue(
+      Promise.resolve(null)
+    );
 
     this.unfinished = [];
     spyOn(removal, "unfinished").and.callFake(async function () {
@@ -134,9 +166,13 @@ describe("scheduler subscription-lifecycle", function () {
     spyOn(console, "log");
   });
 
-  afterEach(function () {
+  afterEach(async function () {
     config.environment = this.environment;
+    for (const uid of WARNED) await deletionWarning.clear(uid);
   });
+
+  // The uids the deletion warning specs use, whose records are cleared
+  const WARNED = ["warn", "early", "late", "failing"];
 
   function removedUids(context) {
     return context.deleteAccount.calls.allArgs().map((args) => args[0].uid);
@@ -354,5 +390,146 @@ describe("scheduler subscription-lifecycle", function () {
     await job();
 
     expect(this.reminder).toHaveBeenCalledTimes(2);
+  });
+
+  describe("deletion warning", function () {
+    beforeEach(async function () {
+      this.warned = false;
+      for (const uid of WARNED) await deletionWarning.clear(uid);
+    });
+
+    // Moves the date an account's warning gave into the past, as if a week
+    // had gone by since it was sent
+    async function aWeekLater(uid) {
+      const record = await deletionWarning.record(uid);
+      record.deleteAfter = Date.now() - 1000;
+      await client.set(key.deletionWarning(uid), JSON.stringify(record));
+    }
+
+    it("never removes an account it has not warned, and warns it once", async function () {
+      this.users = { warn: cancelled("warn") };
+
+      await job();
+      await job();
+
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+      expect(email.DELETION_WARNING.calls.argsFor(0)[0]).toBe("warn");
+    });
+
+    it("gives a late warning a full week, and removes the account only after it", async function () {
+      // Due for removal two days ago, but never warned
+      this.users = { late: cancelled("late") };
+
+      await job();
+
+      const record = await deletionWarning.record("late");
+      expect(record.deleteAfter).toBeGreaterThanOrEqual(
+        Date.now() + 7 * DAY - 60 * 1000
+      );
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+
+      await aWeekLater("late");
+      await job();
+
+      expect(removedUids(this)).toEqual(["late"]);
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+    });
+
+    it("warns a week before an account is due, not earlier", async function () {
+      const early = cancelled("early");
+      // Due for removal in ten days
+      early.subscription.current_period_end = seconds(
+        Date.now() - MONTH + 10 * DAY
+      );
+      this.users = { early: early };
+
+      await job();
+      expect(email.DELETION_WARNING).not.toHaveBeenCalled();
+
+      // Due in six days: warned, and removed no sooner than a week from now
+      early.subscription.current_period_end = seconds(
+        Date.now() - MONTH + 6 * DAY
+      );
+      await job();
+
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+      const record = await deletionWarning.record("early");
+      expect(record.deleteAfter).toBeGreaterThanOrEqual(
+        Date.now() + 7 * DAY - 60 * 1000
+      );
+    });
+
+    it("warns overdue accounts too", async function () {
+      this.users = { warn: overdue("warn") };
+
+      await job();
+
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it("tries again on the next run when the warning fails to send, removing nothing", async function () {
+      this.users = { failing: cancelled("failing") };
+      email.DELETION_WARNING.and.callFake(async function () {
+        throw new Error("Mailgun is down");
+      });
+
+      await job();
+
+      expect(await deletionWarning.record("failing")).toBeNull();
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+
+      email.DELETION_WARNING.and.returnValue(
+        Promise.resolve([{ id: "<message@mailgun>" }])
+      );
+      await job();
+
+      expect(await deletionWarning.record("failing")).not.toBeNull();
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it("does not warn an account Stripe or PayPal would keep", async function () {
+      this.users = { warn: cancelled("warn") };
+      this.providerCheck.and.returnValue(
+        Promise.resolve("PayPal subscription I-1 is ACTIVE")
+      );
+
+      await job();
+
+      expect(email.DELETION_WARNING).not.toHaveBeenCalled();
+      expect(await deletionWarning.record("warn")).toBeNull();
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+
+      // Asked about the date the account is due, not today
+      const asked = this.providerCheck.calls.argsFor(0);
+      expect(asked[1]).toEqual({ reason: "cancelled" });
+      expect(asked[2]).toBeGreaterThanOrEqual(Date.now() - 3 * DAY);
+    });
+
+    it("warns again, and holds the removal, when the warning has gone stale", async function () {
+      this.users = { warn: cancelled("warn") };
+
+      await job();
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(1);
+
+      // Its date passed more than two weeks ago without a removal
+      const record = await deletionWarning.record("warn");
+      record.deleteAfter = Date.now() - deletionWarning.STALE_MS - DAY;
+      await client.set(key.deletionWarning("warn"), JSON.stringify(record));
+
+      await job();
+
+      expect(email.DELETION_WARNING).toHaveBeenCalledTimes(2);
+      expect(this.deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it("does not warn an open account", async function () {
+      this.users = { warn: active("warn") };
+
+      await job();
+
+      expect(email.DELETION_WARNING).not.toHaveBeenCalled();
+    });
   });
 });

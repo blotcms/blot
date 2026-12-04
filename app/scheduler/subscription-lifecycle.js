@@ -6,6 +6,7 @@ var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var removal = require("models/user/removal");
 var deletionDates = require("models/user/deletionDates");
+var deletionWarning = require("models/user/deletionWarning");
 var overdueReminder = require("models/user/overdueReminder");
 
 // A run that finds more accounts than this to remove deletes none of them and
@@ -24,10 +25,17 @@ module.exports = async function processSubscriptionLifecycle() {
   // account was closed before this run: one this run has only just closed is
   // left until the next run, so the customer has at least a day between the
   // closure email and the removal.
-  function queueRemoval(user, overdue, wasDisabled) {
+  // An account is queued only once it has been warned and the date its
+  // warning gave has come (models/user/deletionWarning); confirmRemoval
+  // checks again before anything is deleted.
+  async function queueRemoval(user, overdue, wasDisabled) {
     var candidate = removal.removalCandidate(user, overdue);
 
     if (!candidate || !wasDisabled) return;
+
+    var dueAt = removal.deletionDueAt(user, overdue);
+
+    if (!(await deletionWarning.allowsDeletion(user.uid, dueAt))) return;
 
     candidates.push({
       uid: user.uid,
@@ -98,7 +106,7 @@ module.exports = async function processSubscriptionLifecycle() {
         });
       }
 
-      return queueRemoval(user, overdue, wasDisabled);
+      return await queueRemoval(user, overdue, wasDisabled);
     }
 
     var details = subscriptionLifecycle.cancellationDetails(user);
@@ -121,7 +129,7 @@ module.exports = async function processSubscriptionLifecycle() {
         email.CLOSED(user.uid);
     }
 
-    queueRemoval(user, overdue, closedBefore);
+    await queueRemoval(user, overdue, closedBefore);
   }
 
   // Never rejects, so the iteration over users carries on whatever happens
@@ -154,6 +162,39 @@ module.exports = async function processSubscriptionLifecycle() {
         user.email,
         user.uid,
         processErr
+      );
+    }
+
+    // A week before a closed account is due for removal, warn the customer.
+    // Only an account closed before this run: one closed just now has had
+    // its closure email, and is warned on the next run. Its own try, so a
+    // failure here only delays the removal, which waits for the warning.
+    // Stripe and PayPal are asked first, so an account they would keep
+    // isn't warned (removal.warnOfDeletion).
+    try {
+      var warned = await removal.warnOfDeletion(user, overdue);
+
+      if (warned && warned.sent) {
+        console.log(
+          clfdate(),
+          "Subscription lifecycle sent deletion warning",
+          user.email
+        );
+      } else if (warned && warned.skipped) {
+        console.log(
+          clfdate(),
+          "Subscription lifecycle not warning of deletion",
+          user.email,
+          warned.skipped
+        );
+      }
+    } catch (warningErr) {
+      console.log(
+        clfdate(),
+        "Subscription lifecycle could not send deletion warning",
+        user.email,
+        user.uid,
+        warningErr
       );
     }
 
