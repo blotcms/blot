@@ -7,9 +7,9 @@
     "lang": "en",
     "hide_dates": false,
     "date_display": "MMMM D, Y",
-    "background_color": "#000000",
-    "text_color": "#ffffff",
-    "link_color": "#ffffff",
+    "background_color": "#ffffff",
+    "text_color": "#000000",
+    "link_color": "#000000",
     "font": {
       "id": "system-sans",
       "font_size": 16,
