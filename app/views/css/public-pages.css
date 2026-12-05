@@ -1458,26 +1458,49 @@
   line-height: 20px;
 }
 
-/* What a guide's example looks like on a site (how/tools/*): a page's
-   screenshot on a muted card, as a template's card shows its page
-   (css/home.css, .home-template) */
-.documentation-article > .result-card {
+/* A guide's example (how/tools/*): the post in its editor, then the post
+   on a site, side by side on muted cards as a template's card shows its
+   page (css/home.css, .home-template). Each sits 24px in from a card's
+   top and left at its own size, and whatever is wider than the card is
+   cut off at the right; one above the other on phones */
+.documentation-article > .result-pair {
   display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  max-width: 600px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: none;
   margin: 24px 0 0;
-  padding: 7.5%;
+}
+
+.result-card {
+  box-sizing: border-box;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  overflow: hidden;
+  padding: 24px 0 0 24px;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
 }
 
+.result-card .pane {
+  width: 420px;
+  max-width: none;
+  margin: 0;
+}
+
 .result-card img {
   display: block;
-  width: 100%;
+  width: 360px;
+  max-width: none;
   height: auto;
   border-radius: 5px;
   box-shadow:
     0 4px 12px rgb(0 0 0 / 12%),
     0 1px 3px rgb(0 0 0 / 8%);
+}
+
+@media (max-width: 640px) {
+  .documentation-article > .result-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
