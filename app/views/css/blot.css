@@ -657,8 +657,11 @@ a.bordered-button {
   --font-row-gap: 12px;
   align-self: stretch;
   margin: 0 0 24px;
-  border: 1px solid var(--border-color);
   border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
   font-size: 14px;
 }
 

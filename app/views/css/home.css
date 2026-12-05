@@ -229,7 +229,10 @@
   margin: 24px 0 8px;
   padding: 16px 16px 16px 20px;
   border-radius: 8px;
-  box-shadow: 0 0 0 1px #ededed;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .docs-video .home-video {

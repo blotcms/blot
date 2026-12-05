@@ -17,6 +17,12 @@ html {
   --dark-accent-color: #0066de; /* used for button hover background*/
 
   --border-color: #EEEEEC;
+  /* White cards across the site (pricing, the docs video, the tiles):
+     a hairline ring, a device pixel on high-density screens, and a faint
+     shadow under it. box-shadow: var(--card-ring), var(--card-drop) */
+  --card-ring: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --card-ring-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+  --card-drop: 0 1px 3px rgba(0, 0, 0, 0.05);
   --dark-border-color: #ccc;
   --light-border-color: #f9f9f9;
   --inset-image-border-color: rgba(255,255,255,0.05);
@@ -856,8 +862,11 @@ div > .panel-link:last-child {
   }
 
 .card {
-  border: 1px solid var(--border-color);
   border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 /* The overlay (.watch-screen) brings its own black, fading in over the
