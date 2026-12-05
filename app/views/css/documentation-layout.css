@@ -127,18 +127,14 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 16px 0 0;
 }
 
-/* A section's index titled large, at the homepage's size (css/home.css,
-   .home-hero h1): Developers */
+/* A section's index titled as the templates index is (css/blot.css,
+   .wide-page h1): Developers */
 .documentation-article > h1.documentation-title {
   margin: 0 0 16px;
-  font: 400 26px / 34px var(--font-family);
-}
-
-@media (min-width: 1600px) {
-  .documentation-article > h1.documentation-title {
-    font-size: 32px;
-    line-height: 40px;
-  }
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
 }
 
 .documentation-article > h1.documentation-title + p {
