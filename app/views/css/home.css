@@ -1106,8 +1106,8 @@
 /* Apps in cells (.tool-cells): the homepage's Tools (index.html,
    documentation/home-tools.js) and the tools index and its categories
    (how/tools/index.html). Laid out as the people under the hero
-   (.home-people-strip): a 32px icon beside the name, centred on it, and
-   on the homepage the kind in grey under it; two to a row, four from 641px, and six
+   (.home-people-strip): an icon beside the name, centred on it; two to
+   a row, four from 641px, and six
    across columns 2 to 4 where the page has them */
 .documentation-article > .tool-cells {
   display: grid;
@@ -1224,16 +1224,11 @@
   text-align: left;
 }
 
-.tool-cells-name,
-.tool-cells-kind {
+.tool-cells-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tool-cells-kind {
-  color: #767676;
 }
 
 .tool-cells a:hover .tool-cells-name {

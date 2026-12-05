@@ -1457,3 +1457,27 @@
   font-size: 14px;
   line-height: 20px;
 }
+
+/* What a guide's example looks like on a site (how/tools/*): a page's
+   screenshot on a muted card, as a template's card shows its page
+   (css/home.css, .home-template) */
+.documentation-article > .result-card {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  max-width: 600px;
+  margin: 24px 0 0;
+  padding: 7.5%;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.result-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 12%),
+    0 1px 3px rgb(0 0 0 / 8%);
+}

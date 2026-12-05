@@ -6,3 +6,21 @@ Platforms: Web
 <h1>SoundCloud</h1>
 
 <h2>Embed audio on your site</h2>
+
+<p>Put a link to a SoundCloud track or playlist on a line of its own, and Blot shows SoundCloud’s player in its place.</p>
+
+<pre class="text with-chrome" title="A new track.txt"><code># A new track
+
+Recorded at home last spring:
+
+https://soundcloud.com/forss/flickermood</code></pre>
+
+<!-- The post on a site, as a template's card shows its page
+     (css/public-pages.css, .result-card) -->
+<figure class="result-card">
+  <img src="{{#cdn}}/images/tools/soundcloud-player.webp{{/cdn}}" width="640" height="400" loading="lazy" decoding="async" alt="The post on a site: its title, the line Recorded at home last spring, and SoundCloud’s player for the track below it.">
+</figure>
+
+<p>This works in text and Markdown files (.txt, .md), Word documents (.docx, .odt), Google Docs and HTML files, wherever the link’s text is the address itself. A link with its own words, or to a profile, stays a link.</p>
+
+<p>Blot also embeds <a href="/how/files/markdown#embedding">videos and other posts</a>.</p>
