@@ -478,10 +478,12 @@ form div:focus-within > .pay-method-header {
 }
 
 /* The email, in the card's row above its fields, as a Checkout input
-   (.pay-field), and the fields of the steps after the payment
-   (dashboard/sign-up/password.html) */
+   (.pay-field), the fields of the steps after the payment
+   (dashboard/sign-up/password.html) and the Updates sign-up's email
+   (updates/index.html) */
 .pay-method-content .pay-email-input,
-.sign-up-card .sign-up-input {
+.sign-up-card .sign-up-input,
+.news-sign-up .sign-up-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -504,7 +506,8 @@ form div:focus-within > .pay-method-header {
 }
 
 .pay-method-content .pay-email-input:focus,
-.sign-up-card .sign-up-input:focus {
+.sign-up-card .sign-up-input:focus,
+.news-sign-up .sign-up-input:focus {
   box-shadow:
     0 0 0 1px rgb(50, 151, 211),
     0 1px 1px rgba(0, 0, 0, 0.07),

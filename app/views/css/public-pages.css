@@ -730,35 +730,18 @@
   font: 400 12px / 16px var(--font-family);
 }
 
-/* A grey field on the white card, its corners and padding as the questions'
-   search field's (.questions-search, above), with the site's focus ring
-   (css/inputs.css): the links' blue border and its soft halo */
-.news-sign-up input[type="text"] {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 32px;
+/* The field is the sign-up page's (css/authenticate.css,
+   .sign-up-input), 44px tall, without its margin under it */
+.news-sign-up .sign-up-input {
   margin: 0;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: var(--surface-muted-color, #f4f3f1);
-  box-shadow: none;
-  color: var(--text-color);
-  font: 400 14px / 20px var(--font-family);
 }
 
-.news-sign-up input[type="text"]:focus {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px rgba(0, 102, 222, 0.25);
-}
-
-/* Pricing's blue Create a website (css/home.css, .home-intro-cta) at its
-   32px phone size, whatever the window */
+/* Pricing's blue Create a website (css/home.css, .home-intro-cta), as
+   tall as the field */
 .news-sign-up input[type="submit"] {
   flex: 0 0 auto;
   width: auto;
-  height: 32px;
+  height: 44px;
   margin: 0;
   padding: 0 21px;
   border: 0;
@@ -785,11 +768,6 @@
   .news-sign-up p,
   .news-sign-up input[type="submit"] {
     flex: 1 1 100%;
-  }
-
-  /* 16px words, so iOS Safari doesn't zoom in on the field */
-  .news-sign-up input[type="text"] {
-    font-size: 16px;
   }
 }
 
