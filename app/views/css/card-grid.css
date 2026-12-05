@@ -164,7 +164,7 @@
   justify-content: flex-start;
   gap: 10px;
   aspect-ratio: auto;
-  padding: 12px;
+  padding: 12px 12px 12px 16px;
   text-align: left;
 }
 
@@ -193,7 +193,7 @@
   .card-grid-compact li:first-child:nth-last-child(3n + 1) > a,
   .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li > a {
     aspect-ratio: auto;
-    padding-inline: 12px;
+    padding-inline: 16px 12px;
   }
 
   .card-grid-compact li:first-child:nth-last-child(3n + 1) .card-grid-name,
