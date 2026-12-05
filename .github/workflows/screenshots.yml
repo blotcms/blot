@@ -219,17 +219,26 @@ jobs:
       # Settings -> Secrets and variables -> Actions) scoped to this repo's
       # Contents: Read and write - falls back to GITHUB_TOKEN if unset, which
       # still works but without triggering CI on the resulting commit.
+      #
+      # github.ref is a non-pushable merge ref (refs/pull/N/merge) on
+      # pull_request events, so check out the actual head branch there. Every
+      # other event checks out the branch it ran on, with no ref given, so a
+      # run on master can only cache master's code. The demo folders
+      # (blotcms/demo-folders), which the demo blogs are built from, are a
+      # submodule.
       - name: Checkout code
+        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with:
-          # github.ref is a non-pushable merge ref (refs/pull/N/merge) on
-          # pull_request events, so check out the actual head branch there;
-          # github.head_ref is unset for workflow_dispatch, which falls back
-          # to github.ref as before.
-          ref: ${{ github.head_ref || github.ref }}
+          ref: ${{ github.head_ref }}
           token: ${{ secrets.SCREENSHOTS_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
-          # The demo folders (blotcms/demo-folders), which the demo blogs
-          # are built from
+          submodules: true
+
+      - name: Checkout code
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.SCREENSHOTS_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
           submodules: true
 
       # The Node and Pandoc versions are those of the Dockerfile. The macOS
