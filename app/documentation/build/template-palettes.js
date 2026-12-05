@@ -93,10 +93,21 @@ module.exports = function palettesFor(colors) {
   for (const { key, value } of colors)
     if (ROLES[key]) own[key] = tinycolor(value).toHexString();
 
+  // A template with an accent but no link colour (Notebook) sets its links,
+  // titles and sidebar text in the accent, so it takes the palette's link
+  // colour, which is readable on the background; a bright accent (Sun's
+  // yellow) is not.
+  const roleFor = (key) =>
+    key === "accent_color" && !keys.includes("link_color")
+      ? "link"
+      : ROLES[key];
+
   const palettes = [{ name: "Its own colors", values: own }].concat(
     PALETTES.map((palette) => ({
       name: palette.name,
-      values: Object.fromEntries(keys.map((key) => [key, palette[ROLES[key]]])),
+      values: Object.fromEntries(
+        keys.map((key) => [key, palette[roleFor(key)]])
+      ),
     }))
   );
 
@@ -104,6 +115,9 @@ module.exports = function palettesFor(colors) {
     name,
     index,
     checked: index === 0,
+    // Computed here, not with a section inside the attribute, which the
+    // Mustache renderer can misparse (views/AGENTS.md)
+    className: "template-palette" + (index === 0 ? " is-checked" : ""),
     json: JSON.stringify(values),
     swatches: swatchesFor(values),
   }));
