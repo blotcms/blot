@@ -62,12 +62,12 @@
   </div>
   <div class="site-footer-base">
     <!-- When the code was last changed (documentation/tools/last-commit.js):
-         the date, which js/relative-dates.js turns into how long ago (hours, yesterday, days, weeks or months), and a
-         link to the Updates page. Then how many days since Blot launched on
+         the date, which js/relative-dates.js turns into how long ago (hours, yesterday, days, weeks or months),
+         linked to the Updates page. Then how many days since Blot launched on
          Hacker News, 15 Aug 2014 (news.ycombinator.com/item?id=8183498),
-         which the script counts; without it, the year -->
+         which the script counts (without it, the year), linked to About -->
     {{> local-prices}}
-    <p class="site-footer-note"><a href="/updates">{{#updated}}<span>Last changed <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</span> {{/updated}}Started <time data-relative="days" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
+    <p class="site-footer-note">{{#updated}}<a href="/updates">Last changed <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</a> {{/updated}}<a href="/about">Started <time data-relative="days" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
     <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems normal</a>
   </div>
 </footer>
