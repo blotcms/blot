@@ -584,7 +584,7 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* The template's folder in a grey card under Use this template and
+/* The template's folder in a grey card under Start with this template and
    See it live, a gutter above the README, the screenshot's card's shape and
    corners (.template-preview-link), the window in the middle */
 .template-folder-card {
@@ -656,24 +656,112 @@ a.bordered-button {
   --font-picker-bg: var(--background-color);
   --font-row-gap: 12px;
   align-self: stretch;
-  margin: 0 0 24px;
+  margin: 0 0 12px;
   border: 1px solid var(--border-color);
   border-radius: 5px;
   font-size: 14px;
 }
 
-/* The sentence above them, in the sidebar's grey */
-.template-customise-intro {
+/* The sentence under them, in the sidebar's grey */
+.template-customise-more {
   align-self: stretch;
-  margin: 0 0 12px;
+  margin: 0 0 24px;
   color: var(--light-text-color);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.template-customise-intro a {
+.template-customise-more a {
   color: inherit;
   text-decoration: underline;
+}
+
+/* The colour palettes to try (documentation/build/template-palettes.js),
+   each a card with a strip of its colours, lightest first, the template's
+   own first and picked. Radio buttons in a fieldset, so the arrow keys move
+   between them; the button and the palette's name are there only for
+   screen readers and the keyboard. The picked and focused cards are marked
+   with classes (js/template-customise.js) rather than :has() */
+.template-palettes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.template-palettes .template-customise-heading {
+  float: left;
+  width: 100%;
+}
+
+.template-palette-list {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+.template-palette {
+  position: relative;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f1f1f1;
+  cursor: pointer;
+}
+
+.template-palette:hover {
+  background: #e8e8e8;
+}
+
+.template-palette.is-checked {
+  border-color: #b5b5b5;
+  background: #e8e8e8;
+}
+
+.template-palette.is-focused {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.template-palette input,
+.template-palette-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.template-palette-swatches {
+  position: relative;
+  display: flex;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+/* A hairline round the strip, over the swatches, so a white one shows */
+.template-palette-swatches::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.template-palette-swatches span {
+  flex: 1;
 }
 
 .template-customise-group + .template-customise-group {
@@ -689,7 +777,6 @@ a.bordered-button {
   line-height: 18px;
 }
 
-.template-customise .color-picker-popup:focus-visible,
 .template-customise .font-picker-trigger:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: -2px;

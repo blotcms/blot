@@ -43,13 +43,11 @@ const isTemplateEditorFile = (filePath) =>
     filePath
   );
 
-// The template editor's controls that the brochure's template pages use
-// too, for trying a template's colours and fonts: template-customise.min.css
-// (js/template-customise.js)
-const CUSTOMISE_FILES = [
-  "dashboard/template/controls/color.css",
-  "dashboard/template/controls/font.css",
-];
+// The template editor's control that the brochure's template pages use too,
+// for trying a template's fonts: template-customise.min.css
+// (js/template-customise.js). Its colours are tried as palettes, styled in
+// css/blot.css.
+const CUSTOMISE_FILES = ["dashboard/template/controls/font.css"];
 
 const isExcludedFromDocumentationBundle = (filePath) =>
   DOCUMENTATION_BUNDLE_EXCLUDES.some((suffix) => filePath.endsWith(suffix));

@@ -80,7 +80,7 @@
                 <legend class="template-customise-heading">Colors</legend>
                 <div class="template-palette-list">
                     {{#palettes}}
-                    <label class="template-palette">
+                    <label class="template-palette{{#checked}} is-checked{{/checked}}">
                         <input type="radio" name="template-palette" value="{{index}}" data-colors="{{json}}"{{#checked}} checked{{/checked}}>
                         <span class="template-palette-swatches" aria-hidden="true">{{#swatches}}<span style="background-color: {{color}}"></span>{{/swatches}}</span>
                         <span class="template-palette-name">{{name}}</span>
