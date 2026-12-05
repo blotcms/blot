@@ -1153,9 +1153,12 @@
     width: calc(50% - var(--page-gutter) / 2);
   }
 
+  /* Down far enough that the first label (Website) shares a baseline
+     with the page's first line of text, its intro under the breadcrumb */
   .tool-aside-inner {
     position: sticky;
     top: 136px;
+    padding-top: 39.5px;
   }
 
   /* Beside the page, the first fact starts level with the page's own
