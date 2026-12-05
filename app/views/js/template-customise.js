@@ -2,11 +2,11 @@
 // modal over /templates (js/template-modal.js) or on its own, lets a
 // visitor try the template's colours, as palettes (documentation/build/
 // template-palettes.js), and its fonts, with the template editor's own font
-// control (dashboard/template/controls/font.js). The first change replaces the screenshot with a spinner, then the template's
-// demo site rendered with the choices (blog/middleware/demo-overrides.js),
-// in an iframe of preview-of-<template>-on-<demo blog>.<host>. Each later
-// change loads the demo again, behind the one shown, once the changes have
-// paused. See it live opens the demo with the same choices.
+// control (dashboard/template/controls/font.js). The first change replaces
+// the screenshot with a spinner, then the template's demo site rendered
+// with the choices (blog/middleware/demo-overrides.js), in an iframe of
+// preview-of-<template>-on-<demo blog>.<host>. Each later change loads the
+// demo again, behind the one shown, once the changes have paused. See it live opens the demo with the same choices.
 //
 // Its own bundle (template-customise.min.js and .css), which
 // js/template-modal.js loads when a page with the controls is shown. The
