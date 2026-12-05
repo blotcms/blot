@@ -634,6 +634,22 @@ module.exports = async () => {
     return { slug, name };
   };
 
+  // Up to four others in a template's category, the most popular first,
+  // for Similar templates at the foot of its page (template.html)
+  const similar = (template) =>
+    ordered
+      .filter(
+        (other) =>
+          other !== template &&
+          categories.some(
+            (c) =>
+              c.templates.includes(template.slug) &&
+              c.templates.includes(other.slug)
+          )
+      )
+      .slice(0, 4)
+      .map((other) => ({ ...other, loading: "lazy" }));
+
   for (const template of templates) {
     // The CDN is cdn.<host> (config.cdn.origin), and like preview_host the
     // host is filled in when the page is served.
@@ -657,6 +673,7 @@ module.exports = async () => {
       zip,
       previous: neighbour(template, -1),
       next: neighbour(template, 1),
+      similar: similar(template),
     };
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;

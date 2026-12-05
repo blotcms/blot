@@ -1,0 +1,28 @@
+<!-- A template's card: its screenshot, its folder over it on hover, and
+     its name (css/home.css). On /templates (template-list.html) and under
+     each template's page, Similar templates (template.html) -->
+<li>
+  <a class="home-template" href="/templates/{{slug}}">
+    <div class="home-template-stage" aria-hidden="true" inert>
+      <!-- sizes is half again the card's width: a copy no more than a
+           little wider than the card looks softer than the 840px one
+           scaled down, so the browser picks the next size up. The
+           widths are made by documentation/build/index.js, in AVIF for the
+           browsers that read it and WebP for the rest -->
+      <picture>
+        <source type="image/avif"
+          srcset="{{#cdn}}/images/examples/{{slug}}/0-240.avif{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.avif{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w"
+          sizes="(max-width: 1000px) calc(52.5vw - 30px), (max-width: 1080px) calc(35.25vw - 33px), calc(26.25vw - 30px)">
+        <img class="home-template-screenshot"
+          src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
+          srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
+          sizes="(max-width: 1000px) calc(52.5vw - 30px), (max-width: 1080px) calc(35.25vw - 33px), calc(26.25vw - 30px)"
+          width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade="transition">
+      </picture>
+      <div class="home-template-folder">{{{folder_html}}}</div>
+    </div>
+    <div class="home-template-caption">
+      <span>{{name}}</span>
+    </div>
+  </a>
+</li>
