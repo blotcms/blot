@@ -126,6 +126,24 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 16px 0 0;
 }
 
+/* A section's index titled large, at the homepage's size (css/home.css,
+   .home-hero h1): Developers */
+.documentation-article > h1.documentation-title {
+  margin: 0 0 16px;
+  font: 400 26px / 34px var(--font-family);
+}
+
+@media (min-width: 1600px) {
+  .documentation-article > h1.documentation-title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+.documentation-article > h1.documentation-title + p {
+  margin-top: 0;
+}
+
 /* The first paragraph under a hidden title (the documentation and About
    indexes) starts level with the sidebar's first link */
 .documentation-article > h1.visually-hidden + p {
