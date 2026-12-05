@@ -229,7 +229,9 @@
   padding: 16px 24px 24px;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 0 0 1px #ededed;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .pricing-sign-up-card .pricing-features {
@@ -285,7 +287,9 @@
     padding: 8px 24px 24px;
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 0 0 1px #ededed;
+    box-shadow:
+      var(--card-ring),
+      var(--card-drop);
   }
 }
 
