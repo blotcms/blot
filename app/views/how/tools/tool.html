@@ -48,8 +48,8 @@
       </div>
       {{/platformList}}
       <div>
-        <dt>Category</dt>
-        <dd><a href="/how/tools/{{category.slug}}">{{category.title}}</a></dd>
+        <dt>{{#categoryList.1}}Categories{{/categoryList.1}}{{^categoryList.1}}Category{{/categoryList.1}}</dt>
+        <dd>{{#categoryList}}<a href="/how/tools/{{slug}}">{{title}}</a>{{^last}}, {{/last}}{{/categoryList}}</dd>
       </div>
     </dl>
   </div>

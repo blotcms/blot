@@ -139,6 +139,27 @@ const main = async () => {
 
   const result = { categories: [], tools: [] };
 
+  // Each category's own tools, the files in its folder
+  const own = {};
+  for (const category of categories) {
+    own[category] = await Promise.all(
+      (await fs.readdir(toolsDirectory + "/" + category))
+        .filter((f) => f.indexOf(".") !== 0 && f !== "index.html")
+        .map(async (tool) => await loadTool(category, tool))
+    );
+  }
+
+  // A tool lives in its folder's category and is listed in the others its
+  // "Also in" front matter names (folder names, comma separated), with
+  // one page all the same: Bluesky in Social, and in Comments too
+  const listed = {};
+  for (const category of categories) listed[category] = own[category].slice();
+  for (const category of categories)
+    for (const tool of own[category])
+      for (const other of tool.alsoIn)
+        if (listed[other]) listed[other].push(tool);
+        else throw new Error(tool.slug + ": no category " + other);
+
   for (const category of categories) {
     const description = await load(category + "/index.html");
     const $ = cheerio.load(description || "<p></p>");
@@ -147,13 +168,9 @@ const main = async () => {
       $("h1").text() ||
       (category[0].toUpperCase() + category.slice(1)).replace(/-/g, " ");
 
-    const tools = (
-      await Promise.all(
-        (await fs.readdir(toolsDirectory + "/" + category))
-          .filter((f) => f.indexOf(".") !== 0 && f !== "index.html")
-          .map(async (tool) => await loadTool(category, tool))
-      )
-    ).sort((a, b) => b.updated - a.updated);
+    const tools = listed[category]
+      .slice()
+      .sort((a, b) => b.updated - a.updated);
 
     // tools sorted by either popular then updated date: eighteen, three
     // full rows at six to a row; fewer rows narrower (/how/tools,
@@ -191,7 +208,7 @@ const main = async () => {
               ? "6"
               : null,
     });
-    result.tools = result.tools.concat(tools);
+    result.tools = result.tools.concat(own[category]);
   }
 
   // sort categories by the number of tools
@@ -226,6 +243,17 @@ const main = async () => {
         category: result.categories.find(
           (c) => c.slug === "all-" + tool.category
         ),
+        // Every category it's listed in, its own first
+        categoryList: [tool.category]
+          .concat(tool.alsoIn)
+          .map((slug) =>
+            result.categories.find((c) => c.slug === "all-" + slug)
+          )
+          .map((c, i, all) => ({
+            slug: c.slug,
+            title: c.title,
+            last: i === all.length - 1,
+          })),
         related: result.categories
           .find((c) => c.slug === "all-" + tool.category)
           .tools.filter((t) => t.slug !== tool.slug)
@@ -301,6 +329,13 @@ const loadTool = async (category, tool) => {
       throw new Error("Failed to fetch icon for " + title);
     }
   }
+
+  result.alsoIn = result["also in"]
+    ? String(result["also in"])
+        .split(",")
+        .map((c) => c.trim().toLowerCase())
+    : [];
+  delete result["also in"];
 
   // transform specific properties
   if (result.platforms) {
