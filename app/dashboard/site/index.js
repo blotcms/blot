@@ -271,6 +271,7 @@ const renderDashboard = (req, res) => {
 site.get(
   "/",
   setView("folder"),
+  require("./load/folder-start"),
   require("./folder"),
   require("./load/posts"),
   require("./load/live-template"),
