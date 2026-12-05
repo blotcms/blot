@@ -1,6 +1,6 @@
 /*
-  Cards of icons: white, outlined like the pricing card
-  (.pricing-sign-up-card), four across (three on phones, or four where three
+  Cards of icons: white, with a hairline outline and a faint shadow under
+  them, four across (three on phones, or four where three
   would leave one alone), each with an icon
   and a name, centred. Used for the supported file types
   (how/supported_file_grid.html), the sync clients (how/client_list.html),
@@ -10,6 +10,7 @@
   .card-grid-icon   a 48px icon: the file types' are inline SVG
   .card-grid-logo   a client's logo, in a 48px box
   --card-grid-tint   the card's outline when pointed at: a darker grey
+  --card-grid-shadow the faint shadow under every card
 */
 
 .card-grid {
@@ -33,7 +34,8 @@
    and name centred in it; a browser without aspect-ratio keeps the
    padding's height */
 .card-grid a {
-  --card-grid-tint: #d6d5d2;
+  --card-grid-tint: rgba(0, 0, 0, 0.18);
+  --card-grid-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,9 +44,13 @@
   aspect-ratio: 4 / 3;
   padding: 20px 6px 14px;
   border-radius: 8px;
-  /* A ring rather than a border, so the card keeps its size */
+  /* A ring rather than a border, so the card keeps its size: a device
+     pixel on a high-density screen, darker at the bottom where the shadow
+     falls */
   background: #fff;
-  box-shadow: 0 0 0 1px #ededed;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.1),
+    var(--card-grid-shadow);
   color: #343433;
   text-align: center;
   text-decoration: none;
@@ -52,8 +58,9 @@
 }
 
 .card-grid a:hover {
-  box-shadow: 0 0 0 1px #d6d5d2;
-  box-shadow: 0 0 0 1px var(--card-grid-tint);
+  box-shadow:
+    0 0 0 0.5px var(--card-grid-tint),
+    var(--card-grid-shadow);
   text-decoration: none;
 }
 
