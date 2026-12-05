@@ -133,7 +133,6 @@ documentation.get(
   [
     "/about",
     "/about/{*splat}",
-    "/support",
     "/contact",
     "/status",
     "/source-code",
