@@ -151,6 +151,7 @@ const internal = {
 
 const external = {
   "/typeset": "https://typeset.lllllllllllllllll.com/",
+  "/status": "https://status.blot.im",
 };
 
 Object.keys(internal).forEach((from) => {

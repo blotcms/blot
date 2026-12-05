@@ -29,7 +29,6 @@ module.exports = function (req, res) {
     "/source-code",
     "/questions",
     "/contact",
-    "/status",
     "/privacy",
     "/terms",
     "/sites/sign-up",
