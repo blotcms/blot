@@ -127,24 +127,26 @@
     {{> about-work}}
     {{/aboutWork}}
     <h2>Questions</h2>
-    <dl class="home-faq">
-      <div>
-        <dt>Can I try Blot first?</dt>
-        <dd>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically. <a href="/pricing">See pricing</a>.</dd>
-      </div>
-      <div>
-        <dt>What happens if I leave?</dt>
-        <dd>Your files stay in your folder, and Blot can export your site. <a href="/pricing#cancel">How to cancel</a>.</dd>
-      </div>
-      <div>
-        <dt>Can I import my existing site?</dt>
-        <dd>Yes. Blot imports posts and pages from WordPress, Blogger, Squarespace and more. <a href="/how/configure/import">How to import</a>.</dd>
-      </div>
-      <div>
-        <dt>Can I use my own domain?</dt>
-        <dd>Yes. A custom domain and SSL cost nothing extra. <a href="/how/configure/domain">How to use your domain</a>.</dd>
-      </div>
-    </dl>
+    <!-- Each question opens to its answer, the first open, as on Pricing
+         (css/public-pages.css, .faq-list) -->
+    <div class="faq-list">
+      <details open>
+        <summary>Can I try Blot first?</summary>
+        <p>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically. <a href="/pricing">See pricing</a>.</p>
+      </details>
+      <details>
+        <summary>What happens if I leave?</summary>
+        <p>Your files stay in your folder, and Blot can export your site. <a href="/pricing#cancel">How to cancel</a>.</p>
+      </details>
+      <details>
+        <summary>Can I import my existing site?</summary>
+        <p>Yes. Blot imports posts and pages from WordPress, Blogger, Squarespace and more. <a href="/how/configure/import">How to import</a>.</p>
+      </details>
+      <details>
+        <summary>Can I use my own domain?</summary>
+        <p>Yes. A custom domain and SSL cost nothing extra. <a href="/how/configure/domain">How to use your domain</a>.</p>
+      </details>
+    </div>
 
     {{> page-cta}}
   </div>
