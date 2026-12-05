@@ -34,10 +34,17 @@ cdn.get("/health", (req, res) => {
 // Blot's own favicon, so cdn.blot.im shows the same icon as blot.im (the
 // status page shows each monitored host's /favicon.ico). Bunny may keep it
 // for a year whatever the header says: purge /favicon.ico if it changes.
-// Read once at startup, so a request never touches the disk.
-const FAVICON = fs.readFileSync(config.views_directory + "/favicon.ico");
+// Read once at startup, so a request never touches the disk. From app/views,
+// which is always there, not views-built, which the docs build makes later.
+let FAVICON = null;
+try {
+  FAVICON = fs.readFileSync(config.blot_directory + "/app/views/favicon.ico");
+} catch (err) {
+  console.error("[cdn] could not read favicon.ico", err.message);
+}
 
 cdn.get("/favicon.ico", (req, res) => {
+  if (!FAVICON) return res.set("Cache-Control", "no-store").sendStatus(404);
   res.set("Cache-Control", "public, max-age=86400");
   res.type("image/x-icon").send(FAVICON);
 });
