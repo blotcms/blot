@@ -1491,6 +1491,8 @@
   margin: 0;
   transform: scale(0.75);
   transform-origin: 0 0;
+  /* Its soft shadow (data-shadow="soft") at its size on screen */
+  --pane-shadow-scale: 1.333;
 }
 
 .result-card img {
