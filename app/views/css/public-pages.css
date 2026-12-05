@@ -76,6 +76,15 @@
   background: #f4f3f1;
 }
 
+/* Contact's address on the documentation's white card instead
+   (css/card-grid.css): white, with a hairline ring and a faint shadow */
+.public-page-card.contact-card {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+}
+
 .public-page-card .email-card__row {
   padding: 0;
 }
