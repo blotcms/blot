@@ -15,17 +15,12 @@ documentation.use(require("./prerendered"));
 // Pages without a pane or finder window skip their stylesheet
 documentation.use(require("./windows-stylesheet"));
 
+// Each file type's page: its extensions and On this page
+const fileExtensions = require("./file-extensions");
+documentation.get(fileExtensions.PATHS, fileExtensions.fileExtensions);
+
 documentation.get(
-  [
-    "/how/format/{*splat}",
-    "/how/files/markdown",
-    "/how/files/google-docs",
-    "/how/files/word-documents",
-    "/how/files/html",
-    "/how/files/org",
-    "/how/math",
-    "/how/metadata",
-  ],
+  ["/how/format/{*splat}", "/how/math", "/how/metadata"],
   function (req, res, next) {
     res.locals["show-on-this-page"] = true;
     next();

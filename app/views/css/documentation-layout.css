@@ -521,6 +521,24 @@ body > .documentation-layout {
   color: var(--text-color);
 }
 
+/* A file type's extensions (partials/file-extensions.html), above On this
+   page, its heading as On this page's, and On this page 32px below the
+   pills. The page's own copy at its top is for narrower windows, where
+   this column goes */
+.documentation-toc-extensions {
+  margin: 0 0 32px;
+}
+
+.documentation-toc-extensions .supported-extensions {
+  margin: 0;
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .file-extensions-inline {
+    display: none;
+  }
+}
+
 /* Narrower, the sidebar goes, and Contents takes its place */
 @media (max-width: 1080px) {
   .documentation-sidebar,
