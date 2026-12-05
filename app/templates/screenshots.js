@@ -23,12 +23,13 @@ const CONCURRENCY = Number(process.env.BLOT_SCREENSHOT_CONCURRENCY) || 4;
 const SHOT_TIMEOUT = Number(process.env.BLOT_SCREENSHOT_TIMEOUT) || 60 * 1000;
 
 // Two captures of an unchanged page are never quite identical: text and
-// image edges come out a few levels apart. Measured on two runs of the CV
-// template, no channel of any pixel differed by more than 5. A screenshot
-// whose every pixel is within this many levels of the committed one keeps
-// the committed file, so an unchanged template commits nothing, and the
-// image build (config/docker/Dockerfile) doesn't re-encode its copies.
-const SAME_PIXEL_TOLERANCE = 8;
+// image edges come out a few levels apart. Across runs of the CV template no
+// channel of any pixel differed by more than 9, while changed text (a post's
+// date) differed by over 100. A screenshot whose every pixel is within this
+// many levels of the committed one keeps the committed file, so an unchanged
+// template commits nothing, and the image build (config/docker/Dockerfile)
+// doesn't re-encode its copies.
+const SAME_PIXEL_TOLERANCE = 24;
 
 const shotsFor = (template) => {
   const handle = demoFolders.forTemplate(template);
