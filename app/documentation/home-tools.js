@@ -17,7 +17,7 @@ const SHOWN = 32;
 const TOOLS = [
   ["obsidian", "Obsidian", "Writing", "png"],
   ["ia-writer", "iA Writer", "Writing", "png"],
-  ["word", "Microsoft Word", "Writing", "png"],
+  ["word", "Microsoft Word", "Writing", "svg"],
   ["lightroom", "Lightroom", "Photos", "png"],
   ["google-docs", "Google Docs", "Writing", "png"],
   ["ulysses", "Ulysses", "Writing", "png"],
