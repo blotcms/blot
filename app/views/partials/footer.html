@@ -20,8 +20,9 @@
 {{/selected.dashboard}}
 {{^selected.dashboard}}
 <!-- The public pages' footer (partials/footer.css), on the page's four
-     columns, on a barely off-white band: the logo in column 1 and a group of links in
-     each of columns 2 to 4, then a row with when Blot began on column 2
+     columns, on a barely off-white band: the logo in column 1 and five groups of links
+     across columns 2 to 4, two to a column with the last half empty, then
+     what it syncs with and publishes, then a row with when Blot began on column 2
      and the status on the right. The status is fixed for now; /status
      links to the status page. -->
 <!-- Sign up and Log in have no footer (dashboard/index.js) -->
@@ -34,21 +35,42 @@
     </a>
     <nav class="site-footer-groups" aria-label="Footer">
       <div>
-        <h2 id="site-footer-blot">Company</h2>
+        <h2 id="site-footer-product">Product</h2>
+        <ul aria-labelledby="site-footer-product">
+          <li><a href="/templates">Templates</a></li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li><a href="/discover">Discover</a></li>
+          <li><a href="/how/tools">Tools</a></li>
+          <li><a href="/watch">See how it works</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 id="site-footer-docs">Documentation</h2>
+        <ul aria-labelledby="site-footer-docs">
+          <li><a href="/how/files">Files</a></li>
+          <li><a href="/how/sync">Sync your folder</a></li>
+          <li><a href="/how/configure">Set up your site</a></li>
+          <li><a href="/developers">Developers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 id="site-footer-blot">About</h2>
         <ul aria-labelledby="site-footer-blot">
           <li><a href="/about">About</a></li>
+          <li><a href="/about/business">Business</a></li>
+          <li><a href="/about/engineering">Engineering</a></li>
+          <li><a href="/about/design">Design</a></li>
           <li><a href="/updates">Updates</a></li>
-          <li><a href="/developers">Developers</a></li>
           <li><a href="/source-code">Source code</a></li>
         </ul>
       </div>
       <div>
         <h2 id="site-footer-help">Help</h2>
         <ul aria-labelledby="site-footer-help">
-          <li><a href="/how">Documentation</a></li>
           <li><a href="/support">Support</a></li>
           <li><a href="/questions">Questions</a></li>
           <li><a href="/contact">Contact</a></li>
+          <li><a href="/status">Status</a></li>
         </ul>
       </div>
       <div>
@@ -56,7 +78,13 @@
         <ul aria-labelledby="site-footer-legal">
           <li><a href="/terms">Terms of use</a></li>
           <li><a href="/privacy">Privacy policy</a></li>
+          <li><a href="/sitemap">Sitemap</a></li>
         </ul>
+      </div>
+      <!-- What Blot syncs with and publishes, each linked to its guide -->
+      <div class="site-footer-lines">
+        <p>Sync with <a href="/how/sync/icloud">iCloud</a>, <a href="/how/sync/dropbox">Dropbox</a>, <a href="/how/sync/google-drive">Google Drive</a> and <a href="/how/sync/git">Git</a>.</p>
+        <p>Write in <a href="/how/files/markdown">Markdown</a>, <a href="/how/files/word-documents">Word documents</a>, <a href="/how/files/google-docs">Google Docs</a>, <a href="/how/files/html">HTML</a> and <a href="/how/files/org">Org Mode</a>.</p>
       </div>
     </nav>
   </div>

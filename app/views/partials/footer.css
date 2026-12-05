@@ -75,6 +75,23 @@ footer.site-footer {
   gap: 32px var(--page-gutter);
 }
 
+/* What it syncs with and publishes, under the groups, the width of them
+   all, in the links' size */
+.site-footer-lines {
+  grid-column: 1 / -1;
+}
+
+footer.site-footer .site-footer-lines p {
+  max-width: none;
+  margin: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: inherit;
+}
+
+footer.site-footer .site-footer-lines p + p {
+  margin-top: 6px;
+}
+
 /* A heading 24px tall with its gap, then the links 26px apart */
 footer.site-footer h2 {
   max-width: none;
@@ -194,8 +211,10 @@ footer.site-footer .site-footer-status:hover {
     column-gap: var(--page-gutter);
   }
 
+  /* Five groups, two to each of the page's columns, the last half empty */
   .site-footer-groups {
     grid-column: 2 / span 3;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .site-footer-note {
