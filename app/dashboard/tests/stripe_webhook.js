@@ -383,28 +383,19 @@ describe("Stripe subscription webhooks", function () {
     expect(seen[0].secret).toBe("whsec_test");
   });
 
-  describe("the second endpoint", function () {
+  it("ignores the version Stripe names in the query", async function () {
     const config = require("config");
+    const originalSecret = config.stripe.webhook_secret;
 
-    beforeEach(function () {
-      this.secrets = {
-        webhook_secret: config.stripe.webhook_secret,
-        webhook_secret_v2: config.stripe.webhook_secret_v2,
-      };
-      config.stripe.webhook_secret = "whsec_first";
-      this.stripeClient.webhooks = {
-        constructEvent: jasmine
-          .createSpy("constructEvent")
-          .and.returnValue({ type: "ignored.event", data: { object: {} } }),
-      };
-    });
+    config.stripe.webhook_secret = "whsec_test";
+    this.stripeClient.webhooks = {
+      constructEvent: jasmine
+        .createSpy("constructEvent")
+        .and.returnValue({ type: "ignored.event", data: { object: {} } }),
+    };
 
-    afterEach(function () {
-      Object.assign(config.stripe, this.secrets);
-    });
-
-    function postSigned(test, path) {
-      return test.fetch(path, {
+    try {
+      const response = await this.fetch("/?version=2026-11-18.endive", {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -412,36 +403,15 @@ describe("Stripe subscription webhooks", function () {
         },
         body: '{"type":"ignored.event","data":{"object":{}}}',
       });
-    }
-
-    it("is verified with its own signing secret", async function () {
-      config.stripe.webhook_secret_v2 = "whsec_second";
-
-      const response = await postSigned(this, "/?version=2026-11-18.endive");
 
       expect(response.status).toBe(200);
-      expect(
-        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
-      ).toBe("whsec_second");
-    });
+    } finally {
+      config.stripe.webhook_secret = originalSecret;
+    }
 
-    it("refuses events until its signing secret is set", async function () {
-      config.stripe.webhook_secret_v2 = "";
-
-      const response = await postSigned(this, "/?version=2026-11-18.endive");
-
-      expect(response.status).toBe(503);
-      expect(this.stripeClient.webhooks.constructEvent).not.toHaveBeenCalled();
-    });
-
-    it("leaves the first endpoint on the first secret", async function () {
-      config.stripe.webhook_secret_v2 = "whsec_second";
-
-      expect((await postSigned(this, "/")).status).toBe(200);
-      expect(
-        this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]
-      ).toBe("whsec_first");
-    });
+    expect(this.stripeClient.webhooks.constructEvent.calls.argsFor(0)[2]).toBe(
+      "whsec_test"
+    );
   });
 
   describe("an event delivered twice", function () {
@@ -456,7 +426,7 @@ describe("Stripe subscription webhooks", function () {
       await client.del(stripeEvents.key(this.eventId));
     });
 
-    it("is handled once, as when both endpoints deliver it", async function () {
+    it("is handled once", async function () {
       await stored(this, "active");
       pastDue(this);
       const event = Object.assign(subscriptionUpdated(this), {
