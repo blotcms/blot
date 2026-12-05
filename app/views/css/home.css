@@ -1142,8 +1142,8 @@
   .documentation-article > .home-tools::before {
     display: block;
     background-image:
-      linear-gradient(to right, #ececec 1px, transparent 1px),
-      linear-gradient(to bottom, #ececec 1px, transparent 1px);
+      linear-gradient(to right, #f2f2f2 1px, transparent 1px),
+      linear-gradient(to bottom, #f2f2f2 1px, transparent 1px);
     background-size: calc(100% / var(--home-tools-columns, 2)) 48px;
     background-position: -1px -1px;
     /* Solid inside, fading out over the last 24px on every side, so
