@@ -619,14 +619,14 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
-/* The template's colours and fonts to try, under the folder: the template
-   editor's own controls (dashboard/template/controls, color.html and
-   font.html, styled by template-customise.min.css, which
-   js/template-customise.js loads) in a bordered card. The dashboard's
-   tokens those controls use (dashboard/css/tokens.css,
-   template/css/template-editor.css) aren't on these pages, so the ones they
-   need are set here, the font list's and the colour picker's included, as
-   both are drawn inside the card */
+/* The template's colours and fonts to try, under the folder, in a bordered
+   card: palettes (below) and the template editor's own font control
+   (dashboard/template/controls/font.html, styled by
+   template-customise.min.css, which js/template-customise.js loads). The
+   dashboard's tokens that control uses (dashboard/css/tokens.css,
+   template/css/template-editor.css) aren't on these pages, so the ones it
+   needs are set here, the font list's included, as it is drawn inside the
+   card */
 .template-customise {
   --space-2: 8px;
   --space-3: 12px;
