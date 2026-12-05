@@ -164,8 +164,14 @@ function folder(tree, options = {}) {
             ? `<span class="pane-sr">, folder${n.children.length ? ", expanded" : ""}</span>`
             : "") +
           (n.attrs.selected ? '<span class="pane-sr">, selected</span>' : "");
+        // [img=URL]: the picture, fitted to the row's small icon, as Finder,
+        // Explorer and Files show an image's thumbnail in a list
+        const url = safeUrl(n.attrs.img);
+        const picture = url
+          ? `<img src="${escape(url)}" alt="" loading="lazy" decoding="async">`
+          : "";
         return (
-          `<li><span class="pane-row${odd}${open}${sel}"><span class="pane-label"><i class="pane-icon pane-k-${kindOf(n)}"></i>${label(n)}${sr}</span>${cells(n)}</span>` +
+          `<li><span class="pane-row${odd}${open}${sel}"><span class="pane-label"><i class="pane-icon pane-k-${kindOf(n)}${url ? " pane-th" : ""}">${picture}</i>${label(n)}${sr}</span>${cells(n)}</span>` +
           (n.children.length ? list(n.children, "") : "") +
           "</li>"
         );

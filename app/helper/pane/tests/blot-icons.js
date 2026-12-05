@@ -52,6 +52,18 @@ describe("pane thumbnails", function () {
     }).html;
     expect(html).not.toContain("<script>");
   });
+
+  it("puts the picture in a list row's icon too, nested rows included", function () {
+    const html = pane.folder(
+      `A.jpg | [img=/a.jpg]\nTrip\n  B.png | [img=javascript:alert(1)]\n  C.png | [img=/c.png]`,
+      { view: "list" }
+    ).html;
+    expect(html.match(/<img /g).length).toBe(2);
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain(
+      '<i class="pane-icon pane-k-image pane-th"><img src="/a.jpg"'
+    );
+  });
 });
 
 describe("pane long names", function () {
