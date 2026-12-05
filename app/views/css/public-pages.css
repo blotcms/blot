@@ -76,11 +76,9 @@
   background: #f4f3f1;
 }
 
-/* Contact's address and the Updates sign-up on the documentation's
-   white card instead (css/card-grid.css): white, with a hairline ring
-   and a faint shadow */
-.public-page-card.contact-card,
-.public-page-card.news-sign-up {
+/* Contact's address on the documentation's white card instead
+   (css/card-grid.css): white, with a hairline ring and a faint shadow */
+.public-page-card.contact-card {
   background: #fff;
   box-shadow:
     var(--card-ring),
@@ -704,7 +702,7 @@
 
 /* -- Updates (news/) ---------------------------------------------------- */
 
-/* The sign-up form in a white card, a gutter under the schedule as
+/* The sign-up form in a grey card, a gutter under the schedule as
    Contact's card is over its notes: the label in To do's and Done's grey
    12px, then the field and the button side by side, 32px tall as
    Pricing's button at its phone size (css/home.css, .home-intro-cta) */
