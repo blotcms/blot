@@ -8,10 +8,8 @@
 #   - takes screenshots several at a time instead of one every two seconds
 #
 # Caches are scoped per branch, but every branch can read the caches saved by
-# master, and no pull request can read another's. So this workflow also runs on
-# master, when something its caches depend on changes and once a week (GitHub
-# drops a cache nobody has read for 7 days). There it only fills the caches:
-# it takes no screenshots and commits nothing.
+# master, and no pull request can read another's. screenshots-cache.yml fills
+# them on master, with the same set-up (.github/actions/screenshots-stack).
 name: Screenshots
 
 on:
@@ -35,28 +33,12 @@ on:
       # Checks a change here picks templates as it should. A change touching
       # no template screenshots none.
       - ".github/workflows/screenshots.yml"
-  # Warms the caches on master (see above). The paths are those the cache keys
-  # below hash, besides the folders and the templates.
-  push:
-    branches: [master]
-    paths:
-      - "app/templates/folders"
-      - "app/templates/demo/**"
-      - "app/build/**"
-      - "app/sync/**"
-      - "app/models/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/screenshots.yml"
-      - ".github/actions/versions/**"
-  schedule:
-    - cron: "17 4 * * 1"
+      - ".github/actions/screenshots-stack/**"
 
-# Superseded runs on a pull request, or on master, are cancelled; dispatched
-# runs each get their own group.
+# Superseded PR pushes are cancelled; dispatched runs each get their own group.
 concurrency:
-  group: screenshots-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: screenshots-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege by default; the screenshot job widens it below.
 permissions:
@@ -68,7 +50,7 @@ jobs:
   # template. A demo folder can be shared by several templates, so a change
   # there selects each template that uses that folder. Skipped entirely for
   # workflow_dispatch, which picks its templates from the "templates" input
-  # instead, and on master, which only warms the caches.
+  # instead.
   detect-templates:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -183,13 +165,13 @@ jobs:
 
   test:
     needs: [detect-templates]
-    # workflow_dispatch and master always run; a pull_request run only
-    # proceeds once detect-templates has found at least one changed template
-    # (it is skipped for every other event, so a plain success() check would
-    # skip this job too - hence the explicit !cancelled()).
+    # workflow_dispatch always runs; a pull_request run only proceeds once
+    # detect-templates has found at least one changed template (it is always
+    # skipped for workflow_dispatch, so a plain success() check would skip
+    # this job too - hence the explicit !cancelled()).
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' ||
         (needs.detect-templates.result == 'success' &&
           needs.detect-templates.outputs.templates != ''))
     runs-on: macos-latest
@@ -206,9 +188,6 @@ jobs:
       # as a workflow_dispatch input - edit this line to change it.
       BLOT_SCREENSHOT_CONCURRENCY: 4
       TEMPLATES: ${{ github.event_name == 'pull_request' && needs.detect-templates.outputs.templates || inputs.templates }}
-      # On master (a push or the weekly run) the job only warms the caches:
-      # it builds every demo blog, saves them, and stops before screenshots.
-      WARM_ONLY: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
 
     steps:
       # GITHUB_TOKEN is deliberately not used here: GitHub does not let a
@@ -219,192 +198,28 @@ jobs:
       # Settings -> Secrets and variables -> Actions) scoped to this repo's
       # Contents: Read and write - falls back to GITHUB_TOKEN if unset, which
       # still works but without triggering CI on the resulting commit.
-      #
-      # github.ref is a non-pushable merge ref (refs/pull/N/merge) on
-      # pull_request events, so check out the actual head branch there. Every
-      # other event checks out the branch it ran on, with no ref given, so a
-      # run on master can only cache master's code. The demo folders
-      # (blotcms/demo-folders), which the demo blogs are built from, are a
-      # submodule.
       - name: Checkout code
-        if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref }}
+          # github.ref is a non-pushable merge ref (refs/pull/N/merge) on
+          # pull_request events, so check out the actual head branch there;
+          # github.head_ref is unset for workflow_dispatch, which falls back
+          # to github.ref as before.
+          ref: ${{ github.head_ref || github.ref }}
           token: ${{ secrets.SCREENSHOTS_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          # The demo folders (blotcms/demo-folders), which the demo blogs
+          # are built from
           submodules: true
 
-      - name: Checkout code
-        if: github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+      - name: Set up the stack
+        id: stack
+        uses: ./.github/actions/screenshots-stack
         with:
-          token: ${{ secrets.SCREENSHOTS_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
-          submodules: true
+          rebuild-demo-blogs: ${{ inputs.rebuild_demo_blogs || false }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The Node and Pandoc versions are those of the Dockerfile. The macOS
-      # Pandoc build must be arm64: the runners are Apple silicon and an x86_64
-      # pandoc would be translated by Rosetta on every conversion, which the
-      # folder build does thousands of.
-      - id: versions
-        uses: ./.github/actions/versions
-
-      # hashFiles() only works inside a step (job-level env can't see the
-      # checked-out files yet), so the key is computed here and exported for
-      # the restore/delete/save steps below to share - keeping the three from
-      # drifting apart.
-      - name: Compute demo blogs cache key
-        run: |
-          echo "DEMO_BLOGS_CACHE_KEY=demo-blogs-v2-pandoc${{ steps.versions.outputs.PANDOC_VERSION }}-${{ hashFiles('app/templates/folders/**', 'app/build/**', 'app/sync/**', 'app/models/**', 'package.json') }}" >> "$GITHUB_ENV"
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ steps.versions.outputs.NODE_VERSION }}
-          cache: "npm"
-          cache-dependency-path: ./package.json
-
-      - name: Cache Pandoc
-        id: cache-pandoc
-        uses: actions/cache@v4
-        with:
-          path: data/pandoc
-          key: pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64-macos
-
-      - name: Set up Pandoc
-        run: |
-          # The archive unpacks to pandoc-<version>-arm64/
-          PANDOC_DIR="$(pwd)/data/pandoc/pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64"
-          if [ ! -x "$PANDOC_DIR/bin/pandoc" ]; then
-            mkdir -p data/pandoc
-            cd data/pandoc
-            curl -fsSL -o pandoc.zip \
-              https://github.com/jgm/pandoc/releases/download/${{ steps.versions.outputs.PANDOC_VERSION }}/pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64-macOS.zip
-            unzip -q -o pandoc.zip
-            rm pandoc.zip
-            cd ../..
-          fi
-          echo "BLOT_PANDOC_PATH=$PANDOC_DIR/bin/pandoc" >> $GITHUB_ENV
-          "$PANDOC_DIR/bin/pandoc" --version
-
-      # node_modules rather than just the npm download cache: `npm ci` rebuilds
-      # sharp every run, and puppeteer re-downloads Chrome.
-      - name: Cache Node modules and the Puppeteer browser
-        id: cache-node-modules
-        uses: actions/cache@v4
-        with:
-          path: |
-            node_modules
-            ~/.cache/puppeteer
-          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.cache-node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Cache Homebrew packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/Library/Caches/Homebrew
-            /opt/homebrew/var/homebrew/locks
-          key: homebrew-${{ runner.os }}-${{ hashFiles('.github/workflows/screenshots.yml') }}
-          restore-keys: |
-            homebrew-${{ runner.os }}-
-
-      - name: Install dnsmasq, Redis, Nginx and MinIO
-        run: brew install dnsmasq redis nginx minio
-
-      - name: Use dnsmasq to resolve blot.development
-        run: |
-          export LOCAL_CUSTOM_TLD="blot.development"
-          echo "address=/.${LOCAL_CUSTOM_TLD}/127.0.0.1" >> $(brew --prefix)/etc/dnsmasq.conf
-          sudo mkdir -p /etc/resolver/
-          cat <<EOF | sudo tee /etc/resolver/${LOCAL_CUSTOM_TLD}
-          nameserver 127.0.0.1
-          EOF
-          sudo brew services restart dnsmasq
-          sudo killall -HUP mDNSResponder
-          scutil --dns
-
-      - name: Configure and start Nginx reverse proxy
-        run: |
-          sudo tee /opt/homebrew/etc/nginx/nginx.conf <<EOF
-          events { }
-          http {
-              server {
-                  listen 80;
-                  location / {
-                      proxy_pass http://localhost:8080;
-                      proxy_set_header Host \$host;
-                      proxy_set_header X-Real-IP \$remote_addr;
-                  }
-              }
-          }
-          EOF
-          sudo nginx
-
-      # The demo blogs are expensive to build: every file is converted with
-      # pandoc, every image resized, and the result written to Redis. Their
-      # blog IDs are random, so the folders, the resized images and the Redis
-      # database have to be restored together or not at all.
-      #
-      # The key covers the demo folders and the code that turns them into
-      # entries. It deliberately excludes app/templates/source, which is what
-      # usually changes when this workflow is run and which the templates build
-      # picks up on every run anyway. There are no restore-keys: a partial hit
-      # would restore entries built by different code without rebuilding them,
-      # which would silently screenshot stale pages.
-      - name: Restore demo blogs
-        id: cache-demo-blogs
-        if: ${{ !inputs.rebuild_demo_blogs }}
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/minio
-            data/cdn
-            data/redis
-          key: ${{ env.DEMO_BLOGS_CACHE_KEY }}
-
-      # actions/cache/save refuses to overwrite an existing key, so without
-      # this, rebuild_demo_blogs would rebuild locally but the next run would
-      # still restore the very cache entry it was meant to replace.
-      - name: Drop the cached demo blogs before rebuilding
-        if: ${{ inputs.rebuild_demo_blogs }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh cache delete "$DEMO_BLOGS_CACHE_KEY" --repo "${{ github.repository }}" ||
-            echo "No cached demo blogs at $DEMO_BLOGS_CACHE_KEY to delete"
-
-      # The resized images and thumbnails of the demo blogs live only in the
-      # storage bucket (a simulated S3), so its data directory is cached with
-      # the folders and Redis, and the app is configured to use it.
-      - name: Start MinIO
-        run: |
-          mkdir -p data/minio
-          MINIO_ROOT_USER=blot-test MINIO_ROOT_PASSWORD=blot-test-secret \
-            minio server data/minio --address :9000 > "$RUNNER_TEMP/minio.log" 2>&1 &
-          until curl -fsS http://localhost:9000/minio/health/live > /dev/null 2>&1; do sleep 0.5; done
-          {
-            echo "BLOT_STORAGE_BUCKET=blot-test-storage"
-            echo "BLOT_STORAGE_ENDPOINT=http://localhost:9000"
-            echo "BLOT_STORAGE_REGION=us-east-1"
-            echo "BLOT_AWS_KEY=blot-test"
-            echo "BLOT_AWS_SECRET=blot-test-secret"
-          } >> "$GITHUB_ENV"
-
-      - name: Start Redis
-        run: |
-          mkdir -p data/redis
-          redis-server --daemonize yes --dir "$(pwd)/data/redis" --dbfilename dump.rdb
-          until redis-cli ping 2>/dev/null | grep -q PONG; do sleep 0.2; done
-          echo "Redis holds $(redis-cli dbsize | tr -d '[:space:]') keys"
-
-      # A warming run whose demo blogs came from the cache has nothing to do:
-      # restoring the caches above was enough to keep them from expiring.
       - name: Take screenshots
         id: screenshots
-        if: ${{ env.WARM_ONLY != 'true' || steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
         env:
           BLOT_PROTOCOL: http
           BLOT_ENVIRONMENT: development
@@ -430,11 +245,6 @@ jobs:
           redis-cli save
           echo "demo_blogs_built=true" >> $GITHUB_OUTPUT
 
-          if [ "$WARM_ONLY" = "true" ]; then
-            echo "Warming the caches only: no screenshots"
-            exit 0
-          fi
-
           # The folder build used to take minutes, which was long enough for
           # the server to come up on its own. A cache hit skips almost all of
           # that work, so wait explicitly rather than screenshot a server that
@@ -456,7 +266,7 @@ jobs:
       # inputs.templates: a pull request has no inputs, and its run builds only
       # the folders of the templates it changed.
       - name: Save demo blogs
-        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && env.TEMPLATES == '' && steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
+        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && env.TEMPLATES == '' && steps.stack.outputs.demo-blogs-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -469,7 +279,6 @@ jobs:
       # directory is emptied before a run, so committing a partial run would
       # publish a template gallery with missing images.
       - name: Commit changes
-        if: ${{ env.WARM_ONLY != 'true' }}
         env:
           INPUT_TEMPLATES: ${{ inputs.templates }}
         run: |
