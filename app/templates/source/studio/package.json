@@ -6,16 +6,16 @@
     "page_size_range": [6, 72],
     "hide_dates": false,
     "date_display": "MMMM D, Y",
-    "background_color": "#000000",
-    "text_color": "#808080",
-    "link_color": "#ffffff",
+    "background_color": "#ffffff",
+    "text_color": "#6b6b6b",
+    "link_color": "#000000",
     "font": {
       "id": "system-sans",
       "font_size": 20,
       "line_height": 1.7
     },
     "syntax_highlighter": {
-      "id": "solarized-dark"
+      "id": "solarized-light"
     },
     "syntax_highlighter_font": {
       "id": "system-mono",

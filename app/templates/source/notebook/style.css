@@ -35,6 +35,11 @@
   --accent-rgb: {{#rgb}}{{accent_color}}{{/rgb}};
 
   --page-background: var(--accent-color);
+  {{#is.header_layout.stripe}}
+  /* The stripe layout is light all round: a faint accent tint around the
+     page instead of the solid accent, and a light footer (below). */
+  --page-background: linear-gradient(rgba(var(--accent-rgb), 0.06), rgba(var(--accent-rgb), 0.06)), var(--content-background);
+  {{/is.header_layout.stripe}}
   --link-color: var(--accent-color);
   --title-color: var(--accent-color);
   --sidebar-link-hover-color: var(--accent-color);
@@ -181,7 +186,8 @@ a:focus-visible {outline: 2px solid currentColor; outline-offset: 2px;}
 
 /* ---------- Header layout: stripe ----------
    header_layout has two options (see package.json): "block", the
-   default above - a distinct dark header band - and "stripe": a thin
+   rules above - a distinct dark header band - and "stripe", the
+   default: a thin
    accent-color bar across the very top of the page, followed by a
    compact, light header that merges into --content-background (the
    same color .content-wrapper uses) instead of standing apart as its
@@ -706,6 +712,16 @@ input[type="submit"] {
 }
 
 .site-footer a {color: var(--header-text-color); text-decoration: underline;}
+
+{{#is.header_layout.stripe}}
+.site-footer {
+  color: var(--light-text-color);
+  background: var(--content-background);
+  border-top: 1px solid var(--border-color);
+}
+
+.site-footer a {color: var(--link-color);}
+{{/is.header_layout.stripe}}
 
 /* ---------- Tables ---------- */
 
