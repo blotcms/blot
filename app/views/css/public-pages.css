@@ -1130,6 +1130,17 @@
   vertical-align: -3px;
 }
 
+/* The tool's website as an outward pill (.link-pill) named for the tool,
+   its icon at the start, padded as evenly as the arrow at the end */
+.tool-details .tool-website {
+  padding-left: 4px;
+}
+
+.tool-details .tool-website img {
+  margin-right: 0;
+  border-radius: 3px;
+}
+
 /* Wide enough for the page's grid, the details in column 4, where other
    pages have On this page: the aside runs the article's height a gutter
    to its right, and its facts stay in view at the sidebar's height as
