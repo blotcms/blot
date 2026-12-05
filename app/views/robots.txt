@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://blot.im/sitemap.xml

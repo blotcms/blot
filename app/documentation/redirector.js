@@ -66,6 +66,7 @@ const internal = {
   "/404s": "/how/configure/redirects",
   "/howto": "/how",
   "/support": "/contact",
+  "/feedback": "/contact",
   "/templates/diary": "/templates/blog",
   "/templates/essay": "/templates/portfolio",
   "/templates/picture": "/templates/album",

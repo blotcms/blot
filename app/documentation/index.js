@@ -283,6 +283,10 @@ documentation.use("/developers", require("./developers"));
 
 documentation.get("/sitemap.xml", require("./sitemap"));
 
+// sitemap.html is the XML view above, which would otherwise be served
+// as a blank page at /sitemap
+documentation.get("/sitemap", (req, res) => res.redirect(301, "/sitemap.xml"));
+
 documentation.use("/about", require("./about.js"));
 
 documentation.use("/updates", require("./updates"));
