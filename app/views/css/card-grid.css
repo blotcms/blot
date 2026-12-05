@@ -4,7 +4,7 @@
   would leave one alone), each with an icon
   and a name, centred. Used for the supported file types
   (how/supported_file_grid.html), the sync clients (how/client_list.html),
-  the importers (how/import_list.html) and the special subfolders
+  the importers (how/import_list.html, compact: below) and the special subfolders
   (how/sub_folder_list.html).
 
   .card-grid-icon   a 48px icon: the file types' are inline SVG
@@ -153,5 +153,53 @@
     font-size: 12px;
     line-height: 15px;
     letter-spacing: -0.01em;
+  }
+}
+
+/* Compact cards (how/import_list.html): a row each, the logo at 24px
+   beside the name, both on the left, the card only as tall as its
+   padding and the logo. Four across, two on phones */
+.card-grid-compact a {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  aspect-ratio: auto;
+  padding: 12px;
+  text-align: left;
+}
+
+.card-grid-compact .card-grid-logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+}
+
+.card-grid-compact .card-grid-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .card-grid-compact li,
+  .card-grid-compact li:first-child:nth-last-child(3n + 1),
+  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li {
+    width: 50%;
+  }
+
+  .card-grid-compact li:first-child:nth-last-child(3n + 1) > a,
+  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li > a {
+    aspect-ratio: auto;
+    padding-inline: 12px;
+  }
+
+  .card-grid-compact li:first-child:nth-last-child(3n + 1) .card-grid-name,
+  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: 0;
   }
 }
