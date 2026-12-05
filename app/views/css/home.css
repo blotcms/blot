@@ -1119,16 +1119,23 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
+  /* The icon's size, which sets each row's height: 32px on the homepage,
+     24px on the tools pages (.tool-cells-small) */
+  --tool-cells-icon: 32px;
   /* For the grid behind the apps (below) */
   position: relative;
   isolation: isolate;
+}
+
+.documentation-article > .tool-cells-small {
+  --tool-cells-icon: 24px;
 }
 
 /* Behind the apps, faint hairlines between them: each app in a cell of
    its own, the lines down the middle of the gaps, no frame around the
    whole grid, and fading to white towards its edges. The box runs half a
    gap past the rows on every side, so its cells are a column and a
-   gutter wide and a row and its gap tall (48px), and each cell's top and
+   gutter wide and a row and its gap tall (the icon and 16px), and each cell's top and
    left lines, nudged 1px out, leave the outer edges bare. Out of the
    flow, so the layout is as it was; browsers without masks don't draw it */
 .documentation-article > .tool-cells::before {
@@ -1146,7 +1153,7 @@
     background-image:
       linear-gradient(to right, #f2f2f2 1px, transparent 1px),
       linear-gradient(to bottom, #f2f2f2 1px, transparent 1px);
-    background-size: calc(100% / var(--tool-cells-columns, 2)) 48px;
+    background-size: calc(100% / var(--tool-cells-columns, 2)) calc(var(--tool-cells-icon) + 16px);
     background-position: -1px -1px;
     /* Solid inside, fading out over the last 24px on every side, so
        each line fades as it nears the grid's edge */
@@ -1175,20 +1182,40 @@
   text-decoration: none;
 }
 
-/* The icon, 32px: on the homepage its slice of the sprite of them all
-   (documentation/home-tools.js), which the <img> inside moves into view */
+/* The icon: on the homepage its slice of the sprite of them all
+   (documentation/home-tools.js), which the <img> inside moves into view;
+   on the tools pages the tool's own icon, scaled to fit */
 .tool-cells-icon {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--tool-cells-icon);
+  height: var(--tool-cells-icon);
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: calc(var(--tool-cells-icon) * 7 / 32);
 }
 
 .tool-cells-icon img {
   display: block;
   max-width: none;
-  height: 32px;
+  height: var(--tool-cells-icon);
+}
+
+.tool-cells-small .tool-cells-icon img {
+  width: var(--tool-cells-icon);
+}
+
+/* View all under a category's top tools (how/tools/index.html), only where
+   the grid leaves some out: a category of 7 to 12 shows it on phones,
+   13 to 18 below six to a row, and more than 18 always */
+@media (min-width: 641px) {
+  .tool-cells-more-6 {
+    display: none;
+  }
+}
+
+@media (min-width: 1300px) {
+  .tool-cells-more-12 {
+    display: none;
+  }
 }
 
 .tool-cells-text {

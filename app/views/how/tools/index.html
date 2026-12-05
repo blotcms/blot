@@ -10,22 +10,23 @@
 
 <!-- Each category a section of the documentation: its heading under a
      hairline, then its top tools in cells (css/home.css, .tool-cells), as
-     the homepage's Tools, every row full, and a pill to the rest -->
+     the homepage's Tools, every row full, and a pill to the rest where
+     some are left out (more, documentation/build/tools.js) -->
 {{^category}}
 {{#categories}}
 <h2 id="{{slug}}"><a href="/how/tools/{{slug}}">{{title}}</a></h2>
-<ul class="tool-cells tool-cells-top" role="list">
+<ul class="tool-cells tool-cells-small tool-cells-top" role="list">
   {{#top_tools}}
   <li><a href="/how/tools/{{slug}}"><span class="tool-cells-icon">{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="32" height="32" alt="">{{/icon}}</span><span class="tool-cells-text"><span class="tool-cells-name">{{title}}</span></span></a></li>
   {{/top_tools}}
 </ul>
-<p><a class="link-pill" href="/how/tools/{{slug}}" aria-label="View all {{title}}">View all</a></p>
+{{#more}}<p class="tool-cells-more-{{more}}"><a class="link-pill" href="/how/tools/{{slug}}" aria-label="View all {{title}}">View all</a></p>{{/more}}
 {{/categories}}
 {{/category}}
 
 <!-- A category's tools in cells, as the index's -->
 {{#category}}
-<ul class="tool-cells" role="list">
+<ul class="tool-cells tool-cells-small" role="list">
   {{#tools}}
   <li><a href="/how/tools/{{slug}}"><span class="tool-cells-icon">{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="32" height="32" alt="">{{/icon}}</span><span class="tool-cells-text"><span class="tool-cells-name">{{title}}</span></span></a></li>
   {{/tools}}

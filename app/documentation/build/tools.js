@@ -160,6 +160,17 @@ const main = async () => {
       slug: "all-" + category,
       tools,
       top_tools,
+      // Where the index's grid leaves tools out, so View all shows
+      // (css/home.css): beyond six on phones, twelve at four to a row,
+      // eighteen at six
+      more:
+        tools.length > 18
+          ? "all"
+          : tools.length > 12
+            ? "12"
+            : tools.length > 6
+              ? "6"
+              : null,
     });
     result.tools = result.tools.concat(tools);
   }
