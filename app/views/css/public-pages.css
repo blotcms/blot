@@ -1482,10 +1482,15 @@
   background: var(--surface-muted-color, #f4f3f1);
 }
 
+/* The editor at the screenshot's scale: the screenshot shows a 480px-wide
+   page at 360px, so the window is 480px wide drawn at three quarters
+   (the card's fixed height and clipping leave its layout box alone) */
 .result-card .pane {
-  width: 420px;
+  width: 480px;
   max-width: none;
   margin: 0;
+  transform: scale(0.75);
+  transform-origin: 0 0;
 }
 
 .result-card img {
