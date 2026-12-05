@@ -72,20 +72,22 @@ module.exports = function extend(user) {
 
     if (subscription.status === "past_due") user.isPastDue = true;
 
-    if (subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription))
+    // Not an old, cancelled Stripe subscription once a PayPal one has taken
+    // over: PayPal's rules below decide
+    if (
+      subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription) &&
+      !subscriptionLifecycle.paypalTakesOver(user)
+    )
       user.isDisabled = true;
 
     if (user.isUnpaid || user.isPastDue) user.needsToPay = true;
   }
 
   // A Stripe customer's leftover PayPal record is history, not their plan:
-  // PayPal only takes over from Stripe once it is ACTIVE.
-  var paypalIsCurrent = Boolean(
-    user.paypal &&
-    user.paypal.status &&
-    (user.paypal.status === "ACTIVE" ||
-      !(subscription && subscription.customer))
-  );
+  // PayPal only takes over from Stripe once it is ACTIVE, or suspended for
+  // missed payments with the Stripe subscription over
+  // (subscriptionLifecycle.paypalTakesOver).
+  var paypalIsCurrent = subscriptionLifecycle.paypalIsCurrent(user);
 
   user.usesPaypal = paypalIsCurrent;
 
@@ -101,6 +103,15 @@ module.exports = function extend(user) {
 
     if (subscriptionLifecycle.shouldDisableFromPaypalSubscription(user.paypal))
       user.isDisabled = true;
+
+    // Behind on payments, whether PayPal is still retrying or has suspended
+    // the subscription: like a Stripe past_due one, the customer is sent to
+    // the overdue payment page (dashboard/account/pay-subscription)
+    if (subscriptionLifecycle.paypalOverdueStartedAtMs(user.paypal)) {
+      user.isPastDue = true;
+      user.needsToPay = true;
+      user.paypalOverdue = true;
+    }
 
     // Null for a plan that isn't in the price list (config/billing/prices.js):
     // the account still works, without a price to show

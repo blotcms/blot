@@ -1,6 +1,9 @@
 var config = require("config");
+var paypalAPI = require("helper/paypal");
 var stripeClients = require("helper/stripe");
 var plans = require("models/plans");
+var subscriptionLifecycle = require("./subscriptionLifecycle");
+var paypalCapture = require("./paypalCapture");
 
 var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
@@ -93,7 +96,9 @@ async function stripeReason(user, candidate, now) {
       return "Stripe subscription " + subscription.id + " is " + status;
   }
 
-  if (candidate.reason === "overdue") {
+  // Only when the overdue subscription is Stripe's: a customer who moved to
+  // PayPal keeps their old Stripe record, which is not overdue
+  if (candidate.reason === "overdue" && candidate.provider !== "paypal") {
     var id = user.subscription.id;
     var live = subscriptions.find(function (subscription) {
       return subscription.id === id;
@@ -116,13 +121,16 @@ async function stripeReason(user, candidate, now) {
 // expired or suspended and a month has passed since the period the last
 // payment bought. When the plan isn't in config that period is taken to be a
 // year, so a yearly customer is never removed with time left.
-async function paypalReason(user, now) {
+async function paypalReason(user, candidate, now) {
   var id = user.paypal && user.paypal.id;
 
   if (!id) return null;
 
   var response = await fetch(
-    config.paypal.api_base + "/v1/billing/subscriptions/" + id,
+    config.paypal.api_base +
+      "/v1/billing/subscriptions/" +
+      encodeURIComponent(id) +
+      paypalAPI.LOOKUP_QUERY,
     {
       headers: {
         Authorization:
@@ -142,6 +150,67 @@ async function paypalReason(user, now) {
 
   var live = await response.json();
   var status = String(live.status || "").toUpperCase();
+
+  // An account removed for missed PayPal payments goes only if PayPal still
+  // shows them missing, and missing since at least two months before now:
+  // the stored record can be stale, and an old episode the customer paid
+  // off plus a fresh failure must not delete an account within days. The
+  // subscription may still be ACTIVE: PayPal suspends it only after several
+  // failed payments.
+  var behind = subscriptionLifecycle.paypalOverdueStartedAtMs(live);
+
+  // Later failures move PayPal's latest failure forward: the episode's
+  // first missed payment, as Blot stored it, counts while PayPal shows no
+  // payment since. Required here: paypalOverdue loads the email module.
+  if (behind && candidate && candidate.reason === "overdue") {
+    var paypalOverdue = require("./paypalOverdue");
+    behind = Math.min(
+      behind,
+      await paypalOverdue.episodeStart(
+        user.uid,
+        {
+          subscriptionID: id,
+          startedAt: behind,
+          paidAt: paypalOverdue.lastPaidAt(live),
+        },
+        false
+      )
+    );
+  }
+
+  if (candidate && candidate.reason === "overdue" && behind) {
+    if (behind + 2 * ONE_MONTH_MS <= now) return null;
+
+    return (
+      "PayPal subscription " +
+      id +
+      " has been behind on payments only since " +
+      new Date(behind).toISOString()
+    );
+  }
+
+  // Blot took the outstanding balance but PayPal would not reactivate the
+  // subscription (dashboard/account/pay-subscription-paypal): suspended with
+  // nothing owed, it looks suspended by hand, but the customer has paid
+  if (
+    status === "SUSPENDED" &&
+    !behind &&
+    (await paypalCapture.awaitingActivation(user.uid, id))
+  )
+    return (
+      "PayPal subscription " +
+      id +
+      " was paid through Blot and is waiting to be reactivated"
+    );
+
+  if (status === "ACTIVE" || (status === "SUSPENDED" && behind))
+    return (
+      "PayPal subscription " +
+      id +
+      " is " +
+      status +
+      (behind ? ", behind on payments rather than cancelled" : "")
+    );
 
   if (status !== "CANCELLED" && status !== "EXPIRED" && status !== "SUSPENDED")
     return "PayPal subscription " + id + " is " + (status || "unknown");
@@ -176,7 +245,7 @@ module.exports = async function providerCheck(user, candidate, now) {
 
   return (
     (await stripeReason(user, candidate, now)) ||
-    (await paypalReason(user, now))
+    (await paypalReason(user, candidate, now))
   );
 };
 
