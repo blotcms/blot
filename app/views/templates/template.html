@@ -147,3 +147,9 @@
 {{/similar.length}}
 
 {{/template}}
+
+<!-- Its own layout (partials/layout-full-screen.html) has no footer, which
+     loads the site's script elsewhere: here it runs the colours and fonts
+     to try (js/template-modal.js) and opens the similar templates in place.
+     Opened in the modal, only .template-showcase is used, so this isn't -->
+<script defer src="{{#cdn}}/documentation.min.js{{/cdn}}"></script>
