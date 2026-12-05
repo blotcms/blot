@@ -1117,6 +1117,34 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
+  /* For the grid behind the apps (below) */
+  position: relative;
+  isolation: isolate;
+}
+
+/* Behind the apps, a faint 16px grid of hairlines that fades to white
+   towards its edges, 40px above and below the rows. Out of the flow, so
+   the layout is as it was; browsers without masks just don't draw it */
+.documentation-article > .home-tools::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px 0;
+  pointer-events: none;
+  display: none;
+}
+
+@supports ((mask-image: none) or (-webkit-mask-image: none)) {
+  .documentation-article > .home-tools::before {
+    display: block;
+    background-image:
+      linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+    background-size: 16px 16px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(ellipse closest-side, #000 20%, transparent 100%);
+    mask-image: radial-gradient(ellipse closest-side, #000 20%, transparent 100%);
+  }
 }
 
 .home-tools li {
