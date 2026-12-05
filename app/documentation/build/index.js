@@ -84,8 +84,9 @@ function scriptInputs() {
     join(__dirname, "html.js"),
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
-    // templates.js bakes the template editor's colour and font controls
-    // into each template's page
+    join(__dirname, "template-palettes.js"),
+    // templates.js bakes the template's colours (as palettes) and the
+    // template editor's font controls into each template's page
     join(__dirname, "../../dashboard/site/template/load/color-inputs.js"),
     join(__dirname, "../../dashboard/site/template/load/font-inputs.js"),
     join(__dirname, "../../dashboard/site/template/load/util/font.js"),

@@ -41,7 +41,7 @@
     <section class="template-folder-wrapper">
         <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
         <div class="template-page-actions">
-            <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Use this template</a>
+            <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Start with this template</a>
             <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See a live demo (opens in a new tab)">See a live demo</a>
         </div>
 
@@ -64,23 +64,31 @@
         {{^zip}}</div>{{/zip}}
 
         <!-- Under the folder, the template's colours and fonts to try on
-             its demo, with the template editor's controls
+             its demo: colour palettes (documentation/build/
+             template-palettes.js) and the template editor's font control
              (dashboard/template/controls, which documentation/build/
-             templates.js adds to the partials) and js/template-customise.js,
-             which js/template-modal.js loads -->
+             templates.js adds to the partials), run by
+             js/template-customise.js, which js/template-modal.js loads -->
         {{#customise}}
-        <p class="template-customise-intro">Try different colors and fonts. The template editor changes much more, and you can <a href="/developers">edit the source</a> in full.</p>
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
             data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
             data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
             data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
-            {{#colors.length}}
-            <div class="template-customise-group">
-                <h2 class="template-customise-heading">Colors</h2>
-                {{#colors}}{{> color}}{{/colors}}
-            </div>
-            {{/colors.length}}
+            {{#palettes.length}}
+            <fieldset class="template-customise-group template-palettes">
+                <legend class="template-customise-heading">Colors</legend>
+                <div class="template-palette-list">
+                    {{#palettes}}
+                    <label class="template-palette{{#checked}} is-checked{{/checked}}">
+                        <input type="radio" name="template-palette" value="{{index}}" data-colors="{{json}}"{{#checked}} checked{{/checked}}>
+                        <span class="template-palette-swatches" aria-hidden="true">{{#swatches}}<span style="background-color: {{color}}"></span>{{/swatches}}</span>
+                        <span class="template-palette-name">{{name}}</span>
+                    </label>
+                    {{/palettes}}
+                </div>
+            </fieldset>
+            {{/palettes.length}}
             {{#fonts.length}}
             <div class="template-customise-group">
                 <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
@@ -88,6 +96,7 @@
             </div>
             {{/fonts.length}}
         </aside>
+        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         {{/customise}}
 
 

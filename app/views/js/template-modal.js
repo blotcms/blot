@@ -274,10 +274,9 @@ function ensureDialog() {
   dialog.addEventListener("click", onDialogClick);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
-    // Escape closes an open colour picker or list of fonts
-    // (js/template-customise.js) before the template
-    if (dialog.querySelector(".color-picker.is-open, " + OPEN_FONT_LIST))
-      return;
+    // Escape closes an open list of fonts (js/template-customise.js)
+    // before the template
+    if (dialog.querySelector(OPEN_FONT_LIST)) return;
     history.back();
   });
   document.body.appendChild(dialog);
