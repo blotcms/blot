@@ -14,12 +14,13 @@ const {
   fontInputs,
   fontPickerOptions,
 } = require("../../dashboard/site/template/load/font-inputs");
+const palettesFor = require("./template-palettes");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
 
-// The template editor's colour and font controls, which each template's
-// page shows for trying its colours and fonts (template.html,
-// js/template-customise.js)
+// The template editor's font control, which each template's page shows for
+// trying its fonts (template.html, js/template-customise.js). Its colours are
+// tried as palettes instead (template-palettes.js).
 const controlsDirectory = path.join(
   __dirname,
   "../../views/dashboard/template/controls"
@@ -268,12 +269,10 @@ const loadPartials = async () => {
     "utf8"
   );
 
-  for (const control of ["color", "font"]) {
-    partials[control] = await fs.readFile(
-      path.join(controlsDirectory, `${control}.html`),
-      "utf8"
-    );
-  }
+  partials.font = await fs.readFile(
+    path.join(controlsDirectory, "font.html"),
+    "utf8"
+  );
 
   return partials;
 };
@@ -289,12 +288,13 @@ const withSpecimenOrigin = (font, origin) =>
 
 // What a template's page needs for its colours and fonts to try, from its
 // locals as the template editor reads them (dashboard/site/template/load),
-// or null if it has neither. Only the font, not its size, can be changed:
+// or null if it has neither. Colours are tried as whole palettes
+// (template-palettes.js), not one at a time. Only the font, not its size, can be changed:
 // there is no stepper. origin: the demo they're tried on, which
 // blog/middleware/demo-overrides.js renders with them, its host left for
 // the served page to fill in, like preview_host below.
 const customiseFor = (template, locals) => {
-  const colors = colorInputs(locals);
+  const palettes = palettesFor(colorInputs(locals));
   const fonts = fontInputs(locals).map(({ key, label, value }) => ({
     key,
     label,
@@ -304,11 +304,11 @@ const customiseFor = (template, locals) => {
     stepper: null,
   }));
 
-  if (!colors.length && !fonts.length) return null;
+  if (!palettes.length && !fonts.length) return null;
 
   return {
     origin: `${config.protocol}preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
-    colors,
+    palettes,
     fonts,
     singleFontInput: fonts.length === 1,
   };

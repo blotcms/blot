@@ -1,17 +1,30 @@
 ---
 Link: https://www.youtube.com/
 Platforms: Web
+Files: Markdown, Word Documents, Google Docs, HTML
 ---
 
 <h1>YouTube</h1>
 
-<h2>Embed videos on your site</h2>
+<p>You can use YouTube to add videos to your posts. Put a link to a video on a line of its own and it becomes YouTube’s player on your site.</p>
 
-<p>YouTube is a video-hosting service. You can embed videos from YouTube into your website, and you can also use YouTube to host your own videos.</p>
+<!-- The post, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <div class="result-card">
+    <pre class="text with-chrome" title="Me at the zoo.txt"><code># Me at the zoo
 
-<p>You can paste the URL to a YouTube video into one of the <a href="/how/files">files which Blot can publish</a>, and Blot will embed the video into your website.</p>
+The first video on YouTube:
 
-<pre class="text with-chrome" title="Post.txt"><code>
-https://www.youtube.com/watch?v=3JZ_D3ELwOQ
+https://www.youtube.com/watch?v=jNQXAC9IVRw</code></pre>
+  </div>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/youtube-embed.webp{{/cdn}}" width="480" height="370" loading="lazy" decoding="async" alt="The post on a site: its title, the line The first video on YouTube and YouTube’s player for the video below it.">
+  </figure>
+</div>
 
-</code></pre>
+<p>The player is YouTube’s privacy-enhanced one, which doesn’t sign your readers in to YouTube.</p>
+
+<p>This works in <a class="file-type" href="/how/files/markdown">Markdown</a>, <a class="file-type" href="/how/files/word-documents">Word documents</a>, <a class="file-type" href="/how/files/google-docs">Google Docs</a> and <a class="file-type" href="/how/files/html">HTML</a>, wherever the link’s text is the address itself. A link with its own words, or to a channel or playlist, stays a link.</p>
+
+<p>You can also embed <a href="/how/files/markdown#embedding">music and posts</a>.</p>

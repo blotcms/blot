@@ -3,10 +3,10 @@
 <p>Use this guide to set up a local Blot development environment.</p>
 
 <h2>1. Install Docker</h2>
-<p>You will need <a href="https://www.docker.com/" target="_blank">Docker</a>. Ensure that Docker is installed and running on your machine before proceeding.</p>
+<p>Install <a href="https://www.docker.com/" target="_blank">Docker</a> and start it.</p>
 
 <h2>2. Install dnsmasq and mkcert</h2>
-<p>Blot requires a huge number of subdomains to work, for example:</p>
+<p>Blot serves the dashboard, each site, previews and the CDN from separate subdomains, for example:</p>
 <pre><code>https://blot.localhost
 https://cdn.blot.localhost
 https://site.blot.localhost
@@ -21,7 +21,7 @@ echo 'port=53' >> $(brew --prefix)/etc/dnsmasq.conf
 sudo brew services start dnsmasq
 sudo mkdir -v /etc/resolver
 sudo bash -c 'echo "nameserver 127.0.0.1" > /etc/resolver/localhost'</code></pre>
-<p>We use mkcert to create a locally-trusted SSL certificate. Install it, then <code>npm start</code> will generate and trust the certificate:</p>
+<p>We use mkcert to create a locally trusted certificate. Install it, then <code>npm start</code> will generate and trust the certificate:</p>
 <pre class="bash"><code>brew install mkcert nss</code></pre>
 
 <h2>3. Clone the repository</h2>
@@ -39,11 +39,11 @@ sudo bash -c 'echo "nameserver 127.0.0.1" > /etc/resolver/localhost'</code></pre
     <li>The example site: <a href="https://example.blot.localhost" target="_blank">https://example.blot.localhost</a></li>
 </ul>
 
-<h2>6. Edit the example blog</h2>
-<p>The example blog uses the Local client. Its source directory is inside <code>data</code>, and the blog folder itself is in the local MinIO bucket:</p>
+<h2>6. Edit the example site</h2>
+<p>The example site uses the Local client. Its source directory is inside <code>data</code>, and the blog folder itself is in the local MinIO bucket:</p>
 <pre><code>./data/local-sources/example</code></pre>
 
-<h2>7. Configure the session secret</h2>
-<p>Production deployments should set <code>BLOT_SESSION_SECRET</code> to a stable random value, for example, the output of:</p>
+<h2>Before you deploy</h2>
+<p>Set <code>BLOT_SESSION_SECRET</code> to a random value before you deploy. You can generate one with:</p>
 <pre class="bash"><code>openssl rand -hex 32</code></pre>
-<p>If it is not set, Blot logs a warning and uses a cryptographically secure process-local fallback. This is safe for signing, but existing dashboard sessions expire whenever the process restarts.</p>
+<p>Without it, Blot signs sessions with a temporary secret, so everyone is signed out when it restarts.</p>

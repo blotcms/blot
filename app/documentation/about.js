@@ -186,8 +186,7 @@ notes.get(
     res.locals.body = $.html();
 
     // The page's title heads the column (about/template.html), for screen
-    // readers only on the index, whose list of pages starts with About. The
-    // index's first paragraph, the intro, isn't shown
+    // readers only on the index, whose list of pages starts with About
     const title = /^\s*<h1[^>]*>([\s\S]*?)<\/h1>\s*/.exec(res.locals.body);
 
     if (title) {
@@ -197,10 +196,6 @@ notes.get(
       res.locals.aboutTitle = res.locals.title;
     }
 
-    const intro =
-      req.path === "/" && /^<p>([\s\S]*?)<\/p>\s*/.exec(res.locals.body);
-
-    if (intro) res.locals.body = res.locals.body.slice(intro[0].length);
     res.locals.aboutTitleClass = req.path === "/" ? "visually-hidden" : "";
 
     // Below the index, the title is a breadcrumb trail from About, as the

@@ -1,8 +1,28 @@
 ---
 Link: https://vimeo.com/
 Platforms: Web
+Files: Markdown, Word Documents, Google Docs, HTML
 ---
 
 <h1>Vimeo</h1>
 
-<h2>Embed videos on your site</h2>
+<p>You can use Vimeo to add videos to your posts. Put a link to a video on a line of its own and it becomes Vimeo’s player on your site.</p>
+
+<!-- The post, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <div class="result-card">
+    <pre class="text with-chrome" title="A short film.txt"><code># A short film
+
+Made with friends over a weekend:
+
+https://vimeo.com/76979871</code></pre>
+  </div>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/vimeo-embed.webp{{/cdn}}" width="480" height="370" loading="lazy" decoding="async" alt="The post on a site: its title, the line Made with friends over a weekend and Vimeo’s player for the video below it.">
+  </figure>
+</div>
+
+<p>This works in <a class="file-type" href="/how/files/markdown">Markdown</a>, <a class="file-type" href="/how/files/word-documents">Word documents</a>, <a class="file-type" href="/how/files/google-docs">Google Docs</a> and <a class="file-type" href="/how/files/html">HTML</a>, wherever the link’s text is the address itself. A link with its own words, or to a channel or profile, stays a link.</p>
+
+<p>You can also embed <a href="/how/files/markdown#embedding">music and posts</a>.</p>

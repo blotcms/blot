@@ -1,0 +1,35 @@
+---
+Link: https://bsky.app/
+Platforms: Web
+Also in: comments
+Files: Markdown, Word Documents, Google Docs, HTML
+---
+
+<h1>Bluesky</h1>
+
+<p>You can add posts from Bluesky to your own and show the replies to your Bluesky posts as comments.</p>
+
+<h2 id="embed-posts">Embed posts</h2>
+
+<p>Put a link to a post on a line of its own and it shows on your site as it does on Bluesky.</p>
+
+<!-- The post, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <div class="result-card">
+    <pre class="text with-chrome" title="New in Bluesky.txt"><code># New in Bluesky
+
+From the Bluesky team:
+
+https://bsky.app/profile/bsky.app/post/3n2opitxdyc2j</code></pre>
+  </div>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/bluesky-embed.webp{{/cdn}}" width="480" height="370" loading="lazy" decoding="async" alt="The post on a site: its title, the line From the Bluesky team and the post from Bluesky below it.">
+  </figure>
+</div>
+
+<p>This works in <a class="file-type" href="/how/files/markdown">Markdown</a>, <a class="file-type" href="/how/files/word-documents">Word documents</a>, <a class="file-type" href="/how/files/google-docs">Google Docs</a> and <a class="file-type" href="/how/files/html">HTML</a>, wherever the link’s text is the address itself. A link with its own words, or to a profile, stays a link.</p>
+
+<h2 id="comments">Comments</h2>
+
+<p>Show the replies to a Bluesky post as comments at the end of your posts. Turn on Bluesky comments on the <a href="/sites/default/settings/services">Services</a> page and add your Bluesky profile’s address. Each post shows the replies to your Bluesky post that links to it. To use a particular thread for a post, give it a <code>Bluesky</code> metadata field. See the <a href="/how/configure/bluesky-comments">Bluesky comments guide</a> for details.</p>

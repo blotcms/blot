@@ -229,7 +229,10 @@
   margin: 24px 0 8px;
   padding: 16px 16px 16px 20px;
   border-radius: 8px;
-  box-shadow: 0 0 0 1px #ededed;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .docs-video .home-video {
@@ -964,9 +967,17 @@
   line-height: 20px;
 }
 
+/* No scrollbar even before js/home-carousel.js runs (it is deferred), so
+   the page doesn't move up when the script clips the row. Without the
+   script the row still scrolls with a swipe, a trackpad or the keys */
 .home-carousel-viewport {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.home-carousel-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .home-templates .home-carousel-track {
@@ -1092,11 +1103,13 @@
   margin-top: 16px;
 }
 
-/* Tools: apps as the people under the hero are laid out (.home-people-
-   strip): a 32px icon beside the name and, in grey under it, the kind;
-   two to a row, four from 641px, and six across columns 2 to 4 where the
-   page has them (documentation/home.js) */
-.documentation-article > .home-tools {
+/* Apps in cells (.tool-cells): the homepage's Tools (index.html,
+   documentation/home-tools.js) and the tools index and its categories
+   (how/tools/index.html). Laid out as the people under the hero
+   (.home-people-strip): an icon beside the name, centred on it; two to
+   a row, four from 641px, and six
+   across columns 2 to 4 where the page has them */
+.documentation-article > .tool-cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
@@ -1106,15 +1119,62 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
+  /* The icon's size, which sets each row's height: 32px on the homepage,
+     24px on the tools pages (.tool-cells-small) */
+  --tool-cells-icon: 32px;
+  /* For the grid behind the apps (below) */
+  position: relative;
+  isolation: isolate;
 }
 
-.home-tools li {
+.documentation-article > .tool-cells-small {
+  --tool-cells-icon: 24px;
+}
+
+/* Behind the apps, faint hairlines between them: each app in a cell of
+   its own, the lines down the middle of the gaps, no frame around the
+   whole grid, and fading to white towards its edges. The box runs half a
+   gap past the rows on every side, so its cells are a column and a
+   gutter wide and a row and its gap tall (the icon and 16px), and each cell's top and
+   left lines, nudged 1px out, leave the outer edges bare. Out of the
+   flow, so the layout is as it was; browsers without masks don't draw it */
+.documentation-article > .tool-cells::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8px calc(var(--page-gutter) / -2);
+  pointer-events: none;
+  display: none;
+}
+
+@supports ((mask-image: none) or (-webkit-mask-image: none)) {
+  .documentation-article > .tool-cells::before {
+    display: block;
+    background-image:
+      linear-gradient(to right, #f2f2f2 1px, transparent 1px),
+      linear-gradient(to bottom, #f2f2f2 1px, transparent 1px);
+    background-size: calc(100% / var(--tool-cells-columns, 2)) calc(var(--tool-cells-icon) + 16px);
+    background-position: -1px -1px;
+    /* Solid inside, fading out over the last 24px on every side, so
+       each line fades as it nears the grid's edge */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    mask-composite: intersect;
+  }
+}
+
+.tool-cells li {
   min-width: 0;
   margin: 0;
   padding: 0;
 }
 
-.home-tools a {
+.tool-cells a {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1122,71 +1182,93 @@
   text-decoration: none;
 }
 
-/* The icon: its 32px slice of the sprite of them all (documentation/
-   home-tools.js), which the <img> inside moves into view */
-.home-tools-icon {
+/* The icon: on the homepage its slice of the sprite of them all
+   (documentation/home-tools.js), which the <img> inside moves into view;
+   on the tools pages the tool's own icon, scaled to fit */
+.tool-cells-icon {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--tool-cells-icon);
+  height: var(--tool-cells-icon);
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: calc(var(--tool-cells-icon) * 7 / 32);
 }
 
-.home-tools-icon img {
+.tool-cells-icon img {
   display: block;
   max-width: none;
-  height: 32px;
+  height: var(--tool-cells-icon);
 }
 
-.home-tools-text {
+.tool-cells-small .tool-cells-icon img {
+  width: var(--tool-cells-icon);
+}
+
+/* View all under a category's top tools (how/tools/index.html), only where
+   the grid leaves some out: a category of 7 to 12 shows it on phones,
+   13 to 18 below six to a row, and more than 18 always */
+@media (min-width: 641px) {
+  .tool-cells-more-6 {
+    display: none;
+  }
+}
+
+@media (min-width: 1300px) {
+  .tool-cells-more-12 {
+    display: none;
+  }
+}
+
+.tool-cells-text {
   display: block;
   min-width: 0;
   text-align: left;
 }
 
-.home-tools-name,
-.home-tools-kind {
+.tool-cells-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-tools-kind {
-  color: #767676;
-}
-
-.home-tools a:hover .home-tools-name {
+.tool-cells a:hover .tool-cells-name {
   text-decoration: underline;
 }
 
-/* Every row full: eight on phones, sixteen at four to a row */
+/* Every row full. The homepage: eight on phones, sixteen at four to a
+   row. A category's top tools on the tools index (.tool-cells-top,
+   eighteen at most): up to three rows, so six, twelve, then eighteen at
+   six to a row */
 @media (max-width: 640px) {
-  .home-tools li:nth-child(n + 9) {
+  .home-tools li:nth-child(n + 9),
+  .tool-cells-top li:nth-child(n + 7) {
     display: none;
   }
 }
 
 @media (min-width: 641px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 641px) and (max-width: 1299px) {
-  .home-tools li:nth-child(n + 17) {
+  .home-tools li:nth-child(n + 17),
+  .tool-cells-top li:nth-child(n + 13) {
     display: none;
   }
 }
 
 @media (min-width: 1081px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
     margin-right: var(--wide-overhang);
   }
 }
 
 @media (min-width: 1300px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 6;
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
@@ -1333,24 +1415,3 @@
   line-height: 20px;
 }
 
-/* Questions (index.html): each question in the section headings' weight
-   over a one-line answer, in the columns' width */
-.home-faq {
-  max-width: none;
-  margin: 16px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.home-faq > div {
-  margin: 0 0 16px;
-}
-
-.home-faq dt {
-  font-weight: 560;
-}
-
-.home-faq dd {
-  max-width: 640px;
-  margin: 0;
-}

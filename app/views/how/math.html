@@ -262,7 +262,7 @@ $$</code></pre>
     </tr>
   </table>
 
-  <h4 id="delimiter-sizing">Delimiter Sizing</h4>
+  <h4 id="delimiter-sizing">Delimiter sizing</h4>
   <table>
     <tr>
       <td rowspan="2">\(\left(\LARGE{AB}\right)\)</td>
@@ -427,7 +427,7 @@ https://github.com/Khan/KaTeX/issues/1245
   </table>
 -->
 
-  <h2 id="letters">Greek Letters</h2>
+  <h2 id="letters">Greek letters</h2>
   <table class="reference">
     <tr>
       <td>Γ</td>
@@ -554,7 +554,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h4 id="other-letters">Other Letters</h4>
+  <h4 id="other-letters">Other letters</h4>
   <table class="reference">
     <tr>
       <td>\(\imath\)</td>
@@ -868,7 +868,7 @@ https://github.com/Khan/KaTeX/issues/1245
     See also <a href="#environments">environments</a>
   </p>
 
-  <h4 id="vertical">Vertical Layout</h4>
+  <h4 id="vertical">Vertical layout</h4>
   <table>
     <tr>
       <td>\(x_n\)</td>
@@ -901,7 +901,7 @@ https://github.com/Khan/KaTeX/issues/1245
     <a href="#binary">binary operators</a>
   </p>
 
-  <h2 id="logic">Logic and Set Theory</h2>
+  <h2 id="logic">Logic and set theory</h2>
   <table>
     <tr>
       <td>∀</td>
@@ -997,7 +997,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </div>
   </div> -->
 
-  <h2 id="big">Big Operators</h2>
+  <h2 id="big">Big operators</h2>
   <table class="auto big-operator">
     <tr>
       <td>∑</td>
@@ -1061,7 +1061,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h2 id="binary">Binary Operators</h2>
+  <h2 id="binary">Binary operators</h2>
   <!-- Scripts for: \centerdot, \pmod, \pod, and \smallsetminus -->
   <table class="reference">
     <tr>
@@ -1274,7 +1274,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h2 id="binomial">Binomial Coefficients</h2>
+  <h2 id="binomial">Binomial coefficients</h2>
   <table class="reference">
     <tr>
       <td>\(\binom{n}{k}\)</td>
@@ -1314,7 +1314,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h2 id="math">Math Operators</h2>
+  <h2 id="math">Math operators</h2>
   <table class="reference">
     <tr>
       <td>arcsin</td>
@@ -1438,7 +1438,7 @@ https://github.com/Khan/KaTeX/issues/1245
     >.<br />
   </p>
 
-  <h2 id="sqrt">Sqrt</h2>
+  <h2 id="sqrt">Square roots</h2>
   <table class="reference">
     <tr>
       <td>\(\sqrt{x}\)</td>
@@ -1815,7 +1815,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h4 id="negated-relations">Negated Relations</h4>
+  <h4 id="negated-relations">Negated relations</h4>
   <!-- This table contains one script, \notni-->
   <table class="reference">
     <tr>
@@ -2234,7 +2234,7 @@ https://github.com/Khan/KaTeX/issues/1245
     </tr>
   </table>
 
-  <h4 id="extensible-arrows">Extensible Arrows</h4>
+  <h4 id="extensible-arrows">Extensible arrows</h4>
   <table class="reference">
     <tr>
       <td>\(\xrightarrow{over}\)</td>
@@ -2305,7 +2305,7 @@ https://github.com/Khan/KaTeX/issues/1245
     <code>\xrightarrow[under]{over}</code>.
   </p>
 
-  <h2 id="class">Class Assignment</h2>
+  <h2 id="class">Class assignment</h2>
   <table class="symbol">
     <tr>
       <td>\mathbin</td>
@@ -2370,7 +2370,7 @@ https://github.com/Khan/KaTeX/issues/1245
   <div> -->
 
   <p>
-    Other color functions always expect the content to be a function argument.
+    Other color functions take the text as a function argument.
   </p>
 
   <table>
@@ -2644,7 +2644,7 @@ https://github.com/Khan/KaTeX/issues/1245
     <a href="#letters-in-text">Letters inside \text</a>.
   </p>
 
-  <h2 id="symbols">Symbols and Punctuation</h2>
+  <h2 id="symbols">Symbols and punctuation</h2>
   <table class="reference">
     <tr>
       <td></td>
@@ -3024,19 +3024,16 @@ https://github.com/Khan/KaTeX/issues/1245
 
 <h2>Rendering process</h2>
 <p>
-  Blot uses KaTeX on the server side and does not require the visitor to enable
-  JavaScript. However, it means that you cannot modify the behavior of the
-  renderer. Blot uses the default configuration which is good in most cases. If
-  you need to customize KaTeX or, perhaps, use MathJax or another rendering
-  library, then first disable the server-side rendering in the settings of your
-  site. Blot will then preserve the <code>$...$</code> and
-  <code>$$...$$</code> delimiters in the generated HTML so a client-side
-  renderer can find them. Modify the template to add your custom JavaScript. See
+  Blot renders math on the server with KaTeX, so visitors don’t need JavaScript,
+  but you can’t change how it renders. To customize KaTeX or use MathJax, turn
+  off server-side rendering in your site’s settings. Blot then keeps the
+  <code>$...$</code> and <code>$$...$$</code> delimiters in the HTML so a script
+  can find them. Modify the template to add your custom JavaScript. See
   <a href="/developers">developers section</a>.
 </p>
 
 <p>
-  <strong>Known edge case:</strong> When server-side math rendering is enabled,
+  <strong>One limitation:</strong> When server-side math rendering is enabled,
   Blot interprets every
   <code>span.math.inline</code> and <code>span.math.display</code> element as
   TeX, including spans you add yourself that were not generated by the

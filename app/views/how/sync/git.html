@@ -3,7 +3,7 @@
 </h1>
 
 <p>
-  You can connect your site's folder to Blot with
+  You can connect your site’s folder to Blot with
   <a rel="nofollow" href="https://git-scm.com/">Git</a>, a version-control
   system for tracking file changes and collaborating with others. You can switch your site to another
   sync method at any time.
@@ -14,8 +14,8 @@
 <h2>Setting up Git</h2>
 
 <p>
-  When you configure your site with git on the dashboard, Blot will
-  provide a repository URL to clone, plus a username and password.
+  When you set up Git on your dashboard, Blot gives you a repository URL to
+  clone, plus a username and password.
 </p>
 
 <pre class="bash"><code>git clone https://blot.im/url-to-your-repository.git</code></pre>
@@ -42,7 +42,7 @@
 <h2>Using an existing Git repository</h2>
 
 <p>
-  You can use an existing Git repository. Set its remote URL to Blot's repository
+  You can use an existing Git repository. Set its remote URL to Blot’s repository
   endpoint:
 </p>
 
@@ -57,13 +57,13 @@
 <p>
   Git supports multiple remote URLs. This means you can use the same repository
   on Blot and GitHub. If you already use GitHub, you can add
-  Blot's endpoint:
+  Blot’s endpoint:
 </p>
 
 <pre class="bash"><code>git remote set-url --add --push origin https://blot.im/your-repo.git</code></pre>
 
 <p>
-  If you already use Blot as your remote, you can add GitHub's endpoint:
+  If you already use Blot as your remote, you can add GitHub’s endpoint:
 </p>
 
 <pre class="bash"><code>git remote set-url --add --push origin https://github.com/your-repo.git</code></pre>

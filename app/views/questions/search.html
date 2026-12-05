@@ -20,7 +20,7 @@
       {{/questions.length}}
 
       {{#questions.length}}
-      <p class="questions-count">{{questions.length}} questions found</p>
+      <p class="questions-count">{{#oneQuestion}}1 question found{{/oneQuestion}}{{^oneQuestion}}{{questions.length}} questions found{{/oneQuestion}}</p>
       {{/questions.length}}
       {{/query}}
 

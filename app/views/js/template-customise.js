@@ -1,19 +1,18 @@
 // A template's page on the brochure (templates/template.html), in the
 // modal over /templates (js/template-modal.js) or on its own, lets a
-// visitor try the template's colours and fonts with the template editor's
-// own controls (dashboard/template/controls/color.js and font.js). The
-// first change replaces the screenshot with a spinner, then the template's
-// demo site rendered with the choices (blog/middleware/demo-overrides.js),
-// in an iframe of preview-of-<template>-on-<demo blog>.<host>. Each later
-// change loads the demo again, behind the one shown, once the changes have
-// paused. See it live opens the demo with the same choices.
+// visitor try the template's colours, as palettes (documentation/build/
+// template-palettes.js), and its fonts, with the template editor's own font
+// control (dashboard/template/controls/font.js). The first change replaces
+// the screenshot with a spinner, then the template's demo site rendered
+// with the choices (blog/middleware/demo-overrides.js), in an iframe of
+// preview-of-<template>-on-<demo blog>.<host>. Each later change loads the
+// demo again, behind the one shown, once the changes have paused. See a live demo opens the demo with the same choices.
 //
 // Its own bundle (template-customise.min.js and .css), which
 // js/template-modal.js loads when a page with the controls is shown. The
 // list of fonts is fetched once, from templates/customise-fonts.html
 // (documentation/build/templates.js), rather than sent with every page.
 
-const color = require("../dashboard/template/controls/color.js");
 const font = require("../dashboard/template/controls/font.js");
 const {
   createFontPicker,
@@ -46,16 +45,21 @@ function loadFontList(url) {
   return fontList;
 }
 
-// The choices as the demo's query: every colour and font of the template
+// The choices as the demo's query: the chosen palette's colours and every
+// font of the template
 function query(customise) {
   const params = {};
 
-  customise.querySelectorAll("form.color-picker").forEach((form) => {
-    const key = form.querySelector("input.name");
-    const value = form.querySelector("input.value");
-    if (key && value && key.value && value.value)
-      params[key.value] = value.value;
-  });
+  const palette = customise.querySelector(
+    'input[name="template-palette"]:checked'
+  );
+  if (palette) {
+    try {
+      Object.assign(params, JSON.parse(palette.getAttribute("data-colors")));
+    } catch (e) {
+      // A palette that can't be read leaves the template's own colours
+    }
+  }
 
   customise.querySelectorAll("[data-font-picker-form]").forEach((form) => {
     const key = form.getAttribute("data-font-picker-key");
@@ -180,9 +184,31 @@ function setUp(customise) {
   const showcase = customise.closest(".template-showcase") || document;
   const changed = createPreview(showcase, customise);
 
-  // The colour picker's popup is drawn inside the controls: in the modal
-  // <dialog>, nothing outside it can be clicked
-  color.init(customise, changed, customise);
+  // Picking a palette loads the demo with it. The first, the template's
+  // own colours, is picked to begin with, so nothing loads until another is
+  const palettes = customise.querySelectorAll('input[name="template-palette"]');
+  const card = (input) => input.closest(".template-palette");
+  palettes.forEach((input) => {
+    input.addEventListener("change", () => {
+      palettes.forEach((other) =>
+        card(other).classList.toggle("is-checked", other.checked)
+      );
+      changed();
+    });
+    // The focus ring only for the keyboard, as :focus-visible would show it
+    input.addEventListener("focus", () => {
+      let visible = true;
+      try {
+        visible = input.matches(":focus-visible");
+      } catch (e) {
+        // A browser without :focus-visible shows it always
+      }
+      card(input).classList.toggle("is-focused", visible);
+    });
+    input.addEventListener("blur", () =>
+      card(input).classList.remove("is-focused")
+    );
+  });
 
   if (!customise.querySelector("[data-font-picker-form]")) return;
 

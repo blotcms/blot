@@ -1,6 +1,6 @@
 # Threats
 
-We try and make Blot more robust. This process involves an assessment of the threats to Blot's survival.
+We try to make Blot more robust, so we keep a list of the threats to its survival.
 
 ## Payment processing
 
@@ -34,7 +34,7 @@ We could get sued by a well-resourced customer, or someone who reads a customer'
 
 ## Personnel issues
 
-Blot's bus factor is still 1 – if I get hit by a bus the show stops. Since the source code is public, it would be possible for those who liked Blot to keep it going on a different server, but coordinating the switch might be tough.
+Blot has a bus factor of 1: if I get hit by a bus, Blot stops. Since the source code is public, it would be possible for those who liked Blot to keep it going on a different server, but coordinating the switch might be tough.
 
 *Solutions*: 
 - Hire a full-time employee who is capable of running the site without us

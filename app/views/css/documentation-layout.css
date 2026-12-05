@@ -136,7 +136,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.home-tools):not(.tool-rows) > li {
+.documentation-article > ul:not(.card-grid):not(.tool-cells) > li {
   font-size: 16px;
   line-height: 24px;
 }
@@ -519,6 +519,24 @@ body > .documentation-layout {
 .documentation-contents .doc-nav a:hover,
 .documentation-contents .doc-nav .selected > a {
   color: var(--text-color);
+}
+
+/* A file type's extensions (partials/file-extensions.html), above On this
+   page, its heading as On this page's, and On this page 32px below the
+   pills. The page's own copy at its top is for narrower windows, where
+   this column goes */
+.documentation-toc-extensions {
+  margin: 0 0 32px;
+}
+
+.documentation-toc-extensions .supported-extensions {
+  margin: 0;
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .file-extensions-inline {
+    display: none;
+  }
 }
 
 /* Narrower, the sidebar goes, and Contents takes its place */

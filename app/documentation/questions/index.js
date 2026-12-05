@@ -33,6 +33,7 @@ Questions.get("/search", async (req, res, next) => {
 
     if (query) {
       res.locals.questions = await search({ query });
+      res.locals.oneQuestion = res.locals.questions.length === 1;
       res.locals.query = query;
     } else {
       res.locals.questions = [];
@@ -129,7 +130,7 @@ Questions.get(["/", "/page-:page"], async function (req, res, next) {
       });
     });
 
-    res.locals.title = page > 1 ? `Page ${page} - Questions` : "Questions";
+    res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
     res.locals.paginator = Paginator(
       page,
       stats.page_size,
@@ -177,7 +178,7 @@ Questions.get(
         });
       });
 
-      res.locals.title = page > 1 ? `Page ${page} - Questions` : "Questions";
+      res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
       res.locals.paginator = Paginator(
         page,
         stats.page_size,
@@ -203,8 +204,11 @@ Questions.route(["/tags", "/tags/page-:page"]).get(
 
       const result = await tags({ page });
 
-      res.locals.title = page > 1 ? `Page ${page} - Tags` : "Tags";
-      res.locals.tags = result.tags;
+      res.locals.title = page > 1 ? `Tags, page ${page}` : "Tags";
+      res.locals.tags = result.tags.map((tag) => ({
+        ...tag,
+        singular: tag.count === 1,
+      }));
       res.locals.paginator = Paginator(
         page,
         result.stats.page_size,
@@ -420,7 +424,7 @@ Questions.get(
       });
 
       res.locals.tag = tag;
-      res.locals.title = page > 1 ? `Page ${page} - Questions` : "Questions";
+      res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
       res.locals.topics = topics;
       res.locals.paginator = Paginator(
         page,

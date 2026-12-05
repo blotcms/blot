@@ -84,8 +84,9 @@ function scriptInputs() {
     join(__dirname, "html.js"),
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
-    // templates.js bakes the template editor's colour and font controls
-    // into each template's page
+    join(__dirname, "template-palettes.js"),
+    // templates.js bakes the template's colours (as palettes) and the
+    // template editor's font controls into each template's page
     join(__dirname, "../../dashboard/site/template/load/color-inputs.js"),
     join(__dirname, "../../dashboard/site/template/load/font-inputs.js"),
     join(__dirname, "../../dashboard/site/template/load/util/font.js"),
@@ -133,11 +134,15 @@ async function viewSignatures() {
   return signatures;
 }
 
-async function recordBuildState(skipZip) {
+// views: the signatures taken before the build began (viewSignatures()),
+// not after it. A view that changes while it runs (a branch switch or merge
+// writing files, an edit) then still counts as changed at the next start,
+// rather than being recorded as built from the copy it never read.
+async function recordBuildState(skipZip, views) {
   await fs.outputJson(BUILD_STATE_PATH, {
     scripts:
       (skipZip ? NO_ZIP_PREFIX : "") + (await fingerprintFiles(scriptInputs())),
-    views: await viewSignatures(),
+    views,
   });
 }
 
@@ -644,9 +649,12 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
 
   // Fingerprint (development only)
   let hash = null;
+  let views = null;
   let upToDate = false;
 
   if (config.environment === "development") {
+    // Both taken before anything is built (see recordBuildState)
+    views = await viewSignatures();
     hash = await logBuildStep(
       "hashing views and build scripts",
       computeViewsHash
@@ -681,7 +689,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
       );
       if (built) {
         await recordBuildHash(hash, skipZip);
-        await recordBuildState(skipZip);
+        await recordBuildState(skipZip, views);
       }
       upToDate = true;
     }
@@ -767,7 +775,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     // failed does the same, rather than staying broken until it next changes.
     if (config.environment === "development" && !copied.includes(false)) {
       await recordBuildHash(hash, skipZip);
-      await recordBuildState(skipZip);
+      await recordBuildState(skipZip, views);
     }
   }
 
@@ -786,11 +794,17 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     const enqueue = createWatchQueue(async (batch) => {
       await withDocumentationBuildLock(async () => {
         await fs.remove(BUILD_HASH_PATH);
+        // Taken before the batch is rebuilt, as at start (recordBuildState):
+        // a file written while it runs is left for the next batch, or the
+        // next start if the server stops first, rather than recorded as built
+        const development = config.environment === "development";
+        const hash = development ? await computeViewsHash() : null;
+        const views = development ? await viewSignatures() : null;
         const results = [];
         for (const filePath of batch) results.push(await handler(filePath));
-        if (config.environment === "development" && !results.includes(false)) {
-          await recordBuildHash(await computeViewsHash(), skipZip);
-          await recordBuildState(skipZip);
+        if (development && !results.includes(false)) {
+          await recordBuildHash(hash, skipZip);
+          await recordBuildState(skipZip, views);
         }
       });
       // The local proxy caches the site's pages, as in production, where a

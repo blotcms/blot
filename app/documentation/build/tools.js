@@ -106,6 +106,25 @@ const fetchIcon = async (link, name, icon) => {
   }
 };
 
+// Each file type's icon, exactly as its card on /how/files draws it
+// (how/supported_file_grid.html, inline SVG), keyed by the type's slug, for
+// the file types listed beside a tool (tool.html). Read once.
+let fileIconsCache;
+const fileIcons = () => {
+  if (fileIconsCache) return fileIconsCache;
+  fileIconsCache = {};
+  const grid = fs.readFileSync(
+    rootDirectory + "/views/how/supported_file_grid.html",
+    "utf8"
+  );
+  const card =
+    /<a href="\/how\/files\/([a-z-]+)"><svg class="card-grid-icon"([^>]*)>([\s\S]*?)<\/svg>/g;
+  for (const [, slug, attributes, inner] of grid.matchAll(card))
+    fileIconsCache[slug] =
+      `<svg class="tool-files-icon"${attributes}>${inner}</svg>`;
+  return fileIconsCache;
+};
+
 const load = async (relativePath) => {
   try {
     return await fs.readFile(toolsDirectory + "/" + relativePath, "utf8");
@@ -120,6 +139,27 @@ const main = async () => {
 
   const result = { categories: [], tools: [] };
 
+  // Each category's own tools, the files in its folder
+  const own = {};
+  for (const category of categories) {
+    own[category] = await Promise.all(
+      (await fs.readdir(toolsDirectory + "/" + category))
+        .filter((f) => f.indexOf(".") !== 0 && f !== "index.html")
+        .map(async (tool) => await loadTool(category, tool))
+    );
+  }
+
+  // A tool lives in its folder's category and is listed in the others its
+  // "Also in" front matter names (folder names, comma separated), with
+  // one page all the same: Bluesky in Social, and in Comments too
+  const listed = {};
+  for (const category of categories) listed[category] = own[category].slice();
+  for (const category of categories)
+    for (const tool of own[category])
+      for (const other of tool.alsoIn)
+        if (listed[other]) listed[other].push(tool);
+        else throw new Error(tool.slug + ": no category " + other);
+
   for (const category of categories) {
     const description = await load(category + "/index.html");
     const $ = cheerio.load(description || "<p></p>");
@@ -128,15 +168,13 @@ const main = async () => {
       $("h1").text() ||
       (category[0].toUpperCase() + category.slice(1)).replace(/-/g, " ");
 
-    const tools = (
-      await Promise.all(
-        (await fs.readdir(toolsDirectory + "/" + category))
-          .filter((f) => f.indexOf(".") !== 0 && f !== "index.html")
-          .map(async (tool) => await loadTool(category, tool))
-      )
-    ).sort((a, b) => b.updated - a.updated);
+    const tools = listed[category]
+      .slice()
+      .sort((a, b) => b.updated - a.updated);
 
-    // tools sorted by either popular then updated date
+    // tools sorted by either popular then updated date: eighteen, three
+    // full rows at six to a row; fewer rows narrower (/how/tools,
+    // css/home.css)
     const top_tools = tools
       .slice()
       .sort((a, b) => {
@@ -150,7 +188,7 @@ const main = async () => {
           return b.updated - a.updated;
         }
       })
-      .slice(0, 6);
+      .slice(0, 18);
 
     result.categories.push({
       title,
@@ -158,8 +196,19 @@ const main = async () => {
       slug: "all-" + category,
       tools,
       top_tools,
+      // Where the index's grid leaves tools out, so View all shows
+      // (css/home.css): beyond six on phones, twelve at four to a row,
+      // eighteen at six
+      more:
+        tools.length > 18
+          ? "all"
+          : tools.length > 12
+            ? "12"
+            : tools.length > 6
+              ? "6"
+              : null,
     });
-    result.tools = result.tools.concat(tools);
+    result.tools = result.tools.concat(own[category]);
   }
 
   // sort categories by the number of tools
@@ -194,6 +243,17 @@ const main = async () => {
         category: result.categories.find(
           (c) => c.slug === "all-" + tool.category
         ),
+        // Every category it's listed in, its own first
+        categoryList: [tool.category]
+          .concat(tool.alsoIn)
+          .map((slug) =>
+            result.categories.find((c) => c.slug === "all-" + slug)
+          )
+          .map((c, i, all) => ({
+            slug: c.slug,
+            title: c.title,
+            last: i === all.length - 1,
+          })),
         related: result.categories
           .find((c) => c.slug === "all-" + tool.category)
           .tools.filter((t) => t.slug !== tool.slug)
@@ -239,6 +299,14 @@ const loadTool = async (category, tool) => {
 
   $("h1").remove();
 
+  // A link to a file type's guide in the body (<a class="file-type"
+  // href="/how/files/markdown">) gets that type's icon before its name,
+  // as the Files list beside the guide has
+  $("a.file-type").each((i, el) => {
+    const slug = ($(el).attr("href") || "").split("/").pop().split("#")[0];
+    if (fileIcons()[slug]) $(el).prepend(fileIcons()[slug]);
+  });
+
   const result = {
     title,
     subtitle,
@@ -262,6 +330,13 @@ const loadTool = async (category, tool) => {
     }
   }
 
+  result.alsoIn = result["also in"]
+    ? String(result["also in"])
+        .split(",")
+        .map((c) => c.trim().toLowerCase())
+    : [];
+  delete result["also in"];
+
   // transform specific properties
   if (result.platforms) {
     result.platforms = result.platforms.split(",").map((p) => {
@@ -273,9 +348,11 @@ const loadTool = async (category, tool) => {
 
   if (result.files) {
     result.files = result.files.split(",").map((f, i, all) => {
+      const slug = f.trim().toLowerCase().replace(/\s/g, "-");
       return {
         name: f.trim(),
-        slug: f.trim().toLowerCase().replace(/\s/g, "-"),
+        slug,
+        icon: fileIcons()[slug],
         last: i === all.length - 1,
       };
     });

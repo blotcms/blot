@@ -22,18 +22,17 @@
 
 <!-- The tool's facts, in the right-hand column where other pages have On
      this page; narrower, at the end of the page (css/public-pages.css) -->
-<aside class="tool-aside" aria-labelledby="details">
+<aside class="tool-aside" aria-label="Details">
   <div class="tool-aside-inner">
-    <h2 id="details">Details</h2>
     <dl class="tool-details">
       <div>
         <dt>Website</dt>
-        <dd>{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}<a href="{{{link}}}" target="_blank" rel="nofollow">{{link}}</a></dd>
+        <dd><a class="link-pill tool-website" href="{{{link}}}" target="_blank" rel="nofollow">{{#icon}}<img src="{{#cdn}}/how/tools{{{icon}}}{{/cdn}}" width="16" height="16" alt="">{{/icon}}<span>{{title}}</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></dd>
       </div>
       {{#files.length}}
       <div>
         <dt>Files</dt>
-        <dd>{{#files}}<a href="/how/files/{{slug}}">{{name}}</a>{{^last}}, {{/last}}{{/files}}</dd>
+        <dd><ul class="tool-files" role="list">{{#files}}<li><a href="/how/files/{{slug}}">{{{icon}}}{{name}}</a></li>{{/files}}</ul></dd>
       </div>
       {{/files.length}}
       {{#price}}
@@ -49,8 +48,8 @@
       </div>
       {{/platformList}}
       <div>
-        <dt>Category</dt>
-        <dd><a href="/how/tools/{{category.slug}}">{{category.title}}</a></dd>
+        <dt>{{#categoryList.1}}Categories{{/categoryList.1}}{{^categoryList.1}}Category{{/categoryList.1}}</dt>
+        <dd>{{#categoryList}}<a href="/how/tools/{{slug}}">{{title}}</a>{{^last}}, {{/last}}{{/categoryList}}</dd>
       </div>
     </dl>
   </div>
