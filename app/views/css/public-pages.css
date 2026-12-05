@@ -729,9 +729,14 @@
 }
 
 /* The field is the sign-up page's (css/authenticate.css,
-   .sign-up-input), 44px tall, without its margin under it */
+   .sign-up-input), shorter here: 36px tall in 14px words, without its
+   margin under it */
 .news-sign-up .sign-up-input {
+  height: 36px;
   margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* Pricing's blue Create a website (css/home.css, .home-intro-cta), as
@@ -739,7 +744,7 @@
 .news-sign-up input[type="submit"] {
   flex: 0 0 auto;
   width: auto;
-  height: 44px;
+  height: 36px;
   margin: 0;
   padding: 0 21px;
   border: 0;
@@ -766,6 +771,11 @@
   .news-sign-up p,
   .news-sign-up input[type="submit"] {
     flex: 1 1 100%;
+  }
+
+  /* 16px words, so iOS Safari doesn't zoom in on the field */
+  .news-sign-up .sign-up-input {
+    font-size: 16px;
   }
 }
 
