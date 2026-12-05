@@ -71,7 +71,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 
   .documentation-article > background,
   .documentation-article > ul.ignore-file,
-  .documentation-article > ul.clients {
+  .documentation-article > ul.clients,
+  .documentation-article > ul.card-list {
     box-sizing: border-box;
     width: auto;
     max-width: none;
@@ -154,7 +155,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.tool-cells) > li {
+.documentation-article > ul:not(.card-grid):not(.card-list):not(.tool-cells) > li {
   font-size: 16px;
   line-height: 24px;
 }

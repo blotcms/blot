@@ -203,3 +203,78 @@
     letter-spacing: 0;
   }
 }
+
+/* Cards of links: the same white card, a row each, the title above a
+   line in grey that says what is behind it, two across (one on phones).
+   In the documentation's article each is two of the tiles' columns wide,
+   so its edges line up with theirs (css/documentation-layout.css). Used
+   for the developer guides and examples (developers/guide_list.html,
+   developers/example_list.html)
+
+   <ul class="card-list" role="list">
+     <li><a href="…">
+       <span class="card-list-name">Thumbnails</span>
+       <span class="card-list-description">Which image becomes …</span>
+     </a></li>
+   </ul> */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-list li {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* As tall as the tallest in its row */
+.card-list a {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 16px 15px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: #343433;
+  text-decoration: none;
+  transition: box-shadow 150ms ease;
+}
+
+.card-list a:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+  text-decoration: none;
+}
+
+.card-list a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.card-list-name {
+  display: block;
+  font-weight: 500;
+}
+
+.card-list-description {
+  display: block;
+  margin-top: 2px;
+  color: var(--light-text-color);
+}
+
+@media (max-width: 640px) {
+  .card-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
