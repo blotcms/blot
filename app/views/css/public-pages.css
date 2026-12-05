@@ -1099,7 +1099,8 @@
 }
 
 /* The file types a tool works with, one to a line, each with its icon on
-   the left (how/files/icons, as the cards on /how/files) */
+   the left, the same as its card's on /how/files
+   (documentation/build/tools.js, fileIcons) */
 .tool-files {
   margin: 0;
   padding: 0;
@@ -1113,6 +1114,13 @@
 
 .tool-files li:last-child {
   margin-bottom: 0;
+}
+
+.tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
 }
 
 .tool-details img {
@@ -1500,14 +1508,15 @@
   position: relative;
 }
 
-/* A faint 1px line just inside the card's edge, over what it holds, so
-   the editor and screenshot cut off at the right still meet an edge */
+/* A 1px line of the card's own grey just inside its edge, over what it
+   holds, so the editor and screenshot cut off at the right stop short of
+   the edge */
 .result-card::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 3.5%);
+  box-shadow: inset 0 0 0 1px var(--surface-muted-color, #f4f3f1);
   pointer-events: none;
 }
 

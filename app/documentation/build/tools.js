@@ -106,6 +106,25 @@ const fetchIcon = async (link, name, icon) => {
   }
 };
 
+// Each file type's icon, exactly as its card on /how/files draws it
+// (how/supported_file_grid.html, inline SVG), keyed by the type's slug, for
+// the file types listed beside a tool (tool.html). Read once.
+let fileIconsCache;
+const fileIcons = () => {
+  if (fileIconsCache) return fileIconsCache;
+  fileIconsCache = {};
+  const grid = fs.readFileSync(
+    rootDirectory + "/views/how/supported_file_grid.html",
+    "utf8"
+  );
+  const card =
+    /<a href="\/how\/files\/([a-z-]+)"><svg class="card-grid-icon"([^>]*)>([\s\S]*?)<\/svg>/g;
+  for (const [, slug, attributes, inner] of grid.matchAll(card))
+    fileIconsCache[slug] =
+      `<svg class="tool-files-icon"${attributes}>${inner}</svg>`;
+  return fileIconsCache;
+};
+
 const load = async (relativePath) => {
   try {
     return await fs.readFile(toolsDirectory + "/" + relativePath, "utf8");
@@ -290,11 +309,7 @@ const loadTool = async (category, tool) => {
       return {
         name: f.trim(),
         slug,
-        // The file type's icon, as its card on /how/files has, where there
-        // is one (Org Mode has none)
-        icon: fs.existsSync(
-          rootDirectory + "/views/how/files/icons/" + slug + ".svg"
-        ),
+        icon: fileIcons()[slug],
         last: i === all.length - 1,
       };
     });
