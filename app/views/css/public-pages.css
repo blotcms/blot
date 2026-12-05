@@ -1098,6 +1098,23 @@
   overflow-wrap: anywhere;
 }
 
+/* The file types a tool works with, one to a line, each with its icon on
+   the left (how/files/icons, as the cards on /how/files) */
+.tool-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-files li {
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+.tool-files li:last-child {
+  margin-bottom: 0;
+}
+
 .tool-details img {
   width: 16px;
   height: 16px;
@@ -1480,6 +1497,18 @@
   padding: 24px 0 0 24px;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
+  position: relative;
+}
+
+/* A faint 1px line just inside the card's edge, over what it holds, so
+   the editor and screenshot cut off at the right still meet an edge */
+.result-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 3.5%);
+  pointer-events: none;
 }
 
 /* The editor at the screenshot's scale: the screenshot shows a 480px-wide

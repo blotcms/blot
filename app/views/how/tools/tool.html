@@ -33,7 +33,7 @@
       {{#files.length}}
       <div>
         <dt>Files</dt>
-        <dd>{{#files}}<a href="/how/files/{{slug}}">{{name}}</a>{{^last}}, {{/last}}{{/files}}</dd>
+        <dd><ul class="tool-files" role="list">{{#files}}<li><a href="/how/files/{{slug}}">{{#icon}}<img src="{{#cdn}}/how/files/icons/{{slug}}.svg{{/cdn}}" width="16" height="16" alt="">{{/icon}}{{name}}</a></li>{{/files}}</ul></dd>
       </div>
       {{/files.length}}
       {{#price}}

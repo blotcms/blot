@@ -286,9 +286,15 @@ const loadTool = async (category, tool) => {
 
   if (result.files) {
     result.files = result.files.split(",").map((f, i, all) => {
+      const slug = f.trim().toLowerCase().replace(/\s/g, "-");
       return {
         name: f.trim(),
-        slug: f.trim().toLowerCase().replace(/\s/g, "-"),
+        slug,
+        // The file type's icon, as its card on /how/files has, where there
+        // is one (Org Mode has none)
+        icon: fs.existsSync(
+          rootDirectory + "/views/how/files/icons/" + slug + ".svg"
+        ),
         last: i === all.length - 1,
       };
     });
