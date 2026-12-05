@@ -1572,8 +1572,21 @@
     0 1px 3px rgb(0 0 0 / 8%);
 }
 
+/* One above the other on a phone, each cut off at the bottom instead of
+   keeping 4:3 at the full width, which leaves the editor's card mostly
+   empty */
 @media (max-width: 640px) {
   .documentation-article > .result-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-card {
+    aspect-ratio: auto;
+    height: 192px;
+  }
+
+  /* The editor, whose few lines need less (without :has(), 192px too) */
+  .result-card:has(> .pane) {
+    height: 120px;
   }
 }
