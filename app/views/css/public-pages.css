@@ -341,18 +341,18 @@
 /* Who wrote the code? (partials/about-people.html): as the homepage's people
    (css/home.css, .home-people-strip), each picture beside a name and, in
    grey, a GitHub username (css/discover.css, .discover-people), in the
-   article's 14px, four to a row across the article, two on phones. Thank
+   strip's 12px, four to a row across the article, two on phones. Thank
    you's names (about/notes/README, .about-credits) on the same columns, as
-   credits: no pictures, and rows only 4px apart */
+   credits: no pictures, in the article's 14px, and rows only 4px apart */
 .documentation-article > .about-people,
 .documentation-article > .about-credits {
   margin: 16px 0 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
-.documentation-article > .about-people .discover-people-name,
-.documentation-article > .about-people .discover-people-bio {
+.documentation-article > .about-credits {
+  font-size: 14px;
   line-height: 20px;
 }
 
