@@ -271,6 +271,14 @@ const loadTool = async (category, tool) => {
 
   $("h1").remove();
 
+  // A link to a file type's guide in the body (<a class="file-type"
+  // href="/how/files/markdown">) gets that type's icon before its name,
+  // as the Files list beside the guide has
+  $("a.file-type").each((i, el) => {
+    const slug = ($(el).attr("href") || "").split("/").pop().split("#")[0];
+    if (fileIcons()[slug]) $(el).prepend(fileIcons()[slug]);
+  });
+
   const result = {
     title,
     subtitle,

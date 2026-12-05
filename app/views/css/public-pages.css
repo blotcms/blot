@@ -1121,6 +1121,19 @@
   vertical-align: -3px;
 }
 
+/* A file type named in a guide's text, its icon before its name
+   (documentation/build/tools.js), kept on one line */
+.file-type {
+  white-space: nowrap;
+}
+
+.file-type .tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
 /* The tool's website as an outward pill (.link-pill) named for the tool,
    its icon at the start, padded as evenly as the arrow at the end */
 .tool-details .tool-website {
