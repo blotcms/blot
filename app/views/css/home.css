@@ -1333,24 +1333,3 @@
   line-height: 20px;
 }
 
-/* Questions (index.html): each question in the section headings' weight
-   over a one-line answer, in the columns' width */
-.home-faq {
-  max-width: none;
-  margin: 16px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.home-faq > div {
-  margin: 0 0 16px;
-}
-
-.home-faq dt {
-  font-weight: 560;
-}
-
-.home-faq dd {
-  max-width: 640px;
-  margin: 0;
-}
