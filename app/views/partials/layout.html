@@ -6,10 +6,10 @@
 <body class="{{bodyClass}}">
   <a class="skip-link" href="#main">Skip to content</a>
   {{> header}}
-  {{#selected.how}}
+  {{#docsLayout}}
 {{> documentation-layout}}
-  {{/selected.how}}
-  {{^selected.how}}
+  {{/docsLayout}}
+  {{^docsLayout}}
   <main class="content {{mainClass}}" id="main" tabindex="-1">
     {{#show-main-section-right}}
     <section class="main-section main-section-with-toc">
@@ -55,7 +55,7 @@
     {{/show-main-section-right}}
     {{> footer}}
   </main>
-  {{/selected.how}}
+  {{/docsLayout}}
 {{#selected.dashboard}}
 <!-- One polite announcer for scripts' status messages (saved, removed,
      sorted): a region present from the start is read when its text changes -->

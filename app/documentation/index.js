@@ -139,7 +139,6 @@ documentation.get(
     "/source-code",
     "/terms",
     "/privacy",
-    "/developers",
     "/updates",
     "/updates/{*splat}",
     "/questions",
