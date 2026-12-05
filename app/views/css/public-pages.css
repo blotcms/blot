@@ -342,8 +342,8 @@
    (css/home.css, .home-people-strip), each picture beside a name and, in
    grey, a GitHub username (css/discover.css, .discover-people), in the
    strip's 12px, four to a row across the article, two on phones. Thank
-   you's names (about/notes/README, .about-credits) on the same grid, as
-   credits: no pictures, each name centred in its cell */
+   you's names (about/notes/README, .about-credits) on the same columns, as
+   credits: no pictures, and rows only 4px apart */
 .documentation-article > .about-people,
 .documentation-article > .about-credits {
   margin: 16px 0 0;
@@ -369,8 +369,8 @@
   padding: 0;
 }
 
-.documentation-article > .about-credits li {
-  text-align: center;
+.documentation-article > .about-credits ul {
+  row-gap: 4px;
 }
 
 @media (min-width: 641px) {
