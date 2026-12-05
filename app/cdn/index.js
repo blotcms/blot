@@ -30,6 +30,13 @@ cdn.get("/health", (req, res) => {
   res.send("OK: " + new Date().toISOString());
 });
 
+// Blot's own favicon, so cdn.blot.im shows the same icon as blot.im (the
+// status page shows each monitored host's /favicon.ico). Bunny may keep it
+// for a year whatever the header says: purge /favicon.ico if it changes.
+cdn.get("/favicon.ico", (req, res) => {
+  res.sendFile(config.views_directory + "/favicon.ico", { maxAge: "1d" });
+});
+
 // Simple CORS middleware
 // This means we can server font files from the CDN
 // and they will still work on customer sites
