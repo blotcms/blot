@@ -1,7 +1,3 @@
-Offer lifetime accounts
-- From the billing plan (#3096), moved here 4 Dec 2026. Add an explicit lifetime flag on the user, read by every check that today infers a free account from a missing subscription (`create-site.js` `canSkip`, account removal, `providerCheck`), and take a one-time payment for it.
-- Decide how many sites a lifetime purchase covers.
-
 Decide what an organisation plan should offer
 - From the billing plan (#3096), moved here 4 Dec 2026. Waiting on what it should mean: several people publishing to one account's sites, or one bill and invoice for a company's sites.
 
@@ -452,8 +448,8 @@ Let people ask for any site to be imported
 Add a one-click cancel link to renewal emails
 - Add one time login cancellation links to renewal emails 
 
-Offer a lifetime subscription
-- Add lifetime subscription to the billing interval page
+Let people pay once for a site
+- Plan in #3186 (5 Dec 2026), replacing the lifetime entries from the billing plan (#3096): one payment of 144 months' price makes one site subscription-free for as long as Blot exists. Decisions on succession, the investment and sites outliving their owners come first.
 
 Let people pay in their own currency
 - Add multi-currency subscription signup with fixed, rounded market prices for EUR, GBP, JPY, CAD, AUD, and a catalog that can expand to more currencies. Keep the catalog as the source of truth and add idempotent scripts to create/reconcile Stripe Prices and PayPal plans, recording provider IDs without changing plans used by existing subscribers. Update signup to suggest a currency from geo-IP while letting customers choose, then select and verify the matching provider price server-side.
