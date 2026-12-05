@@ -1,6 +1,7 @@
 const config = require("config");
 const cdnURL = require("documentation/tools/cdn-url-helper");
 const express = require("express");
+const fs = require("fs");
 const cdn = new express.Router();
 const mime = require("mime-types");
 
@@ -33,8 +34,12 @@ cdn.get("/health", (req, res) => {
 // Blot's own favicon, so cdn.blot.im shows the same icon as blot.im (the
 // status page shows each monitored host's /favicon.ico). Bunny may keep it
 // for a year whatever the header says: purge /favicon.ico if it changes.
+// Read once at startup, so a request never touches the disk.
+const FAVICON = fs.readFileSync(config.views_directory + "/favicon.ico");
+
 cdn.get("/favicon.ico", (req, res) => {
-  res.sendFile(config.views_directory + "/favicon.ico", { maxAge: "1d" });
+  res.set("Cache-Control", "public, max-age=86400");
+  res.type("image/x-icon").send(FAVICON);
 });
 
 // Simple CORS middleware
