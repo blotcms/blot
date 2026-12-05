@@ -577,6 +577,12 @@ const handle =
             join(DESTINATION_DIRECTORY, dirname(path))
           );
         }
+        if (basename(path) === "0.mobile.png") {
+          await screenshotCopies.mobile(
+            join(SOURCE_DIRECTORY, path),
+            join(DESTINATION_DIRECTORY, dirname(path))
+          );
+        }
       } else if (
         path.startsWith("images/home-video/") &&
         path.endsWith(".jpg")

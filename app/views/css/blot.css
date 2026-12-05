@@ -1005,6 +1005,35 @@ a.bordered-button {
   object-position: top;
 }
 
+/* The phone screenshot under it, in a card of its own as wide, at the
+   same scale as the desktop's: the desktop screenshot is 70% of its card
+   and 1280px of page, the phone's 400px, so 21.875% of the card. The
+   card as tall as the screenshot, with the room above and below it that
+   the desktop's card leaves (11.75% of the width) */
+.template-preview-mobile {
+  aspect-ratio: auto;
+  margin-top: 16px;
+  padding: 11.75% 0;
+}
+
+.template-preview-mobile-image {
+  width: 21.875%;
+  aspect-ratio: 400 / 650;
+}
+
+/* Only on the template's own page: the modal over /templates
+   (js/template-modal.js) keeps to the desktop's */
+.template-modal .template-preview-mobile {
+  display: none;
+}
+
+/* The demo with your colors and fonts goes over the desktop's card only
+   (4:3, as wide as the section), not the phone's under it */
+.template-preview.is-customised .template-preview-frame {
+  bottom: auto;
+  aspect-ratio: 4 / 3;
+}
+
 /* Guide callouts: info / warning (from documentation template, scoped to avoid conflicts) */
 
 .guide-callout {

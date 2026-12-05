@@ -25,6 +25,10 @@ async function main() {
       if (!(await fs.pathExists(source))) continue;
       await screenshotCopies(source, join(scratch, slug));
       made++;
+
+      const mobile = join(EXAMPLES, slug, "0.mobile.png");
+      if (await fs.pathExists(mobile))
+        await screenshotCopies.mobile(mobile, join(scratch, slug));
     }
   } finally {
     await fs.remove(scratch);
