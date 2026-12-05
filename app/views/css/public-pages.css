@@ -341,30 +341,41 @@
 /* Who wrote the code? (partials/about-people.html): as the homepage's people
    (css/home.css, .home-people-strip), each picture beside a name and, in
    grey, a GitHub username (css/discover.css, .discover-people), in the
-   strip's 12px, four to a row across the article, two on phones */
-.documentation-article > .about-people {
+   strip's 12px, four to a row across the article, two on phones. Thank
+   you's names (about/notes/README, .about-credits) on the same grid, as
+   credits: no pictures, each name centred in its cell */
+.documentation-article > .about-people,
+.documentation-article > .about-credits {
   margin: 16px 0 0;
   font-size: 12px;
   line-height: 16px;
 }
 
-.documentation-article > .about-people ul {
+.documentation-article > .about-people ul,
+.documentation-article > .about-credits ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
   max-width: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.documentation-article > .about-people li {
+.documentation-article > .about-people li,
+.documentation-article > .about-credits li {
   min-width: 0;
   margin: 0;
   padding: 0;
 }
 
+.documentation-article > .about-credits li {
+  text-align: center;
+}
+
 @media (min-width: 641px) {
-  .documentation-article > .about-people ul {
+  .documentation-article > .about-people ul,
+  .documentation-article > .about-credits ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

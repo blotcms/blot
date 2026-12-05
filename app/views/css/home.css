@@ -967,9 +967,17 @@
   line-height: 20px;
 }
 
+/* No scrollbar even before js/home-carousel.js runs (it is deferred), so
+   the page doesn't move up when the script clips the row. Without the
+   script the row still scrolls with a swipe, a trackpad or the keys */
 .home-carousel-viewport {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.home-carousel-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .home-templates .home-carousel-track {
