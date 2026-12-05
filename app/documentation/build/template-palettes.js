@@ -93,20 +93,25 @@ module.exports = function palettesFor(colors) {
   for (const { key, value } of colors)
     if (ROLES[key]) own[key] = tinycolor(value).toHexString();
 
-  // A template with an accent but no link colour (Notebook) sets its links,
-  // titles and sidebar text in the accent, so it takes the palette's link
-  // colour, which is readable on the background; a bright accent (Sun's
-  // yellow) is not.
-  const roleFor = (key) =>
-    key === "accent_color" && !keys.includes("link_color")
-      ? "link"
-      : ROLES[key];
+  // The templates with an accent set text in it: Notebook its links, titles
+  // and sidebar, Profile its last menu link, on the background and, on
+  // hover, the highlight. So a palette's accent goes in only where it is
+  // readable on both; otherwise (Sun's yellow, Linen's and Sage's muted
+  // ones) the palette's link colour takes its place.
+  const readable = (color, palette) =>
+    tinycolor.readability(color, palette.background) >= 4.5 &&
+    tinycolor.readability(color, palette.highlight) >= 4.5;
+
+  const valueFor = (key, palette) =>
+    key === "accent_color" && !readable(palette.accent, palette)
+      ? palette.link
+      : palette[ROLES[key]];
 
   const palettes = [{ name: "Its own colors", values: own }].concat(
     PALETTES.map((palette) => ({
       name: palette.name,
       values: Object.fromEntries(
-        keys.map((key) => [key, palette[roleFor(key)]])
+        keys.map((key) => [key, valueFor(key, palette)])
       ),
     }))
   );
