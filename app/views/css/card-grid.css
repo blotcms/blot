@@ -303,9 +303,11 @@
   line-height: 20px;
 }
 
+/* The name level with the description's first line: both on a 20px
+   line from the row's top, the icon centred on that line */
 .file-list-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--page-gutter);
   padding: 12px 16px;
 }
@@ -321,12 +323,14 @@
   align-items: center;
   gap: 10px;
   width: 156px;
+  height: 20px;
   margin: 0;
   color: #343433;
 }
 
 .file-list dt code {
   font-size: 13px;
+  line-height: 20px;
 }
 
 .file-list dd {
