@@ -1158,6 +1158,14 @@
     --wide-overhang: 0px;
   }
 
+  /* The guide two gutters narrower than other pages' articles, for more
+     room between it and its details, which stay where they are. Its
+     example cards (.result-pair) and tiles too, whose own margins are as
+     specific as .documentation-article > .result-pair */
+  .documentation-article > .tool-page ~ :not(.tool-aside) {
+    margin-right: calc(var(--page-gutter) * 2);
+  }
+
   .tool-aside {
     position: absolute;
     top: 0;
