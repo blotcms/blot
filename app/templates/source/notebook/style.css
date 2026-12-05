@@ -9,13 +9,13 @@
   --text-color: {{text_color}};
   --text-rgb: {{#rgb}}{{text_color}}{{/rgb}};
   /* Three greys, all tints of text_color over background_color, so
-     they follow whatever colors are chosen: the page around the
-     content, a lighter one for the sidebar and a darker one for the
-     header and footer. Each is a flat translucent sheet over the solid
+     they follow whatever colors are chosen: the darkest around the
+     content, a middle one for the header and footer and the lightest
+     for the sidebar. Each is a flat translucent sheet over the solid
      background, layered with a two-stop gradient (no color-mix()). */
-  --page-background: linear-gradient(rgba(var(--text-rgb), 0.1), rgba(var(--text-rgb), 0.1)), var(--content-background);
+  --page-background: linear-gradient(rgba(var(--text-rgb), 0.16), rgba(var(--text-rgb), 0.16)), var(--content-background);
   --sidebar-background: rgba(var(--text-rgb), 0.04);
-  --header-background: linear-gradient(rgba(var(--text-rgb), 0.16), rgba(var(--text-rgb), 0.16)), var(--content-background);
+  --header-background: linear-gradient(rgba(var(--text-rgb), 0.1), rgba(var(--text-rgb), 0.1)), var(--content-background);
   --header-text-color: var(--text-color);
 
   /* One accent color drives links and the rest of the secondary
