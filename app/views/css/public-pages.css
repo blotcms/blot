@@ -1063,20 +1063,9 @@
 }
 
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
-   hairlines, the label on the left, at the end of the page under a
-   section's hairline */
-.tool-aside h2 {
-  margin: 48px 0 0;
-  padding: 24px 0 16px;
-  border: 0;
-  border-top: 1px solid var(--border-color);
-  font-size: 14px;
-  font-weight: 560;
-  line-height: 20px;
-}
-
+   hairlines, the label on the left, at the end of the page */
 .tool-details {
-  margin: 0;
+  margin: 48px 0 0;
   border-top: 1px solid var(--border-color);
 }
 
@@ -1090,6 +1079,8 @@
 
 .tool-details dt {
   margin: 0;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
 }
 
@@ -1167,13 +1158,11 @@
     top: 136px;
   }
 
-  .tool-aside h2 {
+  /* Beside the page, the first fact starts level with the page's own
+     top, as On this page does elsewhere, with no rule above it */
+  .tool-details {
     margin: 0;
-    padding: 0 0 16px;
-    border: 0;
-    font-size: 13px;
-    font-weight: 460;
-    line-height: 1.2;
+    border-top: 0;
   }
 
   .tool-details > div {
