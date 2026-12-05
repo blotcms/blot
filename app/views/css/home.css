@@ -1146,16 +1146,15 @@
       linear-gradient(to bottom, #ececec 1px, transparent 1px);
     background-size: calc(100% / var(--home-tools-columns, 2)) 48px;
     background-position: -1px -1px;
-    /* Solid inside, fading out over the last 40px at the top and bottom
-       and the last 12% at either side, so each line fades as it nears
-       the grid's edge */
+    /* Solid inside, fading out over the last 24px on every side, so
+       each line fades as it nears the grid's edge */
     -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
-      linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
-      linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
     mask-composite: intersect;
   }
 }
