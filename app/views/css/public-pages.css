@@ -234,6 +234,14 @@
   line-height: 20px;
 }
 
+/* The index's first section follows its opening paragraph without a
+   hairline between them */
+.about-page .documentation-article > h1 + p + h2 {
+  margin-top: 32px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* What we're working on (partials/about-work.html): To do and Done side
    by side across columns 2 to 4, each a single column cut to about a
    third of the window with a fade, a pill under To do. On phones, one
