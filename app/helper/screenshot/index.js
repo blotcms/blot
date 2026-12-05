@@ -323,6 +323,12 @@ async function takeScreenshot(site, path, options = {}) {
       deviceScaleFactor: 2,
     });
 
+    // A page that animates as it loads (a fade, a sliding menu) could be
+    // captured halfway. Pages that respect reduced motion skip it.
+    await page.emulateMediaFeatures([
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ]);
+
     await fs.ensureDir(dirname(path));
 
     // Preview pages hold an EventSource open at /__blot/preview/reload so the
@@ -370,6 +376,10 @@ async function takeScreenshot(site, path, options = {}) {
         idleTime: 500,
         timeout: remaining,
         concurrency: 0,
+      });
+      // Web fonts can still be swapping in once the network is quiet
+      await page.waitForFunction('document.fonts.status === "loaded"', {
+        timeout: Math.max(1, renderDeadline - Date.now()),
       });
     } catch (error) {
       if (!(error instanceof puppeteer.TimeoutError)) throw error;

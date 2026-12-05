@@ -8,8 +8,10 @@
 #   - takes screenshots several at a time instead of one every two seconds
 #
 # Caches are scoped per branch, but every branch can read the caches saved by
-# master. Running this workflow on master once therefore warms the cache for
-# every other branch.
+# master, and no pull request can read another's. So this workflow also runs on
+# master, when something its caches depend on changes and once a week (GitHub
+# drops a cache nobody has read for 7 days). There it only fills the caches:
+# it takes no screenshots and commits nothing.
 name: Screenshots
 
 on:
@@ -30,11 +32,31 @@ on:
       # changes this path. Their builder and settings are app/templates/demo.
       - "app/templates/folders"
       - "app/templates/demo/**"
+      # Checks a change here picks templates as it should. A change touching
+      # no template screenshots none.
+      - ".github/workflows/screenshots.yml"
+  # Warms the caches on master (see above). The paths are those the cache keys
+  # below hash, besides the folders and the templates.
+  push:
+    branches: [master]
+    paths:
+      - "app/templates/folders"
+      - "app/templates/demo/**"
+      - "app/build/**"
+      - "app/sync/**"
+      - "app/models/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/screenshots.yml"
+      - ".github/actions/versions/**"
+  schedule:
+    - cron: "17 4 * * 1"
 
-# Superseded PR pushes are cancelled; dispatched runs each get their own group.
+# Superseded runs on a pull request, or on master, are cancelled; dispatched
+# runs each get their own group.
 concurrency:
-  group: screenshots-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: screenshots-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 # Least privilege by default; the screenshot job widens it below.
 permissions:
@@ -46,18 +68,27 @@ jobs:
   # template. A demo folder can be shared by several templates, so a change
   # there selects each template that uses that folder. Skipped entirely for
   # workflow_dispatch, which picks its templates from the "templates" input
-  # instead.
+  # instead, and on master, which only warms the caches.
   detect-templates:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       templates: ${{ steps.detect.outputs.templates }}
     steps:
+      # Only the head commit, without file contents beyond the templates'
+      # package.json files the script below reads: the full history, with
+      # every screenshot ever committed, took over a minute to clone.
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+          filter: blob:none
+          sparse-checkout: app/templates/source
+
+      # The comparison below needs only the base commit's trees, which a
+      # shallow fetch into this blobless clone brings without any files.
+      - name: Fetch the base commit
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
 
       - name: Detect changed templates
         id: detect
@@ -152,13 +183,13 @@ jobs:
 
   test:
     needs: [detect-templates]
-    # workflow_dispatch always runs; a pull_request run only proceeds once
-    # detect-templates has found at least one changed template (it is always
-    # skipped for workflow_dispatch, so a plain success() check would skip
-    # this job too - hence the explicit !cancelled()).
+    # workflow_dispatch and master always run; a pull_request run only
+    # proceeds once detect-templates has found at least one changed template
+    # (it is skipped for every other event, so a plain success() check would
+    # skip this job too - hence the explicit !cancelled()).
     if: |
       !cancelled() &&
-      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name != 'pull_request' ||
         (needs.detect-templates.result == 'success' &&
           needs.detect-templates.outputs.templates != ''))
     runs-on: macos-latest
@@ -175,6 +206,9 @@ jobs:
       # as a workflow_dispatch input - edit this line to change it.
       BLOT_SCREENSHOT_CONCURRENCY: 4
       TEMPLATES: ${{ github.event_name == 'pull_request' && needs.detect-templates.outputs.templates || inputs.templates }}
+      # On master (a push or the weekly run) the job only warms the caches:
+      # it builds every demo blog, saves them, and stops before screenshots.
+      WARM_ONLY: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
 
     steps:
       # GITHUB_TOKEN is deliberately not used here: GitHub does not let a
@@ -357,8 +391,11 @@ jobs:
           until redis-cli ping 2>/dev/null | grep -q PONG; do sleep 0.2; done
           echo "Redis holds $(redis-cli dbsize | tr -d '[:space:]') keys"
 
+      # A warming run whose demo blogs came from the cache has nothing to do:
+      # restoring the caches above was enough to keep them from expiring.
       - name: Take screenshots
         id: screenshots
+        if: ${{ env.WARM_ONLY != 'true' || steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
         env:
           BLOT_PROTOCOL: http
           BLOT_ENVIRONMENT: development
@@ -384,6 +421,11 @@ jobs:
           redis-cli save
           echo "demo_blogs_built=true" >> $GITHUB_OUTPUT
 
+          if [ "$WARM_ONLY" = "true" ]; then
+            echo "Warming the caches only: no screenshots"
+            exit 0
+          fi
+
           # The folder build used to take minutes, which was long enough for
           # the server to come up on its own. A cache hit skips almost all of
           # that work, so wait explicitly rather than screenshot a server that
@@ -401,9 +443,11 @@ jobs:
 
       # Only a full run has built every demo folder, so only a full run may
       # write the cache the next run will trust. A failed screenshot says
-      # nothing about the demo blogs, so cache them either way.
+      # nothing about the demo blogs, so cache them either way. TEMPLATES, not
+      # inputs.templates: a pull request has no inputs, and its run builds only
+      # the folders of the templates it changed.
       - name: Save demo blogs
-        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && inputs.templates == '' && steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
+        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && env.TEMPLATES == '' && steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -416,6 +460,7 @@ jobs:
       # directory is emptied before a run, so committing a partial run would
       # publish a template gallery with missing images.
       - name: Commit changes
+        if: ${{ env.WARM_ONLY != 'true' }}
         env:
           INPUT_TEMPLATES: ${{ inputs.templates }}
         run: |
