@@ -114,9 +114,9 @@
          and each item fades in once it has loaded (css/fade.css) -->
     <h2>Tools</h2>
     <p>Blot publishes files, so it works with any text editor, word processor or photo app.</p>
-    <ul class="home-tools" role="list">
+    <ul class="home-tools tool-cells" role="list">
       {{#homeTools}}
-      <li><a href="{{href}}" data-fade-group><span class="home-tools-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="home-tools-text"><span class="home-tools-name">{{name}}</span><span class="home-tools-kind">{{kind}}</span></span></a></li>
+      <li><a href="{{href}}" data-fade-group><span class="tool-cells-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span><span class="tool-cells-kind">{{kind}}</span></span></a></li>
       {{/homeTools}}
     </ul>
     <p class="home-onward"><a class="link-pill" href="/how/tools"><span>See all tools</span></a></p>

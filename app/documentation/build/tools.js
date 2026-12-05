@@ -136,7 +136,8 @@ const main = async () => {
       )
     ).sort((a, b) => b.updated - a.updated);
 
-    // tools sorted by either popular then updated date
+    // tools sorted by either popular then updated date: twelve, so every
+    // row is full at two, four and six to a row (/how/tools, css/home.css)
     const top_tools = tools
       .slice()
       .sort((a, b) => {
@@ -150,7 +151,7 @@ const main = async () => {
           return b.updated - a.updated;
         }
       })
-      .slice(0, 6);
+      .slice(0, 12);
 
     result.categories.push({
       title,

@@ -136,7 +136,7 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.home-tools):not(.tool-rows) > li {
+.documentation-article > ul:not(.card-grid):not(.tool-cells) > li {
   font-size: 16px;
   line-height: 24px;
 }

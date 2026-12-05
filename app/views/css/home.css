@@ -1103,11 +1103,13 @@
   margin-top: 16px;
 }
 
-/* Tools: apps as the people under the hero are laid out (.home-people-
-   strip): a 32px icon beside the name and, in grey under it, the kind;
-   two to a row, four from 641px, and six across columns 2 to 4 where the
-   page has them (documentation/home.js) */
-.documentation-article > .home-tools {
+/* Apps in cells (.tool-cells): the homepage's Tools (index.html,
+   documentation/home-tools.js) and the tools index and its categories
+   (how/tools/index.html). Laid out as the people under the hero
+   (.home-people-strip): a 32px icon beside the name and, in grey under
+   it, the kind or the tool's line; two to a row, four from 641px, and six
+   across columns 2 to 4 where the page has them */
+.documentation-article > .tool-cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
@@ -1129,7 +1131,7 @@
    gutter wide and a row and its gap tall (48px), and each cell's top and
    left lines, nudged 1px out, leave the outer edges bare. Out of the
    flow, so the layout is as it was; browsers without masks don't draw it */
-.documentation-article > .home-tools::before {
+.documentation-article > .tool-cells::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1139,12 +1141,12 @@
 }
 
 @supports ((mask-image: none) or (-webkit-mask-image: none)) {
-  .documentation-article > .home-tools::before {
+  .documentation-article > .tool-cells::before {
     display: block;
     background-image:
       linear-gradient(to right, #f2f2f2 1px, transparent 1px),
       linear-gradient(to bottom, #f2f2f2 1px, transparent 1px);
-    background-size: calc(100% / var(--home-tools-columns, 2)) 48px;
+    background-size: calc(100% / var(--tool-cells-columns, 2)) 48px;
     background-position: -1px -1px;
     /* Solid inside, fading out over the last 24px on every side, so
        each line fades as it nears the grid's edge */
@@ -1159,13 +1161,13 @@
   }
 }
 
-.home-tools li {
+.tool-cells li {
   min-width: 0;
   margin: 0;
   padding: 0;
 }
 
-.home-tools a {
+.tool-cells a {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1173,9 +1175,9 @@
   text-decoration: none;
 }
 
-/* The icon: its 32px slice of the sprite of them all (documentation/
-   home-tools.js), which the <img> inside moves into view */
-.home-tools-icon {
+/* The icon, 32px: on the homepage its slice of the sprite of them all
+   (documentation/home-tools.js), which the <img> inside moves into view */
+.tool-cells-icon {
   flex: none;
   width: 32px;
   height: 32px;
@@ -1183,63 +1185,67 @@
   border-radius: 7px;
 }
 
-.home-tools-icon img {
+.tool-cells-icon img {
   display: block;
   max-width: none;
   height: 32px;
 }
 
-.home-tools-text {
+.tool-cells-text {
   display: block;
   min-width: 0;
   text-align: left;
 }
 
-.home-tools-name,
-.home-tools-kind {
+.tool-cells-name,
+.tool-cells-kind {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-tools-kind {
+.tool-cells-kind {
   color: #767676;
 }
 
-.home-tools a:hover .home-tools-name {
+.tool-cells a:hover .tool-cells-name {
   text-decoration: underline;
 }
 
-/* Every row full: eight on phones, sixteen at four to a row */
+/* Every row full. The homepage: eight on phones, sixteen at four to a
+   row. A category's top tools on the tools index (.tool-cells-top,
+   twelve at most): six, eight, then all twelve at six to a row */
 @media (max-width: 640px) {
-  .home-tools li:nth-child(n + 9) {
+  .home-tools li:nth-child(n + 9),
+  .tool-cells-top li:nth-child(n + 7) {
     display: none;
   }
 }
 
 @media (min-width: 641px) {
-  .documentation-article > .home-tools {
-    --home-tools-columns: 4;
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 641px) and (max-width: 1299px) {
-  .home-tools li:nth-child(n + 17) {
+  .home-tools li:nth-child(n + 17),
+  .tool-cells-top li:nth-child(n + 9) {
     display: none;
   }
 }
 
 @media (min-width: 1081px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
     margin-right: var(--wide-overhang);
   }
 }
 
 @media (min-width: 1300px) {
-  .documentation-article > .home-tools {
-    --home-tools-columns: 6;
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 6;
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

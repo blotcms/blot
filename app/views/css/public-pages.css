@@ -1053,67 +1053,12 @@
   width: 33.333%;
 }
 
-/* A category's tools as rows between hairlines (.public-page-links), 24px
-   under the categories as a section's heading is under its hairline: the
-   icon, then the name over its subtitle in the sidebar's grey */
-.documentation-article > ul.tool-rows {
-  max-width: none;
-  margin: 24px 0 0;
-  border-top: 1px solid var(--border-color);
-}
-
-.documentation-article > ul.tool-rows > li {
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.public-page-links.tool-rows li:first-child a {
-  padding-top: 12px;
-}
-
-.tool-row-name {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.tool-row-name img {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-}
-
-.tool-row-name b {
-  display: block;
-  font-weight: 500;
-}
-
-.tool-row-subtitle {
-  display: block;
-  color: #767676;
-}
-
 /* Wide enough for the page's grid, the tiles half a column wide, six
-   across columns 2 to 4, and the rows two side by side, each ending on
-   column 3's middle and column 4's edge */
+   across columns 2 to 4 */
 @media (min-width: 1081px) {
   .documentation-article > ul.card-grid.tool-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     margin-right: var(--wide-overhang, 0px);
-  }
-
-  .documentation-article > ul.tool-rows {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--page-gutter);
-    margin-right: var(--wide-overhang, 0px);
-    border-top: 0;
-  }
-
-  .documentation-article > ul.tool-rows > li:nth-child(-n + 2) {
-    border-top: 1px solid var(--border-color);
   }
 }
 
