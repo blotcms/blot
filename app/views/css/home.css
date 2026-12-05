@@ -1122,14 +1122,18 @@
   isolation: isolate;
 }
 
-/* Behind the apps, a faint 16px grid of hairlines that fades to white
-   towards its edges, 40px above and below the rows. Out of the flow, so
-   the layout is as it was; browsers without masks just don't draw it */
+/* Behind the apps, faint hairlines between them: each app in a cell of
+   its own, the lines down the middle of the gaps, no frame around the
+   whole grid, and fading to white towards its edges. The box runs half a
+   gap past the rows on every side, so its cells are a column and a
+   gutter wide and a row and its gap tall (48px), and each cell's top and
+   left lines, nudged 1px out, leave the outer edges bare. Out of the
+   flow, so the layout is as it was; browsers without masks don't draw it */
 .documentation-article > .home-tools::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -40px 0;
+  inset: -8px calc(var(--page-gutter) / -2);
   pointer-events: none;
   display: none;
 }
@@ -1138,12 +1142,21 @@
   .documentation-article > .home-tools::before {
     display: block;
     background-image:
-      linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-    background-size: 16px 16px;
-    background-position: center;
-    -webkit-mask-image: radial-gradient(ellipse closest-side, #000 20%, transparent 100%);
-    mask-image: radial-gradient(ellipse closest-side, #000 20%, transparent 100%);
+      linear-gradient(to right, #ececec 1px, transparent 1px),
+      linear-gradient(to bottom, #ececec 1px, transparent 1px);
+    background-size: calc(100% / var(--home-tools-columns, 2)) 48px;
+    background-position: -1px -1px;
+    /* Solid inside, fading out over the last 40px at the top and bottom
+       and the last 12% at either side, so each line fades as it nears
+       the grid's edge */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
+      linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
+      linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+    mask-composite: intersect;
   }
 }
 
@@ -1208,6 +1221,7 @@
 
 @media (min-width: 641px) {
   .documentation-article > .home-tools {
+    --home-tools-columns: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -1226,6 +1240,7 @@
 
 @media (min-width: 1300px) {
   .documentation-article > .home-tools {
+    --home-tools-columns: 6;
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
