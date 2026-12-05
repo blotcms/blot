@@ -76,9 +76,11 @@
   background: #f4f3f1;
 }
 
-/* Contact's address on the documentation's white card instead
-   (css/card-grid.css): white, with a hairline ring and a faint shadow */
-.public-page-card.contact-card {
+/* Contact's address and the Updates sign-up on the documentation's
+   white card instead (css/card-grid.css): white, with a hairline ring
+   and a faint shadow */
+.public-page-card.contact-card,
+.public-page-card.news-sign-up {
   background: #fff;
   box-shadow:
     var(--card-ring),
@@ -702,7 +704,7 @@
 
 /* -- Updates (news/) ---------------------------------------------------- */
 
-/* The sign-up form in a grey card, a gutter under the schedule as
+/* The sign-up form in a white card, a gutter under the schedule as
    Contact's card is over its notes: the label in To do's and Done's grey
    12px, then the field and the button side by side, 32px tall as
    Pricing's button at its phone size (css/home.css, .home-intro-cta) */
@@ -728,7 +730,7 @@
   font: 400 12px / 16px var(--font-family);
 }
 
-/* A white field on the grey, its corners and padding as the questions'
+/* A grey field on the white card, its corners and padding as the questions'
    search field's (.questions-search, above), with the site's focus ring
    (css/inputs.css): the links' blue border and its soft halo */
 .news-sign-up input[type="text"] {
@@ -740,7 +742,7 @@
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface-muted-color, #f4f3f1);
   box-shadow: none;
   color: var(--text-color);
   font: 400 14px / 20px var(--font-family);
