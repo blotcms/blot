@@ -1106,8 +1106,8 @@
 /* Apps in cells (.tool-cells): the homepage's Tools (index.html,
    documentation/home-tools.js) and the tools index and its categories
    (how/tools/index.html). Laid out as the people under the hero
-   (.home-people-strip): a 32px icon beside the name and, in grey under
-   it, the kind or the tool's line; two to a row, four from 641px, and six
+   (.home-people-strip): a 32px icon beside the name, centred on it, and
+   on the homepage the kind in grey under it; two to a row, four from 641px, and six
    across columns 2 to 4 where the page has them */
 .documentation-article > .tool-cells {
   display: grid;
@@ -1215,7 +1215,8 @@
 
 /* Every row full. The homepage: eight on phones, sixteen at four to a
    row. A category's top tools on the tools index (.tool-cells-top,
-   twelve at most): six, eight, then all twelve at six to a row */
+   eighteen at most): up to three rows, so six, twelve, then eighteen at
+   six to a row */
 @media (max-width: 640px) {
   .home-tools li:nth-child(n + 9),
   .tool-cells-top li:nth-child(n + 7) {
@@ -1232,7 +1233,7 @@
 
 @media (min-width: 641px) and (max-width: 1299px) {
   .home-tools li:nth-child(n + 17),
-  .tool-cells-top li:nth-child(n + 9) {
+  .tool-cells-top li:nth-child(n + 13) {
     display: none;
   }
 }
