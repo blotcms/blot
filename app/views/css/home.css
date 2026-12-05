@@ -1026,7 +1026,7 @@
    arrows at the right, as the People strip's heading */
 .home-carousel-foot {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--page-gutter);
   margin-top: 16px;
   /* The arrows' height (css/base.css, .home-carousel-arrow) from the
@@ -1039,8 +1039,26 @@
   margin-left: auto;
 }
 
-.home-carousel-foot > .home-onward {
+/* What a template is and how to change it, with See all templates under
+   it, beside the heading: the heading on the paragraph's first line */
+.home-carousel-intro {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-carousel-intro > p {
+  max-width: 600px;
   margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home-carousel-foot .home-carousel-heading {
+  line-height: 24px;
+}
+
+.home-carousel-intro > .home-onward {
+  margin-top: 16px;
   font-size: 14px;
   line-height: 20px;
 }
@@ -1072,6 +1090,18 @@
 @media (max-width: 768px) {
   .home-templates {
     --carousel-cards: 1.2;
+  }
+
+  /* On phones the heading and the arrows on one line, the paragraph
+     under them across the column */
+  .home-carousel-foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .home-carousel-intro {
+    flex-basis: 100%;
+    order: 3;
   }
 }
 
