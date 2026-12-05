@@ -3,7 +3,7 @@
 
 {{=[[ ]]=}}
 <p>
-  Blot templates use Mustache syntax. <code>&#123;&#123;value&#125;&#125;</code> HTML-escapes output, while <code>&#123;&#123;&#123;value&#125;&#125;&#125;</code> renders unescaped HTML (use sparingly and only for trusted HTML). Section blocks like <code>&#123;&#123;#entry&#125;&#125;...&#123;&#123;/entry&#125;&#125;</code> switch context to the nested object inside the block. Site properties are available in the top level context.
+  Every value on this page is available in your templates. <code>&#123;&#123;value&#125;&#125;</code> escapes HTML; <code>&#123;&#123;&#123;value&#125;&#125;&#125;</code> doesn’t, so use it only for HTML you trust. Inside <code>&#123;&#123;#entry&#125;&#125;...&#123;&#123;/entry&#125;&#125;</code>, names refer to that post’s properties. Site properties work anywhere. See <a href="/developers/guides/mustache">Template language</a> for how tags work.
 </p>
 
 [[={{ }}=]]

@@ -2,15 +2,15 @@
 
 <h1>Thumbnails</h1>
 
-<p>This guide explains how Blot selects, builds and exposes thumbnails for your entries. Use it when building index pages, entry cards, image grids or when you need thumbnails for social previews. For an overview of how Blot handles uploaded image files, see the <a href="/how/files/images">image files guide</a>.</p>
+<p>How Blot picks and makes thumbnails for your posts. Use it when building index pages, post cards, image grids or when you need thumbnails for social previews. For an overview of how Blot handles uploaded image files, see the <a href="/how/files/images">image files guide</a>.</p>
 
 <h2>Image files and thumbnails</h2>
 
-<p>A standalone image post uses its image as the source for its thumbnails. Blot does not compress or optimize the original image file; thumbnails are separate, resized images exposed to templates through the entry's <code>thumbnail</code> object.</p>
+<p>A standalone image post uses its image as the source for its thumbnails. Blot does not compress or optimize the original image file; thumbnails are separate, resized images exposed to templates through the post's <code>thumbnail</code> object.</p>
 
 <h2>Which image is used as a thumbnail?</h2>
 
-<p>Blot builds a list of candidate images in a strict order:<sup>1</sup></p>
+<p>Blot builds a list of candidate images in this order:</p>
 
 <div class="steps">
 <ol>
@@ -26,9 +26,9 @@
   <li>In a supported format: <code>png</code>, <code>jpeg</code>, <code>jpg</code>, <code>svg</code>, <code>gif</code>, or <code>webp</code></li>
 </ul>
 
-<h2>How to override the thumbnail</h2>
+<h2>Choose a thumbnail</h2>
 
-<p>If you are not happy with the image selected by default, you can set the <code>Thumbnail</code> <a href="/how/metadata">metadata</a> field to a path to an image in your folder or a full URL.</p>
+<p>To use a different image, set the <code>Thumbnail</code> <a href="/how/metadata">metadata</a> to a path in your folder or a full URL.</p>
 
 <pre class="text"><code>Thumbnail: ./cover.jpg</code></pre>
 
@@ -49,11 +49,11 @@
   </tbody>
 </table>
 
-<p>When images are resized, Blot never increases the dimensions of the image. A source image smaller than a size limit remains at its original dimensions for that variant.<sup>2</sup></p>
+<p>When images are resized, Blot never increases the dimensions of the image. A source image smaller than a size limit remains at its original dimensions for that variant.</p>
 
-<h2>How to use the thumbnail object in templates</h2>
+<h2>Use thumbnails in a template</h2>
 
-<p>Each entry exposes a <code>thumbnail</code> object (see the <a href="/developers/reference#entry-properties">entry reference</a>) with <code>small</code>, <code>medium</code>, <code>large</code>, and <code>square</code> variants. Each variant includes a <code>url</code>, <code>width</code>, and <code>height</code>.<sup>6</sup></p>
+<p>Each post has a <code>thumbnail</code> object (see the <a href="/developers/reference#entry-properties">entry reference</a>) with <code>small</code>, <code>medium</code>, <code>large</code>, and <code>square</code> variants. Each variant includes a <code>url</code>, <code>width</code>, and <code>height</code>.</p>
 
 <p>Minimal example:</p>
 
@@ -88,13 +88,13 @@
   &gt;
 </code></pre>
 
-<div class="guide-callout guide-callout--warning">
+<div class="guide-callout guide-callout--info">
   <p>Guard with <code>{{#thumbnail.medium}}</code> and <code>{{^thumbnail.medium}}</code> so you avoid broken images and can show fallback UI when there is no thumbnail.</p></div>
 
 
 <h2>Responsive thumbnails</h2>
 
-<p>Blot’s album grid template uses <code>srcset</code> and <code>sizes</code> with the <code>thumbnail</code> widths to let the browser pick the right image.<sup>7</sup> Below is a compact example for a three-column grid that collapses to two and then one. The <code>sizes</code> values should match your breakpoints.</p>
+<p>Blot’s album grid template uses <code>srcset</code> and <code>sizes</code> with the <code>thumbnail</code> widths to let the browser pick the right image. Below is a compact example for a three-column grid that collapses to two and then one. The <code>sizes</code> values should match your breakpoints.</p>
 
 <pre class="html" data-file="entries.html"><code>&lt;div class="grid"&gt;
   {{#entries}}
@@ -141,20 +141,5 @@
 </code></pre>
 
 <p>In this example, <code>sizes</code> reports one column below 600px, two columns up to 900px and three columns above 900px. Keep the <code>sizes</code> values in sync with your CSS grid so the browser chooses the correct thumbnail width.</p>
-
-<div class="faq faq--plus">
-<details>
-<summary>Implementation reference</summary>
-<ol>
-  <li>Thumbnail candidates and selection order: <code>app/build/thumbnail/candidates.js</code>, <code>app/build/thumbnail/index.js</code>.</li>
-  <li>Thumbnail transformations and no-upscaling behavior: <code>app/build/thumbnail/transform.js</code>.</li>
-  <li>Thumbnail validation rules and supported formats: <code>app/build/thumbnail/validate.js</code>, <code>app/build/thumbnail/config.js</code>.</li>
-  <li>Thumbnail metadata guidance: <code>app/views/how/metadata.html</code>.</li>
-  <li>Dependency resolution for thumbnail metadata paths: <code>app/build/dependencies/index.js</code>.</li>
-  <li>Template reference for the thumbnail object: <code>app/views/developers/reference.yml</code>.</li>
-  <li>Example usage of <code>srcset</code> and <code>sizes</code> in a grid template: <code>app/templates/source/album/entries.html</code>.</li>
-</ol>
-</details>
-</div>
 
 [[={{ }}=]]

@@ -1,6 +1,6 @@
 {{=[[ ]]=}}
 
-<h1>Convert a Jekyll template to Blot</h1>
+<h1>Convert a Jekyll template</h1>
 
 
 <p>This guide shows how to convert a <a href="https://jekyllrb.com/">Jekyll</a> template to Blot. It uses the base Jekyll theme <a href="https://jekyll.github.io/minima/">Minima</a> as an example. It helps to skim Minima’s source code first.</p>
@@ -12,14 +12,9 @@
   <li><a href="https://github.com/jekyll/minima">Source code for Minima as Jekyll Template</a></li>
   <li><a href="https://jekyll.github.io/minima">Demo of Minima on Jekyll</a></li>
 </ul>
-  <h2>After</h2>
-  <ul>
-  <li>Source code for Minima as Blot template</li>
-  <li>Demo of Minima on Blot</li>
-</ul>
 
 <h2>Get the source</h2>
-<p><a href="https://github.com/jekyll/minima">Download the code from GitHub and unzip the results</a>. Here is what I have:</p>
+<p><a href="https://github.com/jekyll/minima">Download the code from GitHub and unzip the results</a>. Here is what the folder looks like:</p>
 <pre class="folder">_config.yml
 _includes
 _layouts
@@ -177,8 +172,10 @@ layout: default
 
 <p>We have changed Jekyll's <code>{%- for post in site.posts -%}</code> syntax with Blot's <code>{{#entries}}</code> syntax.</p>
 
-<h2>Config.yml to Package.json</h2>
+<h2>Convert _config.yml to package.json</h2>
 
 <p>Jekyll stores information about the theme in a file called <a href="https://github.com/jekyll/minima/blob/master/_config.yml">_config.yml</a>. Blot uses a file called package.json. The "locals" property of package.json is passed to render your template.</p>
+
+<p>For the remaining steps, follow the <a href="/developers/guides/convert-jekyll-template/converting-jekyll-theme">checklist for converting the Jekyll theme</a>.</p>
 
 [[={{ }}=]]

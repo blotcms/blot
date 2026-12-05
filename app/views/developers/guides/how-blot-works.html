@@ -2,25 +2,18 @@
 
 <h1>How Blot works</h1>
 
-<p>In essence, Blot is a static file server. It serves your folder to your readers. When a request from one of your readers arrives at your site, Blot follows these steps to work out what to send in response.</p>
-
-<p><ol>
-  <li>Check if there is a template whose route matches the request’s path. <a href="#rendering">Render the template</a> if it matches.</li>
-  <li>Check if there is a file which matches the request’s path in your site’s folder. <a href="/how#your-folder-is-public">Send the file</a> as a response if it matches.</li>
-  <li>Check your site&apos;s list of <a href="/sites/default/settings/redirects">redirects</a>.</li>
-  <li>Render your site’s error page if it exists, if not render Blot's error page.</li>
-</ol></p>
+<p>Blot serves your folder to your readers.</p>
 
 <h2>Routing</h2>
 
 <p>When a request from one of your readers arrives at your site, Blot follows these steps to work out what to send in response.</p>
 
-<p><ol>
+<ol>
   <li>Check if there is a template whose route matches the request’s path. <a href="#rendering">Render the template</a> if it matches.</li>
   <li>Check if there is a file which matches the request’s path in your site’s folder. <a href="/how#your-folder-is-public">Send the file</a> as a response if it matches.</li>
   <li>Check your site&apos;s list of <a href="/sites/default/settings/redirects">redirects</a>.</li>
-  <li>Render your site’s error page.</li>
-</ol></p>
+  <li>Show your site’s error page, or Blot’s own if you haven’t made one.</li>
+</ol>
 
 <h2>What if a post and a file share the same URL?</h2>
 <p>Blot shows the post instead of the file. This is because Blot <a href="#routing">routes requests</a> from your readers to your site’s template first. If you prefer, you can <a href="/sites/default/template">disable your site’s template</a> on the dashboard and just use Blot as a static file server.</p>

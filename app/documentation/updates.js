@@ -53,20 +53,20 @@ news.get("/", gitCommits, loadToDo, function (req, res) {
 news.use(function (req, res, next) {
   res.header("Cache-Control", "no-cache");
   res.locals.fullWidth = true;
-  res.locals.title = "Newsletter";
+  res.locals.title = "Updates";
   next();
 });
 
 news.get("/sign-up", function (req, res) {
   if (!req.query || !req.query.email) return res.redirect(req.baseUrl);
   res.locals.email = req.query.email;
-  res.locals.title = "Sign up";
+  res.locals.title = "Confirm your subscription";
   res.render("updates/sign-up");
 });
 
 news.get("/cancel", function (req, res) {
   res.locals.email = req.query.email;
-  res.locals.title = "Cancel";
+  res.locals.title = "Cancel your subscription";
   res.render("updates/cancel");
 });
 
@@ -143,7 +143,7 @@ news.get("/cancel/:guid", async function (req, res, next) {
     var removed = await client.sRem(listKey, email);
     var locals = { email: email };
 
-    res.locals.title = "Cancelled";
+    res.locals.title = "Subscription cancelled";
     res.locals.email = email;
 
     if (removed) {
@@ -151,7 +151,7 @@ news.get("/cancel/:guid", async function (req, res, next) {
       Email.NEWSLETTER_CANCELLATION_CONFIRMED(null, locals);
     }
 
-    res.locals.title = "Cancelled";
+    res.locals.title = "Subscription cancelled";
     res.render("updates/cancelled");
   } catch (err) {
     next(err);
@@ -171,7 +171,7 @@ news.get("/confirm/:guid", async function (req, res, next) {
       cancel: "https://" + config.host + "/updates/cancel",
     };
 
-    res.locals.title = "Confirmed";
+    res.locals.title = "Subscription confirmed";
     res.locals.email = email;
 
     // The first time the user clicks the confirmation

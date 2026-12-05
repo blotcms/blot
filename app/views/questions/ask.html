@@ -15,23 +15,23 @@
   
   <form method="POST" action="/questions/ask">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
-      <label for="title"><strong>Title</strong></label><br>
-      <input type="text" required name="title" id="title" placeholder="e.g. What text-editors do you recommend for writing Markdown?"></input>
+      <label for="title"><strong>Question</strong></label><br>
+      <input type="text" required name="title" id="title" placeholder="e.g. What text editors do you recommend for writing Markdown?"></input>
       <br><br>
-      <label><strong>Body</strong></label>
+      <label><strong>Details</strong></label>
       {{> textarea}}
 
       {{^authenticated}}
       <label>
-        Email address:
-        <input type="text" name="email" required placeholder="Your email address" />
+        Your email address
+        <input type="text" name="email" required />
       </label>
       {{/authenticated}}
 
         <br>
         <input
         type="submit"
-        value="Ask question"
+        value="Ask a question"
         onclick="this.classList.add('working')" />
 </form>
   </div>

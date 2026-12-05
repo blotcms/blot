@@ -2,11 +2,11 @@
 
 <h1>Folder posts</h1>
 
-<p>A <a href="/how/sub-folders/folder-posts">folder post</a> is a folder whose name ends in <code>+</code>. Blot converts every file inside, concatenates the results in alphabetical order and publishes them as one entry at the folder&rsquo;s path without the <code>+</code> (for example <code>/Album +</code> is published at <code>/album</code>). This guide covers the HTML Blot generates so you can build a slideshow, gallery or other custom layout in your template.</p>
+<p>A <a href="/how/sub-folders/folder-posts">folder post</a> is a folder whose name ends in <code>+</code>. Blot converts each file inside, joins the results in alphabetical order and publishes them as one post at the folder&rsquo;s path without the <code>+</code> (for example <code>/Album +</code> is published at <code>/album</code>). This guide covers the HTML Blot generates so you can build a slideshow, gallery or other custom layout in your template.</p>
 
 <h2>Generated markup</h2>
 
-<p>The combined content is wrapped in a single <code>&lt;section class="multi-file-post"&gt;</code>. Each source file is rendered inside its own <code>&lt;section class="multi-file-entry"&gt;</code>, in the order the files appear on your site.</p>
+<p>The combined post is wrapped in a single <code>&lt;section class="multi-file-post"&gt;</code>. Each source file is rendered inside its own <code>&lt;section class="multi-file-entry"&gt;</code>, in the order the files appear on your site.</p>
 
 <pre class="html output"><code>&lt;section class="multi-file-post" data-folder="/Album +"&gt;
   &lt;section class="multi-file-entry" data-file="/Album +/01-intro.md" data-index="0" data-extension="md"&gt;
@@ -32,17 +32,17 @@
   </tbody>
 </table>
 
-<h2>The injected title</h2>
+<h2>The generated title</h2>
 
-<p>If none of the first three source sections produces an <code>&lt;h1&gt;</code>, Blot inserts one as the first child of <code>.multi-file-post</code> so the post is never headingless:</p>
+<p>If none of the first three source sections produces an <code>&lt;h1&gt;</code>, Blot inserts one as the first child of <code>.multi-file-post</code> so every post has a heading:</p>
 
 <pre class="html output"><code>&lt;h1 class="multi-file-title"&gt;Album&lt;/h1&gt;</code></pre>
 
-<p>The text is an explicit <code>Title</code> from the merged metadata, or the folder name with the trailing <code>+</code> removed and any percent-encoding decoded. Blot only checks the first three sections because that is as far as it looks when deriving the entry title &mdash; if the first heading appears in a later file you will see both it and the generated <code>.multi-file-title</code>, so target <code>.multi-file-title</code> in CSS if you want to hide or restyle it.</p>
+<p>The text is an explicit <code>Title</code> from the merged metadata, or the folder name with the trailing <code>+</code> removed and any percent-encoding decoded. Blot only looks at the first three sections for a heading. If the first heading is in a later file, you get both it and the generated <code>.multi-file-title</code>. Style <code>.multi-file-title</code> to hide or restyle it.</p>
 
 <h2>Merged metadata, dependencies and stats</h2>
 
-<p><a href="/how/metadata">Metadata</a> from every source file is merged into the entry. Later files override earlier files for a repeated key (matched case-insensitively), except <code>Tags</code>, which are unioned across all files. Dependencies (such as images referenced by a Markdown file) and the entry&rsquo;s size and dates are merged the same way. The list of source files is not exposed to templates as metadata &mdash; read it from the <code>data-file</code> attributes in <code>entry.html</code> if you need it.</p>
+<p><a href="/how/metadata">Metadata</a> from every source file is merged into the post. Later files override earlier files for a repeated key (matched case-insensitively), except <code>Tags</code>, which are unioned across all files. Dependencies (such as images referenced by a Markdown file) and the post&rsquo;s size and dates are merged the same way. The list of source files is not exposed to templates as metadata &mdash; read it from the <code>data-file</code> attributes in <code>entry.html</code> if you need it.</p>
 
 <h2>Limits</h2>
 
@@ -95,17 +95,5 @@
   max-width: 40rem;
   margin: 0 auto;
 }</code></pre>
-
-<div class="faq faq--plus">
-<details>
-<summary>Implementation reference</summary>
-<ol>
-  <li>Aggregation, file collection and the 50-file cap: <code>app/build/multiple.js</code>.</li>
-  <li>Wrapper markup and injected title: <code>renderHtmlSections</code> / <code>deriveHeading</code> in <code>app/build/multiple.js</code>.</li>
-  <li>Resolving a <code>+</code> folder to its published path: <code>findMultiFolder</code> in <code>app/build/index.js</code>.</li>
-  <li>User-facing overview: <code>app/views/how/sub-folders/folder-posts.html</code>.</li>
-</ol>
-</details>
-</div>
 
 [[={{ }}=]]

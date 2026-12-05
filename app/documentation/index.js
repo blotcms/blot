@@ -186,7 +186,7 @@ documentation.get(["/examples", "/examples/:category"], (req, res) => {
 documentation.get("/discover", require("./featured"), require("./discover"));
 
 documentation.get("/discover/people", require("./featured"), (req, res) => {
-  res.locals.title = "Discover · People";
+  res.locals.title = "People - Discover";
   res.render("discover-people");
 });
 
@@ -260,7 +260,7 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
     const allTemplates = await loadTemplates();
     const bySlug = new Map(allTemplates.map((t) => [t.slug, t]));
 
-    res.locals.title = `“${query}” – Blot Templates`;
+    res.locals.title = `“${query}” - Templates`;
     res.locals.hidebreadcrumbs = true;
     res.locals.searchQuery = query;
     res.locals.categories = categories;

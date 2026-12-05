@@ -184,7 +184,7 @@ async function page(req, res, next) {
     const featured = res.locals.featured || { sites: [] };
 
     res.locals.title = "Discover";
-    res.locals.description = "Posts from sites on Blot";
+    res.locals.description = "Recent posts from sites made with Blot.";
     res.locals.fullWidth = true;
     // As wide as the homepage (css/home.css), so the documentation's layout
     // inside it has the documentation's gutters
