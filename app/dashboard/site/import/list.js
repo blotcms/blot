@@ -20,6 +20,8 @@ function placementOf(directory, leased) {
     path: state.path,
     added: state.added || 0,
     skipped: state.skipped || 0,
+    // Runs from before skipped.json have a count and nothing to list
+    skippedListed: fs.existsSync(join(directory, "skipped.json")),
     conflicts: state.conflicts || { files: 0, addresses: 0 },
     error: state.error,
     running,

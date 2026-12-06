@@ -187,7 +187,11 @@ Folder.route("/folder/:importID")
         return res.redirect(req.baseUrl);
       if (!(await claim(req))) return res.message(req.baseUrl, new Error(BUSY));
       await place.clearCancel(req.importDirectory);
-      start(req, { destination });
+      // Trying a failed or interrupted run again, into the same folder, keeps
+      // its choice to skip conflicts
+      const mode =
+        previous && previous.path === destination.path ? previous.mode : null;
+      start(req, { destination, mode });
       res.message(req.baseUrl, "Adding files to " + destination.path);
     } catch (err) {
       next(err);

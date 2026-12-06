@@ -446,6 +446,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
   const base = destination.path === "/" ? "" : destination.path;
   const state = {
     path: destination.path,
+    // Kept so that trying a failed or interrupted run again skips as it did
+    mode,
     state: "running",
     total: 0,
     added: 0,
@@ -460,6 +462,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
 
   try {
     await writeState(importDirectory, state);
+    // What an earlier run skipped is no longer this run's
+    await fs.remove(join(importDirectory, SKIPPED_FILE));
     await status("Adding to " + destination.path);
     lease.check();
 
