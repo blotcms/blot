@@ -664,6 +664,21 @@ describe("Stripe subscription webhooks", function () {
       expect(email.CLOSED).not.toHaveBeenCalled();
     });
 
+    it("ignores a restart that expired before its first payment", async function () {
+      this.ended.id = "sub_restart";
+      this.ended.status = "incomplete_expired";
+
+      const event = deleted(this);
+      event.data.object.id = "sub_restart";
+
+      const response = await post(this, event);
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.id).toBe(this.subscriptionId);
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
+
     it("ignores a subscription the account has since replaced", async function () {
       this.ended.id = "sub_replaced";
 

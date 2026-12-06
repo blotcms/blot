@@ -367,6 +367,15 @@ async function handleEvent(event) {
       return 503;
     }
 
+    // Only a cancellation closes an account. A subscription that expired
+    // before its first payment (a restart whose 3D Secure was abandoned)
+    // never replaced the stored one.
+    if (
+      event.type === DELETED_SUBSCRIPTION &&
+      subscription.status !== "canceled"
+    )
+      return 200;
+
     // Deleting an account deletes its Stripe customer, which ends the
     // subscription while the account's sites are still being removed. That
     // account is going, not closing: no closure, and no closure email.

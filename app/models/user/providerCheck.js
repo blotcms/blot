@@ -21,6 +21,21 @@ function toMs(value) {
 }
 
 // Stripe timestamps are in seconds; 0 when missing
+// Whether a subscription's last invoice, for its current period, was never
+// paid: voided, written off or still open. latest_invoice is expanded by the
+// list above; without it the period counts as paid, as before.
+function unpaidPeriod(subscription) {
+  var invoice = subscription.latest_invoice;
+
+  if (!invoice || typeof invoice !== "object") return false;
+
+  return (
+    invoice.status === "void" ||
+    invoice.status === "uncollectible" ||
+    invoice.status === "open"
+  );
+}
+
 function secondsToMs(value) {
   return typeof value === "number" && Number.isFinite(value) ? value * 1000 : 0;
 }
@@ -43,7 +58,12 @@ async function stripeReason(user, candidate, now) {
 
   try {
     await getStripe()
-      .subscriptions.list({ customer: customer, status: "all", limit: 100 })
+      .subscriptions.list({
+        customer: customer,
+        status: "all",
+        limit: 100,
+        expand: ["data.latest_invoice"],
+      })
       .autoPagingEach(function (subscription) {
         subscriptions.push(subscription);
       });
@@ -65,18 +85,23 @@ async function stripeReason(user, candidate, now) {
     // Every cancelled subscription gets its own month of grace, not just the
     // one cached on the user, which may be an older one. The later of when
     // it ended and the end of the period it paid for, so one cancelled
-    // straight away still waits out the time it was paid for.
+    // straight away still waits out the time it was paid for. A period
+    // whose invoice was never paid (an unpaid renewal cancelled at once,
+    // its invoice voided) wasn't paid for: that one ended when it ended.
     if (status === "canceled") {
-      var periodEnd = Math.max(
-        secondsToMs(subscription.ended_at),
-        secondsToMs(subscription.current_period_end),
-        secondsToMs(
-          subscription.items &&
-            subscription.items.data &&
-            subscription.items.data[0] &&
-            subscription.items.data[0].current_period_end
-        )
-      );
+      var periodEnd = secondsToMs(subscription.ended_at);
+
+      if (!unpaidPeriod(subscription))
+        periodEnd = Math.max(
+          periodEnd,
+          secondsToMs(subscription.current_period_end),
+          secondsToMs(
+            subscription.items &&
+              subscription.items.data &&
+              subscription.items.data[0] &&
+              subscription.items.data[0].current_period_end
+          )
+        );
 
       if (periodEnd + ONE_MONTH_MS > now)
         return (

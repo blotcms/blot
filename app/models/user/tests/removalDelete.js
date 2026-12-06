@@ -150,6 +150,35 @@ describe("removal confirmRemoval and deleteAccount", function () {
     );
   });
 
+  // Cancelled at once two months ago, with a year left on the period
+  function cancelledEarly(latestInvoice) {
+    return {
+      id: "sub_gone",
+      status: "canceled",
+      ended_at: seconds(Date.now() - 2 * MONTH),
+      current_period_end: seconds(Date.now() + 10 * MONTH),
+      latest_invoice: latestInvoice,
+    };
+  }
+
+  it("lets go an account whose unpaid renewal was cancelled at once", async function () {
+    providerCheck._setStripe(
+      stripeWith([cancelledEarly({ id: "in_1", status: "void" })])
+    );
+
+    expect((await removal.confirmRemoval(this.user.uid)).keep).toBeUndefined();
+  });
+
+  it("keeps an account cancelled at once until its paid period is over", async function () {
+    providerCheck._setStripe(
+      stripeWith([cancelledEarly({ id: "in_1", status: "paid" })])
+    );
+
+    expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
+      "sub_gone ended"
+    );
+  });
+
   it("keeps an account whose Stripe subscription is paused", async function () {
     providerCheck._setStripe(
       stripeWith([
