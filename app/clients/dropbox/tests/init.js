@@ -1,3 +1,4 @@
+jasmine.getEnv().configure({ random: false });
 describe("dropbox init", function () {
   const {
     INSUFFICIENT_SPACE_ERROR_CODE,
