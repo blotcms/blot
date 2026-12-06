@@ -81,14 +81,18 @@ const dayLabel = (time) => {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
-// Every downtime that began since a time, page by page (100 a page, newest
-// first) until one is older
+// Every downtime that ended since a time, or hasn't ended, page by page
+// (100 a page, newest first) until one ended before it
 async function downtimesSince(token, since) {
   const downtimes = [];
   for (let page = 1; ; page++) {
     const batch = await get(`/checks/${token}/downtimes`, { page });
     for (const downtime of batch) {
-      if (Date.parse(downtime.started_at) < since) return downtimes;
+      // Newest first, and a check's downtimes don't overlap: once one
+      // ended before the range, so did the rest. One still going, or that
+      // ended inside the range, counts (downBetween clips it to the range)
+      if (downtime.ended_at && Date.parse(downtime.ended_at) < since)
+        return downtimes;
       downtimes.push(downtime);
     }
     if (batch.length < 100) return downtimes;
@@ -250,7 +254,7 @@ async function main() {
     );
   };
 
-  const yearOutages = outages.filter(([start]) => start >= yearAgo);
+  const yearOutages = outages.filter(([, end]) => end > yearAgo);
   const downSeconds = downBetween(outages, yearAgo, now) / 1000;
 
   const requests = month.requests;

@@ -89,6 +89,11 @@ module.exports = function (req, res, next) {
   // beside the page (partials/documentation-layout.html), each with its
   // own links
   res.locals.developerDocs = !!res.locals.selected.developers;
+  // The sidebar's and Contents' names (partials/documentation-layout.html),
+  // worked out here: sections inside an attribute don't survive the build
+  res.locals.docsNavLabel = res.locals.developerDocs
+    ? "Developers"
+    : "Documentation";
   res.locals.docsLayout = !!res.locals.selected.how || res.locals.developerDocs;
 
   // Handle index page of site.

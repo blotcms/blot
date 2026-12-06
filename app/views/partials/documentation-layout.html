@@ -3,7 +3,7 @@
        stops short of the footer (css/documentation-layout.css) -->
   <div class="documentation-sidebar-track">
   <aside class="documentation-sidebar">
-    <nav aria-label="{{#developerDocs}}Developers{{/developerDocs}}{{^developerDocs}}Documentation{{/developerDocs}}">
+    <nav aria-label="{{docsNavLabel}}">
       {{#developerDocs}}{{> developer-links}}{{/developerDocs}}{{^developerDocs}}{{> links}}{{/developerDocs}}
     </nav>
   </aside>
@@ -14,7 +14,7 @@
          the top of the page (css/documentation-layout.css) -->
     <details class="documentation-contents">
       <summary>Contents</summary>
-      <nav aria-label="{{#developerDocs}}Developers{{/developerDocs}}{{^developerDocs}}Documentation{{/developerDocs}} contents">
+      <nav aria-label="{{docsNavLabel}} contents">
         {{#developerDocs}}{{> developer-links}}{{/developerDocs}}{{^developerDocs}}{{> links}}{{/developerDocs}}
       </nav>
     </details>
