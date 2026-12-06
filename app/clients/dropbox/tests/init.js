@@ -52,6 +52,7 @@ describe("dropbox init", function () {
     const folderLockPath = require.resolve("sync/lock");
     const syncPath = require.resolve("../sync");
     const initPath = require.resolve("../init");
+    const healthPath = require.resolve("../getHealth");
     const paths = [
       blogPath,
       databasePath,
@@ -78,6 +79,7 @@ describe("dropbox init", function () {
         if (originals[path]) require.cache[path] = originals[path];
         else delete require.cache[path];
       });
+      delete require.cache[healthPath];
     });
 
     function load(account) {
@@ -138,6 +140,10 @@ describe("dropbox init", function () {
           );
         },
       };
+      // getHealth keeps the database it first required, so a copy left in the
+      // cache by another spec would answer from that spec's account (a full
+      // Dropbox, say) and make the sweep skip this blog
+      delete require.cache[healthPath];
       delete require.cache[initPath];
       return require("../init");
     }
@@ -901,6 +907,7 @@ describe("dropbox init", function () {
     const resetToBlotPath = require.resolve("../sync/reset-to-blot");
     const syncPath = require.resolve("../sync");
     const initPath = require.resolve("../init");
+    const healthPath = require.resolve("../getHealth");
     const paths = [
       blogPath,
       databasePath,
@@ -958,6 +965,9 @@ describe("dropbox init", function () {
       require.cache[syncPath] = {
         exports: async (blog) => synced.push(blog.id),
       };
+      // As in the skips specs above: a getHealth left over from another spec
+      // would answer from that spec's database
+      delete require.cache[healthPath];
       delete require.cache[initPath];
     });
 
@@ -966,6 +976,7 @@ describe("dropbox init", function () {
         if (originals[path]) require.cache[path] = originals[path];
         else delete require.cache[path];
       });
+      delete require.cache[healthPath];
     });
 
     it("at startup, then syncs the blog from its new folder", async function () {

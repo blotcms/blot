@@ -1,0 +1,9 @@
+iCloud setup is broken: the macserver can't run AppleScript
+
+The macserver's AppleScript check has failed since {{since}}, so every iCloud folder setup will fail until it passes.
+
+Error: {{error}}
+
+The usual cause is that node on the macserver lost its macOS Automation or Accessibility permission, for example after a node upgrade or a restart onto a new node binary. Connect over Screen Sharing and approve the prompts for node: they come back every 5 minutes and time out after about a minute. The macserver README ("After upgrading node") has the steps.
+
+You'll get this email again only after the check has passed.
