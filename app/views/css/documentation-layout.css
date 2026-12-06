@@ -763,8 +763,8 @@ body > .documentation-layout {
     var(--card-ring),
     var(--card-drop);
   color: var(--medium-text-color);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 11px;
+  line-height: 15px;
 }
 
 .hosting-stats b {
