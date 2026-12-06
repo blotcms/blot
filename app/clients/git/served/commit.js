@@ -1,9 +1,14 @@
-// Blot's own write to a blog's repository in the git store (#2259):
-// repo.commit. The file is written to (or removed from) the blog folder
-// through storage/folder first, and then committed with the store's commit()
-// (store/commit.js), with Blot's identity and messages. A change that leaves
-// the tree as it is (the same contents again, or a removal of a file the
-// repository doesn't have) makes no commit.
+// Blot's own writes to a blog's repository in the git store (#2259):
+// repo.commit and repo.commitMany. The file is written to (or removed from)
+// the blog folder through storage/folder first, and then committed with the
+// store's commit() (store/commit.js), with Blot's identity and messages. A
+// change that leaves the tree as it is (the same contents again, or a removal
+// of a file the repository doesn't have) makes no commit.
+//
+// commitMany writes many files from disk the same way, as one commit: every
+// file is copied into the blog folder, one at a time, and then the store
+// reads them from the same files on disk, one at a time, so neither holds a
+// file in memory.
 //
 // The commit holds the blog's ref lock for the whole call, so two of Blot's
 // writes never lose a swap to each other; the store is given a lock which is
@@ -22,9 +27,12 @@
 // write too, before the folder is touched, rather than starting a new
 // history.
 //
-// One line per write:
+// One line per call:
 //
-//   [git-store-served] blog=<id> op=write outcome=ok|unchanged|unknown|error ms=...
+//   [git-store-served] blog=<id> op=write|write-many outcome=ok|unchanged|unknown|error ms=...
+//
+// with files=<count> for write-many.
+const fs = require("fs/promises");
 const clfdate = require("helper/clfdate");
 const storage = require("storage/folder");
 const limiter = require("../limiter");
@@ -38,9 +46,53 @@ const log = require("./log");
 
 // change is { path, contents }, contents null to remove the file
 async function commit(blogID, change) {
-  const started = Date.now();
   const removing = change.contents === null || change.contents === undefined;
-  const fields = { blog: blogID, op: "write" };
+
+  return save(blogID, {
+    fields: { op: "write" },
+    what: change.path,
+    folder: () =>
+      removing
+        ? storage.remove(blogID, change.path)
+        : storage.write(blogID, change.path, change.contents),
+    change: {
+      path: change.path,
+      contents: removing ? undefined : change.contents,
+      remove: removing,
+    },
+  });
+}
+
+// files is [{ path, sourcePath }]: each file's path in the blog folder and the
+// file on disk to copy there, which stays the caller's
+async function commitMany(blogID, files) {
+  // A missing source fails the call before the folder is touched, rather than
+  // part way through copying
+  for (const file of files) {
+    const stat = await fs.stat(file.sourcePath);
+    if (!stat.isFile())
+      throw new Error("Cannot write what is not a file: " + file.sourcePath);
+  }
+
+  return save(blogID, {
+    fields: { op: "write-many", files: files.length },
+    what: files.length + " files",
+    folder: async () => {
+      for (const file of files)
+        await storage.writeFrom(blogID, file.path, file.sourcePath);
+    },
+    change: {
+      changes: files.map((file) => ({
+        path: file.path,
+        sourcePath: file.sourcePath,
+      })),
+    },
+  });
+}
+
+async function save(blogID, { fields: given, what, folder, change }) {
+  const started = Date.now();
+  const fields = { blog: blogID, ...given };
   let result;
 
   const store = context.storeFor(blogID);
@@ -53,8 +105,7 @@ async function commit(blogID, change) {
     throw new Error("The git store has no copy of the repository of " + blogID);
   }
 
-  if (removing) await storage.remove(blogID, change.path);
-  else await storage.write(blogID, change.path, change.contents);
+  await folder();
 
   try {
     const measured = await measure(() =>
@@ -67,9 +118,7 @@ async function commit(blogID, change) {
             cache,
             // Already held, for the whole call
             lock: (fn) => fn(),
-            path: change.path,
-            contents: removing ? undefined : change.contents,
-            remove: removing,
+            ...change,
           });
         } finally {
           await Promise.resolve()
@@ -112,9 +161,7 @@ async function commit(blogID, change) {
         (result.error && (result.error.code || result.error.name)) || "unknown",
     });
     throw new Error(
-      "Blot could not confirm whether the change to " +
-        change.path +
-        " was saved"
+      "Blot could not confirm whether the change to " + what + " was saved"
     );
   }
 
@@ -147,3 +194,4 @@ async function commit(blogID, change) {
 }
 
 module.exports = commit;
+module.exports.many = commitMany;

@@ -151,12 +151,35 @@ async function commit(blogID, change) {
   await require("./served/commit")(blogID, change);
 }
 
+// Writes many files from disk as one commit on master. Used by the client's
+// writeMany.
+//
+//   await commitMany(blogID, [{ path: "/a.txt", sourcePath: "/tmp/a.txt" }])
+//
+// Every path is checked before anything is touched, and one refused path
+// refuses them all. The files are copied into the blog folder, one at a time,
+// before the commit. See served/commit.js.
+async function commitMany(blogID, files) {
+  if (!Array.isArray(files) || !files.length)
+    throw new Error("commitMany needs a list of files");
+
+  // Before anything is touched
+  for (var file of files) {
+    treePath(file.path);
+    if (typeof file.sourcePath !== "string" || !file.sourcePath)
+      throw new Error("Each file needs a sourcePath: " + file.path);
+  }
+
+  await require("./served/commit").many(blogID, files);
+}
+
 module.exports = {
   exists: exists,
   remove: remove,
   handleSmartHttp: handleSmartHttp,
   onPush: onPush,
   commit: commit,
+  commitMany: commitMany,
   holdRefLock: holdRefLock,
   receiveHooks: receiveHooks,
 };

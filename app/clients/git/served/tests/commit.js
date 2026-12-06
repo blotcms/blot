@@ -79,6 +79,95 @@ describe("git store: Blot's own writes", function () {
     await this.local.expectSynced();
   });
 
+  describe("many files at once", function () {
+    var fs = require("fs-extra");
+    var os = require("os");
+    var join = require("path").join;
+    var writeMany = require("clients/git/writeMany");
+
+    beforeEach(function () {
+      this.sources = join(os.tmpdir(), "git-write-many-" + Date.now());
+    });
+
+    afterEach(function () {
+      fs.removeSync(this.sources);
+    });
+
+    function onDisk(dir, files) {
+      return Object.keys(files).map(function (path, i) {
+        var sourcePath = join(dir, String(i));
+        fs.outputFileSync(sourcePath, files[path]);
+        return { path: path, sourcePath: sourcePath };
+      });
+    }
+
+    it("writes them all to the folder as one commit, which a pull brings to the user", async function () {
+      await this.local.writeAndPush("/posts/a.txt", "A");
+      var before = await current(this);
+
+      var files = {
+        "/Imported/2024/01-02-first/post.txt": "First",
+        "/Imported/2024/01-02-first/image.jpg": Buffer.alloc(
+          2 * 1024 * 1024,
+          7
+        ),
+        "/Imported/Pages/about.txt": "About",
+        "/posts/b.txt": "B",
+      };
+      await writeMany(this.blog.id, onDisk(this.sources, files));
+
+      var after = await current(this);
+      var master = after.refs["refs/heads/master"];
+      expect(after.seq).toBe(before.seq + 1);
+      expect(await applied(this.blog.id)).toBe(master);
+
+      for (var path in files)
+        expect(
+          (await folder.read(this.blog.id, path)).equals(
+            Buffer.from(files[path])
+          )
+        ).toBe(true, path);
+
+      await this.local.pull();
+      // One commit, on top of the push
+      expect(await this.local.head()).toBe(master);
+      expect((await this.local.git(["rev-parse", "HEAD^"])).stdout.trim()).toBe(
+        before.refs["refs/heads/master"]
+      );
+      expect(
+        (await this.local.git(["log", "-1", "--format=%s"])).stdout.trim()
+      ).toBe("Updated 4 files");
+      expect(
+        (await this.local.read("/Imported/Pages/about.txt")).toString()
+      ).toBe("About");
+      await this.local.expectSynced();
+
+      // The same files again change nothing
+      await writeMany(this.blog.id, onDisk(this.sources, files));
+      expect((await current(this)).seq).toBe(after.seq);
+    });
+
+    it("refuses them all, touching nothing, when one is a file the client ignores or a path it refuses", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var before = await current(this);
+
+      for (var bad of ["/Imported/.DS_Store", "/Imported/../x.txt"]) {
+        var files = onDisk(this.sources, {
+          "/Imported/fine.txt": "Fine",
+          [bad]: "Bad",
+        });
+        var failed = await writeMany(this.blog.id, files).then(
+          () => null,
+          (err) => err
+        );
+        expect(failed).not.toBe(null, bad);
+      }
+
+      expect((await current(this)).seq).toBe(before.seq);
+      expect(await folder.has(this.blog.id, "/Imported/fine.txt")).toBe(false);
+    });
+  });
+
   it("refuses a write when the store has no copy, and leaves the folder alone", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
