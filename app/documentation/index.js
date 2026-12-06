@@ -150,6 +150,10 @@ documentation.get(
   }
 );
 
+// The uptime and response times on the hosting guide, from updown.io
+// (hosting-stats/build.js)
+documentation.get("/how/configure/hosting", require("./hosting-stats"));
+
 // The video thumbnail (partials/video-thumbnail.html) on the homepage and the
 // documentation page
 documentation.get(["/", "/how"], require("./home-video"));

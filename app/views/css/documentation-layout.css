@@ -709,3 +709,149 @@ body > .documentation-layout {
   font-size: 12px;
   line-height: 16px;
 }
+
+/* The figures on the hosting guide (how/configure/hosting.html), from
+   updown.io (documentation/hosting-stats): a row of tiles, each a large
+   figure over its label */
+.hosting-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.hosting-stats li {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--large-border-radius);
+  background: var(--background-color);
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: var(--medium-text-color);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.hosting-stats b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-color);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .hosting-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hosting-stats-locations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.hosting-stats-locations li {
+  margin: 0;
+}
+
+.hosting-stats-locations span,
+.hosting-stats-note {
+  color: var(--medium-text-color);
+}
+
+.hosting-stats-note {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The past three months as dots, laid out as GitHub's contributions
+   calendar: a column a week from Sunday to Saturday, its month above it */
+.uptime-calendar {
+  margin: 20px 0;
+}
+
+.uptime-calendar-grid {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+}
+
+.uptime-calendar-week,
+.uptime-calendar-weekdays {
+  display: grid;
+  grid-template-rows: 18px repeat(7, 12px);
+  row-gap: 5px;
+}
+
+.uptime-calendar-weekdays {
+  margin-right: 4px;
+  color: var(--medium-text-color);
+  font-size: 11px;
+  line-height: 12px;
+}
+
+.uptime-calendar-month {
+  width: 12px;
+  color: var(--medium-text-color);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.uptime-calendar-day {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.uptime-calendar-day.is-up {
+  background: #3fb950;
+}
+
+.uptime-calendar-day.is-down {
+  background: #e5484d;
+}
+
+.uptime-calendar-day.is-none {
+  box-shadow: inset 0 0 0 1px var(--dark-border-color);
+}
+
+.uptime-calendar-day.is-outside {
+  visibility: hidden;
+}
+
+.uptime-calendar figcaption {
+  margin: 12px 0 0;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.uptime-calendar-legend {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.uptime-calendar-legend .uptime-calendar-day {
+  width: 10px;
+  height: 10px;
+  margin: 0 2px 0 10px;
+}
+
+.uptime-calendar-legend .uptime-calendar-day:first-child {
+  margin-left: 0;
+}

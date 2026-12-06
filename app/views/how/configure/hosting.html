@@ -19,7 +19,52 @@
 
 <p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a millisecond. Pages rendered fresh took 5 ms at the median and 15 ms for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
 
+{{#hostingStats}}
+<!-- From updown.io, built by npm run hosting-stats
+     (documentation/hosting-stats) -->
+{{#speed}}
+<ul class="hosting-stats" aria-label="Response times over the past 30 days">
+<li><b>{{average_ms}} ms</b> Average response, past 30 days</li>
+<li><b>{{within_250}}%</b> Answered within 250 ms</li>
+<li><b>{{within_500}}%</b> Answered within 500 ms</li>
+</ul>
+<ul class="hosting-stats-locations" aria-label="Average response by city">
+{{#locations}}<li>{{city}} <span>{{ms}} ms</span></li>{{/locations}}
+</ul>
+<p class="hosting-stats-note">Checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
+{{/speed}}
+{{/hostingStats}}
+
 <h2 id="reliability">Reliability</h2>
+
+{{#hostingStats}}
+{{#reliability}}
+<ul class="hosting-stats" aria-label="Uptime over the past 12 months">
+<li><b>{{uptime_year}}%</b> Uptime, past 12 months</li>
+<li><b>{{outages}}</b> Outages, past 12 months</li>
+<li><b>{{downtime}}</b> Downtime, past 12 months</li>
+</ul>
+
+<!-- Each dot a day, weeks as columns from Sunday to Saturday -->
+{{#calendar}}
+<figure class="uptime-calendar">
+<div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
+<div class="uptime-calendar-weekdays" aria-hidden="true"><span></span><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+{{#weeks}}
+<div class="uptime-calendar-week" aria-hidden="true">
+<span class="uptime-calendar-month">{{month}}</span>
+{{#days}}<span class="uptime-calendar-day is-{{state}}" title="{{title}}"></span>{{/days}}
+</div>
+{{/weeks}}
+</div>
+<figcaption>
+<span class="uptime-calendar-legend" aria-hidden="true"><span class="uptime-calendar-day is-up"></span> No downtime <span class="uptime-calendar-day is-down"></span> Downtime <span class="uptime-calendar-day is-none"></span> No data</span>
+The past three months of the sites, the dashboard and the CDN, by day (UTC). Uptime past three months {{uptime_quarter}}%.
+</figcaption>
+</figure>
+{{/calendar}}
+{{/reliability}}
+{{/hostingStats}}
 
 <p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down.</p>
 
