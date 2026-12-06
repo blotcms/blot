@@ -483,6 +483,40 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   outline-offset: 3px;
 }
 
+/* Narrower than the page's four columns the links sit just right of the
+   logo, so the name goes beside the folder rather than under it, level
+   with the links, and the logo is no taller than the header's white band */
+@media (max-width: 1080px) {
+  .public-header .public-masthead {
+    padding-left: var(--page-margin);
+  }
+
+  .public-header .site-brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .public-header .site-brand-folder,
+  .public-header .site-brand-logo {
+    width: 24px;
+    height: 20px;
+  }
+
+  .public-header .site-brand-label {
+    line-height: 18px;
+  }
+
+  /* No longer needed: the name doesn't reach below the band */
+  .public-header::before {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .header.public-header {
     margin-bottom: 0;
@@ -491,7 +525,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   /* The folder on the phone gutter, 20px */
   .public-header .public-masthead {
     padding-right: 20px;
-    padding-left: 7px;
+    padding-left: 20px;
   }
 
   /* css/mobile.css moves the dashboard's navigation to a row of its own
@@ -516,40 +550,15 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
    Opened, the links push the page down in a list under the header. They
    don't cover the page, so nothing needs a script to dismiss it */
 @media (max-width: 760px) {
-  /* The folder on the phone gutter, 20px, with the name beside it rather
-     than under it, so the logo is no taller than the header's white band */
   .public-header .public-masthead {
     position: relative;
     flex-wrap: wrap;
     row-gap: 0;
-    padding-left: 20px;
   }
 
+  /* Level with Sign up and the menu button, centred 32px down */
   .public-header .site-brand {
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
-    width: auto;
-    /* Level with Sign up and the menu button, centred 32px down */
     margin-top: 2px;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-  }
-
-  .public-header .site-brand-folder,
-  .public-header .site-brand-logo {
-    width: 24px;
-    height: 20px;
-  }
-
-  .public-header .site-brand-label {
-    line-height: 18px;
-  }
-
-  /* No longer needed: the name doesn't reach below the band */
-  .public-header::before {
-    display: none;
   }
 
   .header.public-header .public-navigation {
