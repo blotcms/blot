@@ -811,8 +811,12 @@ body > .documentation-layout {
   --dot-gap: 3px;
   margin: 20px 0;
   padding: 16px 16px 12px;
-  border: 1px solid var(--dark-border-color);
-  border-radius: 6px;
+  /* The same white card as the tiles above */
+  border-radius: var(--large-border-radius);
+  background: var(--background-color);
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
   container-type: inline-size;
 }
 
