@@ -162,12 +162,8 @@ Fix adding a site on an annual card plan
 - Found reviewing #3122 (4 Dec 2026), not new: the annual add-site path charges with `charges.create({customer})`, which needs a default source. Customers created since #3096 have only a PaymentMethod, so the charge fails. Charge through an invoice or a PaymentIntent with the customer's default PaymentMethod instead.
 - Adding a site restarts a subscription without asking again in some paths; the maintainer to decide whether that needs consent.
 
-Let people cancel after a renewal invoice has been emailed
-- Seen in production 6 Dec 2026: a customer billed by emailed invoice (`collection_method: send_invoice`) cancelled a few hours after the yearly renewal was issued. Cancelling sets `cancel_at_period_end`, and Stripe had already moved the period on a year, so the subscription stayed `past_due` with the unpaid invoice open, and the account would have stayed open for a year. When a cancelled subscription has an open renewal invoice, cancel it now and void the invoice instead.
-
-Keep stored subscriptions right after cancellations and plan switches
-- From the #3122 review (4 Dec 2026). The Stripe webhook doesn't store `canceled` from `customer.subscription.deleted`, so a cancelled subscription can stay stored as active. `toStored` reads the top-level `plan` and `quantity`, still present at API 2026-11-18 but deprecated: read them from the first item instead, for the interval switch and the replaced path.
-- Seen in production 6 Dec 2026: cancelling a subscription immediately sent `customer.subscription.deleted`, `retrieveSubscription` refused the cancelled subscription as missing, and the webhook answered 200 without storing it or closing the account. Two accounts had to be closed by hand by calling `update_subscription` with the subscription from Stripe.
+Keep stored subscriptions right after plan switches
+- From the #3122 review (4 Dec 2026). `toStored` reads the top-level `plan` and `quantity`, still present at API 2026-11-18 but deprecated: read them from the first item instead, for the interval switch and the replaced path.
 - `paypal.js` puts the `subscriptionID` from the address into the session without tying it to the browser that approved it. Check it belongs to a subscription created on this page (keep the ids PayPal's button created in the session) and encode it wherever it goes back into a URL.
 
 Bring the last sign-up pages in line with the new form
