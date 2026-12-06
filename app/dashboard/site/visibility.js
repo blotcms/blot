@@ -12,7 +12,7 @@ const Blog = require("models/blog");
 const MESSAGES = {
   enable: "Turned on password protection",
   change: "Changed the password and signed out visitors",
-  signout: "Signed out everyone who entered the password",
+  signout: "Signed out visitors",
   disable: "Turned off password protection",
   discover: "Saved Discover setting",
 };
@@ -39,9 +39,7 @@ function newPassword(body) {
   if (password === "") throw new Error("Enter a password");
 
   if (password.length > Blog.password.MAX_LENGTH)
-    throw new Error(
-      "Use a password of " + Blog.password.MAX_LENGTH + " characters or fewer"
-    );
+    throw new Error("Use " + Blog.password.MAX_LENGTH + " characters or fewer");
 
   if (password !== confirm) throw new Error("The two passwords don't match");
 

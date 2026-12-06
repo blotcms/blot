@@ -6,14 +6,14 @@
      action (app/dashboard/site/visibility.js). -->
 <div class="dashboard-form-panel settings-page">
   <div class="dashboard-form-panel__body">
-    <h2 id="password-heading">Password protection</h2>
 
     {{^isProtected}}
     <form method="post" class="dashboard-form settings-section" action="{{{base}}}/settings/visibility" aria-labelledby="password-heading">
+      <h2 id="password-heading">Password protection</h2>
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <p class="setting-note" id="password-help-read">Visitors must enter the password before they can read the site. Search engines are asked not to index it.</p>
-      <p class="setting-note" id="password-help-feeds">Feeds stop working for readers, and the site is left off Discover.</p>
-      <p class="setting-note" id="password-help-files">Images and files are served from a CDN at long, unguessable addresses. Anyone who already has one of those exact addresses can open it without the password.</p>
+      <p class="setting-note" id="password-help-feeds">Feeds ask for the password too, so feed readers can't open them. The site is also kept off Discover.</p>
+      <p class="setting-note" id="password-help-files">Images and files are served from separate addresses that don't ask for the password. They are long and impossible to guess, but anyone who already has one can open it.</p>
 
       <label>Password
         <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required>
@@ -30,18 +30,17 @@
     {{/isProtected}}
 
     {{#isProtected}}
-    <div class="settings-section">
-      <p class="setting-note" id="password-status"><strong>Password protection is on.</strong> We keep only a scrambled copy of the password, so it can't be shown again. You can change it or turn protection off.</p>
-    </div>
+    <div class="dashboard-form settings-section" role="group" aria-labelledby="password-heading">
+      <h2 id="password-heading">Password protection</h2>
+      <p class="setting-note"><strong>Password protection is on.</strong> Only a scrambled copy of the password is kept, so it can't be shown again. You can change it or turn protection off.</p>
 
-    <details class="settings-section" {{#changeOpen}}open{{/changeOpen}}>
-      <summary>Change password</summary>
-      <form method="post" class="dashboard-form" action="{{{base}}}/settings/visibility" aria-label="Change password">
+      {{#changeOpen}}
+      <form method="post" class="dashboard-form dashboard-form--flush reset-action" action="{{{base}}}/settings/visibility" aria-label="Change password">
         <input type="hidden" name="_csrf" value="{{csrftoken}}">
-        <p class="setting-note" id="change-help">Changing the password signs out everyone who entered the old one.</p>
+        <p class="setting-note" id="change-help">Visitors who entered the old password must enter the new one.</p>
 
         <label>New password
-          <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required>
+          <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required autofocus>
         </label>
 
         <label>Confirm password
@@ -49,55 +48,63 @@
         </label>
 
         <div class="btn-row">
-          <button type="submit" class="btn btn-primary" name="action" value="change" aria-describedby="change-help">Change password</button>
+          <button type="submit" class="btn btn-primary" name="action" value="change" aria-describedby="change-help">Save password</button>
+          <a class="btn btn-quiet" href="{{{base}}}/settings/visibility">Cancel</a>
         </div>
       </form>
-    </details>
+      {{/changeOpen}}
 
-    <form method="post" class="dashboard-form dashboard-form--flush settings-section reset-action" action="{{{base}}}/settings/visibility">
-      <input type="hidden" name="_csrf" value="{{csrftoken}}">
-      <button type="submit" class="btn" name="action" value="signout" aria-describedby="signout-help">Sign everyone out</button>
-      <p class="reset-action__help" id="signout-help">Everyone who has entered the password must enter it again. The password stays the same.</p>
-    </form>
+      {{^changeOpen}}
+      <div class="dashboard-form dashboard-form--flush reset-action">
+        <a class="btn" href="{{{base}}}/settings/visibility?change=1" aria-describedby="change-help">Change password</a>
+        <p class="reset-action__help" id="change-help">Visitors who entered the old password must enter the new one.</p>
+      </div>
+      {{/changeOpen}}
 
-    <form method="post" class="dashboard-form dashboard-form--flush settings-section reset-action" action="{{{base}}}/settings/visibility">
-      <input type="hidden" name="_csrf" value="{{csrftoken}}">
-      <button type="submit" class="btn btn-danger" name="action" value="disable">Turn off password protection</button>
-    </form>
+      <form method="post" class="dashboard-form dashboard-form--flush reset-action" action="{{{base}}}/settings/visibility">
+        <input type="hidden" name="_csrf" value="{{csrftoken}}">
+        <button type="submit" class="btn" name="action" value="signout" aria-describedby="signout-help">Sign visitors out</button>
+        <p class="reset-action__help" id="signout-help">Visitors must enter the password again. The password stays the same.</p>
+      </form>
+
+      <form method="post" class="dashboard-form dashboard-form--flush reset-action" action="{{{base}}}/settings/visibility">
+        <input type="hidden" name="_csrf" value="{{csrftoken}}">
+        <button type="submit" class="btn btn-danger" name="action" value="disable" aria-describedby="disable-help">Turn off password protection</button>
+        <p class="reset-action__help" id="disable-help">Anyone can read the site again, and the password is deleted.</p>
+      </form>
+    </div>
     {{/isProtected}}
 
     <!-- Saves as soon as it changes (js/site-settings-autosubmit.js), in its
          own form; protected sites are always left off Discover -->
-    <h2 id="discover-heading">Discover</h2>
     <form method="post" class="dashboard-form settings-section" action="{{{base}}}/settings/visibility" aria-labelledby="discover-heading">
+      <h2 id="discover-heading">Discover</h2>
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <input type="hidden" name="action" value="discover">
       <div class="line plugins">
         <span class="center">
           <div class="plugin {{{discoverPluginClass}}}">
             <label class="setting-check">
-              <span class="setting-check__text">Show my posts on Discover</span>
+              <span class="setting-check__text">Show your posts on Discover</span>
               <span>
                 <input name="includeInDiscover" type="hidden" value="off" {{#isProtected}}disabled{{/isProtected}}>
                 <input name="includeInDiscover" type="checkbox" value="on" {{#discoverChecked}}checked{{/discoverChecked}} {{#isProtected}}disabled{{/isProtected}} aria-describedby="discover-help">
                 &nbsp;
               </span>
             </label>
-            {{^isProtected}}
-            <p class="setting-help-text" id="discover-help"><a href="/discover">Discover</a> is a page of posts we feature, each linking back to the site it came from. Turn this on to let your posts appear there.</p>
-            {{/isProtected}}
-            {{#isProtected}}
-            <p class="setting-help-text" id="discover-help">Discover is off while password protection is on. Turn off password protection to let your posts appear there.</p>
-            {{/isProtected}}
           </div>
         </span>
       </div>
       {{^isProtected}}
+      <p class="setting-note" id="discover-help"><a href="/discover">Discover</a> is a page of posts we feature, each linking back to the site it came from. Turn this on to let your posts appear there.</p>
       <noscript>
         <div class="btn-row">
           <button type="submit" class="btn btn-primary">Save changes</button>
         </div>
       </noscript>
+      {{/isProtected}}
+      {{#isProtected}}
+      <p class="setting-note" id="discover-help">Discover is off while password protection is on. Turn off password protection to let your posts appear there.</p>
       {{/isProtected}}
     </form>
   </div>

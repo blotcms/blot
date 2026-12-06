@@ -48,9 +48,7 @@ function validate(password) {
   }
 
   if (password.length > MAX_LENGTH) {
-    const err = new Error(
-      "Use a password of " + MAX_LENGTH + " characters or fewer"
-    );
+    const err = new Error("Use " + MAX_LENGTH + " characters or fewer");
     err.code = "TOO_LONG";
     throw err;
   }
