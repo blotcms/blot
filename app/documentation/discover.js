@@ -140,12 +140,13 @@ const PEOPLE = 12;
 async function people(featured, count, lead) {
   const sites = (featured && featured.sites) || [];
   // In a random order taking from the two groups in turn (./featured/mix.js),
-  // so without JavaScript the few shown still change with each rendering
-  // and hold the groups in equal numbers
+  // so without JavaScript the few shown still change with each rendering,
+  // hold the groups in equal numbers and show each bio once if they can
   return mix(
     sites.filter((site) => site.inDiscover !== false),
     (site) => site.group,
-    lead
+    lead,
+    (site) => site.bio
   ).map((site, i) => ({
     ...site,
     // A string, so group 0 shows as "0" in data-group

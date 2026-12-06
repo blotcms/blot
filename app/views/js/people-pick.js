@@ -5,8 +5,8 @@
 // each time it's loaded, moved to the front of the list and shown, the
 // rest hidden (.is-unpicked, css/discover.css); a last item that isn't a
 // person (the homepage's button on to Discover) stays last. The few hold
-// as many people from each group (data-group) as they can
-// (documentation/featured/mix.js).
+// as many people from each group (data-group) as they can, and each bio
+// once if they can (documentation/featured/mix.js).
 
 const mix = require("../../documentation/featured/mix");
 
@@ -30,7 +30,11 @@ function pick() {
     people = mix(
       people,
       (person) => (person.getAttribute("data-group") === "1" ? 1 : 0),
-      lead === "0" || lead === "1" ? Number(lead) : undefined
+      lead === "0" || lead === "1" ? Number(lead) : undefined,
+      (person) => {
+        const bio = person.querySelector(".discover-people-bio");
+        return bio ? bio.textContent : "";
+      }
     );
 
     const last = Array.from(list.children).find(
