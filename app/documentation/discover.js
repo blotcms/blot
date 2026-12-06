@@ -137,14 +137,15 @@ const PEOPLE = 12;
 // A site that has turned Discover off is left out: featured.json records
 // it (inDiscover), as featured/build.js found it when the maintainer last
 // ran npm run featured, so no request reads Redis for it.
-async function people(featured, count) {
+async function people(featured, count, lead) {
   const sites = (featured && featured.sites) || [];
   // In a random order taking from the two groups in turn (./featured/mix.js),
   // so without JavaScript the few shown still change with each rendering
   // and hold the groups in equal numbers
   return mix(
     sites.filter((site) => site.inDiscover !== false),
-    (site) => site.group
+    (site) => site.group,
+    lead
   ).map((site, i) => ({
     ...site,
     // A string, so group 0 shows as "0" in data-group

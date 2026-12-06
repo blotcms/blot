@@ -9,6 +9,9 @@ const homeTools = require("./home-tools");
 // last cell a button on to Discover; narrower, the first seven, four to a
 // row, and on phones the first five (css/home.css)
 const STRIP_PEOPLE = 11;
+// The group the strip starts with, so its odd few hold one more of group 1
+// (featured/mix.js); js/people-pick.js reads it from data-people-lead
+const STRIP_LEAD = 1;
 
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
@@ -27,8 +30,9 @@ module.exports = async function home(req, res) {
   // A few people under the hero, as Discover's People card shows them
   // (partials/discover-people-items.html)
   res.locals.stripPeople = {
-    sites: await people(featured, STRIP_PEOPLE),
+    sites: await people(featured, STRIP_PEOPLE, STRIP_LEAD),
     count: STRIP_PEOPLE,
+    lead: String(STRIP_LEAD),
   };
   // The file types' grid (views/how/supported_file_grid.html) without Org
   // Mode

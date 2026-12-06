@@ -25,8 +25,12 @@ function pick() {
       return;
     }
 
-    people = mix(people, (person) =>
-      person.getAttribute("data-group") === "1" ? 1 : 0
+    // The group to start with, if the list names one (data-people-lead)
+    const lead = list.getAttribute("data-people-lead");
+    people = mix(
+      people,
+      (person) => (person.getAttribute("data-group") === "1" ? 1 : 0),
+      lead === "0" || lead === "1" ? Number(lead) : undefined
     );
 
     const last = Array.from(list.children).find(
