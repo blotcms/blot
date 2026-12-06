@@ -14,17 +14,17 @@
 <circle cx="821.2" cy="122.6" r="6.5" fill="#7a4b1e"/>
 </g>
 <rect x="195.4" y="91.2" width="13" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
-<g>
-<text x="177.6" y="133.7" text-anchor="end" fill="#d6336c">Los Angeles</text>
-<text x="245.9" y="155.7" text-anchor="end" fill="#0b7285">Dallas</text>
-<text x="285.4" y="109.9" text-anchor="start" fill="#5f3dc4">Chicago</text>
-<text x="286.2" y="160.2" text-anchor="start" fill="#d9480f">Miami</text>
-<text x="371.1" y="329.5" text-anchor="start" fill="#2b8a3e">São Paulo</text>
-<text x="474.2" y="89.9" text-anchor="end" fill="#1971c2">Paris</text>
-<text x="509.9" y="86.5" text-anchor="start" fill="#c92a2a">Frankfurt</text>
-<text x="765.5" y="243.8" text-anchor="start" fill="#a86c00">Singapore</text>
-<text x="785.6" y="171.6" text-anchor="start" fill="#9c36b5">Hong Kong</text>
-<text x="832.2" y="128.6" text-anchor="start" fill="#7a4b1e">Tokyo</text>
-<text x="190.9" y="103.7" text-anchor="end" fill="#111">Oregon</text>
+<g fill="#111">
+<text x="177.6" y="133.7" text-anchor="end">Los Angeles</text>
+<text x="245.9" y="155.7" text-anchor="end">Dallas</text>
+<text x="285.4" y="109.9" text-anchor="start">Chicago</text>
+<text x="286.2" y="160.2" text-anchor="start">Miami</text>
+<text x="371.1" y="329.5" text-anchor="start">São Paulo</text>
+<text x="474.2" y="89.9" text-anchor="end">Paris</text>
+<text x="509.9" y="86.5" text-anchor="start">Frankfurt</text>
+<text x="765.5" y="243.8" text-anchor="start">Singapore</text>
+<text x="785.6" y="171.6" text-anchor="start">Hong Kong</text>
+<text x="832.2" y="128.6" text-anchor="start">Tokyo</text>
+<text x="190.9" y="103.7" text-anchor="end">Oregon</text>
 </g>
 </svg>

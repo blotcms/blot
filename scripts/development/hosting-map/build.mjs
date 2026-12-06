@@ -17,8 +17,8 @@ const world = JSON.parse(
 );
 const land = feature(world, world.objects.land);
 const out = process.argv[2];
-// [name, lon, lat, label side, color]: each edge its own color, dark
-// enough to read on the land and the sea
+// [name, lon, lat, label side, color]: each edge's dot its own color,
+// the labels black
 const EDGES = [
   ["Los Angeles", -118.24, 34.05, "l", "#d6336c"],
   ["Dallas", -96.8, 32.78, "bl", "#0b7285"],
@@ -80,12 +80,12 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" fon
 ${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="6.5" fill="${d.color}"/>`).join("\n")}
 </g>
 <rect x="${o.x - 6.5}" y="${o.y - 6.5}" width="13" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
-<g>
+<g fill="#111">
 ${dots
   .concat([o])
   .map(
     (d) =>
-      `<text x="${d.tx}" y="${d.ty}" text-anchor="${d.anchor}" fill="${d.color}">${d.n}</text>`
+      `<text x="${d.tx}" y="${d.ty}" text-anchor="${d.anchor}">${d.n}</text>`
   )
   .join("\n")}
 </g>
