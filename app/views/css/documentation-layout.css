@@ -840,8 +840,8 @@ body > .documentation-layout {
   overflow: hidden;
   /* The cut-off weeks fade out rather than stop at an edge. The column
      is narrower than the year at every width, so they always are */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 64px);
-  mask-image: linear-gradient(to right, transparent, #000 64px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
+  mask-image: linear-gradient(to right, transparent, #000 32px);
 }
 
 .uptime-calendar-week,
