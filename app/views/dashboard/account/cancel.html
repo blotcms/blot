@@ -3,7 +3,12 @@
 
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
+  {{#unpaid}}
+  <p>Your renewal is unpaid, so if you <b>cancel your subscription</b>, your account will close now{{#user.blogs.length}} and your site{{user.s}} will go offline{{/user.blogs.length}}. You won't owe the unpaid renewal, and you can restart your subscription at any time to carry on as you were.</p>
+  {{/unpaid}}
+  {{^unpaid}}
   <p>If you <b>cancel your subscription</b>, your account will close on <b>{{closes}}</b>{{#user.blogs.length}} and your site{{user.s}} will go offline{{/user.blogs.length}}. Until then you can use your account as normal, and you can restart your subscription at any time to carry on as you were.{{#paypal}} PayPal will not take any further payments.{{/paypal}}</p>
+  {{/unpaid}}
 
   <p>A month after it closes, on <b>{{deletion}}</b>, Blot will delete your account{{#user.blogs.length}} and its site{{user.s}}{{/user.blogs.length}}. Until then you can <a href="/sites/account/export">export your site{{user.s}}</a> to keep a copy.</p>
 
