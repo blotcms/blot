@@ -585,49 +585,128 @@ describe("Stripe subscription webhooks", function () {
     });
   });
 
-  // The webhook reads the subscription afresh, and helper/stripe's
-  // retrieveSubscription answers 404 for an ended one, as 2011-11-17 does in
-  // production today. So a deleted event changes nothing: the account is
-  // closed by the cancel route or by the scheduler's subscription checks.
-  // Storing cancellations from this event is a separate decision (#3096).
-  it("acknowledges a deleted subscription without changing the account", async function () {
-    this.stripeClient.subscriptions.retrieve.and.callFake(
-      async (subscriptionId) => ({
-        id: subscriptionId,
+  describe("a deleted subscription", function () {
+    beforeEach(function () {
+      spyOn(email, "CLOSED");
+      spyOn(email, "ALREADY_CANCELLED");
+
+      this.ended = {
+        id: this.subscriptionId,
         customer: this.customerId,
         status: "canceled",
         plan: { amount: 500, interval: "month" },
         quantity: 1,
         cancel_at_period_end: false,
-      })
-    );
+        ended_at: Math.floor(Date.now() / 1000),
+      };
 
-    const event = {
-      type: "customer.subscription.deleted",
-      data: {
-        object: {
-          id: this.subscriptionId,
-          customer: this.customerId,
-          status: "canceled",
-        },
-      },
-    };
+      this.stripeClient.subscriptions.retrieve.and.callFake(async () =>
+        Object.assign({}, this.ended)
+      );
 
-    const response = await this.fetch("/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(event),
+      this.stripeClient.customers = {
+        retrieve: jasmine
+          .createSpy("customers.retrieve")
+          .and.callFake(async (id) => ({ id: id })),
+      };
     });
 
-    expect(response.status).toBe(200);
-    expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
-      this.subscriptionId,
-      { expand: ["items.data.price.currency_options"] }
-    );
+    function deleted(test) {
+      return {
+        type: "customer.subscription.deleted",
+        data: {
+          object: {
+            id: test.subscriptionId,
+            customer: test.customerId,
+            status: "canceled",
+          },
+        },
+      };
+    }
 
-    const user = await getUser(this.user.uid);
-    expect(user.subscription.status).toBe("past_due");
-    expect(user.isDisabled).toBeFalsy();
+    it("stores it and closes the account", async function () {
+      const response = await post(this, deleted(this));
+
+      expect(response.status).toBe(200);
+      expect(this.stripeClient.subscriptions.retrieve).toHaveBeenCalledWith(
+        this.subscriptionId,
+        { expand: ["items.data.price.currency_options"] }
+      );
+
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("canceled");
+      expect(user.isDisabled).toBe(true);
+      expect((await getBlog({ id: this.blog.id })).isDisabled).toBe(true);
+      expect(email.CLOSED).toHaveBeenCalledWith(this.user.uid);
+    });
+
+    it("sends the customer nothing when the account was already closed", async function () {
+      await setUser(this.user.uid, { isDisabled: true });
+
+      await post(this, deleted(this));
+
+      expect(email.CLOSED).not.toHaveBeenCalled();
+      expect(email.ALREADY_CANCELLED).toHaveBeenCalledWith(this.user.uid);
+    });
+
+    it("leaves an account being deleted alone", async function () {
+      this.stripeClient.customers.retrieve.and.callFake(async (id) => ({
+        id: id,
+        deleted: true,
+      }));
+
+      const response = await post(this, deleted(this));
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("past_due");
+      expect(user.isDisabled).toBeFalsy();
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
+
+    it("keeps open an account that moved to PayPal", async function () {
+      await setUser(this.user.uid, {
+        paypal: { id: "I-NEW", status: "ACTIVE" },
+      });
+
+      const response = await post(this, deleted(this));
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("canceled");
+      expect(user.isDisabled).toBeFalsy();
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
+
+    it("ignores a restart that expired before its first payment", async function () {
+      this.ended.id = "sub_restart";
+      this.ended.status = "incomplete_expired";
+
+      const event = deleted(this);
+      event.data.object.id = "sub_restart";
+
+      const response = await post(this, event);
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.id).toBe(this.subscriptionId);
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
+
+    it("ignores a subscription the account has since replaced", async function () {
+      this.ended.id = "sub_replaced";
+
+      const event = deleted(this);
+      event.data.object.id = "sub_replaced";
+
+      const response = await post(this, event);
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.id).toBe(this.subscriptionId);
+      expect(user.isDisabled).toBeFalsy();
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
   });
 
   it("disables active subscriptions once cancel_at_period_end has elapsed", async function () {
