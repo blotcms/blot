@@ -26,7 +26,7 @@ module.exports = function (req, res) {
     "/developers/reference",
     "/about",
     "/updates",
-    "/source-code",
+    "/about/source-code",
     "/questions",
     "/contact",
     "/privacy",

@@ -12,7 +12,8 @@ const internal = {
   // The Updates page was at /news, and the newsletter's confirm and
   // cancel links in sent emails point under it
   "/news": "/updates",
-  "/about/source-code": "/source-code",
+  // Source code is one of the About pages
+  "/source-code": "/about/source-code",
   // Marketing's notes are now part of Business
   "/about/marketing": "/about/business",
   "/help": "/how",

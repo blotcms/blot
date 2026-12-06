@@ -134,7 +134,6 @@ documentation.get(
     "/about",
     "/about/{*splat}",
     "/contact",
-    "/source-code",
     "/terms",
     "/privacy",
     "/updates",
