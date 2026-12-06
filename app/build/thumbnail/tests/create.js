@@ -69,6 +69,10 @@ describe("create", function () {
   });
 
   describe("directories", function () {
+    // Each spec makes thumbnails at least twice, which can pass the default
+    // 5 seconds on a busy runner
+    global.test.timeout(30 * 1000);
+
     var images = __dirname + "/images/";
 
     it("names the directory for the image, so the same image gets the same one", async function () {
