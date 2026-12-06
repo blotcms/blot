@@ -1,0 +1,13 @@
+iCloud setup failed for {{handle}}
+
+The macserver couldn't connect the iCloud folder for **{{handle}}** ({{blogID}}).
+
+Error: {{error}}
+
+{{#reason}}Reason: {{reason}}{{/reason}}{{^reason}}No reason: an unexpected failure, not one of the sharing problems the dashboard explains.{{/reason}}
+
+Sharing link: {{{sharingLink}}}
+
+A sharing problem (PRIVATE, NO_ACCESS, READ_ONLY, INVALID_LINK) is usually the person's to fix from the dashboard. TIMEOUT, or no reason, can mean the macserver itself is stuck: check the newest screen dump with `ssh macserver 'ls -t ~/setup-diagnostics | head -3'` and the pm2 logs.
+
+Further failures for this site in the next hour aren't emailed.
