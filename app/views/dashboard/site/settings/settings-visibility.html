@@ -37,6 +37,8 @@
         </span>
       </div>
     </form>
+    <!-- Without JS the switch can't reveal the field, so show it -->
+    <noscript><style>#password-options { display: block; }</style></noscript>
     {{/isProtected}}
 
     {{#isProtected}}
