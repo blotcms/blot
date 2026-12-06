@@ -9,8 +9,17 @@ const getAllViews = require("models/template/getAllViews");
 const Package = require("models/template/package");
 
 // Fields of the blog's hash which describe this one site, not its settings:
-// a restore gives the new site its own
-const NOT_SETTINGS = ["id", "owner", "cacheID", "status", "isDisabled"];
+// a restore gives the new site its own. accessVersion goes with the
+// password, which an export never holds (#3207): a restored site starts
+// public rather than asking for a password nobody can enter
+const NOT_SETTINGS = [
+  "id",
+  "owner",
+  "cacheID",
+  "status",
+  "isDisabled",
+  "accessVersion",
+];
 
 // Entries are read this many at a time: whole entries hold their HTML
 const ENTRY_BATCH = 50;

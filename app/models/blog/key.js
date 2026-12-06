@@ -12,6 +12,12 @@ module.exports = {
     return "blog:" + blogID + ":info";
   },
 
+  // String: the scrypt hash of the site's password, while it has one
+  // (password.js). Removed with the blog's other blog:<id>:* keys.
+  password: function (blogID) {
+    return "blog:" + blogID + ":password";
+  },
+
   // List which stores JSON object including status updates for
   // syncs which take place for the blog.
   status: function (blogID) {

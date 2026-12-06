@@ -8,6 +8,7 @@ module.exports = {
   getHosts: require("./getHosts"),
   getStatuses: require("./getStatuses"),
   key: require("./key"),
+  password: require("./password"),
   remove: require("./remove"),
   RESUME_AFTER_MS: require("./remove").RESUME_AFTER_MS,
   scheme: require("./scheme"),
