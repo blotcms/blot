@@ -796,83 +796,88 @@ describe("sync/fix regression (outcome-based)", function () {
   // 8. Larger blog
   // ---------------------------------------------------------------------
 
-  describe("a larger blog", function () {
-    // Writing 220 files to the storage bucket and building them all takes
-    // 10-20s normally, and over 60s when the runner is starved.
-    global.test.timeout(180 * 1000);
+  for (let rep = 0; rep < 20; rep++)
+    describe("a larger blog " + rep, function () {
+      // Writing 220 files to the storage bucket and building them all takes
+      // 10-20s normally, and over 60s when the runner is starved.
+      global.test.timeout(180 * 1000);
 
-    it("Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", async function () {
-      const blog = this.blog;
-      const TOTAL = 220;
+      it("Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", async function () {
+        const blog = this.blog;
+        const TOTAL = 220;
 
-      await eachLimit(
-        Array.from({ length: TOTAL }, (_, i) => i),
-        8,
-        (i) => {
-          const tags = ["group-" + (i % 5), "group-" + (i % 7)];
-          return blog.write({
-            path: "/bulk-" + i + ".txt",
-            content: "Tags: " + tags.join(", ") + "\n\n# Post " + i,
-          });
+        await eachLimit(
+          Array.from({ length: TOTAL }, (_, i) => i),
+          8,
+          (i) => {
+            const tags = ["group-" + (i % 5), "group-" + (i % 7)];
+            return blog.write({
+              path: "/bulk-" + i + ".txt",
+              content: "Tags: " + tags.join(", ") + "\n\n# Post " + i,
+            });
+          }
+        );
+
+        await blog.rebuild();
+
+        const cleanReport = await fixAsync(blog);
+        expect(cleanReport).toEqual({});
+
+        const corrupted = [1, 2, 3, 4].map((i) => "/bulk-" + i + ".txt");
+        const untouchedIDs = [];
+        for (let i = 0; i < TOTAL; i++) {
+          const id = "/bulk-" + i + ".txt";
+          if (!corrupted.includes(id)) untouchedIDs.push(id);
         }
-      );
+        const untouchedBefore = await snapshotEntries(blog.id, untouchedIDs);
 
-      await blog.rebuild();
+        // Corrupt a handful of entries in different ways.
+        await blog.remove("/bulk-1.txt"); // entry-ghosts: missing file
+        await blog.remove("/bulk-2.txt");
+        await corruptEntryRaw(blog.id, "/bulk-3.txt", (entry) => {
+          entry.id = "/bulk-3-real.txt";
+        }); // tag-ghosts + list-ghosts: stale id
+        await corruptEntryRaw(blog.id, "/bulk-4.txt", (entry) => {
+          entry.id = "/bulk-4-real.txt";
+        });
 
-      const cleanReport = await fixAsync(blog);
-      expect(cleanReport).toEqual({});
+        const report = await fixAsync(blog);
 
-      const corrupted = [1, 2, 3, 4].map((i) => "/bulk-" + i + ".txt");
-      const untouchedIDs = [];
-      for (let i = 0; i < TOTAL; i++) {
-        const id = "/bulk-" + i + ".txt";
-        if (!corrupted.includes(id)) untouchedIDs.push(id);
-      }
-      const untouchedBefore = await snapshotEntries(blog.id, untouchedIDs);
+        const missingReport = report["entry-ghosts"].filter(
+          (row) => row[0] === "MISSING"
+        );
+        expect(missingReport.length).toBe(2);
+        expect(missingReport.map((r) => r[1].path).sort()).toEqual([
+          "/bulk-1.txt",
+          "/bulk-2.txt",
+        ]);
 
-      // Corrupt a handful of entries in different ways.
-      await blog.remove("/bulk-1.txt"); // entry-ghosts: missing file
-      await blog.remove("/bulk-2.txt");
-      await corruptEntryRaw(blog.id, "/bulk-3.txt", (entry) => {
-        entry.id = "/bulk-3-real.txt";
-      }); // tag-ghosts + list-ghosts: stale id
-      await corruptEntryRaw(blog.id, "/bulk-4.txt", (entry) => {
-        entry.id = "/bulk-4-real.txt";
+        const listMismatches = report["list-ghosts"].filter(
+          (row) => row[0] === "entries" || row[0] === "all"
+        );
+        expect(listMismatches.some((row) => row[2] === "/bulk-3.txt")).toBe(
+          true
+        );
+        expect(listMismatches.some((row) => row[2] === "/bulk-4.txt")).toBe(
+          true
+        );
+
+        expect(await getEntry(blog.id, "/bulk-1.txt")).toEqual(
+          jasmine.objectContaining({ deleted: true })
+        );
+        expect(await getEntry(blog.id, "/bulk-2.txt")).toEqual(
+          jasmine.objectContaining({ deleted: true })
+        );
+        expect(await getEntry(blog.id, "/bulk-3-real.txt")).toBeTruthy();
+        expect(await getEntry(blog.id, "/bulk-4-real.txt")).toBeTruthy();
+
+        // Every untouched entry, and its list and tag memberships, is unaffected.
+        expect(await snapshotEntries(blog.id, untouchedIDs)).toEqual(
+          untouchedBefore
+        );
+
+        const secondReport = await fixAsync(blog);
+        expect(secondReport).toEqual({});
       });
-
-      const report = await fixAsync(blog);
-
-      const missingReport = report["entry-ghosts"].filter(
-        (row) => row[0] === "MISSING"
-      );
-      expect(missingReport.length).toBe(2);
-      expect(missingReport.map((r) => r[1].path).sort()).toEqual([
-        "/bulk-1.txt",
-        "/bulk-2.txt",
-      ]);
-
-      const listMismatches = report["list-ghosts"].filter(
-        (row) => row[0] === "entries" || row[0] === "all"
-      );
-      expect(listMismatches.some((row) => row[2] === "/bulk-3.txt")).toBe(true);
-      expect(listMismatches.some((row) => row[2] === "/bulk-4.txt")).toBe(true);
-
-      expect(await getEntry(blog.id, "/bulk-1.txt")).toEqual(
-        jasmine.objectContaining({ deleted: true })
-      );
-      expect(await getEntry(blog.id, "/bulk-2.txt")).toEqual(
-        jasmine.objectContaining({ deleted: true })
-      );
-      expect(await getEntry(blog.id, "/bulk-3-real.txt")).toBeTruthy();
-      expect(await getEntry(blog.id, "/bulk-4-real.txt")).toBeTruthy();
-
-      // Every untouched entry, and its list and tag memberships, is unaffected.
-      expect(await snapshotEntries(blog.id, untouchedIDs)).toEqual(
-        untouchedBefore
-      );
-
-      const secondReport = await fixAsync(blog);
-      expect(secondReport).toEqual({});
     });
-  });
 });
