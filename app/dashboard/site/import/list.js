@@ -142,6 +142,12 @@ module.exports = async function (req, res, next) {
           // What the row's Cancel stops: the adding, or the import itself
           cancelAction:
             placement && placement.running ? "cancel-folder" : "cancel",
+          // A run that failed or was cut short is tried again in one click,
+          // into the folder it was going to
+          retryFolder:
+            placement && (placement.failed || placement.stopped)
+              ? placement.path
+              : null,
           // Add to my folder: beside the download, until the files are in
           canAddToFolder:
             !!size &&

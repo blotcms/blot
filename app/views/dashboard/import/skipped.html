@@ -1,0 +1,12 @@
+{{> message}}
+
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">{{pageTitle}}</h1>
+      <p class="page-header__subtitle">These were left out of {{placement.path}}: they would have replaced files already in your folder, or used addresses your site already has. They're still in the ZIP.</p>
+    </div>
+  </header>
+
+  {{> import-conflicts}}
+</div>

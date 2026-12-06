@@ -163,6 +163,11 @@ describe("adding an import to the site's folder", function () {
     expect(await read(this.blog, "/Imported/2024/01-02-hello/post.txt")).toBe(
       "Mine"
     );
+    const skipped = await place.readSkipped(importDirectory);
+    expect(skipped.files.map((file) => file.path)).toEqual([
+      "/Imported/2024/01-02-hello/post.txt",
+    ]);
+    expect(skipped.addresses).toEqual([]);
     expect(
       await exists(this.blog, "/Imported/2024/01-02-hello/image.jpg")
     ).toBe(false);

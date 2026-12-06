@@ -196,6 +196,24 @@ Folder.route("/folder/:importID")
 
 const SHOWN = 200;
 
+// The lists of the conflicts and skipped pages
+function lists(conflicts) {
+  return {
+    files: conflicts.files.slice(0, SHOWN),
+    filesCount: conflicts.files.length,
+    moreFiles: Math.max(0, conflicts.files.length - SHOWN),
+    addresses: conflicts.addresses.slice(0, SHOWN),
+    addressesCount: conflicts.addresses.length,
+    moreAddresses: Math.max(0, conflicts.addresses.length - SHOWN),
+  };
+}
+
+// "Ghost files already there": the source names the page when it is known
+function titled(importID, rest) {
+  const label = labelOf(importID);
+  return label ? label + " files " + rest : "Files " + rest;
+}
+
 Folder.route("/conflicts/:importID")
   .get(async function (req, res, next) {
     try {
@@ -203,15 +221,11 @@ Folder.route("/conflicts/:importID")
       const conflicts = await place.readConflicts(req.importDirectory);
       if (!state || state.state !== "waiting" || !conflicts)
         return res.redirect(req.baseUrl);
-      res.locals.breadcrumbs.add("Files already there", "conflicts");
+      res.locals.pageTitle = titled(req.params.importID, "already there");
+      res.locals.breadcrumbs.add(res.locals.pageTitle, "conflicts");
       res.locals.importID = req.params.importID;
       res.locals.placement = state;
-      res.locals.conflicts = {
-        files: conflicts.files.slice(0, SHOWN),
-        moreFiles: Math.max(0, conflicts.files.length - SHOWN),
-        addresses: conflicts.addresses.slice(0, SHOWN),
-        moreAddresses: Math.max(0, conflicts.addresses.length - SHOWN),
-      };
+      res.locals.conflicts = lists(conflicts);
       res.render("dashboard/import/conflicts");
     } catch (err) {
       next(err);
@@ -241,6 +255,23 @@ Folder.route("/conflicts/:importID")
       next(err);
     }
   });
+
+// What a run that skipped conflicts left out
+Folder.get("/skipped/:importID", async function (req, res, next) {
+  try {
+    const state = await place.readState(req.importDirectory);
+    const skipped = await place.readSkipped(req.importDirectory);
+    if (!state || state.state !== "done" || !skipped)
+      return res.redirect(req.baseUrl);
+    res.locals.pageTitle = titled(req.params.importID, "skipped");
+    res.locals.breadcrumbs.add(res.locals.pageTitle, "skipped");
+    res.locals.placement = state;
+    res.locals.conflicts = lists(skipped);
+    res.render("dashboard/import/skipped");
+  } catch (err) {
+    next(err);
+  }
+});
 
 Folder.post("/cancel-folder/:importID", async function (req, res) {
   try {
