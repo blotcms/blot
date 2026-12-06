@@ -84,10 +84,28 @@ async function manifest(outputDirectory) {
 
   await walk(outputDirectory);
 
-  const postDirectories = new Set(
+  // A post with images is a directory holding its post.txt and the images
+  // (helper/write.js); a post without is a file, which may itself be called
+  // post.txt (the slug "post"), in a directory of other posts such as Pages.
+  // So a directory is a post's only when post.txt is its one text file and
+  // no other post's directory is inside it.
+  const isText = (rel) => /\.(txt|md|html?)$/i.test(rel);
+  const candidates = new Set(
     files
       .filter((file) => posix.basename(file.rel) === "post.txt")
       .map((file) => posix.dirname(file.rel))
+      .filter((dir) => dir !== ".")
+  );
+  const postDirectories = new Set(
+    [...candidates].filter(
+      (dir) =>
+        !files.some(
+          (file) =>
+            posix.dirname(file.rel) === dir &&
+            posix.basename(file.rel) !== "post.txt" &&
+            isText(file.rel)
+        ) && ![...candidates].some((other) => other.startsWith(dir + "/"))
+    )
   );
 
   const groups = new Map();
@@ -246,28 +264,42 @@ function ownPathsOf(base, groups) {
 // Checks the groups against the folder as it is now. Resolves to
 // { plan: [{ group, files: [{ from, to }], present: [to] }], conflicts,
 // blocked }: per group, the files still to write and those already there
-// with the same bytes, and what is in the way.
+// with the same bytes, and what is in the way. Two files of the import
+// whose paths differ only in case or Unicode form would land on one file,
+// so the second is in the way of the first. A group in the way of something
+// is no longer the import's own (ownPaths loses its post, for every later
+// survey too): the post at its path stays the site's, with its address.
 async function survey(blogID, base, groups, ownPaths) {
   const list = listings(blogID);
   const plan = [];
   const conflicts = { files: [], addresses: [] };
   const blocked = new Set();
+  const reserved = new Map();
 
   for (const group of groups) {
     const files = [];
     const present = [];
     for (const file of group.files) {
       const result = await check(list, base, file);
-      if (result.conflict) {
-        conflicts.files.push({ group: group.id, path: result.conflict });
+      const taken = result.to && reserved.get(key(result.to));
+      if (result.conflict || (taken && taken.group !== group.id)) {
+        conflicts.files.push({
+          group: group.id,
+          path: result.conflict || taken.path,
+        });
         blocked.add(group.id);
         continue;
       }
+      reserved.set(key(result.to), { group: group.id, path: result.to });
       if (result.present) present.push(result.to);
       else files.push({ from: file.from, to: result.to });
     }
     plan.push({ group, files, present });
   }
+
+  for (const group of groups)
+    if (blocked.has(group.id) && group.text)
+      ownPaths.delete(key(base + "/" + group.text.rel));
 
   for (const [id, path] of await takenLinks(blogID, groups, ownPaths)) {
     const group = groups.find((candidate) => candidate.id === id);
@@ -388,6 +420,13 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
   // new run on purpose (the conflicts page, Add to my folder) clears it first
   await destinations.save(importDirectory, destination);
 
+  // An earlier run of this function (it writes added) may have written a
+  // file to the site's folder and then failed to send it on to the client's
+  // storage (iCloud saves locally first), so a retry writes again the files
+  // whose bytes are already there rather than trusting them
+  const previous = await readState(importDirectory);
+  const retry = !!(previous && "added" in previous);
+
   const lease = lifecycle.create(importDirectory, { marker: MARKER });
   const base = destination.path === "/" ? "" : destination.path;
   const state = {
@@ -478,6 +517,15 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
           );
           const files = kept.flatMap((item) => item.files);
           const present = kept.flatMap((item) => item.present);
+          if (retry)
+            for (const item of kept)
+              for (const to of item.present) {
+                const file = item.group.files.find(
+                  (candidate) => key(base + "/" + candidate.rel) === key(to)
+                );
+                if (file) files.push({ from: file.from, to });
+              }
+          if (retry) present.length = 0;
           state.skipped += again.blocked.size;
           state.total -= again.plan
             .filter((item) => again.blocked.has(item.group.id))

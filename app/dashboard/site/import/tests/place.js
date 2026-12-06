@@ -294,6 +294,79 @@ describe("adding an import to the site's folder", function () {
     expect(queued).toContain("/Imported/2024/03-04-other.txt");
   });
 
+  it("stops when two of its own files differ only in case", async function () {
+    await finishedImport.call(this, {
+      "Undated/Hello.txt": "One",
+      "Undated/hello.txt": "Two",
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("waiting");
+    expect(state.conflicts).toEqual({ files: 1, addresses: 0 });
+    expect(await exists(this.blog, "/Imported/Undated/Hello.txt")).toBe(false);
+  });
+
+  it("keeps the address of a post it skipped for being in the way", async function () {
+    const blog = this.blog;
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/Imported/a.txt": "Link: /same\n\n# Mine",
+      });
+      await syncFolder.update("/Imported/a.txt");
+    });
+    await finishedImport.call(this, {
+      "a.txt": "Link: /other\n\n# Theirs",
+      "b.txt": "Link: /same\n\n# B",
+      "c.txt": "C",
+    });
+
+    const state = await run(blog, "skip");
+
+    expect(state.state).toBe("done");
+    expect(state.skipped).toBe(2);
+    expect(await exists(blog, "/Imported/b.txt")).toBe(false);
+    expect(await read(blog, "/Imported/c.txt")).toBe("C");
+  });
+
+  it("writes again, on a retry, files whose bytes are already there", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/a.txt": "A",
+    });
+    await finishedImport.call(this, { "a.txt": "A" });
+    // An earlier run, which may not have reached the client's storage
+    await fs.outputJson(join(importDirectory, "placement.json"), {
+      path: "/Imported",
+      state: "failed",
+      added: 1,
+    });
+    const clientFolder = require("clients/folder");
+    spyOn(clientFolder, "writeFrom").and.callThrough();
+
+    expect((await run(this.blog)).state).toBe("done");
+    expect(clientFolder.writeFrom.calls.allArgs().map((a) => a[1])).toContain(
+      "/Imported/a.txt"
+    );
+  });
+
+  it("tells a post called post.txt from a post's directory", async function () {
+    await finishedImport.call(this, {
+      "Pages/post.txt": "Page: yes\n\n# Post",
+      "Pages/about.txt": "Page: yes\n\n# About",
+      "2024/01-02-hello/post.txt": "# Hello",
+      "2024/01-02-hello/_a.jpg": "jpg",
+    });
+
+    const { groups } = await place.manifest(join(importDirectory, "output"));
+    const ids = groups.map((group) => group.id).sort();
+
+    expect(ids).toEqual([
+      "2024/01-02-hello",
+      "Pages/about.txt",
+      "Pages/post.txt",
+    ]);
+  });
+
   it("refuses a destination whose files would not be published", async function () {
     await finishedImport.call(
       this,
