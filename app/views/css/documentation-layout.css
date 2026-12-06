@@ -895,6 +895,7 @@ body > .documentation-layout {
   position: relative;
   flex: none;
   height: 20px;
+  margin-bottom: 6px;
 }
 
 .uptime-calendar-weeks {
