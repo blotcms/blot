@@ -47,8 +47,8 @@
 <li><b>{{downtime}}</b> Downtime, past 12 months</li>
 </ul>
 
-<!-- Each dot a day of the past year, weeks as columns from Sunday to
-     Saturday -->
+<!-- Each square a day of the past year, weeks as columns from Sunday
+     to Saturday, in a card drawn as GitHub's contributions calendar -->
 {{#calendar}}
 <figure class="uptime-calendar">
 <div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
@@ -61,8 +61,8 @@
 {{/weeks}}
 </div>
 <figcaption>
+<span>The sites, the dashboard and the CDN, by day (UTC)</span>
 <span class="uptime-calendar-legend" aria-hidden="true"><span class="uptime-calendar-day is-up"></span> No downtime <span class="uptime-calendar-day is-down"></span> Downtime <span class="uptime-calendar-day is-none"></span> No data</span>
-The past 12 months of the sites, the dashboard and the CDN, by day (UTC).
 </figcaption>
 </figure>
 {{/calendar}}

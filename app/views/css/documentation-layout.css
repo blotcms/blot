@@ -801,23 +801,26 @@ body > .documentation-layout {
   line-height: 16px;
 }
 
-/* The past three months as dots, laid out as GitHub's contributions
-   calendar: a column a week from Sunday to Saturday, its month above it */
-/* A year is 53 weeks across the article: each week's share of the width
-   after the weekdays' column, three quarters dot and a quarter gap. Without
-   container units, 8px dots and a scrollbar if they don't fit */
+/* The past year as GitHub's contributions calendar: a bordered card, a
+   column a week from Sunday to Saturday, its month above it, a square a
+   day. 53 weeks fill the card's width after the weekdays' column: a
+   10:3 square to gap, as GitHub's 10px and 3px. Without container units,
+   10px squares and a scrollbar if they don't fit */
 .uptime-calendar {
-  --dot: 8px;
+  --dot: 10px;
   --dot-gap: 3px;
   margin: 20px 0;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--dark-border-color);
+  border-radius: 6px;
   container-type: inline-size;
 }
 
 @supports (width: 1cqw) {
   .uptime-calendar-grid {
-    --cell: calc((100cqw - 34px) / 53);
-    --dot: calc(var(--cell) * 0.75);
-    --dot-gap: calc(var(--cell) * 0.25);
+    --cell: calc((100cqw - 38px) / 53);
+    --dot: calc(var(--cell) * 10 / 13);
+    --dot-gap: calc(var(--cell) * 3 / 13);
   }
 }
 
@@ -830,23 +833,30 @@ body > .documentation-layout {
 .uptime-calendar-week,
 .uptime-calendar-weekdays {
   display: grid;
-  grid-template-rows: 18px repeat(7, var(--dot));
+  grid-template-rows: 20px repeat(7, var(--dot));
   row-gap: var(--dot-gap);
 }
 
 .uptime-calendar-weekdays {
-  flex: 0 0 26px;
+  flex: 0 0 30px;
   margin-right: 4px;
-  font-size: 10px;
+  overflow: visible;
+  color: var(--text-color);
+  font-size: 12px;
   line-height: var(--dot);
-  color: var(--medium-text-color);
   white-space: nowrap;
+}
+
+/* The weekday's name a little taller than its row, centred on it */
+.uptime-calendar-weekdays span {
+  display: flex;
+  align-items: center;
 }
 
 .uptime-calendar-month {
   width: var(--dot);
-  color: var(--medium-text-color);
-  font-size: 11px;
+  color: var(--text-color);
+  font-size: 12px;
   line-height: 14px;
   white-space: nowrap;
 }
@@ -855,12 +865,13 @@ body > .documentation-layout {
   display: inline-block;
   width: var(--dot);
   height: var(--dot);
-  border-radius: 50%;
-  vertical-align: -1px;
+  border-radius: 2px;
+  /* GitHub's hairline inside each square */
+  box-shadow: inset 0 0 0 1px rgba(27, 31, 35, 0.06);
 }
 
 .uptime-calendar-day.is-up {
-  background: #3fb950;
+  background: #40c463;
 }
 
 .uptime-calendar-day.is-down {
@@ -868,14 +879,19 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-day.is-none {
-  box-shadow: inset 0 0 0 1px var(--dark-border-color);
+  background: #ebedf0;
 }
 
 .uptime-calendar-day.is-outside {
   visibility: hidden;
 }
 
+/* Under the squares: what they show on the left, the key on the right */
 .uptime-calendar figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin: 12px 0 0;
   color: var(--medium-text-color);
   font-size: 12px;
@@ -883,14 +899,14 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-legend {
-  display: block;
-  margin-bottom: 6px;
+  white-space: nowrap;
 }
 
 .uptime-calendar-legend .uptime-calendar-day {
   width: 10px;
   height: 10px;
   margin: 0 2px 0 10px;
+  vertical-align: -1px;
 }
 
 .uptime-calendar-legend .uptime-calendar-day:first-child {
