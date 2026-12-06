@@ -297,6 +297,12 @@ async function main() {
   // Whole days since the last outage ended: 0 during one, and at least a
   // year when there was none in the year
   const lastOutage = yearOutages[yearOutages.length - 1];
+  // The longest outage that ended in the past year, from start to end
+  const longest = Math.max(
+    0,
+    ...yearOutages.map(([start, end]) => end - start)
+  );
+
   const sinceOutage = lastOutage
     ? String(Math.floor((now - lastOutage[1]) / DAY))
     : "365+";
@@ -305,7 +311,14 @@ async function main() {
   // up the name, connecting, the TLS handshake, then the response, from
   // asking for the page to its first byte. The figures here are of that
   // last phase: a visitor's browser connects once and reuses the
-  // connection for the pages after
+  // connection for the pages after. updown counts the responses under
+  // each of a few times too
+  const requests = month.requests;
+  const within = (ms) =>
+    percent(
+      (100 * requests.by_response_time["under" + ms]) / requests.samples,
+      1
+    );
 
   // The average response from each location, fastest first
   const locations = Object.entries(byLocation)
@@ -329,11 +342,13 @@ async function main() {
       outages: yearOutages.length,
       downtime: yearOutages.length ? duration(downSeconds) : "None",
       days_since_outage: sinceOutage,
+      longest_outage: yearOutages.length ? duration(longest / 1000) : "None",
       calendar: days,
     },
     speed: {
       check: speedCheck.alias || speedCheck.url,
       average_seconds: seconds(month.timings.response),
+      within_250: within(250),
       render,
       locations_count: locations.length,
       locations,

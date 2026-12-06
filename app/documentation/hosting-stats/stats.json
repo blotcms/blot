@@ -12,6 +12,7 @@
     "outages": 9,
     "downtime": "1 h 11 min",
     "days_since_outage": "89",
+    "longest_outage": "25 min",
     "calendar": {
       "weeks": [
         {
@@ -1765,6 +1766,7 @@
   "speed": {
     "check": "Sites",
     "average_seconds": "0.16",
+    "within_250": "94.5",
     "render": {
       "p50_seconds": "0.002",
       "p95_seconds": "0.025",
@@ -1803,13 +1805,13 @@
         "seconds": "0.19"
       },
       {
-        "city": "Helsinki",
-        "country": "Finland",
+        "city": "Frankfurt",
+        "country": "Germany",
         "seconds": "0.20"
       },
       {
-        "city": "Frankfurt",
-        "country": "Germany",
+        "city": "Helsinki",
+        "country": "Finland",
         "seconds": "0.20"
       },
       {
