@@ -18,7 +18,7 @@
 <p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
 
 {{#hostingStats}}
-<!-- From updown.io, built by npm run hosting-stats
+<!-- From the external checks, built by npm run hosting-stats
      (documentation/hosting-stats) -->
 {{#speed}}
 <ul class="hosting-stats" aria-label="Response times over the past 30 days">
@@ -32,13 +32,13 @@
 <div class="about-credits hosting-cities"><ul role="list" aria-label="Average response by city">
 {{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
 </ul></div>
-<p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
+<p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, measured every {{check_every}} from each city by an independent monitoring service outside our network. Updated {{generated_label}}.</p>
 {{/speed}}
 {{/hostingStats}}
 
 <h2 id="reliability">Reliability</h2>
 
-<p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention.</p>
+<p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention. The uptime below comes from an independent monitoring service outside our network, which checks your site, the dashboard and the CDN from ten cities around the world.</p>
 
 <p><a class="link-pill" href="https://status.blot.im"><span>View the status page</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
