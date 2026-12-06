@@ -147,6 +147,16 @@ describe("user overdueReminder", function () {
     );
   });
 
+  it("lets an account whose customer cancelled close on its schedule", async function () {
+    expect(
+      await overdueReminder.allowsClosure(
+        user({}, { cancel_at_period_end: true }),
+        overdue,
+        now
+      )
+    ).toBe(true);
+  });
+
   it("lets an account with no open invoice close on its schedule", async function () {
     expect(
       await overdueReminder.allowsClosure(

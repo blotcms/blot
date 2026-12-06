@@ -49,11 +49,14 @@ async function sentAt(uid, invoiceId, now) {
 // Whether the lifecycle job may close an overdue account (overdue is
 // removal.overdueFor's result): only once it was reminded, at least
 // NOTICE_MS ago, of this unpaid invoice. One with no open invoice to remind
-// it of can close when its schedule says.
+// it of, or whose customer has cancelled and so is never reminded (see
+// send), can close when its schedule says.
 async function allowsClosure(user, overdue, now) {
   now = now || Date.now();
 
   if (!overdue || !overdue.invoiceId) return true;
+
+  if (user.subscription && user.subscription.cancel_at_period_end) return true;
 
   var sent = await sentAt(user.uid, overdue.invoiceId, now);
 
