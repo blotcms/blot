@@ -930,3 +930,32 @@ body > .documentation-layout {
 .uptime-calendar-legend .uptime-calendar-day:first-child {
   margin-left: 0;
 }
+
+/* A list of things in place, each beside a green tick on a hairline row,
+   as the feature tables on the converter pages (how/configure/hosting.html,
+   Security) */
+.documentation-article > ul.checklist {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article > ul.checklist > li {
+  position: relative;
+  margin: 0;
+  padding: 12px 0 12px 32px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.documentation-article > ul.checklist > li::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2f7d32
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2 5 8.2 9 3.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
