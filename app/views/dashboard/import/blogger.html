@@ -52,6 +52,8 @@
     <label for="blogger-site-url" style="display:block;margin:16px 0 6px">Blogger site URL <span id="blogger-site-url-hint" style="color:var(--light-text-color)">(optional)</span></label>
     <input type="url" name="siteURL" id="blogger-site-url" placeholder="https://example.blogspot.com" style="width:100%;max-width:600px;box-sizing:border-box;" autocomplete="url" aria-describedby="blogger-site-url-hint">
 
+    {{> import-destination}}
+
     <div class="buttons">
       <button type="submit">Start import</button>
       <a href="{{{importBase}}}">Cancel</a>

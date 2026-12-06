@@ -152,6 +152,8 @@ module.exports = ({ blogID, label, destination = { type: "zip" } }) => {
         // place() records its own failures once it has started; this is one
         // from before it could (the import cancelled in between, say)
         if (!(error instanceof place.PlaceError)) throw error;
+        // Deleted in the moment between the two leases: leave nothing behind
+        if (!(await fs.pathExists(join(importDirectory, "result.zip")))) return;
         await fs.outputJson(join(importDirectory, "placement.json"), {
           path: destination.path,
           state: "failed",

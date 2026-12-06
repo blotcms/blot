@@ -367,6 +367,18 @@ describe("adding an import to the site's folder", function () {
     ]);
   });
 
+  it("won't mark an import declined while its files are being added", async function () {
+    await finishedImport.call(this, { "2024/01-02-hello.txt": "Hello" });
+    await fs.outputJson(join(importDirectory, "running.txt"), {
+      expiresAt: Date.now() + 60 * 1000,
+    });
+
+    await expectAsync(place.decline(importDirectory)).toBeRejectedWith(
+      jasmine.objectContaining({ code: "EBUSY" })
+    );
+    expect(await place.readState(importDirectory)).toBe(null);
+  });
+
   it("refuses a destination whose files would not be published", async function () {
     await finishedImport.call(
       this,

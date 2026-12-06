@@ -24,16 +24,23 @@ function init(root, options) {
   var status = root.querySelector("[data-folder-picker-status]");
   var foldersURL = root.getAttribute("data-folders-url");
   var defaultPath = root.getAttribute("data-default-path") || "/";
+  // The importers say "This folder will be created" instead
+  var missing = root.getAttribute("data-missing-message") || MISSING;
   var levels = {};
 
   if (!input || !list || !foldersURL) return null;
 
-  function show(message) {
+  // invalid is false for a note that isn't an error ("will be created")
+  function show(message, invalid) {
     if (status) {
+      // A note ("This folder will be created") waits its turn; an error
+      // interrupts
+      status.setAttribute("role", invalid === false ? "status" : "alert");
       status.textContent = message || "";
       status.hidden = !message;
     }
-    if (message) input.setAttribute("aria-invalid", "true");
+    if (message && invalid !== false)
+      input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
   }
 
@@ -83,7 +90,7 @@ function init(root, options) {
     return load(path).then(function (level) {
       if (level.error) return;
       if (input.value.trim()) input.value = level.path;
-      show(level.exists ? "" : MISSING);
+      show(level.exists ? "" : missing, missing === MISSING);
     });
   }
 

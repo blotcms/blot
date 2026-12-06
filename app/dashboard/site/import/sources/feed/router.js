@@ -60,7 +60,11 @@ Importer.route("/feed")
     // An empty file input still sends a part; it isn't kept
     if (!hasFile) discard();
 
-    const job = init({ blogID: req.blog.id, label: "Feed" });
+    const job = init({
+      blogID: req.blog.id,
+      label: "Feed",
+      destination: req.importDestination,
+    });
     const releaseUpload = !hasFile
       ? async () => {}
       : req.retainUpload
