@@ -655,7 +655,7 @@
       "host": "rory.work",
       "name": "Rory McCarthy",
       "bio": "musician",
-      "group": 1,
+      "group": 0,
       "tenure": 211848885062,
       "tenure_label": "6 years ago",
       "inDiscover": true,
