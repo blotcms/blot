@@ -36,7 +36,17 @@
                     width="1200" height="883" alt="{{name}} template preview" />
             </picture>
         </a>
-        <!-- The same page on a phone, under it at the same scale: the
+        <!-- The folder behind the demo, directly under the screenshot, its
+             window at full size (600px, or the card's width less its
+             margins) in a grey card of its own, as the screenshot's -->
+        <div class="template-folder-card template-preview-folder">
+            <div class="template-folder" aria-hidden="true">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+        </div>
+        <!-- The same page on a phone, last, at the screenshot's scale: the
              phone's 400px to the desktop's 1280px (templates/
              screenshots.js), so 400/1280ths of the screenshot above's
              width, in a grey card of its own (css/blot.css) -->
@@ -52,16 +62,6 @@
                     width="400" height="650" alt="{{name}} template on a phone" />
             </picture>
         </a>
-        <!-- The folder behind the demo, its window at full size (600px, or
-             the card's width less its margins) in a grey card of its own,
-             as the screenshots above -->
-        <div class="template-folder-card template-preview-folder">
-            <div class="template-folder" aria-hidden="true">
-                <div class="template-folder-scale">
-                    <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
-                </div>
-            </div>
-        </div>
     </section>
 
     <section class="template-folder-wrapper">
