@@ -75,7 +75,8 @@
 </p>
 
 <h2>Reference for DNS records</h2>
-<table>
+<!-- Each value with a copy button (js/copy-buttons.js, css/documentation-layout.css) -->
+<table class="dns-records">
   <thead>
     <tr>
       <th>Type</th>
@@ -87,32 +88,26 @@
     <tr>
       <td>CNAME</td>
       <td>www</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>ALIAS</td>
       <td>@</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>A</td>
       <td>@</td>
-      <td>{{ ip }}</td>
+      <td><code>{{ ip }}</code><button class="copy" data-copy="{{ ip }}" aria-label="Copy {{ ip }}"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
   </tbody>
 </table>
 
 <h2 id="ssl">SSL certificates</h2>
 <p>
-  Every custom domain is served over HTTPS with an SSL certificate we set up
-  for you, included as part of the service. There is nothing to install or
-  upload.
-</p>
-<p>
-  The certificate is issued automatically the first time someone visits your
-  domain over HTTPS, as long as the domain is set on your site and its DNS
-  records point to us. That first visit can take a few seconds while the
-  certificate is issued. Visits after that are served immediately.
+  Every custom domain is served over HTTPS with an SSL certificate we provide,
+  included as part of the service. The certificate is issued automatically
+  the first time someone visits your domain over HTTPS.
 </p>
 <p>
   Certificates renew automatically before they expire, as long as your DNS

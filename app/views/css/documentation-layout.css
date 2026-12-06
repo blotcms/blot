@@ -656,3 +656,37 @@ body > .documentation-layout {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* The domain guide's DNS records (how/configure/domain.html): each value
+   with a quiet copy button after it (js/copy-buttons.js), as Contact's
+   address has (css/public-pages.css) */
+/* Type and Host only as wide as they need, so a value and its button
+   stay on one line on a phone */
+.dns-records {
+  table-layout: auto;
+}
+
+.dns-records th:not(:last-child),
+.dns-records td:not(:last-child) {
+  width: 1%;
+  padding-right: 32px;
+  white-space: nowrap;
+}
+
+.dns-records td:last-child {
+  white-space: nowrap;
+}
+
+.dns-records button.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--medium-text-color);
+  font: inherit;
+  font-size: 13px;
+}
+
+.dns-records button.copy:hover {
+  color: var(--text-color);
+}
