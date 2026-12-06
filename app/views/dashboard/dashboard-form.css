@@ -508,10 +508,8 @@ form.dashboard-form.dashboard-form--narrow,
   outline-offset: -2px;
 }
 
-/* Resync and rebuild: a button with a line under it saying what it does.
-   Also on forms, whose --flush margin would otherwise remove the gap. */
-.reset-action,
-form.dashboard-form.dashboard-form--flush.reset-action {
+/* Resync and rebuild: a button with a line under it saying what it does */
+.reset-action {
   margin-bottom: var(--space-4);
 }
 
