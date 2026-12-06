@@ -855,25 +855,18 @@ body > .documentation-layout {
   line-height: 16px;
 }
 
-/* The past year as GitHub's contributions calendar: a card, a column a
-   week from Sunday to Saturday, its month above it, a 10px dot a day with
-   3px between. The card is as wide as the year, at most the column's
-   width; where the column is narrower the oldest weeks are cut off on the
-   left, so the latest always show */
+/* The past year as GitHub's contributions calendar: a column a week from
+   Sunday to Saturday, a 10px dot a day with 3px between, under a timeline
+   notched where each month begins, its name beside the notch. As wide as
+   the year, at most the column's width; where the column is narrower the
+   oldest weeks are cut off on the left, so the latest always show */
 .uptime-calendar {
   --dot: 10px;
   --dot-gap: 3px;
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
-  margin: 20px 0;
-  padding: 16px 16px 12px;
-  /* The same white card as the tiles above */
-  border-radius: var(--large-border-radius);
-  background: var(--background-color);
-  box-shadow:
-    var(--card-ring),
-    var(--card-drop);
+  margin: 24px 0 20px;
 }
 
 .uptime-calendar-grid {
@@ -888,14 +881,15 @@ body > .documentation-layout {
   gap: var(--dot-gap);
   min-width: 0;
   overflow: hidden;
-  /* The cut-off weeks fade out rather than stop at an edge. The column
-     is narrower than the year at every width, so they always are */
+  /* The timeline */
+  border-top: 1px solid var(--dark-border-color);
+  /* The cut-off weeks, and the timeline over them, fade out rather than
+     stop at an edge */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
   mask-image: linear-gradient(to right, transparent, #000 32px);
 }
 
-.uptime-calendar-week,
-.uptime-calendar-weekdays {
+.uptime-calendar-week {
   display: grid;
   grid-template-rows: 20px repeat(7, var(--dot));
   row-gap: var(--dot-gap);
@@ -905,28 +899,26 @@ body > .documentation-layout {
   flex: none;
 }
 
-.uptime-calendar-weekdays {
-  flex: 0 0 30px;
-  margin-right: 4px;
-  overflow: visible;
-  color: var(--light-text-color);
-  font-size: 10px;
-  line-height: var(--dot);
-  white-space: nowrap;
-}
-
-/* The weekday's name a little taller than its row, centred on it */
-.uptime-calendar-weekdays span {
-  display: flex;
-  align-items: center;
-}
-
 .uptime-calendar-month {
+  position: relative;
+  box-sizing: border-box;
   width: var(--dot);
+  padding: 6px 0 0 4px;
   color: var(--light-text-color);
   font-size: 10px;
   line-height: 14px;
   white-space: nowrap;
+}
+
+/* The month's notch, down from the timeline at its first week */
+.uptime-calendar-month:not(:empty)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--dark-border-color);
 }
 
 .uptime-calendar-day {
