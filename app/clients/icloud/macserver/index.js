@@ -7,6 +7,7 @@ import clfdate from "./util/clfdate.js";
 import monitorer from "./monitorer.js";
 import permissionCheck from "./permissionCheck.js";
 import networkCheck from "./networkCheck.js";
+import appleEventsCheck from "./appleEventsCheck.js";
 import uploadRoute from "./routes/upload.js";
 import deleteRoute from "./routes/delete.js";
 import mkdirRoute from "./routes/mkdir.js";
@@ -111,6 +112,9 @@ const startServer = async () => {
 
     // Check the network both ways and record it when it fails
     networkCheck();
+
+    // Check that setup can still drive Finder (appleEventsCheck.js)
+    appleEventsCheck();
 
     console.log(clfdate(), "Macserver started successfully");
   } catch (error) {

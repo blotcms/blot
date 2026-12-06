@@ -125,6 +125,8 @@ const check = async () => {
 
     await checkMacNetwork(stats.network);
 
+    await checkAppleEvents(stats.apple_events);
+
     if (stats.disk_bytes_available < DISK_SPACE_LIMIT) {
       console.log(clfdate(), "Disk space is low");
       if (await shouldNotify("disk_space_low", SPACE_NOTIFICATION_TTL)) {
@@ -200,6 +202,25 @@ const checkMacNetwork = async (network) => {
     email.ICLOUD_MACSERVER_NETWORK(null, {
       state: network.state,
       network: describeNetwork(network),
+    });
+  }
+};
+
+// The macserver can't run AppleScript (macserver/appleEventsCheck.js), so
+// every iCloud setup fails until someone approves its macOS permissions.
+// Emails once, and again for the next one after the check passes. An older
+// macserver doesn't report it.
+const checkAppleEvents = async (appleEvents) => {
+  if (!appleEvents) return;
+  if (appleEvents.state === "ok") {
+    await client.del(key("icloud_apple_events"));
+    return;
+  }
+  console.warn(clfdate(), "Mac server can't run AppleScript:", appleEvents);
+  if (await shouldNotify("icloud_apple_events", DOWN_NOTIFICATION_TTL)) {
+    email.ICLOUD_MACSERVER_APPLESCRIPT(null, {
+      error: appleEvents.error,
+      since: appleEvents.since,
     });
   }
 };
