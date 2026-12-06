@@ -201,8 +201,9 @@ try {
     return scores.sort((x, y) => x[1] - y[1])[0][0];
   };
 
+  for (let n = 0; n < 30; n++) {
   it(
-    "says how many items the window holds, not a constant",
+    `says how many items the window holds, not a constant ${n}`,
     async function () {
       expect(await said("a.md\nb.md\nc.md")).toBe("3 items");
       expect(await said("a.md\nb.md\nc.md\nd.md\ne.md")).toBe("5 items");
@@ -211,7 +212,7 @@ try {
   );
 
   it(
-    "counts the top-level rows only, and uses the singular for one",
+    `counts the top-level rows only, and uses the singular for one ${n}`,
     async function () {
       expect(await said("Fruits\n  a.md\n  b.md\nAbout.txt")).toBe("2 items");
       expect(await said("Fruits\n  a.md\n  b.md")).toBe("1 item");
@@ -219,6 +220,8 @@ try {
     },
     timeout
   );
+
+  }
 
   it("has a scrollbar fallback for browsers without ::-webkit-scrollbar", function () {
     expect(pane.assets().css).toContain(

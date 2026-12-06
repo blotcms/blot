@@ -21,7 +21,10 @@ describeIfChrome("pane backdrop independence", function () {
   beforeAll(async () => {
     browser = await launch();
   }, timeout);
-  afterAll(async () => browser && (await browser.close()), timeout);
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 7000));
+    return browser && (await browser.close());
+  }, timeout);
 
   loadCases()
     .filter(
