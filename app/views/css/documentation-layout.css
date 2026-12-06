@@ -873,7 +873,7 @@ body > .documentation-layout {
 .uptime-calendar-month {
   width: var(--dot);
   color: var(--light-text-color);
-  font-size: 12px;
+  font-size: 10px;
   line-height: 14px;
   white-space: nowrap;
 }
