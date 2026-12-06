@@ -160,6 +160,13 @@ describe("password protected sites", function () {
     expect(await robots.text()).toEqual("User-agent: *\nDisallow: /");
     expect(robots.headers.get("blot-access")).toBe(null);
 
+    // Only the verification endpoints themselves: anything else under
+    // /verify/ is part of the site
+    for (const path of ["/verify/anything", "/verify/discover/x"]) {
+      const res = await this.get(path);
+      expect(res.status).withContext(path).toEqual(401);
+    }
+
     const verify = await this.get("/verify/discover");
 
     expect(verify.status).toEqual(200);

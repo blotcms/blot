@@ -19,6 +19,14 @@ const Blog = require("models/blog");
 const renderView = require("../render/middleware");
 const loadTemplate = require("./loadTemplate");
 
+// The endpoints of routes/verify.js, and nothing else under /verify/: a
+// post or a 404 there is part of the site
+const VERIFY = new Set([
+  "/verify/domain-setup",
+  "/verify/discover",
+  "/verify/subscription-duration",
+]);
+
 const COOKIE = "blot_access";
 const ROUTE = "/__blot/password";
 const MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -39,7 +47,8 @@ module.exports = function password(req, res, next) {
 
   // Answered the same for everyone, and never marked: domain setup and the
   // featured sites' build read /verify/*, and crawlers read robots.txt
-  if (req.path.indexOf("/verify/") === 0) return next();
+  if (VERIFY.has(req.path) && (req.method === "GET" || req.method === "HEAD"))
+    return next();
 
   if (req.path === "/robots.txt") {
     res.set("Content-Type", "text/plain");
