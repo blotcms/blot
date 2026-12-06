@@ -16,7 +16,9 @@
 
 const safeURL = require("./safe-url");
 
-const CARD = "a.home-template";
+// A template's card; Make your own template, last on /templates
+// (templates/template-list.html), leads to /developers instead
+const CARD = "a.home-template:not(.home-template-developers)";
 
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
