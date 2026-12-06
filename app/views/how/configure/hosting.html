@@ -1,6 +1,6 @@
 <h1>Hosting</h1>
 
-<p>Your site is hosted for you, included as part of the service. There is no server to set up or look after, and every site is served over HTTPS with an <a href="/how/configure/domain#ssl">SSL certificate</a> we provide.</p>
+<p>Your site is hosted for you, included as part of the service. There is no server to set up or look after, and every site is served over HTTPS with an <a href="#ssl">SSL certificate</a> we provide.</p>
 
 <h2 id="how-your-site-is-served">How your site is served</h2>
 
@@ -14,6 +14,18 @@
 </figure>
 
 <p>Each page is rendered from your folder and template the first time someone asks for it, then cached for the visitors after them. When a file in your folder changes, your site’s cache is cleared and visitors see the new version straight away. The files in your folder are stored in durable storage in Oregon. Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down.</p>
+
+<h2 id="ssl">SSL certificates</h2>
+<p>
+  Every custom domain is served over HTTPS with an SSL certificate we provide,
+  included as part of the service. The certificate is issued automatically
+  the first time someone visits your domain over HTTPS.
+</p>
+<p>
+  Certificates renew automatically before they expire, as long as your DNS
+  records still point to us. If you set up both <em>example.com</em> and
+  <em>www.example.com</em>, the redirect between them works over HTTPS too.
+</p>
 
 <h2 id="speed">Speed</h2>
 
