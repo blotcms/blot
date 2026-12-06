@@ -1,0 +1,527 @@
+const crypto = require("crypto");
+const fs = require("fs-extra");
+const { join, relative, sep, posix } = require("path");
+const client = require("models/client");
+const Entry = require("models/entry");
+const folder = require("storage/folder");
+const blogFolder = require("clients/folder");
+const sync = require("sync");
+const urlNormalizer = require("helper/urlNormalizer");
+const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const lifecycle = require("./lifecycle");
+const destinations = require("./destination");
+
+// Adds a finished import's files (its output/ directory, which result.zip was
+// made from) to a folder inside the site's folder (#3189). The ZIP is never
+// touched, so it can still be downloaded whatever happens here.
+//
+// Before anything is written, the import is checked against the folder:
+//   - a file already at a path the import needs, with other bytes, or a file
+//     where the import needs a folder, or a folder where it needs a file
+//   - a post whose Link: is an address one of the site's posts already has
+// Any of these stops it, with nothing written, as "waiting" (the conflicts
+// page asks the person). Run again with mode "skip", it leaves out every post
+// with a conflict, its images included.
+//
+// A file already there with the same bytes counts as added, so running this
+// again after a deploy stopped it carries on where it got to: there is no
+// cursor. It runs under the import's lease, with its own cancel marker
+// (lifecycle.js), so cancelling it never cancels the import or its ZIP.
+//
+// The files are written through the site's client (clients/folder.js) in
+// syncs of BATCH files and queued for the build queue, which builds them and
+// shows progress in the sync pill. A client that writes many files as one
+// change (Git: one commit) gets the whole import in one sync.
+//
+// What happened is in placement.json beside the import:
+//   { path, state, total, added, skipped, ignored, conflicts, error }
+// state: running, waiting, done, failed or cancelled. A running placement
+// whose lease has lapsed was stopped (a deploy), and can be run again.
+
+const BATCH = 100;
+const URL_CHUNK = 500;
+const LOCK_RETRIES = 8;
+const MARKER = "placement-cancelled.txt";
+const STATE_FILE = "placement.json";
+const CONFLICTS_FILE = "conflicts.json";
+
+class PlaceError extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code || "EPLACE";
+  }
+}
+
+function sha1Of(path) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha1");
+    fs.createReadStream(path)
+      .on("error", reject)
+      .on("data", (chunk) => hash.update(chunk))
+      .on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+const key = (name) => name.normalize("NFC").toLowerCase();
+
+// Every file of the output, grouped by post: a directory holding a post.txt
+// is one group with everything in it, any other file is a group of its own.
+// rel is the file's path inside output/, with forward slashes.
+async function manifest(outputDirectory) {
+  const files = [];
+
+  async function walk(dir) {
+    for (const name of (await fs.readdir(dir)).sort()) {
+      const path = join(dir, name);
+      if ((await fs.stat(path)).isDirectory()) await walk(path);
+      else
+        files.push({
+          from: path,
+          rel: relative(outputDirectory, path).split(sep).join("/"),
+        });
+    }
+  }
+
+  await walk(outputDirectory);
+
+  const postDirectories = new Set(
+    files
+      .filter((file) => posix.basename(file.rel) === "post.txt")
+      .map((file) => posix.dirname(file.rel))
+  );
+
+  const groups = new Map();
+  let ignored = 0;
+
+  for (const file of files) {
+    if (shouldIgnoreFile("/" + file.rel)) {
+      ignored++;
+      continue;
+    }
+
+    let id = file.rel;
+    for (let dir = posix.dirname(file.rel); dir !== ".";) {
+      if (postDirectories.has(dir)) id = dir;
+      dir = posix.dirname(dir);
+    }
+
+    if (!groups.has(id)) groups.set(id, { id, files: [] });
+    groups.get(id).files.push(file);
+  }
+
+  for (const group of groups.values()) {
+    const text =
+      group.files.find((file) => posix.basename(file.rel) === "post.txt") ||
+      (group.files.length === 1 && /\.txt$/i.test(group.files[0].rel)
+        ? group.files[0]
+        : null);
+    if (text) {
+      group.text = text;
+      group.link = await linkOf(text.from);
+    }
+  }
+
+  return { groups: [...groups.values()], ignored };
+}
+
+// The Link: in a post's metadata (insert_metadata.js writes it first), as the
+// build turns it into the entry's address (_setUrl.js), or null
+async function linkOf(path) {
+  const head = (await fs.readFile(path, "utf8")).slice(0, 4096);
+
+  for (const line of head.split("\n")) {
+    if (!line.trim()) break;
+    const match = /^link:\s*(.+)$/i.exec(line.trim());
+    if (!match || match[1].includes("://")) continue;
+    let url = urlNormalizer(match[1].trim());
+    try {
+      url = decodeURI(url);
+    } catch (e) {
+      // as _setUrl.js: kept as it is
+    }
+    return url && url !== "/" ? url : null;
+  }
+
+  return null;
+}
+
+// Reads directories of the site's folder once each, for one check
+function listings(blogID) {
+  const cache = new Map();
+
+  async function read(dir) {
+    try {
+      const entries = await folder.listAll(blogID, dir);
+      return new Map(entries.map((entry) => [key(entry.name), entry]));
+    } catch (err) {
+      if (err instanceof folder.NotFoundError) return null;
+      throw err;
+    }
+  }
+
+  return function list(dir) {
+    if (!cache.has(dir)) cache.set(dir, read(dir));
+    return cache.get(dir);
+  };
+}
+
+// Checks one file against the folder. Resolves to { to, present } with to
+// spelled as the folder already spells its directories (so /imported/2024
+// joins an existing /Imported/2024 rather than making a twin), present when
+// the same bytes are already there; or { conflict } with the path in the
+// folder that is in the way.
+async function check(list, base, file) {
+  const segments = (base + "/" + file.rel).split("/").filter(Boolean);
+  let dir = "/";
+
+  for (let index = 0; index < segments.length; index++) {
+    const last = index === segments.length - 1;
+    const entries = await list(dir);
+    const found = entries && entries.get(key(segments[index]));
+
+    if (!found) {
+      return { to: posix.join(dir, ...segments.slice(index)) };
+    }
+
+    const path = posix.join(dir, found.name);
+
+    if (!last) {
+      if (!found.isDirectory) return { conflict: path };
+      dir = path;
+      continue;
+    }
+
+    if (found.isDirectory) return { conflict: path };
+
+    if (!found.sha1 || found.sha1 !== (await sha1Of(file.from)))
+      return { conflict: path };
+
+    return { to: path, present: true };
+  }
+}
+
+// The groups' addresses that one of the site's posts already has. A post at
+// the path this import puts it is this import's own, from an earlier run.
+async function takenLinks(blogID, groups, own) {
+  const linked = groups.filter((group) => group.link);
+  const taken = new Map();
+
+  for (let start = 0; start < linked.length; start += URL_CHUNK) {
+    const chunk = linked.slice(start, start + URL_CHUNK);
+    const ids = await client.mGet(
+      chunk.map((group) => Entry.key.url(blogID, group.link))
+    );
+    const found = ids.filter(Boolean);
+    if (!found.length) continue;
+    const entries = await Entry.get(blogID, [...new Set(found)]);
+    const live = new Map(
+      entries
+        .filter((entry) => entry && !entry.deleted)
+        .map((entry) => [entry.id, entry])
+    );
+    chunk.forEach((group, index) => {
+      const entry = live.get(ids[index]);
+      if (entry && key(entry.path) !== key(own.get(group.id) || ""))
+        taken.set(group.id, entry.path);
+    });
+  }
+
+  return taken;
+}
+
+// Checks the groups against the folder as it is now. Resolves to
+// { plan: [{ group, files: [{ from, to }] }], conflicts, present }: the files
+// each group still needs written, and per group what is in the way.
+async function survey(blogID, base, groups) {
+  const list = listings(blogID);
+  const plan = [];
+  const conflicts = { files: [], addresses: [] };
+  const blocked = new Set();
+  const own = new Map();
+  let present = 0;
+
+  for (const group of groups) {
+    const files = [];
+    for (const file of group.files) {
+      const result = await check(list, base, file);
+      if (result.conflict) {
+        conflicts.files.push({ group: group.id, path: result.conflict });
+        blocked.add(group.id);
+        continue;
+      }
+      if (file === group.text) own.set(group.id, result.to);
+      if (result.present) present++;
+      else files.push({ from: file.from, to: result.to });
+    }
+    plan.push({ group, files });
+  }
+
+  for (const [id, path] of await takenLinks(blogID, groups, own)) {
+    const group = groups.find((candidate) => candidate.id === id);
+    conflicts.addresses.push({ group: id, address: group.link, path });
+    blocked.add(id);
+  }
+
+  return { plan, conflicts, blocked, present };
+}
+
+async function readState(importDirectory) {
+  try {
+    return await fs.readJson(join(importDirectory, STATE_FILE));
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+async function writeState(importDirectory, state) {
+  const temporary = join(importDirectory, STATE_FILE + ".part");
+  await fs.outputJson(temporary, state);
+  await fs.move(temporary, join(importDirectory, STATE_FILE), {
+    overwrite: true,
+  });
+}
+
+async function readConflicts(importDirectory) {
+  try {
+    return await fs.readJson(join(importDirectory, CONFLICTS_FILE));
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+async function publish(blogID, importID, message) {
+  try {
+    await client.publish(
+      "import:status:" + blogID,
+      JSON.stringify({ status: message, importID })
+    );
+  } catch (err) {
+    console.error("Failed to publish import status", err);
+  }
+}
+
+function lockBusy(err) {
+  return !!err && /Failed to acquire folder lock/.test(err.message);
+}
+
+async function withRetries(state, fn) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (!lockBusy(err) || attempt >= LOCK_RETRIES) throw err;
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(60000, 2000 * 2 ** attempt))
+      );
+      state.check();
+    }
+  }
+}
+
+// Whether a placement can start now: the import finished and was not
+// cancelled or deleted, and nothing holds its lease
+async function startable(importDirectory) {
+  const exists = (name) => fs.pathExists(join(importDirectory, name));
+
+  if ((await exists("deleted.txt")) || (await exists("cancelled.txt")))
+    return "This import was cancelled";
+  if (!(await exists("result.zip")) || !(await exists("output")))
+    return "This import hasn't finished";
+  const expiresAt = lifecycle.leaseExpiry(importDirectory);
+  if (expiresAt !== undefined && expiresAt > Date.now())
+    return "This import is still running";
+  return null;
+}
+
+// Adds the import's files to the folder destination.path of the blog. mode
+// is "ask" (stop at any conflict) or "skip" (leave out what conflicts).
+// Resolves to the state it wrote to placement.json. Throws a PlaceError
+// (code ENOTREADY) without writing anything when it can't start.
+async function place({ blog, importDirectory, importID, destination, mode }) {
+  mode = mode === "skip" ? "skip" : "ask";
+  destination = destination || (await destinations.read(importDirectory));
+
+  if (!destination || destination.type !== "folder")
+    throw new PlaceError("This import has no folder to go to", "ENOTREADY");
+
+  const refused = destinations.refusal(destination.path);
+  if (refused) throw new PlaceError(refused, "ENOTREADY");
+
+  const reason = await startable(importDirectory);
+  if (reason) throw new PlaceError(reason, "ENOTREADY");
+
+  await fs.remove(join(importDirectory, MARKER));
+  await destinations.save(importDirectory, destination);
+
+  const lease = lifecycle.create(importDirectory, { marker: MARKER });
+  const base = destination.path === "/" ? "" : destination.path;
+  const state = {
+    path: destination.path,
+    state: "running",
+    total: 0,
+    added: 0,
+    skipped: 0,
+    ignored: 0,
+    conflicts: null,
+    error: null,
+  };
+
+  const status = (message) => publish(blog.id, importID, message);
+
+  try {
+    await writeState(importDirectory, state);
+    status("Adding to " + destination.path);
+
+    const { groups, ignored } = await manifest(join(importDirectory, "output"));
+    state.ignored = ignored;
+    lease.check();
+
+    const surveyed = await survey(blog.id, base, groups);
+    lease.check();
+
+    const counts = {
+      files: surveyed.conflicts.files.length,
+      addresses: surveyed.conflicts.addresses.length,
+    };
+
+    if (mode === "ask" && surveyed.blocked.size) {
+      await fs.outputJson(
+        join(importDirectory, CONFLICTS_FILE),
+        surveyed.conflicts
+      );
+      Object.assign(state, { state: "waiting", conflicts: counts });
+      await writeState(importDirectory, state);
+      status("Waiting for you");
+      return state;
+    }
+
+    const plan = surveyed.plan.filter(
+      (item) => !surveyed.blocked.has(item.group.id)
+    );
+    state.skipped = surveyed.blocked.size;
+    state.total = plan.reduce((sum, item) => sum + item.files.length, 0);
+    state.added = surveyed.present;
+
+    // Groups are kept whole within a batch, so a post and its images go in
+    // the same sync and are checked again together
+    const batches = [];
+    const atOnce = blogFolder.writesAtOnce && blogFolder.writesAtOnce(blog);
+    let batch = [];
+    for (const item of plan) {
+      if (!item.files.length) continue;
+      if (!atOnce && batch.length && batch.length + item.files.length > BATCH) {
+        batches.push(batch);
+        batch = [];
+      }
+      batch.push(item);
+    }
+    if (batch.length) batches.push(batch);
+
+    let expected = false;
+
+    for (const items of batches) {
+      lease.check();
+      await withRetries(lease, () =>
+        sync(blog.id, async function (syncFolder) {
+          if (!expected) {
+            expected = true;
+            await syncFolder.expect(state.total);
+          }
+
+          // Again inside the lock, which is what every sync holds while it
+          // changes the folder: a file synced since the survey is a conflict
+          const again = await survey(
+            blog.id,
+            base,
+            items.map((item) => item.group)
+          );
+
+          if (again.blocked.size && mode === "ask") {
+            await fs.outputJson(
+              join(importDirectory, CONFLICTS_FILE),
+              again.conflicts
+            );
+            throw new PlaceError("Files appeared", "ECONFLICT");
+          }
+
+          const files = again.plan
+            .filter((item) => !again.blocked.has(item.group.id))
+            .flatMap((item) => item.files);
+          state.skipped += again.blocked.size;
+
+          if (atOnce) {
+            lease.check();
+            await blogFolder.writeMany(
+              blog,
+              files.map((file) => ({ path: file.to, sourcePath: file.from }))
+            );
+          } else {
+            for (const file of files) {
+              lease.check();
+              await blogFolder.writeFrom(blog, file.to, file.from);
+            }
+          }
+
+          for (const file of files) await syncFolder.queue(file.to);
+
+          state.added += files.length;
+        })
+      );
+      await writeState(importDirectory, state);
+    }
+
+    state.state = "done";
+    await writeState(importDirectory, state);
+    status("Added to " + destination.path);
+    return state;
+  } catch (err) {
+    // A replaced owner must not write over another run's state
+    if (!lease.ownsLease()) throw err;
+
+    if (err.code === "ECONFLICT") {
+      const conflicts = await readConflicts(importDirectory);
+      Object.assign(state, {
+        state: "waiting",
+        conflicts: {
+          files: conflicts ? conflicts.files.length : 0,
+          addresses: conflicts ? conflicts.addresses.length : 0,
+        },
+      });
+      await writeState(importDirectory, state);
+      status("Waiting for you");
+      return state;
+    }
+
+    const cancelled = await fs.pathExists(join(importDirectory, MARKER));
+    if (!cancelled) console.error("Import: adding to the folder failed", err);
+    Object.assign(state, {
+      state: cancelled ? "cancelled" : "failed",
+      error: cancelled ? null : String(err.message || err),
+    });
+    await writeState(importDirectory, state);
+    status(cancelled ? "Cancelled adding to the folder" : "Failed");
+    return state;
+  } finally {
+    lease.dispose();
+    if (lease.ownsLease())
+      await fs.remove(join(importDirectory, "running.txt"));
+  }
+}
+
+async function cancel(importDirectory) {
+  await lifecycle.cancel(importDirectory, { marker: MARKER });
+}
+
+module.exports = {
+  place,
+  cancel,
+  startable,
+  readState,
+  readConflicts,
+  manifest,
+  survey,
+  PlaceError,
+  MARKER,
+};

@@ -1,0 +1,259 @@
+describe("adding an import to the site's folder", function () {
+  global.test.blog();
+
+  const fs = require("fs-extra");
+  const { join } = require("path");
+  const client = require("models/client");
+  const folder = require("storage/folder");
+  const sync = require("sync");
+  const place = require("../place");
+  const tempDir = require("helper/tempDir")();
+
+  let importDirectory;
+
+  // An import directory as a finished import leaves it: output/ holding
+  // files (path -> contents), a result.zip and the destination
+  async function finishedImport(files, path = "/Imported") {
+    importDirectory = join(
+      tempDir,
+      "import",
+      this.blog.id,
+      "Test-" + Date.now() + "." + Math.random().toString(16).slice(2)
+    );
+    for (const rel of Object.keys(files))
+      await fs.outputFile(join(importDirectory, "output", rel), files[rel]);
+    await fs.outputFile(join(importDirectory, "result.zip"), "zip");
+    await fs.outputJson(join(importDirectory, "destination.json"), {
+      type: "folder",
+      path,
+    });
+  }
+
+  function run(blog, mode) {
+    return place.place({ blog, importDirectory, importID: "test", mode });
+  }
+
+  const read = (blog, path) =>
+    folder.read(blog.id, path).then((buffer) => buffer.toString());
+
+  const exists = (blog, path) => folder.exists(blog.id, path);
+
+  beforeEach(function () {
+    spyOn(client, "publish").and.returnValue(Promise.resolve());
+  });
+
+  afterEach(async function () {
+    if (importDirectory) await fs.remove(importDirectory);
+  });
+
+  it("adds every file to a new folder and keeps the ZIP", async function () {
+    await finishedImport.call(this, {
+      "2024/01-02-hello/post.txt": "Link: /hello\n\n# Hello",
+      "2024/01-02-hello/_image.jpg": "jpg",
+      "Pages/about.txt": "Page: yes\n\n# About",
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("done");
+    expect(state.added).toBe(3);
+    expect(await read(this.blog, "/Imported/2024/01-02-hello/post.txt")).toBe(
+      "Link: /hello\n\n# Hello"
+    );
+    expect(await exists(this.blog, "/Imported/Pages/about.txt")).toBe(true);
+    expect(await fs.pathExists(join(importDirectory, "result.zip"))).toBe(true);
+    expect((await place.readState(importDirectory)).state).toBe("done");
+  });
+
+  it("stops before writing anything when a file is in the way", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/2024/01-02-hello.txt": "Mine",
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Theirs",
+      "2024/03-04-other.txt": "Other",
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("waiting");
+    expect(state.conflicts).toEqual({ files: 1, addresses: 0 });
+    expect(await read(this.blog, "/Imported/2024/01-02-hello.txt")).toBe(
+      "Mine"
+    );
+    expect(await exists(this.blog, "/Imported/2024/03-04-other.txt")).toBe(
+      false
+    );
+    const conflicts = await place.readConflicts(importDirectory);
+    expect(conflicts.files[0].path).toBe("/Imported/2024/01-02-hello.txt");
+  });
+
+  it("finds a file in the way whatever its case", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/imported/2024/01-02-HELLO.txt": "Mine",
+    });
+    await finishedImport.call(this, { "2024/01-02-hello.txt": "Theirs" });
+
+    expect((await run(this.blog)).state).toBe("waiting");
+  });
+
+  it("finds a file where the import needs a folder", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/2024": "a file called 2024",
+    });
+    await finishedImport.call(this, { "2024/01-02-hello.txt": "Theirs" });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("waiting");
+    expect((await place.readConflicts(importDirectory)).files[0].path).toBe(
+      "/Imported/2024"
+    );
+  });
+
+  it("joins folders already there as they are spelled", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/Notes/mine.txt": "Mine",
+    });
+    await finishedImport.call(
+      this,
+      { "notes/theirs.txt": "Theirs" },
+      "/imported"
+    );
+
+    expect((await run(this.blog)).state).toBe("done");
+    expect(await read(this.blog, "/Imported/Notes/theirs.txt")).toBe("Theirs");
+    expect(await read(this.blog, "/Imported/Notes/mine.txt")).toBe("Mine");
+  });
+
+  it("counts a file already there with the same bytes as added", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/2024/01-02-hello.txt": "Same",
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Same",
+      "2024/03-04-other.txt": "Other",
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("done");
+    expect(state.added).toBe(2);
+    expect(await read(this.blog, "/Imported/2024/03-04-other.txt")).toBe(
+      "Other"
+    );
+  });
+
+  it("skips a post in the way with its images and adds the rest", async function () {
+    await global.test.folder.writeFiles(this.blog.id, {
+      "/Imported/2024/01-02-hello/post.txt": "Mine",
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello/post.txt": "Theirs",
+      "2024/01-02-hello/image.jpg": "jpg",
+      "2024/03-04-other.txt": "Other",
+    });
+
+    expect((await run(this.blog)).state).toBe("waiting");
+
+    const state = await run(this.blog, "skip");
+
+    expect(state.state).toBe("done");
+    expect(state.skipped).toBe(1);
+    expect(await read(this.blog, "/Imported/2024/01-02-hello/post.txt")).toBe(
+      "Mine"
+    );
+    expect(
+      await exists(this.blog, "/Imported/2024/01-02-hello/image.jpg")
+    ).toBe(false);
+    expect(await read(this.blog, "/Imported/2024/03-04-other.txt")).toBe(
+      "Other"
+    );
+  });
+
+  it("stops when a post has an address the site already uses", async function () {
+    const blog = this.blog;
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/mine.txt": "Link: /hello\n\n# Mine",
+      });
+      await syncFolder.update("/mine.txt");
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Link: /Hello/\n\n# Theirs",
+    });
+
+    const state = await run(blog);
+
+    expect(state.state).toBe("waiting");
+    expect(state.conflicts).toEqual({ files: 0, addresses: 1 });
+    const conflicts = await place.readConflicts(importDirectory);
+    expect(conflicts.addresses[0]).toEqual(
+      jasmine.objectContaining({ address: "/hello", path: "/mine.txt" })
+    );
+    expect(await exists(blog, "/Imported/2024/01-02-hello.txt")).toBe(false);
+  });
+
+  it("leaves out files no client takes", async function () {
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Hello",
+      "2024/notes.tmp": "tmp",
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("done");
+    expect(state.ignored).toBe(1);
+    expect(await exists(this.blog, "/Imported/2024/notes.tmp")).toBe(false);
+  });
+
+  it("refuses an import that was cancelled, writing nothing", async function () {
+    await finishedImport.call(this, { "2024/01-02-hello.txt": "Hello" });
+    await fs.outputFile(join(importDirectory, "cancelled.txt"), "true");
+
+    await expectAsync(run(this.blog)).toBeRejectedWith(
+      jasmine.objectContaining({ code: "ENOTREADY" })
+    );
+    expect(await exists(this.blog, "/Imported/2024/01-02-hello.txt")).toBe(
+      false
+    );
+  });
+
+  it("stops when cancelled, keeping the import and its ZIP", async function () {
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Hello",
+      "2024/03-04-other.txt": "Other",
+    });
+    const writeFrom = require("clients/folder").writeFrom;
+    spyOn(require("clients/folder"), "writeFrom").and.callFake(async function (
+      ...args
+    ) {
+      await place.cancel(importDirectory);
+      return writeFrom(...args);
+    });
+
+    const state = await run(this.blog);
+
+    expect(state.state).toBe("cancelled");
+    expect(await fs.pathExists(join(importDirectory, "result.zip"))).toBe(true);
+    expect(await fs.pathExists(join(importDirectory, "cancelled.txt"))).toBe(
+      false
+    );
+
+    // and can be run again
+    require("clients/folder").writeFrom.and.callThrough();
+    expect((await run(this.blog)).state).toBe("done");
+  });
+
+  it("refuses a destination whose files would not be published", async function () {
+    await finishedImport.call(
+      this,
+      { "2024/01-02-hello.txt": "Hello" },
+      "/_old"
+    );
+
+    await expectAsync(run(this.blog)).toBeRejectedWith(
+      jasmine.objectContaining({ code: "ENOTREADY" })
+    );
+  });
+});

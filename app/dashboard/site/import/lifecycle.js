@@ -3,6 +3,7 @@ const fs = require("fs-extra");
 const { join } = require("path");
 const { randomUUID } = require("crypto");
 const LEASE_MS = 30000;
+const MARKER = "cancelled.txt";
 const context = new AsyncLocalStorage();
 const active = new Map();
 
@@ -12,9 +13,13 @@ function cancelled() {
   return error;
 }
 
-function create(directory) {
+// The marker is the file whose presence cancels this run: cancelled.txt for
+// the import itself, placement-cancelled.txt for adding its files to the
+// site's folder (place.js), which must never mark the import as cancelled,
+// since the download refuses the ZIP of a cancelled import
+function create(directory, { marker: markerName = MARKER } = {}) {
   const controller = new AbortController();
-  const marker = join(directory, "cancelled.txt");
+  const marker = join(directory, markerName);
   const leaseFile = join(directory, "running.txt");
   const owner = randomUUID();
   const lease = () => ({ owner, expiresAt: Date.now() + LEASE_MS });
@@ -75,8 +80,8 @@ function create(directory) {
   return state;
 }
 
-async function cancel(directory) {
-  await fs.outputFile(join(directory, "cancelled.txt"), "true");
+async function cancel(directory, { marker = MARKER } = {}) {
+  await fs.outputFile(join(directory, marker), "true");
   if (active.has(directory)) active.get(directory).abort();
 }
 
