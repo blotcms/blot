@@ -261,17 +261,29 @@ end
 
 -- Whether the visitor's blot_access cookie hashes to the Blot-Access value
 -- Node stored with a page of a password protected site (#3207)
+-- Checks every blot_access value: another site on blot.im can set one for
+-- the whole domain, ahead of this site's own (app/blog/middleware/password.js)
 local function allowed(expected)
-    local cookie = ngx.var.cookie_blot_access
+    local header = ngx.var.http_cookie
 
-    if not cookie or cookie == "" then
+    if not header or header == "" then
         return false
     end
 
-    local sha256 = resty_sha256:new()
-    sha256:update(cookie)
+    for value in string.gmatch(";" .. header, ";%s*blot_access=([^;]*)") do
+        value = value:match("^(.-)%s*$")
 
-    return resty_string.to_hex(sha256:final()) == expected
+        if value ~= "" then
+            local sha256 = resty_sha256:new()
+            sha256:update(value)
+
+            if resty_string.to_hex(sha256:final()) == expected then
+                return true
+            end
+        end
+    end
+
+    return false
 end
 
 -- Sets the stored headers. Returns true when the page belongs to a password

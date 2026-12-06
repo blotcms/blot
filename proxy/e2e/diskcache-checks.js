@@ -1497,6 +1497,16 @@ async function passwordProtected() {
   );
   check("Node was asked once", nodeCount(A, "/protected/page") === 1);
 
+  // Another blot.im site can plant a domain-wide cookie ahead of this one's
+  const planted = await req(A, host, "/protected/page", {
+    headers: { Cookie: "blot_access=junk; blot_access=e2e-access-token" },
+  });
+  check(
+    "a planted cookie ahead of the right one: HIT",
+    planted.status === 200 && cacheStatus(planted) === "HIT",
+    `${planted.status} ${cacheStatus(planted)}`
+  );
+
   for (const [name, headers] of [
     ["no cookie", {}],
     ["a wrong cookie", bad],
