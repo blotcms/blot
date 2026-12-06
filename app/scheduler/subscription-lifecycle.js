@@ -8,12 +8,51 @@ var removal = require("models/user/removal");
 var deletionDates = require("models/user/deletionDates");
 var deletionWarning = require("models/user/deletionWarning");
 var overdueReminder = require("models/user/overdueReminder");
+var paypalCapture = require("models/user/paypalCapture");
 
 // A run that finds more accounts than this to remove deletes none of them and
 // emails the list instead, in case a bug (or a Stripe outage that makes
 // everyone look overdue) has picked accounts that should stay. Removals then
 // need scripts/user/delete-users-to-remove.js.
 var MAX_REMOVALS_PER_RUN = 25;
+
+// Required when used: the webhook module loads the dashboard's helpers
+function paypalWebhook() {
+  return require("dashboard/webhooks/paypal_webhook");
+}
+
+// How long after a renewal was due PayPal has had to take it or report it
+var RENEWAL_SETTLED_MS = 24 * 60 * 60 * 1000;
+
+// Whether this run is about to act on a PayPal account from its stored
+// record: one overdue on PayPal (to close it, email it or queue its
+// removal), or one whose PayPal subscription has ended and isn't closed yet.
+// Also one that looks paid up but whose stored renewal date has passed: the
+// webhook for that renewal, paid or failed, was missed, and only PayPal can
+// say which.
+function paypalNeedsRefresh(user, overdue) {
+  if (!user.paypal || !user.paypal.id) return false;
+  if (!subscriptionLifecycle.paypalIsCurrent(user)) return false;
+
+  if (overdue.overdue) return overdue.provider === "paypal";
+
+  var billing = user.paypal.billing_info || {};
+  var renewal = Date.parse(billing.next_billing_time);
+
+  if (
+    String(user.paypal.status).toUpperCase() === "ACTIVE" &&
+    renewal &&
+    renewal < Date.now() - RENEWAL_SETTLED_MS
+  )
+    return true;
+
+  if (user.isDisabled) return false;
+
+  var details = subscriptionLifecycle.cancellationDetails(user);
+  return Boolean(
+    details.cancelled && details.periodEnded && details.provider === "paypal"
+  );
+}
 
 module.exports = async function processSubscriptionLifecycle() {
   var disabled = 0;
@@ -120,6 +159,22 @@ module.exports = async function processSubscriptionLifecycle() {
 
     if (!details.cancelled || !details.periodEnded) return;
 
+    // Suspended with nothing owed because Blot took the balance and PayPal
+    // would not reactivate it: paid, not suspended by hand
+    // (models/user/paypalCapture)
+    if (
+      details.provider === "paypal" &&
+      String(user.paypal.status).toUpperCase() === "SUSPENDED" &&
+      (await paypalCapture.awaitingActivation(user.uid, user.paypal.id))
+    ) {
+      console.log(
+        clfdate(),
+        "Subscription lifecycle leaving open, PayPal capture awaits reactivation",
+        user.email
+      );
+      return;
+    }
+
     var closedBefore = Boolean(user.isDisabled);
 
     if (!closedBefore) {
@@ -162,6 +217,21 @@ module.exports = async function processSubscriptionLifecycle() {
 
     try {
       overdue = await removal.overdueFor(user);
+
+      // The PayPal record stored on the account can be stale (a webhook
+      // missed, or saved before Blot read missed payments from it), which
+      // can make a paying customer look long overdue. Before this run
+      // closes or emails a PayPal account, it reads PayPal's own view,
+      // saves it, and decides on that.
+      if (paypalNeedsRefresh(user, overdue)) {
+        await paypalWebhook().updateSubscription(user.paypal.id);
+
+        var refreshed = await User.getById(user.uid);
+        if (!refreshed) return;
+
+        user = refreshed;
+        overdue = await removal.overdueFor(user);
+      }
     } catch (err) {
       // A Stripe hiccup for one unpaid user shouldn't stop the whole job
       // (or the removal email); they'll be picked up on the next run.

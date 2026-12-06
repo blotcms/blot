@@ -381,6 +381,138 @@ describe("scheduler subscription-lifecycle", function () {
     expect(this.reminder).not.toHaveBeenCalled();
   });
 
+  describe("PayPal", function () {
+    const paypalWebhook = require("dashboard/webhooks/paypal_webhook");
+
+    // Stored as suspended for a payment missed 40 days ago
+    function stale(uid) {
+      return {
+        uid: uid,
+        email: uid + "@example.com",
+        isDisabled: false,
+        subscription: {},
+        paypal: {
+          id: "I-" + uid,
+          status: "SUSPENDED",
+          billing_info: {
+            last_failed_payment: {
+              time: new Date(Date.now() - 40 * DAY).toISOString(),
+            },
+            failed_payments_count: 3,
+            outstanding_balance: { value: "5.00", currency_code: "USD" },
+          },
+        },
+      };
+    }
+
+    it("reads PayPal's own view before closing an account, and acts on it", async function () {
+      const context = this;
+      this.users = { paid: stale("paid") };
+
+      // PayPal shows it paid since
+      const refresh = spyOn(paypalWebhook, "updateSubscription").and.callFake(
+        async function (id) {
+          context.users.paid.paypal = {
+            id: id,
+            status: "ACTIVE",
+            billing_info: {
+              last_payment: { time: new Date().toISOString() },
+              failed_payments_count: 0,
+            },
+          };
+        }
+      );
+
+      await job();
+
+      expect(refresh).toHaveBeenCalledWith("I-paid");
+      expect(User.disable).not.toHaveBeenCalled();
+      expect(email.OVERDUE_CLOSURE).not.toHaveBeenCalled();
+    });
+
+    it("closes an account PayPal still shows overdue", async function () {
+      this.users = { behind: stale("behind") };
+
+      spyOn(paypalWebhook, "updateSubscription").and.returnValue(
+        Promise.resolve()
+      );
+
+      await job();
+
+      expect(User.disable).toHaveBeenCalled();
+      expect(email.OVERDUE_CLOSURE).toHaveBeenCalledWith(
+        "behind",
+        jasmine.any(Object)
+      );
+    });
+
+    it("leaves an account alone when PayPal can't be reached", async function () {
+      this.users = { unreachable: stale("unreachable") };
+
+      spyOn(paypalWebhook, "updateSubscription").and.callFake(async () => {
+        throw new Error("PayPal returned HTTP 503");
+      });
+
+      await job();
+
+      expect(User.disable).not.toHaveBeenCalled();
+      expect(this.reminder).not.toHaveBeenCalled();
+    });
+
+    it("does not look up a paying PayPal customer", async function () {
+      this.users = {
+        paying: {
+          uid: "paying",
+          email: "paying@example.com",
+          isDisabled: false,
+          subscription: {},
+          paypal: {
+            id: "I-paying",
+            status: "ACTIVE",
+            billing_info: {
+              last_payment: { time: new Date().toISOString() },
+            },
+          },
+        },
+      };
+
+      const refresh = spyOn(paypalWebhook, "updateSubscription");
+
+      await job();
+
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("looks up a PayPal customer whose stored renewal date has passed", async function () {
+      const user = {
+        uid: "missed",
+        email: "missed@example.com",
+        isDisabled: false,
+        subscription: {},
+        paypal: {
+          id: "I-missed",
+          status: "ACTIVE",
+          billing_info: {
+            last_payment: {
+              time: new Date(Date.now() - 33 * DAY).toISOString(),
+            },
+            next_billing_time: new Date(Date.now() - 3 * DAY).toISOString(),
+          },
+        },
+      };
+      this.users = { missed: user };
+
+      const refresh = spyOn(
+        paypalWebhook,
+        "updateSubscription"
+      ).and.returnValue(Promise.resolve(user.paypal));
+
+      await job();
+
+      expect(refresh).toHaveBeenCalledWith("I-missed");
+    });
+  });
+
   it("closes an overdue account only a week after its reminder", async function () {
     const context = this;
 

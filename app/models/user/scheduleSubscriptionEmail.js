@@ -4,6 +4,8 @@ var email = require("helper/email");
 var lock = require("helper/lock");
 var client = require("models/client");
 var debug = require("debug")("blot:user:scheduleSubscriptionEmail");
+var plans = require("models/plans");
+var subscriptionLifecycle = require("./subscriptionLifecycle");
 
 // The number of days before a subscription is renewed or
 // expired to send an email notification to the customer.
@@ -62,6 +64,8 @@ function sendingKey(uid, periodEnd) {
 function decide(user, now) {
   if (now === undefined) now = Date.now();
 
+  if (paypalRenews(user)) return decidePaypal(user, now);
+
   // This user does not have a subscription through Stripe
   if (!user || !user.subscription || !user.subscription.current_period_end)
     return null;
@@ -96,6 +100,63 @@ function decide(user, now) {
   return null;
 }
 
+// Whether the customer's plan is a PayPal subscription that renews: one that
+// is ACTIVE and has taken over from any Stripe subscription
+function paypalRenews(user) {
+  return Boolean(
+    user &&
+    user.paypal &&
+    String(user.paypal.status).toUpperCase() === "ACTIVE" &&
+    subscriptionLifecycle.paypalIsCurrent(user)
+  );
+}
+
+// PayPal subscribers on a yearly plan get the same renewal email as card
+// customers, at the same point. Monthly ones don't: a card customer's first
+// monthly renewal email offers switching to annual billing, which PayPal
+// subscriptions can't do. The period is keyed in seconds, as for Stripe.
+function decidePaypal(user, now) {
+  var plan = plans.fromPaypal(user.paypal.plan_id);
+  if (!plan || plan.interval !== "year") return null;
+
+  // Behind on payments: the overdue emails speak for it
+  if (subscriptionLifecycle.paypalOverdueStartedAtMs(user.paypal)) return null;
+
+  var next = subscriptionLifecycle.toMs(
+    user.paypal.billing_info && user.paypal.billing_info.next_billing_time
+  );
+  if (!next) return null;
+
+  var warningMs = next - DAYS_WARNING * MS_IN_DAY;
+  if (now < warningMs || now >= next) return null;
+
+  return { name: "UPCOMING_RENEWAL", periodEnd: Math.floor(next / 1000) };
+}
+
+// An ACTIVE PayPal subscription stored without its next billing time (an
+// old record, or one saved from a partial webhook): ask PayPal for it,
+// saving PayPal's view, rather than skip the customer
+async function withNextBillingTime(user) {
+  if (
+    !paypalRenews(user) ||
+    !user.paypal.id ||
+    (user.paypal.billing_info && user.paypal.billing_info.next_billing_time)
+  )
+    return user;
+
+  try {
+    // Required here: the webhook module loads models/user
+    await require("dashboard/webhooks/paypal_webhook").updateSubscription(
+      user.paypal.id
+    );
+  } catch (err) {
+    console.error("Could not refresh PayPal subscription", user.uid, err);
+    return user;
+  }
+
+  return await getUser(user.uid);
+}
+
 function getUser(uid) {
   return getById(uid);
 }
@@ -112,7 +173,7 @@ async function sendEmail(name, uid) {
 // the send and the durable marker can resend after the claim expires, which
 // is accepted: a duplicate warning beats a lost one.
 async function sendForUser(uid, now) {
-  var user = await getUser(uid);
+  var user = await withNextBillingTime(await getUser(uid));
   var decision = decide(user, now);
 
   if (!decision) return null;

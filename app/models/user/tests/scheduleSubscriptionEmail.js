@@ -87,6 +87,88 @@ describe("scheduleSubscriptionEmail", function () {
     });
   });
 
+  // PayPal annual subscribers get the renewal email a week before, as
+  // pricing.html promises
+  describe("decide for PayPal", function () {
+    var YEARLY = "P-TEST-YEARLY-44";
+    var MONTHLY = "P-TEST-MONTHLY-4";
+    var originalEnv;
+
+    beforeEach(function () {
+      originalEnv = {
+        BLOT_PAYPAL_MONTHLY_4: process.env.BLOT_PAYPAL_MONTHLY_4,
+        BLOT_PAYPAL_YEARLY_44: process.env.BLOT_PAYPAL_YEARLY_44,
+      };
+      process.env.BLOT_PAYPAL_MONTHLY_4 = MONTHLY;
+      process.env.BLOT_PAYPAL_YEARLY_44 = YEARLY;
+    });
+
+    afterEach(function () {
+      for (var name in originalEnv) {
+        if (originalEnv[name] === undefined) delete process.env[name];
+        else process.env[name] = originalEnv[name];
+      }
+    });
+
+    function paypal(daysLeft, extra) {
+      var next = now + daysLeft * DAY * 1000;
+      return Object.assign(
+        {
+          id: "I-RENEWS",
+          status: "ACTIVE",
+          plan_id: YEARLY,
+          quantity: "1",
+          billing_info: {
+            next_billing_time: new Date(next).toISOString(),
+            last_payment: {
+              time: new Date(next - 365 * DAY * 1000).toISOString(),
+            },
+            failed_payments_count: 0,
+          },
+        },
+        extra || {}
+      );
+    }
+
+    function decidePaypal(record, subscription) {
+      return subscriptionEmail.decide(
+        { subscription: subscription || {}, paypal: record },
+        now
+      );
+    }
+
+    it("sends the renewal email to an annual subscriber a week before", function () {
+      var record = paypal(5);
+      expect(decidePaypal(record)).toEqual({
+        name: "UPCOMING_RENEWAL",
+        periodEnd: Math.floor(
+          Date.parse(record.billing_info.next_billing_time) / 1000
+        ),
+      });
+      expect(decidePaypal(paypal(8)).name).toBe("UPCOMING_RENEWAL");
+    });
+
+    it("waits until the week before", function () {
+      expect(decidePaypal(paypal(9))).toBe(null);
+    });
+
+    it("skips monthly, cancelled, suspended and overdue subscriptions", function () {
+      expect(decidePaypal(paypal(5, { plan_id: MONTHLY }))).toBe(null);
+      expect(decidePaypal(paypal(5, { status: "CANCELLED" }))).toBe(null);
+      expect(decidePaypal(paypal(5, { status: "SUSPENDED" }))).toBe(null);
+
+      var overdue = paypal(5);
+      overdue.billing_info.failed_payments_count = 1;
+      expect(decidePaypal(overdue)).toBe(null);
+    });
+
+    it("leaves a Stripe customer's old PayPal record to Stripe", function () {
+      expect(
+        decidePaypal(paypal(5, { status: "CANCELLED" }), subscription(30))
+      ).toBe(null);
+    });
+  });
+
   describe("scan", function () {
     global.test.user();
 
@@ -123,6 +205,45 @@ describe("scheduleSubscriptionEmail", function () {
         return send[1] === spec.user.uid;
       });
     }
+
+    it("asks PayPal for a renewal date it doesn't have, rather than skip the subscriber", async function () {
+      var uid = this.user.uid;
+      var previous = process.env.BLOT_PAYPAL_YEARLY_44;
+      process.env.BLOT_PAYPAL_YEARLY_44 = "P-TEST-YEARLY-44";
+
+      var next = now + 5 * DAY * 1000;
+      var periodEnd = Math.floor(next / 1000);
+      this.periodEnds.push(periodEnd);
+
+      var record = {
+        id: "I-NO-NEXT-" + uid,
+        status: "ACTIVE",
+        plan_id: "P-TEST-YEARLY-44",
+        quantity: "1",
+        billing_info: {},
+      };
+
+      await setUser(uid, { subscription: {}, paypal: record });
+
+      var webhook = require("dashboard/webhooks/paypal_webhook");
+      spyOn(webhook, "updateSubscription").and.callFake(async function () {
+        var refreshed = Object.assign({}, record, {
+          billing_info: { next_billing_time: new Date(next).toISOString() },
+        });
+        await setUser(uid, { paypal: refreshed });
+        return refreshed;
+      });
+
+      try {
+        await subscriptionEmail.scan(now);
+      } finally {
+        if (previous === undefined) delete process.env.BLOT_PAYPAL_YEARLY_44;
+        else process.env.BLOT_PAYPAL_YEARLY_44 = previous;
+      }
+
+      expect(webhook.updateSubscription).toHaveBeenCalledWith(record.id);
+      expect(mine(this)).toEqual([["UPCOMING_RENEWAL", uid]]);
+    });
 
     it("sends once per user per period even when run twice", async function () {
       var uid = this.user.uid;

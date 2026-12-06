@@ -3,6 +3,7 @@ var email = require("helper/email");
 var overdueSince = require("./overdueSince");
 var key = require("./key");
 var deletionDates = require("./deletionDates");
+var paypalOverdue = require("./paypalOverdue");
 
 var DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -71,6 +72,14 @@ async function allowsClosure(user, overdue, now) {
 // is thrown.
 async function send(user, now) {
   now = now || Date.now();
+
+  // A PayPal customer behind on payments: the first email too, in case
+  // PayPal's webhook never brought it, then the reminder a week after it
+  if (paypalOverdue.episode(user || {})) {
+    var first = await paypalOverdue.sendFirst(user, now);
+    var reminded = await paypalOverdue.sendReminder(user, now);
+    return first || reminded;
+  }
 
   var subscription = user && user.subscription;
 

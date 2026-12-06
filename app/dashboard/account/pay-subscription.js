@@ -9,6 +9,9 @@ var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var Express = require("express");
 var PaySubscription = new Express.Router();
 
+// A PayPal customer behind on payments pays through PayPal instead
+PaySubscription.use(require("./pay-subscription-paypal"));
+
 PaySubscription.route("/")
 
   // First, make sure the customer has a subscription

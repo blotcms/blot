@@ -1,4 +1,5 @@
 const config = require("config");
+const paypalAPI = require("helper/paypal");
 const fetch = require("node-fetch");
 const User = require("models/user");
 const plans = require("models/plans");
@@ -28,7 +29,7 @@ paypal.get("/", async (req, res, next) => {
       );
 
     const response = await fetch(
-      `${config.paypal.api_base}/v1/billing/subscriptions/${subscriptionID}`,
+      `${config.paypal.api_base}/v1/billing/subscriptions/${encodeURIComponent(subscriptionID)}${paypalAPI.LOOKUP_QUERY}`,
       {
         headers: {
           "Content-Type": "application/json",

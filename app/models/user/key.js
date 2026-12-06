@@ -54,6 +54,51 @@ module.exports = {
     return "user:" + uid + ":deletion_warning:sending";
   },
 
+  // When the PayPal missed payment Blot last emailed a customer about
+  // started, so PayPal's retries, which move the failure date, are one
+  // episode (models/user/paypalOverdue)
+  paypalOverdueEpisode: function (uid, subscriptionId) {
+    return "user:" + uid + ":paypal_overdue_episode:" + subscriptionId;
+  },
+
+  // Held while the overdue payment page suspends, captures and reactivates
+  // a PayPal subscription (models/user/paypalCapture)
+  paypalPaymentLock: function (uid) {
+    return "user:" + uid + ":paypal_payment:lock";
+  },
+
+  // Counts the overdue payment page's captures PayPal turned down for one
+  // missed payment, so each new attempt gets its own PayPal-Request-Id
+  paypalCaptureAttempt: function (uid, subscriptionId, startedAt) {
+    return (
+      "user:" +
+      uid +
+      ":paypal_capture_attempt:" +
+      subscriptionId +
+      ":" +
+      startedAt
+    );
+  },
+
+  // Set when Blot captured a PayPal outstanding balance but PayPal would
+  // not reactivate the subscription, so it isn't taken as suspended by hand
+  paypalCapturedAwaitingActivation: function (uid, subscriptionId) {
+    return "user:" + uid + ":paypal_captured:" + subscriptionId;
+  },
+
+  // Claimed when Blot tells a PayPal customer a payment failed, once per
+  // missed payment (keyed on when it was due); holds when it was sent
+  paypalOverdueEmail: function (uid, subscriptionId, startedAt) {
+    return (
+      "user:" +
+      uid +
+      ":paypal_overdue_email:" +
+      subscriptionId +
+      ":" +
+      startedAt
+    );
+  },
+
   paypalCancelEmail: function (uid, subscriptionId) {
     return "user:" + uid + ":paypal_cancel_email:" + subscriptionId;
   },
