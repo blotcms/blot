@@ -31,6 +31,8 @@ function page(req, res) {
     isProtected,
     passwordMaxLength: Blog.password.MAX_LENGTH,
     discoverChecked: req.blog.includeInDiscover === true && !isProtected,
+    // The owner's choice, kept while protection is on and used again after
+    discoverStored: req.blog.includeInDiscover === true,
     discoverPluginClass:
       req.blog.includeInDiscover === true && !isProtected ? "checked" : "",
     changeOpen: req.query.change === "1" || changeFailed,
@@ -87,7 +89,7 @@ async function save(req, res) {
         return res.message(
           back,
           new Error(
-            "Discover is off while password protection is on. Turn off password protection to let your posts appear there."
+            "Your posts are kept off Discover while password protection is on."
           )
         );
 
