@@ -102,6 +102,30 @@
   </tbody>
 </table>
 
+<h2 id="ssl">SSL certificates</h2>
+<p>
+  Every custom domain is served over HTTPS with a free certificate from
+  <a href="https://letsencrypt.org">Let’s Encrypt</a>. There is nothing to
+  install, upload or pay for.
+</p>
+<p>
+  The certificate is issued automatically the first time someone visits your
+  domain over HTTPS, as long as the domain is set on your site and its DNS
+  records point to us. That first visit can take a few seconds while the
+  certificate is issued. Visits after that are served immediately.
+</p>
+<p>
+  Certificates last 90 days and renew automatically about 30 days before they
+  expire. A renewal that fails is retried every day and we are alerted if a
+  certificate gets close to expiring. If you set up both
+  <em>example.com</em> and <em>www.example.com</em>, each gets its own
+  certificate, so the redirect between them works over HTTPS too.
+</p>
+<p>
+  Renewal needs your DNS records to keep pointing to us. If you move the
+  domain elsewhere or remove it from your site, its certificate is not renewed.
+</p>
+
 <h2>Troubleshooting</h2>
 <p>If your domain doesn’t reach your site, check these:</p>
 <ul>
