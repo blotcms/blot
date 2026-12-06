@@ -9,7 +9,20 @@
 // Answers { status: "ok" } or { status: "down" }, or { status: "unknown" }
 // without an API key (BLOT_UPDOWN_API_KEY, read-only) or when updown can't
 // be reached, in which case the footer keeps what the page says.
+//
+// It also answers when the backups last finished, for the tiles on the
+// hosting guide (views/how/configure/hosting.html): backups, as ISO times
+// or null, of the hourly database backup, its daily offsite copy and the
+// daily offsite copy of the folders, as the Redis host's scripts record
+// them for check-redis-host.js. Times only: never sizes or counts.
 const config = require("config");
+const {
+  parseBackup,
+  parseStorageOffsite,
+  BACKUP_KEY,
+  OFFSITE_KEY,
+  STORAGE_OFFSITE_KEY,
+} = require("scheduler/check-redis-host");
 
 const API = "https://updown.io/api";
 const STATUS_PAGE_HOST = "status.blot.im";
@@ -26,6 +39,7 @@ let pending = null;
 // asked at most once a minute too
 let askedAt = 0;
 let statusPageChecks = null; // { tokens, at }
+let backupTimes = null; // { value, at }
 
 async function get(path) {
   const res = await fetch(API + path, {
@@ -100,6 +114,38 @@ async function status() {
   return "unknown";
 }
 
+const iso = (parsed) => (parsed ? new Date(parsed.time).toISOString() : null);
+
+// When each backup last finished, read again at most once a minute.
+// sendCommand keeps these off the client-side cache, since the Redis host
+// writes them from another client
+async function backups() {
+  if (backupTimes && Date.now() - backupTimes.at < FRESH)
+    return backupTimes.value;
+
+  try {
+    const client = require("models/client");
+    const [database, offsite, folders] = await client.sendCommand([
+      "MGET",
+      BACKUP_KEY,
+      OFFSITE_KEY,
+      STORAGE_OFFSITE_KEY,
+    ]);
+    backupTimes = {
+      value: {
+        database: iso(parseBackup(database)),
+        offsite: iso(parseBackup(offsite)),
+        folders: iso(parseStorageOffsite(folders)),
+      },
+      at: Date.now(),
+    };
+  } catch (err) {
+    console.error("Service status backups:", err.message);
+    if (!backupTimes) return null;
+  }
+  return backupTimes.value;
+}
+
 module.exports = async function (req, res, next) {
   // Only this spelling: the proxy bypasses its cache for /service-status
   // alone, and Express would otherwise answer /service-status/ and
@@ -107,9 +153,9 @@ module.exports = async function (req, res, next) {
   if (req.path !== "/service-status") return next();
 
   try {
-    const value = await status();
+    const [value, times] = await Promise.all([status(), backups()]);
     res.set("Cache-Control", "public, max-age=60");
-    res.json({ status: value });
+    res.json({ status: value, backups: times });
   } catch (err) {
     next(err);
   }
