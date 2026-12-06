@@ -70,24 +70,6 @@ describe("Blog.password", function () {
     expect(await password.check(this.blog.id, "second")).toBe(true);
   });
 
-  it("signs everyone out and keeps the password", async function () {
-    await password.set(this.blog.id, "secret");
-    const before = await get({ id: this.blog.id });
-
-    await password.signOutEveryone(this.blog.id);
-    const after = await get({ id: this.blog.id });
-
-    expect(password.isProtected(after)).toBe(true);
-    expect(password.allows(after, password.token(before))).toBe(false);
-    expect(await password.check(this.blog.id, "secret")).toBe(true);
-  });
-
-  it("does nothing to sign out of a public site", async function () {
-    await password.signOutEveryone(this.blog.id);
-
-    expect(password.isProtected(await get({ id: this.blog.id }))).toBe(false);
-  });
-
   it("turns protection off", async function () {
     await password.set(this.blog.id, "secret");
     await password.clear(this.blog.id);

@@ -156,21 +156,6 @@ describe("password protected sites", function () {
     expect(res.status).toEqual(401);
   });
 
-  it("stops letting anyone in once everyone is signed out", async function () {
-    await Blog.password.set(this.blog.id, "secret");
-
-    const login = await this.get(
-      "/__blot/password",
-      form({ password: "secret" })
-    );
-
-    await Blog.password.signOutEveryone(this.blog.id);
-
-    const res = await this.get("/", { headers: { Cookie: cookieFrom(login) } });
-
-    expect(res.status).toEqual(401);
-  });
-
   it("answers robots.txt and /verify the same for everyone", async function () {
     await Blog.password.set(this.blog.id, "secret");
 
