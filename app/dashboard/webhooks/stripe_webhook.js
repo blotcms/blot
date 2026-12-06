@@ -485,6 +485,14 @@ async function update_subscription(customer_id, subscription) {
     previousSubscription.id !== subscription.id
   )
     return;
+
+  // Nor does one the customer has left for PayPal, which keeps the account
+  // open (subscriptionLifecycle.paypalTakesOver): store it, nothing more
+  if (
+    subscription.status === "canceled" &&
+    subscriptionLifecycle.paypalTakesOver(user)
+  )
+    return await User.set(user.uid, { subscription: subscription });
   var shouldDisable =
     subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription);
 

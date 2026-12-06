@@ -21,13 +21,16 @@ function toMs(value) {
 }
 
 // Stripe timestamps are in seconds; 0 when missing
-// Whether a subscription's last invoice, for its current period, was never
-// paid: voided, written off or still open. latest_invoice is expanded by the
-// list above; without it the period counts as paid, as before.
+// Whether a subscription's current period was never paid: its last invoice
+// is the renewal for that period (not a proration for sites added in it)
+// and was voided, written off or left open. latest_invoice is expanded by
+// the list above; without it the period counts as paid, as before.
 function unpaidPeriod(subscription) {
   var invoice = subscription.latest_invoice;
 
   if (!invoice || typeof invoice !== "object") return false;
+
+  if (invoice.billing_reason !== "subscription_cycle") return false;
 
   return (
     invoice.status === "void" ||

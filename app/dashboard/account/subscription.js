@@ -1,4 +1,5 @@
 var Express = require("express");
+const { LRUCache } = require("lru-cache");
 var Subscription = new Express.Router();
 var User = require("models/user");
 var config = require("config");
@@ -34,7 +35,7 @@ Subscription.route("/cancel")
 
       // The page still loads without Stripe, going by the status alone
       try {
-        open = await openInvoices(req.user.subscription);
+        open = await cachedOpenInvoices(req.user.subscription);
       } catch (err) {
         console.log("Cancel: could not list open invoices", err);
       }
@@ -374,6 +375,29 @@ async function cancelPaypalSubscription(req, res, next) {
   }
 
   next();
+}
+
+// The cancel page's view of the open invoices, for a few minutes, so
+// visiting it again doesn't wait on Stripe. Keyed on the stored subscription's
+// status and period, which the webhook changes when Stripe issues, collects
+// or voids a renewal. Cancelling reads them afresh.
+const openInvoicesCache = new LRUCache({ max: 1000, ttl: 5 * 60 * 1000 });
+
+async function cachedOpenInvoices(subscription) {
+  const cacheKey = [
+    subscription.id,
+    subscription.status,
+    subscriptionLifecycle.stripePeriodEndAtMs(subscription),
+  ].join(":");
+
+  let open = openInvoicesCache.get(cacheKey);
+
+  if (!open) {
+    open = await openInvoices(subscription);
+    openInvoicesCache.set(cacheKey, open);
+  }
+
+  return open;
 }
 
 // The open invoices of a Stripe subscription, which are voided if it is

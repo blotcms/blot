@@ -664,6 +664,20 @@ describe("Stripe subscription webhooks", function () {
       expect(email.CLOSED).not.toHaveBeenCalled();
     });
 
+    it("keeps open an account that moved to PayPal", async function () {
+      await setUser(this.user.uid, {
+        paypal: { id: "I-NEW", status: "ACTIVE" },
+      });
+
+      const response = await post(this, deleted(this));
+
+      expect(response.status).toBe(200);
+      const user = await getUser(this.user.uid);
+      expect(user.subscription.status).toBe("canceled");
+      expect(user.isDisabled).toBeFalsy();
+      expect(email.CLOSED).not.toHaveBeenCalled();
+    });
+
     it("ignores a restart that expired before its first payment", async function () {
       this.ended.id = "sub_restart";
       this.ended.status = "incomplete_expired";

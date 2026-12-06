@@ -163,7 +163,13 @@ describe("removal confirmRemoval and deleteAccount", function () {
 
   it("lets go an account whose unpaid renewal was cancelled at once", async function () {
     providerCheck._setStripe(
-      stripeWith([cancelledEarly({ id: "in_1", status: "void" })])
+      stripeWith([
+        cancelledEarly({
+          id: "in_1",
+          status: "void",
+          billing_reason: "subscription_cycle",
+        }),
+      ])
     );
 
     expect((await removal.confirmRemoval(this.user.uid)).keep).toBeUndefined();
@@ -171,7 +177,29 @@ describe("removal confirmRemoval and deleteAccount", function () {
 
   it("keeps an account cancelled at once until its paid period is over", async function () {
     providerCheck._setStripe(
-      stripeWith([cancelledEarly({ id: "in_1", status: "paid" })])
+      stripeWith([
+        cancelledEarly({
+          id: "in_1",
+          status: "paid",
+          billing_reason: "subscription_cycle",
+        }),
+      ])
+    );
+
+    expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
+      "sub_gone ended"
+    );
+  });
+
+  it("keeps a paid period whose last invoice was a voided proration", async function () {
+    providerCheck._setStripe(
+      stripeWith([
+        cancelledEarly({
+          id: "in_1",
+          status: "void",
+          billing_reason: "subscription_update",
+        }),
+      ])
     );
 
     expect((await removal.confirmRemoval(this.user.uid)).keep).toContain(
