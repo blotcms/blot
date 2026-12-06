@@ -47,6 +47,8 @@ const LOCK_RETRIES = 8;
 const MARKER = "placement-cancelled.txt";
 const STATE_FILE = "placement.json";
 const CONFLICTS_FILE = "conflicts.json";
+// What a run that skipped conflicts left out, for the person to see
+const SKIPPED_FILE = "skipped.json";
 
 class PlaceError extends Error {
   constructor(message, code) {
@@ -330,13 +332,23 @@ async function writeState(importDirectory, state) {
   });
 }
 
-async function readConflicts(importDirectory) {
+async function readJsonOrNull(path) {
   try {
-    return await fs.readJson(join(importDirectory, CONFLICTS_FILE));
+    return await fs.readJson(path);
   } catch (err) {
     if (err.code === "ENOENT") return null;
     throw err;
   }
+}
+
+function readConflicts(importDirectory) {
+  return readJsonOrNull(join(importDirectory, CONFLICTS_FILE));
+}
+
+// { files: [{ group, path }], addresses: [{ group, address, path }] }, as
+// conflicts.json: what the last run that skipped conflicts left out
+function readSkipped(importDirectory) {
+  return readJsonOrNull(join(importDirectory, SKIPPED_FILE));
 }
 
 // As the import's own status (init.js): in status.txt for the list, and
@@ -434,6 +446,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
   const base = destination.path === "/" ? "" : destination.path;
   const state = {
     path: destination.path,
+    // Kept so that trying a failed or interrupted run again skips as it did
+    mode,
     state: "running",
     total: 0,
     added: 0,
@@ -448,6 +462,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
 
   try {
     await writeState(importDirectory, state);
+    // What an earlier run skipped is no longer this run's
+    await fs.remove(join(importDirectory, SKIPPED_FILE));
     await status("Adding to " + destination.path);
     lease.check();
 
@@ -466,6 +482,10 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
     const plan = surveyed.plan.filter(
       (item) => !surveyed.blocked.has(item.group.id)
     );
+    const skipped = {
+      files: [...surveyed.conflicts.files],
+      addresses: [...surveyed.conflicts.addresses],
+    };
     const size = (item) => item.files.length + item.present.length;
     state.skipped = surveyed.blocked.size;
     state.total = plan.reduce((sum, item) => sum + size(item), 0);
@@ -540,6 +560,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
               }
           if (retry) present.length = 0;
           state.skipped += again.blocked.size;
+          skipped.files.push(...again.conflicts.files);
+          skipped.addresses.push(...again.conflicts.addresses);
           state.total -= again.plan
             .filter((item) => again.blocked.has(item.group.id))
             .reduce((sum, item) => sum + size(item), 0);
@@ -572,6 +594,7 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
       await writeState(importDirectory, state);
     }
 
+    await fs.outputJson(join(importDirectory, SKIPPED_FILE), skipped);
     state.state = "done";
     await writeState(importDirectory, state);
     await status("Added to " + destination.path);
@@ -631,6 +654,7 @@ module.exports = {
   startable,
   readState,
   readConflicts,
+  readSkipped,
   manifest,
   survey,
   PlaceError,
