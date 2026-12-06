@@ -10,9 +10,12 @@
   "reliability": {
     "uptime_year": "99.98",
     "outages": 9,
-    "downtime": "1 h 11 min",
-    "days_since_outage": "89",
+    "downtime": "71 min",
     "longest_outage": "25 min",
+    "downtime_long": "71 minutes",
+    "downtime_class": "",
+    "longest_outage_long": "25 minutes",
+    "longest_outage_class": "",
     "calendar": {
       "weeks": [
         {
@@ -1759,6 +1762,57 @@
           ]
         }
       ],
+      "months": [
+        {
+          "name": "Jan",
+          "left": 41.2
+        },
+        {
+          "name": "Feb",
+          "left": 97.7
+        },
+        {
+          "name": "Mar",
+          "left": 154.2
+        },
+        {
+          "name": "Apr",
+          "left": 210.8
+        },
+        {
+          "name": "May",
+          "left": 267.3
+        },
+        {
+          "name": "Jun",
+          "left": 323.8
+        },
+        {
+          "name": "Jul",
+          "left": 380.4
+        },
+        {
+          "name": "Aug",
+          "left": 436.9
+        },
+        {
+          "name": "Sep",
+          "left": 493.4
+        },
+        {
+          "name": "Oct",
+          "left": 549.9
+        },
+        {
+          "name": "Nov",
+          "left": 606.5
+        },
+        {
+          "name": "Dec",
+          "left": 663
+        }
+      ],
+      "width": 684,
       "up_days": 357,
       "days": 365
     }
@@ -1766,11 +1820,12 @@
   "speed": {
     "check": "Sites",
     "average_seconds": "0.16",
-    "within_250": "94.5",
-    "render": {
-      "p50_seconds": "0.002",
-      "p95_seconds": "0.025",
-      "p99_seconds": "0.071"
+    "full_seconds": "0.45",
+    "within_500": "99.6",
+    "slowest": {
+      "city": "Cape Town",
+      "country": "South Africa",
+      "seconds": "0.26"
     },
     "locations_count": 10,
     "locations": [
