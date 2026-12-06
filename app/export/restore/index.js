@@ -38,8 +38,18 @@ const STEPS = [
 // Files per sync
 const FOLDER_BATCH = 100;
 
-// Settings a restore never takes from an export: the blog keeps its own
-const KEEP = ["id", "owner", "cacheID", "status", "isDisabled", "handle"];
+// Settings a restore never takes from an export, since the blog keeps its
+// own. accessVersion is one because the password is never exported, so a
+// restored site starts public (#3207); collect.js leaves it out as well.
+const KEEP = [
+  "id",
+  "owner",
+  "cacheID",
+  "status",
+  "isDisabled",
+  "handle",
+  "accessVersion",
+];
 
 // Set on their own, after the rest: the domain may be claimed, and the
 // template is only there once the templates and folder are
