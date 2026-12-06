@@ -341,6 +341,23 @@ body > .documentation-layout {
   letter-spacing: -.04px;
 }
 
+/* The documentation's sidebar sits in a track the height of its grid row
+   (partials/documentation-layout.html), so it sticks only that far: a
+   sticky grid item would stick down to the grid's end, over the footer.
+   contain: size keeps the track from making the row taller, and the
+   sidebar's margin stops it 300px above the footer, less the footer's own
+   64px margin */
+.documentation-sidebar-track {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  contain: size;
+}
+
+.documentation-sidebar-track > .documentation-sidebar {
+  margin-bottom: 236px;
+}
+
 /* The sidebar's links on the article's 20px line, 24px apart */
 .documentation-sidebar {
   line-height: 20px;
@@ -570,6 +587,7 @@ body > .documentation-layout {
 
 /* Narrower, the sidebar goes, and Contents takes its place */
 @media (max-width: 1080px) {
+  .documentation-sidebar-track,
   .documentation-sidebar,
   .documentation-toc {
     display: none;
