@@ -165,7 +165,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.card-list):not(.tool-cells) > li {
+.documentation-article > ul:not(.card-grid):not(.card-list):not(.tool-cells):not(.hosting-stats)
+  > li {
   font-size: 16px;
   line-height: 24px;
 }
@@ -763,8 +764,8 @@ body > .documentation-layout {
     var(--card-ring),
     var(--card-drop);
   color: var(--medium-text-color);
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .hosting-stats b {
