@@ -1,69 +1,46 @@
 <h1>Hosting</h1>
 
-<p>Your site is hosted for you. There is no server to set up or look after, and every site is served over HTTPS with an <a href="#ssl">SSL certificate</a> we provide. We constantly update the infrastructure that hosts your site, to deploy updates and maintain the security and integrity of your site.</p>
-
-<h2 id="how-your-site-is-served">How your site is served</h2>
-
-<p>Your site’s pages are served from our servers in Oregon, USA. Its images, stylesheets and scripts come from a CDN with edge servers in ten cities, close to the people who visit your site.</p>
+<p>Your site is hosted for you. There is no server to set up or look after, and every site is served over HTTPS with an <a href="#ssl">SSL certificate</a> we provide. We constantly update the infrastructure that hosts your site, to deploy updates and maintain the security and integrity of your site. Your site’s pages are served from our servers in Oregon, USA. Its images, stylesheets and scripts come from a CDN with edge servers in ten cities, close to the people who visit your site.</p>
 
 <!-- The CDN's edges on Tobler's hyperelliptical projection, drawn by
      scripts/development/hosting-map/build.mjs -->
 <figure class="hosting-map">
-  <img src="{{#cdn}}/images/configure/hosting-map.svg{{/cdn}}" width="960" height="485" alt="A world map of our servers in Oregon and the CDN’s edge servers in Los Angeles, Dallas, Chicago, Miami, São Paulo, Paris, Frankfurt, Singapore, Hong Kong and Tokyo" loading="lazy" decoding="async">
+  <img src="{{#cdn}}/images/configure/hosting-map.svg{{/cdn}}" width="960" height="485" alt="A world map of our servers in Oregon and the CDN’s edge servers in Los Angeles, Dallas, Chicago, Miami, São Paulo, Paris, Frankfurt, Singapore, Hong Kong and Tokyo" decoding="async">
   <figcaption>Our servers in Oregon and our CDN’s edge server locations.</figcaption>
 </figure>
 
-<h2 id="speed">Speed</h2>
-
-<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
-
-{{#hostingStats}}
-<!-- From updown.io, built by npm run hosting-stats
-     (documentation/hosting-stats) -->
-{{#speed}}
-<ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b>{{average_seconds}} s</b> Average response, past 30 days</li>
-<li><b>{{within_250}}%</b> Answered within 0.25 s, past 30 days</li>
-{{#render}}<li><b>{{p50_seconds}} s</b> Median page build, past 30 days</li>{{/render}}
-<li><b>{{locations_count}}</b> Cities checking every {{check_every}}</li>
-</ul>
-<!-- Each city's average, on the About page's thank-you grid
-     (css/public-pages.css, .about-credits) -->
-<div class="about-credits hosting-cities"><ul role="list" aria-label="Average response by city">
-{{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
-</ul></div>
-<p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
-{{/speed}}
-{{/hostingStats}}
-
 <h2 id="reliability">Reliability</h2>
 
-<p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention.</p>
+<p>Two copies of the service run side by side on our server, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention. The uptime below comes from an independent monitoring service outside our network, which checks your site, the dashboard and the CDN from ten cities around the world.</p>
 
 <p><a class="link-pill" href="https://status.blot.im"><span>View the status page</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
 {{#hostingStats}}
 {{#reliability}}
 <ul class="hosting-stats" aria-label="Uptime over the past 12 months">
-<li><b>{{uptime_year}}%</b> Uptime, past 12 months</li>
-{{#calendar}}<li><b>{{up_days}}</b> Days without downtime, past 12 months</li>{{/calendar}}
-<li><b>{{longest_outage}}</b> Longest outage, past 12 months</li>
-<li><b>{{days_since_outage}}</b> Days since the last outage</li>
+<li><b>{{uptime_year}}%</b> Uptime of all services, past 12 months</li>
+<li><b class="{{downtime_class}}"><span class="stat-long">{{downtime_long}}</span><span class="stat-short">{{downtime}}</span></b> Total downtime, past 12 months</li>
+<li><b>{{outages}}</b> Outages, past 12 months</li>
+<li><b class="{{longest_outage_class}}"><span class="stat-long">{{longest_outage_long}}</span><span class="stat-short">{{longest_outage}}</span></b> Longest outage, past 12 months</li>
 </ul>
 
 <!-- Each square a day of the past year, weeks as columns from Sunday
-     to Saturday, in a card drawn as GitHub's contributions calendar -->
+     to Saturday, as GitHub's contributions calendar, under a timeline
+     notched at each month -->
 {{#calendar}}
 <figure class="uptime-calendar">
 <div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
-<div class="uptime-calendar-weekdays" aria-hidden="true"><span></span><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+<div class="uptime-calendar-year">
+<div class="uptime-calendar-timeline" style="width: {{width}}px" aria-hidden="true">
+{{#months}}<span class="uptime-calendar-month" style="left: {{left}}px">{{name}}</span>{{/months}}
+</div>
 <div class="uptime-calendar-weeks">
 {{#weeks}}
 <div class="uptime-calendar-week" aria-hidden="true">
-<span class="uptime-calendar-month">{{month}}</span>
 {{#days}}<span class="uptime-calendar-day is-{{state}}" title="{{title}}"></span>{{/days}}
 </div>
 {{/weeks}}
+</div>
 </div>
 </div>
 <figcaption>
@@ -75,9 +52,30 @@
 {{/reliability}}
 {{/hostingStats}}
 
-<h2 id="ssl">SSL certificates</h2>
+<p>Every site is served from one facility in Oregon on a single server. If that facility goes down, every site goes down with it until we bring it back. There is no second region yet. Your files stay in your own folder throughout and we back up hourly, with a copy kept offsite every day.</p>
 
-<p>Every custom domain is served over HTTPS with an SSL certificate we provide, included as part of the service. The certificate is issued automatically the first time someone visits your domain over HTTPS, and renews automatically before it expires, as long as your DNS records still point to us.</p>
+<h2 id="speed">Speed</h2>
+
+<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
+
+{{#hostingStats}}
+<!-- From the external checks, built by npm run hosting-stats
+     (documentation/hosting-stats) -->
+{{#speed}}
+<ul class="hosting-stats" aria-label="Response times over the past 30 days">
+<li><b><span class="stat-long">{{full_seconds}} seconds</span><span class="stat-short">{{full_seconds}} s</span></b> Full first visit, past 30 days</li>
+<li><b><span class="stat-long">{{average_seconds}} seconds</span><span class="stat-short">{{average_seconds}} s</span></b> Time to first byte, past 30 days</li>
+{{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
+<li><b>{{within_500}}%</b> Answered within 0.5 s, past 30 days</li>
+</ul>
+<!-- Each city's average, on the homepage's grid of tools
+     (css/home.css, .tool-cells) -->
+<ul class="tool-cells hosting-cities" role="list" aria-label="Average time to first byte by city">
+{{#locations}}<li><span class="tool-cells-text"><span class="tool-cells-name">{{city}}</span><span class="tool-cells-time">{{seconds}} seconds</span></span></li>{{/locations}}
+</ul>
+<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
+{{/speed}}
+{{/hostingStats}}
 
 <h2 id="security">Security</h2>
 
@@ -92,7 +90,7 @@
 
 <h2 id="backups">Backups</h2>
 
-<p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month.</p>
+<p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. They are stored across several separate facilities in Oregon, so losing one doesn’t lose them. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month.</p>
 
 <!-- The schedule, which a script swaps for how long ago each backup
      finished, from /service-status (site/service-status.js). The proxy
@@ -132,3 +130,6 @@
 })();
 </script>
 
+<h2 id="ssl">SSL certificates</h2>
+
+<p>Every custom domain is served over HTTPS with an SSL certificate we provide, included as part of the service. The certificate is issued automatically the first time someone visits your domain over HTTPS, and renews automatically before it expires, as long as your DNS records still point to us.</p>

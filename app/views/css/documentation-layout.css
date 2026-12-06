@@ -728,10 +728,13 @@ body > .documentation-layout {
   margin: 20px 0;
 }
 
+/* The map's own proportions held before it loads, so nothing below it
+   moves when it arrives */
 .hosting-map img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 960 / 485;
 }
 
 .hosting-map figcaption {
@@ -768,6 +771,37 @@ body > .documentation-layout {
   line-height: 20px;
 }
 
+/* A figure's units in full, or abbreviated where its tile is too narrow
+   for them on one line: "0.45 seconds" or "0.45 s", "1 hour 11 minutes"
+   or "1 h 11 min" (.is-wide). Without container queries, in full */
+.hosting-stats li {
+  container-type: inline-size;
+}
+
+.hosting-stats .stat-short {
+  display: none;
+}
+
+@container (max-width: 115px) {
+  .hosting-stats .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .stat-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 153px) {
+  .hosting-stats .is-wide .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .is-wide .stat-short {
+    display: inline;
+  }
+}
+
 .hosting-stats b {
   display: block;
   margin-bottom: 2px;
@@ -784,70 +818,97 @@ body > .documentation-layout {
   }
 }
 
-/* Each city's time under its name */
-.hosting-cities span {
+/* The cities on the homepage's grid of tools (css/home.css, .tool-cells),
+   each cell its name over its time, as tall as a 32px icon */
+.hosting-cities {
+  --tool-cells-icon: 32px;
+}
+
+/* Four to a row from 641px, as the tiles above, and within the column
+   rather than past it as the tools pages' grid is */
+@media (min-width: 641px) {
+  .documentation-article > .tool-cells.hosting-cities {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-right: 0;
+  }
+}
+
+.hosting-cities li {
+  display: flex;
+  align-items: center;
+  min-height: var(--tool-cells-icon);
+}
+
+.hosting-cities .tool-cells-time {
   display: block;
+  color: var(--light-text-color);
   font-variant-numeric: tabular-nums;
 }
 
-/* Rows further apart than the names', each two lines */
-.documentation-article > .about-credits.hosting-cities ul {
-  row-gap: 12px;
-}
-
-.hosting-cities span,
-.hosting-stats-note {
-  color: var(--medium-text-color);
-}
-
-.hosting-stats-note {
+/* Set as Sync's caption under its table is (.sync-speeds figcaption),
+   past the 16px the article gives its paragraphs */
+.documentation-article > p.hosting-stats-note {
+  margin: 12px 0 0;
+  color: var(--light-text-color);
   font-size: 12px;
   line-height: 16px;
 }
 
-/* The past year as GitHub's contributions calendar: a card, a column a
-   week from Sunday to Saturday, its month above it, a 10px dot a day with
-   3px between. The card is as wide as the year, at most the column's
-   width; where the column is narrower the oldest weeks are cut off on the
-   left, so the latest always show */
+/* The past year as GitHub's contributions calendar: a column a week from
+   Sunday to Saturday, an 8px dot a day with 5px between, under a timeline
+   notched where each month begins, its name centred under the notch. As wide as
+   the year, at most the column's width; where the column is narrower the
+   oldest weeks are cut off on the left, so the latest always show */
 .uptime-calendar {
-  --dot: 10px;
-  --dot-gap: 3px;
+  /* Each day a 13px cell, an 8px dot and the 5px gap after it
+     (documentation/hosting-stats/build.js, WEEK_PX and DOT_PX) */
+  --dot: 8px;
+  --dot-gap: 5px;
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
-  margin: 20px 0;
-  padding: 16px 16px 12px;
-  /* The same white card as the tiles above */
-  border-radius: var(--large-border-radius);
-  background: var(--background-color);
-  box-shadow:
-    var(--card-ring),
-    var(--card-drop);
+  margin: 24px 0 20px;
 }
 
 .uptime-calendar-grid {
   display: flex;
 }
 
-/* Weeks that don't fit overflow to the left, where they are clipped */
-.uptime-calendar-weeks {
+/* The timeline over the weeks. What doesn't fit overflows to the left,
+   where it is clipped */
+.uptime-calendar-year {
   display: flex;
   flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: var(--dot-gap);
+  flex-direction: column;
+  align-items: flex-end;
   min-width: 0;
   overflow: hidden;
-  /* The cut-off weeks fade out rather than stop at an edge. The column
-     is narrower than the year at every width, so they always are */
+  border-top: 1px solid var(--dark-border-color);
+  /* The cut-off weeks, and the timeline over them, fade out rather than
+     stop at an edge */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
   mask-image: linear-gradient(to right, transparent, #000 32px);
 }
 
-.uptime-calendar-week,
-.uptime-calendar-weekdays {
+/* As wide as the weeks (documentation/hosting-stats/build.js), each
+   month placed along it, a notch then its name */
+.uptime-calendar-timeline {
+  position: relative;
+  flex: none;
+  height: 20px;
+  margin-bottom: 6px;
+}
+
+.uptime-calendar-weeks {
+  display: flex;
+  flex: none;
+  gap: var(--dot-gap);
+}
+
+.uptime-calendar-week {
   display: grid;
-  grid-template-rows: 20px repeat(7, var(--dot));
+  grid-template-rows: repeat(7, var(--dot));
   row-gap: var(--dot-gap);
 }
 
@@ -855,28 +916,27 @@ body > .documentation-layout {
   flex: none;
 }
 
-.uptime-calendar-weekdays {
-  flex: 0 0 30px;
-  margin-right: 4px;
-  overflow: visible;
-  color: var(--light-text-color);
-  font-size: 10px;
-  line-height: var(--dot);
-  white-space: nowrap;
-}
-
-/* The weekday's name a little taller than its row, centred on it */
-.uptime-calendar-weekdays span {
-  display: flex;
-  align-items: center;
-}
-
+/* Centred on its notch, at its left */
 .uptime-calendar-month {
-  width: var(--dot);
+  position: absolute;
+  top: 0;
+  padding: 6px 0 0;
+  transform: translateX(-50%);
   color: var(--light-text-color);
   font-size: 10px;
   line-height: 14px;
   white-space: nowrap;
+}
+
+/* The month's notch, down from the timeline above its name */
+.uptime-calendar-month::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: var(--dark-border-color);
 }
 
 .uptime-calendar-day {
@@ -921,8 +981,8 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-legend .uptime-calendar-day {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   margin: 0 2px 0 10px;
   vertical-align: -1px;
 }
