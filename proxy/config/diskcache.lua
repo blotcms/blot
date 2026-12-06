@@ -35,6 +35,7 @@ local resty_lock = require("resty.lock")
 local ngx_pipe = require("ngx.pipe")
 local resty_random = require("resty.random")
 local resty_string = require("resty.string")
+local resty_sha256 = require("resty.sha256")
 
 local diskcache = {}
 diskcache.__index = diskcache
@@ -258,6 +259,26 @@ local function weak(etag)
     return "W/" .. etag
 end
 
+-- Whether the visitor's blot_access cookie hashes to the Blot-Access value
+-- Node stored with a page of a password protected site (#3207)
+local function allowed(expected)
+    local cookie = ngx.var.cookie_blot_access
+
+    if not cookie or cookie == "" then
+        return false
+    end
+
+    local sha256 = resty_sha256:new()
+    sha256:update(cookie)
+
+    return resty_string.to_hex(sha256:final()) == expected
+end
+
+-- Sets the stored headers. Returns true when the page belongs to a password
+-- protected site and the visitor has not entered its password: it has then
+-- handed the request to @blot_password, which asks Node for the form, and
+-- the caller stops. A public site has no Blot-Access header, so all this
+-- adds to its hit is one lookup in the table built below.
 local function send_headers(meta)
     -- a header Node sent more than once (Link) is set once, as a list:
     -- assigning each value would keep only the last
@@ -270,6 +291,18 @@ local function send_headers(meta)
             table.insert(values[name], pair[2])
         else
             values[name] = { pair[2] }
+        end
+    end
+
+    local access = values["blot-access"]
+
+    if access then
+        -- never sent to the visitor
+        values["blot-access"] = nil
+
+        if not allowed(access[1]) then
+            ngx.exec("@blot_password")
+            return true
         end
     end
 
@@ -310,7 +343,10 @@ function diskcache.access(self)
             return
         end
 
-        send_headers(meta)
+        if send_headers(meta) then
+            return
+        end
+
         ngx.status = meta.s
 
         if #content > 0 and method ~= "HEAD" then
@@ -320,7 +356,9 @@ function diskcache.access(self)
         return ngx.exit(ngx.HTTP_OK)
     end
 
-    send_headers(meta)
+    if send_headers(meta) then
+        return
+    end
 
     if meta.e then
         -- brotli_static sends the .br copy (meta.b) to a client that accepts

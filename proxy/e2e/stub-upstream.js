@@ -18,6 +18,13 @@ const BIND = process.env.STUB_BIND || "127.0.0.1";
 // /__count?path=/some/path.
 const counts = {};
 
+// The access token of the /protected pages, and what Node sends the proxy
+const PROTECTED_TOKEN = "e2e-access-token";
+const PROTECTED_HASH = require("crypto")
+  .createHash("sha256")
+  .update(PROTECTED_TOKEN)
+  .digest("hex");
+
 // A deterministic ~3 MB body (not compressible as a type, see /large)
 const LARGE = Buffer.alloc(3 * 1024 * 1024, "blot-large-body-");
 
@@ -458,6 +465,35 @@ const handler = (req, res) => {
   if (url.pathname === "/boom") {
     res.writeHead(500);
     res.end("boom");
+    return;
+  }
+  // A password protected site, as app/blog/middleware/password.js answers
+  // for it (#3207): a visitor with the cookie gets the page marked with
+  // Blot-Access, anyone else the uncached 401 form
+  if (url.pathname.startsWith("/protected")) {
+    const cookie = /(?:^|;\s*)blot_access=([^;]*)/.exec(
+      req.headers.cookie || ""
+    );
+    if (!cookie || cookie[1] !== PROTECTED_TOKEN) {
+      res.writeHead(401, {
+        "Content-Type": "text/html; charset=utf-8",
+        "WWW-Authenticate": "Blot-Password",
+        "Cache-Control": "no-store",
+      });
+      res.end("password form " + url.pathname);
+      return;
+    }
+    const missing = url.pathname.startsWith("/protected/missing");
+    res.writeHead(missing ? 404 : 200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Blot-Access": PROTECTED_HASH,
+    });
+    res.end(
+      (missing ? "missing " : "protected page ") +
+        url.pathname +
+        " " +
+        "a repeatable filler sentence. ".repeat(40)
+    );
     return;
   }
   if (url.pathname.startsWith("/notfound")) {
