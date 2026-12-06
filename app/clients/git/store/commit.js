@@ -46,9 +46,9 @@
 // can hash and deflate many files before it takes its lock, and then pass
 // `prepared` to commit() in place of the changes (see prepare below).
 //
-// Unless given, the message is "Updated <path>" or "Removed <path>" for one change, and
-// "Updated N files", "Removed N files" or "Updated N files and removed M
-// files" for more than one.
+// Unless given, the message is "Updated <path>" or "Removed <path>" for one
+// change, and "Updated N files", "Removed N files" or "Updated N files and
+// removed M files" for more than one.
 //
 // The steps, in the order they run:
 //
