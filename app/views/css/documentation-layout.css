@@ -859,7 +859,7 @@ body > .documentation-layout {
   margin-right: 4px;
   overflow: visible;
   color: var(--light-text-color);
-  font-size: 12px;
+  font-size: 10px;
   line-height: var(--dot);
   white-space: nowrap;
 }
