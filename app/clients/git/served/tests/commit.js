@@ -205,6 +205,140 @@ describe("git store: Blot's own writes", function () {
       expect((await current(this)).seq).toBe(before.seq);
       expect(await folder.has(this.blog.id, "/Imported")).toBe(false);
     });
+
+    it("refuses a file and a folder at one path, in any case, writing nothing", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var before = await current(this);
+
+      for (var batch of [
+        { "/Imported/a": "File", "/imported/A/b.txt": "Below" },
+        { "/Imported/a/b.txt": "Below", "/Imported/a": "File" },
+        { "/Imported/Same.txt": "One", "/Imported/same.txt": "Two" },
+      ]) {
+        var failed = await writeMany(
+          this.blog.id,
+          onDisk(this.sources, batch)
+        ).then(
+          () => null,
+          (err) => err
+        );
+        expect(failed && failed.code).toBe("EPATH", Object.keys(batch));
+      }
+
+      expect((await current(this)).seq).toBe(before.seq);
+      expect(await folder.has(this.blog.id, "/Imported")).toBe(false);
+    });
+
+    it("leaves the folder untouched when the commit fails", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var before = await current(this);
+
+      spyOn(require("clients/git/repo"), "holdRefLock").and.callFake(
+        async function () {
+          throw Object.assign(new Error("locked"), { code: "ELOCKED" });
+        }
+      );
+
+      var failed = await writeMany(
+        this.blog.id,
+        onDisk(this.sources, { "/Imported/one.txt": "One" })
+      ).then(
+        () => null,
+        (err) => err
+      );
+
+      expect(failed && failed.code).toBe("ELOCKED");
+      expect((await current(this)).seq).toBe(before.seq);
+      expect(await folder.has(this.blog.id, "/Imported")).toBe(false);
+      expect(await applied(this.blog.id)).toBe(
+        before.refs["refs/heads/master"]
+      );
+    });
+
+    it("leaves the applied commit behind when the folder write fails, so the next sync writes the files", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var before = await current(this);
+
+      var storage = require("storage/folder");
+      var writeFrom = storage.writeFrom;
+      var calls = 0;
+      var spy = spyOn(storage, "writeFrom").and.callFake(function () {
+        if (++calls === 2) return Promise.reject(new Error("disk full"));
+        return writeFrom.apply(storage, arguments);
+      });
+
+      var failed = await writeMany(
+        this.blog.id,
+        onDisk(this.sources, {
+          "/Imported/one.txt": "One",
+          "/Imported/two.txt": "Two",
+          "/Imported/three.txt": "Three",
+        })
+      ).then(
+        () => null,
+        (err) => err
+      );
+      expect(failed && failed.message).toBe("disk full");
+
+      var after = await current(this);
+      expect(after.seq).toBe(before.seq + 1);
+      expect(await applied(this.blog.id)).toBe(
+        before.refs["refs/heads/master"]
+      );
+      expect(await folder.has(this.blog.id, "/Imported/two.txt")).toBe(false);
+
+      spy.and.callFake(function () {
+        return writeFrom.apply(storage, arguments);
+      });
+      await require("clients/git/sync")(this.blog.id, this.blog.handle);
+
+      expect(await applied(this.blog.id)).toBe(after.refs["refs/heads/master"]);
+      await this.local.pull();
+      await this.local.expectSynced();
+    });
+
+    it("agrees with the repository when a push lands while the folder is written", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var blogID = this.blog.id;
+      var local = this.local;
+
+      var storage = require("storage/folder");
+      var writeFrom = storage.writeFrom;
+      var pushed = null;
+      spyOn(storage, "writeFrom").and.callFake(async function () {
+        if (!pushed) {
+          // The person pulls Blot's commit, changes an imported file and
+          // pushes, while the import still holds the sync lock
+          await local.pull();
+          await local.commitFiles({ "/Imported/one.txt": "From the person" });
+          pushed = await local.tryPush();
+        }
+        return writeFrom.apply(storage, arguments);
+      });
+
+      var files = onDisk(this.sources, {
+        "/Imported/one.txt": "One",
+        "/Imported/two.txt": "Two",
+      });
+
+      // As the importer does: inside the blog's sync lock
+      await require("sync")(blogID, async function () {
+        await writeMany(blogID, files);
+      });
+      expect(pushed && pushed.code).toBe(0);
+
+      // The push's follow-up sync, which waited for the lock
+      await require("clients/git/sync")(blogID, this.blog.handle);
+
+      expect((await folder.read(blogID, "/Imported/one.txt")).toString()).toBe(
+        "From the person"
+      );
+      expect((await folder.read(blogID, "/Imported/two.txt")).toString()).toBe(
+        "Two"
+      );
+      expect(await applied(blogID)).toBe(await local.head());
+      await local.expectSynced();
+    });
   });
 
   it("refuses a write when the store has no copy, and leaves the folder alone", async function () {

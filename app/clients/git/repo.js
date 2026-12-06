@@ -157,8 +157,9 @@ async function commit(blogID, change) {
 //   await commitMany(blogID, [{ path: "/a.txt", sourcePath: "/tmp/a.txt" }])
 //
 // Every path is checked before anything is touched, and one refused path
-// refuses them all. The files are copied into the blog folder, one at a time,
-// before the commit. See served/commit.js.
+// refuses them all, as does a file and a folder at one path. The commit is
+// made first and the files are then copied into the blog folder, one at a
+// time. Call it inside the blog's sync lock. See served/commit.js.
 async function commitMany(blogID, files) {
   if (!Array.isArray(files) || !files.length)
     throw new Error("commitMany needs a list of files");
@@ -169,8 +170,44 @@ async function commitMany(blogID, files) {
     if (typeof file.sourcePath !== "string" || !file.sourcePath)
       throw new Error("Each file needs a sourcePath: " + file.path);
   }
+  checkNoConflicts(files);
 
   await require("./served/commit").many(blogID, files);
+}
+
+// A batch with a file and a folder at one path (/a and /a/b), or two files
+// whose paths differ only in case, is refused: the repository would take it,
+// but the blog folder compares paths in any case and unicode form, and would
+// refuse it part way through
+function checkNoConflicts(files) {
+  var seen = new Map();
+  var folders = new Set();
+
+  for (var file of files) {
+    var exact = treePath(file.path).join("/");
+    var parts = exact.toLowerCase().split("/");
+    var key = parts.join("/");
+
+    // The same path twice is fine: the later one wins
+    if (folders.has(key) || (seen.has(key) && seen.get(key) !== exact))
+      throw conflict(file.path);
+
+    for (var i = 1; i < parts.length; i++) {
+      var above = parts.slice(0, i).join("/");
+      if (seen.has(above)) throw conflict(file.path);
+      folders.add(above);
+    }
+    seen.set(key, exact);
+  }
+}
+
+function conflict(path) {
+  return Object.assign(
+    new Error(
+      "Cannot write two files, or a file and a folder, at one path: " + path
+    ),
+    { code: "EPATH" }
+  );
 }
 
 module.exports = {
