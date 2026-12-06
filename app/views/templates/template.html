@@ -45,6 +45,11 @@
                     <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
                 </div>
             </div>
+            <!-- The whole card downloads the folder; pointing at it fades
+                 the folder (css/blot.css) -->
+            {{#zip}}
+            <a class="template-preview-folder-download" href="{{{zip}}}" download aria-label="Download folder"></a>
+            {{/zip}}
         </div>
         <!-- The same page on a phone, last, at the screenshot's scale: the
              phone's 400px to the desktop's 1280px (templates/
@@ -76,7 +81,7 @@
              turns into a button opening the dialog below -->
         {{#zip}}
         <div class="template-page-actions template-folder-actions">
-            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open><span class="icon-download" aria-hidden="true"></span> Download example folder</a>
+            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open><span class="icon-download" aria-hidden="true"></span> Download folder</a>
         </div>
         {{/zip}}
 
