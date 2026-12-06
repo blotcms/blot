@@ -62,15 +62,46 @@ start_lane() {
   fi
   docker network create "lane-$lane" > /dev/null
   docker run -d --name "lane-$lane-redis" --network "lane-$lane" "$REDIS_IMAGE" > /dev/null
-  # The runner creates the bucket and waits for MinIO (scripts/tests/util/bucket.js)
-  docker run -d --name "lane-$lane-minio" --network "lane-$lane" --user root \
-    -e MINIO_ROOT_USER=blot-test -e MINIO_ROOT_PASSWORD=blot-test-secret \
-    "$MINIO_IMAGE" server /data --address :9000 > /dev/null
+  start_minio "$lane"
   for i in $(seq 1 30); do
     docker exec "lane-$lane-redis" redis-cli ping > /dev/null 2>&1 && return 0
     sleep 1
   done
   echo "lane $lane: Redis did not start"
+}
+
+start_minio() {
+  docker run -d --name "lane-$1-minio" --network "lane-$1" --user root \
+    -e MINIO_ROOT_USER=blot-test -e MINIO_ROOT_PASSWORD=blot-test-secret \
+    "$MINIO_IMAGE" server /data --address :9000 > /dev/null
+}
+
+# Whether the lane's MinIO answers its health check over the lane's network,
+# as the test process reaches it: asked from the Redis container, which has
+# bash. Waits up to $2 seconds.
+minio_ready() {
+  local lane=$1 i
+  for i in $(seq 1 "$2"); do
+    docker exec "lane-$lane-redis" timeout 3 bash -c \
+      "exec 3<>/dev/tcp/lane-$lane-minio/9000 && printf 'GET /minio/health/live HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '" \
+      > /dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# Now and then a lane's MinIO never answers, and every process in the lane
+# then fails its bucket setup (scripts/tests/util/bucket.js). Before each
+# process, check it answers; if it doesn't, log why and start a new one.
+ensure_minio() {
+  local lane=$1
+  minio_ready "$lane" 60 && return 0
+  echo "lane $((lane + 1)): MinIO did not answer within 60s; starting a new one"
+  docker ps -a --filter "name=lane-$lane-minio" --format '{{.Names}}: {{.Status}}'
+  docker logs --tail 30 "lane-$lane-minio" 2>&1 | sed 's/^/  /'
+  docker rm -f "lane-$lane-minio" > /dev/null 2>&1
+  start_minio "$lane"
+  minio_ready "$lane" 60 || echo "lane $((lane + 1)): the new MinIO did not answer either"
 }
 
 run_process() {
@@ -80,6 +111,7 @@ run_process() {
 
   # Some suites leave keys behind; the next process needs an empty database
   docker exec "lane-$lane-redis" redis-cli flushall > /dev/null
+  ensure_minio "$lane"
 
   start=$(date +%s)
   timeout "$PROCESS_TIMEOUT" docker run --rm --name "$name" \

@@ -1,10 +1,12 @@
-# TEMPORARY: stress the lane MinIO setup. Not for merging.
+# TEMPORARY: runs run-lanes.sh over and over with a tiny suite, to stress the
+# lane setup. Not for merging.
 name: stress-minio
 on:
   pull_request:
     branches: ["master"]
 permissions:
   contents: read
+  packages: read
 jobs:
   stress:
     runs-on: ubuntu-24.04-arm
@@ -12,7 +14,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        job: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
-      - run: ITERATIONS=40 bash scripts/tests/ci/stress-minio.sh
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stress
+        run: |
+          set -a; . config/versions.env; set +a
+          export IMAGE_TAG=$(bash scripts/tests/ci/image-tag.sh)
+          docker pull -q "$IMAGE_TAG" & docker pull -q "redis:$REDIS_VERSION" & docker pull -q "$MINIO_IMAGE" & wait
+          P='{"suite":"scripts/deploy","part":"1/1","files":["scripts/deploy/verify-container/tests/index.js"]}'
+          export LANES="[[$P,$P],[$P,$P],[$P,$P]]"
+          runs=0; bad=0
+          for i in $(seq 1 30); do
+            out=$(bash scripts/tests/ci/run-lanes.sh 2>&1); st=$?
+            runs=$((runs + 1))
+            echo "$out" | grep -E "^lane [0-9]|did not answer|Lanes set up|^  [^\[]" | head -40
+            if [ "$st" != 0 ]; then bad=$((bad + 1)); echo "::warning::iteration $i failed"; echo "$out" | grep -E "simulated|error" | head; fi
+          done
+          echo "run-lanes.sh failed $bad of $runs runs"
+          [ "$bad" = 0 ]
