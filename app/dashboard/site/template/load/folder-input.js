@@ -27,9 +27,6 @@ module.exports = async function folderInput(req, res, next) {
     value,
     placeholder: DEFAULT_FOLDER_ROOT,
     error: null,
-    // The first level of the site's folder, so the field suggests folders
-    // before any script runs
-    options: [],
   };
 
   try {
@@ -40,10 +37,6 @@ module.exports = async function folderInput(req, res, next) {
     } else if ((await folderPath.find(req.blog.id, path)) === null) {
       control.error = "This folder doesn't exist";
     }
-
-    control.options = (await folderPath.directories(req.blog.id, "/")).map(
-      (name) => "/" + name
-    );
   } catch (err) {
     // Whether the folder exists is a courtesy: if storage can't say, show
     // the control without an error rather than breaking the whole editor

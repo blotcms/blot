@@ -51,7 +51,6 @@ describe("folder_root control", function () {
     expect(control.value).toBe("/Posts");
     expect(control.error).toBe(null);
     expect(control.foldersURL).toBe("/sites/x/folders");
-    expect(control.options).toEqual(["/Posts"]);
   });
 
   it("has no control, and no generic input, for demo_folder", async function () {
