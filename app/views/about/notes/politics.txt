@@ -5,7 +5,7 @@ We don't believe that any software can be *outside* politics. With that said, we
 
 ## Environment
 
-Blot's servers are located in a [data center](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long term, we would like to own the hardware on which Blot runs, own the data center in which it runs and supply the data center with an off-grid source of renewable energy. 
+Blot's servers are located in a [facility](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long term, we would like to own the hardware on which Blot runs, own the facility in which it runs and supply the facility with an off-grid source of renewable energy. 
 
 ## Open source
 
