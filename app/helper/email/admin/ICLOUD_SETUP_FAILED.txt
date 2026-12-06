@@ -1,4 +1,4 @@
-iCloud setup failed for {{handle}}
+iCloud setup failed for {{{handle}}}
 
 The macserver couldn't connect the iCloud folder for **{{handle}}** ({{blogID}}).
 
