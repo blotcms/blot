@@ -57,7 +57,7 @@ async function listUnpaidInvoices(req, res, next) {
   try {
     const invoices = await stripe
       .client()
-      .invoices.list({ customer: req.customer });
+      .invoices.list({ customer: req.customer, limit: 100 });
 
     res.locals.amountDue = 0;
 
