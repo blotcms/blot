@@ -269,20 +269,10 @@ function joinTree(entries) {
   );
 }
 
-// `entries` without anything called `name`, and with `replacement`
-// ({ mode, oid (hex) }) under that name, if there is one
-function withEntry(entries, name, replacement) {
-  const kept = entries.filter((e) => !e.name.equals(name));
-  if (replacement) {
-    const oid = Buffer.from(replacement.oid, "hex");
-    kept.push({
-      mode: replacement.mode,
-      name,
-      oid,
-      key: sortKey(replacement.mode, name),
-    });
-  }
-  return kept.sort((a, b) => Buffer.compare(a.key, b.key));
+// An entry of a tree as splitTree gives them, from its name (a Buffer), mode
+// and object ID (hex)
+function treeEntry(name, mode, oid) {
+  return { mode, name, oid: Buffer.from(oid, "hex"), key: sortKey(mode, name) };
 }
 
 // ---- Packs ------------------------------------------------------------
@@ -644,8 +634,10 @@ async function build({ objects, parent, changes, message, identity, when }) {
     : null;
 
   // A folder: its stored tree (null for one which is not there yet), its
-  // entries once read, the folders below it which changes have reached, by
-  // name, and whether anything below it changed
+  // entries once read (by name, and sorted only when the tree is written, so
+  // a folder of thousands of new files costs one sort), the folders below it
+  // which changes have reached, by name, and whether anything below it
+  // changed
   const node = (oid) => ({
     oid,
     entries: null,
@@ -656,10 +648,12 @@ async function build({ objects, parent, changes, message, identity, when }) {
   const keyOf = (name) => name.toString("latin1");
 
   async function entriesOf(folder) {
-    if (!folder.entries)
-      folder.entries = folder.oid
-        ? splitTree(await objects.read(folder.oid, "tree"))
-        : [];
+    if (!folder.entries) {
+      folder.entries = new Map();
+      if (folder.oid)
+        for (const e of splitTree(await objects.read(folder.oid, "tree")))
+          folder.entries.set(keyOf(e.name), e);
+    }
     return folder.entries;
   }
 
@@ -673,17 +667,15 @@ async function build({ objects, parent, changes, message, identity, when }) {
     let reached = true;
 
     for (let depth = 0; depth < parts.length - 1; depth++) {
-      const name = Buffer.from(parts[depth]);
-      let next = folder.children.get(keyOf(name));
+      const key = keyOf(Buffer.from(parts[depth]));
+      let next = folder.children.get(key);
       if (!next) {
-        const entry = (await entriesOf(folder)).find((e) =>
-          e.name.equals(name)
-        );
+        const entry = (await entriesOf(folder)).get(key);
         if (entry && entry.mode === DIRECTORY) {
           next = node(entry.oid.toString("hex"));
         } else if (blob) {
           next = node(null);
-          next.entries = [];
+          next.entries = new Map();
         } else {
           // Nothing is below a file, or below a directory which is not
           // there, to remove: as in git, that is no change, and the file is
@@ -691,7 +683,7 @@ async function build({ objects, parent, changes, message, identity, when }) {
           reached = false;
           break;
         }
-        folder.children.set(keyOf(name), next);
+        folder.children.set(key, next);
       }
       trail.push(next);
       folder = next;
@@ -699,11 +691,11 @@ async function build({ objects, parent, changes, message, identity, when }) {
     if (!reached) continue;
 
     const leaf = Buffer.from(parts[parts.length - 1]);
+    const key = keyOf(leaf);
     const entries = await entriesOf(folder);
-    const below = folder.children.has(keyOf(leaf));
-    const existing = below
+    const existing = folder.children.has(key)
       ? { mode: DIRECTORY }
-      : entries.find((e) => e.name.equals(leaf));
+      : entries.get(key);
 
     if (blob) {
       // A file which is executable stays so
@@ -717,14 +709,14 @@ async function build({ objects, parent, changes, message, identity, when }) {
       )
         continue;
 
-      folder.entries = withEntry(entries, leaf, { mode, oid: blob.oid });
+      entries.set(key, treeEntry(leaf, mode, blob.oid));
       blobs.set(blob.oid, blob);
     } else {
       if (!existing) continue;
-      folder.entries = withEntry(entries, leaf, null);
+      entries.delete(key);
     }
 
-    folder.children.delete(keyOf(leaf));
+    folder.children.delete(key);
     for (const changed of trail) changed.dirty = true;
   }
 
@@ -735,21 +727,21 @@ async function build({ objects, parent, changes, message, identity, when }) {
   const trees = new Map();
 
   function write(folder, isRoot) {
-    let entries = folder.entries;
+    const entries = new Map(folder.entries);
     for (const [key, child] of folder.children) {
       if (!child.dirty) continue;
       const oid = write(child, false);
-      entries = withEntry(
-        entries,
-        Buffer.from(key, "latin1"),
-        oid ? { mode: DIRECTORY, oid } : null
-      );
+      if (oid)
+        entries.set(key, treeEntry(Buffer.from(key, "latin1"), DIRECTORY, oid));
+      else entries.delete(key);
     }
 
     // A directory with nothing left in it is not kept
-    if (!isRoot && entries.length === 0) return null;
+    if (!isRoot && entries.size === 0) return null;
 
-    const body = joinTree(entries);
+    const body = joinTree(
+      [...entries.values()].sort((a, b) => Buffer.compare(a.key, b.key))
+    );
     const entry = wholeEntry("tree", body);
     if (entry.oid !== folder.oid && !trees.has(entry.oid))
       trees.set(entry.oid, { ...entry, body });
