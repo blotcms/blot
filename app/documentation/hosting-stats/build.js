@@ -47,10 +47,22 @@ async function get(path, params = {}) {
   return res.json();
 }
 
-// 99.98 for 99.981: never rounded up, so never 100 unless it is
-const percent = (value) => {
+// 99.98 for 99.981, to two places or as many as asked: never rounded up,
+// so never 100 unless it is
+const percent = (value, places = 2) => {
   if (value >= 100) return "100";
-  return (Math.floor(value * 100) / 100).toFixed(2).replace(/\.?0+$/, "");
+  const scale = 10 ** places;
+  return (Math.floor(value * scale) / scale)
+    .toFixed(places)
+    .replace(/\.?0+$/, "");
+};
+
+// "minute" for 60 seconds, "30 seconds", "10 minutes": how often a check
+// runs, after "every"
+const every = (seconds) => {
+  if (seconds % 60) return `${seconds} seconds`;
+  const minutes = seconds / 60;
+  return minutes === 1 ? "minute" : `${minutes} minutes`;
 };
 
 const duration = (seconds) => {
@@ -242,8 +254,16 @@ async function main() {
   const downSeconds = downBetween(outages, yearAgo, now) / 1000;
 
   const requests = month.requests;
+  // updown's timings are phases that add up to the whole request: looking
+  // up the name, connecting, the TLS handshake, then the response, from
+  // asking for the page to its first byte. Its counts by response time
+  // are of that last phase, so the figures here are too: a visitor's
+  // browser connects once and reuses the connection for the pages after
   const within = (ms) =>
-    percent((100 * requests.by_response_time["under" + ms]) / requests.samples);
+    percent(
+      (100 * requests.by_response_time["under" + ms]) / requests.samples,
+      1
+    );
 
   // The average time each location took for a whole request, fastest first
   const locations = Object.entries(byLocation)
@@ -251,7 +271,7 @@ async function main() {
     .map(([name, metrics]) => ({
       city: nodes[name].city,
       country: nodes[name].country,
-      ms: Math.round(metrics.timings.total),
+      ms: Math.round(metrics.timings.response),
     }))
     .sort((a, b) => a.ms - b.ms);
 
@@ -261,7 +281,7 @@ async function main() {
     generated: new Date(now).toISOString().slice(0, 10),
     generated_label: dayLabel(now),
     checks: checks.map((check) => check.alias || check.url),
-    check_every: duration(Math.min(...checks.map((check) => check.period))),
+    check_every: every(speedCheck.period),
     reliability: {
       uptime_year: uptime(yearAgo),
       uptime_quarter: uptime(now - CALENDAR_DAYS * DAY),
@@ -271,7 +291,7 @@ async function main() {
     },
     speed: {
       check: speedCheck.alias || speedCheck.url,
-      average_ms: Math.round(month.timings.total),
+      average_ms: Math.round(month.timings.response),
       within_250: within(250),
       within_500: within(500),
       locations_count: locations.length,
