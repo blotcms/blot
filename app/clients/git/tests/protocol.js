@@ -30,7 +30,31 @@ describe("git client protocol", function () {
     var date = future ? new Date(Date.now() + 60 * 60 * 1000) : undefined;
 
     for (var i = 0; i < total; i++) {
-      await client.commit(prefix + " " + i, { allowEmpty: true, date: date });
+      try {
+        await client.commit(prefix + " " + i, { allowEmpty: true, date: date });
+      } catch (e) {
+        var d = {};
+        for (var c of [
+          ["rev-parse", "HEAD"],
+          ["cat-file", "-t", "HEAD"],
+          ["count-objects", "-v"],
+          ["fsck", "--no-dangling"],
+          ["--version"],
+          ["config", "--list", "--show-origin"],
+        ])
+          d[c.join(" ")] = await client.try(c);
+        d.ls = await require("child_process")
+          .execSync(
+            "ls -la " +
+              client.directory +
+              "/.git " +
+              client.directory +
+              "/.git/refs/heads; ps aux | grep -c git; df -h /tmp | tail -1"
+          )
+          .toString();
+        console.log("STRESSDIAG " + JSON.stringify(d));
+        throw e;
+      }
     }
   }
 
@@ -118,46 +142,50 @@ describe("git client protocol", function () {
     });
   });
 
-  it("negotiates a fetch large enough for git to gzip its request", async function () {
-    var proxy = await Client.startRecordingProxy(this.server.port);
+  for (var rep = 0; rep < 40; rep++)
+    it(
+      "negotiates a fetch large enough for git to gzip its request " + rep,
+      async function () {
+        var proxy = await Client.startRecordingProxy(this.server.port);
 
-    try {
-      var other = await this.local.cloneAgain({
-        url: proxy.rewrite(this.local.url),
-      });
+        try {
+          var other = await this.local.cloneAgain({
+            url: proxy.rewrite(this.local.url),
+          });
 
-      // Many commits on each side which the other does not have, so that the
-      // client lists far more than a kilobyte of commits it has. Git offers
-      // its commits newest first, so these are dated after the one they share
-      // with the server: when they and that one share a second, git offers it
-      // among its first few, the server has it, and the whole negotiation
-      // fits in one request which can come out under the 1024 bytes git
-      // gzips from.
-      await commitMany(other, "ours", 120, true);
-      await commitMany(this.local, "theirs", 120);
-      await this.local.push();
+          // Many commits on each side which the other does not have, so that the
+          // client lists far more than a kilobyte of commits it has. Git offers
+          // its commits newest first, so these are dated after the one they share
+          // with the server: when they and that one share a second, git offers it
+          // among its first few, the server has it, and the whole negotiation
+          // fits in one request which can come out under the 1024 bytes git
+          // gzips from.
+          await commitMany(other, "ours", 120, true);
+          await commitMany(this.local, "theirs", 120);
+          await this.local.push();
 
-      var fetched = await other.git(["fetch", "origin"]);
+          var fetched = await other.git(["fetch", "origin"]);
 
-      expect(fetched.code).toBe(0);
-      expect(
-        (await other.git(["rev-parse", "origin/master"])).stdout.trim()
-      ).toBe(await this.local.remoteHead());
+          expect(fetched.code).toBe(0);
+          expect(
+            (await other.git(["rev-parse", "origin/master"])).stdout.trim()
+          ).toBe(await this.local.remoteHead());
 
-      // The request was in fact compressed
-      var gzipped = proxy.requests.filter(function (request) {
-        return (
-          request.method === "POST" &&
-          /git-upload-pack$/.test(request.url) &&
-          request.headers["content-encoding"] === "gzip"
-        );
-      });
+          // The request was in fact compressed
+          var gzipped = proxy.requests.filter(function (request) {
+            return (
+              request.method === "POST" &&
+              /git-upload-pack$/.test(request.url) &&
+              request.headers["content-encoding"] === "gzip"
+            );
+          });
 
-      expect(gzipped.length).toBeGreaterThan(0);
-    } finally {
-      await proxy.close();
-    }
-  });
+          expect(gzipped.length).toBeGreaterThan(0);
+        } finally {
+          await proxy.close();
+        }
+      }
+    );
 
   it("pushes more than http.postBuffer, which git sends chunked", async function () {
     var proxy = await Client.startRecordingProxy(this.server.port);
