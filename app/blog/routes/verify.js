@@ -20,7 +20,10 @@ module.exports = function register(blog) {
     res.set("Cache-Control", "no-cache");
     res.set("Content-Type", "application/json; charset=utf-8");
     res.send({
-      inDiscover: req.blog.includeInDiscover === true && !req.blog.isDisabled,
+      inDiscover:
+        req.blog.includeInDiscover === true &&
+        !req.blog.isDisabled &&
+        !req.blog.accessVersion,
     });
   });
 
