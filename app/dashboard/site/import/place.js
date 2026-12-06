@@ -306,10 +306,15 @@ async function survey(blogID, base, groups, ownPaths) {
     if (blocked.has(group.id) && group.text)
       ownPaths.delete(key(base + "/" + group.text.rel));
 
+  // A post whose file is already listed as in the way holds its address
+  // because it is that file: listing the address too names it twice
+  const inTheWay = new Set(conflicts.files.map((file) => key(file.path)));
+
   for (const [id, path] of await takenLinks(blogID, groups, ownPaths)) {
+    blocked.add(id);
+    if (inTheWay.has(key(path))) continue;
     const group = groups.find((candidate) => candidate.id === id);
     conflicts.addresses.push({ group: id, address: group.link, path });
-    blocked.add(id);
   }
 
   return { plan, conflicts, blocked };
