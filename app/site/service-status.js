@@ -22,6 +22,9 @@ const TIMEOUT = 5000;
 
 let answer = null; // { status, at }
 let pending = null;
+// When updown was last asked, answered or not, so a failing updown is
+// asked at most once a minute too
+let askedAt = 0;
 let statusPageChecks = null; // { tokens, at }
 
 async function get(path) {
@@ -86,9 +89,12 @@ async function status() {
   const now = Date.now();
   if (answer && now - answer.at < FRESH) return answer.status;
 
-  if (!pending) pending = refresh();
+  if (!pending && now - askedAt >= FRESH) {
+    askedAt = now;
+    pending = refresh();
+  }
 
-  await pending;
+  if (pending) await pending;
 
   if (answer && Date.now() - answer.at < STALE) return answer.status;
   return "unknown";
