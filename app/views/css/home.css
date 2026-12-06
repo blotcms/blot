@@ -223,6 +223,7 @@
    two minutes" (a round play button, the words, the length), and the
    thumbnail on the right, smaller than the homepage's (how/index.html) */
 .docs-video {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -249,6 +250,19 @@
 .docs-video .home-video:hover {
   transform: none;
   transition: none;
+}
+
+/* The whole row opens the video: the line's link stretches over the box,
+   under the thumbnail, which opens it too (data-watch-trigger) */
+.docs-video .video-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.docs-video .home-video {
+  z-index: 1;
 }
 
 /* 80 / 1280, the smaller card's width over the scene's */
