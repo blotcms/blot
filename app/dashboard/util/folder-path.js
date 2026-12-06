@@ -1,7 +1,8 @@
 const folder = require("storage/folder");
 
-// The folder a template reads when `folder_root` is empty or missing
-const DEFAULT_FOLDER_ROOT = "/Posts";
+// Paths inside a site's folder, for the folder picker (the template editor's
+// folder_root, the importers' destination). The listing route is
+// dashboard/site/folder-list.js.
 
 // How many directories one listing returns, and how many entries of the
 // directory it reads to find them. A directory holding more than that shows
@@ -72,7 +73,6 @@ async function directories(blogID, dir) {
 }
 
 module.exports = {
-  DEFAULT_FOLDER_ROOT,
   normalize,
   find,
   directories,
