@@ -68,7 +68,25 @@
          which the script counts (without it, the year), linked to About -->
     {{> local-prices}}
     <p class="site-footer-note">{{#updated}}<a href="/updates">Last changed <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</a> {{/updated}}<a href="/about">Started <time data-relative="days" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
-    <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span>All systems normal</a>
+    <!-- The page says all is well, which may be cached for days; the
+         script asks /service-status (site/service-status.js) and turns the
+         dot red when a check on the status page is down -->
+    <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span><span class="site-footer-status-text">All systems normal</span></a>
+    <script>
+    (function () {
+      var link = document.querySelector(".site-footer-status");
+      if (!link || !window.fetch) return;
+      fetch("/service-status")
+        .then(function (res) { return res.ok ? res.json() : {}; })
+        .then(function (data) {
+          if (data.status !== "down") return;
+          link.classList.remove("is-ok");
+          link.classList.add("is-down");
+          link.querySelector(".site-footer-status-text").textContent = "Some systems are down";
+        })
+        .catch(function () {});
+    })();
+    </script>
   </div>
 </footer>
 {{/authenticatePage}}
