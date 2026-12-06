@@ -1,4 +1,4 @@
-// Sends the one "Deployment successful" email for a deploy. Run by
+// Sends the one "Deployed" email for a deploy. Run by
 // scripts/deploy/units.sh in a unit with `docker exec`, once blue-green.sh has
 // replaced both units. The units themselves no longer email when they start
 // on a new release, only when they restart on the same one (app/index.js).

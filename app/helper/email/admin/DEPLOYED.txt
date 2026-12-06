@@ -1,3 +1,5 @@
-Deployment successful
+Deployed
 
-[{{shortSha}}]({{{url}}}) {{subject}}
+{{subject}}
+
+[{{shortSha}}]({{{url}}})
