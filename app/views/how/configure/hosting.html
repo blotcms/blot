@@ -100,6 +100,44 @@
 
 <h2 id="backups">Backups</h2>
 
+<!-- The schedule, which a script swaps for how long ago each backup
+     finished, from /service-status (site/service-status.js). The proxy
+     caches this page, so the times can't be written into it -->
+<ul class="hosting-stats" aria-label="Backups" aria-live="polite">
+<li><b data-backup="database">Every hour</b> Backup of settings and posts</li>
+<li><b data-backup="offsite">Every day</b> Offsite copy of the backups</li>
+<li><b data-backup="folders">Every day</b> Offsite copy of your folders</li>
+<li><b>30 days</b> Offsite backups kept</li>
+</ul>
+<script>
+(function () {
+  var tiles = document.querySelectorAll("[data-backup]");
+  if (!tiles.length || !window.fetch) return;
+
+  function ago(time) {
+    var minutes = Math.round((Date.now() - Date.parse(time)) / 60000);
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return minutes + " min ago";
+    var hours = Math.round(minutes / 60);
+    if (hours < 48) return hours + " h ago";
+    return Math.round(hours / 24) + " days ago";
+  }
+
+  fetch("/service-status")
+    .then(function (res) {
+      return res.ok ? res.json() : null;
+    })
+    .then(function (data) {
+      if (!data || !data.backups) return;
+      for (var i = 0; i < tiles.length; i++) {
+        var time = data.backups[tiles[i].getAttribute("data-backup")];
+        if (time && !isNaN(Date.parse(time))) tiles[i].textContent = ago(time);
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+
 <ul>
   <li>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily backups for a week and weekly backups for a month.</li>
   <li>Every day, we transfer a copy of these backups and of your folders themselves to a separate facility. These offsite backups are kept for 30 days, so a file deleted or replaced by mistake can be recovered for a month.</li>
