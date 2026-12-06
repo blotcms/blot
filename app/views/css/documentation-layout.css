@@ -841,7 +841,7 @@ body > .documentation-layout {
   flex: 0 0 30px;
   margin-right: 4px;
   overflow: visible;
-  color: var(--text-color);
+  color: var(--light-text-color);
   font-size: 12px;
   line-height: var(--dot);
   white-space: nowrap;
@@ -855,7 +855,7 @@ body > .documentation-layout {
 
 .uptime-calendar-month {
   width: var(--dot);
-  color: var(--text-color);
+  color: var(--light-text-color);
   font-size: 12px;
   line-height: 14px;
   white-space: nowrap;
