@@ -39,7 +39,7 @@ try {
     browser = await launch(true);
     page = await browser.newPage();
   }, timeout);
-  afterAll(async () => browser && (await browser.close()));
+  afterAll(async () => browser && (await browser.close()), timeout);
 
   it(
     "copies exactly the source: no line numbers, token text or chrome, even with the gutter switched on",
