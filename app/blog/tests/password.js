@@ -11,6 +11,9 @@ describe("password protected sites", function () {
     body: new URLSearchParams(fields).toString(),
   });
 
+  // Mustache escapes "/" in attributes, which browsers read back as "/"
+  const attr = (value) => value.replace(/\//g, "&#x2F;");
+
   const cookieFrom = (res) =>
     (res.headers.get("set-cookie") || "").split(";")[0];
 
@@ -48,7 +51,7 @@ describe("password protected sites", function () {
       expect(res.headers.get("blot-access")).toBe(null);
       expect(body).toContain('action="/__blot/password"');
       expect(body).toContain('name="password"');
-      expect(body).toContain('value="' + path + '"');
+      expect(body).toContain('value="' + attr(path) + '"');
     }
   });
 
@@ -176,7 +179,7 @@ describe("password protected sites", function () {
 
     expect(res.status).toEqual(401);
     expect(body).toContain("<p>Custom</p>");
-    expect(body).toContain('value="/a"');
+    expect(body).toContain('value="' + attr("/a") + '"');
 
     const wrong = await this.get(
       "/__blot/password",
