@@ -42,6 +42,21 @@
 
     <ul class="home-template-grid">
       {{#allTemplates}}{{> template-card}}{{/allTemplates}}
+      {{^category}}{{^searchQuery}}
+      <!-- Last on the index, on to the developer docs: a white card
+           (css/card-grid.css) the size of a template's, with Examples'
+           icon from developers/index.html (css/home.css) -->
+      <li>
+        <a class="home-template home-template-developers" href="/developers">
+          <div class="home-template-stage" aria-hidden="true">
+            <svg class="home-template-developers-icon" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#FCDFD4"/><g stroke="#FF5310" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M25 24l-8 8 8 8M39 24l8 8-8 8"/></g></svg>
+          </div>
+          <div class="home-template-caption">
+            <span>Make your own template</span>
+          </div>
+        </a>
+      </li>
+      {{/searchQuery}}{{/category}}
     </ul>
   </section>
 </div>

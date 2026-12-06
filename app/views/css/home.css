@@ -1431,6 +1431,28 @@
   object-position: top;
 }
 
+/* The index's last card, on to the developer docs: the site's white card
+   (css/card-grid.css, css/base.css --card-ring) instead of the grey */
+.home-template-developers {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
+}
+
+.home-template-developers:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+}
+
+.home-template-developers-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
 /* Quiet, but readable on the grey (4.8:1) */
 .home-template-caption {
   padding: 0 20px 20px;
