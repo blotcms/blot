@@ -528,17 +528,23 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   .public-header .site-brand {
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: auto;
     /* Level with Sign up and the menu button, centred 32px down */
-    margin-top: -6px;
-    font-size: 17px;
+    margin-top: -2px;
+    font-size: 15px;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
 
+  .public-header .site-brand-folder,
+  .public-header .site-brand-logo {
+    width: 32px;
+    height: 27px;
+  }
+
   .public-header .site-brand-label {
-    line-height: 20px;
+    line-height: 18px;
   }
 
   /* No longer needed: the name doesn't reach below the band */
