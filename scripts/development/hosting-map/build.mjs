@@ -17,19 +17,18 @@ const world = JSON.parse(
 );
 const land = feature(world, world.objects.land);
 const out = process.argv[2];
-// [name, lon, lat, label side, color]: each edge's dot its own color,
-// the labels black
+// [name, lon, lat, label side]
 const EDGES = [
-  ["Los Angeles", -118.24, 34.05, "l", "#d6336c"],
-  ["Dallas", -96.8, 32.78, "bl", "#0b7285"],
-  ["Chicago", -87.63, 41.88, "r", "#5f3dc4"],
-  ["Miami", -80.19, 25.76, "r", "#d9480f"],
-  ["São Paulo", -46.63, -23.55, "r", "#2b8a3e"],
-  ["Paris", 2.35, 48.86, "l", "#1971c2"],
-  ["Frankfurt", 8.68, 50.11, "r", "#c92a2a"],
-  ["Singapore", 103.82, 1.35, "r", "#a86c00"],
-  ["Hong Kong", 114.17, 22.32, "r", "#9c36b5"],
-  ["Tokyo", 139.69, 35.68, "r", "#7a4b1e"],
+  ["Los Angeles", -118.24, 34.05, "l"],
+  ["Dallas", -96.8, 32.78, "bl"],
+  ["Chicago", -87.63, 41.88, "r"],
+  ["Miami", -80.19, 25.76, "r"],
+  ["São Paulo", -46.63, -23.55, "r"],
+  ["Paris", 2.35, 48.86, "l"],
+  ["Frankfurt", 8.68, 50.11, "r"],
+  ["Singapore", 103.82, 1.35, "r"],
+  ["Hong Kong", 114.17, 22.32, "r"],
+  ["Tokyo", 139.69, 35.68, "r"],
 ];
 const ORIGIN = ["Oregon", -120.5, 44.0, "l"];
 // Tobler's hyperelliptical projection with his own parameters (alpha 0,
@@ -50,7 +49,7 @@ projection.fitExtent(
 );
 const path = geo.geoPath(projection).digits(0);
 const r = (n) => +n.toFixed(1);
-const label = ([n, lon, lat, side, color = "#111"], cls) => {
+const label = ([n, lon, lat, side], cls) => {
   const [x, y] = projection([lon, lat]);
   const t =
     side === "l"
@@ -68,7 +67,6 @@ const label = ([n, lon, lat, side, color = "#111"], cls) => {
     anchor: t[2],
     n,
     cls,
-    color,
   };
 };
 const dots = EDGES.map((e) => label(e, "edge"));
@@ -76,8 +74,8 @@ const o = label(ORIGIN, "origin");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
 <path d="${path({ type: "Sphere" })}" fill="#f4f3f1"/>
 <path d="${path(land)}" fill="#d9d7d2"/>
-<g stroke="#fff" stroke-width="2">
-${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="6.5" fill="${d.color}"/>`).join("\n")}
+<g fill="#111" stroke="#fff" stroke-width="2">
+${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="6.5"/>`).join("\n")}
 </g>
 <rect x="${o.x - 6.5}" y="${o.y - 6.5}" width="13" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
 <g fill="#111">
