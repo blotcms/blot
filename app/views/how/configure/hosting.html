@@ -53,12 +53,14 @@
 <figure class="uptime-calendar">
 <div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
 <div class="uptime-calendar-weekdays" aria-hidden="true"><span></span><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+<div class="uptime-calendar-weeks">
 {{#weeks}}
 <div class="uptime-calendar-week" aria-hidden="true">
 <span class="uptime-calendar-month">{{month}}</span>
 {{#days}}<span class="uptime-calendar-day is-{{state}}" title="{{title}}"></span>{{/days}}
 </div>
 {{/weeks}}
+</div>
 </div>
 <figcaption>
 <span>The sites, the dashboard and the CDN, by day</span>

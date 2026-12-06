@@ -801,14 +801,17 @@ body > .documentation-layout {
   line-height: 16px;
 }
 
-/* The past year as GitHub's contributions calendar: a bordered card, a
-   column a week from Sunday to Saturday, its month above it, a square a
-   day. 53 weeks fill the card's width after the weekdays' column: a
-   10:3 square to gap, as GitHub's 10px and 3px. Without container units,
-   10px squares and a scrollbar if they don't fit */
+/* The past year as GitHub's contributions calendar: a card, a column a
+   week from Sunday to Saturday, its month above it, a 10px dot a day with
+   3px between. The card is as wide as the year, at most the column's
+   width; where the column is narrower the oldest weeks are cut off on the
+   left, so the latest always show */
 .uptime-calendar {
   --dot: 10px;
   --dot-gap: 3px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
   margin: 20px 0;
   padding: 16px 16px 12px;
   /* The same white card as the tiles above */
@@ -817,21 +820,24 @@ body > .documentation-layout {
   box-shadow:
     var(--card-ring),
     var(--card-drop);
-  container-type: inline-size;
-}
-
-@supports (width: 1cqw) {
-  .uptime-calendar-grid {
-    --cell: calc((100cqw - 38px) / 53);
-    --dot: calc(var(--cell) * 10 / 13);
-    --dot-gap: calc(var(--cell) * 3 / 13);
-  }
 }
 
 .uptime-calendar-grid {
   display: flex;
+}
+
+/* Weeks that don't fit overflow to the left, where they are clipped */
+.uptime-calendar-weeks {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
   gap: var(--dot-gap);
-  overflow-x: auto;
+  min-width: 0;
+  overflow: hidden;
+  /* The cut-off weeks fade out rather than stop at an edge. The column
+     is narrower than the year at every width, so they always are */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 64px);
+  mask-image: linear-gradient(to right, transparent, #000 64px);
 }
 
 .uptime-calendar-week,
@@ -839,6 +845,10 @@ body > .documentation-layout {
   display: grid;
   grid-template-rows: 20px repeat(7, var(--dot));
   row-gap: var(--dot-gap);
+}
+
+.uptime-calendar-week {
+  flex: none;
 }
 
 .uptime-calendar-weekdays {
