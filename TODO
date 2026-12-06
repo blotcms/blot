@@ -1,3 +1,5 @@
+Email customers interested in password protection for their sites
+
 Monthly rehearsal of offsite backup restore for January
 - Due 1 Jan 2027 (added 6 Dec 2026). Restore the whole service from the offsite copies on throwaway drill hosts: Redis from its offsite backup and blog folders from the bucket's offsite copy (`config/host/cycle.sh --drill`, `config/redis/README.md` and `config/storage-bucket/README.md`, offsite restore test). Record how long each took. The last drills were 8 Oct and 1 Nov 2026.
 - The hosting guide (`app/views/how/configure/hosting.html`, #3184) says a full restore is rehearsed every 30 days, so schedule the next one for a month later and keep to that cadence, or change the guide.
@@ -95,13 +97,9 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
-Alert when the iCloud Mac can't set up folders
-- 6 Dec 2026: every iCloud setup failed from 2 Dec to 6 Dec (30 tries across 3 sites) with "iCloud took too long. Check the link". The macserver's node had been upgraded to v22.23.4 on 23 Oct and the pm2 launch agent pointed at it; the 1 Dec reboot started pm2 on it. macOS grants Automation and Accessibility per binary path, and attributes the macserver's Apple events to the pm2 daemon, so the new binary had none. Its prompts sat unanswered (one timed out to a recorded "Don't Allow" for Finder, which System Settings then wouldn't switch on), so every `osascript` hung.
-- Fixed for now by running the pm2 daemon and the macserver on v22.14.0, which still has the grants (`pm2 kill`, `nvm use 22.14.0`, `pm2 resurrect`). `~/Library/LaunchAgents/pm2.admin.plist` (root-owned) still names v22.23.4, so a reboot breaks setup again until it is edited.
-- A failed setup now emails the admin (`ICLOUD_SETUP_FAILED`, once per site per hour), but only once someone tries. Also check at macserver startup and every few minutes that a short AppleScript to Finder and to System Events answers within 10 s, and report a failure as a health problem. While it fails, the dashboard should say setup is unavailable rather than blame the link.
-- Stop sending Apple events to Finder: `open <link>` can replace `open location`, and System Events can close Finder windows. Then a node upgrade only needs the System Events grant again.
-- The accept script clicks Open on UserNotificationCenter's first window, which can be another site's invite left from a failed setup; the reset only clicks Cancel or OK, so "Open the Folder" invites (Not Now/Open) pile up. Dismiss them in the reset, and only click Open on an invite whose text names the folder for this link.
-- Add to the macserver README: after upgrading node, update the launch agent, restart pm2, then approve the Automation and Accessibility prompts over Screen Sharing within a minute.
+Stop blaming the link when iCloud setup can't run
+- 6 Dec 2026: every iCloud setup failed from 2 Dec to 6 Dec because node on the macserver had lost its macOS Automation and Accessibility permissions (see "After upgrading node" in the macserver README). The dashboard told people "iCloud took too long. Check the link". The admin is now emailed for each failed setup (`ICLOUD_SETUP_FAILED`) and when the macserver's AppleScript check fails (`ICLOUD_MACSERVER_APPLESCRIPT`).
+- While the check fails (`apple_events.state` in the macserver's `/stats`), the iCloud setup page could say setup is unavailable for now instead of letting people paste links that can't work. Ask the maintainer before changing the flow.
 
 Stop removing a closed site from briefly republishing it
 - From the review of the automatic account removal (1 Dec 2026). `models/blog/remove.js` sets `isDisabled: false` on a disabled blog with a sync client so it can disconnect it, so every closed account's site is public again for the length of the Dropbox or Drive disconnect, and longer if a deploy kills the process in that gap (until `resume-blog-removal` finishes it). Disconnect without re-enabling the blog.
@@ -122,6 +120,12 @@ Keep post addresses and dates the same when restoring an export
 
 Make the importers handle larger and less common exports
 - Importers (#3039) follow-ups (1 Dec 2026): (1) Medium reads its whole export zip in one reply (no `only`), so an export over 56 MiB or 10,000 files is refused; give the unzip job a names-under-a-prefix mode and read `posts/` with it. (2) The Micro.blog `.bar` layout is a guess (`feed.json` or `feed.xml` at the root) and its own `uploads/` are ignored, so images come from the live site; check against a real archive. (3) Atom `type="xhtml"` content falls back to the summary. (4) The Blogger, Are.na and WordPress import specs hard-code dates in UTC and fail in far time zones (`TZ=Pacific/Pago_Pago`, Kiritimati for WordPress); use the `dated()` helper in `import/helper/tests/fake_fetch.js`. (5) CodeQL alerts on the import routes (rate limiting, upload paths, tag stripping) were left as they are, as asked; dismiss them on GitHub.
+
+Stop the feed importer percent-encoding file names
+- Seen testing #3189 on the test blogs (6 Dec 2026): the feed importer names each post's file and folder from its URL without decoding it, so `/café-nfd` becomes `11-15-caf%C3%A9-nfd.txt` and a Link of `skilltest-gdoc-features tags: alpha, beta` becomes a folder `…%20tags%3A%20alpha%2C%20beta`. Importing that post again encodes the `%` once more (`%253a`). Decode the path before making the name, and keep the Link as the post's own address.
+
+Stop the import conflicts page listing a file twice
+- Seen testing #3189 (6 Dec 2026): when an imported file would replace one already in the folder, the conflicts and skipped pages also list that file's own address under "Addresses your site already uses" (`/1, used by /skilltest/2026/10-08-1.txt`, the very file listed above it). Leave out address clashes whose owner is a path already listed as in the way (`survey()` in `app/dashboard/site/import/place.js`).
 
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
