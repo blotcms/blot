@@ -11,11 +11,11 @@ describe("Blot's documentation'", function () {
 
   it("has no broken links", async function () {
     // STRESS (temporary)
-    // Stall the event loop for 3.5s every ~1.5s, as the real run does
+    // Stall the event loop for 3.5s every 3s, as the real run does
     const stall = setInterval(() => {
       const until = Date.now() + 3500;
       while (Date.now() < until);
-    }, 1500);
+    }, 3000);
     try {
       for (let i = 0; i < 8; i++) await this.checkBrokenLinks();
     } finally {
