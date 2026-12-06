@@ -73,7 +73,7 @@ const dots = EDGES.map((e) => label(e, "edge"));
 const o = label(ORIGIN, "origin");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
 <path d="${path({ type: "Sphere" })}" fill="#f4f3f1"/>
-<path d="${path(land)}" fill="#7dcef2"/>
+<path d="${path(land)}" fill="#d9d7d2"/>
 <g fill="#111" stroke="#fff" stroke-width="1">
 ${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="3.25"/>`).join("\n")}
 </g>
