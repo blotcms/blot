@@ -10,10 +10,10 @@
   "reliability": {
     "uptime_year": "99.98",
     "outages": 9,
-    "downtime": "1 h 11 min",
+    "downtime": "71 min",
     "longest_outage": "25 min",
-    "downtime_long": "1 hour 11 minutes",
-    "downtime_class": "is-wide",
+    "downtime_long": "71 minutes",
+    "downtime_class": "",
     "longest_outage_long": "25 minutes",
     "longest_outage_class": "",
     "calendar": {

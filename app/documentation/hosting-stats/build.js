@@ -94,6 +94,14 @@ const durationLong = (seconds) => {
     : plural(hours, "hour");
 };
 
+// Total downtime in minutes alone ("71 min", "71 minutes"), easier to
+// take in than hours and minutes
+const minutesShort = (seconds) => `${Math.round(seconds / 60)} min`;
+const minutesLong = (seconds) => {
+  const minutes = Math.round(seconds / 60);
+  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+};
+
 // A tile's figure in full ("downtime_long") and the class that swaps it
 // for the abbreviation in narrower tiles when it's long ("downtime_class",
 // css/documentation-layout.css, .is-wide). A class, not a section, since
@@ -351,9 +359,9 @@ async function main() {
     reliability: {
       uptime_year: uptime(yearAgo),
       outages: yearOutages.length,
-      downtime: yearOutages.length ? duration(downSeconds) : "None",
+      downtime: yearOutages.length ? minutesShort(downSeconds) : "None",
       longest_outage: yearOutages.length ? duration(longest / 1000) : "None",
-      ...longForm("downtime", yearOutages.length && durationLong(downSeconds)),
+      ...longForm("downtime", yearOutages.length && minutesLong(downSeconds)),
       ...longForm(
         "longest_outage",
         yearOutages.length && durationLong(longest / 1000)
