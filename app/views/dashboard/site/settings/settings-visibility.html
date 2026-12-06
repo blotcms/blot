@@ -1,0 +1,115 @@
+{{> message}}
+{{> settings-tabs}}
+
+<!-- Two switches: a password for the whole site, then Discover. Every form
+     posts to /settings/visibility with an action
+     (app/dashboard/site/visibility.js). -->
+<div class="dashboard-form-panel settings-page">
+  <div class="dashboard-form-panel__body">
+
+    {{^isProtected}}
+    <!-- The switch only shows the field (data-reveal, so it never autosaves);
+         the button turns protection on -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin">
+            <label class="setting-check">
+              <span>
+                <input type="checkbox" data-reveal aria-controls="password-options" aria-expanded="false">
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Password protect this site</p></span>
+            </label>
+            <div class="pluginOptions" id="password-options">
+              <p class="setting-note" id="password-help">Visitors must enter the password to read the site, its feeds included. Images and files keep their own long addresses, which don't ask for it.</p>
+
+              <label>Password
+                <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required aria-describedby="password-help">
+              </label>
+
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" name="action" value="password">Turn on password protection</button>
+              </div>
+            </div>
+          </div>
+        </span>
+      </div>
+    </form>
+    <!-- Without JS the switch can't reveal the field, so show it -->
+    <noscript><style>#password-options { display: block; }</style></noscript>
+    {{/isProtected}}
+
+    {{#isProtected}}
+    <!-- Turning the switch off saves at once and reloads the page. The new
+         password's field and button belong to the empty form below it
+         (form="password-change"), since forms can't nest. -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility" data-reload>
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <input type="hidden" name="action" value="disable">
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin checked">
+            <label class="setting-check">
+              <span>
+                <input type="checkbox" checked aria-describedby="password-help">
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Password protect this site</p></span>
+            </label>
+            <div class="pluginOptions">
+              <p class="setting-note" id="password-help">Password protection is on. Visitors who entered the old password must enter a new one.</p>
+
+              <label>Password
+                <input type="password" name="password" form="password-change" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required>
+              </label>
+
+              <div class="btn-row">
+                <button type="submit" class="btn" form="password-change" name="action" value="password">Change password</button>
+              </div>
+            </div>
+          </div>
+        </span>
+      </div>
+      <noscript>
+        <div class="btn-row">
+          <button type="submit" class="btn">Turn off password protection</button>
+        </div>
+      </noscript>
+    </form>
+    <form method="post" id="password-change" action="{{{base}}}/settings/visibility">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    </form>
+    {{/isProtected}}
+
+    <!-- Saves as soon as it changes (js/site-settings-autosubmit.js).
+         Protected sites are always left off Discover, so it is off and
+         disabled while the site is protected; the stored choice is kept. -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <input type="hidden" name="action" value="discover">
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin {{{discoverPluginClass}}}">
+            <label class="setting-check">
+              <span>
+                <input name="includeInDiscover" type="hidden" value="off" {{{discoverDisabled}}}>
+                <input name="includeInDiscover" type="checkbox" value="on" {{{discoverChecked}}} {{{discoverDisabled}}}>
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Include this site on the Discover page</p></span>
+            </label>
+          </div>
+        </span>
+      </div>
+      {{^isProtected}}
+      <noscript>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+      </noscript>
+      {{/isProtected}}
+    </form>
+  </div>
+</div>
