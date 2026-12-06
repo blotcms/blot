@@ -33,6 +33,9 @@ Upgrade OpenResty once a release includes nginx 1.31.10
 
 ---
 
+Send hosts with extra labels to a blog's own address
+- Found 6 Dec 2026 by the security review of password protection (#3207). Any host with extra labels in front of a handle, such as `x.handle.blot.im`, reaches the blog (`extractHandle` in `app/blog/middleware/vhosts.js` keeps only the last label) and is cached by the proxy under that host, but `flushCache` purges only the handle host and the custom domains. A copy cached there while a site was public stays readable after password protection is turned on, and copies marked with an old access hash keep working with an old cookie, until they are evicted. It needs a forged Host header or a certificate warning, and someone to have filled that host before. Fix: in `vhosts`, redirect such hosts to the canonical one (or answer as if there were no blog), keeping the preview hosts working.
+
 Escape tag names in tag page titles
 - Unescaped tag in tag-page titles: when `/tagged/<tag>` matches no entries, `app/blog/render/listingViews.js` sets `res.locals.tag` to the raw `req.params.tag`, and 18 of the 21 templates put it into the title and description partials with `{{{tag}}}` (in `package.json`), which their heads render inside `<title>` and `content="..."` attributes. So a crafted link to any blog runs a stranger's script on that blog's domain. Not urgent: blog pages set no cookies and the dashboard session cookie is host-only on blot.im, so it reaches no account; it amounts to phishing or defacement on someone else's domain. Fix: escape the tag (or don't fall back to the raw param) in `listingViews.js`, switch the partials to `{{tag}}`, and add a spec for a tag URL containing markup.
 
