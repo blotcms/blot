@@ -25,16 +25,22 @@ Subscription.route("/cancel")
 
   .get(function (req, res) {
     // The account closes when the paid period ends and is deleted a month
-    // later (subscriptionLifecycle.deletionDue)
-    var periodEnd = req.user.usesPaypal
-      ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
-      : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
+    // later (subscriptionLifecycle.deletionDue). With the renewal unpaid
+    // nothing is paid for, so it closes at once (cancelStripeSubscription).
+    var unpaid = !req.user.usesPaypal && unpaidRenewal(req.user.subscription);
+
+    var periodEnd = unpaid
+      ? null
+      : req.user.usesPaypal
+        ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
+        : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
 
     periodEnd = Math.max(periodEnd || 0, Date.now());
 
     res.render("dashboard/account/cancel", {
       closes: prettyDate(periodEnd),
       deletion: prettyDate(periodEnd + subscriptionLifecycle.ONE_MONTH_MS),
+      unpaid: unpaid,
       title: "Cancel your subscription",
       // Only an ACTIVE PayPal subscription is cancelled at PayPal
       paypal: req.user.paypal && req.user.paypal.status === "ACTIVE",
@@ -357,8 +363,59 @@ async function cancelPaypalSubscription(req, res, next) {
   next();
 }
 
+// Whether the subscription's renewal is unpaid: Stripe has issued it and
+// moved the period on, but the customer hasn't paid for that period
+function unpaidRenewal(subscription) {
+  return Boolean(
+    subscription &&
+    subscription.id &&
+    (subscription.status === "past_due" || subscription.status === "unpaid")
+  );
+}
+
+// Cancelling with the renewal unpaid ends the subscription now: running it
+// to the end of the period would give the customer a period they never paid
+// for, a year on a yearly plan. Its open invoices are voided, so they're no
+// longer owed, and the account closes. The webhook's deleted event finds it
+// closed and sends the customer nothing more.
+async function cancelUnpaidRenewal(req) {
+  const client = stripe.client();
+  const id = req.user.subscription.id;
+
+  const open = await client.invoices.list({
+    subscription: id,
+    status: "open",
+    limit: 100,
+  });
+
+  for (const invoice of open.data) {
+    await client.invoices.voidInvoice(invoice.id);
+  }
+
+  const subscription = await client.subscriptions.cancel(id, {
+    prorate: false,
+    invoice_now: false,
+    expand: stripe.STORED_EXPAND,
+  });
+
+  if (!subscription) throw new Error("No subscription");
+
+  await User.disable(req.user, { subscription: subscription });
+}
+
 async function cancelStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
+
+  if (unpaidRenewal(req.user.subscription)) {
+    try {
+      await cancelUnpaidRenewal(req);
+    } catch (err) {
+      return next(err);
+    }
+
+    req.cancelledStripe = true;
+    return next();
+  }
 
   try {
     const subscription = await stripe

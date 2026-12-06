@@ -347,11 +347,16 @@ async function handleEvent(event) {
 
     let subscription;
 
+    // A deleted subscription has ended, which retrieveSubscription treats
+    // as missing. Read it anyway, so the account closes now rather than
+    // staying open on the stored copy (update_subscription).
+    var retrieve =
+      event.type === DELETED_SUBSCRIPTION
+        ? stripeClients.retrieveEndedSubscription
+        : stripeClients.retrieveSubscription;
+
     try {
-      subscription = await stripeClients.retrieveSubscription(
-        event_data.customer,
-        event_data.id
-      );
+      subscription = await retrieve(event_data.customer, event_data.id);
     } catch (err) {
       console.error("Failed to retrieve Stripe subscription", err);
       return failureStatus(err);
@@ -360,6 +365,19 @@ async function handleEvent(event) {
     if (!subscription) {
       console.error("Failed to retrieve Stripe subscription");
       return 503;
+    }
+
+    // Deleting an account deletes its Stripe customer, which ends the
+    // subscription while the account's sites are still being removed. That
+    // account is going, not closing: no closure, and no closure email.
+    if (event.type === DELETED_SUBSCRIPTION) {
+      try {
+        var customer = await stripe.customers.retrieve(event_data.customer);
+        if (customer && customer.deleted) return 200;
+      } catch (err) {
+        console.error("Failed to retrieve Stripe customer", err);
+        return failureStatus(err);
+      }
     }
 
     try {
@@ -449,6 +467,15 @@ async function update_subscription(customer_id, subscription) {
 
   var previousSubscription = user.subscription || {};
   var wasDisabled = user.isDisabled;
+
+  // An ended subscription that isn't the one stored (one replaced by a new
+  // subscription, as a restart does) says nothing about the account
+  if (
+    subscription.status === "canceled" &&
+    previousSubscription.id &&
+    previousSubscription.id !== subscription.id
+  )
+    return;
   var shouldDisable =
     subscriptionLifecycle.shouldDisableFromStripeSubscription(subscription);
 

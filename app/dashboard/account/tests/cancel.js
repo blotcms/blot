@@ -189,6 +189,61 @@ describe("dashboard subscription cancel", function () {
     expect(email.CANCELLED).toHaveBeenCalledWith("uid");
   });
 
+  it("ends an unpaid renewal now, voids its invoices and closes the account", async function () {
+    const ended = { id: "sub_1", customer: "cus_1", status: "canceled" };
+    const client = {
+      invoices: {
+        list: jasmine
+          .createSpy("invoices.list")
+          .and.returnValue(
+            Promise.resolve({ data: [{ id: "in_1" }, { id: "in_2" }] })
+          ),
+        voidInvoice: jasmine
+          .createSpy("invoices.voidInvoice")
+          .and.returnValue(Promise.resolve({})),
+      },
+      subscriptions: {
+        update: jasmine.createSpy("subscriptions.update"),
+        cancel: jasmine
+          .createSpy("subscriptions.cancel")
+          .and.returnValue(Promise.resolve(ended)),
+      },
+    };
+    stripe._set({ client });
+    spyOn(User, "disable").and.returnValue(Promise.resolve());
+
+    const user = {
+      uid: "uid",
+      subscription: {
+        id: "sub_1",
+        customer: "cus_1",
+        status: "past_due",
+        created: 1,
+      },
+    };
+
+    const result = await post(user);
+
+    expect(result.err).toBeUndefined();
+    expect(client.invoices.list).toHaveBeenCalledWith({
+      subscription: "sub_1",
+      status: "open",
+      limit: 100,
+    });
+    expect(client.invoices.voidInvoice.calls.allArgs()).toEqual([
+      ["in_1"],
+      ["in_2"],
+    ]);
+    expect(client.subscriptions.cancel).toHaveBeenCalledWith("sub_1", {
+      prorate: false,
+      invoice_now: false,
+      expand: ["items.data.price.currency_options"],
+    });
+    expect(client.subscriptions.update).not.toHaveBeenCalled();
+    expect(User.disable).toHaveBeenCalledWith(user, { subscription: ended });
+    expect(email.CANCELLED).toHaveBeenCalledWith("uid");
+  });
+
   describe("restart guard", function () {
     function guard(user) {
       const layer = Subscription.stack.find(
