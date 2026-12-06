@@ -818,18 +818,34 @@ body > .documentation-layout {
   }
 }
 
-/* Each city's time under its name */
-.hosting-cities span {
+/* The cities on the homepage's grid of tools (css/home.css, .tool-cells),
+   each cell its name over its time, as tall as a 32px icon */
+.hosting-cities {
+  --tool-cells-icon: 32px;
+}
+
+/* Four to a row from 641px, as the tiles above, and within the column
+   rather than past it as the tools pages' grid is */
+@media (min-width: 641px) {
+  .documentation-article > .tool-cells.hosting-cities {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-right: 0;
+  }
+}
+
+.hosting-cities li {
+  display: flex;
+  align-items: center;
+  min-height: var(--tool-cells-icon);
+}
+
+.hosting-cities .tool-cells-time {
   display: block;
+  color: var(--light-text-color);
   font-variant-numeric: tabular-nums;
 }
 
-/* Rows further apart than the names', each two lines */
-.documentation-article > .about-credits.hosting-cities ul {
-  row-gap: 12px;
-}
-
-.hosting-cities span,
 /* Set as Sync's caption under its table is (.sync-speeds figcaption),
    past the 16px the article gives its paragraphs */
 .documentation-article > p.hosting-stats-note {

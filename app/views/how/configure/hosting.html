@@ -27,11 +27,11 @@
 {{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
 <li><b>{{within_500}}%</b> Answered within 0.5 s, past 30 days</li>
 </ul>
-<!-- Each city's average, on the About page's thank-you grid
-     (css/public-pages.css, .about-credits) -->
-<div class="about-credits hosting-cities"><ul role="list" aria-label="Average time to first byte by city">
-{{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
-</ul></div>
+<!-- Each city's average, on the homepage's grid of tools
+     (css/home.css, .tool-cells) -->
+<ul class="tool-cells hosting-cities" role="list" aria-label="Average time to first byte by city">
+{{#locations}}<li><span class="tool-cells-text"><span class="tool-cells-name">{{city}}</span><span class="tool-cells-time">{{seconds}} seconds</span></span></li>{{/locations}}
+</ul>
 <p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
 {{/speed}}
 {{/hostingStats}}
