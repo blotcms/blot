@@ -40,16 +40,15 @@
              window at full size (600px, or the card's width less its
              margins) in a grey card of its own, as the screenshot's -->
         <div class="template-folder-card template-preview-folder">
+            <!-- The folder's window downloads it; pointing at it fades it
+                 (css/blot.css) -->
+            {{#zip}}<a class="template-preview-folder-download" href="{{{zip}}}" download aria-label="Download folder">{{/zip}}
             <div class="template-folder" aria-hidden="true">
                 <div class="template-folder-scale">
                     <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
                 </div>
             </div>
-            <!-- The whole card downloads the folder; pointing at it fades
-                 the folder (css/blot.css) -->
-            {{#zip}}
-            <a class="template-preview-folder-download" href="{{{zip}}}" download aria-label="Download folder"></a>
-            {{/zip}}
+            {{#zip}}</a>{{/zip}}
         </div>
         <!-- The same page on a phone, last, at the screenshot's scale: the
              phone's 400px to the desktop's 1280px (templates/

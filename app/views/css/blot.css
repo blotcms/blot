@@ -632,32 +632,34 @@ a.bordered-button {
   width: min(600px, 80%);
 }
 
-/* Its folder can't be selected as text, and the whole card is a link
-   that downloads it; pointing at it fades the folder */
+/* Its folder can't be selected as text, and its window is a link that
+   downloads it, as wide as the folder would be; pointing at it fades it */
 .template-preview-folder {
-  position: relative;
   -webkit-user-select: none;
   user-select: none;
 }
 
-.template-preview-folder .template-folder {
+.template-preview-folder-download {
+  display: block;
+  width: min(600px, 80%);
+  border-radius: 5px;
+}
+
+.template-folder-card.template-preview-folder
+  .template-preview-folder-download
+  .template-folder {
+  width: 100%;
   transition: opacity 150ms ease;
 }
 
-.template-preview-folder:hover .template-folder,
-.template-preview-folder:focus-within .template-folder {
+.template-preview-folder-download:hover .template-folder,
+.template-preview-folder-download:focus-visible .template-folder {
   opacity: 0.6;
-}
-
-.template-preview-folder-download {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
 }
 
 .template-preview-folder-download:focus-visible {
   outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 /* Download example folder, a full-width button under the two above, as
@@ -1101,6 +1103,13 @@ a.bordered-button {
   aspect-ratio: 4 / 3;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
+  /* Only the screenshot opens the demo and shows the zoom cursor, not the
+     grey around it */
+  pointer-events: none;
+}
+
+.template-preview-link img {
+  pointer-events: auto;
   cursor: zoom-in;
 }
 
