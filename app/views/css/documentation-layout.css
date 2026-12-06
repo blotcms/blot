@@ -784,6 +784,7 @@ body > .documentation-layout {
 /* Each city's time under its name */
 .hosting-cities span {
   display: block;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Rows further apart than the names', each two lines */
