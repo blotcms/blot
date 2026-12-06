@@ -109,6 +109,9 @@ describe("password protected sites", function () {
       "//example.com/",
       "/\\example.com",
       "https://example.com",
+      "/.//example.com/x",
+      "/..//example.com",
+      "/%2e//example.com",
       "",
     ]) {
       const res = await this.get(
@@ -117,8 +120,25 @@ describe("password protected sites", function () {
       );
 
       expect(res.status).withContext(then).toEqual(303);
-      expect(res.headers.get("location")).withContext(then).toEqual("/");
+      expect(res.headers.get("location"))
+        .withContext(then)
+        .not.toMatch(/^\/\/|^[a-z]+:/i);
     }
+  });
+
+  it("lets a visitor in when another site planted a cookie first", async function () {
+    await Blog.password.set(this.blog.id, "secret");
+
+    const login = await this.get(
+      "/__blot/password",
+      form({ password: "secret" })
+    );
+
+    const res = await this.get("/", {
+      headers: { Cookie: "blot_access=junk; " + cookieFrom(login) },
+    });
+
+    expect(res.status).toEqual(200);
   });
 
   it("stops letting in an old cookie once the password changes", async function () {

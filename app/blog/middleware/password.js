@@ -63,7 +63,8 @@ module.exports = function password(req, res, next) {
   res.set("Blot-Access", Blog.password.tokenHash(blog));
   res.set("X-Robots-Tag", "noindex");
 
-  if (Blog.password.allows(blog, cookie(req))) return next();
+  if (cookies(req).some((value) => Blog.password.allows(blog, value)))
+    return next();
 
   return form(req, res, next, { then: req.originalUrl });
 };
@@ -71,19 +72,23 @@ module.exports = function password(req, res, next) {
 module.exports.COOKIE = COOKIE;
 module.exports.ROUTE = ROUTE;
 
-function cookie(req) {
+// Every blot_access value the visitor sent. Another site on blot.im can set
+// one for the whole domain, which would shadow this site's own if only the
+// first were read; the proxy checks every value the same way.
+function cookies(req) {
   const header = req.headers.cookie;
+  const values = [];
 
-  if (!header) return null;
+  if (!header) return values;
 
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
     if (index === -1) continue;
     if (part.slice(0, index).trim() !== COOKIE) continue;
-    return part.slice(index + 1).trim();
+    values.push(part.slice(index + 1).trim());
   }
 
-  return null;
+  return values;
 }
 
 // A path on this site, or "/": never another host
@@ -105,7 +110,9 @@ function localPath(value) {
 
   if (url.origin !== PLACEHOLDER_ORIGIN) return "/";
 
-  return url.pathname + url.search;
+  // The parser resolves dot segments after reading the host, so "/.//host"
+  // comes back as the path "//host", which a browser reads as another host
+  return "/" + url.pathname.replace(/^\/+/, "") + url.search;
 }
 
 async function attempt(req, res, next) {
@@ -149,9 +156,24 @@ async function attempt(req, res, next) {
   return form(req, res, next, { then, wrong: true });
 }
 
+// An IPv6 visitor usually has a whole /64, so it counts as one
+function network(ip) {
+  if (!ip.includes(":") || ip.startsWith("::ffff:")) return ip;
+
+  const [head, tail = ""] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = ip.includes("::")
+    ? left.concat(Array(8 - left.length - right.length).fill("0"), right)
+    : left;
+
+  return groups.slice(0, 4).join(":") + "::/64";
+}
+
 // INCR in a window that starts with the first attempt
 async function limited(req) {
-  const key = Blog.key.password(req.blog.id) + ":attempts:" + (req.ip || "");
+  const key =
+    Blog.key.password(req.blog.id) + ":attempts:" + network(req.ip || "");
   const replies = await client
     .multi()
     .set(key, "0", { EX: WINDOW_SECONDS, NX: true })
