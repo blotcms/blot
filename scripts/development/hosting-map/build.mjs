@@ -31,6 +31,7 @@ const EDGES = [
   ["Tokyo", 139.69, 35.68, "r"],
 ];
 const ORIGIN = ["Oregon", -120.5, 44.0, "l"];
+// The land and sea fade to half-opacity white towards the poles.
 // Tobler's hyperelliptical projection with his own parameters (alpha 0,
 // k 2.5, gamma 1.183136, d3's defaults): equal-area, with rounded
 // corners. The height follows from the projection's shape at this width
@@ -74,6 +75,13 @@ const o = label(ORIGIN, "origin");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
 <path d="${path({ type: "Sphere" })}" fill="#f4f3f1"/>
 <path d="${path(land)}" fill="#d9d7d2"/>
+<defs><linearGradient id="poles" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity="0.5"/>
+<stop offset="0.22" stop-color="#fff" stop-opacity="0"/>
+<stop offset="0.78" stop-color="#fff" stop-opacity="0"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0.5"/>
+</linearGradient></defs>
+<path d="${path({ type: "Sphere" })}" fill="url(#poles)"/>
 <g fill="#111" stroke="#fff" stroke-width="1">
 ${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="3.25"/>`).join("\n")}
 </g>
