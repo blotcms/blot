@@ -78,11 +78,25 @@ function cookie(req) {
 }
 
 // A path on this site, or "/": never another host
+// Parsed against a placeholder origin: anything that resolves to another
+// origin ("//host", "/\\host", "https://host") falls back to "/", and only
+// the path and query of what is left are used
+const PLACEHOLDER_ORIGIN = "http://site.invalid";
+
 function localPath(value) {
   if (typeof value !== "string" || value[0] !== "/") return "/";
-  if (value[1] === "/" || value[1] === "\\") return "/";
-  if (/[\r\n]/.test(value)) return "/";
-  return value;
+
+  let url;
+
+  try {
+    url = new URL(value, PLACEHOLDER_ORIGIN);
+  } catch (err) {
+    return "/";
+  }
+
+  if (url.origin !== PLACEHOLDER_ORIGIN) return "/";
+
+  return url.pathname + url.search;
 }
 
 async function attempt(req, res, next) {
