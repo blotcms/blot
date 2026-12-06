@@ -53,12 +53,12 @@ const label = ([n, lon, lat, side], cls) => {
   const [x, y] = projection([lon, lat]);
   const t =
     side === "l"
-      ? [x - 11, y + 6, "end"]
+      ? [x - 7, y + 6, "end"]
       : side === "bl"
-        ? [x + 6, y + 24, "end"]
+        ? [x + 4, y + 20, "end"]
         : side === "b"
-          ? [x, y + 24, "middle"]
-          : [x + 11, y + 6, "start"];
+          ? [x, y + 20, "middle"]
+          : [x + 7, y + 6, "start"];
   return {
     x: r(x),
     y: r(y),
@@ -74,10 +74,10 @@ const o = label(ORIGIN, "origin");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
 <path d="${path({ type: "Sphere" })}" fill="#f4f3f1"/>
 <path d="${path(land)}" fill="#d9d7d2"/>
-<g fill="#111" stroke="#fff" stroke-width="2">
-${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="6.5"/>`).join("\n")}
+<g fill="#111" stroke="#fff" stroke-width="1">
+${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="3.25"/>`).join("\n")}
 </g>
-<rect x="${o.x - 6.5}" y="${o.y - 6.5}" width="13" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
+<rect x="${o.x - 3.25}" y="${o.y - 3.25}" width="6.5" height="6.5" fill="#111" stroke="#fff" stroke-width="1"/>
 <g fill="#111">
 ${dots
   .concat([o])
