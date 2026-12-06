@@ -440,6 +440,7 @@ for (const page of ["title", "domain"]) {
 const settingsTabs = [
   ["posts", "Posts"],
   ["redirects", "Redirects"],
+  ["visibility", "Visibility"],
   ["services", "Services"],
   ["export", "Export"],
   ["delete", "Delete site"],
@@ -531,6 +532,14 @@ site.get(
     res.render("dashboard/site/settings/services");
   }
 );
+
+// Password protection and Discover (#3207)
+site.get(
+  "/settings/visibility",
+  settingsTab("visibility"),
+  require("./visibility").page
+);
+site.post("/settings/visibility", require("./visibility").save);
 
 site.get("/settings/flags", flags.get);
 
