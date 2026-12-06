@@ -29,6 +29,9 @@ const OUTPUT = join(__dirname, "stats.json");
 
 const DAY = 24 * 60 * 60 * 1000;
 const CALENDAR_DAYS = 365;
+// The calendar's columns: a 10px dot and the 3px gap after it
+const DOT_PX = 10;
+const WEEK_PX = 13;
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 async function get(path, params = {}) {
@@ -219,7 +222,32 @@ function calendar(outages, monitoredSince, now) {
     if (!weeks.slice(1, 3).some((week) => week.month)) weeks[0].month = month;
   }
 
-  return { weeks, up_days: upDays, days: counted };
+  return {
+    weeks,
+    months: timeline(weeks),
+    width: weeks.length * WEEK_PX - (WEEK_PX - DOT_PX),
+    up_days: upDays,
+    days: counted,
+  };
+}
+
+// The months along the calendar's timeline, evenly spaced a twelfth of a
+// year apart (css/documentation-layout.css): the latest at the week it
+// begins in, the rest back from it, so each lands within a week of where
+// it begins. left is in pixels from the calendar's left edge
+function timeline(weeks) {
+  const starts = weeks
+    .map((week, i) => (week.month ? { name: week.month, i } : null))
+    .filter(Boolean);
+  if (!starts.length) return [];
+  const spacing = (52.18 * WEEK_PX) / 12;
+  const latest = starts[starts.length - 1].i * WEEK_PX;
+  return starts
+    .map(({ name }, k) => ({
+      name,
+      left: Math.round((latest - (starts.length - 1 - k) * spacing) * 10) / 10,
+    }))
+    .filter(({ left }) => left >= 0);
 }
 
 async function main() {

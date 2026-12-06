@@ -873,15 +873,15 @@ body > .documentation-layout {
   display: flex;
 }
 
-/* Weeks that don't fit overflow to the left, where they are clipped */
-.uptime-calendar-weeks {
+/* The timeline over the weeks. What doesn't fit overflows to the left,
+   where it is clipped */
+.uptime-calendar-year {
   display: flex;
   flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: var(--dot-gap);
+  flex-direction: column;
+  align-items: flex-end;
   min-width: 0;
   overflow: hidden;
-  /* The timeline */
   border-top: 1px solid var(--dark-border-color);
   /* The cut-off weeks, and the timeline over them, fade out rather than
      stop at an edge */
@@ -889,9 +889,23 @@ body > .documentation-layout {
   mask-image: linear-gradient(to right, transparent, #000 32px);
 }
 
+/* As wide as the weeks (documentation/hosting-stats/build.js), each
+   month placed along it, a notch then its name */
+.uptime-calendar-timeline {
+  position: relative;
+  flex: none;
+  height: 20px;
+}
+
+.uptime-calendar-weeks {
+  display: flex;
+  flex: none;
+  gap: var(--dot-gap);
+}
+
 .uptime-calendar-week {
   display: grid;
-  grid-template-rows: 20px repeat(7, var(--dot));
+  grid-template-rows: repeat(7, var(--dot));
   row-gap: var(--dot-gap);
 }
 
@@ -900,9 +914,8 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-month {
-  position: relative;
-  box-sizing: border-box;
-  width: var(--dot);
+  position: absolute;
+  top: 0;
   padding: 6px 0 0 4px;
   color: var(--light-text-color);
   font-size: 10px;
@@ -911,7 +924,7 @@ body > .documentation-layout {
 }
 
 /* The month's notch, down from the timeline at its first week */
-.uptime-calendar-month:not(:empty)::before {
+.uptime-calendar-month::before {
   content: "";
   position: absolute;
   top: 0;
