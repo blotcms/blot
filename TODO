@@ -119,6 +119,12 @@ Keep post addresses and dates the same when restoring an export
 Make the importers handle larger and less common exports
 - Importers (#3039) follow-ups (1 Dec 2026): (1) Medium reads its whole export zip in one reply (no `only`), so an export over 56 MiB or 10,000 files is refused; give the unzip job a names-under-a-prefix mode and read `posts/` with it. (2) The Micro.blog `.bar` layout is a guess (`feed.json` or `feed.xml` at the root) and its own `uploads/` are ignored, so images come from the live site; check against a real archive. (3) Atom `type="xhtml"` content falls back to the summary. (4) The Blogger, Are.na and WordPress import specs hard-code dates in UTC and fail in far time zones (`TZ=Pacific/Pago_Pago`, Kiritimati for WordPress); use the `dated()` helper in `import/helper/tests/fake_fetch.js`. (5) CodeQL alerts on the import routes (rate limiting, upload paths, tag stripping) were left as they are, as asked; dismiss them on GitHub.
 
+Stop the feed importer percent-encoding file names
+- Seen testing #3189 on the test blogs (6 Dec 2026): the feed importer names each post's file and folder from its URL without decoding it, so `/café-nfd` becomes `11-15-caf%C3%A9-nfd.txt` and a Link of `skilltest-gdoc-features tags: alpha, beta` becomes a folder `…%20tags%3A%20alpha%2C%20beta`. Importing that post again encodes the `%` once more (`%253a`). Decode the path before making the name, and keep the Link as the post's own address.
+
+Stop the import conflicts page listing a file twice
+- Seen testing #3189 (6 Dec 2026): when an imported file would replace one already in the folder, the conflicts and skipped pages also list that file's own address under "Addresses your site already uses" (`/1, used by /skilltest/2026/10-08-1.txt`, the very file listed above it). Leave out address clashes whose owner is a path already listed as in the way (`survey()` in `app/dashboard/site/import/place.js`).
+
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
 
