@@ -728,10 +728,13 @@ body > .documentation-layout {
   margin: 20px 0;
 }
 
+/* The map's own proportions held before it loads, so nothing below it
+   moves when it arrives */
 .hosting-map img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 960 / 485;
 }
 
 .hosting-map figcaption {
