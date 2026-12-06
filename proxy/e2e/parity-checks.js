@@ -939,6 +939,7 @@ function corpus() {
     "/health",
     "/redis-health",
     "/currency",
+    "/service-status",
     "/cdn/fonts/x.woff2",
     "/sites",
     "/sites/log-in",
@@ -1436,6 +1437,14 @@ const INTENDED = [
     match: (c) => /^\/currency(\?|$)/.test(c.spec.path),
   },
   {
+    id: "service-status-bypasses-cache",
+    class: "intended",
+    whole: true,
+    reason:
+      "/service-status says whether the service is up now, for the footer (app/site/service-status.js), so it bypasses the cache, which would keep one answer until the next purge; the baseline has no rule for it.",
+    match: (c) => /^\/service-status(\?|$)/.test(c.spec.path),
+  },
+  {
     id: "updates-forms-bypass-cache",
     class: "intended",
     whole: true,
@@ -1857,6 +1866,9 @@ let COUNT_EXPLAINED = new Set([
   // /currency answers per visitor, so every pass reaches Node
   // (currency-bypasses-cache)
   "/currency",
+  // /service-status changes with the service, so every pass reaches Node
+  // (service-status-bypasses-cache)
+  "/service-status",
 ]);
 const COUNT_OK = (c) => COUNT_EXPLAINED.has(c.path);
 

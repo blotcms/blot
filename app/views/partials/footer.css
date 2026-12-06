@@ -182,6 +182,11 @@ footer.site-footer .site-footer-status:hover {
   background: rgb(0, 113, 227);
 }
 
+/* Red while a check on the status page is down (partials/footer.html) */
+.site-footer-status.is-down .site-footer-dot {
+  background: #d93025;
+}
+
 .site-footer-sr {
   position: absolute;
   width: 1px;
