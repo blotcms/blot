@@ -688,6 +688,11 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     overflow: hidden;
   }
 
+  /* Where the page had a scrollbar, its gutter stays (js/public-menu.js) */
+  html.public-menu-open.public-menu-keep-gutter {
+    scrollbar-gutter: stable;
+  }
+
   html.public-menu-open .public-header .public-account {
     visibility: hidden;
   }
