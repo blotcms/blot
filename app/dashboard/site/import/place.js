@@ -200,9 +200,12 @@ async function check(list, base, file) {
   }
 }
 
-// The groups' addresses that one of the site's posts already has. A post at
-// the path this import puts it is this import's own, from an earlier run.
-async function takenLinks(blogID, groups, own) {
+// The groups' addresses that one of the site's posts has now. A post at a
+// path this import puts a post at is this import's own, from an earlier run
+// or an earlier batch (two posts of an import may share a Link:, and the
+// build gives the second another address). A url key whose entry has moved
+// on to another address is a redirect, which the build gives up (_setUrl.js).
+async function takenLinks(blogID, groups, ownPaths) {
   const linked = groups.filter((group) => group.link);
   const taken = new Map();
 
@@ -221,27 +224,38 @@ async function takenLinks(blogID, groups, own) {
     );
     chunk.forEach((group, index) => {
       const entry = live.get(ids[index]);
-      if (entry && key(entry.path) !== key(own.get(group.id) || ""))
-        taken.set(group.id, entry.path);
+      if (!entry || entry.url !== group.link) return;
+      if (ownPaths.has(key(entry.path))) return;
+      taken.set(group.id, entry.path);
     });
   }
 
   return taken;
 }
 
+// Where the import puts each of its posts, ignoring case, so that its own
+// posts never count as taking an address
+function ownPathsOf(base, groups) {
+  return new Set(
+    groups
+      .filter((group) => group.text)
+      .map((group) => key(base + "/" + group.text.rel))
+  );
+}
+
 // Checks the groups against the folder as it is now. Resolves to
-// { plan: [{ group, files: [{ from, to }] }], conflicts, present }: the files
-// each group still needs written, and per group what is in the way.
-async function survey(blogID, base, groups) {
+// { plan: [{ group, files: [{ from, to }], present: [to] }], conflicts,
+// blocked }: per group, the files still to write and those already there
+// with the same bytes, and what is in the way.
+async function survey(blogID, base, groups, ownPaths) {
   const list = listings(blogID);
   const plan = [];
   const conflicts = { files: [], addresses: [] };
   const blocked = new Set();
-  const own = new Map();
-  let present = 0;
 
   for (const group of groups) {
     const files = [];
+    const present = [];
     for (const file of group.files) {
       const result = await check(list, base, file);
       if (result.conflict) {
@@ -249,20 +263,19 @@ async function survey(blogID, base, groups) {
         blocked.add(group.id);
         continue;
       }
-      if (file === group.text) own.set(group.id, result.to);
-      if (result.present) present++;
+      if (result.present) present.push(result.to);
       else files.push({ from: file.from, to: result.to });
     }
-    plan.push({ group, files });
+    plan.push({ group, files, present });
   }
 
-  for (const [id, path] of await takenLinks(blogID, groups, own)) {
+  for (const [id, path] of await takenLinks(blogID, groups, ownPaths)) {
     const group = groups.find((candidate) => candidate.id === id);
     conflicts.addresses.push({ group: id, address: group.link, path });
     blocked.add(id);
   }
 
-  return { plan, conflicts, blocked, present };
+  return { plan, conflicts, blocked };
 }
 
 async function readState(importDirectory) {
@@ -291,8 +304,11 @@ async function readConflicts(importDirectory) {
   }
 }
 
-async function publish(blogID, importID, message) {
+// As the import's own status (init.js): in status.txt for the list, and
+// published for the page's live updates
+async function publish(importDirectory, blogID, importID, message) {
   try {
+    await fs.outputFile(join(importDirectory, "status.txt"), message);
     await client.publish(
       "import:status:" + blogID,
       JSON.stringify({ status: message, importID })
@@ -300,6 +316,22 @@ async function publish(blogID, importID, message) {
   } catch (err) {
     console.error("Failed to publish import status", err);
   }
+}
+
+// Stops with nothing more written, for the person to decide on the
+// conflicts page
+async function waiting(importDirectory, state, conflicts, status) {
+  await fs.outputJson(join(importDirectory, CONFLICTS_FILE), conflicts);
+  Object.assign(state, {
+    state: "waiting",
+    conflicts: {
+      files: conflicts ? conflicts.files.length : 0,
+      addresses: conflicts ? conflicts.addresses.length : 0,
+    },
+  });
+  await writeState(importDirectory, state);
+  await status("Waiting for you");
+  return state;
 }
 
 function lockBusy(err) {
@@ -352,7 +384,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
   const reason = await startable(importDirectory);
   if (reason) throw new PlaceError(reason, "ENOTREADY");
 
-  await fs.remove(join(importDirectory, MARKER));
+  // A cancel sent before this run started is honoured: whoever starts a
+  // new run on purpose (the conflicts page, Add to my folder) clears it first
   await destinations.save(importDirectory, destination);
 
   const lease = lifecycle.create(importDirectory, { marker: MARKER });
@@ -368,74 +401,68 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
     error: null,
   };
 
-  const status = (message) => publish(blog.id, importID, message);
+  const status = (message) =>
+    publish(importDirectory, blog.id, importID, message);
 
   try {
     await writeState(importDirectory, state);
-    status("Adding to " + destination.path);
+    await status("Adding to " + destination.path);
+    lease.check();
 
     const { groups, ignored } = await manifest(join(importDirectory, "output"));
+    const ownPaths = ownPathsOf(base, groups);
     state.ignored = ignored;
     lease.check();
 
-    const surveyed = await survey(blog.id, base, groups);
+    const surveyed = await survey(blog.id, base, groups, ownPaths);
     lease.check();
 
-    const counts = {
-      files: surveyed.conflicts.files.length,
-      addresses: surveyed.conflicts.addresses.length,
-    };
-
     if (mode === "ask" && surveyed.blocked.size) {
-      await fs.outputJson(
-        join(importDirectory, CONFLICTS_FILE),
-        surveyed.conflicts
-      );
-      Object.assign(state, { state: "waiting", conflicts: counts });
-      await writeState(importDirectory, state);
-      status("Waiting for you");
-      return state;
+      return await waiting(importDirectory, state, surveyed.conflicts, status);
     }
 
     const plan = surveyed.plan.filter(
       (item) => !surveyed.blocked.has(item.group.id)
     );
+    const size = (item) => item.files.length + item.present.length;
     state.skipped = surveyed.blocked.size;
-    state.total = plan.reduce((sum, item) => sum + item.files.length, 0);
-    state.added = surveyed.present;
+    state.total = plan.reduce((sum, item) => sum + size(item), 0);
 
     // Groups are kept whole within a batch, so a post and its images go in
-    // the same sync and are checked again together
+    // the same sync and are checked again together. Files already there are
+    // queued again too: a run stopped between writing a file and queueing it
+    // would otherwise leave it unbuilt.
     const batches = [];
-    const atOnce = blogFolder.writesAtOnce && blogFolder.writesAtOnce(blog);
+    const atOnce = !!(blogFolder.writesAtOnce && blogFolder.writesAtOnce(blog));
     let batch = [];
+    let count = 0;
     for (const item of plan) {
-      if (!item.files.length) continue;
-      if (!atOnce && batch.length && batch.length + item.files.length > BATCH) {
+      if (!size(item)) continue;
+      if (!atOnce && batch.length && count + size(item) > BATCH) {
         batches.push(batch);
         batch = [];
+        count = 0;
       }
       batch.push(item);
+      count += size(item);
     }
     if (batch.length) batches.push(batch);
-
-    let expected = false;
 
     for (const items of batches) {
       lease.check();
       await withRetries(lease, () =>
         sync(blog.id, async function (syncFolder) {
-          if (!expected) {
-            expected = true;
-            await syncFolder.expect(state.total);
-          }
+          // Every sync settles the pill's total when it ends, so each one
+          // says what is left
+          await syncFolder.expect(state.total - state.added);
 
-          // Again inside the lock, which is what every sync holds while it
-          // changes the folder: a file synced since the survey is a conflict
+          // Again inside the lock, which every sync holds while it changes
+          // the folder: a file synced since the survey is a conflict
           const again = await survey(
             blog.id,
             base,
-            items.map((item) => item.group)
+            items.map((item) => item.group),
+            ownPaths
           );
 
           if (again.blocked.size && mode === "ask") {
@@ -446,10 +473,20 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
             throw new PlaceError("Files appeared", "ECONFLICT");
           }
 
-          const files = again.plan
-            .filter((item) => !again.blocked.has(item.group.id))
-            .flatMap((item) => item.files);
+          const kept = again.plan.filter(
+            (item) => !again.blocked.has(item.group.id)
+          );
+          const files = kept.flatMap((item) => item.files);
+          const present = kept.flatMap((item) => item.present);
           state.skipped += again.blocked.size;
+          state.total -= again.plan
+            .filter((item) => again.blocked.has(item.group.id))
+            .reduce((sum, item) => sum + size(item), 0);
+
+          for (const path of present) {
+            await syncFolder.queue(path);
+            state.added++;
+          }
 
           if (atOnce) {
             lease.check();
@@ -457,16 +494,18 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
               blog,
               files.map((file) => ({ path: file.to, sourcePath: file.from }))
             );
+            for (const file of files) {
+              await syncFolder.queue(file.to);
+              state.added++;
+            }
           } else {
             for (const file of files) {
               lease.check();
               await blogFolder.writeFrom(blog, file.to, file.from);
+              await syncFolder.queue(file.to);
+              state.added++;
             }
           }
-
-          for (const file of files) await syncFolder.queue(file.to);
-
-          state.added += files.length;
         })
       );
       await writeState(importDirectory, state);
@@ -474,7 +513,7 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
 
     state.state = "done";
     await writeState(importDirectory, state);
-    status("Added to " + destination.path);
+    await status("Added to " + destination.path);
     return state;
   } catch (err) {
     // A replaced owner must not write over another run's state
@@ -482,16 +521,7 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
 
     if (err.code === "ECONFLICT") {
       const conflicts = await readConflicts(importDirectory);
-      Object.assign(state, {
-        state: "waiting",
-        conflicts: {
-          files: conflicts ? conflicts.files.length : 0,
-          addresses: conflicts ? conflicts.addresses.length : 0,
-        },
-      });
-      await writeState(importDirectory, state);
-      status("Waiting for you");
-      return state;
+      return await waiting(importDirectory, state, conflicts, status);
     }
 
     const cancelled = await fs.pathExists(join(importDirectory, MARKER));
@@ -501,7 +531,11 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
       error: cancelled ? null : String(err.message || err),
     });
     await writeState(importDirectory, state);
-    status(cancelled ? "Cancelled adding to the folder" : "Failed");
+    await status(
+      cancelled
+        ? "Cancelled adding to " + destination.path
+        : "Couldn't add to " + destination.path
+    );
     return state;
   } finally {
     lease.dispose();
@@ -514,9 +548,15 @@ async function cancel(importDirectory) {
   await lifecycle.cancel(importDirectory, { marker: MARKER });
 }
 
+// Before a run the person asked for: forgets an earlier cancel
+async function clearCancel(importDirectory) {
+  await fs.remove(join(importDirectory, MARKER));
+}
+
 module.exports = {
   place,
   cancel,
+  clearCancel,
   startable,
   readState,
   readConflicts,

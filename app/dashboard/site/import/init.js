@@ -157,7 +157,7 @@ module.exports = ({ blogID, label, destination = { type: "zip" } }) => {
           state: "failed",
           error: error.message,
         });
-        await status("Failed");
+        await status("Couldn't add to " + destination.path);
       }
     }
   }

@@ -25,6 +25,7 @@ function create(directory, { marker: markerName = MARKER } = {}) {
   const lease = () => ({ owner, expiresAt: Date.now() + LEASE_MS });
   fs.writeFileSync(leaseFile, JSON.stringify(lease()));
   const state = {
+    marker: markerName,
     signal: controller.signal,
     stagingDirectory: join(directory, "staging"),
     ownsLease() {
@@ -82,7 +83,10 @@ function create(directory, { marker: markerName = MARKER } = {}) {
 
 async function cancel(directory, { marker = MARKER } = {}) {
   await fs.outputFile(join(directory, marker), "true");
-  if (active.has(directory)) active.get(directory).abort();
+  // Only the run this marker is for: cancelling the placement of an import
+  // must not cancel the import while it is still finishing
+  const current = active.get(directory);
+  if (current && current.marker === marker) current.abort();
 }
 
 function leaseExpiry(directory) {

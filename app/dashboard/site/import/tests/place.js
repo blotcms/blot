@@ -194,6 +194,45 @@ describe("adding an import to the site's folder", function () {
     expect(await exists(blog, "/Imported/2024/01-02-hello.txt")).toBe(false);
   });
 
+  it("ignores an address an old post gave up, which is now a redirect", async function () {
+    const blog = this.blog;
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/mine.txt": "Link: /hello\n\n# Mine",
+      });
+      await syncFolder.update("/mine.txt");
+    });
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/mine.txt": "Link: /moved\n\n# Mine",
+      });
+      await syncFolder.update("/mine.txt");
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Link: /hello\n\n# Theirs",
+    });
+
+    expect((await run(blog)).state).toBe("done");
+  });
+
+  it("never counts its own posts as taking an address", async function () {
+    const blog = this.blog;
+    // An earlier run placed and built the first of two posts which share
+    // an address
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/Imported/2024/01-02-a.txt": "Link: /same\n\n# A",
+      });
+      await syncFolder.update("/Imported/2024/01-02-a.txt");
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-a.txt": "Link: /same\n\n# A",
+      "2024/01-03-b.txt": "Link: /same\n\n# B",
+    });
+
+    expect((await run(blog)).state).toBe("done");
+  });
+
   it("leaves out files no client takes", async function () {
     await finishedImport.call(this, {
       "2024/01-02-hello.txt": "Hello",
@@ -240,9 +279,19 @@ describe("adding an import to the site's folder", function () {
       false
     );
 
-    // and can be run again
+    // A cancel sent before a run starts is honoured
     require("clients/folder").writeFrom.and.callThrough();
+    expect((await run(this.blog)).state).toBe("cancelled");
+
+    // and once cleared it runs again, queueing what the first run wrote
+    // as well, in case it was stopped before queueing it
+    const buildQueue = require("sync/buildQueue");
+    spyOn(buildQueue, "add").and.callThrough();
+    await place.clearCancel(importDirectory);
     expect((await run(this.blog)).state).toBe("done");
+    const queued = buildQueue.add.calls.allArgs().map((args) => args[1][0]);
+    expect(queued).toContain("/Imported/2024/01-02-hello.txt");
+    expect(queued).toContain("/Imported/2024/03-04-other.txt");
   });
 
   it("refuses a destination whose files would not be published", async function () {
