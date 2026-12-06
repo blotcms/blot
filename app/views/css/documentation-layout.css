@@ -747,6 +747,8 @@ body > .documentation-layout {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  /* The column's full width, past the 600px measure lists get */
+  max-width: none;
   margin: 20px 0 12px;
   padding: 0;
   list-style: none;
