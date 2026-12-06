@@ -1,6 +1,13 @@
 <section class="authenticate-container">
 <!-- Its script is js/sign-up-form.js, which loads Stripe's and PayPal's -->
 <form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}" data-amount="{{amount_minor}}" data-currency="{{currency}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription&amp;currency={{paypal_currency}}"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
+{{^paypalChosen}}{{^error}}
+<!-- On a phone that may have Apple Pay, the payment methods wait, unseen,
+     for Stripe to say whether it does, so Apple Pay can be chosen before
+     they show (js/apple-pay-wait.js, js/sign-up-form.js). Inlined by the
+     build, since the form's script is deferred. -->
+{{> apple-pay-wait-script}}
+{{/error}}{{/paypalChosen}}
   <!-- The steps, price, terms and total, then the payment methods in
        their own card (css/authenticate.css) -->
   <div class="sign-up-panel">
@@ -18,7 +25,7 @@
       <p class="sign-up-price-amount"><strong>{{price}}</strong> per month per site</p>
     </div>
     {{> sign-up-template}}
-    <p class="sign-up-terms">Renews every month until you cancel. We refund you automatically if you delete your account in the first 30 days.</p>
+    <p class="sign-up-terms">We refund you automatically if you delete your account in the first 30 days. Renews monthly until you cancel.</p>
     <!-- Above the payment tabs, so it shows for card and PayPal alike:
          a hairline, then Total and the amount at either end of one line
          (css/authenticate.css) -->

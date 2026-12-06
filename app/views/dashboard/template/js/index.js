@@ -1,9 +1,13 @@
 require("./template-editor-preview-iframe.js");
 
 require("../controls/number-stepper.js");
-require("../controls/color.js");
+// The color and font controls are shared with the brochure's template pages
+// (js/template-customise.js), which preview a change instead of saving it
+const color = require("../controls/color.js");
+color.init(document, color.save);
 require("../controls/range.js");
-require("../controls/font.js");
+const font = require("../controls/font.js");
+font.init(document, font.save);
 require("../controls/highlighter.js");
 require("../controls/boolean.js");
 require("../controls/select.js");

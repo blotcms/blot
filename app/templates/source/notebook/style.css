@@ -8,13 +8,18 @@
   --content-background: {{background_color}};
   --text-color: {{text_color}};
   --text-rgb: {{#rgb}}{{text_color}}{{/rgb}};
-  /* The header/footer/submit-button are dark (--text-color), so their
-     text reuses --content-background - already the palette's near-white
-     tone - rather than a separate hardcoded hex doing the same job. */
-  --header-text-color: var(--content-background);
+  /* Three greys, all tints of text_color over background_color, so
+     they follow whatever colors are chosen: the page around the
+     content, a lighter one for the sidebar and a darker one for the
+     header and footer. Each is a flat translucent sheet over the solid
+     background, layered with a two-stop gradient (no color-mix()). */
+  --page-background: linear-gradient(rgba(var(--text-rgb), 0.1), rgba(var(--text-rgb), 0.1)), var(--content-background);
+  --sidebar-background: rgba(var(--text-rgb), 0.04);
+  --header-background: linear-gradient(rgba(var(--text-rgb), 0.16), rgba(var(--text-rgb), 0.16)), var(--content-background);
+  --header-text-color: var(--text-color);
 
-  /* One accent color drives the page background, links, and the entire
-     secondary palette below — each is either the accent at full strength
+  /* One accent color drives links and the rest of the secondary
+     palette below — each is either the accent at full strength
      or a tint of it, composited at paint time against whatever sits
      behind it (content background for most of these, the implicit page
      background for the canvas itself). No Sass, no color-mix() — just
@@ -34,7 +39,6 @@
   --accent-color: {{accent_color}};
   --accent-rgb: {{#rgb}}{{accent_color}}{{/rgb}};
 
-  --page-background: var(--accent-color);
   --link-color: var(--accent-color);
   --title-color: var(--accent-color);
   --sidebar-link-hover-color: var(--accent-color);
@@ -43,7 +47,6 @@
   --light-text-color: rgba(var(--accent-rgb), 0.9);
   --sidebar-border-color: rgba(var(--accent-rgb), 0.2);
   --border-color: rgba(var(--accent-rgb), 0.15);
-  --sidebar-background: rgba(var(--accent-rgb), 0.08);
 
   --base-font-size: {{#font}}{{{font_size}}}{{/font}}px;
   /* font.line_height drives line-height almost everywhere; title_font's
@@ -142,7 +145,7 @@ a:focus-visible {outline: 2px solid currentColor; outline-offset: 2px;}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--text-color);
+  background: var(--header-background);
   padding: 1.5rem 1.25rem 1.125rem 2rem;
 }
 
@@ -181,7 +184,7 @@ a:focus-visible {outline: 2px solid currentColor; outline-offset: 2px;}
 
 /* ---------- Header layout: stripe ----------
    header_layout has two options (see package.json): "block", the
-   default above - a distinct dark header band - and "stripe": a thin
+   default above - a distinct grey header band - and "stripe": a thin
    accent-color bar across the very top of the page, followed by a
    compact, light header that merges into --content-background (the
    same color .content-wrapper uses) instead of standing apart as its
@@ -681,7 +684,7 @@ input[type="search"] {
 
 input[type="submit"] {
   background: var(--text-color);
-  color: var(--header-text-color);
+  color: var(--content-background);
   border-color: var(--text-color);
   font-weight: bold;
   cursor: pointer;
@@ -699,10 +702,7 @@ input[type="submit"] {
   {{#title_font}}
   font-family: {{{stack}}};
   {{/title_font}}
-  /* A darkened text_color, without color-mix(): a flat 15%-opacity black
-     sheet layered over the solid color via a two-stop gradient. */
-  background: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15)),
-              rgb(var(--text-rgb));
+  background: var(--header-background);
 }
 
 .site-footer a {color: var(--header-text-color); text-decoration: underline;}

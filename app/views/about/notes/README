@@ -1,13 +1,10 @@
 <h1>About</h1>
 
-<p>Blot turns a folder into a website. It's an open source website builder, or publishing platform, or CMS.</p>
-
-<p>Blot turns a folder into a website. Instead of a traditional CMS, Blot uses files and folders: to update your website, you add, edit or remove a file. No forms to fill out, no publishing text boxes.</p>
+<p>Blot turns a folder into a website. Each file in the folder becomes a post or page and you update your site by adding, editing or removing files. It is open source.</p>
 
 <h2>Why does Blot exist?</h2>
 
-<p>
-  We want to make it possible for people to contribute to the internet, to create their own website. Although Blot is simple – you can start with just a Word document or a text file, it is also powerful: you can eventually use all the full power of HTML, CSS and JavaScript. One of our goals is to revive the gentle on-ramp to the web that existed in the early days of the internet – on myspace, geocities, etc. We want to make it easy for people to start sharing their work with the world, and then give them the tools to grow their skills as they learn more about building for the web. We would like the internet to be more beautiful, more interesting, more human.</p>
+<p>We want to make it possible for people to contribute to the internet and create their own website. Blot is simple enough to start with a Word document or a text file and powerful enough that later you can use all of HTML, CSS and JavaScript. We want to revive the gentle on-ramp to the web that existed on MySpace and GeoCities and give people the tools to grow their skills as they learn. We would like the internet to be more beautiful, more interesting, more human.</p>
 
 <h2 id="history">History</h2>
 
@@ -15,7 +12,7 @@
   <li><time datetime="2014">2014</time> <span>Blot launches and gets its first customer.</span> <a class="link-pill" href="https://news.ycombinator.com/item?id=8183498"><span>Read the thread</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
   <li><time datetime="2018">2018</time> <span>Someone else contributes code to Blot for the first time.</span></li>
   <li><time datetime="2019-05-23">2019</time> <span>The 1,000<sup>th</sup> customer joins Blot.</span></li>
-  <li><time datetime="2022">2022</time> <span>Blot supports its first full-time maintainer.</span></li>
+  <li><time datetime="2022">2022</time> <span>Blot becomes someone's full-time job.</span></li>
   <li><time datetime="2025">2025</time> <span>We add iCloud, alongside Dropbox, Google Drive and Git.</span></li>
 </ol>
 
@@ -28,13 +25,37 @@
 <p class="home-onward"><a class="link-pill" href="/about/engineering"><span>More about engineering</span></a></p>
 
 <h2 id="where">Where is Blot?</h2>
-<p>Blot is located in Oregon, USA, in a facility where all of our electricity consumption is matched by renewable energy.</p>
+<p>Blot's servers are in Oregon, USA, in a data center whose electricity is matched by renewable energy.</p>
 
 <h2>Language support</h2>
 <p>
-  Blot is available in English.
+  Blot is in English only.
 </p>
 
 <h2>Thank you</h2>
-<p>We would like to thank every person who has used Blot. Many people deserve a particular mention: Paul, Rakhim, Julie, Josh, Nicolas, Anthony, Nash, Lisa, Jamie, Luke, Chris, Roy, Frank, Johannes, Jonathan, Frank, Jim, Jack, Shawn, Darren, Shibel, Max, Angie and Ray. Thank you.
-</p>
+<p>We would like to thank every person who has used Blot, and these people in particular:</p>
+<div class="about-credits"><ul role="list">
+  <li>Paul</li>
+  <li>Rakhim</li>
+  <li>Julie</li>
+  <li>Josh</li>
+  <li>Nicolas</li>
+  <li>Anthony</li>
+  <li>Nash</li>
+  <li>Lisa</li>
+  <li>Jamie</li>
+  <li>Luke</li>
+  <li>Chris</li>
+  <li>Roy</li>
+  <li>Frank</li>
+  <li>Johannes</li>
+  <li>Jonathan</li>
+  <li>Jim</li>
+  <li>Jack</li>
+  <li>Shawn</li>
+  <li>Darren</li>
+  <li>Shibel</li>
+  <li>Max</li>
+  <li>Angie</li>
+  <li>Ray</li>
+</ul></div>

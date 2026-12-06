@@ -15,7 +15,8 @@ Import.use((req, res, next) => {
   next();
 });
 
-Import.param("importID", async (req, res, next) => {
+// Shared with ./folder.js, whose router needs it too
+async function importDirectoryParam(req, res, next) {
   try {
     const blogImportDirectory = await fs.realpath(
       join(tempDir, "import", req.blog.id)
@@ -34,7 +35,9 @@ Import.param("importID", async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
+
+Import.param("importID", importDirectoryParam);
 
 Import.get("/", list, request.pending, (req, res) => {
   res.render("dashboard/import");
@@ -75,7 +78,12 @@ Import.get("/download/:importID", async function (req, res, next) {
 
 Import.post("/cancel/:importID", async function (req, res) {
   try {
-    await require("./lifecycle").cancel(req.importDirectory);
+    // A list rendered before the ZIP was made still posts here once the
+    // files are being added to the folder: stop that instead, since
+    // cancelling the finished import would only refuse its ZIP
+    if (await fs.pathExists(join(req.importDirectory, "result.zip")))
+      await require("./place").cancel(req.importDirectory);
+    else await require("./lifecycle").cancel(req.importDirectory);
   } catch (e) {
     return res.message(req.baseUrl, new Error("Failed to cancel import"));
   }
@@ -98,6 +106,10 @@ Import.post("/delete/:importID", async function (req, res) {
   res.message(req.baseUrl, "Removed import");
 });
 
+// Before the importers: it reads their forms' choice of where the files go
+const Folder = require("./folder");
+Folder.param("importID", importDirectoryParam);
+Import.use(Folder);
 Import.use(require("./blot"));
 Import.use(require("./sources/arena/router"));
 Import.use(require("./sources/wordpress/router"));

@@ -6,33 +6,31 @@
     <nav class="trail documentation-trail" aria-label="Breadcrumb">
       <ol>
         <li><a href="/updates">Updates</a></li>
-        <li aria-current="page"><span class="truncate">Cancel newsletter subscription</span></li>
+        <li aria-current="page"><span class="truncate">Cancel your subscription</span></li>
       </ol>
     </nav>
-    <h1>Cancel newsletter subscription</h1>
+    <h1>Cancel your subscription</h1>
 
 {{^email}}
 <p>
-  You can immediately cancel your subscription to Blot's quarterly newsletter.
-  You will not receive any future newsletters.
+  Enter your email to stop the newsletter.
 </p>
 
 <div class="form-container">
   <form action="/updates/cancel" method="POST">
     <p>
-      <label for="email">Your email</label>
+      <label for="email">Your email address</label>
       <input type="text" required id="email" name="email" />
     </p>
-    <input type="submit" value="Cancel newsletter subscription" />
+    <input type="submit" value="Cancel subscription" />
   </form>
 </div>
 {{/email}}
 
 {{#email}}
 <p>
-  A confirmation email has been sent to <b>{{ email }}</b
-  >. Please click the link inside to cancel your subscription to Blot's
-  newsletter.
+  We have emailed <b>{{ email }}</b
+  >. Click the link inside to cancel your subscription.
 </p>
 {{/email}}
   </div>

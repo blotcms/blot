@@ -5,9 +5,9 @@ var TITLES = {
   terms: "Terms of use",
   privacy: "Privacy policy",
   posts: "Files and posts",
-  sync: "Sync folder",
+  sync: "Sync your folder",
   org: "Org Mode",
-  configure: "Set up site",
+  configure: "Set up your site",
   "google-drive": "Google Drive",
   "sub-folders": "Subfolders",
   "google-docs": "Google Docs",
@@ -23,13 +23,21 @@ var TITLES = {
   ask: "Ask a question",
   urls: "URL format",
   "hard-stop-start-ec2-instance": "How to stop and start an EC2 instance",
-  who: "Who uses Blot?",
+  who: "People who use Blot",
   tools: "Tools",
   developers: "Developers",
-  "working-with-ai": "Working with AI",
+  "working-with-ai": "Use an AI assistant on a template",
+  "dashboard-controls": "Add dashboard controls to a template",
+  "seo-social-meta-tags": "SEO and social meta tags",
+  "convert-jekyll-template": "Convert a Jekyll template",
+  "converting-jekyll-theme": "Converting the Jekyll theme",
+  "teaser-more-tags": "Shorten post previews",
+  "run-blot-locally": "Run Blot locally",
+  "embed-file": "Embed a file",
+  "group-posts-by-dates": "Group posts by date",
+  "all-posts-with-a-tag": "Show posts with a tag",
   troubleshooting: "Troubleshooting",
   "json-feed": "JSON feed",
-  "posts-tagged": "A page with posts with a particular tag",
   ifttt: "IFTTT",
   soundcloud: "SoundCloud",
   youtube: "YouTube",
@@ -76,6 +84,17 @@ module.exports = function (req, res, next) {
   });
 
   res.locals.selected[slugs[slugs.length - 1] + "Index"] = "selected";
+
+  // The documentation and the developer guide share a layout, a sidebar
+  // beside the page (partials/documentation-layout.html), each with its
+  // own links
+  res.locals.developerDocs = !!res.locals.selected.developers;
+  // The sidebar's and Contents' names (partials/documentation-layout.html),
+  // worked out here: sections inside an attribute don't survive the build
+  res.locals.docsNavLabel = res.locals.developerDocs
+    ? "Developers"
+    : "Documentation";
+  res.locals.docsLayout = !!res.locals.selected.how || res.locals.developerDocs;
 
   // Handle index page of site.
   if (req.originalUrl === "/") res.locals.selected.index = "selected";

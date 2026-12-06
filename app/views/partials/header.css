@@ -483,6 +483,40 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   outline-offset: 3px;
 }
 
+/* Narrower than the page's four columns the links sit just right of the
+   logo, so the name goes beside the folder rather than under it, level
+   with the links, and the logo is no taller than the header's white band */
+@media (max-width: 1080px) {
+  .public-header .public-masthead {
+    padding-left: var(--page-margin);
+  }
+
+  .public-header .site-brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .public-header .site-brand-folder,
+  .public-header .site-brand-logo {
+    width: 24px;
+    height: 20px;
+  }
+
+  .public-header .site-brand-label {
+    line-height: 18px;
+  }
+
+  /* No longer needed: the name doesn't reach below the band */
+  .public-header::before {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .header.public-header {
     margin-bottom: 0;
@@ -491,7 +525,7 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   /* The folder on the phone gutter, 20px */
   .public-header .public-masthead {
     padding-right: 20px;
-    padding-left: 7px;
+    padding-left: 20px;
   }
 
   /* css/mobile.css moves the dashboard's navigation to a row of its own
@@ -522,13 +556,19 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     row-gap: 0;
   }
 
+  /* Level with Sign up and the menu button, centred 32px down */
+  .public-header .site-brand {
+    margin-top: 2px;
+  }
+
   .header.public-header .public-navigation {
     display: none;
   }
 
-  /* Room on the right for the 40px menu button and the 8px gap before it */
+  /* Room on the right for the menu button, whose 40px target reaches 9px
+     past the gutter (below), and the gap before it */
   .public-header .public-account {
-    margin-right: 48px;
+    margin-right: 41px;
     margin-left: auto;
   }
 
@@ -551,7 +591,9 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     position: absolute;
     /* level with Sign up's centre */
     top: 12px;
-    right: 18px;
+    /* The 22px icon's right edge on the 20px gutter: the 40px target
+       reaches 9px past it */
+    right: 11px;
     display: block;
     box-sizing: border-box;
     width: 40px;
@@ -653,6 +695,11 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
   html.public-menu-open,
   html.public-menu-open body {
     overflow: hidden;
+  }
+
+  /* Where the page had a scrollbar, its gutter stays (js/public-menu.js) */
+  html.public-menu-open.public-menu-keep-gutter {
+    scrollbar-gutter: stable;
   }
 
   html.public-menu-open .public-header .public-account {

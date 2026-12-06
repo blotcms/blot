@@ -14,10 +14,52 @@
 // takes their place when it arrives, and the screenshot and the folder each
 // fade in once their pictures have loaded in full (css/blot.css).
 
-const CARD = "a.home-template";
+const safeURL = require("./safe-url");
+
+// A template's card; Make your own template, last on /templates
+// (templates/template-list.html), leads to /developers instead
+const CARD = "a.home-template:not(.home-template-developers)";
 
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
+
+// The list of fonts stays in the page a moment after it closes, until
+// hidden (dashboard/template/controls/font-picker.js)
+const OPEN_FONT_LIST = "[data-template-font-picker]:not([hidden])";
+
+const CUSTOMISE = "[data-template-customise]";
+let customiseRequested = false;
+
+// A template's colours and fonts to try (js/template-customise.js), in its
+// own bundle, loaded the first time a page with them is shown: its
+// stylesheet first, so the pickers are never drawn unstyled
+function customise(root) {
+  const controls = root && root.querySelector(CUSTOMISE);
+  if (!controls) return;
+
+  if (typeof window.blotTemplateCustomise === "function") {
+    window.blotTemplateCustomise(root);
+    return;
+  }
+
+  // The bundle sets up every page with them in the document once it runs
+  if (customiseRequested) return;
+  customiseRequested = true;
+
+  const script = () => {
+    const element = document.createElement("script");
+    element.src = safeURL(controls.getAttribute("data-script"));
+    element.async = true;
+    document.head.appendChild(element);
+  };
+
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = safeURL(controls.getAttribute("data-style"));
+  style.addEventListener("load", script, { once: true });
+  style.addEventListener("error", script, { once: true });
+  document.head.appendChild(style);
+}
 
 let dialog = null;
 let opener = null;
@@ -178,9 +220,7 @@ function placeholder(url) {
   heading.appendChild(kind);
   const actions = document.createElement("div");
   actions.className = "template-page-actions template-page-actions-placeholder";
-  const folder = document.createElement("div");
-  folder.className = "template-folder-card";
-  sidebar.append(heading, actions, folder);
+  sidebar.append(heading, actions);
   showcase.appendChild(sidebar);
 
   contextualArrows(showcase, url);
@@ -233,7 +273,13 @@ function ensureDialog() {
   dialog.className = "template-modal";
   dialog.addEventListener("click", onDialogClick);
   dialog.addEventListener("cancel", (event) => {
+    // Escape in the example folder's dialog (js/template-folder.js)
+    // closes only that one
+    if (event.target !== dialog) return;
     event.preventDefault();
+    // Escape closes an open list of fonts (js/template-customise.js)
+    // before the template
+    if (dialog.querySelector(OPEN_FONT_LIST)) return;
     history.back();
   });
   document.body.appendChild(dialog);
@@ -304,6 +350,7 @@ async function load(url, mode) {
   // Only once in this document do pictures say whether they've loaded:
   // in the parsed page every one says it has
   fadeInWhenLoaded(dialog.querySelector(".template-showcase"));
+  customise(dialog.querySelector(".template-showcase"));
   if (title) document.title = title;
   refocus(stillFocused);
 }
@@ -350,6 +397,13 @@ function onDialogClick(event) {
 function onIntent(event) {
   const card = event.target.closest && event.target.closest(CARD);
   if (card) prefetch(card.href).catch(() => {});
+}
+
+// A template's own page, visited directly, has its colours and fonts too
+if (typeof window.fetch === "function") {
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", () => customise(document));
+  else customise(document);
 }
 
 if (supported()) {

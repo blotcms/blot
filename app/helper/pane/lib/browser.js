@@ -144,7 +144,7 @@ function browser(options) {
     .join(";");
 
   return (
-    `<figure class="pane pane-br" data-view="browser" data-secure="${url && url.secure ? "true" : "false"}"${pin ? ` data-pin="${pin}"` : ""}${theme ? ` data-theme="${theme}"` : ""}${style ? ` style="${style}"` : ""} aria-label="${escape(title)}">` +
+    `<figure class="pane pane-br${options.shadow === "soft" ? " pane-soft" : ""}" data-view="browser" data-secure="${url && url.secure ? "true" : "false"}"${pin ? ` data-pin="${pin}"` : ""}${theme ? ` data-theme="${theme}"` : ""}${style ? ` style="${style}"` : ""} aria-label="${escape(title)}">` +
     `<div class="pane-bar" aria-hidden="true"><span class="pane-tab">${escape(title)}</span></div>` +
     `<div class="pane-head" aria-hidden="true"></div>` +
     `<span class="pane-url" aria-hidden="true">${address}</span>` +

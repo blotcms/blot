@@ -7,20 +7,33 @@ function deletionWarning() {
   return require("./deletionWarning");
 }
 
+var DAY_MS = 24 * 60 * 60 * 1000;
+
 // A date already past is shown as today, since the daily lifecycle run acts
 // on its next pass. Except on an account that has closed: that says when.
+// closesNotBefore, if given, is the earliest the account may close (an
+// overdue one closes no sooner than a week after its reminder).
+// The deletion is never sooner than the run after the closure warns the
+// account, plus the week that warning gives (models/user/deletionWarning).
 // Once the customer has been warned of this deletion, the date the warning
-// gave, which Blot keeps to (models/user/deletionWarning).
-function pretty(schedule, now, closed, warning) {
+// gave, which Blot keeps to.
+function pretty(schedule, now, closed, warning, closesNotBefore) {
+  var closesAt = closed
+    ? schedule.closesAt
+    : Math.max(schedule.closesAt, now, closesNotBefore || 0);
+
   var deletesAt = Math.max(schedule.deletesAt, now);
 
   if (warning && deletionWarning().matches(warning, schedule.deletesAt, now))
     deletesAt = Math.max(deletesAt, warning.deleteAfter);
+  else
+    deletesAt = Math.max(
+      deletesAt,
+      Math.max(closesAt, now) + DAY_MS + deletionWarning().WARNING_MS
+    );
 
   return {
-    closes: prettyDate(
-      closed ? schedule.closesAt : Math.max(schedule.closesAt, now)
-    ),
+    closes: prettyDate(closesAt),
     deletion: prettyDate(deletesAt),
   };
 }
@@ -38,16 +51,18 @@ function cancelled(user, now, warning) {
     : null;
 }
 
-// The same for an account whose renewal failed at startedAtMs (now if not
-// known, as when the payment has only just failed)
-function overdue(startedAtMs, now, warning) {
+// The same for an account whose renewal fell overdue at startedAtMs (now if
+// not known, as when the payment has only just failed), closing no sooner
+// than closesNotBefore if given
+function overdue(startedAtMs, now, warning, closesNotBefore) {
   now = now || Date.now();
 
   return pretty(
     subscriptionLifecycle.overdueSchedule(startedAtMs || now),
     now,
     false,
-    warning
+    warning,
+    closesNotBefore
   );
 }
 

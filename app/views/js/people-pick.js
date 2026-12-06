@@ -4,12 +4,16 @@
 // the homepage until the next deploy), so a random few are picked here
 // each time it's loaded, moved to the front of the list and shown, the
 // rest hidden (.is-unpicked, css/discover.css); a last item that isn't a
-// person (the homepage's button on to Discover) stays last.
+// person (the homepage's button on to Discover) stays last. The few hold
+// as many people from each group (data-group) as they can
+// (documentation/featured/mix.js).
+
+const mix = require("../../documentation/featured/mix");
 
 function pick() {
   document.querySelectorAll("ul[data-people-pick]").forEach((list) => {
     const count = parseInt(list.getAttribute("data-people-pick"), 10);
-    const people = Array.from(list.children).filter((item) =>
+    let people = Array.from(list.children).filter((item) =>
       item.hasAttribute("data-person")
     );
 
@@ -21,10 +25,13 @@ function pick() {
       return;
     }
 
-    for (let i = people.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [people[i], people[j]] = [people[j], people[i]];
-    }
+    // The group to start with, if the list names one (data-people-lead)
+    const lead = list.getAttribute("data-people-lead");
+    people = mix(
+      people,
+      (person) => (person.getAttribute("data-group") === "1" ? 1 : 0),
+      lead === "0" || lead === "1" ? Number(lead) : undefined
+    );
 
     const last = Array.from(list.children).find(
       (item) => !item.hasAttribute("data-person")

@@ -219,30 +219,16 @@ async function paymentActionRequired(event) {
 
 // If a signing secret is configured we verify Stripe's signature over the raw
 // request body and construct the event via the Stripe SDK. If it is not
-// configured we fall back to parsing the (unverified) body, so this change is
-// safe to deploy before BLOT_STRIPE_WEBHOOK_SECRET is set. Returns the event,
-// or null after already sending an error response.
+// configured, as in development, we fall back to parsing the (unverified)
+// body; production refuses to start without it (scripts/deploy/verify-container).
+// Returns the event, or null after already sending an error response.
 //
-// A second endpoint, pinned to a newer API version so that the old one can
-// be retired (#3096), posts to /stripe-webhook?version=<its version>. It is
-// verified with its own signing secret, BLOT_STRIPE_WEBHOOK_SECRET_V2, and
-// is never accepted unverified: until that secret is set its events are
-// refused, and Stripe retries them. Both endpoints are handled alike, since
-// the handlers read what they need afresh from Stripe.
+// The endpoint is pinned to an API version in Stripe and posts to
+// /stripe-webhook?version=<that version>. The query names the version for
+// whoever reads the access log; the handler ignores it.
 function verifyStripeEvent(req, res) {
   var rawBody = req.body;
-  var second = !!(req.query && req.query.version);
-  var signingSecret =
-    config.stripe &&
-    (second ? config.stripe.webhook_secret_v2 : config.stripe.webhook_secret);
-
-  if (second && !signingSecret) {
-    console.error(
-      "Stripe webhook for the second endpoint refused: set BLOT_STRIPE_WEBHOOK_SECRET_V2"
-    );
-    res.sendStatus(503);
-    return null;
-  }
+  var signingSecret = config.stripe && config.stripe.webhook_secret;
 
   if (signingSecret) {
     var stripe = getStripeClient();
@@ -303,7 +289,7 @@ webhooks.post(
       return res.sendStatus(503);
     }
 
-    // Another delivery of this event, from the other endpoint or a repeat
+    // A repeat delivery of this event
     if (!claimed) return res.sendStatus(200);
 
     var status;

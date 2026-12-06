@@ -1,10 +1,15 @@
-// Blot's own commits: one file written or removed, as one commit on master,
-// in the object store. It makes the commits Blot's writes (repo.commit) have
+// Blot's own commits: files written or removed, as one commit on master, in
+// the object store. It makes the commits Blot's writes (repo.commit) have
 // always made with git's plumbing on disk: the same identity and messages, the
 // same refusals of paths, the same executable-bit rule, and no commit when
-// nothing changes.
+// nothing changes. Many files can go in one commit (an import, say).
 //
 //   const result = await commit({ store, cache, lock, path: "/a/b.txt", contents });
+//   const result = await commit({ store, cache, lock, changes: [
+//     { path: "/a/b.jpg", sourcePath: "/tmp/import/b.jpg" },
+//     { path: "/a/c.txt", contents: "C" },
+//     { path: "/old", remove: true },
+//   ] });
 //
 //   store      the repository's object store (see objectStore/memory.js)
 //   cache      the cache (cache.js): trees and commits go in it, so the next
@@ -18,27 +23,47 @@
 //   size       the stream's length in bytes, if the caller knows it. Git names
 //              a blob by a hash that starts with its length, so a stream of
 //              unknown length is first copied to scratch to count it.
+//   sourcePath instead of contents, a file on disk to read them from. It is
+//              opened only when its turn comes, and streamed through scratch
+//              whatever its size, never held in memory.
 //   remove     true to remove the file, or the folder of that name and
 //              everything in it, instead of writing
+//   changes    instead of path, contents, size, sourcePath and remove: a list
+//              of them, [{ path, contents | sourcePath, size, remove }], made
+//              as one commit. They apply in order, as a commit each would, so
+//              a later change to the same path wins. Every path is checked
+//              before anything is read or written, and one refused path
+//              refuses them all.
 //   identity   { name, email } of author and committer (default: the identity
 //              the server's commits have always had)
 //   now        the commit's time, a Date or milliseconds (default: now)
-//   limit      the most bytes of contents accepted (default 2 GiB)
+//   limit      the most bytes of contents accepted, all the files together
+//              (default 2 GiB)
+//
+// commit.prepare({ cache, limit, changes }) runs step 1 on its own, so a host
+// can hash and deflate many files before it takes its lock, and then pass
+// `prepared` to commit() in place of the changes (see prepare below).
+//
+// The message is "Updated <path>" or "Removed <path>" for one change, and
+// "Updated N files", "Removed N files" or "Updated N files and removed M
+// files" for more than one.
 //
 // The steps, in the order they run:
 //
-//   1. Hash the file's contents. A stream is deflated to scratch as it goes
-//      (see below), so its size costs no memory.
+//   1. Hash each file's contents, one file at a time. A stream is deflated to
+//      scratch as it goes (see below), so its size costs no memory.
 //   2. Read the manifest, and from master's commit read only the trees along
-//      the path, by range, or from the cache. Build the new trees and the
-//      commit. If the root tree comes out the same as before, there is nothing
-//      to commit: no pack is written and the store is not touched.
+//      the paths, by range, or from the cache. Build the new trees (a folder
+//      that many paths share is built once) and the commit. If the root tree
+//      comes out the same as before, there is nothing to commit: no pack is
+//      written and the store is not touched.
 //   3. Write a pack of the new objects, every one stored whole (no deltas), so
-//      the pack is self-contained. The file's contents are its last entry, so
-//      every other entry starts near the front of the pack, and the .idx
-//      never needs 8-byte offsets. Write its .idx and .rev, and a history
-//      piece: a pack of just the commit and its .idx, which compaction merges
-//      later (a piece is read whole, so it has no .rev).
+//      the pack is self-contained. The files' contents are its last entries,
+//      so the trees and the commit start near the front of the pack, and with
+//      `limit` on the contents' total the .idx never needs 8-byte offsets.
+//      Write its .idx and .rev, and a history piece: a pack of just the commit
+//      and its .idx, which compaction merges later (a piece is read whole, so
+//      it has no .rev).
 //   4. Upload them all at once, then swap the manifest. A swap that lost to a push or to
 //      another commit starts again from the new manifest, up to three
 //      attempts and then EMOVED. If master has not moved (a tag was pushed,
@@ -66,15 +91,19 @@
 //
 // It throws for everything else, and then the manifest is as it was: an Error
 // with code EPATH for a path refused, EMOVED for three lost swaps in a row, a
-// TooLargeError, a NoRoomError when the cache has no room for a large file's
-// scratch space, or whatever the object store threw.
+// TooLargeError, a NoRoomError when the cache has no room for the scratch
+// space, or whatever the object store, or reading a sourcePath, threw.
 //
 // Memory: a Buffer is held whole (and one over 1 MiB is deflated to scratch
-// like a stream). A stream is read in the chunks it gives, hashed and deflated
-// as they arrive, and written to scratch, so memory does not grow with its
-// size. The limit is `limit` (2 GiB, as for a push), and scratch has to hold
-// the compressed contents (and, for a stream of unknown size, the contents
-// themselves while they are counted), reserved from the cache as they arrive.
+// like a stream). A stream or a sourcePath is read in the chunks it gives,
+// hashed and deflated as they arrive, and written to scratch, so memory does
+// not grow with its size. With many files, one is read at a time, and its
+// deflated copy stays in scratch until the commit ends; the pack is uploaded
+// as a stream from scratch. What many files hold in memory is their trees and
+// a few fields each. The limit is `limit` (2 GiB, as for a push), and scratch
+// has to hold the compressed contents of every file (and, for a stream of
+// unknown size, the contents themselves while they are counted), reserved
+// from the cache as they arrive.
 const crypto = require("crypto");
 const fs = require("fs");
 const fsp = require("fs/promises");
@@ -122,6 +151,9 @@ const RESERVE_STEP = 8 * MiB;
 const TYPE_CODE = { commit: 1, tree: 2, blob: 3 };
 
 const DIRECTORY = "40000";
+
+// The ID of a tree with nothing in it
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 const crc32 = zlib.crc32 ? (crc, buffer) => zlib.crc32(buffer, crc) : jsCrc32;
 
@@ -241,20 +273,10 @@ function joinTree(entries) {
   );
 }
 
-// `entries` without anything called `name`, and with `replacement`
-// ({ mode, oid (hex) }) under that name, if there is one
-function withEntry(entries, name, replacement) {
-  const kept = entries.filter((e) => !e.name.equals(name));
-  if (replacement) {
-    const oid = Buffer.from(replacement.oid, "hex");
-    kept.push({
-      mode: replacement.mode,
-      name,
-      oid,
-      key: sortKey(replacement.mode, name),
-    });
-  }
-  return kept.sort((a, b) => Buffer.compare(a.key, b.key));
+// An entry of a tree as splitTree gives them, from its name (a Buffer), mode
+// and object ID (hex)
+function treeEntry(name, mode, oid) {
+  return { mode, name, oid: Buffer.from(oid, "hex"), key: sortKey(mode, name) };
 }
 
 // ---- Packs ------------------------------------------------------------
@@ -293,9 +315,10 @@ function buildIdx(entries, packChecksum) {
   const crcs = Buffer.alloc(sorted.length * 4);
   const offsets = Buffer.alloc(sorted.length * 4);
   sorted.forEach((e, i) => {
-    // The contents are the last entry, so this holds for any size of them
+    // The contents are the last entries, and `limit` keeps their total under
+    // 2 GiB, so this holds unless deflating made them bigger still
     if (e.offset >= 2 ** 31)
-      throw new Error(
+      throw new TooLargeError(
         "A pack of Blot's own has an entry too far in for a 4-byte offset"
       );
     crcs.writeUInt32BE(e.crc, i * 4);
@@ -313,17 +336,20 @@ function buildIdx(entries, packChecksum) {
   return Buffer.concat([body, crypto.createHash("sha1").update(body).digest()]);
 }
 
-// A pack of `smalls` (from wholeEntry, held in memory) and then, if there is
-// one, `blob`: the contents, which may be in a file. Everything is stored
-// whole. Resolves with what the manifest and the upload need:
+// A pack of `smalls` (from wholeEntry, held in memory) and then `blobs`: the
+// files' contents (one, a list, or null for none), each of which may be in a
+// file in scratch. Everything is stored whole. Resolves with what the manifest
+// and the upload need:
 //
 //   { name, size, objects, idx, rev, body() }
 //
-// body() is the pack as a Buffer or, if the contents are in a file, a stream.
+// body() is the pack as a Buffer or, if any contents are in a file, a stream.
 // The checksum is of the whole pack, so the pack is read once to find its name
-// and again to upload; scratch keeps the file until the commit ends.
-async function assemblePack(smalls, blob) {
-  const count = smalls.length + (blob ? 1 : 0);
+// and again to upload; scratch keeps the files until the commit ends.
+async function assemblePack(smalls, blobs) {
+  blobs = !blobs ? [] : Array.isArray(blobs) ? blobs : [blobs];
+
+  const count = smalls.length + blobs.length;
   const head = Buffer.alloc(12);
   head.write("PACK");
   head.writeUInt32BE(2, 4);
@@ -339,8 +365,8 @@ async function assemblePack(smalls, blob) {
     offset += small.bytes.length;
   }
 
-  let tail = [];
-  if (blob) {
+  const headers = [];
+  for (const blob of blobs) {
     const header = entryHeader("blob", blob.size);
     let crc = crc32(0, header);
     sha.update(header);
@@ -356,25 +382,29 @@ async function assemblePack(smalls, blob) {
     }
     entries.push({ oid: blob.oid, offset, crc });
     offset += header.length + blob.compressedSize;
-    tail = [header];
+    headers.push(header);
   }
 
   const checksum = sha.digest();
   const idx = buildIdx(entries, checksum);
 
   function body() {
-    const front = [head, ...smalls.map((s) => s.bytes), ...tail];
-    if (!blob || blob.deflated)
+    const front = [head, ...smalls.map((s) => s.bytes)];
+    if (blobs.every((blob) => blob.deflated))
       return Buffer.concat([
         ...front,
-        ...(blob ? [blob.deflated] : []),
+        ...blobs.flatMap((blob, i) => [headers[i], blob.deflated]),
         checksum,
       ]);
 
     return Readable.from(
       (async function* () {
         yield* front;
-        yield* fs.createReadStream(blob.file);
+        for (const [i, blob] of blobs.entries()) {
+          yield headers[i];
+          if (blob.deflated) yield blob.deflated;
+          else yield* fs.createReadStream(blob.file);
+        }
         yield checksum;
       })()
     );
@@ -459,8 +489,27 @@ function createScratch(cache) {
 //   { oid, size, compressedSize, deflated | file }
 //
 // `deflated` is the compressed contents when small enough to hold, otherwise
-// `file` in scratch is.
-async function prepareBlob(contents, { scratch, limit, size }) {
+// `file` in scratch is. A sourcePath always goes through scratch, so many of
+// them hold nothing in memory.
+async function prepareBlob(contents, { scratch, limit, size, sourcePath }) {
+  if (sourcePath !== undefined) {
+    const stat = await fsp.stat(sourcePath);
+    if (!stat.isFile())
+      throw new Error("Cannot commit what is not a file: " + sourcePath);
+    if (stat.size > limit)
+      throw new TooLargeError(
+        "The file is larger than the " + limit + " bytes Blot accepts"
+      );
+    // Opened only when the bytes are first read, after scratch is reserved,
+    // so a refusal before then (NoRoomError, say) leaves no file open; once
+    // open, the pipeline closes it however it ends
+    const opened = {
+      [Symbol.asyncIterator]: () =>
+        fs.createReadStream(sourcePath)[Symbol.asyncIterator](),
+    };
+    return deflateToScratch(opened, stat.size, { scratch, limit });
+  }
+
   if (typeof contents === "string") contents = Buffer.from(contents, "utf8");
   else if (ArrayBuffer.isView(contents) && !Buffer.isBuffer(contents))
     contents = Buffer.from(
@@ -577,66 +626,148 @@ function createObjects({ store, cache, base }) {
 // ---- The commit -------------------------------------------------------
 
 // Builds the commit on top of master's, or returns null if the tree comes out
-// as it was. Resolves with { parent, commit, objects } where `objects` are the
-// new trees and the commit (not the contents), as { oid, type, body, bytes }.
-async function build({
-  objects,
-  parent,
-  parts,
-  blob,
-  message,
-  identity,
-  when,
-}) {
+// as it was. `changes` are { parts, blob } in order, `blob` null to remove.
+// Resolves with { parent, commit, objects, blobs } where `objects` are the new
+// trees and the commit, as { oid, type, body, bytes }, and `blobs` the
+// contents the new trees name, each once.
+//
+// The trees are read as the paths reach them, and each folder is a node which
+// every change below it shares, so a folder of a thousand new files is read
+// once and written once.
+async function build({ objects, parent, changes, message, identity, when }) {
   const parentCommit = parent
     ? parseCommit(await objects.read(parent, "commit"))
     : null;
 
-  // The trees along the path, from the root: what is stored, or nothing for a
-  // directory which is not there (or is a file, which a write replaces)
-  const levels = [];
-  let treeOid = parentCommit ? parentCommit.tree : null;
-  for (let depth = 0; depth < parts.length; depth++) {
-    const entries = treeOid
-      ? splitTree(await objects.read(treeOid, "tree"))
-      : [];
-    levels.push(entries);
-    const name = Buffer.from(parts[depth]);
-    const next = entries.find(
-      (e) => e.mode === DIRECTORY && e.name.equals(name)
-    );
+  // A folder: its stored tree (null for one which is not there yet), its
+  // entries once read (by name, and sorted only when the tree is written, so
+  // a folder of thousands of new files costs one sort), the folders below it
+  // which changes have reached, by name, and whether anything below it
+  // changed
+  const node = (oid) => ({
+    oid,
+    entries: null,
+    children: new Map(),
+    dirty: false,
+  });
+  const root = node(parentCommit ? parentCommit.tree : null);
+  const keyOf = (name) => name.toString("latin1");
 
-    // Nothing is below a file, or below a directory which is not there, to
-    // remove: as in git, that is no change, and the file is not touched
-    if (!next && !blob && depth < parts.length - 1) return null;
-    treeOid = next ? next.oid.toString("hex") : null;
+  async function entriesOf(folder) {
+    if (!folder.entries) {
+      folder.entries = new Map();
+      if (folder.oid)
+        for (const e of splitTree(await objects.read(folder.oid, "tree")))
+          folder.entries.set(keyOf(e.name), e);
+    }
+    return folder.entries;
   }
 
-  const leaf = Buffer.from(parts[parts.length - 1]);
-  const existing = levels[levels.length - 1].find((e) => e.name.equals(leaf));
+  const blobs = new Map();
 
-  // A file which is executable stays so
-  const mode = existing && existing.mode === "100755" ? "100755" : "100644";
+  for (const { parts, blob } of changes) {
+    // The folders along the path, from the root: what is stored, or a new
+    // one where there is nothing (or a file, which a write replaces)
+    const trail = [root];
+    let folder = root;
+    let reached = true;
 
-  const trees = [];
-  let child = blob ? { mode, oid: blob.oid } : null;
+    for (let depth = 0; depth < parts.length - 1; depth++) {
+      const key = keyOf(Buffer.from(parts[depth]));
+      let next = folder.children.get(key);
+      if (!next) {
+        const entry = (await entriesOf(folder)).get(key);
+        if (entry && entry.mode === DIRECTORY) {
+          next = node(entry.oid.toString("hex"));
+        } else if (blob) {
+          next = node(null);
+          next.entries = new Map();
+        } else {
+          // Nothing is below a file, or below a directory which is not
+          // there, to remove: as in git, that is no change, and the file is
+          // not touched
+          reached = false;
+          break;
+        }
+        folder.children.set(key, next);
+      }
+      trail.push(next);
+      folder = next;
+    }
+    if (!reached) continue;
 
-  for (let depth = parts.length - 1; depth >= 0; depth--) {
-    const entries = withEntry(levels[depth], Buffer.from(parts[depth]), child);
+    const leaf = Buffer.from(parts[parts.length - 1]);
+    const key = keyOf(leaf);
+    const entries = await entriesOf(folder);
+    const existing = folder.children.has(key)
+      ? { mode: DIRECTORY }
+      : entries.get(key);
+
+    if (blob) {
+      // A file which is executable stays so
+      const mode = existing && existing.mode === "100755" ? "100755" : "100644";
+
+      // The same file again changes nothing
+      if (
+        existing &&
+        existing.mode === mode &&
+        existing.oid.toString("hex") === blob.oid
+      )
+        continue;
+
+      entries.set(key, treeEntry(leaf, mode, blob.oid));
+      blobs.set(blob.oid, blob);
+    } else {
+      if (!existing) continue;
+      entries.delete(key);
+    }
+
+    folder.children.delete(key);
+    for (const changed of trail) changed.dirty = true;
+  }
+
+  if (!root.dirty) return null;
+
+  // The new trees, deepest first, each once: two new folders can come out the
+  // same. A folder which comes out as it was stored is not written again.
+  const trees = new Map();
+
+  // The contents the new trees still name: one a later change replaced or
+  // removed is not packed
+  const used = new Map();
+
+  function write(folder, isRoot) {
+    const entries = new Map(folder.entries);
+    for (const [key, child] of folder.children) {
+      if (!child.dirty) continue;
+      const oid = write(child, false);
+      if (oid)
+        entries.set(key, treeEntry(Buffer.from(key, "latin1"), DIRECTORY, oid));
+      else entries.delete(key);
+    }
 
     // A directory with nothing left in it is not kept
-    if (depth > 0 && entries.length === 0) {
-      child = null;
-      continue;
+    if (!isRoot && entries.size === 0) return null;
+
+    for (const e of entries.values()) {
+      if (e.mode === DIRECTORY) continue;
+      const blob = blobs.get(e.oid.toString("hex"));
+      if (blob) used.set(blob.oid, blob);
     }
-    const body = joinTree(entries);
+
+    const body = joinTree(
+      [...entries.values()].sort((a, b) => Buffer.compare(a.key, b.key))
+    );
     const entry = wholeEntry("tree", body);
-    trees.push({ ...entry, body });
-    child = { mode: DIRECTORY, oid: entry.oid };
+    if (entry.oid !== folder.oid && !trees.has(entry.oid))
+      trees.set(entry.oid, { ...entry, body });
+    return entry.oid;
   }
 
-  const tree = child.oid;
-  if (parentCommit ? tree === parentCommit.tree : !blob) return null;
+  const tree = write(root, true);
+  // A first commit of nothing (files written and then removed) is no commit
+  if (parentCommit ? tree === parentCommit.tree : tree === EMPTY_TREE)
+    return null;
 
   const stamp = Math.floor(when / 1000) + " +0000";
   const person = identity.name + " <" + identity.email + "> " + stamp;
@@ -655,7 +786,12 @@ async function build({
   );
   const entry = wholeEntry("commit", body);
 
-  return { parent, commit: entry.oid, objects: [...trees, { ...entry, body }] };
+  return {
+    parent,
+    commit: entry.oid,
+    objects: [...trees.values(), { ...entry, body }],
+    blobs: [...used.values()],
+  };
 }
 
 // Uploads a pack with its index and, unless it is a history piece (read whole,
@@ -693,163 +829,291 @@ const entryOf = ({ name, size, idx, objects }) => ({
   objects,
 });
 
-async function commit({
-  store,
-  cache,
-  lock,
-  path: file,
-  contents,
-  size,
-  remove = false,
-  identity = IDENTITY,
-  now = Date.now(),
-  limit = DEFAULT_LIMIT,
-}) {
-  const parts = treePath(file);
-  if (
-    remove
-      ? contents !== undefined && contents !== null
-      : contents === undefined || contents === null
-  ) {
+const given = (value) => value !== undefined && value !== null;
+
+// A change as the caller gave it, checked: { parts, remove, contents, size,
+// sourcePath }
+function checkChange(change) {
+  if (!change || typeof change !== "object")
+    throw new Error("A change must be an object with a path");
+
+  const parts = treePath(change.path);
+  const sources =
+    given(change.contents) + given(change.sourcePath) + !!change.remove;
+  if (sources !== 1)
     throw new Error(
       "A commit either writes contents or removes the path, not both and not neither"
     );
-  }
-  checkIdentity(identity);
+  return {
+    parts,
+    remove: !!change.remove,
+    contents: change.contents,
+    size: change.size,
+    sourcePath: given(change.sourcePath) ? change.sourcePath : undefined,
+  };
+}
 
-  const when = now instanceof Date ? now.getTime() : now;
-  const message = (remove ? "Removed " : "Updated ") + parts.join("/");
+function plural(count) {
+  return count + (count === 1 ? " file" : " files");
+}
+
+function messageFor(changes) {
+  if (changes.length === 1)
+    return (
+      (changes[0].remove ? "Removed " : "Updated ") + changes[0].parts.join("/")
+    );
+
+  const removed = changes.filter((change) => change.remove).length;
+  const updated = changes.length - removed;
+  if (!removed) return "Updated " + plural(updated);
+  if (!updated) return "Removed " + plural(removed);
+  return "Updated " + plural(updated) + " and removed " + plural(removed);
+}
+
+// The changes from commit's or prepare's options, each checked: every path
+// before anything is read
+function checkChanges({
+  path: file,
+  contents,
+  size,
+  sourcePath,
+  remove = false,
+  changes,
+}) {
+  if (changes !== undefined) {
+    if (
+      file !== undefined ||
+      given(contents) ||
+      given(sourcePath) ||
+      size !== undefined ||
+      remove
+    )
+      throw new Error("A commit takes either one path or a list of changes");
+    if (!Array.isArray(changes) || !changes.length)
+      throw new Error("A commit's list of changes must not be empty");
+  } else {
+    changes = [{ path: file, contents, size, sourcePath, remove }];
+  }
+  return changes.map(checkChange);
+}
+
+// Hashes and deflates the contents of `changes` (checked) to scratch, one at a
+// time, each within what is left of the limit. Scratch is released if this
+// fails, and otherwise is the caller's to release.
+async function prepareChecked(cache, changes, limit) {
   const scratch = createScratch(cache);
 
   try {
-    const blob = remove
-      ? null
-      : await prepareBlob(contents, { scratch, limit, size });
-
-    // What was built on one manifest and is reused if master did not move
-    let built = null;
-    let uploaded = null;
-
-    for (let attempt = 1; ; attempt++) {
-      const base = await manifest.read(store);
-      const parent = base.refs[MASTER] || null;
-      const objects = createObjects({ store, cache, base });
-
-      if (!built || built.parent !== parent) {
-        built = await build({
-          objects,
-          parent,
-          parts,
-          blob,
-          message,
-          identity,
-          when,
-        });
-        uploaded = null;
-      }
-      // A rewrite landed since the upload: its purge may delete the pack, so
-      // it is uploaded again. What was built still holds: it links only to
-      // what master reaches, which a rewrite keeps.
-      if (uploaded && uploaded.epoch !== manifest.epochOf(base))
-        uploaded = null;
-      if (!built)
-        return {
-          outcome: "ok",
-          commit: null,
-          parent,
-          changed: false,
-          seq: base.seq,
-          manifest: base,
-        };
-
-      if (!uploaded) {
-        const smalls = built.objects;
-        const pack = await assemblePack(smalls, blob);
-        const piece = await assemblePack(
-          smalls.filter((o) => o.type === "commit"),
-          null
-        );
-
-        // Every upload ends before this goes on, so none is still reading a
-        // file from scratch when scratch is deleted
-        const results = await Promise.allSettled([
-          uploadPack(store, pack, { cache }),
-          uploadPack(store, piece, { rev: false, cache }),
-        ]);
-        const failed = results.find((result) => result.status === "rejected");
-        if (failed) throw failed.reason;
-        uploaded = { pack, piece, epoch: manifest.epochOf(base) };
-
-        // This process uploaded them, so it knows their size, and the next
-        // reader of the pack needs no request for its index
-        for (const p of [pack, piece]) noteSize(store, packKey(p.name), p.size);
-        await rememberWhole({
-          cache,
-          namespace: store.id,
-          key: idxKey(pack.name),
-          idx: pack.idx,
-        });
-      }
-
-      const next = manifest.advance(base, {
-        refs: { ...base.refs, [MASTER]: built.commit },
-        head: base.head || MASTER,
-        packs: [entryOf(uploaded.pack)],
-        historyPieces: [entryOf(uploaded.piece)],
-      });
-
-      try {
-        await manifest.swap({
-          store,
-          lock,
-          base,
-          next,
-          uploaded: [uploaded.pack.name, uploaded.piece.name],
-          waitForHint: false,
-        });
-      } catch (err) {
-        if (err instanceof OutcomeUnknownError)
-          return {
-            outcome: "unknown",
-            commit: built.commit,
-            parent,
-            changed: null,
-            seq: next.seq,
-            error: err,
-          };
-        if (!(err instanceof StaleManifestError)) throw err;
-        if (attempt >= ATTEMPTS) {
-          throw Object.assign(
-            new Error(
-              "master moved " +
-                ATTEMPTS +
-                " times while committing " +
-                parts.join("/")
-            ),
-            { code: "EMOVED" }
-          );
-        }
+    let total = 0;
+    for (const change of changes) {
+      if (change.remove) {
+        change.blob = null;
         continue;
       }
+      change.blob = await prepareBlob(change.contents, {
+        scratch,
+        limit: limit - total,
+        size: change.size,
+        sourcePath: change.sourcePath,
+      });
+      total += change.blob.size;
+      // Not needed again, and a caller's Buffer need not be held twice
+      change.contents = null;
+    }
+  } catch (err) {
+    await scratch.release();
+    throw err;
+  }
 
-      await Promise.all(
-        built.objects.map((o) => objects.put(o.oid, o.type, o.body))
-      );
+  let released = false;
+  return {
+    changes,
+    async release() {
+      if (released) return;
+      released = true;
+      await scratch.release();
+    },
+  };
+}
+
+// The first half of a commit, which a host can run before it takes its lock:
+// every path is checked and every file hashed and deflated to scratch, within
+// `limit`. It takes the options commit() takes for the changes (path,
+// contents, size, sourcePath, remove, or changes) and `cache` and `limit`,
+// and throws what commit() would for them (EPATH, TooLargeError, NoRoomError,
+// a source that cannot be read) with scratch released. It resolves with
+// `prepared`, to pass to commit({ store, cache, lock, prepared }) as many
+// times as needed, and then to release, whatever happened:
+//
+//   const prepared = await commit.prepare({ cache, changes });
+//   try { await commit({ store, cache, lock, prepared }); }
+//   finally { await prepared.release(); }
+async function prepare({ cache, limit = DEFAULT_LIMIT, ...options }) {
+  return prepareChecked(cache, checkChanges(options), limit);
+}
+
+async function commit(options) {
+  const {
+    store,
+    cache,
+    lock,
+    prepared,
+    identity = IDENTITY,
+    now = Date.now(),
+    limit = DEFAULT_LIMIT,
+  } = options;
+
+  if (prepared) {
+    if (options.changes !== undefined || options.path !== undefined)
+      throw new Error("A commit takes either changes or prepared ones");
+    checkIdentity(identity);
+    return commitPrepared({ store, cache, lock, prepared, identity, now });
+  }
+
+  const changes = checkChanges(options);
+  checkIdentity(identity);
+  const own = await prepareChecked(cache, changes, limit);
+  try {
+    return await commitPrepared({
+      store,
+      cache,
+      lock,
+      prepared: own,
+      identity,
+      now,
+    });
+  } finally {
+    await own.release();
+  }
+}
+
+async function commitPrepared({ store, cache, lock, prepared, identity, now }) {
+  const { changes } = prepared;
+  const when = now instanceof Date ? now.getTime() : now;
+  const message = messageFor(changes);
+
+  // What was built on one manifest and is reused if master did not move
+  let built = null;
+  let uploaded = null;
+
+  for (let attempt = 1; ; attempt++) {
+    const base = await manifest.read(store);
+    const parent = base.refs[MASTER] || null;
+    const objects = createObjects({ store, cache, base });
+
+    if (!built || built.parent !== parent) {
+      built = await build({
+        objects,
+        parent,
+        changes,
+        message,
+        identity,
+        when,
+      });
+      uploaded = null;
+    }
+    // A rewrite landed since the upload: its purge may delete the pack, so
+    // it is uploaded again. What was built still holds: it links only to
+    // what master reaches, which a rewrite keeps.
+    if (uploaded && uploaded.epoch !== manifest.epochOf(base)) uploaded = null;
+    if (!built)
       return {
         outcome: "ok",
-        commit: built.commit,
+        commit: null,
         parent,
-        changed: true,
-        seq: next.seq,
-        manifest: next,
+        changed: false,
+        seq: base.seq,
+        manifest: base,
       };
+
+    if (!uploaded) {
+      const smalls = built.objects;
+      const pack = await assemblePack(smalls, built.blobs);
+      const piece = await assemblePack(
+        smalls.filter((o) => o.type === "commit"),
+        null
+      );
+
+      // Every upload ends before this goes on, so none is still reading a
+      // file from scratch when scratch is deleted
+      const results = await Promise.allSettled([
+        uploadPack(store, pack, { cache }),
+        uploadPack(store, piece, { rev: false, cache }),
+      ]);
+      const failed = results.find((result) => result.status === "rejected");
+      if (failed) throw failed.reason;
+      uploaded = { pack, piece, epoch: manifest.epochOf(base) };
+
+      // This process uploaded them, so it knows their size, and the next
+      // reader of the pack needs no request for its index
+      for (const p of [pack, piece]) noteSize(store, packKey(p.name), p.size);
+      await rememberWhole({
+        cache,
+        namespace: store.id,
+        key: idxKey(pack.name),
+        idx: pack.idx,
+      });
     }
-  } finally {
-    await scratch.release();
+
+    const next = manifest.advance(base, {
+      refs: { ...base.refs, [MASTER]: built.commit },
+      head: base.head || MASTER,
+      packs: [entryOf(uploaded.pack)],
+      historyPieces: [entryOf(uploaded.piece)],
+    });
+
+    try {
+      await manifest.swap({
+        store,
+        lock,
+        base,
+        next,
+        uploaded: [uploaded.pack.name, uploaded.piece.name],
+        waitForHint: false,
+      });
+    } catch (err) {
+      if (err instanceof OutcomeUnknownError)
+        return {
+          outcome: "unknown",
+          commit: built.commit,
+          parent,
+          changed: null,
+          seq: next.seq,
+          error: err,
+        };
+      if (!(err instanceof StaleManifestError)) throw err;
+      if (attempt >= ATTEMPTS) {
+        throw Object.assign(
+          new Error(
+            "master moved " +
+              ATTEMPTS +
+              " times while committing " +
+              (changes.length === 1
+                ? changes[0].parts.join("/")
+                : plural(changes.length))
+          ),
+          { code: "EMOVED" }
+        );
+      }
+      continue;
+    }
+
+    await Promise.all(
+      built.objects.map((o) => objects.put(o.oid, o.type, o.body))
+    );
+    return {
+      outcome: "ok",
+      commit: built.commit,
+      parent,
+      changed: true,
+      seq: next.seq,
+      manifest: next,
+    };
   }
 }
 
 module.exports = commit;
+module.exports.prepare = prepare;
 module.exports.treePath = treePath;
 // receive.js builds its history pieces the same way
 module.exports.wholeEntry = wholeEntry;

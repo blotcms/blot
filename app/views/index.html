@@ -18,9 +18,9 @@
      with Octicons' kebab-horizontal on to Discover (css/home.css) -->
 {{#stripPeople.sites.length}}
 <aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
-  <h2 id="home-people-strip-heading"><a href="/discover">Who uses Blot?</a></h2>
+  <h2 id="home-people-strip-heading"><a href="/discover">People who use Blot</a></h2>
   <div class="discover-people">
-    <ul data-people-pick="{{stripPeople.count}}">
+    <ul data-people-pick="{{stripPeople.count}}" data-people-lead="{{stripPeople.lead}}">
       {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
       <li class="home-people-strip-more"><a class="small-button" href="/discover" aria-label="More people on Discover"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>
     </ul>
@@ -51,15 +51,17 @@
                 <!-- sizes is half again the card's width: a copy no more than a
                      little wider than the card looks softer than the 840px one
                      scaled down, so the browser picks the next size up. The
-                     widths are made by documentation/build/index.js, in WebP. Its
-                     <picture> waits for AVIF copies again: production's
-                     image can't encode AVIF yet -->
+                     widths are made by documentation/build/index.js, in AVIF for the
+                     browsers that read it and WebP for the rest -->
                 <picture>
+                  <source type="image/avif"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-240.avif{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.avif{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w"
+                    sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)">
                   <img class="home-template-screenshot"
                     src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
                     srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
                     sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)"
-                    width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade>
+                    width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade="transition">
                 </picture>
                 <div class="home-template-folder" data-folder="{{slug}}"></div>
               </div>
@@ -73,7 +75,10 @@
       </div>
       <div class="home-carousel-foot">
         <h2 class="home-carousel-heading"><a href="/templates">Templates</a></h2>
-        <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+        <div class="home-carousel-intro">
+          <p>Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks, or edit its code and make your own.</p>
+          <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+        </div>
         <div class="home-carousel-arrows">
           <button class="home-carousel-arrow" type="button" data-home-carousel-prev aria-label="Previous templates">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
@@ -90,9 +95,9 @@
          as the ways to sync under them), then the ways to sync the folder
          and a link on to the documentation -->
     <h2 class="home-files-heading">How does it work?</h2>
-    <p>Blot turns each file into a post or page. Write in whichever format suits you.</p>
+    <p>Each file becomes a post or a page. Write in any format.</p>
     {{> supported_file_grid}}
-    <p class="home-sync-intro">The folder lives wherever you already keep your files. Blot syncs it with your site automatically.</p>
+    <p class="home-sync-intro">Keep the folder where you keep your files. Blot syncs it with your site.</p>
     {{> client_list}}
     <p class="home-onward"><a class="link-pill" href="/how"><span>Read the documentation</span></a></p>
 
@@ -101,23 +106,23 @@
     <div class="home-pricing">
       {{> pricing-plan}}
       <div class="home-pricing-note">
-        <p>Blot is funded by its customers and no one else. There are no investors or advertisers. Blot is owned by the people who work on it. We run it for the long term and have done so since Blot started in 2014.</p>
-        <p class="home-onward"><a class="link-pill" href="/about"><span>Read more about Blot</span></a></p>
+        <p>Blot is funded by its customers and no one else. It has no investors and no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
+        <p class="home-onward"><a class="link-pill" href="/about"><span>About Blot</span></a></p>
       </div>
     </div>
 
     <!-- Apps, six to a row across columns 2 to 4 as the people under the
-         hero, each icon beside its name and kind (documentation/home-
+         hero, each icon beside its name (documentation/home-
          tools.js). The icons are one image, each item showing its slice,
          and each item fades in once it has loaded (css/fade.css) -->
     <h2>Tools</h2>
-    <p>Blot publishes files, so it works with your favorite text editor, word processor and photo app.</p>
-    <ul class="home-tools" role="list">
+    <p>Blot publishes files, so it works with any text editor, word processor or photo app.</p>
+    <ul class="home-tools tool-cells" role="list">
       {{#homeTools}}
-      <li><a href="{{href}}" data-fade-group><span class="home-tools-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="home-tools-text"><span class="home-tools-name">{{name}}</span><span class="home-tools-kind">{{kind}}</span></span></a></li>
+      <li><a href="{{href}}" data-fade-group><span class="tool-cells-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>
       {{/homeTools}}
     </ul>
-    <p class="home-onward"><a class="link-pill" href="/how/tools"><span>All tools</span></a></p>
+    <p class="home-onward"><a class="link-pill" href="/how/tools"><span>See all tools</span></a></p>
 
     <!-- What's done and what's to do, as on About (partials/about-work.html,
          documentation/tools/about-work.js) -->
@@ -125,24 +130,26 @@
     {{> about-work}}
     {{/aboutWork}}
     <h2>Questions</h2>
-    <dl class="home-faq">
-      <div>
-        <dt>Can I try Blot first?</dt>
-        <dd>Yes. Create a website and try it with your own folder. We refund you automatically if you delete your account in the first 30 days. <a href="/pricing">See pricing</a>.</dd>
-      </div>
-      <div>
-        <dt>What happens if I leave?</dt>
-        <dd>Your files stay in your folder, and Blot can export your site. <a href="/pricing#cancel">How to cancel</a>.</dd>
-      </div>
-      <div>
-        <dt>Can I import my existing site?</dt>
-        <dd>Yes. Blot imports posts and pages from other platforms, including WordPress, Blogger and Squarespace. <a href="/how/configure/import">How to import</a>.</dd>
-      </div>
-      <div>
-        <dt>Can I use my own domain?</dt>
-        <dd>Yes. Custom domains and SSL are included. <a href="/how/configure/domain">How to use your domain</a>.</dd>
-      </div>
-    </dl>
+    <!-- Each question opens to its answer, the first open, as on Pricing
+         (css/public-pages.css, .faq-list) -->
+    <div class="faq-list">
+      <details open>
+        <summary>Can I try Blot first?</summary>
+        <p>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically. <a href="/pricing">See pricing</a>.</p>
+      </details>
+      <details>
+        <summary>What happens if I leave?</summary>
+        <p>Your files stay in your folder, and Blot can export your site. <a href="/pricing#cancel">How to cancel</a>.</p>
+      </details>
+      <details>
+        <summary>Can I import my existing site?</summary>
+        <p>Yes. Blot imports posts and pages from WordPress, Blogger, Squarespace and more. <a href="/how/configure/import">How to import</a>.</p>
+      </details>
+      <details>
+        <summary>Can I use my own domain?</summary>
+        <p>Yes. Using your own domain, with SSL, is included as part of the service. <a href="/how/configure/domain">How to use your domain</a>.</p>
+      </details>
+    </div>
 
     {{> page-cta}}
   </div>

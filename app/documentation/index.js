@@ -15,17 +15,12 @@ documentation.use(require("./prerendered"));
 // Pages without a pane or finder window skip their stylesheet
 documentation.use(require("./windows-stylesheet"));
 
+// Each file type's page: its extensions and On this page
+const fileExtensions = require("./file-extensions");
+documentation.get(fileExtensions.PATHS, fileExtensions.fileExtensions);
+
 documentation.get(
-  [
-    "/how/format/{*splat}",
-    "/how/files/markdown",
-    "/how/files/google-docs",
-    "/how/files/word-documents",
-    "/how/files/html",
-    "/how/files/org",
-    "/how/math",
-    "/how/metadata",
-  ],
+  ["/how/format/{*splat}", "/how/math", "/how/metadata"],
   function (req, res, next) {
     res.locals["show-on-this-page"] = true;
     next();
@@ -138,13 +133,9 @@ documentation.get(
   [
     "/about",
     "/about/{*splat}",
-    "/support",
     "/contact",
-    "/status",
-    "/source-code",
     "/terms",
     "/privacy",
-    "/developers",
     "/updates",
     "/updates/{*splat}",
     "/questions",
@@ -158,6 +149,10 @@ documentation.get(
     next();
   }
 );
+
+// The uptime and response times on the hosting guide, from updown.io
+// (hosting-stats/build.js)
+documentation.get("/how/configure/hosting", require("./hosting-stats"));
 
 // The video thumbnail (partials/video-thumbnail.html) on the homepage and the
 // documentation page
@@ -186,7 +181,7 @@ documentation.get(["/examples", "/examples/:category"], (req, res) => {
 documentation.get("/discover", require("./featured"), require("./discover"));
 
 documentation.get("/discover/people", require("./featured"), (req, res) => {
-  res.locals.title = "Discover · People";
+  res.locals.title = "People - Discover";
   res.render("discover-people");
 });
 
@@ -260,7 +255,7 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
     const allTemplates = await loadTemplates();
     const bySlug = new Map(allTemplates.map((t) => [t.slug, t]));
 
-    res.locals.title = `“${query}” – Blot Templates`;
+    res.locals.title = `“${query}” - Templates`;
     res.locals.hidebreadcrumbs = true;
     res.locals.searchQuery = query;
     res.locals.categories = categories;
@@ -289,6 +284,10 @@ documentation.use("/templates/fonts", require("./fonts"));
 documentation.use("/developers", require("./developers"));
 
 documentation.get("/sitemap.xml", require("./sitemap"));
+
+// sitemap.html is the XML view above, which would otherwise be served
+// as a blank page at /sitemap
+documentation.get("/sitemap", (req, res) => res.redirect(301, "/sitemap.xml"));
 
 documentation.use("/about", require("./about.js"));
 

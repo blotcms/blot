@@ -4,11 +4,9 @@ const handleAjaxSaveResponse = ajax.handleAjaxSaveResponse;
 const createDebouncedSave = require("../js/debounced-save");
 const getFontPicker = require("./font-picker");
 
-const picker = getFontPicker();
-const getPickerElement = () =>
-  document.querySelector("[data-template-font-picker]");
-
-const submitUpdate = (form, name, value) => {
+// The template editor's save: posts the new value of the font (its id or
+// its size) and tells the editor the template changed
+const save = (form, name, value) => {
   const body = new URLSearchParams();
   body.append(name, value);
 
@@ -29,75 +27,86 @@ const submitUpdate = (form, name, value) => {
   }).then(handleAjaxSaveResponse);
 };
 
-Array.from(document.querySelectorAll("[data-font-picker-form]")).forEach(
-  (form) => {
-    const trigger = form.querySelector("[data-font-picker-trigger]");
-    const label = form.querySelector("[data-font-picker-label]");
-    const valueInput = form.querySelector("[data-font-picker-value]");
+// Sets up the font controls (controls/font.html) inside root. onChange(form,
+// name, value) is called with each new value: the template editor saves it
+// (save, above), the brochure's template pages (js/template-customise.js)
+// reload their preview. picker is the list of fonts they open, the editor's
+// by default.
+function init(root, onChange, picker) {
+  picker = picker || getFontPicker();
 
-    if (!trigger || !label || !valueInput) return;
+  Array.from(root.querySelectorAll("[data-font-picker-form]")).forEach(
+    (form) => {
+      const trigger = form.querySelector("[data-font-picker-trigger]");
+      const label = form.querySelector("[data-font-picker-label]");
+      const valueInput = form.querySelector("[data-font-picker-value]");
 
-    trigger.setAttribute("aria-expanded", "false");
+      if (!trigger || !label || !valueInput) return;
 
-    const openPicker = (viaKeyboard) => {
-      picker.cancelHide();
-      trigger.setAttribute("aria-expanded", "true");
-      picker.show({
-        anchor: trigger,
-        currentValue: valueInput.value,
-        onSelect(option) {
-          const html = option.html || "Select a font";
-          valueInput.value = option.id || "";
-          label.innerHTML = html;
-          submitUpdate(form, valueInput.name, valueInput.value);
-        },
-        onHide() {
-          trigger.setAttribute("aria-expanded", "false");
-        },
+      trigger.setAttribute("aria-expanded", "false");
+
+      const openPicker = (viaKeyboard) => {
+        picker.cancelHide();
+        trigger.setAttribute("aria-expanded", "true");
+        picker.show({
+          anchor: trigger,
+          currentValue: valueInput.value,
+          onSelect(option) {
+            const html = option.html || "Select a font";
+            valueInput.value = option.id || "";
+            label.innerHTML = html;
+            onChange(form, valueInput.name, valueInput.value);
+          },
+          onHide() {
+            trigger.setAttribute("aria-expanded", "false");
+          },
+        });
+        if (viaKeyboard) picker.focusFirst();
+      };
+
+      const scheduleHide = () => picker.scheduleHide();
+
+      trigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (trigger.getAttribute("aria-expanded") === "true") {
+          picker.hide();
+          return;
+        }
+        openPicker();
       });
-      if (viaKeyboard) picker.focusFirst();
-    };
 
-    const scheduleHide = () => picker.scheduleHide();
+      trigger.addEventListener("keydown", (event) => {
+        const activationKeys = ["Enter", " ", "Spacebar"];
+        if (!activationKeys.includes(event.key)) return;
+        event.preventDefault();
+        if (trigger.getAttribute("aria-expanded") === "true") {
+          picker.hide();
+          return;
+        }
+        openPicker(true);
+      });
 
-    trigger.addEventListener("click", (event) => {
-      event.preventDefault();
-      if (trigger.getAttribute("aria-expanded") === "true") {
-        picker.hide();
-        return;
-      }
-      openPicker();
-    });
+      trigger.addEventListener("blur", (event) => {
+        const next = event.relatedTarget;
+        const pickerElement = picker.element;
+        if (
+          next &&
+          (trigger.contains(next) ||
+            (pickerElement && pickerElement.contains(next)))
+        ) {
+          return;
+        }
+        scheduleHide();
+      });
 
-    trigger.addEventListener("keydown", (event) => {
-      const activationKeys = ["Enter", " ", "Spacebar"];
-      if (!activationKeys.includes(event.key)) return;
-      event.preventDefault();
-      if (trigger.getAttribute("aria-expanded") === "true") {
-        picker.hide();
-        return;
-      }
-      openPicker(true);
-    });
+      form.querySelectorAll('input[type="number"]').forEach((input) => {
+        const scheduleSave = createDebouncedSave(form, (value) =>
+          onChange(form, input.name, value)
+        );
+        input.addEventListener("change", () => scheduleSave(input.value));
+      });
+    }
+  );
+}
 
-    trigger.addEventListener("blur", (event) => {
-      const next = event.relatedTarget;
-      const pickerElement = getPickerElement();
-      if (
-        next &&
-        (trigger.contains(next) ||
-          (pickerElement && pickerElement.contains(next)))
-      ) {
-        return;
-      }
-      scheduleHide();
-    });
-
-    form.querySelectorAll('input[type="number"]').forEach((input) => {
-      const scheduleSave = createDebouncedSave(form, (value) =>
-        submitUpdate(form, input.name, value)
-      );
-      input.addEventListener("change", () => scheduleSave(input.value));
-    });
-  }
-);
+module.exports = { init, save };

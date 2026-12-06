@@ -3,27 +3,23 @@
      empty as on the homepage. The title, the plan as sign-up's card
      (partials/pricing-plan.html) with the note about funding under it (css/home.css,
      .home-pricing), then the questions, each one opening to its answer
-     (css/public-pages.css, .pricing-faq) -->
+     (css/public-pages.css, .faq-list) -->
 <div class="documentation-layout public-page pricing-page">
   <div class="documentation-article">
     <h1>Pricing</h1>
     <div class="home-pricing">
       {{> pricing-plan}}
       <div class="home-pricing-note">
-        <p>Blot is funded by its customers and no one else. There are no investors or advertisers. Blot is owned by the people who work on it. We run it for the long term and have done so since Blot started in 2014.</p>
-        <p class="home-onward"><a class="link-pill" href="/about"><span>Read more about Blot</span></a></p>
+        <p>Blot is funded by its customers and no one else. It has no investors and no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
+        <p class="home-onward"><a class="link-pill" href="/about"><span>About Blot</span></a></p>
       </div>
     </div>
 
     <h2>Questions</h2>
-    <div class="pricing-faq">
+    <div class="faq-list">
       <details id="free-trial" open>
         <summary>Can I try Blot first?</summary>
-        <p>Yes. Create a website and try it with your own folder. We refund you automatically if you delete your account in the first 30 days.</p>
-      </details>
-      <details id="refunds">
-        <summary>What is your refund policy?</summary>
-        <p>We refund you automatically if you delete your account in the first 30 days.</p>
+        <p>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically.</p>
       </details>
       <details id="annual">
         <summary>Can I pay annually?</summary>
@@ -35,12 +31,16 @@
       </details>
       <details id="cancel">
         <summary>How do I cancel?</summary>
-        <p>You can cancel on the <a href="/sites/account/subscription">subscription page</a> at any point. Annual subscribers receive an email one week before renewal.</p>
-        <p>Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.</p>
+        <p>Cancel on the <a href="/sites/account/subscription">subscription page</a> whenever you like. Annual customers get an email a week before renewal.</p>
+        <p>Your files stay in your folder, and Blot can export your site, including to WordPress.</p>
       </details>
       <details id="limits">
         <summary>Are there bandwidth and storage limits?</summary>
-        <p>There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you to cover the cost of hosting your site or help you <a href="/source-code">self-host Blot</a>.</p>
+        <p>There is a soft limit of 1 TB a year per site, bandwidth and storage combined. If a site goes over, we’ll ask you to cover the hosting cost or help you <a href="/about/source-code">self-host Blot</a>.</p>
+      </details>
+      <details id="discounts">
+        <summary>Are there any discounts or coupon codes?</summary>
+        <p>No. Everyone pays the same price.</p>
       </details>
     </div>
     <p class="pricing-faq-more">More questions? <a href="/contact">Contact us</a></p>

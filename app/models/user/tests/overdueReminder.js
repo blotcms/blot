@@ -27,13 +27,14 @@ describe("user overdueReminder", function () {
 
   // The renewal that first failed, this many days ago
   function failed(days) {
+    var at = Math.floor((now - days * DAY) / 1000);
     overdueSince.firstOpenInvoice.and.returnValue(
-      Promise.resolve({
-        id: "in_1",
-        created: Math.floor((now - days * DAY) / 1000),
-      })
+      Promise.resolve({ id: "in_1", created: at, overdueAt: at })
     );
   }
+
+  // overdueFor's result for an account overdue on in_1
+  var overdue = { overdue: true, phase: "deletion_flow", invoiceId: "in_1" };
 
   beforeEach(async function () {
     await client.del(key.overdueReminderEmail(uid, "in_1"));
@@ -103,6 +104,67 @@ describe("user overdueReminder", function () {
 
     expect(email.OVERDUE_REMINDER).not.toHaveBeenCalled();
     expect(overdueSince.firstOpenInvoice).not.toHaveBeenCalled();
+  });
+
+  it("gives a long-overdue account a week's notice of its closure", async function () {
+    failed(300);
+
+    await overdueReminder.send(user(), now);
+
+    var dates = email.OVERDUE_REMINDER.calls.argsFor(0)[1].dates;
+    expect(dates.closes).toBe(prettyDate(now + 7 * DAY));
+    expect(dates.deletion).toBe(prettyDate(now + 15 * DAY));
+  });
+
+  it("allows the closure only a week after the reminder", async function () {
+    failed(300);
+
+    expect(await overdueReminder.allowsClosure(user(), overdue, now)).toBe(
+      false
+    );
+
+    await overdueReminder.send(user(), now);
+
+    expect(await overdueReminder.sentAt(uid, "in_1", now + DAY)).toBe(now);
+    expect(
+      await overdueReminder.allowsClosure(user(), overdue, now + 6 * DAY)
+    ).toBe(false);
+    expect(
+      await overdueReminder.allowsClosure(user(), overdue, now + 7 * DAY)
+    ).toBe(true);
+  });
+
+  it("dates a reminder sent before the claim held its time from its expiry", async function () {
+    await client.set(key.overdueReminderEmail(uid, "in_1"), "1", {
+      EX: 90 * 24 * 60 * 60 - 3 * 24 * 60 * 60,
+    });
+
+    var sent = await overdueReminder.sentAt(uid, "in_1", now);
+
+    expect(Math.abs(sent - (now - 3 * DAY))).toBeLessThan(5000);
+    expect(await overdueReminder.allowsClosure(user(), overdue, now)).toBe(
+      false
+    );
+  });
+
+  it("lets an account whose customer cancelled close on its schedule", async function () {
+    expect(
+      await overdueReminder.allowsClosure(
+        user({}, { cancel_at_period_end: true }),
+        overdue,
+        now
+      )
+    ).toBe(true);
+  });
+
+  it("lets an account with no open invoice close on its schedule", async function () {
+    expect(
+      await overdueReminder.allowsClosure(
+        user(),
+        { overdue: true, phase: "deletion_flow" },
+        now
+      )
+    ).toBe(true);
   });
 
   it("releases the claim when the send fails, so the next run retries", async function () {

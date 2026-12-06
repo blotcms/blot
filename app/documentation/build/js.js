@@ -28,6 +28,20 @@ module.exports =
 
     console.log(clfdate(), "built home-carousel.min.js");
 
+    // The template pages' colours and fonts to try, with the template
+    // editor's controls: js/template-modal.js loads it when a page that has
+    // them is shown, so the rest of the brochure doesn't carry its colour
+    // picker
+    await build({
+      entryPoints: [join(source, "js/template-customise.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      outfile: join(destination, "template-customise.min.js"),
+    });
+
+    console.log(clfdate(), "built template-customise.min.js");
+
     await build({
       entryPoints: [join(source, "js/dashboard.js")],
       bundle: true,
@@ -37,6 +51,18 @@ module.exports =
     });
 
     console.log(clfdate(), "built dashboard.min.js");
+
+    // The folder picker for pages outside the template editor (the
+    // importers), in its own bundle so other dashboard pages don't carry it
+    await build({
+      entryPoints: [join(source, "js/folder-picker-page.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      outfile: join(destination, "folder-picker.min.js"),
+    });
+
+    console.log(clfdate(), "built folder-picker.min.js");
 
     // Middle truncation runs inline at the end of each dashboard page, not in
     // the deferred bundle, so the first paint already shows the shortened
@@ -61,6 +87,28 @@ module.exports =
     );
 
     console.log(clfdate(), "built partials/truncate-script.html");
+
+    // Sign up's wait for Apple Pay starts inline, inside the form, before
+    // the page is drawn (dashboard/sign-up/index.html)
+    const applePayWait = await build({
+      entryPoints: [join(source, "js/apple-pay-wait-inline.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      write: false,
+    });
+    const applePayWaitScript = applePayWait.outputFiles[0].text.trim();
+    if (/\{\{|<\/script/i.test(applePayWaitScript)) {
+      throw new Error(
+        "apple-pay-wait-inline.js can't be inlined: its output has {{ or </script"
+      );
+    }
+    await fs.outputFile(
+      join(destination, "partials/apple-pay-wait-script.html"),
+      "<script>" + applePayWaitScript + "</script>\n"
+    );
+
+    console.log(clfdate(), "built partials/apple-pay-wait-script.html");
 
     await build({
       entryPoints: [join(source, "dashboard/template/js/index.js")],

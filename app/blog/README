@@ -29,7 +29,9 @@ app/blog/
 │   └── staticPaths.js    Shared global static directory constants
 ├── middleware/           Request-identity middleware
 │   ├── vhosts.js         Identifies and loads the blog from the request host or domain.
-│   └── loadTemplate.js   Loads template metadata and attaches it to req.template.
+│   ├── loadTemplate.js   Loads template metadata and attaches it to req.template.
+│   └── demo-overrides.js A visitor's colours and fonts on a template's demo
+│                         (the brochure's template pages), for one request.
 ├── routes/               Route handlers (async/await)
 │   ├── entry.js          Serves a single published entry by URL.
 │   ├── entries.js        Serves paginated entry listings (/ and /page/:page).

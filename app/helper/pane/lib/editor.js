@@ -72,7 +72,7 @@ function editor(kind, source, options) {
   ]
     .filter(Boolean)
     .join(";");
-  const classes = `pane pane-ed${chrome ? "" : " pane-bare"}${options.highlight && language ? " pane-hl" : ""}`;
+  const classes = `pane pane-ed${chrome ? "" : " pane-bare"}${options.highlight && language ? " pane-hl" : ""}${options.shadow === "soft" ? " pane-soft" : ""}`;
   return (
     `<figure class="${classes}" data-view="${kind}"${language ? ` data-lang="${escape(language)}"` : ""}${pin ? ` data-pin="${pin}"` : ""}${theme ? ` data-theme="${theme}"` : ""}${size ? ` style="${size}"` : ""} aria-label="${escape(name)}">` +
     (chrome

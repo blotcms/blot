@@ -76,6 +76,15 @@
   background: #f4f3f1;
 }
 
+/* Contact's address on the documentation's white card instead
+   (css/card-grid.css): white, with a hairline ring and a faint shadow */
+.public-page-card.contact-card {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+}
+
 .public-page-card .email-card__row {
   padding: 0;
 }
@@ -234,6 +243,14 @@
   line-height: 20px;
 }
 
+/* The index's first section follows its opening paragraph without a
+   hairline between them */
+.about-page .documentation-article > h1 + p + h2 {
+  margin-top: 32px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* What we're working on (partials/about-work.html): To do and Done side
    by side across columns 2 to 4, each a single column cut to about a
    third of the window with a fade, a pill under To do. On phones, one
@@ -341,30 +358,46 @@
 /* Who wrote the code? (partials/about-people.html): as the homepage's people
    (css/home.css, .home-people-strip), each picture beside a name and, in
    grey, a GitHub username (css/discover.css, .discover-people), in the
-   strip's 12px, four to a row across the article, two on phones */
-.documentation-article > .about-people {
+   strip's 12px, four to a row across the article, two on phones. Thank
+   you's names (about/notes/README, .about-credits) on the same columns, as
+   credits: no pictures, in the article's 14px, and rows only 4px apart */
+.documentation-article > .about-people,
+.documentation-article > .about-credits {
   margin: 16px 0 0;
   font-size: 12px;
   line-height: 16px;
 }
 
-.documentation-article > .about-people ul {
+.documentation-article > .about-credits {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-article > .about-people ul,
+.documentation-article > .about-credits ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
   max-width: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.documentation-article > .about-people li {
+.documentation-article > .about-people li,
+.documentation-article > .about-credits li {
   min-width: 0;
   margin: 0;
   padding: 0;
 }
 
+.documentation-article > .about-credits ul {
+  row-gap: 4px;
+}
+
 @media (min-width: 641px) {
-  .documentation-article > .about-people ul {
+  .documentation-article > .about-people ul,
+  .documentation-article > .about-credits ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -695,35 +728,23 @@
   font: 400 12px / 16px var(--font-family);
 }
 
-/* A white field on the grey, its corners and padding as the questions'
-   search field's (.questions-search, above), with the site's focus ring
-   (css/inputs.css): the links' blue border and its soft halo */
-.news-sign-up input[type="text"] {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 32px;
+/* The field is the sign-up page's (css/authenticate.css,
+   .sign-up-input), shorter here: 36px tall in 14px words, without its
+   margin under it */
+.news-sign-up .sign-up-input {
+  height: 36px;
   margin: 0;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: none;
-  color: var(--text-color);
-  font: 400 14px / 20px var(--font-family);
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.news-sign-up input[type="text"]:focus {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px rgba(0, 102, 222, 0.25);
-}
-
-/* Pricing's blue Create a website (css/home.css, .home-intro-cta) at its
-   32px phone size, whatever the window */
+/* Pricing's blue Create a website (css/home.css, .home-intro-cta), as
+   tall as the field */
 .news-sign-up input[type="submit"] {
   flex: 0 0 auto;
   width: auto;
-  height: 32px;
+  height: 36px;
   margin: 0;
   padding: 0 21px;
   border: 0;
@@ -753,7 +774,7 @@
   }
 
   /* 16px words, so iOS Safari doesn't zoom in on the field */
-  .news-sign-up input[type="text"] {
+  .news-sign-up .sign-up-input {
     font-size: 16px;
   }
 }
@@ -1037,85 +1058,19 @@
   width: 33.333%;
 }
 
-/* A category's tools as rows between hairlines (.public-page-links), 24px
-   under the categories as a section's heading is under its hairline: the
-   icon, then the name over its subtitle in the sidebar's grey */
-.documentation-article > ul.tool-rows {
-  max-width: none;
-  margin: 24px 0 0;
-  border-top: 1px solid var(--border-color);
-}
-
-.documentation-article > ul.tool-rows > li {
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.public-page-links.tool-rows li:first-child a {
-  padding-top: 12px;
-}
-
-.tool-row-name {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.tool-row-name img {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-}
-
-.tool-row-name b {
-  display: block;
-  font-weight: 500;
-}
-
-.tool-row-subtitle {
-  display: block;
-  color: #767676;
-}
-
 /* Wide enough for the page's grid, the tiles half a column wide, six
-   across columns 2 to 4, and the rows two side by side, each ending on
-   column 3's middle and column 4's edge */
+   across columns 2 to 4 */
 @media (min-width: 1081px) {
   .documentation-article > ul.card-grid.tool-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     margin-right: var(--wide-overhang, 0px);
   }
-
-  .documentation-article > ul.tool-rows {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--page-gutter);
-    margin-right: var(--wide-overhang, 0px);
-    border-top: 0;
-  }
-
-  .documentation-article > ul.tool-rows > li:nth-child(-n + 2) {
-    border-top: 1px solid var(--border-color);
-  }
 }
 
 /* A tool's page (views/how/tools/tool.html): its facts as rows between
-   hairlines, the label on the left, at the end of the page under a
-   section's hairline */
-.tool-aside h2 {
-  margin: 48px 0 0;
-  padding: 24px 0 16px;
-  border: 0;
-  border-top: 1px solid var(--border-color);
-  font-size: 14px;
-  font-weight: 560;
-  line-height: 20px;
-}
-
+   hairlines, the label on the left, at the end of the page */
 .tool-details {
-  margin: 0;
+  margin: 48px 0 0;
   border-top: 1px solid var(--border-color);
 }
 
@@ -1129,6 +1084,8 @@
 
 .tool-details dt {
   margin: 0;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
 }
 
@@ -1137,11 +1094,60 @@
   overflow-wrap: anywhere;
 }
 
+/* The file types a tool works with, one to a line, each with its icon on
+   the left, the same as its card's on /how/files
+   (documentation/build/tools.js, fileIcons) */
+.tool-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-files li {
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+.tool-files li:last-child {
+  margin-bottom: 0;
+}
+
+.tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
 .tool-details img {
   width: 16px;
   height: 16px;
   margin-right: 8px;
   vertical-align: -3px;
+}
+
+/* A file type named in a guide's text, its icon before its name
+   (documentation/build/tools.js), kept on one line */
+.file-type {
+  white-space: nowrap;
+}
+
+.file-type .tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+/* The tool's website as an outward pill (.link-pill) named for the tool,
+   its icon at the start, padded as evenly as the arrow at the end */
+.tool-details .tool-website {
+  padding-left: 4px;
+}
+
+.tool-details .tool-website img {
+  margin-right: 0;
+  border-radius: 3px;
 }
 
 /* Wide enough for the page's grid, the details in column 4, where other
@@ -1157,6 +1163,14 @@
     --wide-overhang: 0px;
   }
 
+  /* The guide a gutter narrower than other pages' articles, for more
+     room between it and its details, which stay where they are. Its
+     example cards (.result-pair) and tiles too, whose own margins are as
+     specific as .documentation-article > .result-pair */
+  .documentation-article > .tool-page ~ :not(.tool-aside) {
+    margin-right: var(--page-gutter);
+  }
+
   .tool-aside {
     position: absolute;
     top: 0;
@@ -1165,18 +1179,19 @@
     width: calc(50% - var(--page-gutter) / 2);
   }
 
+  /* Down far enough that the first label (Website) shares a baseline
+     with the page's first line of text, its intro under the breadcrumb */
   .tool-aside-inner {
     position: sticky;
     top: 136px;
+    padding-top: 39.5px;
   }
 
-  .tool-aside h2 {
+  /* Beside the page, the first fact starts level with the page's own
+     top, as On this page does elsewhere, with no rule above it */
+  .tool-details {
     margin: 0;
-    padding: 0 0 16px;
-    border: 0;
-    font-size: 13px;
-    font-weight: 460;
-    line-height: 1.2;
+    border-top: 0;
   }
 
   .tool-details > div {
@@ -1432,14 +1447,15 @@
   }
 }
 
-/* Pricing's questions (pricing.html): each question in the section
-   headings' size and weight with a chevron on the right that turns when
-   it opens, and the answer under it in the page's small text */
-.pricing-faq {
+/* Questions that open to their answers (pricing.html and index.html):
+   each question in the section headings' size and weight with a chevron
+   on the right that turns when it opens, and the answer under it in the
+   page's small text */
+.faq-list {
   margin-top: 8px;
 }
 
-.pricing-faq summary {
+.faq-list summary {
   position: relative;
   display: block;
   padding: 8px 32px 8px 0;
@@ -1450,11 +1466,11 @@
   cursor: pointer;
 }
 
-.pricing-faq summary::-webkit-details-marker {
+.faq-list summary::-webkit-details-marker {
   display: none;
 }
 
-.pricing-faq summary::after {
+.faq-list summary::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -1468,24 +1484,24 @@
   transition: transform 150ms ease;
 }
 
-.pricing-faq details[open] summary::after {
+.faq-list details[open] summary::after {
   margin-top: -2px;
   transform: rotate(-135deg);
 }
 
-.pricing-faq summary:focus-visible {
+.faq-list summary:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 
-.pricing-faq details p {
+.faq-list details p {
   max-width: 640px;
   margin: 0 32px 12px 0;
   font-size: 14px;
   line-height: 20px;
 }
 
-.pricing-faq details p + p {
+.faq-list details p + p {
   margin-top: 8px;
 }
 
@@ -1494,4 +1510,88 @@
   color: var(--medium-text-color);
   font-size: 14px;
   line-height: 20px;
+}
+
+/* A guide's example (how/tools/*): the post in its editor, then the post
+   on a site, side by side on muted cards as a template's card shows its
+   page (css/home.css, .home-template). Each sits 24px in from a card's
+   top and left at its own size, and whatever is wider than the card is
+   cut off at the right; one above the other on phones */
+.documentation-article > .result-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: none;
+  margin: 24px 0 0;
+}
+
+.result-card {
+  box-sizing: border-box;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  overflow: hidden;
+  padding: 24px 0 0 24px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  position: relative;
+}
+
+/* A 1px line of the card's own grey just inside its edge, over what it
+   holds, so the editor and screenshot cut off at the right stop short of
+   the edge */
+.result-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--surface-muted-color, #f4f3f1);
+  pointer-events: none;
+}
+
+/* The editor at the screenshot's scale: the screenshot shows a 480px-wide
+   page at 360px, so the window is 480px wide drawn at three quarters
+   (the card's fixed height and clipping leave its layout box alone) */
+.result-card .pane {
+  width: 480px;
+  max-width: none;
+  margin: 0;
+  transform: scale(0.75);
+  transform-origin: 0 0;
+  /* The screenshot's shadow beside it, at its size on screen, in place of
+     the window's ring and shadow; !important, since each skin's shadow
+     is scoped to its OS and outranks this */
+  box-shadow:
+    0 5.333px 16px rgb(0 0 0 / 12%),
+    0 1.333px 4px rgb(0 0 0 / 8%) !important;
+}
+
+.result-card img {
+  display: block;
+  width: 360px;
+  max-width: none;
+  height: auto;
+  border-radius: 5px;
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 12%),
+    0 1px 3px rgb(0 0 0 / 8%);
+}
+
+/* One above the other on a phone, each cut off at the bottom instead of
+   keeping 4:3 at the full width, which leaves the editor's card mostly
+   empty */
+@media (max-width: 640px) {
+  .documentation-article > .result-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-card {
+    aspect-ratio: auto;
+    height: 192px;
+  }
+
+  /* The editor, whose few lines need less (without :has(), 192px too) */
+  .result-card:has(> .pane) {
+    height: 120px;
+  }
 }

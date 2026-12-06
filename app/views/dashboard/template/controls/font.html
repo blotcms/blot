@@ -1,3 +1,6 @@
+{{! Also on the brochure's template pages (documentation/build/templates.js),
+    which have no csrftoken: there the form only holds the font and is never
+    sent, and has no size (no stepper) }}
 <form
   method="post"
   id="font_picker_{{key}}"
@@ -5,7 +8,7 @@
   data-font-picker-form
   data-font-picker-key="{{key}}"
 >
-  <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+  {{#csrftoken}}<input type="hidden" name="_csrf" value="{{csrftoken}}" />{{/csrftoken}}
   <input
     type="hidden"
     name="locals.{{key}}.id"

@@ -67,6 +67,7 @@
 /* 234.26 / 1280 */
 .home-hero .home-video-scene {
   transform: scale(0.18302);
+  --pane-shadow-scale: 5.464;
 }
 
 .home-hero .home-intro-cta {
@@ -90,6 +91,7 @@
   /* 312.35 / 1280 */
   .home-hero .home-video-scene {
     transform: scale(0.24402);
+    --pane-shadow-scale: 4.098;
   }
 
   .home-hero .home-intro-cta {
@@ -136,7 +138,7 @@
   .home-hero {
     min-height: 284px;
     min-height: calc(max(50vh, 380px) - 96px);
-    padding: 16px 0 32px;
+    padding: 48px 0 32px;
   }
 }
 
@@ -193,58 +195,74 @@
    laid out at 1280 x 720 and scaled into the card. js/home-video.js plays
    it; clicking opens the video. It grows a little on hover. */
 .home-video {
+  /* The scene's width, and the grey around it: wider and taller than the
+     scene, which keeps its size (.home-video-scene, .home-video-poster) */
   --home-video-w: 264px;
+  --home-video-pad: calc(var(--home-video-w) * 0.04);
   position: relative;
   display: block;
-  width: var(--home-video-w);
-  aspect-ratio: 16 / 9;
+  width: calc(var(--home-video-w) + 2 * var(--home-video-pad));
+  height: calc(var(--home-video-w) * 9 / 16 + 2 * var(--home-video-pad));
   /* 28px, plus the 4px under the heading's words in its 32px line: the
      same 32px as the button's below */
   margin: 28px auto 0;
   overflow: hidden;
-  border-radius: 12px;
-  background: #4f4f52;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
-  transition: transform 350ms cubic-bezier(.2, .8, .2, 1), box-shadow 350ms ease;
-}
-
-/* A faint dark line just inside the edge, drawn above the scene so the
-   windows don't cover it */
-.home-video::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  /* The template cards' corners and grey (.home-template), the desktop
+     under the windows, and like them no shadow or edge line */
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  transition: transform 350ms cubic-bezier(.2, .8, .2, 1);
 }
 
 .home-video:hover {
   transform: scale(1.08);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%), 0 2px 6px rgb(0 0 0 / 10%);
 }
 
-/* On the documentation page, one row in a grey rounded box (the template
-   cards' grey): a line that opens the video, after riff 13's "See it in
+/* On the documentation page, one row in a box drawn as the pricing card
+   is (css/authenticate.css, .pricing-sign-up-card): a line that opens the video, after riff 13's "See it in
    two minutes" (a round play button, the words, the length), and the
    thumbnail on the right, smaller than the homepage's (how/index.html) */
 .docs-video {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
   margin: 24px 0 8px;
   padding: 16px 16px 16px 20px;
-  border-radius: 5px;
-  background: var(--surface-muted-color, #f4f3f1);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .docs-video .home-video {
   --home-video-w: 80px;
+  --home-video-pad: 0px;
   flex: 0 0 auto;
   margin: 0;
   border-radius: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* It keeps its size on hover: pointing anywhere on the row lights the
+   play button instead (.video-link-play) */
+.docs-video .home-video,
+.docs-video .home-video:hover {
+  transform: none;
+  transition: none;
+}
+
+/* The whole row opens the video: the line's link stretches over the box,
+   under the thumbnail, which opens it too (data-watch-trigger) */
+.docs-video .video-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.docs-video .home-video {
+  z-index: 1;
 }
 
 /* 80 / 1280, the smaller card's width over the scene's */
@@ -319,7 +337,8 @@
 }
 
 .video-link:hover .video-link-play,
-.video-link:focus-visible .video-link-play {
+.video-link:focus-visible .video-link-play,
+.docs-video:hover .video-link-play {
   background: var(--brochure-accent-color);
   color: #fff;
   transform: scale(1.06);
@@ -344,8 +363,8 @@
 
 .home-video-scene {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--home-video-pad);
+  left: var(--home-video-pad);
   width: 1280px;
   height: 720px;
   text-align: left;
@@ -355,6 +374,10 @@
      1280px): an older browser keeps a var() value it can't compute, and the
      scene is then not scaled at all. */
   transform: scale(0.20625);
+  /* One over that scale (1 / 0.20625), so the windows' soft shadow (pane's
+     shadow: "soft") is the template screenshots' on screen. The
+     documentation's smaller thumbnail keeps it, shrunk with the scene */
+  --pane-shadow-scale: 4.848;
 }
 
 .home-video-scene .pane {
@@ -365,11 +388,11 @@
    has put the live scene in place (partials/video-thumbnail.html) */
 .home-video-poster {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--home-video-pad);
+  left: var(--home-video-pad);
   display: block;
-  width: 100%;
-  height: 100%;
+  width: var(--home-video-w);
+  height: auto;
 }
 
 /* Finder on the left with the desktop icons under it, Safari on the right */
@@ -390,6 +413,13 @@
 /* (pane's own rule is keyed on html[data-os], hence the long selector) */
 .home-video .home-video-scene .home-video-desktop .pane[data-view="desktop"][data-pin] .pane-tree {
   column-gap: 24px;
+}
+
+/* pane draws desktop labels white with a shadow, for a dark desktop:
+   dark and plain on the light grey one */
+.home-video .home-video-scene .home-video-desktop .pane-label {
+  color: #1a1a1a;
+  text-shadow: none;
 }
 
 .home-video-browser {
@@ -620,7 +650,9 @@
   margin: -18px 0 0 -18px;
   border-radius: 50%;
   background: rgb(0 0 0 / 55%);
-  transition: background-color 200ms ease;
+  /* The documentation's play button's (.video-link-play) */
+  transition: background-color .2s cubic-bezier(.645, .045, .355, 1),
+    transform .3s cubic-bezier(.16, 1, .3, 1);
 }
 
 .home-video-play::after {
@@ -633,9 +665,18 @@
   content: "";
 }
 
+/* Blue with its white arrow when pointed at, as the documentation's
+   (.video-link-play) */
 .home-video:hover .home-video-play,
 .home-video:focus-visible .home-video-play {
-  background: rgb(0 0 0 / 75%);
+  background: var(--brochure-accent-color);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-video-play {
+    transition: none;
+  }
 }
 
 .home-template-screenshot,
@@ -669,6 +710,9 @@
   transform: scale(0.45);
   --folder-width: 100cqw;
   transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  /* One over that scale, so its soft shadow (pane's shadow: "soft") is the
+     screenshot's on screen */
+  --pane-shadow-scale: max(1, tan(atan2(600px, var(--folder-width))));
 }
 
 /* The card's width as a registered length: Chrome before about 135 reads
@@ -798,12 +842,6 @@
 .home-people-strip li {
   min-width: 0;
   margin: 0;
-}
-
-/* Each picture beside its name and role, the longer ones cut short
-   (css/discover.css, .discover-people-name) */
-.home-people-strip .discover-people-text {
-  font-size: 12px;
 }
 
 /* The heading a link on to Discover that looks no different, but for the
@@ -956,9 +994,17 @@
   line-height: 20px;
 }
 
+/* No scrollbar even before js/home-carousel.js runs (it is deferred), so
+   the page doesn't move up when the script clips the row. Without the
+   script the row still scrolls with a swipe, a trackpad or the keys */
 .home-carousel-viewport {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.home-carousel-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .home-templates .home-carousel-track {
@@ -1007,7 +1053,7 @@
    arrows at the right, as the People strip's heading */
 .home-carousel-foot {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--page-gutter);
   margin-top: 16px;
   /* The arrows' height (css/base.css, .home-carousel-arrow) from the
@@ -1020,8 +1066,26 @@
   margin-left: auto;
 }
 
-.home-carousel-foot > .home-onward {
+/* What a template is and how to change it, with See all templates under
+   it, beside the heading: the heading on the paragraph's first line */
+.home-carousel-intro {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-carousel-intro > p {
+  max-width: 600px;
   margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home-carousel-foot .home-carousel-heading {
+  line-height: 24px;
+}
+
+.home-carousel-intro > .home-onward {
+  margin-top: 16px;
   font-size: 14px;
   line-height: 20px;
 }
@@ -1054,6 +1118,18 @@
   .home-templates {
     --carousel-cards: 1.2;
   }
+
+  /* On phones the heading and the arrows on one line, the paragraph
+     under them across the column */
+  .home-carousel-foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .home-carousel-intro {
+    flex-basis: 100%;
+    order: 3;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1084,11 +1160,13 @@
   margin-top: 16px;
 }
 
-/* Tools: apps as the people under the hero are laid out (.home-people-
-   strip): a 32px icon beside the name and, in grey under it, the kind;
-   two to a row, four from 641px, and six across columns 2 to 4 where the
-   page has them (documentation/home.js) */
-.documentation-article > .home-tools {
+/* Apps in cells (.tool-cells): the homepage's Tools (index.html,
+   documentation/home-tools.js) and the tools index and its categories
+   (how/tools/index.html). Laid out as the people under the hero
+   (.home-people-strip): an icon beside the name, centred on it; two to
+   a row, four from 641px, and six
+   across columns 2 to 4 where the page has them */
+.documentation-article > .tool-cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
@@ -1098,15 +1176,62 @@
   list-style: none;
   font-size: 12px;
   line-height: 16px;
+  /* The icon's size, which sets each row's height: 32px on the homepage,
+     24px on the tools pages (.tool-cells-small) */
+  --tool-cells-icon: 32px;
+  /* For the grid behind the apps (below) */
+  position: relative;
+  isolation: isolate;
 }
 
-.home-tools li {
+.documentation-article > .tool-cells-small {
+  --tool-cells-icon: 24px;
+}
+
+/* Behind the apps, faint hairlines between them: each app in a cell of
+   its own, the lines down the middle of the gaps, no frame around the
+   whole grid, and fading to white towards its edges. The box runs half a
+   gap past the rows on every side, so its cells are a column and a
+   gutter wide and a row and its gap tall (the icon and 16px), and each cell's top and
+   left lines, nudged 1px out, leave the outer edges bare. Out of the
+   flow, so the layout is as it was; browsers without masks don't draw it */
+.documentation-article > .tool-cells::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8px calc(var(--page-gutter) / -2);
+  pointer-events: none;
+  display: none;
+}
+
+@supports ((mask-image: none) or (-webkit-mask-image: none)) {
+  .documentation-article > .tool-cells::before {
+    display: block;
+    background-image:
+      linear-gradient(to right, #f2f2f2 1px, transparent 1px),
+      linear-gradient(to bottom, #f2f2f2 1px, transparent 1px);
+    background-size: calc(100% / var(--tool-cells-columns, 2)) calc(var(--tool-cells-icon) + 16px);
+    background-position: -1px -1px;
+    /* Solid inside, fading out over the last 24px on every side, so
+       each line fades as it nears the grid's edge */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent),
+      linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    mask-composite: intersect;
+  }
+}
+
+.tool-cells li {
   min-width: 0;
   margin: 0;
   padding: 0;
 }
 
-.home-tools a {
+.tool-cells a {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1114,71 +1239,93 @@
   text-decoration: none;
 }
 
-/* The icon: its 32px slice of the sprite of them all (documentation/
-   home-tools.js), which the <img> inside moves into view */
-.home-tools-icon {
+/* The icon: on the homepage its slice of the sprite of them all
+   (documentation/home-tools.js), which the <img> inside moves into view;
+   on the tools pages the tool's own icon, scaled to fit */
+.tool-cells-icon {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--tool-cells-icon);
+  height: var(--tool-cells-icon);
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: calc(var(--tool-cells-icon) * 7 / 32);
 }
 
-.home-tools-icon img {
+.tool-cells-icon img {
   display: block;
   max-width: none;
-  height: 32px;
+  height: var(--tool-cells-icon);
 }
 
-.home-tools-text {
+.tool-cells-small .tool-cells-icon img {
+  width: var(--tool-cells-icon);
+}
+
+/* View all under a category's top tools (how/tools/index.html), only where
+   the grid leaves some out: a category of 7 to 12 shows it on phones,
+   13 to 18 below six to a row, and more than 18 always */
+@media (min-width: 641px) {
+  .tool-cells-more-6 {
+    display: none;
+  }
+}
+
+@media (min-width: 1300px) {
+  .tool-cells-more-12 {
+    display: none;
+  }
+}
+
+.tool-cells-text {
   display: block;
   min-width: 0;
   text-align: left;
 }
 
-.home-tools-name,
-.home-tools-kind {
+.tool-cells-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-tools-kind {
-  color: #767676;
-}
-
-.home-tools a:hover .home-tools-name {
+.tool-cells a:hover .tool-cells-name {
   text-decoration: underline;
 }
 
-/* Every row full: eight on phones, sixteen at four to a row */
+/* Every row full. The homepage: eight on phones, sixteen at four to a
+   row. A category's top tools on the tools index (.tool-cells-top,
+   eighteen at most): up to three rows, so six, twelve, then eighteen at
+   six to a row */
 @media (max-width: 640px) {
-  .home-tools li:nth-child(n + 9) {
+  .home-tools li:nth-child(n + 9),
+  .tool-cells-top li:nth-child(n + 7) {
     display: none;
   }
 }
 
 @media (min-width: 641px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 641px) and (max-width: 1299px) {
-  .home-tools li:nth-child(n + 17) {
+  .home-tools li:nth-child(n + 17),
+  .tool-cells-top li:nth-child(n + 13) {
     display: none;
   }
 }
 
 @media (min-width: 1081px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
     margin-right: var(--wide-overhang);
   }
 }
 
 @media (min-width: 1300px) {
-  .documentation-article > .home-tools {
+  .documentation-article > .tool-cells {
+    --tool-cells-columns: 6;
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
@@ -1317,6 +1464,28 @@
   object-position: top;
 }
 
+/* The index's last card, on to the developer docs: the site's white card
+   (css/card-grid.css, css/base.css --card-ring) instead of the grey */
+.home-template-developers {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
+}
+
+.home-template-developers:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+}
+
+.home-template-developers-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
 /* Quiet, but readable on the grey (4.8:1) */
 .home-template-caption {
   padding: 0 20px 20px;
@@ -1325,24 +1494,3 @@
   line-height: 20px;
 }
 
-/* Questions (index.html): each question in the section headings' weight
-   over a one-line answer, in the columns' width */
-.home-faq {
-  max-width: none;
-  margin: 16px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.home-faq > div {
-  margin: 0 0 16px;
-}
-
-.home-faq dt {
-  font-weight: 560;
-}
-
-.home-faq dd {
-  max-width: 640px;
-  margin: 0;
-}

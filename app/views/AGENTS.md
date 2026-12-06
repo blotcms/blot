@@ -44,6 +44,11 @@ These instructions apply to work on the brochure and its documentation views.
 ## Documentation writing conventions
 
 - In user-facing documentation, use “post” and “posts” rather than internal terms such as “entry” or “entries.”
+- Leave Blot out of the sentence where you can: the reader knows whose docs these are. Make the reader, their files or their site the subject instead ("it becomes SoundCloud’s player on your site", not "Blot shows SoundCloud’s player").
+- No comma before "and", neither in a list ("Markdown, Word documents and HTML") nor between clauses ("on a line of its own and it becomes…").
+- Avoid colons in sentences on the public site and in the docs. Split the sentence in two or join the parts with a word ("Blot is simple enough to start with a Word document", not "Blot is simple: you can start with a Word document"). Colons are fine where something is labelled rather than said: a form label ("Email us:"), a key and value, code, or a list introduced by a heading.
+- Don't call a feature or service "free". Say it is "included as part of the service" (or "included"), since it comes with the subscription ("a certificate from Let’s Encrypt, included as part of the service", not "a free certificate"). Skip "nothing to pay for", "cost nothing extra", "at no extra cost" and other ways of saying free too.
+- Call the place our servers run a "facility", never a "data center" ("our servers in a facility in Oregon").
 - Avoid hardcoding post URL examples because the URL depends on the site’s configured link format.
 - Treat user-facing docs as product copy: use concise, user-facing language and describe stable behavior rather than internal terminology or configuration-dependent output.
 

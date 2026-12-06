@@ -92,6 +92,22 @@ describe("helper/stripe", function () {
     });
   });
 
+  describe("invoiceOwed", function () {
+    it("counts open and uncollectible invoices", function () {
+      expect(stripe.invoiceOwed({ status: "open" })).toBe(true);
+      expect(stripe.invoiceOwed({ status: "uncollectible" })).toBe(true);
+      expect(stripe.invoiceOwed({ paid: false, status: "open" })).toBe(true);
+    });
+
+    it("leaves out drafts, void and paid invoices", function () {
+      expect(stripe.invoiceOwed({ status: "draft" })).toBe(false);
+      expect(stripe.invoiceOwed({ paid: false, status: "draft" })).toBe(false);
+      expect(stripe.invoiceOwed({ paid: false, status: "void" })).toBe(false);
+      expect(stripe.invoiceOwed({ status: "paid" })).toBe(false);
+      expect(stripe.invoiceOwed(null)).toBe(false);
+    });
+  });
+
   describe("invoiceRefundTarget", function () {
     it("refunds the charge on older API versions", function () {
       expect(

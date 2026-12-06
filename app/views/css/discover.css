@@ -66,9 +66,19 @@
   background: var(--light-background-color);
 }
 
+/* The same size, weight and black on Discover as on the homepage's People
+   strip (css/home.css), not the documentation layout's 13px, weight 460
+   and #111 the column around it takes (css/documentation-layout.css) */
+.discover-people ul {
+  --text-color: #000;
+}
+
 .discover-people-text {
   display: block;
   min-width: 0;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .discover-people-name,
@@ -380,23 +390,29 @@
 .discover-link-card {
   display: block;
   padding: 14px 16px;
-  transition: border-color 0.1s ease;
+  background: #fff;
+  transition: box-shadow 0.1s ease;
 }
 
-/* Its border, which the People card (discover.html) has too, in place of
-   the grey card's background (css/public-pages.css, .public-page-card) */
+/* The site's white card (css/base.css, --card-ring), which the People
+   card (discover.html) is too, in place of the grey card's background
+   (css/public-pages.css, .public-page-card) */
 .discover-link-card,
 .discover-layout .discover-people {
-  border: 1px solid var(--border-color);
   border-radius: 12px;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .discover-layout .discover-people {
-  background: none;
+  background: #fff;
 }
 
 .discover-link-card:hover {
-  border-color: var(--dark-border-color);
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
 }
 
 /* A screenshot of a featured site's home page, placed by the maintainer:

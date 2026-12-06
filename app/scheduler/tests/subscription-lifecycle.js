@@ -513,6 +513,50 @@ describe("scheduler subscription-lifecycle", function () {
     });
   });
 
+  it("closes an overdue account only a week after its reminder", async function () {
+    const context = this;
+
+    this.users = {
+      late: overdue("late", {
+        isDisabled: false,
+        subscription: {
+          status: "past_due",
+          current_period_end: seconds(Date.now() - 10 * MONTH),
+        },
+      }),
+    };
+
+    removal.overdueFor.and.callFake(async function (user) {
+      return Object.assign(
+        subscriptionLifecycle.overdueDetails(user, Date.now()),
+        { invoiceId: "in_late" }
+      );
+    });
+
+    const allowsClosure = spyOn(overdueReminder, "allowsClosure");
+
+    // Not yet reminded a week ago: stays open, and gets the reminder
+    allowsClosure.and.returnValue(Promise.resolve(false));
+
+    await job();
+
+    expect(User.disable).not.toHaveBeenCalled();
+    expect(email.OVERDUE_CLOSURE).not.toHaveBeenCalled();
+    expect(this.reminder).toHaveBeenCalledTimes(1);
+    expect(allowsClosure.calls.argsFor(0)[1].invoiceId).toBe("in_late");
+
+    // A week on: closed, not yet removed, and not reminded again
+    allowsClosure.and.returnValue(Promise.resolve(true));
+    this.reminder.calls.reset();
+
+    await job();
+
+    expect(context.users.late.isDisabled).toBe(true);
+    expect(email.OVERDUE_CLOSURE).toHaveBeenCalledTimes(1);
+    expect(this.reminder).not.toHaveBeenCalled();
+    expect(removedUids(this)).toEqual([]);
+  });
+
   it("carries on when the reminder fails", async function () {
     this.users = { a: active("a"), b: active("b") };
     this.reminder.and.callFake(async () => {

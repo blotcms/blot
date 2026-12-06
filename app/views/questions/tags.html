@@ -13,7 +13,7 @@
 
     <ul class="public-page-links questions-tags">
       {{#tags}}
-      <li><a href="/questions/tagged/{{{tag}}}">{{ tag }} <span class="questions-tag-count">{{ count }} questions</span></a></li>
+      <li><a href="/questions/tagged/{{{tag}}}">{{ tag }} <span class="questions-tag-count">{{ count }} {{#singular}}question{{/singular}}{{^singular}}questions{{/singular}}</span></a></li>
       {{/tags}}
     </ul>
 

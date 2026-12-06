@@ -1,10 +1,10 @@
 <h2>Files that are not synced</h2>
 
-<p>Blot automatically filters system files, temporary files and other items that shouldn't be synced to keep your site clean. This includes hidden files and folders, version control directories, editor backup files and operating system artifacts.</p>
+<p>Blot skips system files, temporary files and backups. This includes hidden files and folders, version control folders, editor backup files and operating system files.</p>
 
 <div class="faq faq--plus">
 <details>
-  <summary>View complete list of files and patterns that are not synced</summary>
+  <summary>See every file Blot skips</summary>
 
   <table style="table-layout: auto;">
     <thead>
@@ -153,7 +153,7 @@
       <tr>
         <td style="white-space: nowrap;"><code>._</code></td>
         <td>File prefix</td>
-        <td>Any file starting with ._ (AppleDouble files)</td>
+        <td>Any file starting with ._ (macOS copies of file details)</td>
       </tr>
       <tr>
         <td style="white-space: nowrap;"><code>.trash-</code></td>

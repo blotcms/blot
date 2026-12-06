@@ -584,8 +584,8 @@ a.bordered-button {
   overflow-y: auto;
 }
 
-/* The template's folder in a grey card under Use this template and
-   See it live, a gutter above the README, the screenshot's card's shape and
+/* The template's folder in a grey card under Start with this template and
+   See a live demo, a gutter above the README, the screenshot's card's shape and
    corners (.template-preview-link), the window in the middle */
 .template-folder-card {
   display: grid;
@@ -617,6 +617,392 @@ a.bordered-button {
 .template-folder-download:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
+}
+
+/* The folder behind the demo in the left column, under the screenshots,
+   in a grey 4:3 card of its own as the screenshot's
+   (.template-preview-link): 60% of the card's width, as the templates
+   index's cards show it on hover (css/home.css, .home-template-folder) */
+.template-preview-folder {
+  margin: 16px 0 0;
+}
+
+/* Its folder can't be selected as text, and its window is a link that
+   downloads it, as wide as the folder would be; pointing at it fades it */
+.template-preview-folder {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.template-preview-folder-download {
+  display: block;
+  width: 60%;
+  border-radius: 5px;
+}
+
+.template-folder-card.template-preview-folder
+  .template-preview-folder-download
+  .template-folder {
+  width: 100%;
+  transition: opacity 150ms ease;
+}
+
+.template-preview-folder-download:hover .template-folder,
+.template-preview-folder-download:focus-visible .template-folder {
+  opacity: 0.6;
+}
+
+.template-preview-folder-download:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+/* Download example folder, a full-width button under the two above, as
+   wide as them; it opens the dialog below */
+/* 8px under the two above, as they are apart */
+.template-page-actions + .template-folder-actions {
+  margin-top: -16px;
+}
+
+.template-folder-wrapper .template-folder-actions .template-folder-download-button {
+  flex: 1 1 100%;
+}
+
+.template-folder-download-button .icon-download,
+.template-folder-dialog-download .icon-download {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  background-color: currentColor;
+}
+
+/* What's in the folder (js/template-folder.js): a white card over a
+   dimmed page, its x top right as the page's own, the download at its
+   foot */
+.template-folder-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-color);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+}
+
+.template-folder-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.template-folder-dialog h2 {
+  max-width: none;
+  margin: 0 40px 12px 0;
+  padding: 0;
+  border: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.template-folder-dialog p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.template-folder-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  margin: 0;
+}
+
+.template-folder-dialog .template-folder-dialog-download {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.template-folder-dialog .template-folder-dialog-download:hover {
+  filter: brightness(0.94);
+}
+
+.template-folder-dialog-download .template-folder-download-size {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* The template's colours and fonts to try, under the folder, in a bordered
+   card: palettes (below) and the template editor's own font control
+   (dashboard/template/controls/font.html, styled by
+   template-customise.min.css, which js/template-customise.js loads). The
+   dashboard's tokens that control uses (dashboard/css/tokens.css,
+   template/css/template-editor.css) aren't on these pages, so the ones it
+   needs are set here, the font list's included, as it is drawn inside the
+   card */
+.template-customise {
+  --space-2: 8px;
+  --space-3: 12px;
+  --text-xs: 12px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --hover-background-color: var(--surface-muted-color, #f4f3f1);
+  --active-background-color: #ececea;
+  --selected-background-color: #ececea;
+  --accent-active-color: #0058c2;
+  --light-background-color: var(--surface-muted-color, #f4f3f1);
+  --template-editor-divider-color: var(--border-color);
+  --template-setting-spacing-horizontal: 12px;
+  --template-setting-spacing-vertical: 8px;
+  --template-setting-control-height: 30px;
+  --template-setting-row-padding: 8px 12px;
+  --select-control-font-size: 14px;
+  /* font.css works these out from the tokens above on :root, where they
+     aren't set on these pages */
+  --font-option-padding: 8px 12px;
+  --font-filter-border-radius: 12px;
+  --font-filter-font-size: 12px;
+  --font-option-selected-bg: #ececea;
+  --font-option-hover-bg: var(--surface-muted-color, #f4f3f1);
+  --font-option-active-bg: #ececea;
+  --font-picker-bg: var(--background-color);
+  --font-row-gap: 12px;
+  align-self: stretch;
+  margin: 0 0 12px;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  font-size: 14px;
+}
+
+/* The sentence under them, in the sidebar's grey */
+.template-customise-more {
+  align-self: stretch;
+  margin: 0 0 24px;
+  color: var(--light-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.template-customise-more a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* The colour palettes to try (documentation/build/template-palettes.js),
+   each a card with a strip of its colours, lightest first, the template's
+   own first and picked. Radio buttons in a fieldset, so the arrow keys move
+   between them; the button and the palette's name are there only for
+   screen readers and the keyboard. The picked and focused cards are marked
+   with classes (js/template-customise.js) rather than :has() */
+.template-palettes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.template-palettes .template-customise-heading {
+  float: left;
+  width: 100%;
+}
+
+.template-palette-list {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+.template-palette {
+  position: relative;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f1f1f1;
+  cursor: pointer;
+}
+
+.template-palette:hover {
+  background: #e8e8e8;
+}
+
+.template-palette.is-checked {
+  border-color: #b5b5b5;
+  background: #e8e8e8;
+}
+
+.template-palette.is-focused {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.template-palette input,
+.template-palette-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.template-palette-swatches {
+  position: relative;
+  display: flex;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+/* A hairline round the strip, over the swatches, so a white one shows */
+.template-palette-swatches::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.template-palette-swatches span {
+  flex: 1;
+}
+
+.template-customise-group + .template-customise-group {
+  border-top: 1px solid var(--border-color);
+}
+
+.template-customise-heading {
+  margin: 0;
+  padding: 10px 12px 2px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.template-customise .font-picker-trigger:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+/* Once a colour or font is changed, the template's demo with them in
+   place of the screenshot (js/template-customise.js): a box over the card
+   laid out as the screenshot is (.template-preview-image), the same size,
+   corners and shadow, so nothing moves when it swaps in. The demo inside is
+   laid out at the screenshots' 1280px width (templates/screenshots.js)
+   and scaled down to the box by the script (--template-preview-scale),
+   without scrollbars, and can't be used: like the screenshot, a click
+   anywhere opens the demo in a new tab (.template-preview-link). The
+   screenshot stays in view under it, its shadow the box's, until the demo has
+   loaded, then the demo fades in over it; a later change loads in a second
+   iframe, which fades in over the first. A small spinner in the box's
+   corner while one loads. */
+.template-preview.is-customised {
+  position: relative;
+}
+
+.template-preview-frame {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  /* Clicks go through to the card, which opens the demo */
+  pointer-events: none;
+}
+
+.template-preview-screen {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 1200 / 883;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.template-preview-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  /* 1280 at the screenshots' 1200:883 */
+  height: 942px;
+  border: 0;
+  /* A page with no background of its own is still opaque over the
+     screenshot; hidden until loaded, so never a white flash */
+  background: #fff;
+  transform: scale(var(--template-preview-scale, 0.5));
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.template-preview-iframe.is-loaded {
+  opacity: 1;
+}
+
+.template-preview-spinner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  animation: template-preview-spin 800ms linear infinite;
+}
+
+.template-preview-frame.is-loading .template-preview-spinner {
+  opacity: 1;
+}
+
+@keyframes template-preview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-preview-iframe,
+  .template-preview-spinner {
+    transition: none;
+  }
+
+  .template-preview-spinner {
+    animation-duration: 2400ms;
+  }
 }
 
 /* The label a gutter in from the card's top; the window centred in the
@@ -683,6 +1069,9 @@ a.bordered-button {
      which resolves 100cqw to pixels first */
   --folder-width: 100cqw;
   transform: scale(min(1, tan(atan2(var(--folder-width), 600px))));
+  /* One over that scale, so the window's soft shadow (pane's shadow:
+     "soft") is the screenshot's on screen */
+  --pane-shadow-scale: max(1, tan(atan2(600px, var(--folder-width))));
 }
 
 .template-folder .pane {
@@ -709,6 +1098,13 @@ a.bordered-button {
   aspect-ratio: 4 / 3;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
+  /* Only the screenshot opens the demo and shows the zoom cursor, not the
+     grey around it */
+  pointer-events: none;
+}
+
+.template-preview-link img {
+  pointer-events: auto;
   cursor: zoom-in;
 }
 
@@ -738,6 +1134,35 @@ a.bordered-button {
   box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
   object-fit: cover;
   object-position: top;
+}
+
+/* The phone screenshot under it, in a card of its own as wide, at the
+   same scale as the desktop's: the desktop screenshot is 70% of its card
+   and 1280px of page, the phone's 400px, so 21.875% of the card. The
+   card as tall as the screenshot, with the room above and below it that
+   the desktop's card leaves (11.75% of the width) */
+.template-preview-mobile {
+  aspect-ratio: auto;
+  margin-top: 16px;
+  padding: 11.75% 0;
+}
+
+.template-preview-mobile-image {
+  width: 21.875%;
+  aspect-ratio: 400 / 650;
+}
+
+/* Only on the template's own page: the modal over /templates
+   (js/template-modal.js) keeps to the desktop's */
+.template-modal .template-preview-mobile {
+  display: none;
+}
+
+/* The demo with your colors and fonts goes over the desktop's card only
+   (4:3, as wide as the section), not the phone's under it */
+.template-preview.is-customised .template-preview-frame {
+  bottom: auto;
+  aspect-ratio: 4 / 3;
 }
 
 /* Guide callouts: info / warning (from documentation template, scoped to avoid conflicts) */

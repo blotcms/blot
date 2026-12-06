@@ -1,12 +1,12 @@
 <h1>HTML</h1>
 
-<div class="supported-extensions" style="--extension-tint: #FCDFD4; --extension-text: #B53B0B">
-  <ul role="list" aria-label="File extensions"><li>.html</li></ul>
-</div>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 <p>
-  Published as-is. <a href="/how/metadata">Metadata</a> can be parsed from a
-  comment at the start of a file.
+  Blot publishes HTML files as they are. Put <a href="/how/metadata">metadata</a>
+  in a comment at the start of the file.
 </p>
 
 <background class="green">
@@ -39,10 +39,7 @@ The comment containing metadata in an HTML file
 </p>
 
 <h2>Pretty URLs for HTML files in your folder</h2>
-<p>Blot will serve an HTML file with the following path:</p>
-<pre>/files/_apple.html</pre>
-<p>At the following URL</p>
-<pre>/files/apple</pre>
+<p>Blot serves <code>/files/_apple.html</code> at <code>/files/apple</code>.</p>
 
 {{> embedding_section}}
 

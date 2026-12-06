@@ -1,8 +1,28 @@
 ---
 Link: https://soundcloud.com/
 Platforms: Web
+Files: Markdown, Word Documents, Google Docs, HTML
 ---
 
 <h1>SoundCloud</h1>
 
-<h2>Embed music on your site</h2>
+<p>You can use SoundCloud to add music and audio to your posts. Put a link to a track or playlist on a line of its own and it becomes SoundCloud’s player on your site.</p>
+
+<!-- The post, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <div class="result-card">
+    <pre class="text with-chrome" title="A new track.txt"><code># A new track
+
+Recorded at home last spring:
+
+https://soundcloud.com/forss/flickermood</code></pre>
+  </div>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/soundcloud-player.webp{{/cdn}}" width="480" height="310" loading="lazy" decoding="async" alt="The post on a site: its title, the line Recorded at home last spring and SoundCloud’s player for the track below it.">
+  </figure>
+</div>
+
+<p>This works in <a class="file-type" href="/how/files/markdown">Markdown</a>, <a class="file-type" href="/how/files/word-documents">Word documents</a>, <a class="file-type" href="/how/files/google-docs">Google Docs</a> and <a class="file-type" href="/how/files/html">HTML</a>, wherever the link’s text is the address itself. A link with its own words, or to a profile, stays a link.</p>
+
+<p>You can also embed <a href="/how/files/markdown#embedding">videos and posts</a>.</p>

@@ -2,13 +2,15 @@ describe("folder_root control", function () {
   const folder = require("storage/folder");
   const folderInput = require("../load/folder-input");
   const indexInputs = require("../load/index-inputs");
-  const folderList = require("../load/folder-list");
   const folderRootSave = require("../save/folder-root");
-  const folderRoot = require("../load/util/folder-root");
 
   // A blog folder with /Posts, /Posts/2024 and a file called /about.txt
   function fakeFolder() {
-    const dirs = { "/Posts": ["2024", ".hidden"], "/Posts/2024": [] };
+    const dirs = {
+      "/": ["Posts", ".hidden"],
+      "/Posts": ["2024", ".hidden"],
+      "/Posts/2024": [],
+    };
 
     spyOn(folder, "resolveCaseInsensitive").and.callFake(
       async (blogID, path) => {
@@ -30,7 +32,7 @@ describe("folder_root control", function () {
 
   async function load(locals) {
     const req = { blog: { id: "blog_1" }, template: { locals } };
-    const res = { locals: {} };
+    const res = { locals: { dashboardBase: "/sites/x" } };
     const next = jasmine.createSpy("next");
 
     await folderInput(req, res, next);
@@ -48,6 +50,7 @@ describe("folder_root control", function () {
     expect(control.label).toBe("Folder");
     expect(control.value).toBe("/Posts");
     expect(control.error).toBe(null);
+    expect(control.foldersURL).toBe("/sites/x/folders");
   });
 
   it("has no control, and no generic input, for demo_folder", async function () {
@@ -121,28 +124,6 @@ describe("folder_root control", function () {
     expect((await load({ folder_root: "/Posts" })).error).toBe(null);
   });
 
-  describe("normalize", function () {
-    it("adds a leading slash and drops the trailing one", function () {
-      expect(folderRoot.normalize("Posts/")).toBe("/Posts");
-      expect(folderRoot.normalize("//Posts//2024/")).toBe("/Posts/2024");
-      expect(folderRoot.normalize("/Posts/./2024")).toBe("/Posts/2024");
-      expect(folderRoot.normalize("/")).toBe("/");
-    });
-
-    it("refuses .. and non-strings", function () {
-      expect(folderRoot.normalize("/a/../b")).toBe(null);
-      expect(folderRoot.normalize("..")).toBe(null);
-      expect(folderRoot.normalize("/a\\..\\b")).toBe(null);
-      expect(folderRoot.normalize("/a/\u0000")).toBe(null);
-      expect(folderRoot.normalize(undefined)).toBe(null);
-      expect(folderRoot.normalize({})).toBe(null);
-    });
-
-    it("keeps names which only contain dots", function () {
-      expect(folderRoot.normalize("/a..b/...")).toBe("/a..b/...");
-    });
-  });
-
   describe("save", function () {
     function save(submitted, query) {
       const req = {
@@ -211,68 +192,6 @@ describe("folder_root control", function () {
 
       expect(next).not.toHaveBeenCalled();
       expect(res.message).toHaveBeenCalled();
-    });
-  });
-
-  describe("folder list route", function () {
-    async function list(query) {
-      const req = { blog: { id: "blog_1" }, query };
-      const res = {
-        set: jasmine.createSpy("set"),
-        status: jasmine.createSpy("status").and.callFake(() => res),
-        json: jasmine.createSpy("json"),
-      };
-      const next = jasmine.createSpy("next");
-
-      await folderList(req, res, next);
-
-      return { res, next };
-    }
-
-    it("lists the directories one level down, without dotfiles", async function () {
-      const { res } = await list({ path: "/Posts/" });
-
-      expect(res.json).toHaveBeenCalledWith({
-        path: "/Posts",
-        exists: true,
-        directories: ["2024"],
-      });
-    });
-
-    it("answers for a folder which doesn't exist", async function () {
-      const { res } = await list({ path: "/Nope" });
-
-      expect(res.json).toHaveBeenCalledWith({
-        path: "/Nope",
-        exists: false,
-        directories: [],
-      });
-      expect(folder.list).not.toHaveBeenCalled();
-    });
-
-    it("refuses ..", async function () {
-      const { res } = await list({ path: "/Posts/../.." });
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(folder.resolveCaseInsensitive).not.toHaveBeenCalled();
-    });
-
-    it("lists the root without a lookup", async function () {
-      folder.list.and.callFake(async () => ({
-        entries: [
-          { name: "Posts", isDirectory: true },
-          { name: "a.txt", isDirectory: false },
-        ],
-        cursor: null,
-      }));
-
-      const { res } = await list({});
-
-      expect(res.json).toHaveBeenCalledWith({
-        path: "/",
-        exists: true,
-        directories: ["Posts"],
-      });
     });
   });
 });

@@ -4,6 +4,36 @@ const prettySize = require("helper/prettySize");
 const tempDir = require("helper/tempDir")();
 const { join } = require("path");
 
+// What place.js wrote about adding the import's files to the folder, for
+// the row: one flag per state, and stopped for a run whose lease lapsed (a
+// deploy), which can be run again
+function placementOf(directory, leased) {
+  let state;
+  try {
+    state = fs.readJsonSync(join(directory, "placement.json"));
+  } catch (e) {
+    return null;
+  }
+  if (!state || !state.path) return null;
+  const running = state.state === "running" && leased;
+  return {
+    path: state.path,
+    added: state.added || 0,
+    skipped: state.skipped || 0,
+    // Runs from before skipped.json have a count and nothing to list
+    skippedListed: fs.existsSync(join(directory, "skipped.json")),
+    conflicts: state.conflicts || { files: 0, addresses: 0 },
+    error: state.error,
+    running,
+    stopped: state.state === "running" && !leased,
+    waiting: state.state === "waiting",
+    done: state.state === "done",
+    failed: state.state === "failed",
+    cancelled: state.state === "cancelled",
+    declined: state.state === "declined",
+  };
+}
+
 // Lists all the imports for a given blog
 module.exports = async function (req, res, next) {
   try {
@@ -74,7 +104,16 @@ module.exports = async function (req, res, next) {
         const leaseExpiry = require("./lifecycle").leaseExpiry(
           join(tempDir, "import", req.blog.id, i)
         );
-        if (leaseExpiry !== undefined && leaseExpiry <= Date.now()) {
+        const leased = leaseExpiry !== undefined && leaseExpiry > Date.now();
+        const placement = placementOf(
+          join(tempDir, "import", req.blog.id, i),
+          leased
+        );
+
+        if (placement && placement.running) {
+          // The import is done and its files are going into the folder
+          lastStatus = lastStatus || "Adding to " + placement.path;
+        } else if (leaseExpiry !== undefined && !leased && !placement) {
           error = "Import worker stopped. Delete this import and try again.";
         }
 
@@ -98,7 +137,29 @@ module.exports = async function (req, res, next) {
           started,
           importedOn,
           timestamp,
-          complete: !!size || !!error || lastStatus === "Cancelled",
+          complete:
+            !(placement && placement.running) &&
+            (!!size || !!error || lastStatus === "Cancelled"),
+          placement,
+          // What the row's Cancel stops: the adding, or the import itself
+          cancelAction:
+            placement && placement.running ? "cancel-folder" : "cancel",
+          // A run that failed or was cut short is tried again in one click,
+          // into the folder it was going to
+          retryFolder:
+            placement && (placement.failed || placement.stopped)
+              ? placement.path
+              : null,
+          // Add to my folder: beside the download, until the files are in
+          canAddToFolder:
+            !!size &&
+            !cancelled &&
+            !error &&
+            (!placement ||
+              placement.stopped ||
+              placement.failed ||
+              placement.cancelled ||
+              placement.declined),
         };
       })
       .filter((i) => !!i && !!i.name);

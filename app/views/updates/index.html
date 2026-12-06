@@ -25,13 +25,13 @@
       </ol>
     </nav>
     <h1>Updates</h1>
-    <p>Every season we send a summary of what we have done and what we plan to do next. We will deliver the {{nextNewsletter.season}} update {{nextNewsletter.fromNow}}.</p>
+    <p>Every season we email a summary of what we have done and what is next. The {{nextNewsletter.season}} update arrives {{nextNewsletter.fromNow}}.</p>
 
     <form action="/updates/sign-up" method="POST" class="public-page-card news-sign-up">
       <input type="text" name="email" placeholder="Email" class="news-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p>
         <label for="contact_gfhkj">Your email address</label>
-        <input type="text" required="" name="contact_gfhkj" id="contact_gfhkj">
+        <input type="text" class="sign-up-input" required="" name="contact_gfhkj" id="contact_gfhkj" autocomplete="email">
       </p>
       <input type="submit" value="Subscribe" />
     </form>

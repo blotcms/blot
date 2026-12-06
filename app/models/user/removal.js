@@ -19,14 +19,15 @@ function isPaused(user) {
   );
 }
 
-// Overdue details for a user, measured from when they actually went overdue.
-// Only unpaid users cost a Stripe lookup (see overdueSince).
+// Overdue details for a user, measured from when they actually went overdue:
+// their oldest open invoice (see overdueSince), whose id comes back as
+// invoiceId. Only past_due and unpaid users cost a Stripe lookup.
 async function overdueFor(user) {
   if (isPaused(user)) {
     return { overdue: false, startedAt: null, phase: null };
   }
 
-  var startedAt = await overdueSince(user);
+  var invoice = await overdueSince.openInvoice(user);
 
   // The first missed PayPal payment of this episode, as Blot stored it.
   // Required here: paypalOverdue loads the email module.
@@ -36,12 +37,16 @@ async function overdueFor(user) {
     ? await paypalOverdue.episodeStart(user.uid, missed, false)
     : null;
 
-  return subscriptionLifecycle.overdueDetails(
+  var details = subscriptionLifecycle.overdueDetails(
     user,
     Date.now(),
-    startedAt,
+    invoice && invoice.overdueAt * 1000,
     paypalStartedAt
   );
+
+  if (details.overdue && invoice) details.invoiceId = invoice.id;
+
+  return details;
 }
 
 // Decides whether a user has passed their grace period and is due for removal,

@@ -9,7 +9,7 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ## Back-end
 - Reliability is the most important attribute of your software. We dislike software that is not dependable. 
-- Speed is the second most important attribute. We dislike software that is slow. Blot involves lots of i/o, like reading files from a disk or syncing a file over a network. Because of this, most of what really needs to be optimized is i/o. Nothing is especially computationally intensive. Avoiding even one external HTTP request from a function saves much more time than endless language-level performance optimizations.
+- Speed is the second most important attribute. We dislike software that is slow. Blot involves lots of I/O, like reading files from a disk or syncing a file over a network. Because of this, most of what really needs to be optimized is I/O. Nothing is especially computationally intensive. Avoiding even one external HTTP request from a function saves much more time than endless language-level performance optimizations.
 
 ## Front-end
 
@@ -20,7 +20,7 @@ When I started working on Blot, I did not know how to program. I did less resear
 <h2 id="tools">Tools</h2>
 
 ### Web server
-- [nginx](https://nginx.org/en/) as reverse proxy. Specifically, we use a distribution of nginx called [OpenResty](https://openresty.org/) which comes with a Lua interpreter. This means we can take advantage of the excellent [lua-resty-auto-ssl](https://github.com/auto-ssl/lua-resty-auto-ssl) to handle SSL certificate issuing and renewal through [Let's encrypt](https://letsencrypt.org/). The reverse proxy is exposed to the internet and handles SSL termination, static file delivery and caching. Anything else is passed to the application server.
+- [nginx](https://nginx.org/en/) as reverse proxy. Specifically, we use a distribution of nginx called [OpenResty](https://openresty.org/) which comes with a Lua interpreter. This means we can take advantage of the excellent [lua-resty-auto-ssl](https://github.com/auto-ssl/lua-resty-auto-ssl) to handle SSL certificate issuing and renewal through [Let's Encrypt](https://letsencrypt.org/). The reverse proxy is exposed to the internet and handles SSL termination, static file delivery and caching. Anything else is passed to the application server.
 - [Node](https://nodejs.org/) runs our application server and uses the [Express](https://expressjs.com/) framework.
 
 ### Database
@@ -29,15 +29,15 @@ When I started working on Blot, I did not know how to program. I did less resear
 
 ### CDN
 
-- [Bunny](https://bunny.net/) is faster and cheaper than [Cloudfront](https://aws.amazon.com/cloudfront/). It serves cdn.blot.im: images, stylesheets, scripts and other files your site links to. Your site's pages come straight from our server. We were burnt with a bad Cloudfront bill due to a configuration issue with the video on Blot's homepage and were annoyed enough to take our business elsewhere.
+- [Bunny](https://bunny.net/) is faster and cheaper than [CloudFront](https://aws.amazon.com/cloudfront/). It serves cdn.blot.im: images, stylesheets, scripts and other files your site links to. Your site's pages come straight from our server. We were burnt with a bad CloudFront bill due to a configuration issue with the video on Blot's homepage and were annoyed enough to take our business elsewhere.
 
 ### Version control
 
-- [git](https://git-scm.com/) was our first choice and so it remains. 
+- [Git](https://git-scm.com/) was our first choice and so it remains. 
 
 ### Testing
-- [GitHub actions](https://github.com/features/actions) runs our test suite.
-- [Jasmine](https://jasmine.github.io/) is the framework we used to create our test suite.
+- [GitHub Actions](https://github.com/features/actions) runs our test suite.
+- [Jasmine](https://jasmine.github.io/) is the framework we use to create our test suite.
 
 ### Excellent JavaScript libraries
 
@@ -53,15 +53,15 @@ When I started working on Blot, I did not know how to program. I did less resear
 - [Claude Code](https://www.anthropic.com/claude-code) writes much of the code, and [Codex](https://openai.com/codex/) reviews each pull request before we merge it.
 - [iTerm](https://iterm2.com/) is where we run the code.
 - [ESLint](https://eslint.org/) and [Prettier](https://prettier.io/) lint and format the code, in a pre-commit hook and in CI.
-- All of this runs on a 12-inch MacBook with an Intel 1.2 GHz m3 processor and 8 GB of RAM. I do not have an external monitor since it is important to be able to put my desk into a state with no visible technology.
+- All of this runs on a 12-inch MacBook with an Intel Core m3 (1.2 GHz) processor and 8 GB of RAM. I do not have an external monitor since it is important to be able to put my desk into a state with no visible technology.
 
 <h2 id="mistakes">Mistakes</h2>
 
-This page describes some of the poor decisions we have made.
+This section describes some of the poor decisions we have made.
 
 ### Not using a CDN (2019)
 
-In 2019 we stopped using a CDN (AWS Cloudfront in front of an S3 bucket), instead opting to use Blot's server and attached SSD hard drive to serve all the static files for each site. The purpose of this was to reduce the build latency for new posts and the number of moving parts in Blot's infrastructure. We'd also like to learn more about serving static files effectively at scale.
+In 2019 we stopped using a CDN (AWS CloudFront in front of an S3 bucket), instead opting to use Blot's server and attached SSD hard drive to serve all the static files for each site. The purpose of this was to reduce the build latency for new posts and the number of moving parts in Blot's infrastructure. We'd also like to learn more about serving static files effectively at scale.
 
 A few weeks after this change we noticed that images were loading slowly when served by Blot. Even small ones. Really slowly. To verify slow load times we used curl. Here are a few numbers from Blot:
 
@@ -99,13 +99,13 @@ I used iperf to measure network throughput out of AWS instance to my machine on 
 35.9 Mbits/sec
 28.4 Mbits/sec
 
-We installed iftop to visualize bandwidth
+We installed iftop to visualize bandwidth.
 
-We thought it might be something to do with proxy buffering but since NGINX was serving the image (and not node) the proxying was not the culprit
+We thought it might be something to do with proxy buffering but since NGINX was serving the image (and not node) the proxying was not the culprit.
 
 Download speed for [an image on Blot](http://portfolio.blot.im/_image_cache/a4f12fbe-fceb-42be-8903-f742e3c3c10b.jpg) is about 424.657534247 KB/s. What gives? Imgur is giving us 2989.071038251KB/s for a js file.
 
-Finally we discovered that AWS offers a service called [enhanced networking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html). It was installed but not activated on our instance:
+Finally we discovered that AWS offers a service called [enhanced networking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html). It was installed but not activated on our instance.
 
 We read more about [enhanced networking](https://www.reddit.com/r/aws/comments/4m2p1y/enhanced_networking_expected_instance_to_instance/
 ) on reddit. Then AWS's [guide to determining whether it is enabled](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html#enable-enhanced-networking-ena-AL
@@ -119,7 +119,7 @@ We tried [adjusting the MTU](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide
 
 Initially, the instance had jumbo frames enabled (mtu=9001), which we reduced to 1500, then did not observe any improved throughput.
 
-Finally we span up a linode in California to see if the issue might be latency related. From CA
+Finally we spun up a Linode in California to see if the issue might be latency related. From CA
 - 4057573.000
 - 4070404.000
 - 4065736.000
@@ -131,4 +131,4 @@ We then used iperf to verify the difference:
 west-coast linode -> oregon-ec2 instance: 251 Mbits/sec
 east-coast linode -> oregon-ec2 instance:  59 Mbits/sec
 
-Apparently latency affects bandwidth for TCP. Ah. Back to using a CDN... and we need to read the RFC for TCP. Oh well, at least we now have some concrete numbers for why people use CDNS. The [Bandwidth-delay product](https://en.wikipedia.org/wiki/Bandwidth-delay_product) seems to be the mathematics underpinning the problem we encountered:
+Apparently latency affects bandwidth for TCP. Ah. Back to using a CDN... and we need to read the RFC for TCP. Oh well, at least we now have some concrete numbers for why people use CDNs. The [Bandwidth-delay product](https://en.wikipedia.org/wiki/Bandwidth-delay_product) seems to be the mathematics underpinning the problem we encountered.

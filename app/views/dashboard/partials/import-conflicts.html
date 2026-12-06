@@ -1,0 +1,16 @@
+  {{#conflicts.files.length}}
+  <p class="dashboard-form-panel__label">Already in your folder ({{conflicts.filesCount}})</p>
+  <ul class="import-conflicts__list">
+    {{#conflicts.files}}<li><span class="truncate">{{path}}</span></li>{{/conflicts.files}}
+  </ul>
+  {{#conflicts.moreFiles}}<p class="import-conflicts__more">{{conflicts.moreFiles}} more</p>{{/conflicts.moreFiles}}
+  {{/conflicts.files.length}}
+
+  {{#conflicts.addresses.length}}
+  <p class="dashboard-form-panel__label">Addresses your site already uses ({{conflicts.addressesCount}})</p>
+  <ul class="import-conflicts__list">
+    {{#conflicts.addresses}}<li><span class="truncate">{{address}}</span>, used by <span class="truncate">{{path}}</span></li>{{/conflicts.addresses}}
+  </ul>
+  {{#conflicts.moreAddresses}}<p class="import-conflicts__more">{{conflicts.moreAddresses}} more</p>{{/conflicts.moreAddresses}}
+  <p class="import-conflicts__more">Only addresses set in a post's Link are checked.</p>
+  {{/conflicts.addresses.length}}

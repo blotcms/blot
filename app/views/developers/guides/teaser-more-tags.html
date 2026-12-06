@@ -1,14 +1,14 @@
 {{=[[ ]]=}}
 
-<h1>Using {{{teaser}}} and {{more}}</h1>
+<h1>Shorten post previews</h1>
 
-<p>This guide explains how to control the preview length shown on your homepage or other entry lists.</p>
+<p>Choose how much of each post shows on your homepage or in lists of posts.</p>
 
 <h2>How it works</h2>
 
 <ul>
-  <li><code>{{{body}}}</code> renders the full entry body.</li>
-  <li><code>{{{teaser}}}</code> renders the entry title and teaser text.</li>
+  <li><code>{{{body}}}</code> renders the full post body.</li>
+  <li><code>{{{teaser}}}</code> renders the post title and teaser text.</li>
   <li><code>{{{teaserBody}}}</code> renders only the teaser text (without the title).</li>
 </ul>
 
@@ -22,9 +22,9 @@ This paragraph appears in the preview.
 
 This text appears only on the full post page.</code></pre>
 
-<h2>Limit the index page preview length</h2>
+<h2>Shorten post previews on the homepage</h2>
 
-<p>To limit the post preview displayed on the index page, replace <code>{{{body}}}</code> with <code>{{{teaserBody}}}</code> in <code>index.html</code> or <code>entries.html</code>.</p>
+<p>To shorten each preview, replace <code>{{{body}}}</code> with <code>{{{teaserBody}}}</code> in <code>index.html</code> or <code>entries.html</code>.</p>
 
 <pre class="html" data-file="entries.html"><code>{{#entries}}
   <article>

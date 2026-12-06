@@ -56,13 +56,17 @@
 
   <!-- What creating the site does to the bill, in one sentence, right
        above the button that agrees to it (costOf in
-       dashboard/account/create-site.js) -->
-  {{#cost.covered}}
+       dashboard/account/create-site.js). Inside the cost section, so its fields
+       are found: a section on cost.change alone, which is true, wouldn't
+       step into cost, and date would be the global date helper -->
+  {{#cost}}
+  {{#covered}}
   <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Creating this site restarts it at {{current}} a {{interval}}, renewing on {{date}}. Nothing is charged today.{{/restart}}{{^restart}}Your subscription already pays for this site, so your bill won't change.{{/restart}}</p>
-  {{/cost.covered}}
-  {{#cost.change}}
+  {{/covered}}
+  {{#change}}
   <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Creating this site restarts it, and your bill goes from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), renewing on {{date}}.{{/restart}}{{^restart}}Your bill will go from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), from {{date}}.{{/restart}}{{#today}} Today you pay {{today}} for the rest of this {{interval}}.{{/today}}</p>
-  {{/cost.change}}
+  {{/change}}
+  {{/cost}}
 
   <div class="buttons">
     <button type="submit">{{#cost.today}}Create site and pay {{cost.today}}{{/cost.today}}{{^cost.today}}Create site{{/cost.today}}</button>

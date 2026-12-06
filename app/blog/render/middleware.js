@@ -118,7 +118,10 @@ module.exports = function attachRenderView(req, res, _next) {
       // parent window (i.e. the page which embeds the preview in an
       // iframe). If we can work out how to do this in a cross origin
       // fashion with injecting a script, then remove this.
-      if (req.preview && viewType === "text/html") {
+      // Neither script goes in a demo shown with a visitor's colours and
+      // fonts (middleware/demo-overrides.js): there is no editor to tell,
+      // and each visitor would hold a reload stream open.
+      if (req.preview && !req.previewOverrides && viewType === "text/html") {
         output = output
           .split("</body>")
           .join(

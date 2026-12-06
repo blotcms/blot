@@ -23,9 +23,12 @@
             <!-- 70% of the page's first column, three quarters of the window
                  less its margins and gap (css/blot.css), or of the whole
                  width on phones. The widths are made by documentation/build/
-                 index.js, in WebP. Its <picture> waits for AVIF copies again:
-                 production's image can't encode AVIF yet -->
+                 index.js, in AVIF for the browsers that read it and WebP for
+                 the rest -->
             <picture>
+                <source type="image/avif"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w, {{#cdn}}/images/examples/{{slug}}/0-1200.avif{{/cdn}} 1200w, {{#cdn}}/images/examples/{{slug}}/0-1600.avif{{/cdn}} 1600w"
+                    sizes="(max-width: 480px) calc(70vw - 22px), (max-width: 768px) calc(70vw - 34px), calc(52.5vw - 50px)">
                 <img class="template-preview-image" data-fade
                     src="{{#cdn}}/images/examples/{{slug}}/0-1200.webp{{/cdn}}"
                     srcset="{{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w, {{#cdn}}/images/examples/{{slug}}/0-1200.webp{{/cdn}} 1200w, {{#cdn}}/images/examples/{{slug}}/0-1600.webp{{/cdn}} 1600w"
@@ -33,31 +36,90 @@
                     width="1200" height="883" alt="{{name}} template preview" />
             </picture>
         </a>
+        <!-- The folder behind the demo, directly under the screenshot, its
+             window at full size (600px, or the card's width less its
+             margins) in a grey card of its own, as the screenshot's -->
+        <div class="template-folder-card template-preview-folder">
+            <!-- The folder's window downloads it; pointing at it fades it
+                 (css/blot.css) -->
+            {{#zip}}<a class="template-preview-folder-download" href="{{{zip}}}" download aria-label="Download folder">{{/zip}}
+            <div class="template-folder" aria-hidden="true">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+            {{#zip}}</a>{{/zip}}
+        </div>
+        <!-- The same page on a phone, last, at the screenshot's scale: the
+             phone's 400px to the desktop's 1280px (templates/
+             screenshots.js), so 400/1280ths of the screenshot above's
+             width, in a grey card of its own (css/blot.css) -->
+        <a target="_blank" class="template-preview-link template-preview-mobile" href="{{{preview}}}/">
+            <picture>
+                <source type="image/avif"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0.mobile-240.avif{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0.mobile-400.avif{{/cdn}} 400w, {{#cdn}}/images/examples/{{slug}}/0.mobile-800.avif{{/cdn}} 800w"
+                    sizes="(max-width: 480px) calc(21.9vw - 7px), (max-width: 768px) calc(21.9vw - 11px), calc(16.4vw - 16px)">
+                <img class="template-preview-image template-preview-mobile-image" data-fade loading="lazy" decoding="async"
+                    src="{{#cdn}}/images/examples/{{slug}}/0.mobile-400.webp{{/cdn}}"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0.mobile-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0.mobile-400.webp{{/cdn}} 400w, {{#cdn}}/images/examples/{{slug}}/0.mobile-800.webp{{/cdn}} 800w"
+                    sizes="(max-width: 480px) calc(21.9vw - 7px), (max-width: 768px) calc(21.9vw - 11px), calc(16.4vw - 16px)"
+                    width="400" height="650" alt="{{name}} template on a phone" />
+            </picture>
+        </a>
     </section>
 
     <section class="template-folder-wrapper">
         <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
         <div class="template-page-actions">
-            <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Use this template</a>
-            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See it live (opens in a new tab)">See it live</a>
+            <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Start with this template</a>
+            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See a live demo (opens in a new tab)">See a live demo</a>
         </div>
 
-        <!-- The template's folder in a grey card, under the actions. With a
-             ZIP, the whole card downloads it, its label at the card's
-             top; the window itself is a picture, hidden from screen
-             readers, so the link's name is the label -->
-        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
-        {{^zip}}<div class="template-folder-card">{{/zip}}
-            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
-                <div class="template-folder-scale">
-                    <pre class="folder folder-preview" data-view="icons" title="{{name}}"><code>{{folder_preview}}</code></pre>
+
+        <!-- Download folder: a link to the ZIP that js/template-folder.js
+             turns into a button opening the dialog below -->
+        {{#zip}}
+        <div class="template-page-actions template-folder-actions">
+            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open><span class="icon-download" aria-hidden="true"></span> Download folder</a>
+        </div>
+        {{/zip}}
+
+        <!-- Under the folder, the template's colours and fonts to try on
+             its demo: colour palettes (documentation/build/
+             template-palettes.js) and the template editor's font control
+             (dashboard/template/controls, which documentation/build/
+             templates.js adds to the partials), run by
+             js/template-customise.js, which js/template-modal.js loads -->
+        {{#customise}}
+        <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
+            data-preview-origin="{{{origin}}}"
+            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
+            data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
+            data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
+            {{#palettes.length}}
+            <fieldset class="template-customise-group template-palettes">
+                <legend class="template-customise-heading">Colors</legend>
+                <div class="template-palette-list">
+                    {{#palettes}}
+                    <label class="{{className}}">
+                        {{#checked}}<input type="radio" name="template-palette" value="{{index}}" data-colors="{{json}}" checked>{{/checked}}
+                        {{^checked}}<input type="radio" name="template-palette" value="{{index}}" data-colors="{{json}}">{{/checked}}
+                        <span class="template-palette-swatches" aria-hidden="true">{{#swatches}}<span style="background-color: {{color}}"></span>{{/swatches}}</span>
+                        <span class="template-palette-name">{{name}}</span>
+                    </label>
+                    {{/palettes}}
                 </div>
+            </fieldset>
+            {{/palettes.length}}
+            {{#fonts.length}}
+            <div class="template-customise-group">
+                <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
+                {{#fonts}}{{> font}}{{/fonts}}
             </div>
-            {{#zip}}
-            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
-            {{/zip}}
-        {{#zip}}</a>{{/zip}}
-        {{^zip}}</div>{{/zip}}
+            {{/fonts.length}}
+        </aside>
+        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
+        {{/customise}}
 
 
         {{#README}}
@@ -75,8 +137,47 @@
 
 
 
+
+        <!-- What's in the example folder and how to use it, opened by
+             Download example folder (js/template-folder.js), with the
+             download itself at its foot. The counts come from the folder's
+             files (documentation/build/templates.js, folderInfoForTemplate) -->
+        {{#zip}}
+        <dialog class="template-folder-dialog" aria-label="{{name}} example folder">
+            <form method="dialog" class="template-folder-dialog-close">
+                <button class="home-carousel-arrow" aria-label="Close">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+                </button>
+            </form>
+            <h2>{{name}} example folder</h2>
+            <p>This is the folder behind the <a href="{{{preview}}}/" target="_blank" rel="noopener">{{name}} demo</a>. Each file in it becomes a post or a page, laid out by the template.</p>
+            {{#folder_info}}
+            <p>It holds {{kinds}}{{#folders}}, with {{folders}}{{/folders}}.</p>
+            {{#dated}}<p>The date at the start of a file’s name becomes its post’s <a href="/how/metadata#dates-path">date</a>.</p>{{/dated}}
+            {{#tagged}}<p>Words in square brackets in a file’s name become its post’s <a href="/how/metadata#tags-path">tags</a>.</p>{{/tagged}}
+            {{/folder_info}}
+            <p>Unzip it and copy its files into your site’s folder to see them published with any template.</p>
+            <a class="template-use-button template-folder-dialog-download" href="{{{zip}}}" download><span class="icon-download" aria-hidden="true"></span> Download ZIP{{#zip_size}} <span class="template-folder-download-size">{{zip_size}}</span>{{/zip_size}}</a>
+        </dialog>
+        {{/zip}}
     </section>
 </div>
 
+<!-- Similar templates: others in its category, the most popular first
+     (documentation/build/templates.js), as the cards on /templates -->
+{{#similar.length}}
+<section class="home wide-page template-similar" aria-labelledby="template-similar-heading">
+    <h2 id="template-similar-heading">Similar templates</h2>
+    <ul class="home-template-grid">
+        {{#similar}}{{> template-card}}{{/similar}}
+    </ul>
+</section>
+{{/similar.length}}
 
 {{/template}}
+
+<!-- Its own layout (partials/layout-full-screen.html) has no footer, which
+     loads the site's script elsewhere: here it runs the colours and fonts
+     to try (js/template-modal.js) and opens the similar templates in place.
+     Opened in the modal, only .template-showcase is used, so this isn't -->
+<script defer src="{{#cdn}}/documentation.min.js{{/cdn}}"></script>

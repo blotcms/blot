@@ -322,6 +322,10 @@ site.get(
   renderDashboard
 );
 
+// The directories of the site's folder, one level at a time, for the folder
+// picker (the template editor's folder_root, the importers' destination)
+site.get("/folders", require("./folder-list"));
+
 // Load the files and folders inside a blog's folder
 const folderPaths = require("./folder/paths");
 

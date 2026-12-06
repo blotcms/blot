@@ -3,6 +3,8 @@ var querystring = require("querystring");
 var eachElConcurrent = require("build/plugins/eachElConcurrent");
 var { report } = require("build/flags");
 
+var soundcloud = require("./soundcloud");
+
 var Players = {
   bandcamp: {
     module: require("./bandcamp"),
@@ -12,6 +14,13 @@ var Players = {
     regex: /^([a-z0-9-]+\.)*bandcamp\.com$/i,
     // An album or track, not an artist's page
     embeddable: (parsed) => /\/(album|track)/i.test(parsed.pathname || ""),
+  },
+  soundcloud: {
+    module: soundcloud,
+    // soundcloud.com, www. and m. only; soundcloud.js re-checks this
+    regex: /^(www\.|m\.)?soundcloud\.com$/i,
+    // A track or a set, not a profile or one of SoundCloud's own pages
+    embeddable: (parsed) => !!soundcloud.embeddablePath(parsed.pathname),
   },
   youtube: {
     module: require("./youtube"),

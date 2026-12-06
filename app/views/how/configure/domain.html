@@ -1,15 +1,15 @@
 <h1>Domain</h1>
 
 <p>
-  Let&apos;s say you own <em>example.com</em> and would like to use it for your
-  site. First, decide whether you would like:
+  To use a domain you own, such as <em>example.com</em>, choose a subdomain or
+  the apex domain:
 </p>
 <ul>
   <li>
-    to use a subdomain, like <em>site.example.com</em> or
+    a subdomain, like <em>site.example.com</em> or
     <em>www.example.com</em>
   </li>
-  <li>to use the apex domain, which is just <em>example.com</em>.</li>
+  <li>the apex domain, <em>example.com</em></li>
 </ul>
 
 <h2>Use a subdomain (e.g. <em>www.example.com</em>)</h2>
@@ -23,8 +23,8 @@
   </li>
   <li>
     <p>
-      Tell Blot your full domain including the subdomain, e.g.
-      <em>www.example.com</em>, on <a href="/sites/default/domain/custom"><span class="ui-action">Domain</span></a> on your dashboard.
+      On your dashboard, open <a href="/sites/default/domain/custom"><span class="ui-action">Domain</span></a> and enter the full domain, such as
+      <em>www.example.com</em>.
     </p>
   </li>
 </ol>
@@ -41,8 +41,8 @@
   </li>
   <li>
     <p>
-      Tell Blot your domain, e.g. <em>example.com</em>, on
-      <a href="/sites/default/domain/custom"><span class="ui-action">Domain</span></a> on your dashboard.
+      On your dashboard, open
+      <a href="/sites/default/domain/custom"><span class="ui-action">Domain</span></a> and enter your domain, such as <em>example.com</em>.
     </p>
   </li>
 </ol>
@@ -57,8 +57,8 @@
   <a
     rel="nofollow"
     href="https://support.cloudflare.com/hc/en-us/articles/200169056-Understand-and-configure-CNAME-Flattening"
-    >CNAME Flattening</a
-  >, which are ALIAS records by another name.
+    >CNAME flattening</a
+  >, which works like an ALIAS record.
 </p>
 
 <h2>Use both <em>example.com</em> and <em>www.example.com</em></h2>
@@ -68,14 +68,15 @@
   create a <code>CNAME</code> record for <code>www</code> with the value
   <code>blot.im</code> as well, and Blot will redirect
   <em>www.example.com</em> to <em>example.com</em>, over HTTPS too. It works
-  the other way round as well: if your site uses <em>www.example.com</em>,
+  the other way round as well. If your site uses <em>www.example.com</em>,
   point the apex domain at Blot with an <code>ALIAS</code> or
   <code>A</code> record and Blot will redirect <em>example.com</em> to
   <em>www.example.com</em>.
 </p>
 
 <h2>Reference for DNS records</h2>
-<table>
+<!-- Each value with a copy button (js/copy-buttons.js, css/documentation-layout.css) -->
+<table class="dns-records">
   <thead>
     <tr>
       <th>Type</th>
@@ -87,35 +88,36 @@
     <tr>
       <td>CNAME</td>
       <td>www</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>ALIAS</td>
       <td>@</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>A</td>
       <td>@</td>
-      <td>{{ ip }}</td>
+      <td><code>{{ ip }}</code><button class="copy" data-copy="{{ ip }}" aria-label="Copy {{ ip }}"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
   </tbody>
 </table>
 
-<h2>Having trouble setting up your domain?</h2>
-<p>
-  <a href="/support">Contact support</a> and we’ll help. First, check these:
-</p>
+<h2>Troubleshooting</h2>
+<p>If your domain doesn’t reach your site, check these:</p>
 <ul>
   <li>
-    Are your domain's old DNS records still in your computer's DNS cache? It may
-    take up to 72 hours for these records to flush on their own.
+    Are your domain’s old DNS records still in your computer’s DNS cache? It
+    may take up to 72 hours for these records to flush on their own.
   </li>
   <li>
-    Are the domain's name servers pointing to the registrar's DNS service?
+    Are the domain’s name servers pointing to the registrar’s DNS service?
   </li>
   <li>
     Are the host (e.g. <code>www</code>) and value (e.g. <code>blot.im</code>)
     fields in the DNS record reversed?
   </li>
 </ul>
+
+<h2>Having trouble setting up your domain?</h2>
+<p><a href="/contact">Contact support</a> and we’ll help.</p>

@@ -1,11 +1,11 @@
 <h1>Markdown</h1>
 
-<div class="supported-extensions" style="--extension-tint: #E2E1F6; --extension-text: #5553CE">
-  <ul role="list" aria-label="File extensions"><li>.txt</li><li>.md</li><li>.rtf</li><li>.textbundle</li></ul>
-</div>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 
-<p>Markdown is a text-to-HTML conversion tool for web writers. Markdown allows you to write using an easy-to-read, easy-to-write plain text format that is simple to convert to HTML. Blot adds syntax highlighting for code, math, embeds, wikilinks, layout tags and citations.</p>
+<p>Markdown is a plain text format for writing posts. Blot also supports code highlighting, math, embeds, wikilinks, layout tags and citations.</p>
 
 <pre class="text with-chrome" title="Post.txt"><code><b># Formatting</b>
 
@@ -35,22 +35,22 @@ The rest of your post goes here.</code></pre>
 
 <pre class="md"><code>*This text will be italic.*</code></pre>
 
-<p>Both * or _ symbols work to make text bold or italic. This way you can combine bold and italic in the same sentence. For example:</p>
+<p>Either <code>*</code> or <code>_</code> works for bold or italic. This way you can combine bold and italic in the same sentence. For example:</p>
 
 <pre class="md"><code>**Everyone _must_ listen.**</code></pre>
 
 
 <h2>Headings</h2>
 
-<p>You can create headings using the octothorpe (#).</p>
+<p>Start a line with a hash (<code>#</code>) to make a heading.</p>
 
 <pre class="md"><code># Largest heading</code></pre>
 
-<p>Use two octothorpes to create a subheading.</p>
+<p>Use two hashes for a subheading.</p>
 
 <pre class="md"><code>## Subheading</code></pre>
 
-<p>Alternatively, for H1 and H2, an underline-ish style:</p>
+<p>You can also underline a heading’s text:</p>
 
 <pre class="md"><code>Alternative heading
 ===================
@@ -133,7 +133,7 @@ C.  Tres</code></pre>
 <pre class="md"><code>Use this syntax ^[Footnote text goes here] for inline footnotes.</code></pre>
 
 <h2>Strike out text</h2>
-<p>Put a double tilde (~) on either side of the text you want to strikethrough:</p>
+<p>Put two tildes (<code>~~</code>) on either side of the text you want to strike through:</p>
 
 <pre class="md"><code>~~Strike out mistakes~~</code></pre>
 
@@ -167,7 +167,7 @@ var foo = "bar";
 
 <h2>Blockquotes</h2>
 
-<p>Markdown uses email-style > characters for block quoting. They are presented as:</p>
+<p>Start a line with <code>&gt;</code> to make a block quote:</p>
 
 <pre class="md"><code>> This is a blockquote with two paragraphs.
 >
@@ -315,7 +315,7 @@ Fruits
 
 This line sits in the default position.</code></pre>
 
-<p>Each tag wraps its lines in an element with a CSS class. Your <a href="/developers">site’s template</a> decides how they look: most templates include <a href="https://github.com/blotcms/blot/tree/master/app/blog/static/layout.css">layout.css</a>, which styles them.</p>
+<p>Each tag wraps its lines in an element with a CSS class. Your <a href="/developers">site’s template</a> decides how they look. Most templates include <a href="https://github.com/blotcms/blot/tree/master/app/blog/static/layout.css">layout.css</a>, which styles them.</p>
 
 <table>
   <thead>

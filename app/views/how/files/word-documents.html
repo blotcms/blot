@@ -1,11 +1,11 @@
 <h1>Word Documents</h1>
 
-<div class="supported-extensions" style="--extension-tint: #EBDFF9; --extension-text: #7A44CC">
-  <ul role="list" aria-label="File extensions"><li>.docx</li><li>.odt</li></ul>
-</div>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 <p>
-  Supports files created by
+  Blot publishes files made in
   <a href="https://en.wikipedia.org/wiki/Microsoft_Word">Microsoft Word</a>,
   <a href="https://en.wikipedia.org/wiki/Pages_(word_processor)">Pages</a>,
   <a href="https://en.wikipedia.org/wiki/Google_Docs">Google Docs</a> and
@@ -32,19 +32,15 @@
   into headings so the published page has a sensible outline.
 </p>
 
-<h2>Images and assets</h2>
+<h2>Images</h2>
+
+<p>Images in the document appear in the post where they were in the document.</p>
+
+<h2>Formatting</h2>
 
 <p>
-  Blot extracts images embedded in the document and adds them directly to the
-  post created from the Word file, so they appear in the same place as they did
-  in your document.
-</p>
-
-<h2>Formatting cleanup</h2>
-
-<p>
-  Inline styles and unused tags are removed during conversion. This keeps the
-  post lightweight and lets your site's theme control the final appearance.
+  Blot removes inline styles so your site’s template controls how the post
+  looks.
 </p>
 
 {{> embedding_section}}

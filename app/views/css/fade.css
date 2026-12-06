@@ -8,13 +8,15 @@
    show at once. Without a script nothing is hidden, and with reduced motion an
    image just appears when it has loaded. A data-fade-group around an
    image (a person, a tool) is hidden and shown with it, words and all. The fade is an animation, not a
-   transition, so it leaves the cards' own opacity transitions alone. */
+   transition, so it leaves other opacity transitions alone, except on an
+   image marked data-fade="transition" (the template cards' screenshots),
+   which already has one for the hover: that image fades in by its own
+   transition and never animates, so its opacity has one effect on it at a
+   time. With both, Safari and Firefox can leave a screenshot faint for good. */
 @media (prefers-reduced-motion: no-preference) {
   /* A group is hidden by its opacity. An image isn't: it is hidden by its
-     visibility (below) and fades in by the animation alone. Hiding it by
-     opacity too would start the template cards' own opacity transition
-     as it loads, under the animation, and Safari can leave the two stuck
-     part way, a screenshot showing faint for good */
+     visibility (below) and fades in by the animation alone, or by its own
+     transition when marked data-fade="transition" */
   .js-fade [data-fade-group]:not(.is-loaded) {
     opacity: 0;
   }
@@ -22,6 +24,15 @@
   .js-fade img[data-fade].is-fade-in,
   .js-fade [data-fade-group].is-fade-in {
     animation: image-fade-in 250ms ease-out;
+  }
+
+  /* Faded in by its own opacity transition (css/home.css), from 0 */
+  .js-fade img[data-fade="transition"]:not(.is-loaded) {
+    opacity: 0;
+  }
+
+  .js-fade img[data-fade="transition"].is-fade-in {
+    animation: none;
   }
 
   /* An image in a group fades with it, not again on its own */

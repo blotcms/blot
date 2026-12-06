@@ -229,7 +229,9 @@
   padding: 16px 24px 24px;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 0 0 1px #ededed;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
 }
 
 .pricing-sign-up-card .pricing-features {
@@ -285,7 +287,9 @@
     padding: 8px 24px 24px;
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 0 0 1px #ededed;
+    box-shadow:
+      var(--card-ring),
+      var(--card-drop);
   }
 }
 
@@ -342,6 +346,15 @@
    its row is chosen (dashboard/sign-up/index.html) */
 .sign-up-panel + .sign-up-methods [data-wallet-action] {
   margin-top: 24px;
+}
+
+/* While a phone that may have Apple Pay waits for Stripe to say whether
+   it does (dashboard/sign-up/index.html, js/sign-up-form.js), the
+   payment methods and their button keep their place but aren't drawn, so
+   they show once, with Apple Pay already chosen if it's there */
+.sign-up-card.is-wallet-pending .pay-methods,
+.sign-up-card.is-wallet-pending .sign-up-methods {
+  visibility: hidden;
 }
 
 .pay-method[hidden] {
@@ -465,10 +478,12 @@ form div:focus-within > .pay-method-header {
 }
 
 /* The email, in the card's row above its fields, as a Checkout input
-   (.pay-field), and the fields of the steps after the payment
-   (dashboard/sign-up/password.html) */
+   (.pay-field), the fields of the steps after the payment
+   (dashboard/sign-up/password.html) and the Updates sign-up's email
+   (updates/index.html) */
 .pay-method-content .pay-email-input,
-.sign-up-card .sign-up-input {
+.sign-up-card .sign-up-input,
+.news-sign-up .sign-up-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -491,7 +506,8 @@ form div:focus-within > .pay-method-header {
 }
 
 .pay-method-content .pay-email-input:focus,
-.sign-up-card .sign-up-input:focus {
+.sign-up-card .sign-up-input:focus,
+.news-sign-up .sign-up-input:focus {
   box-shadow:
     0 0 0 1px rgb(50, 151, 211),
     0 1px 1px rgba(0, 0, 0, 0.07),

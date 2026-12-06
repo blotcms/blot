@@ -3,6 +3,7 @@ const Mustache = require("mustache");
 const fs = require("fs-extra");
 const { getMetadata } = require("../lib/models");
 const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const demoOverrides = require("./demo-overrides");
 
 module.exports = async function loadTemplate(req, res, next) {
   // We care about template metadata for template
@@ -50,7 +51,9 @@ module.exports = async function loadTemplate(req, res, next) {
   }
 
   const template = {
-    locals: metadata.locals,
+    // A visitor's colours and fonts on a template's demo (the brochure's
+    // template pages), for this request only
+    locals: demoOverrides(req, res, metadata.locals),
     id: req.blog.template,
     cacheID: metadata.cacheID,
     cdn: metadata.cdn || {},

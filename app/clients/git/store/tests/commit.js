@@ -1165,6 +1165,419 @@ describe("git store commit", function () {
     });
   });
 
+  describe("many files in one commit", function () {
+    beforeEach(() => setup());
+
+    const scratchLeft = () => {
+      const scratch = path.join(dir, "cache", "scratch");
+      return fs.existsSync(scratch) ? fs.readdirSync(scratch) : [];
+    };
+
+    // Each file written to disk, to commit from there
+    function onDisk(files) {
+      const folder = path.join(dir, "sources");
+      fs.mkdirSync(folder, { recursive: true });
+      return Object.entries(files).map(([file, contents], i) => {
+        const sourcePath = path.join(folder, file.replace(/\//g, "_") + i);
+        fs.writeFileSync(sourcePath, contents);
+        return { path: "/" + file, sourcePath };
+      });
+    }
+
+    it("makes one commit with the tree a commit for each file would have made", async function () {
+      const oracle = path.join(dir, "oracle.git");
+      fx.git(dir, ["clone", "-q", "--bare", src, oracle]);
+
+      const files = {
+        // New nested folders, sharing parents
+        "Imported/2024/01-02-first/post.txt": "First",
+        "Imported/2024/01-02-first/image.jpg": fx.bytes(1, 3 * MiB),
+        "Imported/2024/03-04-second.txt": "Second",
+        "Imported/Pages/about.txt": "About",
+        // Under folders the repository already has
+        "posts/2024/c.txt": "C",
+        "posts/new.txt": "New",
+        // The executable file, which stays so
+        "run.sh": "#!/bin/sh\necho changed\n",
+        // The same contents again, at another path
+        "docs/copy-of-first.txt": "First",
+      };
+
+      const before = await manifest.read(store);
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: onDisk(files),
+        now: T0,
+      });
+
+      expect(result.outcome).toBe("ok");
+      expect(result.changed).toBe(true);
+      expect(result.parent).toBe(head);
+      expect(result.seq).toBe(before.seq + 1);
+
+      for (const [i, [file, contents]] of Object.entries(files).entries())
+        plumbing(oracle, file, Buffer.from(contents), T0 + i * 1000);
+
+      const bare = await expectGitHappy();
+      expect(fx.text(bare, ["rev-parse", MASTER + "^{tree}"])).toBe(
+        fx.text(oracle, ["rev-parse", MASTER + "^{tree}"])
+      );
+      expect(listing(bare)).toBe(listing(oracle));
+      expect(fx.text(bare, ["rev-list", "--count", MASTER])).toBe("2");
+      expect(
+        fx.text(bare, ["log", "-1", "--format=%an <%ae>|%s", MASTER])
+      ).toBe("Your Name <you@example.com>|Updated 8 files");
+      expect(
+        fx
+          .git(bare, ["show", MASTER + ":Imported/2024/01-02-first/image.jpg"])
+          .equals(files["Imported/2024/01-02-first/image.jpg"])
+      ).toBe(true);
+      expect(fx.text(bare, ["ls-tree", MASTER, "run.sh"])).toMatch(/^100755 /);
+
+      // One pack, with each object in it once
+      const after = await manifest.read(store);
+      expect(after.packs.length).toBe(before.packs.length + 1);
+      const pack = after.packs[after.packs.length - 1];
+      const objects = fx
+        .text(bare, [
+          "verify-pack",
+          "-v",
+          path.join(bare, "objects", "pack", pack.name + ".idx"),
+        ])
+        .split("\n")
+        .filter((line) => /^[0-9a-f]{40} /.test(line))
+        .map((line) => line.split(" ")[0]);
+      expect(new Set(objects).size).toBe(objects.length);
+      expect(objects.length).toBe(pack.objects);
+
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+    });
+
+    it("applies writes and removals in order, and says what it did", async function () {
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: [
+          { path: "/docs", remove: true },
+          { path: "/a/b.txt", contents: "first" },
+          { path: "/a/b.txt", contents: Buffer.from("second") },
+          { path: "/gone/x.txt", contents: "x" },
+          { path: "/gone", remove: true },
+          { path: "/nowhere/at/all.txt", remove: true },
+        ],
+      });
+
+      expect(result.changed).toBe(true);
+      const bare = await expectGitHappy();
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(["a/b.txt", "posts/2024/b.txt", "posts/a.txt", "run.sh"]);
+      expect(fx.text(bare, ["show", MASTER + ":a/b.txt"])).toBe("second");
+      expect(fx.text(bare, ["log", "-1", "--format=%s", MASTER])).toBe(
+        "Updated 3 files and removed 3 files"
+      );
+    });
+
+    it("makes no commit and writes nothing when every file already has its contents", async function () {
+      const writes = { ...inner.stats };
+      const before = await manifest.read(store);
+
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: onDisk({
+          "posts/a.txt": "A\n",
+          "posts/2024/b.txt": "B\n",
+          "docs/x.txt": "X\n",
+        }).concat([{ path: "/not/there.txt", remove: true }]),
+      });
+
+      expect(result).toEqual(
+        jasmine.objectContaining({
+          outcome: "ok",
+          commit: null,
+          parent: head,
+          changed: false,
+          seq: before.seq,
+        })
+      );
+      expect(used(writes)).toEqual(
+        jasmine.objectContaining({ puts: 0, putIfAbsents: 0 })
+      );
+      expect(scratchLeft()).toEqual([]);
+    });
+
+    it("refuses every change, before reading or writing anything, when one path is refused", async function () {
+      const writes = { ...inner.stats };
+      const before = await manifest.read(store);
+      // Reading it would fail with ENOENT, not EPATH
+      const missing = path.join(dir, "never-read");
+
+      for (const bad of ["/a/../b", "/.git/config", "/a/./b", "", "/a\0b"]) {
+        const error = await commit({
+          store,
+          cache,
+          lock,
+          changes: [
+            { path: "/fine.txt", sourcePath: missing },
+            { path: "/also/fine.txt", contents: "fine" },
+            { path: bad, contents: "bad" },
+          ],
+        }).then(
+          () => null,
+          (err) => err
+        );
+        expect(error && error.code).toBe("EPATH", bad);
+      }
+
+      expect(used(writes)).toEqual(
+        jasmine.objectContaining({ puts: 0, putIfAbsents: 0 })
+      );
+      expect((await manifest.read(store)).seq).toBe(before.seq);
+    });
+
+    it("refuses a change which both writes and removes, or does neither, and an empty list", async function () {
+      for (const changes of [
+        [{ path: "/a.txt", contents: "a", remove: true }],
+        [{ path: "/a.txt", contents: "a", sourcePath: "/tmp/a" }],
+        [{ path: "/a.txt" }],
+        [],
+      ]) {
+        const error = await commit({ store, cache, lock, changes }).then(
+          () => null,
+          (err) => err
+        );
+        expect(error).not.toBe(null, JSON.stringify(changes));
+      }
+
+      const error = await commit({
+        store,
+        cache,
+        lock,
+        path: "/a.txt",
+        contents: "a",
+        changes: [{ path: "/b.txt", contents: "b" }],
+      }).then(
+        () => null,
+        (err) => err
+      );
+      expect(error).not.toBe(null);
+    });
+
+    it("streams each file from disk through scratch, and refuses them together over the limit", async function () {
+      const big = fx.bytes(7, 2 * MiB);
+      const changes = onDisk({ "one.bin": big, "two.bin": big.subarray(1) });
+
+      const over = await commit({
+        store,
+        cache,
+        lock,
+        changes,
+        limit: 3 * MiB,
+      }).then(
+        () => null,
+        (err) => err
+      );
+      expect(over instanceof TooLargeError).toBe(true);
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+
+      // Every source is streamed, never read whole
+      const readFile = spyOn(fs.promises, "readFile").and.callThrough();
+      const readFileSync = spyOn(fs, "readFileSync").and.callThrough();
+      const result = await commit({ store, cache, lock, changes });
+      expect(result.changed).toBe(true);
+      const sources = changes.map((change) => change.sourcePath);
+      for (const spy of [readFile, readFileSync])
+        for (const args of spy.calls.allArgs())
+          expect(sources).not.toContain(args[0]);
+
+      const bare = await expectGitHappy();
+      expect(fx.git(bare, ["show", MASTER + ":one.bin"]).equals(big)).toBe(
+        true
+      );
+      expect(
+        fx.git(bare, ["show", MASTER + ":two.bin"]).equals(big.subarray(1))
+      ).toBe(true);
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+    });
+
+    it("replaces a file with a folder, and a folder with a file, in one list, packing only what the tree keeps", async function () {
+      const oracle = path.join(dir, "oracle.git");
+      fx.git(dir, ["clone", "-q", "--bare", src, oracle]);
+
+      const steps = [
+        ["new.txt", "a file first"],
+        ["new.txt/inner.txt", "then a folder"],
+        ["posts", "a file in the place of a folder"],
+        ["docs/x.txt", "replaced before it lands"],
+        ["docs/x.txt", "X again\n"],
+      ];
+      const replaced = fx.text(
+        oracle,
+        ["hash-object", "--stdin"],
+        "a file first"
+      );
+
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: steps.map(([file, contents]) => ({
+          path: "/" + file,
+          contents,
+        })),
+        now: T0,
+      });
+      expect(result.changed).toBe(true);
+
+      for (const [i, [file, contents]] of steps.entries())
+        plumbing(oracle, file, Buffer.from(contents), T0 + i * 1000);
+
+      const bare = await expectGitHappy();
+      expect(fx.text(bare, ["rev-parse", MASTER + "^{tree}"])).toBe(
+        fx.text(oracle, ["rev-parse", MASTER + "^{tree}"])
+      );
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(["docs/x.txt", "new.txt/inner.txt", "posts", "run.sh"]);
+
+      const after = await manifest.read(store);
+      const pack = after.packs[after.packs.length - 1];
+      const packed = fx.text(bare, [
+        "verify-pack",
+        "-v",
+        path.join(bare, "objects", "pack", pack.name + ".idx"),
+      ]);
+      expect(packed).not.toContain(replaced);
+      expect(packed).not.toContain(
+        fx.text(oracle, ["hash-object", "--stdin"], "replaced before it lands")
+      );
+    });
+
+    it("prepares the files once, before the lock, for a commit that starts again when master moves", async function () {
+      const prepared = await commit.prepare({
+        cache,
+        changes: onDisk({ "many/one.txt": "One", "many/two.txt": "Two" }),
+      });
+
+      let raced = false;
+      let competing = null;
+      const racing = async (fn) => {
+        if (!raced) {
+          raced = true;
+          competing = await commit({
+            store,
+            cache,
+            lock,
+            path: "/competing.txt",
+            contents: "Competing",
+          });
+        }
+        return lock(fn);
+      };
+
+      let result;
+      try {
+        result = await commit({ store, cache, lock: racing, prepared });
+      } finally {
+        await prepared.release();
+      }
+
+      expect(competing.changed).toBe(true);
+      expect(result.changed).toBe(true);
+      expect(result.parent).toBe(competing.commit);
+      const bare = await expectGitHappy();
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(
+        jasmine.arrayContaining([
+          "competing.txt",
+          "many/one.txt",
+          "many/two.txt",
+        ])
+      );
+      expect(fx.text(bare, ["show", MASTER + ":many/two.txt"])).toBe("Two");
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+    });
+
+    it("releases scratch, and opens no source, when prepare fails", async function () {
+      const writes = { ...inner.stats };
+      const changes = onDisk({ "a.bin": fx.bytes(3, 2 * MiB), "b.txt": "B" });
+
+      // A missing source
+      let error = await commit
+        .prepare({
+          cache,
+          changes: changes.concat([
+            { path: "/c.txt", sourcePath: path.join(dir, "missing") },
+          ]),
+        })
+        .then(
+          () => null,
+          (err) => err
+        );
+      expect(error && error.code).toBe("ENOENT");
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+
+      // No room: the reservation fails before the source is opened
+      const opened = spyOn(fs, "createReadStream").and.callThrough();
+      const small = ws.cache({
+        dir: path.join(dir, "small"),
+        maxBytes: 256 * 1024,
+      });
+      error = await commit.prepare({ cache: small, changes }).then(
+        () => null,
+        (err) => err
+      );
+      expect(error).toEqual(jasmine.any(NoRoomError));
+      expect(opened).not.toHaveBeenCalled();
+      expect(small.stats().reservedBytes).toBe(0);
+
+      expect(used(writes)).toEqual(
+        jasmine.objectContaining({ puts: 0, putIfAbsents: 0 })
+      );
+    });
+
+    it("makes a first commit of many files on an empty repository, but not of nothing", async function () {
+      await setup({ seeded: false });
+
+      const nothing = await commit({
+        store,
+        cache,
+        lock,
+        changes: [
+          { path: "/x.txt", contents: "x" },
+          { path: "/x.txt", remove: true },
+        ],
+      });
+      expect(nothing.changed).toBe(false);
+      expect(inner.stats.putIfAbsents).toBe(0);
+
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: onDisk({ "a.txt": "A", "b/c.txt": "C" }),
+      });
+
+      expect(result.changed).toBe(true);
+      expect(result.parent).toBe(null);
+      const bare = await expectGitHappy();
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(["a.txt", "b/c.txt"]);
+    });
+  });
+
   describe("requests", function () {
     beforeEach(() => setup());
 

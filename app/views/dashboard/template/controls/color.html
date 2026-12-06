@@ -1,5 +1,8 @@
+{{! Also on the brochure's template pages (documentation/build/templates.js),
+    which have no csrftoken: there the form only holds the value and is never
+    sent }}
 <form method="post" id="{{key}}" class="color-picker">
-    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+    {{#csrftoken}}<input type="hidden" name="_csrf" value="{{csrftoken}}" />{{/csrftoken}}
     <input class="name" placeholder="e.g. background" type="hidden" value="{{key}}" />
     <input class="value" name="locals.{{key}}" placeholder="e.g. #FFFFFF" type="hidden" value="{{value}}" />
     <button type="button" class="color-picker-popup" aria-haspopup="dialog" aria-labelledby="color_label_{{key}}">

@@ -30,6 +30,7 @@ Importer.route("/wordpress")
     const job = init({
       blogID: req.blog.id,
       label: "WordPress",
+      destination: req.importDestination,
     });
 
     const { importDirectory, outputDirectory, status } = job;

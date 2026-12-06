@@ -31,9 +31,12 @@ const buildTOC = (NOTES_DIRECTORY) =>
     .filter(removeIgnorableItems)
     .map((section) => {
       return {
-        name: section.includes(".txt")
+        // From the file name, with hyphens as spaces: source-code.txt is
+        // "Source code"
+        name: (section.includes(".txt")
           ? section[0].toUpperCase() + section.slice(1, -4)
-          : section[0].toUpperCase() + section.slice(1),
+          : section[0].toUpperCase() + section.slice(1)
+        ).replace(/-/g, " "),
         id: withoutExtension(section),
         items: fs.statSync(NOTES_DIRECTORY + "/" + section).isDirectory()
           ? fs

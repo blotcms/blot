@@ -4,20 +4,36 @@ const font = require("./util/font");
 // runs, so build it once
 let pickerOptions;
 
-module.exports = function (req, res, next) {
-  const fonts = Object.keys(req.template.locals)
+const fontPickerOptions = () => {
+  pickerOptions = pickerOptions || font("", {}).options;
+  return pickerOptions;
+};
+
+// The font pickers for a template's locals: keys containing _font or named
+// exactly font, except the code font, which the syntax highlighter's page
+// sets. Also used by documentation/build/templates.js for the pickers on
+// the brochure's template pages.
+function fontInputs(locals) {
+  locals = locals || {};
+  return Object.keys(locals)
     .filter((key) => key.indexOf("_font") > -1 || key === "font")
     .filter((key) => key !== "syntax_highlighter_font")
-    .map((key) => font(key, req.template.locals[key]));
+    .map((key) => font(key, locals[key]));
+}
+
+module.exports = function (req, res, next) {
+  const fonts = fontInputs(req.template.locals);
 
   res.locals.fonts = fonts;
   res.locals.singleFontInput = fonts.length === 1;
 
   // Only templates with a font setting (or a code font) show the picker
   if (fonts.length || req.template.locals.syntax_highlighter_font) {
-    pickerOptions = pickerOptions || font("", {}).options;
-    res.locals.fontPickerOptions = pickerOptions;
+    res.locals.fontPickerOptions = fontPickerOptions();
   }
 
   return next();
 };
+
+module.exports.fontInputs = fontInputs;
+module.exports.fontPickerOptions = fontPickerOptions;

@@ -83,6 +83,7 @@ module.exports = async function processSubscriptionLifecycle() {
     });
   }
 
+  // Resolves to true when it closed the account this run
   async function processUser(user, overdue) {
     if (overdue.overdue) {
       var overdueStartedAtISO = overdue.startedAt
@@ -112,6 +113,8 @@ module.exports = async function processSubscriptionLifecycle() {
 
         if (user.isDisabled) return;
 
+        if (!(await noticeGiven(user, overdue))) return;
+
         await User.disable(user);
 
         disabled += 1;
@@ -122,7 +125,7 @@ module.exports = async function processSubscriptionLifecycle() {
           dates: deletionDates.overdue(overdue.startedAt),
         });
 
-        return;
+        return true;
       }
 
       console.log(
@@ -135,6 +138,8 @@ module.exports = async function processSubscriptionLifecycle() {
       var wasDisabled = Boolean(user.isDisabled);
 
       if (!wasDisabled) {
+        if (!(await noticeGiven(user, overdue))) return;
+
         await User.disable(user);
         disabled += 1;
         // This user skipped disabled_grace (e.g. the job failed to reach
@@ -145,7 +150,9 @@ module.exports = async function processSubscriptionLifecycle() {
         });
       }
 
-      return await queueRemoval(user, overdue, wasDisabled);
+      await queueRemoval(user, overdue, wasDisabled);
+
+      return !wasDisabled;
     }
 
     var details = subscriptionLifecycle.cancellationDetails(user);
@@ -187,6 +194,22 @@ module.exports = async function processSubscriptionLifecycle() {
     await queueRemoval(user, overdue, closedBefore);
   }
 
+  // An overdue account is closed only a week after its reminder gave it the
+  // date (models/user/overdueReminder), however long the renewal has been
+  // unpaid. Until then the reminder below goes out, and the account stays
+  // open.
+  async function noticeGiven(user, overdue) {
+    if (await overdueReminder.allowsClosure(user, overdue)) return true;
+
+    console.log(
+      clfdate(),
+      "Subscription lifecycle not closing until a week after the reminder",
+      user.email
+    );
+
+    return false;
+  }
+
   // Never rejects, so the iteration over users carries on whatever happens
   // to one of them
   async function handleUser(user) {
@@ -223,8 +246,10 @@ module.exports = async function processSubscriptionLifecycle() {
 
     // Likewise for a failed disable or removal: log it and move on so
     // the rest of the users (and the removal email) still get processed.
+    var closedNow = false;
+
     try {
-      await processUser(user, overdue);
+      closedNow = Boolean(await processUser(user, overdue));
     } catch (processErr) {
       console.log(
         clfdate(),
@@ -269,10 +294,11 @@ module.exports = async function processSubscriptionLifecycle() {
     }
 
     // A week into an unpaid renewal, remind the customer what happens if
-    // it stays unpaid. Not once this job is closing the account, which
-    // sends OVERDUE_CLOSURE instead. Its own try, so a failure here changes
-    // nothing above.
-    if (overdue.overdue && overdue.phase !== "grace_active") return;
+    // it stays unpaid, and when. The account isn't closed until a week
+    // after this, so it goes to an open account in any overdue phase. Not
+    // to one this run closed, which got OVERDUE_CLOSURE instead. Its own
+    // try, so a failure here changes nothing above.
+    if (closedNow) return;
 
     try {
       if (await overdueReminder.send(user)) {

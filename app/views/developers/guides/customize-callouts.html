@@ -18,7 +18,7 @@
   letter-spacing: 0.02em;
 }</code></pre>
 
-<p>Blot defines <code>--callout-color</code> as three comma-separated RGB values. The default stylesheet uses it for the border, background, title and keyboard-focus outline, so changing the variable keeps those parts coordinated.</p>
+<p>Blot defines <code>--callout-color</code> as three comma-separated RGB values. The default stylesheet uses it for the border, background, title and keyboard-focus outline, so changing the variable changes all of them together.</p>
 
 <h2>Customize a callout type</h2>
 
@@ -65,7 +65,7 @@
   margin-right: 0.5rem;
 }</code></pre>
 
-<p>The icon container is hidden from assistive technology because it is decorative, so the callout title should still describe the callout. You can use a Unicode character, as above or replace <code>content</code> with an empty string and use a CSS background image or mask for a custom SVG icon.</p>
+<p>The icon container is hidden from assistive technology because it is decorative, so the callout title should still describe the callout. Use a Unicode character, as above. For an SVG icon, set <code>content</code> to an empty string and use a CSS background image or mask.</p>
 
 <h2>Other useful selectors</h2>
 

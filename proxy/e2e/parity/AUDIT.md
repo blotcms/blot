@@ -57,7 +57,7 @@ Tests: **RM** = `request-matrix.js` (section number), **CH** = `checks.sh`,
 | `/sites/account/subscription/delete` | all | regex, writes to `blot_node` (it takes folder locks, #2990), reads to node-a | no | P:site-uncached | |
 | `/sites/<h>/status` (SSE) | GET | regex (`reverse-proxy-sse.conf`) | no, unbuffered | P:sse (h1, h2) | |
 | `/clients/*` (Dropbox, Google Drive webhooks and OAuth, iCloud macserver uploads, git smart HTTP) | all | `/clients`, `/clients/git/end/` (2000 MB) | no | P:webhook, P:site-uncached | |
-| `/stripe-webhook`, `/paypal-webhook`, `/redis-health`, `/currency` | all | exact `location`s | no | P:webhook, P:site-uncached | |
+| `/stripe-webhook`, `/paypal-webhook`, `/redis-health`, `/currency`, `/service-status` | all | exact `location`s | no | P:webhook, P:site-uncached | |
 | `/dashboard*` | all | `/dashboard` | no | P:site-uncached | |
 | `/cdn/*` | GET | regex, 301 to `cdn.blot.im` | no | P:site-uncached | |
 | `/health` | GET | `= /health` | no | CH | |

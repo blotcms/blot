@@ -4,9 +4,9 @@
   <div class="documentation-article">
     <h1>Privacy policy</h1>
 
-    <p>Do not store sensitive or confidential information on Blot. The contents of your site's folder is publicly accessible.</p>
+    <p>Don't put anything private in your site's folder. Anyone can read the files in it.</p>
 
-    <p>Your sites are stored on Blot’s servers in Portland, Oregon, USA.</p>
+    <p>Your sites are stored on Blot’s servers at Amazon Web Services in Oregon, USA. Bunny, Blot’s CDN, keeps copies of your sites’ images and files in Frankfurt, New York and Seattle, and caches them on its servers worldwide.</p>
 
     <p>Blot stores the following information about you:</p>
 
@@ -14,10 +14,23 @@
       <li>Your email address and password hash.</li>
       <li>Your sites and their settings.</li>
       <li>Payment tokens from Stripe or PayPal. Blot does not store your full payment details.</li>
-      <li>Authentication tokens necessary to access your connected services.</li>
+      <li>Access tokens for the services that sync your folder.</li>
     </ul>
 
-    <p>Blot does not sell your personal information and shares it only as required by law.</p>
+    <p>Blot does not sell your personal information. It shares it only as required by law, and with these services, which Blot needs to run:</p>
+
+    <ul class="public-page-list">
+      <li>Amazon Web Services, for hosting and storage.</li>
+      <li>Backblaze, for offsite backups.</li>
+      <li>Bunny, to serve your sites’ images and files.</li>
+      <li>Stripe or PayPal, for payments.</li>
+      <li>Mailgun, to send email.</li>
+      <li>Apple, for Blot’s own email.</li>
+      <li>Anthropic, whose AI tools help read Blot’s logs and fix problems.</li>
+      <li>Dropbox, Google or Apple, if you sync a site with them. MacinCloud hosts the Mac that syncs iCloud folders.</li>
+    </ul>
+
+    <p>Blot logs every request to your sites and to Blot: the visitor’s IP address, browser, referring page and the address requested. It uses these logs to run the service and block abuse, and keeps them for about a week. Other logs, kept for up to 5 weeks, include the email addresses Blot sends to. Blot keeps the IP addresses it blocks until it lifts the block.</p>
 
     {{#localPrices}}
     <!-- Only once more than USD is offered (site/views.js), when the
@@ -25,10 +38,8 @@
     <p>To show prices in your currency, Blot looks up which country your IP address is in, using <a href="https://db-ip.com">IP geolocation by DB-IP</a>. Blot does not store the result.</p>
     {{/localPrices}}
 
-    <p>Blot monitors request volumes and response times, including pages with exceptional response times, to maintain the service.</p>
+    <p>You can delete your account and its data at any time. Backups keep a copy for 30 days.</p>
 
-    <p>You may delete your account and its associated data at any time, subject to a 30-day backup retention period.</p>
-
-    <p>Please <a href="/contact">report any security vulnerabilities to Blot</a>. Blot will notify affected customers of breaches involving their personal information.</p>
+    <p><a href="/contact">Report security vulnerabilities to us</a>. Blot will notify affected customers of breaches involving their personal information.</p>
   </div>
 </div>

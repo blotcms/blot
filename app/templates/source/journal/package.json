@@ -3,7 +3,7 @@
   "popularity": 75,
   "locals": {
     "page_size": 40,
-    "background_color": "#FFFFF8",
+    "background_color": "#FFFFFF",
     "text_color": "#111111",
     "link_color": "#111111",
     "hide_dates": false,

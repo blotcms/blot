@@ -2,7 +2,7 @@
 
 <h1>Embed a file</h1>
 
-<p>Suppose you want to place an introductory paragraph above the paginated list of posts on your homepage. Rather than hard-coding this text directly into the template, you may prefer to load it dynamically from <a href="/how/files">a file</a> in your folder.</p>
+<p>To put an introduction above the list of posts on your homepage, keep the text in <a href="/how/files">a file</a> in your folder and embed it in the template.</p>
 
 <p>First, create a file containing the writing you want to embed. For example, add <code>/Pages/Home.md</code> with:</p>
 
@@ -20,6 +20,6 @@ You can use **Markdown** formatting as usual.
 <pre class="html" data-file="entries.html"><code>{{> /Pages/Home.md}}
 </code></pre>
 
-<p>The <code>{{> /Pages/Home.md}}</code> directive pulls the rendered HTML of <code>Home.md</code> into the template at that position. If the file does not exist, Blot inserts an empty string. This syntax works identically to partial-template inclusion.</p>
+<p><code>{{> /Pages/Home.md}}</code> inserts the file’s rendered HTML at that position, or nothing if the file doesn’t exist. It works like a partial.</p>
 
 [[={{ }}=]]

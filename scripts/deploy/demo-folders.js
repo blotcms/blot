@@ -244,8 +244,11 @@ async function main() {
 
     for (const name of changed) {
       try {
+        // BLOT_WORKER_SOCKET cleared: inheriting node-a's makes the script
+        // a serving-only process, which may not take the folder lock the
+        // sync needs (ESERVESONLY, helper/servesOnly)
         await ssh(
-          `docker exec -u 1000 ${UNIT} sh -c 'script=app/templates/demo/index.js; [ -f $script ] || script=app/templates/folders/index.js; exec timeout 1800 node $script --from ${dir} --only ${name} --zip'`,
+          `docker exec -u 1000 -e BLOT_WORKER_SOCKET= ${UNIT} sh -c 'script=app/templates/demo/index.js; [ -f $script ] || script=app/templates/folders/index.js; exec timeout 1800 node $script --from ${dir} --only ${name} --zip'`,
           { inherit: true }
         );
         marker[name] = hashes[name];

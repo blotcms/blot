@@ -143,6 +143,14 @@
       {{^error}}
       {{#started}}<span>&bull; {{started}}</span>{{/started}}
       {{#size}}<span>&bull; {{size}}</span>{{/size}}
+      {{#placement}}
+      {{#done}}<span class="import-placement">&bull; Added to <span class="truncate">{{path}}</span>{{#skipped}} ({{#skippedListed}}<a href="{{{importBase}}}/skipped/{{id}}">{{skipped}} skipped</a>{{/skippedListed}}{{^skippedListed}}{{skipped}} skipped{{/skippedListed}}){{/skipped}}</span>{{/done}}
+      {{#waiting}}<span class="import-placement">&bull; Waiting for you: files already in <span class="truncate">{{path}}</span></span>{{/waiting}}
+      {{#stopped}}<span class="import-placement">&bull; Interrupted adding to <span class="truncate">{{path}}</span>{{#added}} ({{added}} added){{/added}}</span>{{/stopped}}
+      {{#failed}}<span class="import-placement">&bull; Couldn't add to <span class="truncate">{{path}}</span></span>{{/failed}}
+      {{#cancelled}}<span class="import-placement">&bull; Stopped adding to <span class="truncate">{{path}}</span>{{#added}} ({{added}} added){{/added}}</span>{{/cancelled}}
+      {{#declined}}<span class="import-placement">&bull; Not added to <span class="truncate">{{path}}</span></span>{{/declined}}
+      {{/placement}}
       {{/error}}
       {{#error}}
       <span class="error" style="padding:2px 8px;line-height: 1.4;">{{error}}</span>
@@ -175,13 +183,29 @@
     <a href="{{{importBase}}}/download/{{id}}" target="_blank" class="s no-underline">Download</a>
     {{/cancelled}}
     {{/size}}
+    {{#placement.waiting}}
+    <a href="{{{importBase}}}/conflicts/{{id}}" class="s no-underline">Review files</a>
+    {{/placement.waiting}}
+    {{#canAddToFolder}}
+    {{#retryFolder}}
+    <form method="post" action="{{{importBase}}}/folder/{{id}}">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <input type="hidden" name="folder" value="{{retryFolder}}">
+      <button type="submit">Try again</button>
+    </form>
+    <a href="{{{importBase}}}/folder/{{id}}" class="s no-underline">Choose folder</a>
+    {{/retryFolder}}
+    {{^retryFolder}}
+    <a href="{{{importBase}}}/folder/{{id}}" class="s no-underline">Add to my folder</a>
+    {{/retryFolder}}
+    {{/canAddToFolder}}
     <form method="post" action="{{{importBase}}}/delete/{{id}}">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <button type="submit">Delete</button>
     </form>
   {{/complete}}
   {{^complete}}
-    <form method="post" action="{{{importBase}}}/cancel/{{id}}">
+    <form method="post" action="{{{importBase}}}/{{cancelAction}}/{{id}}">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <button type="submit">Cancel</button>
     </form>

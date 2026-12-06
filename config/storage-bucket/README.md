@@ -511,10 +511,17 @@ Blot no longer owns the domain.
   stale URLs.
 - **Request coalescing** on, 30 s lock timeout.
 - **Headers:** "Add CORS headers" on for `eot, ttf, woff, woff2, css, otf, js,
-  mjs` (added whatever the origin, and the only CORS headers on a Perma-Cache
-  hit, which keeps none of the origin's headers); canonical headers off. `js`
-  and `mjs` are there for the templates' `type="module"` scripts, loaded with
-  `{{#cdn}}`, which browsers refuse without CORS.
+  mjs, json, webmanifest` (added whatever the origin, and the only CORS
+  headers on a Perma-Cache hit, which keeps none of the origin's headers);
+  canonical headers off. `js` and `mjs` are there for the templates'
+  `type="module"` scripts, loaded with `{{#cdn}}`, which browsers refuse
+  without CORS. `json` and `webmanifest` were added on 4 Dec 2026: the
+  homepage fetches `folder-windows.json` from the CDN (js/home-folders.js),
+  and once Perma-Cache held a new version without the origin's header,
+  browsers blocked it and the template cards showed no folder on hover; the
+  site's `site.webmanifest` was blocked the same way. A file type the
+  browser reads across origins (fetch, `crossorigin`, module scripts) needs
+  its extension here.
 - **Optimizer** off and no token authentication or URL signing (everything on
   the CDN is public by design), so Bunny requests the origin with the plain
   path.

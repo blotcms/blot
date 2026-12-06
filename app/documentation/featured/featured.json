@@ -6,8 +6,10 @@
       "host": "zacharykeeting.com",
       "name": "Zachary Keeting",
       "bio": "artist",
-      "tenure": 238372093670,
+      "group": 0,
+      "tenure": 241911704609,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/zacharykeeting.com.jpg"
     },
     {
@@ -15,8 +17,10 @@
       "host": "www.wordloaf.org",
       "name": "Andrew Janjigian",
       "bio": "baker",
-      "tenure": 253502936493,
+      "group": 0,
+      "tenure": 257042394775,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.wordloaf.org.jpg"
     },
     {
@@ -24,8 +28,10 @@
       "host": "keywords.oxus.net",
       "name": "Kerim Friedman",
       "bio": "anthropologist",
-      "tenure": 255793692234,
+      "group": 0,
+      "tenure": 259333303383,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/keywords.oxus.net.jpg"
     },
     {
@@ -33,8 +39,10 @@
       "host": "discombobulated.co.nz",
       "name": "Jessica Nickelsen",
       "bio": "writer",
-      "tenure": 263481192898,
+      "group": 1,
+      "tenure": 267020803049,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/discombobulated.co.nz.jpg"
     },
     {
@@ -42,8 +50,10 @@
       "host": "blog.aurynn.com",
       "name": "Aurynn Shaw",
       "bio": "software engineer",
-      "tenure": 320405858233,
+      "group": 1,
+      "tenure": 323945468883,
       "tenure_label": "10 years ago",
+      "inDiscover": true,
       "image": "/images/featured/blog.aurynn.com.jpg"
     },
     {
@@ -51,8 +61,10 @@
       "host": "iiiiiiiii.in",
       "name": "Ishtaarth Dalmia",
       "bio": "writer",
-      "tenure": 352628925566,
+      "group": 0,
+      "tenure": 356168536150,
       "tenure_label": "11 years ago",
+      "inDiscover": true,
       "image": "/images/featured/iiiiiiiii.in.jpg"
     },
     {
@@ -60,8 +72,10 @@
       "host": "www.failuretolerated.com",
       "name": "Sean McCoy",
       "bio": "game designer",
-      "tenure": 290896933899,
+      "group": 0,
+      "tenure": 294436543814,
       "tenure_label": "9 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.failuretolerated.com.jpg"
     },
     {
@@ -69,8 +83,10 @@
       "host": "vaughntan.org",
       "name": "Vaughn Tan",
       "bio": "writer",
-      "tenure": 246723510455,
-      "tenure_label": "7 years ago",
+      "group": 0,
+      "tenure": 250262845397,
+      "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/vaughntan.org.jpg"
     },
     {
@@ -78,8 +94,10 @@
       "host": "eli.li",
       "name": "Eli Mellen",
       "bio": "software engineer",
-      "tenure": 212323755233,
+      "group": 0,
+      "tenure": 215863365649,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/eli.li.jpg"
     },
     {
@@ -87,8 +105,10 @@
       "host": "paul.af",
       "name": "Paul Esch-Laurent",
       "bio": "software engineer",
-      "tenure": 263642728400,
+      "group": 0,
+      "tenure": 267182338983,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/paul.af.jpg"
     },
     {
@@ -96,8 +116,10 @@
       "host": "www.chrbutler.com",
       "name": "Christopher Butler",
       "bio": "designer",
-      "tenure": 339527959067,
-      "tenure_label": "10 years ago",
+      "group": 0,
+      "tenure": 343067569216,
+      "tenure_label": "11 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.chrbutler.com.jpg"
     },
     {
@@ -105,8 +127,10 @@
       "host": "benlog.net",
       "name": "Ben Greenberg",
       "bio": "journalist",
-      "tenure": 360981054428,
+      "group": 0,
+      "tenure": 364520664437,
       "tenure_label": "11 years ago",
+      "inDiscover": true,
       "image": "/images/featured/benlog.net.jpg"
     },
     {
@@ -114,8 +138,10 @@
       "host": "www.letterspace.org",
       "name": "Robert van Vliet",
       "bio": "writer",
-      "tenure": 55464575899,
+      "group": 0,
+      "tenure": 59004186050,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/www.letterspace.org.jpg"
     },
     {
@@ -123,8 +149,10 @@
       "host": "inhab.it",
       "name": "Wil Turner",
       "bio": "writer",
-      "tenure": 260125115900,
+      "group": 0,
+      "tenure": 263664724383,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/inhab.it.jpg"
     },
     {
@@ -132,8 +160,10 @@
       "host": "www.skellis.net",
       "name": "Simon Ellis",
       "bio": "artist",
-      "tenure": 218654790066,
+      "group": 0,
+      "tenure": 222194400697,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.skellis.net.jpg"
     },
     {
@@ -141,8 +171,10 @@
       "host": "ianamurray.work",
       "name": "Iana Murray",
       "bio": "journalist",
-      "tenure": 212112706233,
+      "group": 1,
+      "tenure": 215652317038,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/ianamurray.work.jpg"
     },
     {
@@ -150,8 +182,10 @@
       "host": "www.dustinsenos.com",
       "name": "Dustin Senos",
       "bio": "designer",
-      "tenure": 227637288017,
+      "group": 0,
+      "tenure": 231176504363,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.dustinsenos.com.jpg"
     },
     {
@@ -159,8 +193,10 @@
       "host": "theocasciani.page",
       "name": "Théo Casciani",
       "bio": "writer",
-      "tenure": 208309265066,
+      "group": 0,
+      "tenure": 211848875529,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/theocasciani.page.jpg"
     },
     {
@@ -168,8 +204,10 @@
       "host": "www.emilycass.org",
       "name": "Emily Cass",
       "bio": "architect",
-      "tenure": 240274842566,
+      "group": 1,
+      "tenure": 243814452363,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.emilycass.org.jpg"
     },
     {
@@ -177,8 +215,10 @@
       "host": "jessytuddenham.com",
       "name": "Jessy Tuddenham",
       "bio": "dancer",
-      "tenure": 209855456067,
+      "group": 1,
+      "tenure": 213395065126,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/jessytuddenham.com.jpg"
     },
     {
@@ -186,26 +226,21 @@
       "host": "bnjmnmddn.com",
       "name": "Benjamin Madden",
       "bio": "academic",
-      "tenure": 234627047399,
+      "group": 0,
+      "tenure": 238166656464,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/bnjmnmddn.com.jpg"
-    },
-    {
-      "link": "https://www.jsoliday.com",
-      "host": "www.jsoliday.com",
-      "name": "J. Soliday",
-      "bio": "musician",
-      "tenure": 242681855899,
-      "tenure_label": "7 years ago",
-      "image": "/images/featured/www.jsoliday.com.jpg"
     },
     {
       "link": "https://tellyou.today",
       "host": "tellyou.today",
       "name": "Neale Stokes",
       "bio": "librarian",
-      "tenure": 234557075733,
+      "group": 0,
+      "tenure": 238096686093,
       "tenure_label": "7 years ago",
+      "inDiscover": true,
       "image": "/images/featured/tellyou.today.jpg"
     },
     {
@@ -213,8 +248,10 @@
       "host": "poetry.bencallahan.com",
       "name": "Ben Callahan",
       "bio": "poet",
-      "tenure": 181941491400,
+      "group": 0,
+      "tenure": 185481100759,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/poetry.bencallahan.com.jpg"
     },
     {
@@ -222,17 +259,21 @@
       "host": "spittingdog.net",
       "name": "Dave Haysom",
       "bio": "translator",
-      "tenure": 198576982736,
+      "group": 0,
+      "tenure": 202116592197,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/spittingdog.net.jpg"
     },
     {
       "link": "https://reillybrennan.com",
       "host": "reillybrennan.com",
       "name": "Reilly Brennan",
-      "bio": "venture capitalist",
-      "tenure": 202474199899,
+      "bio": "investor",
+      "group": 0,
+      "tenure": 206013808695,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/reillybrennan.com.jpg"
     },
     {
@@ -240,8 +281,10 @@
       "host": "max.engineer",
       "name": "Max Chernyak",
       "bio": "software engineer",
-      "tenure": 211751809400,
+      "group": 0,
+      "tenure": 215291417592,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/max.engineer.jpg"
     },
     {
@@ -249,8 +292,10 @@
       "host": "oliviaastawood.com",
       "name": "Olivia Wood",
       "bio": "writer",
-      "tenure": 180889991763,
+      "group": 1,
+      "tenure": 184429600029,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/oliviaastawood.com.jpg"
     },
     {
@@ -258,8 +303,10 @@
       "host": "www.nitinpai.in",
       "name": "Nitin Pai",
       "bio": "think-tank director",
-      "tenure": 169170302899,
+      "group": 0,
+      "tenure": 172709910204,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.nitinpai.in.jpg"
     },
     {
@@ -267,8 +314,10 @@
       "host": "jeankapsa.com",
       "name": "Jean Kapsa",
       "bio": "pianist",
-      "tenure": 110219421399,
+      "group": 0,
+      "tenure": 113759030363,
       "tenure_label": "3 years ago",
+      "inDiscover": true,
       "image": "/images/featured/jeankapsa.com.jpg"
     },
     {
@@ -276,8 +325,10 @@
       "host": "www.declad.com",
       "name": "Lewis Martin",
       "bio": "architect",
-      "tenure": 143345881565,
+      "group": 0,
+      "tenure": 146885490696,
       "tenure_label": "4 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.declad.com.jpg"
     },
     {
@@ -285,8 +336,10 @@
       "host": "notesof.com",
       "name": "Thibault Michel",
       "bio": "designer",
-      "tenure": 172507112899,
+      "group": 0,
+      "tenure": 176046721371,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/notesof.com.jpg"
     },
     {
@@ -294,53 +347,43 @@
       "host": "meredithgran.com",
       "name": "Meredith Gran",
       "bio": "cartoonist",
-      "tenure": 66085451399,
+      "group": 1,
+      "tenure": 69625059704,
       "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/meredithgran.com.jpg"
     },
     {
       "link": "https://ellanew.com",
       "host": "ellanew.com",
-      "name": "Ellane W",
+      "name": "Ellane",
       "bio": "designer",
-      "tenure": 68121168566,
+      "group": 1,
+      "tenure": 71660775870,
       "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/ellanew.com.jpg"
-    },
-    {
-      "link": "https://alongtheray.com",
-      "host": "alongtheray.com",
-      "name": "Raymond Hines",
-      "bio": "writer",
-      "tenure": 141222464733,
-      "tenure_label": "4 years ago",
-      "image": "/images/featured/alongtheray.com.jpg"
     },
     {
       "link": "https://matthiaszeeb.net",
       "host": "matthiaszeeb.net",
       "name": "Matthias Zeeb",
       "bio": "economist",
-      "tenure": 60317379400,
-      "tenure_label": "1 year ago",
+      "group": 0,
+      "tenure": 63856987030,
+      "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/matthiaszeeb.net.jpg"
-    },
-    {
-      "link": "https://simonuvarov.com",
-      "host": "simonuvarov.com",
-      "name": "Simon Uvarov",
-      "bio": "software engineer",
-      "tenure": 148799576734,
-      "tenure_label": "4 years ago",
-      "image": "/images/featured/simonuvarov.com.jpg"
     },
     {
       "link": "https://erinkissane.com",
       "host": "erinkissane.com",
       "name": "Erin Kissane",
       "bio": "writer",
-      "tenure": 112035914234,
+      "group": 1,
+      "tenure": 115575521697,
       "tenure_label": "3 years ago",
+      "inDiscover": true,
       "image": "/images/featured/erinkissane.com.jpg"
     },
     {
@@ -348,8 +391,10 @@
       "host": "nonaneva.com",
       "name": "ノナネヷ",
       "bio": "artist",
-      "tenure": 117970007084,
+      "group": 1,
+      "tenure": 121509614037,
       "tenure_label": "3 years ago",
+      "inDiscover": true,
       "image": "/images/featured/nonaneva.com.jpg"
     },
     {
@@ -357,8 +402,10 @@
       "host": "ilovewasting.ink",
       "name": "Peter Orosz",
       "bio": "writer",
-      "tenure": 164845769595,
+      "group": 0,
+      "tenure": 168385377030,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/ilovewasting.ink.jpg"
     },
     {
@@ -366,8 +413,10 @@
       "host": "vesikar.com",
       "name": "Yash Vesikar",
       "bio": "computer scientist",
-      "tenure": 55251985232,
+      "group": 0,
+      "tenure": 58791592370,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/vesikar.com.jpg"
     },
     {
@@ -375,8 +424,10 @@
       "host": "words.studiopallister.com",
       "name": "James Pallister",
       "bio": "writer",
-      "tenure": 252464733568,
+      "group": 0,
+      "tenure": 256004340870,
       "tenure_label": "8 years ago",
+      "inDiscover": true,
       "image": "/images/featured/words.studiopallister.com.jpg"
     },
     {
@@ -384,8 +435,10 @@
       "host": "www.gillianrosselli.com",
       "name": "Gillian Rosselli",
       "bio": "artist",
-      "tenure": 118541082925,
+      "group": 1,
+      "tenure": 122080689704,
       "tenure_label": "3 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.gillianrosselli.com.jpg"
     },
     {
@@ -393,8 +446,10 @@
       "host": "www.caitlinmrivers.com",
       "name": "Caitlin Rivers",
       "bio": "epidemiologist",
-      "tenure": 88997989733,
+      "group": 1,
+      "tenure": 92537595530,
       "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.caitlinmrivers.com.jpg"
     },
     {
@@ -402,8 +457,10 @@
       "host": "www.audunberdal.no",
       "name": "Audun Berdal",
       "bio": "designer",
-      "tenure": 57608190233,
+      "group": 0,
+      "tenure": 61147798037,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/www.audunberdal.no.jpg"
     },
     {
@@ -411,8 +468,10 @@
       "host": "www.amirsharif.com",
       "name": "Amir Sharif",
       "bio": "software engineer",
-      "tenure": 126202255899,
+      "group": 0,
+      "tenure": 129741863205,
       "tenure_label": "4 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.amirsharif.com.jpg"
     },
     {
@@ -420,8 +479,10 @@
       "host": "www.hayalpozanti.com",
       "name": "Hayal Pozanti",
       "bio": "artist",
-      "tenure": 126395541235,
+      "group": 1,
+      "tenure": 129935147654,
       "tenure_label": "4 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.hayalpozanti.com.jpg"
     },
     {
@@ -429,8 +490,10 @@
       "host": "www.rossrichardson.com",
       "name": "Ross Richardson",
       "bio": "cinematographer",
-      "tenure": 120246769566,
+      "group": 0,
+      "tenure": 123786377204,
       "tenure_label": "3 years ago",
+      "inDiscover": true,
       "image": "/images/featured/www.rossrichardson.com.jpg"
     },
     {
@@ -438,8 +501,10 @@
       "host": "alineleynen.com",
       "name": "Aline Leynen",
       "bio": "jeweller",
-      "tenure": 49690093067,
+      "group": 1,
+      "tenure": 53229700536,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/alineleynen.com.jpg"
     },
     {
@@ -447,8 +512,10 @@
       "host": "robinschoenbaechler.com",
       "name": "Robin Schoenbaechler",
       "bio": "designer",
-      "tenure": 84314884234,
+      "group": 0,
+      "tenure": 87854490871,
       "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/robinschoenbaechler.com.jpg"
     },
     {
@@ -456,17 +523,21 @@
       "host": "www.stephgreen.co.uk",
       "name": "Steph Green",
       "bio": "writer",
-      "tenure": 33542805566,
+      "group": 1,
+      "tenure": 37082413203,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/www.stephgreen.co.uk.jpg"
     },
     {
       "link": "https://davidelitompkins.com",
       "host": "davidelitompkins.com",
       "name": "David Eli Tompkins",
-      "bio": "painter",
-      "tenure": 39119590899,
+      "bio": "artist",
+      "group": 0,
+      "tenure": 42659196083,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/davidelitompkins.com.jpg"
     },
     {
@@ -474,8 +545,10 @@
       "host": "tormodotterjohansen.se",
       "name": "Tormod Johansen",
       "bio": "academic",
-      "tenure": 169843959235,
+      "group": 0,
+      "tenure": 173383565707,
       "tenure_label": "5 years ago",
+      "inDiscover": true,
       "image": "/images/featured/tormodotterjohansen.se.jpg"
     },
     {
@@ -483,8 +556,10 @@
       "host": "merissalombardo.com",
       "name": "Merissa Lombardo",
       "bio": "production designer",
-      "tenure": 17898081400,
+      "group": 1,
+      "tenure": 21437687129,
       "tenure_label": "this year",
+      "inDiscover": true,
       "image": "/images/featured/merissalombardo.com.jpg"
     },
     {
@@ -492,8 +567,10 @@
       "host": "alyssabrocato.com",
       "name": "Alyssa Brocato",
       "bio": "cinematographer",
-      "tenure": 146082152899,
+      "group": 1,
+      "tenure": 149621759370,
       "tenure_label": "4 years ago",
+      "inDiscover": true,
       "image": "/images/featured/alyssabrocato.com.jpg"
     },
     {
@@ -501,8 +578,10 @@
       "host": "shaileshchitnis.com",
       "name": "Shailesh Chitnis",
       "bio": "journalist",
-      "tenure": 53552132233,
+      "group": 0,
+      "tenure": 57091739705,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/shaileshchitnis.com.jpg"
     },
     {
@@ -510,8 +589,10 @@
       "host": "elenarazlogova.net",
       "name": "Elena Razlogova",
       "bio": "historian",
-      "tenure": 70932215572,
+      "group": 1,
+      "tenure": 74471821635,
       "tenure_label": "2 years ago",
+      "inDiscover": true,
       "image": "/images/featured/elenarazlogova.net.jpg"
     },
     {
@@ -519,8 +600,10 @@
       "host": "maggiewangphotography.com",
       "name": "Maggie Wang",
       "bio": "academic",
-      "tenure": 41773199900,
+      "group": 1,
+      "tenure": 45312805870,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/maggiewangphotography.com.jpg"
     },
     {
@@ -528,8 +611,10 @@
       "host": "chuckpearson.blog",
       "name": "Chuck Pearson",
       "bio": "designer",
-      "tenure": 41525772398,
+      "group": 0,
+      "tenure": 45065379369,
       "tenure_label": "1 year ago",
+      "inDiscover": true,
       "image": "/images/featured/chuckpearson.blog.jpg"
     },
     {
@@ -537,8 +622,10 @@
       "host": "garywebbracing.com",
       "name": "Gary Webb",
       "bio": "racing driver",
-      "tenure": 189604652017,
+      "group": 0,
+      "tenure": 193143865038,
       "tenure_label": "6 years ago",
+      "inDiscover": true,
       "image": "/images/featured/garywebbracing.com.jpg"
     },
     {
@@ -546,8 +633,10 @@
       "host": "vichhika.com",
       "name": "Vichhika Tep",
       "bio": "designer",
-      "tenure": 25913116900,
+      "group": 1,
+      "tenure": 29452724037,
       "tenure_label": "this year",
+      "inDiscover": true,
       "image": "/images/featured/vichhika.com.jpg"
     },
     {
@@ -555,9 +644,22 @@
       "host": "koalanguage.org",
       "name": "Juliet Birch",
       "bio": "linguist",
-      "tenure": 7313634351,
+      "group": 1,
+      "tenure": 10852848463,
       "tenure_label": "this year",
+      "inDiscover": true,
       "image": "/images/featured/koalanguage.org.jpg"
+    },
+    {
+      "link": "https://rory.work",
+      "host": "rory.work",
+      "name": "Rory McCarthy",
+      "bio": "musician",
+      "group": 0,
+      "tenure": 211848885062,
+      "tenure_label": "6 years ago",
+      "inDiscover": true,
+      "image": "/images/featured/rory.work.jpg"
     }
   ]
 }

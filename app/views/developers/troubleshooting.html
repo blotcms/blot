@@ -2,11 +2,11 @@
 
 <h1>Troubleshooting</h1>
 
-<p>Tips for debugging templates and understanding what Blot is passing to your views.</p>
+<p>How to see the data a template receives and find out why a view fails to render.</p>
 
 <h2>Inspect the data</h2>
 
-<p>Append <code>?json=true</code> to any page URL on your blog (e.g. <code>https://yourhandle.blot.im/</code> or <code>https://yourhandle.blot.im/some-post</code>). Blot will respond with the exact JSON context used to render that page—the same object your Mustache template receives as <code>res.locals</code>—instead of the rendered HTML.</p>
+<p>Append <code>?json=true</code> to any page URL on your blog (e.g. <code>https://yourhandle.blot.im/</code> or <code>https://yourhandle.blot.im/some-post</code>). Blot responds with the data your template receives, as JSON, instead of the page.</p>
 
 <p>Use it to:</p>
 <ul>
@@ -15,9 +15,9 @@
   <li>Confirm that the data you expect is present before writing or debugging a view.</li>
 </ul>
 
-<h2>See template errors on the preview subdomain</h2>
+<h2>See template errors in the preview</h2>
 
-<p>When you’re editing a template, use the <strong>preview subdomain</strong> to see your changes and any render errors. The preview URL is shown in the template editor and looks like:</p>
+<p>When you’re editing a template, use the <strong>preview</strong> to see your changes and any render errors. The preview URL is shown in the template editor and looks like:</p>
 
 <p><code>https://preview-of-<em>template</em>-on-<em>yourhandle</em>.blot.im</code></p>
 
@@ -25,13 +25,11 @@
 
 <p><code>https://preview-of-my-<em>template</em>-on-<em>yourhandle</em>.blot.im</code></p>
 
-<p>If Blot fails to render a view (for example, due to a syntax error, missing partial or invalid reference), it does not return a generic error page. On the preview subdomain, Blot returns a dedicated error page showing the failing template file and error message. Fix the view and reload. Once rendering succeeds, the normal output returns.</p>
-
-<p>Your live site is never shown these template errors; only the preview subdomain surfaces them.</p>
+<p>If a view fails to render (a syntax error, a missing partial or a bad reference), the preview shows the file and the error message. Fix the view and reload. Your live site never shows these errors.</p>
 
 <h2>Getting help</h2>
 
-<p>You can <a href="/support">contact support</a> with questions. If your question may help other template developers, post it in <a href="/questions">Questions</a>.</p>
+<p><a href="/contact">Email support</a> with any question. If other people building templates might have the same one, ask it in <a href="/questions">Questions</a>.</p>
 
 
 [[={{ }}=]]

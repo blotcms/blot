@@ -1,8 +1,8 @@
 {{=[[ ]]=}}
 
-<h1>Dashboard controls</h1>
+<h1>Add dashboard controls to a template</h1>
 
-<p>Blot turns certain <code>locals</code> in your template&rsquo;s <code>package.json</code> into configurable controls on the dashboard. Naming conventions determine which loader populates a control and how it is rendered. Using these conventions automatically renders point-and-click dashboard controls without extra code, making it easier for your template to be configured.</p>
+<p>Blot turns certain <code>locals</code> in your template&rsquo;s <code>package.json</code> into controls on the dashboard, chosen by the local’s name. You don’t write any extra code.</p>
 
 <h2>Color pickers</h2>
 <p>Any local ending with <code>_color</code> becomes a color input. The template editor collects these keys and supplies labels based on the key name.</p>
@@ -15,7 +15,7 @@
 }</code></pre>
 
 <h2>Font selectors</h2>
-<p>Keys named <code>font</code> or ending with <code>_font</code> (except <code>syntax_highlighter_font</code>) are exposed through the font picker in the template editor. The helper builds picker options and labels automatically.</p>
+<p>Keys named <code>font</code> or ending with <code>_font</code> (except <code>syntax_highlighter_font</code>) are exposed through the font picker in the template editor. The template editor builds the options and labels.</p>
 
 <pre class="json" data-file="package.json"><code>{
   "locals": {
@@ -31,7 +31,7 @@
 }</code></pre>
 
 <h2>Uploads</h2>
-<p>Locals ending with <code>_url</code> become upload controls. The loader uses the key name minus the suffix for the dashboard label.</p>
+<p>Locals ending with <code>_url</code> become upload controls. The template editor labels the control with the key name minus the suffix.</p>
 
 <pre class="json" data-file="package.json"><code>{
   "locals": {
@@ -41,7 +41,7 @@
 }</code></pre>
 
 <h2>Folder</h2>
-<p>The local <code>folder_root</code> becomes a folder picker: a field which suggests the directories in the blog&rsquo;s folder. Its value is a path such as <code>/Posts</code>; an empty value means <code>/Posts</code>. The dashboard saves it with a leading slash and no trailing slash, and refuses a path containing <code>..</code>. If the folder doesn&rsquo;t exist, the dashboard shows an error beside the control but keeps the value, since the folder may be created later. Only the exact name <code>folder_root</code> gets the control, so a local such as <code>demo_folder</code> stays a plain value. A <code>{{#folder}}</code> tag that lists this folder is coming; for now the control only stores the path.</p>
+<p>The local <code>folder_root</code> becomes a folder picker. It is a field which suggests the directories in the blog&rsquo;s folder. Its value is a path such as <code>/Posts</code>; an empty value means <code>/Posts</code>. The dashboard saves it with a leading slash and no trailing slash, and refuses a path containing <code>..</code>. If the folder doesn&rsquo;t exist, the dashboard shows an error beside the control but keeps the value, since the folder may be created later. Only the exact name <code>folder_root</code> gets the control, so a local such as <code>demo_folder</code> stays a plain value.</p>
 <pre class="json" data-file="package.json"><code>{
   "locals": {
     "folder_root": "/Posts"
@@ -90,7 +90,7 @@
 }</code></pre>
 
 <h2>Syntax highlighting</h2>
-<p>Including a <code>syntax_highlighter</code> object enables theme selection. The same loader optionally reads <code>syntax_highlighter_font</code> to let authors choose a typeface for code blocks.</p>
+<p>Including a <code>syntax_highlighter</code> object enables theme selection. The template editor also reads <code>syntax_highlighter_font</code> to let authors choose a typeface for code blocks.</p>
 
 <pre class="json" data-file="package.json"><code>{
   "locals": {
@@ -105,13 +105,13 @@
 }</code></pre>
 
 <h2>Booleans, ranges and selects</h2>
-<p>The generic control builder converts remaining locals into switches, sliders and select menus:</p>
+<p>The template editor turns the remaining locals into switches, sliders and select menus:</p>
 <ul>
   <li>Boolean values become toggles</li>
   <li>When a key has a matching <code>key_range</code> array, it renders as a range input with optional <code>min</code>/<code>max</code> defaults.</li>
   <li>When a key has a matching <code>key_options</code> array, it renders as a select menu.</li>
-  <li><code>page_size</code> is always treated as a range input unless the template also defines <code>thumbnails_per_row</code>, in which case the loader hides <code>page_size</code> to avoid conflicting pagination controls.</li>
-  <li>Navigation keys (<code>navigation_*</code> or <code>*_navigation</code>) are excluded here because they are grouped by the navigation loader.</li>
+  <li><code>page_size</code> is always treated as a range input unless the template also defines <code>thumbnails_per_row</code>, in which case the template editor hides <code>page_size</code> to avoid conflicting pagination controls.</li>
+  <li>Navigation keys (<code>navigation_*</code> or <code>*_navigation</code>) are excluded here because they are grouped as navigation controls.</li>
 </ul>
 
 <pre class="json" data-file="package.json"><code>{

@@ -232,6 +232,14 @@ function invoiceUnpaid(invoice) {
   return invoice.status !== "paid";
 }
 
+// Whether the customer owes an invoice: it is unpaid and Stripe can collect
+// it. A draft hasn't been sent yet and a void one never will be, so neither
+// is owed, nor can either be paid.
+function invoiceOwed(invoice) {
+  if (!invoiceUnpaid(invoice)) return false;
+  return invoice.status !== "draft" && invoice.status !== "void";
+}
+
 // What to refund for a paid invoice, as refunds.create's parameters: its
 // charge on API versions before 2025-03-31, otherwise the PaymentIntent of
 // its paid payment, read from invoice.payments (expand it when listing).
@@ -305,6 +313,7 @@ module.exports = {
   STORED_EXPAND: STORED_EXPAND,
   priceFor: priceFor,
   invoiceUnpaid: invoiceUnpaid,
+  invoiceOwed: invoiceOwed,
   invoiceRefundTarget: invoiceRefundTarget,
   invoiceSubscription: invoiceSubscription,
   invoicePaymentIntent: invoicePaymentIntent,

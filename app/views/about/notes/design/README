@@ -1,11 +1,11 @@
 Design
 ======
 
-In lots of ways, Blot is hidden. Most of the time, people who use Blot do so without looking at it. They simply edit the folder. 
+In lots of ways, Blot is hidden. Most of the time, people who use Blot do so without looking at it. They edit the folder.
 
 Some things however, are visible. The templates, which we are not yet proud of, are an example of this.
 
-*Aesthetic* considerations  one of our main motivations to work on Blot. 
+*Aesthetic* considerations are one of our main motivations for working on Blot.
 
 We find almost all of the internet deeply ugly. Our interests in type design lead us to study the work of the early printers, and we find their books to be intensely beautiful. It upsets us that though we are decades into the internet, it remains generally ugly.
 
@@ -23,11 +23,11 @@ We find old books, especially Italian ones made by early printers, to be very be
 
 - **Emojis**: &puncsp; We dislike emojis partly because they look childish but mostly because their design is controlled by a corporation. See the [pistol emoji](https://emojipedia.org/pistol/) for reference: on some platforms it appears as a gun, on others a water pistol. We love text.
 
-- **SAAS aesthetic**: &puncsp; Three-column pricing pages, enquire for enterprise rates, live-chat popups: 'How can we help?', a team page filled with grinning teeth at the biannual beach retreat.
+- **SaaS aesthetic**: &puncsp; Three-column pricing pages, enquire for enterprise rates, live-chat popups: 'How can we help?', a team page filled with grinning teeth at the biannual beach retreat.
 
 ## Calming
 
-A lot of software makes us less calm. We want Blot to make more more calm, or at least not less calm.
+A lot of software makes us less calm. We want Blot to make people calmer, or at least not less calm.
 
 ## Black or white backgrounds
 
@@ -37,7 +37,7 @@ We like how [David Rudnick](https://davidrudnick.org/) justified the black backg
 
 We also spend most of our day in a text editor with a dark background, and find it comfortable on the eyes.
 
-All of Blot's themes can be toggled to from white to black with a single click on the template editor. Perhaps one day we will switch everything from white by default to black by default.
+All of Blot's templates can be switched from white to black with one click in the template editor. Perhaps one day we will switch everything from white by default to black by default.
 
 
 ## Loads quickly
@@ -59,7 +59,7 @@ We dislike when the layout of the page shifts around as it loads. It upsets us w
 
 ## When part of the page is obscured
 
-My screen is small enough as it is, I do not want it further reduced by sticky headers and footers. None of these improve the reading experience and only irritate me.
+Our screens are small enough as it is, and we do not want them further reduced by sticky headers and footers. None of these improve the reading experience and only irritate us.
 
 ## When the page tries to cajole me into stuff
 
@@ -69,10 +69,10 @@ No, I probably don't want to subscribe to your newsletter. No, I don't want this
 
 ## Influences
 
-- *Maciej Cegłowski* and [Pinboard](https://pinboard.in/). We respect the transparency, we respect a lot of the choices made in the design of pinboard, the service. The exhortation to only let people use your software if they are paying for it was central to the success of Blot.
+- *Maciej Cegłowski* and [Pinboard](https://pinboard.in/). We respect the transparency, we respect a lot of the choices made in the design of Pinboard. The exhortation to only let people use your software if they are paying for it was central to the success of Blot.
 - *Jeffery Vaska* and [Indexhibit](https://www.indexhibit.org/)
 - *Charles Broskoski* and [Are.na](https://are.na). We like the anti-algorithm sentiment. We respect the building of a network of people. We believe in the mantra that goes first build a tool, then build a network.
-- *William Morris* We respect the utopianism combined with strong aesthetic preferences and rigorous craftsmanship. 
+- *William Morris*: we respect the utopianism combined with strong aesthetic preferences and rigorous craftsmanship. 
 - Laurel Schwulst
 - Robin Sloan
 - Robin Rendle
@@ -82,20 +82,20 @@ No, I probably don't want to subscribe to your newsletter. No, I don't want this
 - Curtis Yarvin
 - *George Orwell* because of his clarity and willingness to bear arms.
 - Marco Arment specifically Overcast
-- Cody Wilson and Defense Distributed because we respect people whose activism involves construction new tools.
+- Cody Wilson and Defense Distributed because we respect people whose activism involves constructing new tools.
 - Matthew Carter
 - *Bret Victor* and his concept of direct manipulation contributed to some of the ways we think about Blot.
 - *David Rudnick* and his emphasis on attention-to-detail.
 - Folkert Gorter
 - Steph Ango
-- git, Linus Torvalds
-- redis, Salvatore Sanfilippo
+- Git, Linus Torvalds
+- Redis, Salvatore Sanfilippo
 - nginx, Igor Sysoev
-- pandoc, John MacFarlane
+- Pandoc, John MacFarlane
 
 <h2 id="tools">Tools</h2>
 
-Our design workflow builds upon our previous work. We suppress the impulse to start from scratch. Generally, when something complicated needs to be worked out, we make lots of protoypes. We explore different ideas on different branches of our git repo.
+Our design workflow builds upon our previous work. We suppress the impulse to start from scratch. Generally, when something complicated needs to be worked out, we make lots of prototypes. We explore different ideas on different branches of our git repo.
 
 - **Pen and paper**
 - **Browser developer tools** 
@@ -107,7 +107,7 @@ We do not use tools like Figma or Photoshop to prototype designs. They exist eit
 
 ### Get over yourself
 
-Let's say you have to design around something created by the people who use your software, e.g. a photo, a blog post, a page title.
+Let's say you have to design around something created by the people who use your software, e.g. a photo, a blog post, a page title. Fit the design to it, not it to the design.
 
 
 ### Respect what people have created
@@ -120,19 +120,17 @@ Better to make a few prototypes than ruminate on a single one. Better to go with
 
 ### Learn to code
 
-You will become a more effective design if you understand how to code the software you're working on. 
+You will become a more effective designer if you understand how to code the software you're working on. 
 
 <h2 id="templates">Templates</h2>
 
-We find the process of designing templates especially difficult. We were trying to design a themes for all blogs and all material. We think the major things which complicate designs. Some sites have many posts (thousands) and are updated frequently. Some sites have few posts (ten) and are updated infrequently. The quantity of posts has a big effect on the design of the archive page in particular.
+We find the process of designing templates especially difficult. We try to design templates that suit every site. Two things complicate that. Some sites have many posts (thousands) and are updated frequently. Some sites have few posts (ten) and are updated infrequently. The quantity of posts has a big effect on the design of the archive page in particular.
 
 Some sites post mostly text, some mostly images, some a mix. This affects the design of the index page. For example, should you show a stream of posts in full on the index page? Or just a list of links to view the full post? Or perhaps a truncated preview of the post?
 
 ### Variables to consider
 - Titles: long, short, no title at all
 - Thumbnails: wide, tall, no thumbnail at all
-- Text: 
-- Tags: 
 
 ### Don't crop thumbnails
 
@@ -140,26 +138,19 @@ It's very tempting to crop thumbnails used on index pages to make the design eas
 
 ### Don't truncate titles
 
-If the title of a blog post is long, it was made so intentionally. It is not up to designer of the template to dictate the length of the title. Respect the title's length.
+If the title of a blog post is long, it was made so intentionally. It is not up to the designer of the template to dictate the length of the title. Respect the title's length.
 
-### Don't truncate subtitles
-
-### Don't distract from the text
-
-### Don't cover the text with any dialog or 
-
-
-Ultimately we must bear in mind a respect for what people publish. We are trying to design a frame for their writing and images to hang on and it is important to avoid the tempation of designing for the frame, instead of the stuff inside (we have no ownership of that so it's hard to be proud of it).
+Ultimately we must bear in mind a respect for what people publish. We are trying to design a frame for their writing and images to hang on and it is important to avoid the temptation of designing for the frame, instead of the stuff inside (we have no ownership of that so it's hard to be proud of it).
 
 
 ---
 
-We've also been struggling with lifting things wholesale from a particular spot. We have been looking at Techcrunch.com far too regularly when making the design for the upcoming magazine theme, for example. This is bad. We're not obsessed with producing original work, we're probably happier than most to lift things from a variety of sources.
+We've also been struggling with lifting things wholesale from a particular spot. We have been looking at Techcrunch.com far too regularly when making the design for the upcoming magazine template, for example. This is bad. We're not obsessed with producing original work, we're probably happier than most to lift things from a variety of sources.
 
-We would like to produce a few grid based themes for sites which post mostly photos. Some of cargo's grid ideas are worth exploring.
+We would like to produce a few grid based templates for sites which post mostly photos. Some of cargo's grid ideas are worth exploring.
 
-[New York Times](http://nytimes.com) - Their type treatment of Georgia was ripped and used to design the default theme.
+[New York Times](http://nytimes.com) - Their type treatment of Georgia was ripped and used to design the default template.
 
 [Subtraction](http://subtraction.com) - The original Blot template was massively influenced by Khoi Vinh's blog.
 
-[Cargo Collective](https://cargocollective.com/) - We think they do some really interesting, thoughtful work. Stolen from their selection of themes to help make Blot's.
+[Cargo Collective](https://cargocollective.com/) - We think they do some really interesting, thoughtful work. Stolen from their selection of templates to help make Blot's.

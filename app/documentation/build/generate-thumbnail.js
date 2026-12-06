@@ -17,8 +17,6 @@ module.exports = async function generateThumbnail(
   to,
   { width = 320 } = {}
 ) {
-  if (from.includes(".mobile.")) return;
-
   const extension = extname(to);
   const options = { width, ...(extension === ".avif" ? AVIF : {}) };
   const hash = await hashFile(from);

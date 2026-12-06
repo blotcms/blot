@@ -1,11 +1,11 @@
 <h1>Images</h1>
 
-<div class="supported-extensions" style="--extension-tint: #DEF2E5; --extension-text: #29774C">
-  <ul role="list" aria-label="File extensions"><li>.png</li><li>.jpeg</li><li>.gif</li><li>.tiff</li><li>.webp</li><li>.avif</li><li>.heic</li><li>.heif</li></ul>
-</div>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 <p>
-  Put images directly into your site's folder and Blot will publish them as posts. If you prefer to keep image files in your
+  Put images directly into your site’s folder and Blot will publish them as posts. If you prefer to keep image files in your
   folder without publishing them as posts, you can turn this off on the
   <a href="/sites/default/settings/images"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M16 13.25A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25V2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75ZM1.75 2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h.94l.03-.03 6.077-6.078a1.75 1.75 0 0 1 2.412-.06L14.5 10.31V2.75a.25.25 0 0 0-.25-.25Zm12.5 11a.25.25 0 0 0 .25-.25v-.917l-4.298-3.889a.25.25 0 0 0-.344.009L4.81 13.5ZM7 6a2 2 0 1 1-3.999.001A2 2 0 0 1 7 6ZM5.5 6a.5.5 0 1 0-1 0 .5.5 0 0 0 1 0Z"></path></svg> Images</span></a>
   page in your dashboard.
@@ -13,8 +13,8 @@
 
 <p>
   Images in formats not widely
-  supported on the web, such as TIFF, WebP and AVIF, are automatically
-  converted into PNG assets when published; the source file in your folder is
+  supported on the web, such as TIFF, WebP and AVIF, are converted to
+  PNG when published; the source file in your folder is
   not modified.
 </p>
 
@@ -23,9 +23,9 @@
 
 <h2>Thumbnails</h2>
 <p>
-  When an image meets the thumbnail requirements, Blot generates thumbnails
-  for an image post so you can show smaller images on an index page, archive,
-  gallery, or social preview without loading the full image. A standalone
+  Blot makes thumbnails of image posts, so templates can show smaller images
+  on an index page, archive, gallery, or social preview without loading the
+  full image. A standalone
   image post uses its image as the source for these thumbnails. For other
   kinds of posts, Blot chooses the first suitable image in the post unless you
   set <code>Thumbnail</code> metadata. See the full
@@ -35,11 +35,11 @@
 
 
 <background class="green">
-  <pre class="folder" title="Your site"><code>Apple.jpeg
-Banana.png
-Cherry.gif
+  <pre class="folder" title="Your site"><code>Gates.jpeg | [img=/images/home-video/gates.jpg]
+Lilacs.png | [img=/images/home-video/lilacs.jpg]
+Portrait.gif | [img=/images/home-video/kush-beggi.jpg]
 Trip to France
-  _image.png
+  _image.png | [img=/images/home-video/sunset.jpg]
   post.txt
 
 </code></pre>
@@ -53,12 +53,17 @@ Trip to France
   <a href="/how/files/markdown#images">Markdown post</a>.
 </p>
 
-<h2>Captioning an image</h2>
+<h2>Captions</h2>
 <p>
-  Blot uses the image's filename, without its extension, to generate both the
-  caption and the alt text for the image. If the filename ends with
-  <code>@2x</code>, Blot adds the necessary retina markup to reference the
-  higher-resolution asset automatically.
+  Blot uses the image's filename, without its extension, as both the caption
+  and the alt text. If a photo has an EXIF description, Blot uses it as the
+  caption instead. Lightroom writes a photo's caption there, and so does Apple
+  Photos when it exports a JPEG. It needs the EXIF setting below to be on.
+</p>
+
+<p>
+  If the filename ends with <code>@2x</code>, Blot serves the larger file to
+  high-density screens.
 </p>
 
 <h2>Change the date of an image post</h2>
@@ -69,11 +74,6 @@ Trip to France
     >image's file name or its path</a
   >
   to set its date.
-</p>
-
-<h2>Captions</h2>
-<p>
-  If a photo has an EXIF description, Blot uses it as the image's caption instead of the file's name. Lightroom writes a photo's caption there, and so does Apple Photos when it exports a JPEG. It needs the EXIF setting below to be on.
 </p>
 
 <h2>EXIF</h2>
@@ -104,4 +104,6 @@ Trip to France
   </tbody>
 </table>
 
-<p>The images themselves which are served on your site always have their EXIF removed regardless of this setting.</p>
+<p>This setting changes only what Blot reads from your photos, not what readers can download. When the <span class="ui-action">Cache</span> image plugin optimizes a JPEG or PNG in a post, the copy it serves has no EXIF data, and neither do thumbnails.</p>
+
+<p>The original file keeps all of its metadata, location included, and <a href="/how#your-folder-is-public">anyone can open it at its own address</a>. Blot also serves the original when the plugin is off or can't optimize the image, when the image's address ends in <code>?static</code>, and for other formats. To keep a photo's location private, remove it before you add the photo to your folder.</p>

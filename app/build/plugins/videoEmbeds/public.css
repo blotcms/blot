@@ -33,3 +33,15 @@ the player fully responsive renders correctly
   height: 100%;
   margin: 0!important
 }
+/* SoundCloud's player has a fixed height, not a ratio */
+
+.soundcloud {
+  width: 100%;
+}
+
+.soundcloud iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+}

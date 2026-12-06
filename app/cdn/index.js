@@ -1,5 +1,7 @@
 const config = require("config");
+const cdnURL = require("documentation/tools/cdn-url-helper");
 const express = require("express");
+const fs = require("fs");
 const cdn = new express.Router();
 const mime = require("mime-types");
 
@@ -27,6 +29,24 @@ const static = (path) =>
 cdn.get("/health", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.send("OK: " + new Date().toISOString());
+});
+
+// Blot's own favicon, so cdn.blot.im shows the same icon as blot.im (the
+// status page shows each monitored host's /favicon.ico). Bunny may keep it
+// for a year whatever the header says: purge /favicon.ico if it changes.
+// Read once at startup, so a request never touches the disk. From app/views,
+// which is always there, not views-built, which the docs build makes later.
+let FAVICON = null;
+try {
+  FAVICON = fs.readFileSync(config.blot_directory + "/app/views/favicon.ico");
+} catch (err) {
+  console.error("[cdn] could not read favicon.ico", err.message);
+}
+
+cdn.get("/favicon.ico", (req, res) => {
+  if (!FAVICON) return res.set("Cache-Control", "no-store").sendStatus(404);
+  res.set("Cache-Control", "public, max-age=86400");
+  res.type("image/x-icon").send(FAVICON);
 });
 
 // Simple CORS middleware
@@ -58,11 +78,49 @@ const documentationStaticImmutable = express.static(config.views_directory, {
   immutable: true,
   fallthrough: false,
 });
-cdn.use("/documentation/v-:version", (req, res, next) =>
-  req.params.version === "missing"
-    ? documentationStatic(req, res, next)
-    : documentationStaticImmutable(req, res, next)
-);
+
+// The version of each file this process serves, hashed once per file. A
+// deploy hands out new URLs from one unit while the CDN may fetch them from
+// the other, still serving the previous files: a URL whose version isn't
+// this process's copy gets a 404. Bunny keeps errors for 5 seconds, so the
+// URL recovers as soon as it reaches a unit with the right file. Neither a
+// no-store 200 nor a no-store redirect works: Bunny caches both for a year
+// whatever the origin says (seen 4 Dec 2026; config/storage-bucket/README.md).
+const servedVersions = new Map();
+
+function servedVersion(path) {
+  if (config.environment === "development")
+    return cdnURL.versionOf(config.views_directory, path);
+
+  if (servedVersions.has(path)) return servedVersions.get(path);
+
+  // Only files that exist are remembered, so requests for made-up paths
+  // can't grow the map
+  const version = cdnURL.versionOf(config.views_directory, path);
+  if (version) servedVersions.set(path, version);
+  return version;
+}
+
+cdn.use("/documentation/v-:version", (req, res, next) => {
+  const version = req.params.version;
+
+  if (version === cdnURL.MISSING) return documentationStatic(req, res, next);
+
+  // express.static refuses paths that climb out of the directory; don't
+  // hash them either
+  if (req.path.split("/").includes("..")) return next();
+
+  const served = servedVersion(req.path);
+  // A file this process doesn't have: express.static answers the 404
+  if (!served) return documentationStaticImmutable(req, res, next);
+
+  if (served !== version) {
+    res.set("Cache-Control", "no-store");
+    return res.sendStatus(404);
+  }
+
+  documentationStaticImmutable(req, res, next);
+});
 
 // The download ZIPs of the demo folders, e.g. /folders/bees-0123456789abcdef.zip,
 // from the storage bucket's private folders/ prefix (templates/demo/

@@ -26,7 +26,7 @@
       properties:
         - name: id
           type: string
-          description: Unique identiﬁer for this link
+          description: Unique identifier for this link
         - name: label
           type: string
           description: Text label for this link
@@ -38,16 +38,16 @@
           description: The metadata set for the page which generated this link.
         - name: active
           type: boolean
-          description: <code>true</code> if you are currently looking at this link
+          description: <code>true</code> if this link is the page being viewed
         - name: first
           type: boolean
           description: <code>true</code> if this link is the first in your menu
         - name: penultimate
           type: boolean
-          description: true if this link is the penultimate link in your menu
+          description: <code>true</code> if this link is second to last in your menu
         - name: last
           type: boolean
-          description: true if this link is the last in your menu
+          description: <code>true</code> if this link is the last in your menu
 
     - name: cacheID
       type: number
@@ -96,15 +96,15 @@
   keys:
     - name: Identity
       type: section
-      description: Core identifiers and naming fields. These are present for entries unless noted otherwise.
+      description: Core identifiers and naming fields. These are present for posts unless noted otherwise.
 
     - name: id
       type: string
-      description: Alias for the [path](#entry.path) property, which uniquely identiﬁes the post.
+      description: Alias for the [path](#entry.path) property, which identifies the post.
 
     - name: guid
       type: string
-      description: Globally unique alpha-numeric identiﬁer for the post.
+      description: Globally unique alphanumeric identifier for the post.
 
     - name: html
       type: string
@@ -128,7 +128,7 @@
 
     - name: tags
       type: array
-      description: "List of tags for the entry. Each item in the list has the following properties:"
+      description: "List of tags for the post. Each item in the list has the following properties:"
       example: |
         {{#entry.tags}}
         <a href="{{url}}">{{tag}}</a>
@@ -178,7 +178,7 @@
 
     - name: backlinks
       type: array
-      description: "A list of all the entries on your site which link to this entry. Each item in the list is an [entry](#entry-properties)."
+      description: "A list of all the posts on your site which link to this post. Each item in the list is an [entry](#entry-properties)."
       example: |
         {{#backlinks}}
         <a href="{{url}}">{{title}}</a>
@@ -272,7 +272,7 @@
 
     - name: metadata
       type: object
-      description: object containing the metadata for the entry, if they exist.
+      description: The metadata for the post, if it has any.
 
     - name: exif
       type: object
@@ -310,7 +310,7 @@
 
     - name: created
       type: number
-      description: The timestamp when the entry was added to Blot, as a Unix timestamp in milliseconds. For the publication date (often derived from metadata or the file path), see [entry.dateStamp](#entry.dateStamp).
+      description: The timestamp when the post was added to Blot, as a Unix timestamp in milliseconds. For the publication date (often derived from metadata or the file path), see [entry.dateStamp](#entry.dateStamp).
       example: "1707096312000"
 
     - name: updated
@@ -320,7 +320,7 @@
 
     - name: summary
       type: string
-      description: Plain text extracted from rendered content, excluding headings (`h1`-`h6`), fenced/code blocks (`pre`, `code`), and non-content structural elements. Whitespace is normalized, then the result is truncated to approximately 150 characters as a heuristic summary target.
+      description: Plain text from the post, without headings or code blocks, cut to about 150 characters.
 
     - name: titleTag
       type: string
@@ -340,7 +340,7 @@
 
     - name: more
       type: boolean
-      description: A boolean value indicating if the post’s teaser property is different to its html property. This is useful for determining whether or not to show 'read more' links.
+      description: A boolean value indicating if the post’s teaser property is different from its html property. This is useful for deciding whether to show “read more” links.
 
     - name: slug
       type: string
@@ -356,23 +356,23 @@
 
     - name: menu
       type: boolean
-      description: “true” if the entry is a page on the menu, “false” if not
+      description: "`true` if the post is a page on the menu"
 
     - name: page
       type: boolean
-      description: “true” if the entry is a page, “false” if not
+      description: "`true` if the post is a page"
 
     - name: deleted
       type: boolean
-      description: “true” if the entry is deleted, “false” if not
+      description: "`true` if the post is deleted"
 
     - name: draft
       type: boolean
-      description: “true” if the entry is a draft, “false” if not
+      description: "`true` if the post is a draft"
 
     - name: scheduled
       type: boolean
-      description: “true” if the entry is scheduled for future publication, “false” if not
+      description: "`true` if the post is scheduled for future publication"
 
 - name: Lists of entries
   keys:
@@ -521,7 +521,7 @@
 
     - name: absolute_urls
       type: function
-      description: The same contents, with any relative URLs fully resolved. This is useful to create an RSS feed, since many clients struggle with relative URLs. For example
+      description: "Returns the block with relative URLs made absolute. Use it in an RSS feed, since many readers can’t handle relative URLs. For example:"
       example: |
         {{#absolute_urls}}
         {{{html}}}
@@ -529,7 +529,7 @@
 
     - name: encode_json
       type: function
-      description: The same contents, encoded appropriately for JSON. This is useful to create a JSON feed. You can use it like this
+      description: "Returns the block encoded for JSON. Use it in a JSON feed. For example:"
       example: |
         {{#encode_json}}
         {{{html}}}
@@ -537,7 +537,7 @@
 
     - name: encode_uri_component
       type: function
-      description: This is useful for forming urls from entry properties
+      description: This is useful for building URLs from post properties.
       example: |
         ?text={{#encode_uri_component}}
         {{title}}
@@ -545,7 +545,7 @@
 
     - name: encode_xml
       type: function
-      description: The same contents, encoded appropriately for XML. This is useful to create a RSS feed. You can use it like this
+      description: "Returns the block encoded for XML. Use it in an RSS feed. For example:"
       example: |
         {{#encode_xml}}
         {{{html}}}

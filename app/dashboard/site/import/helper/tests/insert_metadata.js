@@ -15,4 +15,28 @@ describe("import insert_metadata", function () {
         "Thumbnail: https://example.com/a.jpg Menu: yes\n\n# Two lines\n\nBody"
     );
   });
+
+  it("says a page is a page, so it stays one outside Pages/", async function () {
+    const { content } = await insertMetadata({
+      content: "Body",
+      title: "About",
+      page: true,
+      permalink: "/about",
+    });
+    expect(content).toBe("Link: /about\nPage: yes\n\n# About\n\nBody");
+  });
+
+  it("leaves a page's own Page metadata alone", async function () {
+    const { content } = await insertMetadata({
+      content: "Body",
+      page: true,
+      metadata: { Page: "yes" },
+    });
+    expect(content).toBe("Page: yes\n\nBody");
+  });
+
+  it("adds nothing for a post", async function () {
+    const { content } = await insertMetadata({ content: "Body", page: false });
+    expect(content).toBe("\n\nBody");
+  });
 });

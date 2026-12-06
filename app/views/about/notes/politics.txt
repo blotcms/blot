@@ -5,34 +5,34 @@ We don't believe that any software can be *outside* politics. With that said, we
 
 ## Environment
 
-Blot's servers are located in a [data center](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long-term we would like to own the hardware on which Blot runs, own the data center in which it runs and supply the data center with an off-grid source of renewable energy. 
+Blot's servers are located in a [facility](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long term, we would like to own the hardware on which Blot runs, own the facility in which it runs and supply the facility with an off-grid source of renewable energy. 
 
 ## Open source
 
 Intellectual property as a legal regime has its costs and its benefits. While ideas are inherently free, there can be advantages to establishing legal structures for their protection. However, we think the legal structures we've established to protect intellectual property have metastasized into a system that restricts rather than encourages creative endeavors.
 
-Making Blot's source code public means Blot is more appealing to technical people. More importantly 'open source' implies an insouciance towards money which we like. It is not financially sensible for us to make [Blot's source code](/source-code) available freely under the most permissive license possible. However, we're determined to not sell Blot, ever. Releasing the source code has the benefit of increasing the value of the hosted service to potential customers while reducing the value of Blot if we were to attempt to sell it in a moment of weakness. 
+Making Blot's source code public means Blot is more appealing to technical people. More importantly 'open source' implies an indifference to money which we like. It would not be financially sensible to release [Blot's source code](/about/source-code) under the most permissive license possible, so we use the AGPL. We are also determined never to sell Blot. Releasing the source code has the benefit of increasing the value of the hosted service to potential customers while reducing the value of Blot if we were to attempt to sell it in a moment of weakness. 
 
 
 We also like the spectacle of open source. Work on Blot is done in public. We suspect it's reassuring to potential customers to see [our git commit messages](/updates) neatly formatted on the news page, for them to know that Blot is alive. We like the ideals of the free software movement and we like Richard Stallman. However, we think the *free* part of Stallman's term *free software* is confusing. We're also aware of the politics of the term 'open source', so we avoid both and when we address this topic on Blot's website we say that _Blot's source code is available under the AGPL license_.
 
-# Censorship
+## Censorship
 
 Blot has been running for a while now and there is plenty published on it that we dislike. Since we control Blot's servers, we have the power to remove this material. 
 
-However, we have chosen not to exercise this power. We believe that establishing a system of censorship on Blot will cause more harm. Our [terms](/terms) keep the right to remove material and close accounts. We use it only for illegal material, non-payment or card fraud, never because we dislike what someone has written.
+However, we have chosen not to exercise this power. We believe that establishing a system of censorship on Blot would cause more harm. Our [terms](/terms) keep the right to remove material and close accounts. We use it only for illegal material, non-payment or card fraud, never because we dislike what someone has written.
 
 ## So you accept that free speech can lead to harm?
 
 Yes, we think that being serious about the principle of free speech means accepting that people can say harmful things. We believe that the harm caused by censorship is greater than the harm caused by people speaking freely.
 
-## Will you allow extremists to host websites on Blot? 
+## Will you allow extremists to host websites on Blot?
 
 Yes, as long as they follow the law. For as long as it is legal in the United States to say extreme things it will be possible to say extreme things on Blot.
 
-## So what's your 'content policy'?
+## So what's your policy on what people publish?
 
-Our 'content policy' is *the law*. We're not interested in establishing a pseudo-legal system to litigate what is 'hate' and what isn't, what is 'explicit' and what isn't, what is 'misinformation' and what isn't. We will host it if it's legal for us to do so. If you believe we shouldn't host something, work to change the law. We will follow the law to the letter.
+Our policy is *the law*. We're not interested in establishing a pseudo-legal system to litigate what is 'hate' and what isn't, what is 'explicit' and what isn't, what is 'misinformation' and what isn't. We will host it if it's legal for us to do so. If you believe we shouldn't host something, work to change the law. We will follow the law to the letter.
 
 ## What if a government pressures you?
 
@@ -60,7 +60,7 @@ You can't know for sure but we've felt this way for the last decade.
 
 ## Why do you even care about this?
 
-We want to provide a platform for the interesting and radical even if it means tolerating material that is against the grain. We believe that genius generally has enemies. Culturally, we believe we are living through a dark age and we plan to do what we can to lay the foundation for the rebirth that awaits. 
+We want to provide a platform for the interesting and radical even if it means tolerating material that is against the grain. We believe that genius generally has enemies. Culturally, we believe we are living through a dark age and we plan to do what we can to lay the foundation for a rebirth.
 
 ## What if I still disagree with you?
 

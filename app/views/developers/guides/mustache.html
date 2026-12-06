@@ -4,7 +4,7 @@
 
 
 
-<p>Templates are written in <A href="https://mustache.github.io/mustache.5.html">Mustache</a>. Templates can be used for HTML, CSS, JavaScript, RSS feeds - anything. They works by expanding tags using values provided in a object. For example, the template:</p>
+<p>Templates are written in <A href="https://mustache.github.io/mustache.5.html">Mustache</a>. Templates can produce HTML, CSS, JavaScript, RSS feeds, anything. A template works by replacing tags with values from an object. For example, the template:</p>
 
 
 <pre class="html"><code>Welcome to {{name}}'s site
@@ -26,7 +26,7 @@ Recent posts:
 }
 </code></pre>
 
-<p>Will produce the following output:</p>
+<p>Blot produces this output:</p>
 
 <pre class="html"><code>Welcome to Chris's site
 
@@ -37,10 +37,8 @@ Recent posts:
 
 <p>You can retrieve the JSON used to render your site's template if you append the query string <code>?json=true</code> to any page on your site.</p>
 
-<p></p>
-
-<p>We call it "logic-less" because there are no if statements, else
-clauses, or for loops. Instead there are only tags. Some tags are
+<p>Mustache is “logic-less” because it has no if statements, else
+clauses or for loops, only tags. Some tags are
 replaced with a value, some nothing and others a series of
 values. This document explains the different types of Mustache tags.</p>
 
@@ -113,7 +111,7 @@ list, the HTML between the pound and slash will not be displayed.</p>
 {{/person}}
 </code></pre>
 
-<p>Hash:</p>
+<p>Data:</p>
 
 <pre class="json"><code>{
   "person": false
@@ -143,7 +141,7 @@ loop over collections.</p>
 {{/repo}}
 </code></pre>
 
-<p>Hash:</p>
+<p>Data:</p>
 
 <pre><code>{
   "repo": [
@@ -176,7 +174,7 @@ filters or caching.</p>
 {{/wrapped}}
 </code></pre>
 
-<p>Hash:</p>
+<p>Data:</p>
 
 <pre><code>{
   "name": "Willy",
@@ -205,7 +203,7 @@ context for a single rendering of the block.</p>
 {{/person?}}
 </code></pre>
 
-<p>Hash:</p>
+<p>Data:</p>
 
 <pre><code>{
   "person?": { "name": "Jon" }
@@ -238,7 +236,7 @@ if the key doesn't exist, is false or is an empty list.</p>
 {{/repo}}
 </code></pre>
 
-<p>Hash:</p>
+<p>Data:</p>
 
 <pre><code>{
   "repo": []
@@ -269,7 +267,7 @@ if the key doesn't exist, is false or is an empty list.</p>
 <p>Partials begin with a greater than sign, like <code>{{&gt; box}}</code>.</p>
 
 <p>Partials are rendered at runtime (as opposed to compile time), so
-recursive partials are possible. Just avoid infinite loops.</p>
+recursive partials are possible. Avoid infinite loops.</p>
 
 <p>They also inherit the calling context. Whereas in an [ERB](http://en.wikipedia.org/wiki/ERuby) file you may have
 this:</p>

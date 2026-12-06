@@ -19,7 +19,7 @@ form.folder-input input[type="text"] {
   text-align: right;
 }
 
-form.folder-input .folder-input__error {
+form.folder-input .folder-picker__status {
   flex: 1 1 100%;
   margin: 0;
   font-size: 12px;
@@ -27,6 +27,12 @@ form.folder-input .folder-input__error {
   color: var(--editor-error-color);
 }
 
-form.folder-input .folder-input__error[hidden] {
+form.folder-input .folder-picker__status[hidden] {
   display: none;
+}
+
+/* The shared picker's wrapper takes no box of its own, so its label, field
+   and message lay out as children of the form */
+form.folder-input .folder-picker {
+  display: contents;
 }

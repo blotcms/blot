@@ -43,6 +43,12 @@ const isTemplateEditorFile = (filePath) =>
     filePath
   );
 
+// The template editor's control that the brochure's template pages use too,
+// for trying a template's fonts: template-customise.min.css
+// (js/template-customise.js). Its colours are tried as palettes, styled in
+// css/blot.css.
+const CUSTOMISE_FILES = ["dashboard/template/controls/font.css"];
+
 const isExcludedFromDocumentationBundle = (filePath) =>
   DOCUMENTATION_BUNDLE_EXCLUDES.some((suffix) => filePath.endsWith(suffix));
 
@@ -57,6 +63,7 @@ function bundlesFor(path) {
       windows: true,
       dashboard: true,
       editor: true,
+      customise: true,
     };
 
   // pane's own stylesheets and icons (the watcher passes them as
@@ -67,6 +74,7 @@ function bundlesFor(path) {
       windows: true,
       dashboard: false,
       editor: false,
+      customise: false,
     };
 
   const dashboard = path.includes("dashboard/");
@@ -77,6 +85,7 @@ function bundlesFor(path) {
     windows: false,
     dashboard: shared || (dashboard && !isTemplateEditorFile("/" + path)),
     editor: dashboard && isTemplateEditorFile("/" + path),
+    customise: CUSTOMISE_FILES.includes(path),
   };
 }
 
@@ -194,6 +203,25 @@ module.exports =
         clfdate(),
         "template-editor.min.css built: ",
         prettySize(editorCSS.stats.minifiedSize / 1024)
+      );
+    }
+
+    // The brochure's template pages load template-customise.min.css with
+    // its script. The dashboard's tokens these use are set for them in
+    // css/blot.css (.template-customise).
+    if (build.customise) {
+      const customiseCSS = await mergeCSSFiles(
+        CUSTOMISE_FILES.map((file) => join(source, file)),
+        { callouts: false }
+      );
+      await fs.writeFile(
+        join(destination, "template-customise.min.css"),
+        customiseCSS.styles
+      );
+      console.log(
+        clfdate(),
+        "template-customise.min.css built: ",
+        prettySize(customiseCSS.stats.minifiedSize / 1024)
       );
     }
   };

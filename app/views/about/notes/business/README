@@ -5,7 +5,7 @@ We sell a hosted service to people who want to use Blot. We do not make money an
 
 ## Why isn't Blot free? 
 
-We have to pay for the servers which host your sites somehow. These servers cost money, they sit in a room which costs money and they require power and attention, which cost money. How come so much of the internet is free then? Well instead of paying to use these services, you use them for free and in turn you and your data are sold to others. Though this business model is obviously successful we believe it is deceptive and undignified and we will not participate.
+We have to pay for the servers which host your sites somehow. These servers cost money, they sit in a room which costs money and they require power and attention, which cost money. Why is so much of the internet free? Instead of paying to use these services, you use them for free and in turn you and your data are sold to others. Though this business model is obviously successful we believe it is deceptive and undignified and we will not participate.
 
 Instead, we offer a straightforward proposition: we provide hosting for your websites; you pay us a fee in return.
 
@@ -23,11 +23,11 @@ Many subscription businesses make it hard for customers to cancel their subscrip
 
 ## Sell to individuals rather than organizations
 
-We have chosen to aim the product toward people, rather than business customers in order to reduce the stress involved in running the project. We've also watched a number of services gradually drift in focus over the years as they realize that more money is made in selling to businesses.
+We have chosen to aim the product at people rather than businesses to reduce the stress involved in running the project. We've also watched a number of services gradually drift in focus over the years as they realize that more money is made in selling to businesses.
 
 ## Treat our customers equally
 
-There's something about tiered services which we find tacky, redolent of time poorly spent on an MBA. On Blot, everyone pays the same and everyone receives the same service.
+There's something about tiered services which we find tacky, redolent of time poorly spent on an MBA. On Blot, every new customer pays the same price and everyone receives the same service. When we raise the price, existing customers keep the price they signed up at.
 
 ## Avoid investment and stay profitable
 
@@ -35,7 +35,7 @@ We do not plan to raise investment in Blot. The main concern we'd have with brin
 
 ## Set the price at what we'd pay
 
-We set the price of Blot at whatever we would be comfortable paying ourselves. When we started Blot, it cost $1 a month. We've improved Blot since then and now a site costs $6 a month. We feel that's still a fair price since we provide web hosting and personal support. 
+We set the price of Blot at whatever we would be comfortable paying ourselves. When we started Blot, it cost $1 a month. We've improved Blot since then and now a site costs [$6 a month](/pricing). We feel that's still a fair price since we provide web hosting and personal support. 
 
 We know we could charge more for Blot. However, we're interested in having Blot in the hands of more people, even if it means generating less revenue. 
 
@@ -53,15 +53,15 @@ We do not, never have and never will advertise Blot.
 
 ### Discounts and promotions
 
-We do not offer discounts, out of respect to our customers. 
+We do not offer discounts or promotions: every new customer pays the same price, out of respect to our customers.
 
 ### Trial accounts
 
-If you sign up for Blot and decide it is not for you, we refund you automatically if you delete your account in the first 30 days. You don't need to <a href="/support">contact us</a>, though you're welcome to.
+If you sign up for Blot and decide it is not for you, we refund you automatically if you delete your account in the first 30 days. You don't need to <a href="/contact">contact us</a>, though you're welcome to.
 
 ### Social media
 
-Blot is not on any of those platforms.
+Blot is not on social media.
 
 <h2 id="tools">Tools</h2>
 
@@ -77,7 +77,7 @@ We don't gather analytics data. There are no metrics and there are no A/B tests.
 
 ### Task tracking
 
-We use [a text file](https://github.com/blotcms/blot/blob/master/TODO) to keep track of tasks. If somebody needs to be notified when a task is complete, we include a link to the appropriate email thread in the text file, along with a description of the task. This text-file is checked into version control which means we can easily summarize our completed tasks – the [updates page](/updates) is generated from this file. 
+We use [a text file](https://github.com/blotcms/blot/blob/master/TODO) to keep track of tasks. If somebody needs to be notified when a task is complete, we include a link to the appropriate email thread in the text file, along with a description of the task. This text file is in version control which means we can easily summarize our completed tasks – the [updates page](/updates) is generated from this file. 
 
 ### Accounting
 
@@ -86,10 +86,9 @@ We use a spreadsheet which we update once per month with revenue and costs. Ever
 - Backups (Backblaze, Arq Backup)
 - Payment processing fees (Stripe and PayPal)
 - Domain registration (AWS)
-- Email hosting (Google Workspace)
+- Email hosting (iCloud)
 - Status monitoring (updown.io)
 - Writing and reviewing code (Anthropic, OpenAI)
-- Other software (iCloud)
 
 ### Payment processing
 
@@ -97,17 +96,16 @@ We use Stripe and PayPal to process payments.
 
 <h2 id="running-costs">Running costs</h2>
 
-All of the companies we pay in order to run Blot. We try and keep this list as short as possible.
+Every company we pay to run Blot. We try and keep this list as short as possible.
 
 | Service | Description | Annual cost |
 | --- | --- | ---: |
-| [updown.io](https://updown.io/) | Used to [monitor our servers](https://status.blot.im/) and issue alerts when they become unavailable. Excellent service and support.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $40.84 |
+| [updown.io](https://updown.io/) | Used to [monitor our servers](https://status.blot.im/) and issue alerts when they become unavailable.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $40.84 |
 | [Arq Backup](https://www.arqbackup.com/) | Used in combination with Backblaze to back up the computers we work on.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $69.99 |
 | [Anthropic](https://www.anthropic.com/) | Used to <a href="/about/engineering#tools">generate code</a>, fix bugs, identify problems with running infrastructure.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | $240.00 |
 | [Bunny](https://bunny.net/) | Our CDN, which serves images and files. The cost of data egress from AWS is outrageous and probably what will cause us to eventually move Blot off AWS. Bunny does a good job of mitigating this pain for now.<br><span class="recommended-pill"><span class="icon-checkbox" aria-hidden="true"></span> Recommended</span> | Varies |
-| [iCloud](https://www.apple.com/icloud/) | Used in order to sync your folder from iCloud. | $93.95 |
+| [iCloud](https://www.apple.com/icloud/) | Our email, and the account that syncs your folder from iCloud. | $93.95 |
 | [Backblaze](https://www.backblaze.com/) | We use their cloud storage service B2 to store backups of our work machines and for offsite backups of production data. | $61.32 |
-| [Google Workspace](https://workspace.google.com/) | Google's email, document, storage and collaboration tools. | $109.80 |
 | [OpenAI](https://openai.com/) | Primarily used to review the code generated by Claude Code. | $240.00 |
 | [Stripe](https://stripe.com/) | Used to process card payments. The cost of processing payments pains us greatly. It really ought not to be so expensive. | Varies |
 | [PayPal](https://www.paypal.com/) | Used to process payments from customers who would rather pay with PayPal than by card. | Varies |

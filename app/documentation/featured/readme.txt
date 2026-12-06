@@ -9,6 +9,10 @@ example.com Julius Caesar, politician from Rome
 
 example.com Julius Caesar, politician from Rome, 2019
 
+   End the line with a period to put the site in group 1; the rest are in group 0. The homepage's people strip and Discover's People show as many sites from each group as they can (mix.js):
+
+example.com Julius Caesar, politician from Rome, 2019.
+
 2. Add an image for the site inside the ./avatars folder named for the new host:
 
 example.com.png

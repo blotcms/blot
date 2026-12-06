@@ -3,3 +3,8 @@
 <div class="page-cta-wide">
 {{> page-cta}}
 </div>
+<!-- What a template's page loads to try its colours and fonts
+     (js/template-modal.js), cached before a card is opened -->
+<link rel="prefetch" href="{{#cdn}}/template-customise.min.js{{/cdn}}">
+<link rel="prefetch" href="{{#cdn}}/template-customise.min.css{{/cdn}}">
+<link rel="prefetch" href="{{#cdn}}/templates/customise-fonts.html{{/cdn}}" crossorigin="anonymous">

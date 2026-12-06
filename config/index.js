@@ -161,17 +161,19 @@ module.exports = {
     key: process.env.BLOT_TUMBLR_KEY,
   },
 
+  // A read-only updown.io API key, for whether the service is up in the
+  // public footer (site/service-status.js)
+  updown: {
+    key: process.env.BLOT_UPDOWN_API_KEY,
+  },
+
   stripe: {
     key: process.env.BLOT_STRIPE_KEY,
     secret: process.env.BLOT_STRIPE_SECRET,
     // When set, incoming Stripe webhooks are verified against this signing
-    // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset to
-    // skip verification, preserving the previous behaviour.
+    // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset in
+    // development to skip verification; production requires it.
     webhook_secret: process.env.BLOT_STRIPE_WEBHOOK_SECRET,
-    // The signing secret of the second endpoint, pinned to a newer API
-    // version, which posts to /stripe-webhook?version=... (#3096). Its events
-    // are refused until this is set.
-    webhook_secret_v2: process.env.BLOT_STRIPE_WEBHOOK_SECRET_V2,
     // Blot's plans and prices are in config/billing/prices.js, read through
     // app/models/plans
   },

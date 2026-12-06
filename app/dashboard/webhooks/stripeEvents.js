@@ -1,9 +1,7 @@
-// Handles each Stripe event once, whichever webhook endpoint delivers it.
+// Handles each Stripe event once, however many times Stripe delivers it.
 //
-// While Blot moves to a webhook endpoint pinned to a newer API version
-// (#3096), the old and the new endpoint both deliver every event, with the
-// same event id, so without this a renewal that failed would send OVERDUE
-// twice. Stripe can also deliver one event more than once on its own.
+// Stripe can deliver one event more than once, with the same event id, so
+// without this a renewal that failed could send OVERDUE twice.
 //
 // An event is claimed while it is handled and remembered once it has been.
 // The claim expires, so an event whose handler died with the process (a

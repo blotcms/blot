@@ -71,7 +71,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 
   .documentation-article > background,
   .documentation-article > ul.ignore-file,
-  .documentation-article > ul.clients {
+  .documentation-article > ul.clients,
+  .documentation-article > ul.card-list {
     box-sizing: border-box;
     width: auto;
     max-width: none;
@@ -95,9 +96,17 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
     padding: 0;
   }
 
-  /* Room for the longest name, Word Documents, on one line */
-  .documentation-article > ul.card-grid a {
+  /* Room for the longest name, Word Documents, on one line. Not the
+     compact tiles (how/import_list.html), whose logos sit left and keep
+     their padding (css/card-grid.css) */
+  .documentation-article > ul.card-grid:not(.card-grid-compact) a {
     padding-inline: 2px;
+  }
+
+  /* The compact ones a little tighter, so Squarespace fits */
+  .documentation-article > ul.card-grid-compact a {
+    gap: 8px;
+    padding-inline: 12px 6px;
   }
 }
 
@@ -106,6 +115,12 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 @media (min-width: 1081px) and (max-width: 1199px) {
   .documentation-article > ul.card-grid .card-grid-name {
     font-size: 12px;
+  }
+
+  /* Four compact tiles are too narrow for Squarespace here, so three
+     across, the nine importers in three full rows */
+  .documentation-article > ul.card-grid-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -126,6 +141,20 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
   margin: 16px 0 0;
 }
 
+/* A section's index titled as the templates index is (css/blot.css,
+   .wide-page h1): Developers */
+.documentation-article > h1.documentation-title {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.documentation-article > h1.documentation-title + p {
+  margin-top: 0;
+}
+
 /* The first paragraph under a hidden title (the documentation and About
    indexes) starts level with the sidebar's first link */
 .documentation-article > h1.visually-hidden + p {
@@ -136,7 +165,8 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
    headings, tiles, cards and lists of links stay at 14px */
 .documentation-article > p,
 .documentation-article .steps-progress li,
-.documentation-article > ul:not(.card-grid):not(.home-tools):not(.tool-rows) > li {
+.documentation-article > ul:not(.card-grid):not(.card-list):not(.tool-cells):not(.hosting-stats)
+  > li {
   font-size: 16px;
   line-height: 24px;
 }
@@ -310,6 +340,35 @@ body > .documentation-layout {
   font-weight: 460;
   line-height: 1.2;
   letter-spacing: -.04px;
+}
+
+/* The documentation's sidebar sits in a track the height of its grid row
+   (partials/documentation-layout.html), so it sticks only that far: a
+   sticky grid item would stick down to the grid's end, over the footer.
+   contain: size keeps the track from making the row taller, and the
+   sidebar's margin stops it 300px above the footer, less the footer's own
+   64px margin */
+.documentation-sidebar-track {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  contain: size;
+}
+
+/* The header's white band behind the logo (partials/header.css) as wide
+   as the sidebar, so the sidebar is hidden whole as it scrolls under.
+   Browsers without :has() keep the logo's own band */
+@media (min-width: 1081px) {
+  body:has(.documentation-sidebar-track) .public-header::before {
+    width: calc(var(--page-margin) + 156px + 24px);
+  }
+}
+
+.documentation-sidebar-track > .documentation-sidebar {
+  margin-bottom: 236px;
+  /* Under the header (z-index 10, partials/header.css) as it scrolls
+     away, so the header and its fade pass over it */
+  z-index: 9;
 }
 
 /* The sidebar's links on the article's 20px line, 24px apart */
@@ -521,8 +580,27 @@ body > .documentation-layout {
   color: var(--text-color);
 }
 
+/* A file type's extensions (partials/file-extensions.html), above On this
+   page, its heading as On this page's, and On this page 32px below the
+   pills. The page's own copy at its top is for narrower windows, where
+   this column goes */
+.documentation-toc-extensions {
+  margin: 0 0 32px;
+}
+
+.documentation-toc-extensions .supported-extensions {
+  margin: 0;
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .file-extensions-inline {
+    display: none;
+  }
+}
+
 /* Narrower, the sidebar goes, and Contents takes its place */
 @media (max-width: 1080px) {
+  .documentation-sidebar-track,
   .documentation-sidebar,
   .documentation-toc {
     display: none;
@@ -608,4 +686,274 @@ body > .documentation-layout {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* The domain guide's DNS records (how/configure/domain.html): each value
+   with a quiet copy button after it (js/copy-buttons.js), as Contact's
+   address has (css/public-pages.css) */
+/* Type and Host only as wide as they need, so a value and its button
+   stay on one line on a phone */
+.dns-records {
+  table-layout: auto;
+}
+
+.dns-records th:not(:last-child),
+.dns-records td:not(:last-child) {
+  width: 1%;
+  padding-right: 32px;
+  white-space: nowrap;
+}
+
+.dns-records td:last-child {
+  white-space: nowrap;
+}
+
+.dns-records button.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--medium-text-color);
+  font: inherit;
+  font-size: 13px;
+}
+
+.dns-records button.copy:hover {
+  color: var(--text-color);
+}
+
+/* The Hosting guide's map (how/configure/hosting.html), the column's width,
+   its caption small and grey under it, as Sync's table's is (.sync-speeds) */
+.hosting-map {
+  margin: 20px 0;
+}
+
+.hosting-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hosting-map figcaption {
+  margin: 8px 0 0;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The figures on the hosting guide (how/configure/hosting.html), from
+   updown.io (documentation/hosting-stats): a row of tiles, each a large
+   figure over its label */
+.hosting-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  /* The column's full width, past the 600px measure lists get */
+  max-width: none;
+  margin: 20px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.hosting-stats li {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--large-border-radius);
+  background: var(--background-color);
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.hosting-stats b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-color);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .hosting-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Each city's time under its name */
+.hosting-cities span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rows further apart than the names', each two lines */
+.documentation-article > .about-credits.hosting-cities ul {
+  row-gap: 12px;
+}
+
+.hosting-cities span,
+.hosting-stats-note {
+  color: var(--medium-text-color);
+}
+
+.hosting-stats-note {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The past year as GitHub's contributions calendar: a card, a column a
+   week from Sunday to Saturday, its month above it, a 10px dot a day with
+   3px between. The card is as wide as the year, at most the column's
+   width; where the column is narrower the oldest weeks are cut off on the
+   left, so the latest always show */
+.uptime-calendar {
+  --dot: 10px;
+  --dot-gap: 3px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 20px 0;
+  padding: 16px 16px 12px;
+  /* The same white card as the tiles above */
+  border-radius: var(--large-border-radius);
+  background: var(--background-color);
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+}
+
+.uptime-calendar-grid {
+  display: flex;
+}
+
+/* Weeks that don't fit overflow to the left, where they are clipped */
+.uptime-calendar-weeks {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: var(--dot-gap);
+  min-width: 0;
+  overflow: hidden;
+  /* The cut-off weeks fade out rather than stop at an edge. The column
+     is narrower than the year at every width, so they always are */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
+  mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+
+.uptime-calendar-week,
+.uptime-calendar-weekdays {
+  display: grid;
+  grid-template-rows: 20px repeat(7, var(--dot));
+  row-gap: var(--dot-gap);
+}
+
+.uptime-calendar-week {
+  flex: none;
+}
+
+.uptime-calendar-weekdays {
+  flex: 0 0 30px;
+  margin-right: 4px;
+  overflow: visible;
+  color: var(--light-text-color);
+  font-size: 10px;
+  line-height: var(--dot);
+  white-space: nowrap;
+}
+
+/* The weekday's name a little taller than its row, centred on it */
+.uptime-calendar-weekdays span {
+  display: flex;
+  align-items: center;
+}
+
+.uptime-calendar-month {
+  width: var(--dot);
+  color: var(--light-text-color);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.uptime-calendar-day {
+  display: inline-block;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  /* GitHub's hairline inside each day */
+  box-shadow: inset 0 0 0 1px rgba(27, 31, 35, 0.06);
+}
+
+.uptime-calendar-day.is-up {
+  background: #40c463;
+}
+
+.uptime-calendar-day.is-down {
+  background: #e5484d;
+}
+
+.uptime-calendar-day.is-none {
+  background: #ebedf0;
+}
+
+.uptime-calendar-day.is-outside {
+  visibility: hidden;
+}
+
+/* Under the squares: what they show on the left, the key on the right */
+.uptime-calendar figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.uptime-calendar-legend {
+  white-space: nowrap;
+}
+
+.uptime-calendar-legend .uptime-calendar-day {
+  width: 10px;
+  height: 10px;
+  margin: 0 2px 0 10px;
+  vertical-align: -1px;
+}
+
+.uptime-calendar-legend .uptime-calendar-day:first-child {
+  margin-left: 0;
+}
+
+/* A list of things in place, each beside the green tick of the feature
+   tables on the converter pages (how/files/google-docs.html), on hairline
+   rows (how/configure/hosting.html, Security) */
+.documentation-article > ul.checklist {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article > ul.checklist > li {
+  position: relative;
+  margin: 0;
+  padding: 12px 0 12px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* The 12px tick centred on the first 24px line */
+.documentation-article > ul.checklist .icon-small-check {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  mask-size: 12px;
+  color: green;
 }

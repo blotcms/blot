@@ -68,7 +68,11 @@ module.exports = function uploadRouter({
         return fail(req, res, upload, error);
       }
 
-      const job = init({ blogID: req.blog.id, label });
+      const job = init({
+        blogID: req.blog.id,
+        label,
+        destination: req.importDestination,
+      });
       const releaseUpload = req.retainUpload
         ? req.retainUpload(upload)
         : () => fs.remove(upload.path);

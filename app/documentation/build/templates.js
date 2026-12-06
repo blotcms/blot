@@ -7,8 +7,31 @@ const { execFileSync } = require("child_process");
 const html = require("./html");
 const pane = require("helper/pane");
 const { url: cdnURL } = require("../tools/cdn-url-helper");
+const {
+  colorInputs,
+} = require("../../dashboard/site/template/load/color-inputs");
+const {
+  fontInputs,
+  fontPickerOptions,
+} = require("../../dashboard/site/template/load/font-inputs");
+const palettesFor = require("./template-palettes");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
+
+// The template editor's font control, which each template's page shows for
+// trying its fonts (template.html, js/template-customise.js). Its colours are
+// tried as palettes instead (template-palettes.js).
+const controlsDirectory = path.join(
+  __dirname,
+  "../../views/dashboard/template/controls"
+);
+
+// The list of fonts those controls open, built once from the editor's
+// (controls/font-picker-popup.html) beside the pages, and fetched from the
+// CDN when a page needs it. It names the CDN's origin as CDN_ORIGIN_TOKEN,
+// which js/template-customise.js replaces with the origin it fetched it from.
+const FONT_LIST = "customise-fonts.html";
+const CDN_ORIGIN_TOKEN = "%%BLOT_CDN_ORIGIN%%";
 const outputDirectory = path.join(config.views_directory, "templates");
 const templatesSourceDirectory = path.join(__dirname, "../../templates/source");
 
@@ -197,6 +220,63 @@ const folderPreviewForTemplate = (
     : DEFAULT_FOLDER_PREVIEW;
 };
 
+// What a template's example folder holds, for the dialog its Download
+// folder button opens (template.html): how many files of each kind, its
+// folders, and whether its names carry dates or tags, which the dialog
+// then explains. Undefined without a tree in the manifest
+const FILE_KINDS = [
+  ["picture", "pictures", /\.(jpe?g|png|gif|webp|heic|avif|tiff?)$/i],
+  ["text file", "text files", /\.(md|markdown|txt)$/i],
+  ["Word document", "Word documents", /\.docx?$/i],
+  ["HTML file", "HTML files", /\.html?$/i],
+];
+
+const folderInfoForTemplate = (template, manifest = loadManifest()) => {
+  const tree = (manifest[template.demo_folder] || {}).fullTree || [];
+  if (!tree.length) return undefined;
+
+  const files = [];
+  const folders = [];
+  const walk = (nodes) =>
+    nodes.forEach((node) => {
+      if (node.type === "file") files.push(node.name);
+      else {
+        if (node.depth === 0) folders.push(node.name);
+        walk(node.children || []);
+      }
+    });
+  walk(tree);
+
+  const counts = FILE_KINDS.map(([one, many, pattern]) => {
+    const n = files.filter((name) => pattern.test(name)).length;
+    return n ? `${n} ${n === 1 ? one : many}` : null;
+  }).filter(Boolean);
+  const known = files.filter((name) =>
+    FILE_KINDS.some(([, , pattern]) => pattern.test(name))
+  ).length;
+  if (files.length > known) {
+    const n = files.length - known;
+    counts.push(`${n} other ${n === 1 ? "file" : "files"}`);
+  }
+
+  return {
+    files: `${files.length} ${files.length === 1 ? "file" : "files"}`,
+    kinds:
+      counts.length > 1
+        ? counts.slice(0, -1).join(", ") + " and " + counts[counts.length - 1]
+        : counts[0],
+    folders: !folders.length
+      ? undefined
+      : folders.length === 1
+        ? `a folder named ${folders[0]}`
+        : folders.length > 5
+          ? `${folders.length} folders, among them ${folders.slice(0, 3).join(", ")} and ${folders[3]}`
+          : `folders named ${folders.slice(0, -1).join(", ")} and ${folders[folders.length - 1]}`,
+    dated: files.some((name) => /(^|\/)\d{4}-\d{2}-\d{2}/.test(name)),
+    tagged: files.some((name) => /\[[^\]]+\]/.test(name)),
+  };
+};
+
 // One "now" per build, so the folder windows' dates are as fresh as the deploy (pane PLAN.md, "Fresh dates").
 const BUILD_NOW = pane.isoNow();
 
@@ -216,6 +296,8 @@ const folderHTMLForTemplate = (
       // The homepage shows it on hover: the folder's top level as icons
       view: "icons",
       now: BUILD_NOW,
+      // The template screenshots' lighter shadow (css/home.css scales it)
+      shadow: "soft",
     })
     .html.replace(/<img src="/g, '<img data-pane-src="');
 
@@ -244,8 +326,64 @@ const loadPartials = async () => {
     "utf8"
   );
 
+  partials.font = await fs.readFile(
+    path.join(controlsDirectory, "font.html"),
+    "utf8"
+  );
+
   return partials;
 };
+
+// A font's specimen as the CDN at origin serves it
+const withSpecimenOrigin = (font, origin) =>
+  font.specimenURL
+    ? {
+        ...font,
+        specimenURL: font.specimenURL.split(config.cdn.origin).join(origin),
+      }
+    : font;
+
+// What a template's page needs for its colours and fonts to try, from its
+// locals as the template editor reads them (dashboard/site/template/load),
+// or null if it has neither. Colours are tried as whole palettes
+// (template-palettes.js), not one at a time. Only the font, not its size, can be changed:
+// there is no stepper. origin: the demo they're tried on, which
+// blog/middleware/demo-overrides.js renders with them, its host left for
+// the served page to fill in, like preview_host below.
+const customiseFor = (template, locals) => {
+  const palettes = palettesFor(colorInputs(locals));
+  const fonts = fontInputs(locals).map(({ key, label, value }) => ({
+    key,
+    label,
+    // A font with no id (Magazine's) has no name either, which Mustache
+    // would otherwise look for further up and find the template's
+    value: { name: null, ...withSpecimenOrigin(value, SERVED_CDN_ORIGIN) },
+    stepper: null,
+  }));
+
+  if (!palettes.length && !fonts.length) return null;
+
+  return {
+    origin: `${config.protocol}preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
+    palettes,
+    fonts,
+    singleFontInput: fonts.length === 1,
+  };
+};
+
+// The list of fonts (see FONT_LIST)
+const renderFontList = async () =>
+  mustache.render(
+    await fs.readFile(
+      path.join(controlsDirectory, "font-picker-popup.html"),
+      "utf8"
+    ),
+    {
+      fontPickerOptions: fontPickerOptions().map((font) =>
+        withSpecimenOrigin(font, CDN_ORIGIN_TOKEN)
+      ),
+    }
+  );
 
 // "Latest" sorting is driven by each template's most recent commit,
 // so it stays accurate without a value anyone has to remember to update.
@@ -348,10 +486,13 @@ const readTemplates = async () => {
     const pkg = await fs.readJson(packagePath);
     const latest_commit = getLatestCommitTimestamp(slug);
 
+    const demo_folder = (pkg.locals && pkg.locals.demo_folder) || "david";
+
     templates.push({
       name: NAME_MAP[slug] || slug[0].toUpperCase() + slug.slice(1),
       slug,
-      demo_folder: (pkg.locals && pkg.locals.demo_folder) || "david",
+      demo_folder,
+      customise: customiseFor({ slug, demo_folder }, pkg.locals),
       source: `https://github.com/blotcms/blot/tree/master/app/templates/source/${slug}`,
       // Estimated for now (see package.json) — there's no usage tracking
       // to derive this from yet.
@@ -372,6 +513,7 @@ const readTemplates = async () => {
       // manifest (templates/demo/zip). None if the build skipped it.
       zip_path: (manifest[template.demo_folder] || {}).zip,
       zip_size: formatSize((manifest[template.demo_folder] || {}).size),
+      folder_info: folderInfoForTemplate(template, manifest),
     }));
 };
 
@@ -482,6 +624,7 @@ module.exports = async () => {
   // reachable and the next cache save keeps it.
   const bakedOutputs = [
     "index.html",
+    FONT_LIST,
     ...categories.map((category) =>
       path.join(`for-${category.slug}`, "index.html")
     ),
@@ -502,6 +645,11 @@ module.exports = async () => {
   await fs.copy(viewsDirectory, outputDirectory, {
     filter: (src) => path.relative(viewsDirectory, src) !== "index.html",
   });
+
+  await fs.outputFile(
+    path.join(outputDirectory, FONT_LIST),
+    await renderFontList()
+  );
 
   await renderView(
     "index.html",
@@ -544,6 +692,22 @@ module.exports = async () => {
     return { slug, name };
   };
 
+  // Up to four others in a template's category, the most popular first,
+  // for Similar templates at the foot of its page (template.html)
+  const similar = (template) =>
+    ordered
+      .filter(
+        (other) =>
+          other !== template &&
+          categories.some(
+            (c) =>
+              c.templates.includes(template.slug) &&
+              c.templates.includes(other.slug)
+          )
+      )
+      .slice(0, 4)
+      .map((other) => ({ ...other, loading: "lazy" }));
+
   for (const template of templates) {
     // The CDN is cdn.<host> (config.cdn.origin), and like preview_host the
     // host is filled in when the page is served.
@@ -567,6 +731,7 @@ module.exports = async () => {
       zip,
       previous: neighbour(template, -1),
       next: neighbour(template, 1),
+      similar: similar(template),
     };
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;

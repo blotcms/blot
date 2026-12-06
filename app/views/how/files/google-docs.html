@@ -1,10 +1,10 @@
 <h1>Google Docs</h1>
 
-<div class="supported-extensions" style="--extension-tint: #DCE7F8; --extension-text: #2A64B9">
-  <ul role="list" aria-label="File extensions"><li>.gdoc</li></ul>
-</div>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
-<p>Blot will automatically publish Google Docs inside your folder when you sync your folder with <a href="/how/sync/google-drive">Google Drive</a>. Changes you make to a Google Doc usually appear on your site within a few seconds, even while you are still typing.</p>
+<p>Blot publishes Google Docs in your folder when you sync it with <a href="/how/sync/google-drive">Google Drive</a>. Changes you make to a Google Doc usually appear on your site within a few seconds, even while you are still typing.</p>
 
 <h2>Metadata</h2>
 
@@ -90,19 +90,19 @@ The rest of your post goes here.
 <p>You can also use a single-celled table to mark up a code block. For example:</p>
 <p><span class="ui-action">Insert</span> then <span class="ui-action">Table</span> then <span class="ui-action">1 x 1</span></p>
 
-<p>If you create a double celled table, with two rows, you can specify the language of the code in the first cell to enable syntax highlighting:</p>
+<p>If you create a table with two rows, you can specify the language of the code in the first cell to enable syntax highlighting:</p>
 <p><span class="ui-action">Insert</span> then <span class="ui-action">Table</span> then <span class="ui-action">2 x 1</span></p>
-
-<div class="guide-callout guide-callout--info">
-    <p>
-  <strong>Tip:</strong> To avoid Google Docs’ “smart quotes” (curly quotes), press <kbd>Command</kbd> + <kbd>Z</kbd> immediately after typing quotation marks. This will undo the automatic replacement of your straight quotes with curly quotes.</p>
-</div>
 
 <p>
     This follows the same convention as the
     <a href="https://workspace.google.com/marketplace/app/code_blocks/100740430168">Code Blocks</a>
     app for Google Docs. You do not need to install the app to use code blocks in Google Docs with Blot.
   </p>
+
+<div class="guide-callout guide-callout--info">
+    <p>
+  <strong>Tip:</strong> To avoid Google Docs’ “smart quotes” (curly quotes), press <kbd>Command</kbd> + <kbd>Z</kbd> immediately after typing quotation marks. This will undo the automatic replacement of your straight quotes with curly quotes.</p>
+</div>
 
 <h2>Footnotes</h2>
 

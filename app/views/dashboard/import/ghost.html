@@ -53,6 +53,8 @@
     <input type="url" name="siteURL" id="ghost-site-url" placeholder="https://example.com" style="width:100%;max-width:600px;box-sizing:border-box;" autocomplete="url" aria-describedby="ghost-site-url-hint">
     <p id="ghost-site-url-hint" style="margin:6px 0 0;color:var(--light-text-color);font-size:var(--small-font-size)">Blot downloads your images from here. Leave it empty if the export has none.</p>
 
+    {{> import-destination}}
+
     <div class="buttons">
       <button type="submit">Start import</button>
       <a href="{{{importBase}}}">Cancel</a>

@@ -38,6 +38,7 @@ const zip = require("templates/demo/zip");
 const tools = require("./tools");
 const templates = require("./templates");
 const generateThumbnail = require("./generate-thumbnail");
+const screenshotCopies = require("./screenshot-copies");
 const featuredAvatar = require("./featured-avatar");
 
 // The longer side of the video thumbnail's photos, in px
@@ -45,12 +46,6 @@ const HOME_VIDEO_ICON = 80;
 // The width of the larger copies the thumbnail's site shows, in px
 const HOME_VIDEO_LARGE = 640;
 
-// The template screenshots' copies, 0-<width>.webp (0-card.webp at 840) and
-// 0-<width>.avif. The cards show at 90 to 430px wide and use up to 840; the
-// template's page shows it at about half the window's width, up to 1600
-const CARD_WIDTHS = [240, 360, 480, 640];
-const PAGE_WIDTHS = [1200, 1600];
-const AVIF_WIDTHS = [...CARD_WIDTHS, 840, ...PAGE_WIDTHS];
 const gitCommits = require("../tools/git-commits").build;
 const prerender = require("../prerender");
 
@@ -89,6 +84,12 @@ function scriptInputs() {
     join(__dirname, "html.js"),
     join(__dirname, "tools.js"),
     join(__dirname, "templates.js"),
+    join(__dirname, "template-palettes.js"),
+    // templates.js bakes the template's colours (as palettes) and the
+    // template editor's font controls into each template's page
+    join(__dirname, "../../dashboard/site/template/load/color-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/font-inputs.js"),
+    join(__dirname, "../../dashboard/site/template/load/util/font.js"),
     join(__dirname, "pageSpecificAssets.js"),
     // This file's own copy step (handle) and the thumbnails it makes
     __filename,
@@ -133,11 +134,15 @@ async function viewSignatures() {
   return signatures;
 }
 
-async function recordBuildState(skipZip) {
+// views: the signatures taken before the build began (viewSignatures()),
+// not after it. A view that changes while it runs (a branch switch or merge
+// writing files, an edit) then still counts as changed at the next start,
+// rather than being recorded as built from the copy it never read.
+async function recordBuildState(skipZip, views) {
   await fs.outputJson(BUILD_STATE_PATH, {
     scripts:
       (skipZip ? NO_ZIP_PREFIX : "") + (await fingerprintFiles(scriptInputs())),
-    views: await viewSignatures(),
+    views,
   });
 }
 
@@ -567,32 +572,16 @@ const handle =
           { width: 48 }
         );
         if (basename(path) === "0.png") {
-          await generateThumbnail(
+          await screenshotCopies(
             join(SOURCE_DIRECTORY, path),
-            join(DESTINATION_DIRECTORY, dirname(path), "0-card.webp"),
-            { width: 840 }
+            join(DESTINATION_DIRECTORY, dirname(path))
           );
-          // The template cards' srcset (index.html, templates/
-          // template-list.html): the cards show at 90 to 430px wide, so
-          // a browser picks the nearest of these for its screen instead
-          // of downscaling the 840px copy
-          for (const width of [...CARD_WIDTHS, ...PAGE_WIDTHS]) {
-            await generateThumbnail(
-              join(SOURCE_DIRECTORY, path),
-              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.webp`),
-              { width }
-            );
-          }
-          // The same in AVIF, which browsers that read it take instead
-          // (<picture> in index.html, templates/template-list.html and
-          // templates/template.html)
-          for (const width of AVIF_WIDTHS) {
-            await generateThumbnail(
-              join(SOURCE_DIRECTORY, path),
-              join(DESTINATION_DIRECTORY, dirname(path), `0-${width}.avif`),
-              { width }
-            );
-          }
+        }
+        if (basename(path) === "0.mobile.png") {
+          await screenshotCopies.mobile(
+            join(SOURCE_DIRECTORY, path),
+            join(DESTINATION_DIRECTORY, dirname(path))
+          );
         }
       } else if (
         path.startsWith("images/home-video/") &&
@@ -666,9 +655,12 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
 
   // Fingerprint (development only)
   let hash = null;
+  let views = null;
   let upToDate = false;
 
   if (config.environment === "development") {
+    // Both taken before anything is built (see recordBuildState)
+    views = await viewSignatures();
     hash = await logBuildStep(
       "hashing views and build scripts",
       computeViewsHash
@@ -703,7 +695,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
       );
       if (built) {
         await recordBuildHash(hash, skipZip);
-        await recordBuildState(skipZip);
+        await recordBuildState(skipZip, views);
       }
       upToDate = true;
     }
@@ -789,7 +781,7 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     // failed does the same, rather than staying broken until it next changes.
     if (config.environment === "development" && !copied.includes(false)) {
       await recordBuildHash(hash, skipZip);
-      await recordBuildState(skipZip);
+      await recordBuildState(skipZip, views);
     }
   }
 
@@ -808,11 +800,17 @@ async function buildDocumentation({ watch = false, skipZip = false } = {}) {
     const enqueue = createWatchQueue(async (batch) => {
       await withDocumentationBuildLock(async () => {
         await fs.remove(BUILD_HASH_PATH);
+        // Taken before the batch is rebuilt, as at start (recordBuildState):
+        // a file written while it runs is left for the next batch, or the
+        // next start if the server stops first, rather than recorded as built
+        const development = config.environment === "development";
+        const hash = development ? await computeViewsHash() : null;
+        const views = development ? await viewSignatures() : null;
         const results = [];
         for (const filePath of batch) results.push(await handler(filePath));
-        if (config.environment === "development" && !results.includes(false)) {
-          await recordBuildHash(await computeViewsHash(), skipZip);
-          await recordBuildState(skipZip);
+        if (development && !results.includes(false)) {
+          await recordBuildHash(hash, skipZip);
+          await recordBuildState(skipZip, views);
         }
       });
       // The local proxy caches the site's pages, as in production, where a

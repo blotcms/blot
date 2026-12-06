@@ -1,0 +1,23 @@
+Winter newsletter
+
+*You received this email because you subscribed to [Blot’s newsletter](https://blot.im/news). You can [unsubscribe](https://blot.im/news/cancel) at any time. Please reply directly to this email if you have any thoughts or questions.*
+
+**New features**
+
+**Changes**
+
+**Bugs fixed**
+
+**Questions**
+
+**Mistakes**
+
+When you disconnected [Google Drive](https://blot.im/how/sync/google-drive) from your site, Blot stopped syncing your folder but kept the editor access you had given it when you shared the folder during setup. The disconnect page said Blot would no longer access your folder. That was true of what Blot did, since nothing synced after a disconnect, but Blot could still have reached the folder, and it shouldn’t have kept that access.
+
+Blot can only reach folders you share with it, never the rest of your Google Drive, and it doesn’t sync a folder once its site is disconnected. Disconnecting now removes Blot’s access to the folder as well. I also removed Blot’s access to the folders of sites that had disconnected before this fix. A few folders that are shared publicly by link remain visible to anyone with the link, Blot included, but Blot can no longer edit them. You can check which folders are shared with Blot, and stop sharing any of them, from the Share settings of the folder in Google Drive.
+
+**Plans for this season**
+
+If you have any thoughts or questions about any of this, please don’t hesitate to reply directly to this email.
+
+Sincerely, David
