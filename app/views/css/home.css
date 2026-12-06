@@ -243,6 +243,14 @@
   border-radius: 5px;
 }
 
+/* It keeps its size on hover: pointing anywhere on the row lights the
+   play button instead (.video-link-play) */
+.docs-video .home-video,
+.docs-video .home-video:hover {
+  transform: none;
+  transition: none;
+}
+
 /* 80 / 1280, the smaller card's width over the scene's */
 .docs-video .home-video-scene {
   transform: scale(0.0625);
@@ -315,7 +323,8 @@
 }
 
 .video-link:hover .video-link-play,
-.video-link:focus-visible .video-link-play {
+.video-link:focus-visible .video-link-play,
+.docs-video:hover .video-link-play {
   background: var(--brochure-accent-color);
   color: #fff;
   transform: scale(1.06);
