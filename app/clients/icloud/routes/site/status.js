@@ -10,6 +10,7 @@ const notificationCap = require("../../util/notificationCap");
 const syncReport = require("clients/util/syncReport");
 const stampLastSync = require("./stampLastSync");
 const messenger = require("sync/messenger");
+const { SETUP_FAILED } = require("../../error");
 
 const RESYNC_DEDUP_WINDOW_MS = 10 * 1000;
 // Process-local resync deduplication: if multiple Node processes handle requests,
@@ -25,6 +26,37 @@ const notifyResyncRequested = notificationCap({
   max: 1,
   resetAfterMs: 60 * 60 * 1000,
 });
+
+// A failed setup emails the admin, at most once per blog per hour: a person
+// often retries several times in a row. Every setup failed for days in Dec
+// 2026 without anyone hearing about it (the macserver had lost its macOS
+// Automation permissions, so every AppleScript hung).
+const notifySetupFailed = notificationCap({
+  name: "icloud-setup-failed",
+  max: 1,
+  resetAfterMs: 60 * 60 * 1000,
+});
+
+// Never throws: the email must not get in the way of the status update
+async function emailSetupFailure(blogID, status) {
+  try {
+    const [blog, account] = await Promise.all([
+      Blog.get({ id: blogID }),
+      database.get(blogID),
+    ]);
+    await notifySetupFailed(blogID, () => {
+      email.ICLOUD_SETUP_FAILED(null, {
+        blogID,
+        handle: (blog && blog.handle) || blogID,
+        error: status.error,
+        reason: status.setupErrorReason || null,
+        sharingLink: (account && account.sharingLink) || "(none)",
+      });
+    });
+  } catch (err) {
+    console.error("Failed to email setup failure", blogID, err.message);
+  }
+}
 
 // Longest macserver-supplied failure reason kept for the email.
 const MAX_REASON_LENGTH = 500;
@@ -339,6 +371,9 @@ module.exports = async function (req, res) {
     // so we never hold the macserver's status request open while it waits on us.
     try {
       res.send("ok");
+
+      if (status.errorCode === SETUP_FAILED)
+        await emailSetupFailure(blogID, status);
 
       const { done, folder } = await establishSyncLock(blogID);
 

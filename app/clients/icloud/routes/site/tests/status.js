@@ -13,12 +13,13 @@ const stampLastSyncPath = require.resolve("../stampLastSync");
 const messengerPath = require.resolve("sync/messenger");
 
 describe("icloud status route", function () {
-  // The resync email cap counts in Redis, so its counts outlive a spec
+  // The email caps count in Redis, so their counts outlive a spec
   const clearEmailCap = () =>
     require("models/client").del(
-      ["blog_a", "blog_b"].map(
-        (id) => "notify-cap:icloud-resync-requested:" + id
-      )
+      ["blog_a", "blog_b"].flatMap((id) => [
+        "notify-cap:icloud-resync-requested:" + id,
+        "notify-cap:icloud-setup-failed:" + id,
+      ])
     );
 
   const originals = new Map();
@@ -72,7 +73,7 @@ describe("icloud status route", function () {
     },
   });
 
-  let emails, syncs, fixes, stored, releases, events, blog;
+  let emails, setupEmails, syncs, fixes, stored, releases, events, blog;
 
   // A lock like establishSyncLock's, counting how often it is released
   const makeLock = () => ({
@@ -96,6 +97,7 @@ describe("icloud status route", function () {
     jasmine.clock().mockDate(new Date());
 
     emails = [];
+    setupEmails = [];
     syncs = [];
     fixes = [];
     stored = [];
@@ -144,6 +146,9 @@ describe("icloud status route", function () {
     mockModule(emailPath, {
       ICLOUD_RESYNC_ISSUE: async (_, locals) => {
         emails.push(locals);
+      },
+      ICLOUD_SETUP_FAILED: async (_, locals) => {
+        setupEmails.push(locals);
       },
     });
   });
@@ -600,5 +605,43 @@ describe("icloud status route", function () {
 
     await postAgain({ permission: "readWrite" });
     expect(stored[1]).toEqual({ permission: null, permissionSince: null });
+  });
+
+  it("emails a failed setup once per blog per hour", async function () {
+    const status = require(statusPath);
+    const fail = (body) =>
+      status(
+        {
+          header: () => "blog_a",
+          body: Object.assign(
+            { acceptedSharingLink: false, errorCode: "SETUP_FAILED" },
+            body
+          ),
+        },
+        fakeRes()
+      );
+
+    await fail({
+      error: "iCloud took too long to share the folder.",
+      setupErrorReason: "TIMEOUT",
+    });
+    await fail({ error: "Command timed out after 25000ms" });
+
+    expect(setupEmails.length).toBe(1);
+    expect(setupEmails[0].handle).toBe("a");
+    expect(setupEmails[0].reason).toBe("TIMEOUT");
+    expect(setupEmails[0].sharingLink).toBe(
+      "https://www.icloud.com/iclouddrive/x"
+    );
+
+    // A deleted folder is not a setup failure
+    await status(
+      {
+        header: () => "blog_b",
+        body: { error: "Blog directory deleted", errorCode: "SOURCE_MISSING" },
+      },
+      fakeRes()
+    );
+    expect(setupEmails.length).toBe(1);
   });
 });
