@@ -66,9 +66,19 @@
   background: var(--light-background-color);
 }
 
+/* The same size, weight and black on Discover as on the homepage's People
+   strip (css/home.css), not the documentation layout's 13px, weight 460
+   and #111 the column around it takes (css/documentation-layout.css) */
+.discover-people ul {
+  --text-color: #000;
+}
+
 .discover-people-text {
   display: block;
   min-width: 0;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .discover-people-name,

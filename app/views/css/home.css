@@ -811,12 +811,6 @@
   margin: 0;
 }
 
-/* Each picture beside its name and role, the longer ones cut short
-   (css/discover.css, .discover-people-name) */
-.home-people-strip .discover-people-text {
-  font-size: 12px;
-}
-
 /* The heading a link on to Discover that looks no different, but for the
    focus ring; the templates' heading too (.home-carousel-heading) */
 .home-people-strip h2 a,
