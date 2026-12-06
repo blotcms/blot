@@ -53,25 +53,25 @@ const label = ([n, lon, lat, side], cls) => {
   const [x, y] = projection([lon, lat]);
   const t =
     side === "l"
-      ? [x - 14, y + 7, "end"]
+      ? [x - 11, y + 6, "end"]
       : side === "bl"
-        ? [x + 8, y + 30, "end"]
+        ? [x + 6, y + 24, "end"]
         : side === "b"
-          ? [x, y + 30, "middle"]
-          : [x + 14, y + 7, "start"];
+          ? [x, y + 24, "middle"]
+          : [x + 11, y + 6, "start"];
   return { x: r(x), y: r(y), tx: r(t[0]), ty: r(t[1]), anchor: t[2], n, cls };
 };
 const dots = EDGES.map((e) => label(e, "edge"));
 const o = label(ORIGIN, "origin");
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="22">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
 <path d="${path({ type: "Sphere" })}" fill="#f4f3f1"/>
 <path d="${path(geo.geoGraticule10())}" fill="none" stroke="#e6e4e0" stroke-width="0.6"/>
 <path d="${path(land)}" fill="#d9d7d2"/>
 <g fill="#3784f4" stroke="#fff" stroke-width="2">
-${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="9"/>`).join("\n")}
+${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="6.5"/>`).join("\n")}
 </g>
-<rect x="${o.x - 9}" y="${o.y - 9}" width="18" height="18" fill="#111" stroke="#fff" stroke-width="2"/>
-<g fill="#343433" stroke="#f4f3f1" stroke-width="6" paint-order="stroke" stroke-linejoin="round">
+<rect x="${o.x - 6.5}" y="${o.y - 6.5}" width="13" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
+<g fill="#343433" stroke="#f4f3f1" stroke-width="5" paint-order="stroke" stroke-linejoin="round">
 ${dots
   .concat([o])
   .map(
