@@ -39,6 +39,11 @@ async function build() {
     .split("\n")
     .filter((i) => i)
     .map((line) => {
+      // A line ending in a period puts its site in group 1, the rest are in
+      // group 0. The people lists show the two groups in equal numbers
+      // (documentation/featured/mix.js)
+      var group = /\.\s*$/.test(line) ? 1 : 0;
+      line = line.replace(/\.\s*$/, "");
       var words = line.split(" ");
       var link = "https://" + words[0];
       var rest = words.slice(1).join(" ");
@@ -61,6 +66,7 @@ async function build() {
         host,
         name,
         bio,
+        group,
         tenureStartYear,
         avatar: join(
           avatarDirectory,

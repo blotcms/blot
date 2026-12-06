@@ -3,10 +3,11 @@
      (js/discover.js): in partials/discover-people-list.html and in the
      homepage's People strip (index.html). documentation/discover.js
      (people) gives the list as `sites`, every featured person, those
-     past the few shown hidden until js/people-pick.js picks. Each fades
+     past the few shown hidden until js/people-pick.js picks, as many from
+     each group (data-group, documentation/featured/mix.js). Each fades
      in, words and all, once its avatar has loaded (css/fade.css). -->
 {{#sites}}
-<li class="{{#hidden}}is-unpicked{{/hidden}}" data-person>
+<li class="{{#hidden}}is-unpicked{{/hidden}}" data-person data-group="{{group}}">
   <a target="_blank" rel="noopener" href="{{{link}}}" data-fade-group>
     <img class="discover-people-avatar" src="{{#cdn}}{{{image}}}{{/cdn}}" alt="" width="32" height="32" loading="lazy" decoding="async" data-fade />
     <span class="discover-people-text">
