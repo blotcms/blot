@@ -96,9 +96,17 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
     padding: 0;
   }
 
-  /* Room for the longest name, Word Documents, on one line */
-  .documentation-article > ul.card-grid a {
+  /* Room for the longest name, Word Documents, on one line. Not the
+     compact tiles (how/import_list.html), whose logos sit left and keep
+     their padding (css/card-grid.css) */
+  .documentation-article > ul.card-grid:not(.card-grid-compact) a {
     padding-inline: 2px;
+  }
+
+  /* The compact ones a little tighter, so Squarespace fits */
+  .documentation-article > ul.card-grid-compact a {
+    gap: 8px;
+    padding-inline: 12px 6px;
   }
 }
 
@@ -107,6 +115,12 @@ html:has(.documentation-layout)::-webkit-scrollbar-thumb {
 @media (min-width: 1081px) and (max-width: 1199px) {
   .documentation-article > ul.card-grid .card-grid-name {
     font-size: 12px;
+  }
+
+  /* Four compact tiles are too narrow for Squarespace here, so three
+     across, the nine importers in three full rows */
+  .documentation-article > ul.card-grid-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
