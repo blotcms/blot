@@ -856,13 +856,15 @@ body > .documentation-layout {
 }
 
 /* The past year as GitHub's contributions calendar: a column a week from
-   Sunday to Saturday, a 10px dot a day with 3px between, under a timeline
+   Sunday to Saturday, an 8px dot a day with 5px between, under a timeline
    notched where each month begins, its name centred under the notch. As wide as
    the year, at most the column's width; where the column is narrower the
    oldest weeks are cut off on the left, so the latest always show */
 .uptime-calendar {
-  --dot: 10px;
-  --dot-gap: 3px;
+  /* Each day a 13px cell, an 8px dot and the 5px gap after it
+     (documentation/hosting-stats/build.js, WEEK_PX and DOT_PX) */
+  --dot: 8px;
+  --dot-gap: 5px;
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
@@ -979,8 +981,8 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-legend .uptime-calendar-day {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   margin: 0 2px 0 10px;
   vertical-align: -1px;
 }

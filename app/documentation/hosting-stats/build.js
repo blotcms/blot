@@ -29,8 +29,9 @@ const OUTPUT = join(__dirname, "stats.json");
 
 const DAY = 24 * 60 * 60 * 1000;
 const CALENDAR_DAYS = 365;
-// The calendar's columns: a 10px dot and the 3px gap after it
-const DOT_PX = 10;
+// The calendar's columns: an 8px dot and the 5px gap after it
+// (css/documentation-layout.css, .uptime-calendar)
+const DOT_PX = 8;
 const WEEK_PX = 13;
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
