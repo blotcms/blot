@@ -556,9 +556,10 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     display: none;
   }
 
-  /* Room on the right for the 40px menu button and the 8px gap before it */
+  /* Room on the right for the menu button, whose 40px target reaches 9px
+     past the gutter (below), and the gap before it */
   .public-header .public-account {
-    margin-right: 48px;
+    margin-right: 41px;
     margin-left: auto;
   }
 
@@ -581,7 +582,9 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
     position: absolute;
     /* level with Sign up's centre */
     top: 12px;
-    right: 18px;
+    /* The 22px icon's right edge on the 20px gutter: the 40px target
+       reaches 9px past it */
+    right: 11px;
     display: block;
     box-sizing: border-box;
     width: 40px;
