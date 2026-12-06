@@ -1299,16 +1299,20 @@ describe("git store commit", function () {
         "Import from Ghost (export.zip)"
       );
 
-      await expectAsync(
-        commit({
+      let error;
+      try {
+        await commit({
           store,
           cache,
           lock,
           path: "/new/c.txt",
           contents: "c",
           message: "Two\nlines",
-        })
-      ).toBeRejectedWithError(/one line/);
+        });
+      } catch (err) {
+        error = err;
+      }
+      expect(error && error.message).toMatch(/one line/);
     });
 
     it("makes no commit and writes nothing when every file already has its contents", async function () {

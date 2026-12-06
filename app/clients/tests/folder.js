@@ -156,6 +156,7 @@ describe("clients/folder", function () {
         expect(client.writeMany.calls.argsFor(0)).toEqual([
           this.blog.id,
           sources,
+          {},
         ]);
         expect(client.write).not.toHaveBeenCalled();
       });
