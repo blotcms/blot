@@ -62,7 +62,7 @@ async function waitForUnpaidInvoices(client, customerID) {
   for (;;) {
     var res = await client.invoices.list({ customer: customerID });
     var invoices = res.data.filter(function (invoice) {
-      return stripe.invoiceUnpaid(invoice) && invoice.status !== "void";
+      return stripe.invoiceOwed(invoice);
     });
 
     if (invoices.length) return invoices;

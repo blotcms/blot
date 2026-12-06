@@ -93,6 +93,10 @@ site.get("/currency", (req, res, next) => {
   res.json({ currency: currency.suggest(req) });
 });
 
+// Whether the service is up, which the public footer's script asks for
+// (partials/footer.html), from updown.io and kept for a minute
+site.get("/service-status", require("./service-status"));
+
 // The documentation
 // ------------
 // The least important application. It serves the documentation

@@ -145,7 +145,7 @@ async function unpaidInvoices(customer) {
 
   return invoices.data
     .filter(function (invoice) {
-      return stripeClients.invoiceUnpaid(invoice) && invoice.status !== "void";
+      return stripeClients.invoiceOwed(invoice);
     })
     .reverse();
 }

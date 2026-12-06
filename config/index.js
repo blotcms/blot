@@ -161,6 +161,12 @@ module.exports = {
     key: process.env.BLOT_TUMBLR_KEY,
   },
 
+  // A read-only updown.io API key, for whether the service is up in the
+  // public footer (site/service-status.js)
+  updown: {
+    key: process.env.BLOT_UPDOWN_API_KEY,
+  },
+
   stripe: {
     key: process.env.BLOT_STRIPE_KEY,
     secret: process.env.BLOT_STRIPE_SECRET,

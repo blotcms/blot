@@ -57,7 +57,7 @@ async function listUnpaidInvoices(req, res, next) {
   try {
     const invoices = await stripe
       .client()
-      .invoices.list({ customer: req.customer });
+      .invoices.list({ customer: req.customer, limit: 100 });
 
     res.locals.amountDue = 0;
 
@@ -65,7 +65,7 @@ async function listUnpaidInvoices(req, res, next) {
     let currency;
 
     invoices.data.forEach(function (invoice) {
-      if (stripe.invoiceUnpaid(invoice)) {
+      if (stripe.invoiceOwed(invoice)) {
         res.locals.amountDue += invoice.amount_due;
         currency = currency || invoice.currency;
       }
