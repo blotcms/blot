@@ -248,40 +248,39 @@ Heading Here
   // Syncs 30 posts one after another, which takes longer than the default
   // 5 seconds on a busy runner. A spec that times out keeps running into the
   // next one, which then fails on this one's expectations.
-  for (let n = 0; n < 30; n++)
-    it(
-      "will read the titles in batches " + n,
-      async function () {
-        const Entry = require("models/entry");
-        const { titleIndex } = require("build/plugins/wikilinks/byTitle");
+  it(
+    "will read the titles in batches",
+    async function () {
+      const Entry = require("models/entry");
+      const { titleIndex } = require("build/plugins/wikilinks/byTitle");
 
-        // More posts than byTitle reads at once (25)
-        const files = [];
-        for (let i = 0; i < 30; i++) {
-          files.push({
-            path: `/Post ${i}.md`,
-            content: `Link: post-${i}\n# Post number ${i}`,
-          });
-        }
-
-        await new Promise((resolve, reject) =>
-          this.syncAndCheck(files, [], (err) => (err ? reject(err) : resolve()))
-        );
-
-        const get = spyOn(Entry, "get").and.callThrough();
-        const titles = await titleIndex(this.blog.id)();
-
-        const batches = get.calls.allArgs().map((args) => args[1].length);
-        expect(Math.max(...batches)).toBeLessThanOrEqual(25);
-        expect(titles.length).toEqual(30);
-        expect(titles).toContain({
-          title: "Post number 7",
-          url: "/post-7",
-          path: "/Post 7.md",
+      // More posts than byTitle reads at once (25)
+      const files = [];
+      for (let i = 0; i < 30; i++) {
+        files.push({
+          path: `/Post ${i}.md`,
+          content: `Link: post-${i}\n# Post number ${i}`,
         });
-      },
-      60 * 1000
-    );
+      }
+
+      await new Promise((resolve, reject) =>
+        this.syncAndCheck(files, [], (err) => (err ? reject(err) : resolve()))
+      );
+
+      const get = spyOn(Entry, "get").and.callThrough();
+      const titles = await titleIndex(this.blog.id)();
+
+      const batches = get.calls.allArgs().map((args) => args[1].length);
+      expect(Math.max(...batches)).toBeLessThanOrEqual(25);
+      expect(titles.length).toEqual(30);
+      expect(titles).toContain({
+        title: "Post number 7",
+        url: "/post-7",
+        path: "/Post 7.md",
+      });
+    },
+    60 * 1000
+  );
 
   describe("in an image's EXIF ImageDescription", function () {
     const image = require("path").join(
