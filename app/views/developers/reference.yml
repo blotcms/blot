@@ -509,6 +509,31 @@
           type: number
           description: The number of entries with this tag.
 
+- name: Password page
+  keys:
+    - name: password
+      type: object
+      description: |
+        Available in `password.html`, the view shown to visitors when a site is password protected. If a template has no `password.html`, a built-in page is shown instead. The page must contain a form that sends a POST to `/__blot/password` with an input named `password`, and a hidden input named `then` so the visitor returns to the page they asked for. After a wrong password the page is shown again with `password.wrong` set.
+      properties:
+        - name: wrong
+          type: boolean
+          description: True when the last password entered was wrong.
+        - name: limited
+          type: boolean
+          description: True after too many attempts. The visitor can try again in a few minutes.
+        - name: then
+          type: string
+          description: The path the visitor asked for.
+      example: |
+        {{#password.wrong}}<p>That password isn't right. Try again.</p>{{/password.wrong}}
+        <form method="post" action="/__blot/password">
+          <input type="hidden" name="then" value="{{password.then}}">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password">
+          <button>Continue</button>
+        </form>
+
 - name: Utilities
   keys:
     - name: Utilities usage

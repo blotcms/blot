@@ -3,6 +3,7 @@ const config = require("config");
 const logContext = require("helper/logContext");
 const { getBlog } = require("../lib/models");
 const fromCloudflare = require("../lib/fromCloudflare");
+const password = require("./password");
 
 module.exports = async function vhosts(req, res, next) {
   req.log("Loading blog");
@@ -125,6 +126,11 @@ module.exports = async function vhosts(req, res, next) {
     logContext.set({ blog: blog.id });
 
     req.log("loaded blog");
+
+    // A password protected site (#3207). A public one has no accessVersion
+    // and pays for nothing but this check.
+    if (blog.accessVersion) return password(req, res, next);
+
     return next();
   } catch (error) {
     return next(error);

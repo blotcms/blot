@@ -56,6 +56,7 @@ function hiddenBecause(record, blog, entry, shown) {
   if (blog.isDisabled) return "The site is disabled";
   if (blog.includeInDiscover !== true)
     return "The site has turned off Discover";
+  if (blog.accessVersion) return "The site is password protected";
   if (!entry || entry.deleted) return "The post was deleted";
   if (entry.draft || entry.scheduled || !entry.url)
     return "The post is not published";
@@ -137,6 +138,7 @@ function screenshotCard(record, blog) {
   else if (blog.isDisabled) hidden = "The site is disabled";
   else if (blog.includeInDiscover !== true)
     hidden = "The site has turned off Discover";
+  else if (blog.accessVersion) hidden = "The site is password protected";
   else if (!record.photos.length) hidden = "The screenshot is missing";
 
   const item = {

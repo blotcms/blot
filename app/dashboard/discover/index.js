@@ -41,6 +41,7 @@ async function load(ref) {
 function refusal(loaded) {
   const { blog, entry } = loaded;
   if (!blog || blog.isDisabled) return "The site no longer exists.";
+  if (blog.accessVersion) return "The site is password protected.";
   if (!entry || entry.deleted || entry.draft || entry.scheduled || !entry.url)
     return "The post is not published.";
   return null;
