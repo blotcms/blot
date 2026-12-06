@@ -5,13 +5,13 @@ We don't believe that any software can be *outside* politics. With that said, we
 
 ## Environment
 
-Blot's servers are located in a [data center](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long term, we would like to own the hardware on which Blot runs, own the data center in which it runs and supply the data center with an off-grid source of renewable energy. 
+Blot's servers are located in a [facility](https://www.aboutamazon.eu/news/innovation/amazon-wind-and-solar-farms) that is [powered by renewable energy](https://www.aboutamazon.com/news/aws/data-center-oregon-renewable-energy). In the long term, we would like to own the hardware on which Blot runs, own the facility in which it runs and supply the facility with an off-grid source of renewable energy. 
 
 ## Open source
 
 Intellectual property as a legal regime has its costs and its benefits. While ideas are inherently free, there can be advantages to establishing legal structures for their protection. However, we think the legal structures we've established to protect intellectual property have metastasized into a system that restricts rather than encourages creative endeavors.
 
-Making Blot's source code public means Blot is more appealing to technical people. More importantly 'open source' implies an indifference to money which we like. It would not be financially sensible to release [Blot's source code](/source-code) under the most permissive license possible, so we use the AGPL. We are also determined never to sell Blot. Releasing the source code has the benefit of increasing the value of the hosted service to potential customers while reducing the value of Blot if we were to attempt to sell it in a moment of weakness. 
+Making Blot's source code public means Blot is more appealing to technical people. More importantly 'open source' implies an indifference to money which we like. It would not be financially sensible to release [Blot's source code](/about/source-code) under the most permissive license possible, so we use the AGPL. We are also determined never to sell Blot. Releasing the source code has the benefit of increasing the value of the hosted service to potential customers while reducing the value of Blot if we were to attempt to sell it in a moment of weakness. 
 
 
 We also like the spectacle of open source. Work on Blot is done in public. We suspect it's reassuring to potential customers to see [our git commit messages](/updates) neatly formatted on the news page, for them to know that Blot is alive. We like the ideals of the free software movement and we like Richard Stallman. However, we think the *free* part of Stallman's term *free software* is confusing. We're also aware of the politics of the term 'open source', so we avoid both and when we address this topic on Blot's website we say that _Blot's source code is available under the AGPL license_.

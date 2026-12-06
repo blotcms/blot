@@ -20,7 +20,7 @@
 <aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
   <h2 id="home-people-strip-heading"><a href="/discover">People who use Blot</a></h2>
   <div class="discover-people">
-    <ul data-people-pick="{{stripPeople.count}}">
+    <ul data-people-pick="{{stripPeople.count}}" data-people-lead="{{stripPeople.lead}}">
       {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
       <li class="home-people-strip-more"><a class="small-button" href="/discover" aria-label="More people on Discover"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>
     </ul>
@@ -75,7 +75,10 @@
       </div>
       <div class="home-carousel-foot">
         <h2 class="home-carousel-heading"><a href="/templates">Templates</a></h2>
-        <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+        <div class="home-carousel-intro">
+          <p>Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks, or edit its code and make your own.</p>
+          <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+        </div>
         <div class="home-carousel-arrows">
           <button class="home-carousel-arrow" type="button" data-home-carousel-prev aria-label="Previous templates">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
@@ -103,7 +106,7 @@
     <div class="home-pricing">
       {{> pricing-plan}}
       <div class="home-pricing-note">
-        <p>Blot is funded by its customers and no one else: no investors, no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
+        <p>Blot is funded by its customers and no one else. It has no investors and no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
         <p class="home-onward"><a class="link-pill" href="/about"><span>About Blot</span></a></p>
       </div>
     </div>
@@ -144,7 +147,7 @@
       </details>
       <details>
         <summary>Can I use my own domain?</summary>
-        <p>Yes. A custom domain and SSL cost nothing extra. <a href="/how/configure/domain">How to use your domain</a>.</p>
+        <p>Yes. Using your own domain, with SSL, is included as part of the service. <a href="/how/configure/domain">How to use your domain</a>.</p>
       </details>
     </div>
 

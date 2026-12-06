@@ -85,6 +85,17 @@ module.exports = function (req, res, next) {
 
   res.locals.selected[slugs[slugs.length - 1] + "Index"] = "selected";
 
+  // The documentation and the developer guide share a layout, a sidebar
+  // beside the page (partials/documentation-layout.html), each with its
+  // own links
+  res.locals.developerDocs = !!res.locals.selected.developers;
+  // The sidebar's and Contents' names (partials/documentation-layout.html),
+  // worked out here: sections inside an attribute don't survive the build
+  res.locals.docsNavLabel = res.locals.developerDocs
+    ? "Developers"
+    : "Documentation";
+  res.locals.docsLayout = !!res.locals.selected.how || res.locals.developerDocs;
+
   // Handle index page of site.
   if (req.originalUrl === "/") res.locals.selected.index = "selected";
 

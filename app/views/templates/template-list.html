@@ -41,33 +41,22 @@
     {{/sidebar}}
 
     <ul class="home-template-grid">
-      {{#allTemplates}}
+      {{#allTemplates}}{{> template-card}}{{/allTemplates}}
+      {{^category}}{{^searchQuery}}
+      <!-- Last on the index, on to the developer docs: a white card
+           (css/card-grid.css) the size of a template's, with Examples'
+           icon from developers/index.html (css/home.css) -->
       <li>
-        <a class="home-template" href="/templates/{{slug}}">
-          <div class="home-template-stage" aria-hidden="true" inert>
-            <!-- sizes is half again the card's width: a copy no more than a
-                 little wider than the card looks softer than the 840px one
-                 scaled down, so the browser picks the next size up. The
-                 widths are made by documentation/build/index.js, in AVIF for the
-                 browsers that read it and WebP for the rest -->
-            <picture>
-              <source type="image/avif"
-                srcset="{{#cdn}}/images/examples/{{slug}}/0-240.avif{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.avif{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w"
-                sizes="(max-width: 1000px) calc(52.5vw - 30px), (max-width: 1080px) calc(35.25vw - 33px), calc(26.25vw - 30px)">
-              <img class="home-template-screenshot"
-                src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
-                srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
-                sizes="(max-width: 1000px) calc(52.5vw - 30px), (max-width: 1080px) calc(35.25vw - 33px), calc(26.25vw - 30px)"
-                width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade="transition">
-            </picture>
-            <div class="home-template-folder">{{{folder_html}}}</div>
+        <a class="home-template home-template-developers" href="/developers">
+          <div class="home-template-stage" aria-hidden="true">
+            <svg class="home-template-developers-icon" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#FCDFD4"/><g stroke="#FF5310" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M25 24l-8 8 8 8M39 24l8 8-8 8"/></g></svg>
           </div>
           <div class="home-template-caption">
-            <span>{{name}}</span>
+            <span>Make your own template</span>
           </div>
         </a>
       </li>
-      {{/allTemplates}}
+      {{/searchQuery}}{{/category}}
     </ul>
   </section>
 </div>

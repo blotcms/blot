@@ -133,13 +133,9 @@ documentation.get(
   [
     "/about",
     "/about/{*splat}",
-    "/support",
     "/contact",
-    "/status",
-    "/source-code",
     "/terms",
     "/privacy",
-    "/developers",
     "/updates",
     "/updates/{*splat}",
     "/questions",
@@ -153,6 +149,10 @@ documentation.get(
     next();
   }
 );
+
+// The uptime and response times on the hosting guide, from updown.io
+// (hosting-stats/build.js)
+documentation.get("/how/configure/hosting", require("./hosting-stats"));
 
 // The video thumbnail (partials/video-thumbnail.html) on the homepage and the
 // documentation page
@@ -284,6 +284,10 @@ documentation.use("/templates/fonts", require("./fonts"));
 documentation.use("/developers", require("./developers"));
 
 documentation.get("/sitemap.xml", require("./sitemap"));
+
+// sitemap.html is the XML view above, which would otherwise be served
+// as a blank page at /sitemap
+documentation.get("/sitemap", (req, res) => res.redirect(301, "/sitemap.xml"));
 
 documentation.use("/about", require("./about.js"));
 

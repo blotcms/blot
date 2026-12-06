@@ -145,10 +145,14 @@ footer.site-footer .site-footer-brand {
   margin-top: 48px;
 }
 
+/* Set as the column headings are (footer.site-footer h2): 12px in their
+   grey */
 footer.site-footer .site-footer-note {
   max-width: none;
   margin: 0;
-  font: inherit;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+  letter-spacing: 0;
 }
 
 /* When Blot began and the status: links in the row's grey, blue when
@@ -158,12 +162,9 @@ footer.site-footer .site-footer-status {
   color: inherit;
 }
 
-/* The status: a blue dot and a small, light word */
+/* The status, set as the note and the column headings are */
 footer.site-footer .site-footer-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #767676;
+  color: rgba(0, 0, 0, 0.54);
   font: 400 12px / 16px var(--font-family);
   white-space: nowrap;
 }
@@ -173,18 +174,9 @@ footer.site-footer .site-footer-status:hover {
   color: var(--accent-color);
 }
 
-/* The Create a website buttons' blue (css/home.css, .home-intro-cta) */
-.site-footer-dot {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgb(0, 113, 227);
-}
-
 /* Red while a check on the status page is down (partials/footer.html) */
-.site-footer-status.is-down .site-footer-dot {
-  background: #d93025;
+footer.site-footer .site-footer-status.is-down {
+  color: #d93025;
 }
 
 .site-footer-sr {
@@ -207,8 +199,10 @@ footer.site-footer .site-footer-status:hover {
     column-gap: var(--page-gutter);
   }
 
+  /* Five groups, two to each of the page's columns, the last half empty */
   .site-footer-groups {
     grid-column: 2 / span 3;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .site-footer-note {

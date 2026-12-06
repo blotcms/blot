@@ -138,7 +138,7 @@
   .home-hero {
     min-height: 284px;
     min-height: calc(max(50vh, 380px) - 96px);
-    padding: 16px 0 32px;
+    padding: 48px 0 32px;
   }
 }
 
@@ -223,6 +223,7 @@
    two minutes" (a round play button, the words, the length), and the
    thumbnail on the right, smaller than the homepage's (how/index.html) */
 .docs-video {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -241,7 +242,27 @@
   flex: 0 0 auto;
   margin: 0;
   border-radius: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* It keeps its size on hover: pointing anywhere on the row lights the
+   play button instead (.video-link-play) */
+.docs-video .home-video,
+.docs-video .home-video:hover {
+  transform: none;
+  transition: none;
+}
+
+/* The whole row opens the video: the line's link stretches over the box,
+   under the thumbnail, which opens it too (data-watch-trigger) */
+.docs-video .video-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.docs-video .home-video {
+  z-index: 1;
 }
 
 /* 80 / 1280, the smaller card's width over the scene's */
@@ -316,7 +337,8 @@
 }
 
 .video-link:hover .video-link-play,
-.video-link:focus-visible .video-link-play {
+.video-link:focus-visible .video-link-play,
+.docs-video:hover .video-link-play {
   background: var(--brochure-accent-color);
   color: #fff;
   transform: scale(1.06);
@@ -628,7 +650,9 @@
   margin: -18px 0 0 -18px;
   border-radius: 50%;
   background: rgb(0 0 0 / 55%);
-  transition: background-color 200ms ease;
+  /* The documentation's play button's (.video-link-play) */
+  transition: background-color .2s cubic-bezier(.645, .045, .355, 1),
+    transform .3s cubic-bezier(.16, 1, .3, 1);
 }
 
 .home-video-play::after {
@@ -641,9 +665,18 @@
   content: "";
 }
 
+/* Blue with its white arrow when pointed at, as the documentation's
+   (.video-link-play) */
 .home-video:hover .home-video-play,
 .home-video:focus-visible .home-video-play {
-  background: rgb(0 0 0 / 75%);
+  background: var(--brochure-accent-color);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-video-play {
+    transition: none;
+  }
 }
 
 .home-template-screenshot,
@@ -809,12 +842,6 @@
 .home-people-strip li {
   min-width: 0;
   margin: 0;
-}
-
-/* Each picture beside its name and role, the longer ones cut short
-   (css/discover.css, .discover-people-name) */
-.home-people-strip .discover-people-text {
-  font-size: 12px;
 }
 
 /* The heading a link on to Discover that looks no different, but for the
@@ -1026,7 +1053,7 @@
    arrows at the right, as the People strip's heading */
 .home-carousel-foot {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--page-gutter);
   margin-top: 16px;
   /* The arrows' height (css/base.css, .home-carousel-arrow) from the
@@ -1039,8 +1066,26 @@
   margin-left: auto;
 }
 
-.home-carousel-foot > .home-onward {
+/* What a template is and how to change it, with See all templates under
+   it, beside the heading: the heading on the paragraph's first line */
+.home-carousel-intro {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-carousel-intro > p {
+  max-width: 600px;
   margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home-carousel-foot .home-carousel-heading {
+  line-height: 24px;
+}
+
+.home-carousel-intro > .home-onward {
+  margin-top: 16px;
   font-size: 14px;
   line-height: 20px;
 }
@@ -1072,6 +1117,18 @@
 @media (max-width: 768px) {
   .home-templates {
     --carousel-cards: 1.2;
+  }
+
+  /* On phones the heading and the arrows on one line, the paragraph
+     under them across the column */
+  .home-carousel-foot {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .home-carousel-intro {
+    flex-basis: 100%;
+    order: 3;
   }
 }
 
@@ -1405,6 +1462,28 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
   object-fit: cover;
   object-position: top;
+}
+
+/* The index's last card, on to the developer docs: the site's white card
+   (css/card-grid.css, css/base.css --card-ring) instead of the grey */
+.home-template-developers {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
+}
+
+.home-template-developers:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+}
+
+.home-template-developers-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
 }
 
 /* Quiet, but readable on the grey (4.8:1) */

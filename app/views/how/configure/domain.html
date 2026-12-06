@@ -68,14 +68,15 @@
   create a <code>CNAME</code> record for <code>www</code> with the value
   <code>blot.im</code> as well, and Blot will redirect
   <em>www.example.com</em> to <em>example.com</em>, over HTTPS too. It works
-  the other way round as well: if your site uses <em>www.example.com</em>,
+  the other way round as well. If your site uses <em>www.example.com</em>,
   point the apex domain at Blot with an <code>ALIAS</code> or
   <code>A</code> record and Blot will redirect <em>example.com</em> to
   <em>www.example.com</em>.
 </p>
 
 <h2>Reference for DNS records</h2>
-<table>
+<!-- Each value with a copy button (js/copy-buttons.js, css/documentation-layout.css) -->
+<table class="dns-records">
   <thead>
     <tr>
       <th>Type</th>
@@ -87,17 +88,17 @@
     <tr>
       <td>CNAME</td>
       <td>www</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>ALIAS</td>
       <td>@</td>
-      <td>blot.im</td>
+      <td><code>blot.im</code><button class="copy" data-copy="blot.im" aria-label="Copy blot.im"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
     <tr>
       <td>A</td>
       <td>@</td>
-      <td>{{ ip }}</td>
+      <td><code>{{ ip }}</code><button class="copy" data-copy="{{ ip }}" aria-label="Copy {{ ip }}"><span class="icon-copy" aria-hidden="true"></span>Copy</button></td>
     </tr>
   </tbody>
 </table>
@@ -119,4 +120,4 @@
 </ul>
 
 <h2>Having trouble setting up your domain?</h2>
-<p><a href="/support">Contact support</a> and we’ll help.</p>
+<p><a href="/contact">Contact support</a> and we’ll help.</p>

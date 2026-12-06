@@ -1,8 +1,8 @@
 zacharykeeting.com Zachary Keeting, artist
 www.wordloaf.org Andrew Janjigian, baker
 keywords.oxus.net Kerim Friedman, anthropologist
-discombobulated.co.nz Jessica Nickelsen, writer
-blog.aurynn.com Aurynn Shaw, software engineer
+discombobulated.co.nz Jessica Nickelsen, writer.
+blog.aurynn.com Aurynn Shaw, software engineer.
 iiiiiiiii.in Ishtaarth Dalmia, writer
 www.failuretolerated.com Sean McCoy, game designer
 vaughntan.org Vaughn Tan, writer, 2019
@@ -13,50 +13,47 @@ benlog.net Ben Greenberg, journalist
 www.letterspace.org Robert van Vliet, writer
 inhab.it Wil Turner, writer
 www.skellis.net Simon Ellis, artist
-ianamurray.work Iana Murray, journalist
+ianamurray.work Iana Murray, journalist.
 www.dustinsenos.com Dustin Senos, designer
 theocasciani.page Théo Casciani, writer
-www.emilycass.org Emily Cass, architect
-jessytuddenham.com Jessy Tuddenham, dancer
+www.emilycass.org Emily Cass, architect.
+jessytuddenham.com Jessy Tuddenham, dancer.
 bnjmnmddn.com Benjamin Madden, academic
-www.jsoliday.com J. Soliday, musician
 tellyou.today Neale Stokes, librarian
 poetry.bencallahan.com Ben Callahan, poet
 spittingdog.net Dave Haysom, translator
-reillybrennan.com Reilly Brennan, venture capitalist
+reillybrennan.com Reilly Brennan, investor
 max.engineer Max Chernyak, software engineer
-oliviaastawood.com Olivia Wood, writer
+oliviaastawood.com Olivia Wood, writer.
 www.nitinpai.in Nitin Pai, think-tank director
 jeankapsa.com Jean Kapsa, pianist
 www.declad.com Lewis Martin, architect
 notesof.com Thibault Michel, designer
-meredithgran.com Meredith Gran, cartoonist
-ellanew.com Ellane W, designer
-alongtheray.com Raymond Hines, writer
+meredithgran.com Meredith Gran, cartoonist.
+ellanew.com Ellane, designer.
 matthiaszeeb.net Matthias Zeeb, economist
-simonuvarov.com Simon Uvarov, software engineer
-erinkissane.com Erin Kissane, writer
-nonaneva.com ノナネヷ, artist
+erinkissane.com Erin Kissane, writer.
+nonaneva.com ノナネヷ, artist.
 ilovewasting.ink Peter Orosz, writer
 vesikar.com Yash Vesikar, computer scientist
 words.studiopallister.com James Pallister, writer
-www.gillianrosselli.com Gillian Rosselli, artist
-www.caitlinmrivers.com Caitlin Rivers, epidemiologist
+www.gillianrosselli.com Gillian Rosselli, artist.
+www.caitlinmrivers.com Caitlin Rivers, epidemiologist.
 www.audunberdal.no Audun Berdal, designer
 www.amirsharif.com Amir Sharif, software engineer
-www.hayalpozanti.com Hayal Pozanti, artist
+www.hayalpozanti.com Hayal Pozanti, artist.
 www.rossrichardson.com Ross Richardson, cinematographer
-alineleynen.com Aline Leynen, jeweller
+alineleynen.com Aline Leynen, jeweller.
 robinschoenbaechler.com Robin Schoenbaechler, designer
-www.stephgreen.co.uk Steph Green, writer
-davidelitompkins.com David Eli Tompkins, painter
+www.stephgreen.co.uk Steph Green, writer.
+davidelitompkins.com David Eli Tompkins, artist
 tormodotterjohansen.se Tormod Johansen, academic
-merissalombardo.com Merissa Lombardo, production designer
-alyssabrocato.com Alyssa Brocato, cinematographer
+merissalombardo.com Merissa Lombardo, production designer.
+alyssabrocato.com Alyssa Brocato, cinematographer.
 shaileshchitnis.com Shailesh Chitnis, journalist
-elenarazlogova.net Elena Razlogova, historian
-maggiewangphotography.com Maggie Wang, academic
+elenarazlogova.net Elena Razlogova, historian.
+maggiewangphotography.com Maggie Wang, academic.
 chuckpearson.blog Chuck Pearson, designer
 garywebbracing.com Gary Webb, racing driver
-vichhika.com Vichhika Tep, designer
-koalanguage.org Juliet Birch, linguist
+vichhika.com Vichhika Tep, designer.
+koalanguage.org Juliet Birch, linguist.

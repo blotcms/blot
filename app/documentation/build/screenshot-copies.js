@@ -18,7 +18,7 @@ const AVIF_WIDTHS = [...CARD_WIDTHS, 840, ...PAGE_WIDTHS];
 // would link to copies that aren't there, so the image build
 // (config/docker/Dockerfile) sets BLOT_REQUIRE_AVIF and fails without them.
 // Elsewhere (the test image, which has no encoder) they are left out
-module.exports = async function screenshotCopies(source, directory) {
+async function screenshotCopies(source, directory) {
   await fs.ensureDir(directory);
 
   await generateThumbnail(source, join(directory, "0-card.webp"), {
@@ -45,4 +45,33 @@ module.exports = async function screenshotCopies(source, directory) {
         "encoder installed?): " +
         missing.join(", ")
     );
-};
+}
+
+// The phone screenshot's copies (images/examples/<slug>/0.mobile.png, 800
+// by 1300 at two pixels to the point): 0.mobile-<width>.webp and .avif.
+// The template's page shows it at 400/1280ths of the desktop screenshot's
+// width, about 100 to 300px (templates/template.html)
+const MOBILE_WIDTHS = [240, 400, 800];
+
+async function mobileScreenshotCopies(source, directory) {
+  await fs.ensureDir(directory);
+
+  const missing = [];
+
+  for (const width of MOBILE_WIDTHS) {
+    await generateThumbnail(source, join(directory, `0.mobile-${width}.webp`), {
+      width,
+    });
+    const to = join(directory, `0.mobile-${width}.avif`);
+    await generateThumbnail(source, to, { width });
+    if (!(await fs.pathExists(to))) missing.push(to);
+  }
+
+  if (missing.length && process.env.BLOT_REQUIRE_AVIF)
+    throw new Error(
+      "Could not make the phone screenshot's AVIF copies: " + missing.join(", ")
+    );
+}
+
+module.exports = screenshotCopies;
+module.exports.mobile = mobileScreenshotCopies;

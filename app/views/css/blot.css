@@ -619,6 +619,130 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
+/* The folder behind the demo in the left column, under the screenshots,
+   in a grey 4:3 card of its own as the screenshot's
+   (.template-preview-link): 60% of the card's width, as the templates
+   index's cards show it on hover (css/home.css, .home-template-folder) */
+.template-preview-folder {
+  margin: 16px 0 0;
+}
+
+/* Its folder can't be selected as text, and its window is a link that
+   downloads it, as wide as the folder would be; pointing at it fades it */
+.template-preview-folder {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.template-preview-folder-download {
+  display: block;
+  width: 60%;
+  border-radius: 5px;
+}
+
+.template-folder-card.template-preview-folder
+  .template-preview-folder-download
+  .template-folder {
+  width: 100%;
+  transition: opacity 150ms ease;
+}
+
+.template-preview-folder-download:hover .template-folder,
+.template-preview-folder-download:focus-visible .template-folder {
+  opacity: 0.6;
+}
+
+.template-preview-folder-download:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+/* Download example folder, a full-width button under the two above, as
+   wide as them; it opens the dialog below */
+/* 8px under the two above, as they are apart */
+.template-page-actions + .template-folder-actions {
+  margin-top: -16px;
+}
+
+.template-folder-wrapper .template-folder-actions .template-folder-download-button {
+  flex: 1 1 100%;
+}
+
+.template-folder-download-button .icon-download,
+.template-folder-dialog-download .icon-download {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  background-color: currentColor;
+}
+
+/* What's in the folder (js/template-folder.js): a white card over a
+   dimmed page, its x top right as the page's own, the download at its
+   foot */
+.template-folder-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-color);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+}
+
+.template-folder-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.template-folder-dialog h2 {
+  max-width: none;
+  margin: 0 40px 12px 0;
+  padding: 0;
+  border: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.template-folder-dialog p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.template-folder-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  margin: 0;
+}
+
+.template-folder-dialog .template-folder-dialog-download {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.template-folder-dialog .template-folder-dialog-download:hover {
+  filter: brightness(0.94);
+}
+
+.template-folder-dialog-download .template-folder-download-size {
+  color: inherit;
+  opacity: 0.8;
+}
+
 /* The template's colours and fonts to try, under the folder, in a bordered
    card: palettes (below) and the template editor's own font control
    (dashboard/template/controls/font.html, styled by
@@ -974,6 +1098,13 @@ a.bordered-button {
   aspect-ratio: 4 / 3;
   border-radius: 5px;
   background: var(--surface-muted-color, #f4f3f1);
+  /* Only the screenshot opens the demo and shows the zoom cursor, not the
+     grey around it */
+  pointer-events: none;
+}
+
+.template-preview-link img {
+  pointer-events: auto;
   cursor: zoom-in;
 }
 
@@ -1003,6 +1134,35 @@ a.bordered-button {
   box-shadow: 0 4px 12px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 8%);
   object-fit: cover;
   object-position: top;
+}
+
+/* The phone screenshot under it, in a card of its own as wide, at the
+   same scale as the desktop's: the desktop screenshot is 70% of its card
+   and 1280px of page, the phone's 400px, so 21.875% of the card. The
+   card as tall as the screenshot, with the room above and below it that
+   the desktop's card leaves (11.75% of the width) */
+.template-preview-mobile {
+  aspect-ratio: auto;
+  margin-top: 16px;
+  padding: 11.75% 0;
+}
+
+.template-preview-mobile-image {
+  width: 21.875%;
+  aspect-ratio: 400 / 650;
+}
+
+/* Only on the template's own page: the modal over /templates
+   (js/template-modal.js) keeps to the desktop's */
+.template-modal .template-preview-mobile {
+  display: none;
+}
+
+/* The demo with your colors and fonts goes over the desktop's card only
+   (4:3, as wide as the section), not the phone's under it */
+.template-preview.is-customised .template-preview-frame {
+  bottom: auto;
+  aspect-ratio: 4 / 3;
 }
 
 /* Guide callouts: info / warning (from documentation template, scoped to avoid conflicts) */

@@ -2,15 +2,14 @@
 {{^authenticatePage}}
 <footer>
   <ul>
-    <li><a href="/support">Support</a></li>
     <li><a href="/about">About</a></li>
     <li><a href="/questions">Questions</a></li>
     <li><a href="/updates">Updates</a></li>
     <li><a href="/developers">Developers</a></li>
-    <li><a href="/source-code">Source code</a></li>
+    <li><a href="/about/source-code">Source code</a></li>
   </ul>
   <ul>
-    <li><a href="/status">Status</a></li>
+    <li><a href="https://status.blot.im">Status</a></li>
     <li><a href="/terms">Terms of use</a></li>
     <li><a href="/privacy">Privacy policy</a></li>
     <li><a href="/contact">Contact</a></li>
@@ -20,10 +19,9 @@
 {{/selected.dashboard}}
 {{^selected.dashboard}}
 <!-- The public pages' footer (partials/footer.css), on the page's four
-     columns, on a barely off-white band: the logo in column 1 and a group of links in
-     each of columns 2 to 4, then a row with when Blot began on column 2
-     and the status on the right. The status is fixed for now; /status
-     links to the status page. -->
+     columns, on a barely off-white band: the logo in column 1 and five groups of links
+     across columns 2 to 4, two to a column with the last half empty, then a row with when Blot began on column 2
+     and the status on the right, which links to status.blot.im. -->
 <!-- Sign up and Log in have no footer (dashboard/index.js) -->
 {{^authenticatePage}}
 <footer class="site-footer">
@@ -34,21 +32,38 @@
     </a>
     <nav class="site-footer-groups" aria-label="Footer">
       <div>
-        <h2 id="site-footer-blot">Company</h2>
+        <h2 id="site-footer-product">Product</h2>
+        <ul aria-labelledby="site-footer-product">
+          <li><a href="/templates">Templates</a></li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li><a href="/discover">Discover</a></li>
+          <li><a href="/watch">See how it works</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 id="site-footer-docs">Documentation</h2>
+        <ul aria-labelledby="site-footer-docs">
+          <li><a href="/how/files">Files</a></li>
+          <li><a href="/how/sync">Sync your folder</a></li>
+          <li><a href="/how/configure">Set up your site</a></li>
+          <li><a href="/how/tools">Tools</a></li>
+          <li><a href="/developers">Developers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 id="site-footer-blot">Blot</h2>
         <ul aria-labelledby="site-footer-blot">
           <li><a href="/about">About</a></li>
           <li><a href="/updates">Updates</a></li>
-          <li><a href="/developers">Developers</a></li>
-          <li><a href="/source-code">Source code</a></li>
+          <li><a href="/about/source-code">Source code</a></li>
         </ul>
       </div>
       <div>
         <h2 id="site-footer-help">Help</h2>
         <ul aria-labelledby="site-footer-help">
-          <li><a href="/how">Documentation</a></li>
-          <li><a href="/support">Support</a></li>
           <li><a href="/questions">Questions</a></li>
           <li><a href="/contact">Contact</a></li>
+          <li><a href="https://status.blot.im">Status</a></li>
         </ul>
       </div>
       <div>
@@ -63,15 +78,15 @@
   <div class="site-footer-base">
     <!-- When the code was last changed (documentation/tools/last-commit.js):
          the date, which js/relative-dates.js turns into how long ago (hours, yesterday, days, weeks or months),
-         linked to the Updates page. Then how many days since Blot launched on
+         linked to the Updates page. Then how many years since Blot launched on
          Hacker News, 15 Aug 2014 (news.ycombinator.com/item?id=8183498),
          which the script counts (without it, the year), linked to About -->
     {{> local-prices}}
-    <p class="site-footer-note">{{#updated}}<a href="/updates">Last changed <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</a> {{/updated}}<a href="/about">Started <time data-relative="days" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
+    <p class="site-footer-note">{{#updated}}<a href="/updates">Last updated <time data-relative="elapsed" datetime="{{iso}}" title="{{title}}">{{label}}</time>.</a> {{/updated}}<a href="/about">Started <time data-relative="years" datetime="2014-08-15" title="15 Aug 2014">in 2014</time>.</a></p>
     <!-- The page says all is well, which may be cached for days; the
-         script asks /service-status (site/service-status.js) and turns the
-         dot red when a check on the status page is down -->
-    <a class="site-footer-status is-ok" href="/status"><span class="site-footer-dot" aria-hidden="true"></span><span class="site-footer-sr">Status: </span><span class="site-footer-status-text">All systems normal</span></a>
+         script asks /service-status (site/service-status.js) and says so
+         in red when a check on the status page is down -->
+    <a class="site-footer-status is-ok" href="https://status.blot.im"><span class="site-footer-sr">Status: </span><span class="site-footer-status-text">All systems normal.</span></a>
     <script>
     (function () {
       var link = document.querySelector(".site-footer-status");
@@ -82,7 +97,7 @@
           if (data.status !== "down") return;
           link.classList.remove("is-ok");
           link.classList.add("is-down");
-          link.querySelector(".site-footer-status-text").textContent = "Some systems are down";
+          link.querySelector(".site-footer-status-text").textContent = "Some systems are down.";
         })
         .catch(function () {});
     })();

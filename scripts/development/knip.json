@@ -30,6 +30,7 @@
     "app/documentation/featured/build.js",
     "app/documentation/featured/candidates.js",
     "app/documentation/build/screenshots.js",
+    "scripts/development/hosting-map/build.mjs",
     "proxy/build/index.js",
     "proxy/e2e/*.js",
     "proxy/deploy/e2e/*.js",

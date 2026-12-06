@@ -63,6 +63,7 @@ developers.get(["/reference"], function (req, res, next) {
   // These interfere with the reference template
   // if we rename the reference template, you can
   // remove these lines
+  res.locals.selected.developerReference = "selected";
   delete res.locals.selected.reference;
   delete res.locals.selected.referenceIndex;
   next();
@@ -70,7 +71,7 @@ developers.get(["/reference"], function (req, res, next) {
 
 developers.get("/", function (req, res) {
   res.locals.title = "Developers";
-  res.render("developers");
+  res.render("developers/index");
 });
 
 module.exports = developers;

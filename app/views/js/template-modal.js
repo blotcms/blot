@@ -16,7 +16,9 @@
 
 const safeURL = require("./safe-url");
 
-const CARD = "a.home-template";
+// A template's card; Make your own template, last on /templates
+// (templates/template-list.html), leads to /developers instead
+const CARD = "a.home-template:not(.home-template-developers)";
 
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
@@ -218,9 +220,7 @@ function placeholder(url) {
   heading.appendChild(kind);
   const actions = document.createElement("div");
   actions.className = "template-page-actions template-page-actions-placeholder";
-  const folder = document.createElement("div");
-  folder.className = "template-folder-card";
-  sidebar.append(heading, actions, folder);
+  sidebar.append(heading, actions);
   showcase.appendChild(sidebar);
 
   contextualArrows(showcase, url);
@@ -273,6 +273,9 @@ function ensureDialog() {
   dialog.className = "template-modal";
   dialog.addEventListener("click", onDialogClick);
   dialog.addEventListener("cancel", (event) => {
+    // Escape in the example folder's dialog (js/template-folder.js)
+    // closes only that one
+    if (event.target !== dialog) return;
     event.preventDefault();
     // Escape closes an open list of fonts (js/template-customise.js)
     // before the template

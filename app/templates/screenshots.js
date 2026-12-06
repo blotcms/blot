@@ -35,14 +35,27 @@ const shotsFor = (template) => {
   const handle = demoFolders.forTemplate(template);
   const pages = ["/"];
 
-  return pages.map((page, index) => ({
-    url: `${config.protocol}preview-of-${template}-on-${handle}.${config.host}${page}`,
-    path: `${IMAGE_DIRECTORY}/${template}/${index}.png`,
-    options: {
-      width: TEMPLATE_SCREENSHOT_WIDTH,
-      height: TEMPLATE_SCREENSHOT_HEIGHT,
-    },
-  }));
+  // Each page on a desktop and on a phone (helper/screenshot's mobile
+  // viewport, 400 by 650). The template's own page shows the phone's under
+  // the desktop's at the same scale (views/templates/template.html)
+  return pages.flatMap((page, index) => {
+    const url = `${config.protocol}preview-of-${template}-on-${handle}.${config.host}${page}`;
+    return [
+      {
+        url,
+        path: `${IMAGE_DIRECTORY}/${template}/${index}.png`,
+        options: {
+          width: TEMPLATE_SCREENSHOT_WIDTH,
+          height: TEMPLATE_SCREENSHOT_HEIGHT,
+        },
+      },
+      {
+        url,
+        path: `${IMAGE_DIRECTORY}/${template}/${index}.mobile.png`,
+        options: { mobile: true },
+      },
+    ];
+  });
 };
 
 // Whether two PNGs show the same picture, give or take capture noise

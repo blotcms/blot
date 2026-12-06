@@ -41,7 +41,7 @@
 }</code></pre>
 
 <h2>Folder</h2>
-<p>The local <code>folder_root</code> becomes a folder picker: a field which suggests the directories in the blog&rsquo;s folder. Its value is a path such as <code>/Posts</code>; an empty value means <code>/Posts</code>. The dashboard saves it with a leading slash and no trailing slash, and refuses a path containing <code>..</code>. If the folder doesn&rsquo;t exist, the dashboard shows an error beside the control but keeps the value, since the folder may be created later. Only the exact name <code>folder_root</code> gets the control, so a local such as <code>demo_folder</code> stays a plain value.</p>
+<p>The local <code>folder_root</code> becomes a folder picker. It is a field which suggests the directories in the blog&rsquo;s folder. Its value is a path such as <code>/Posts</code>; an empty value means <code>/Posts</code>. The dashboard saves it with a leading slash and no trailing slash, and refuses a path containing <code>..</code>. If the folder doesn&rsquo;t exist, the dashboard shows an error beside the control but keeps the value, since the folder may be created later. Only the exact name <code>folder_root</code> gets the control, so a local such as <code>demo_folder</code> stays a plain value.</p>
 <pre class="json" data-file="package.json"><code>{
   "locals": {
     "folder_root": "/Posts"

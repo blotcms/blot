@@ -1,0 +1,134 @@
+<h1>Hosting</h1>
+
+<p>Your site is hosted for you. There is no server to set up or look after, and every site is served over HTTPS with an <a href="#ssl">SSL certificate</a> we provide. We constantly update the infrastructure that hosts your site, to deploy updates and maintain the security and integrity of your site.</p>
+
+<h2 id="how-your-site-is-served">How your site is served</h2>
+
+<p>Your site’s pages are served from our servers in Oregon, USA. Its images, stylesheets and scripts come from a CDN with edge servers in ten cities, close to the people who visit your site.</p>
+
+<!-- The CDN's edges on Tobler's hyperelliptical projection, drawn by
+     scripts/development/hosting-map/build.mjs -->
+<figure class="hosting-map">
+  <img src="{{#cdn}}/images/configure/hosting-map.svg{{/cdn}}" width="960" height="485" alt="A world map of our servers in Oregon and the CDN’s edge servers in Los Angeles, Dallas, Chicago, Miami, São Paulo, Paris, Frankfurt, Singapore, Hong Kong and Tokyo" loading="lazy" decoding="async">
+  <figcaption>Our servers in Oregon and our CDN’s edge server locations.</figcaption>
+</figure>
+
+<h2 id="speed">Speed</h2>
+
+<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
+
+{{#hostingStats}}
+<!-- From updown.io, built by npm run hosting-stats
+     (documentation/hosting-stats) -->
+{{#speed}}
+<ul class="hosting-stats" aria-label="Response times over the past 30 days">
+<li><b>{{average_seconds}} s</b> Average response, past 30 days</li>
+<li><b>{{within_250}}%</b> Answered within 0.25 s, past 30 days</li>
+{{#render}}<li><b>{{p50_seconds}} s</b> Median page build, past 30 days</li>{{/render}}
+<li><b>{{locations_count}}</b> Cities checking every {{check_every}}</li>
+</ul>
+<!-- Each city's average, on the About page's thank-you grid
+     (css/public-pages.css, .about-credits) -->
+<div class="about-credits hosting-cities"><ul role="list" aria-label="Average response by city">
+{{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
+</ul></div>
+<p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
+{{/speed}}
+{{/hostingStats}}
+
+<h2 id="reliability">Reliability</h2>
+
+<p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention.</p>
+
+<p><a class="link-pill" href="https://status.blot.im"><span>View the status page</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
+
+{{#hostingStats}}
+{{#reliability}}
+<ul class="hosting-stats" aria-label="Uptime over the past 12 months">
+<li><b>{{uptime_year}}%</b> Uptime, past 12 months</li>
+{{#calendar}}<li><b>{{up_days}}</b> Days without downtime, past 12 months</li>{{/calendar}}
+<li><b>{{longest_outage}}</b> Longest outage, past 12 months</li>
+<li><b>{{days_since_outage}}</b> Days since the last outage</li>
+</ul>
+
+<!-- Each square a day of the past year, weeks as columns from Sunday
+     to Saturday, in a card drawn as GitHub's contributions calendar -->
+{{#calendar}}
+<figure class="uptime-calendar">
+<div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
+<div class="uptime-calendar-weekdays" aria-hidden="true"><span></span><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+<div class="uptime-calendar-weeks">
+{{#weeks}}
+<div class="uptime-calendar-week" aria-hidden="true">
+<span class="uptime-calendar-month">{{month}}</span>
+{{#days}}<span class="uptime-calendar-day is-{{state}}" title="{{title}}"></span>{{/days}}
+</div>
+{{/weeks}}
+</div>
+</div>
+<figcaption>
+<span>The sites, the dashboard and the CDN, by day</span>
+<span class="uptime-calendar-legend" aria-hidden="true"><span class="uptime-calendar-day is-up"></span> No downtime <span class="uptime-calendar-day is-down"></span> Downtime</span>
+</figcaption>
+</figure>
+{{/calendar}}
+{{/reliability}}
+{{/hostingStats}}
+
+<h2 id="ssl">SSL certificates</h2>
+
+<p>Every custom domain is served over HTTPS with an SSL certificate we provide, included as part of the service. The certificate is issued automatically the first time someone visits your domain over HTTPS, and renews automatically before it expires, as long as your DNS records still point to us.</p>
+
+<h2 id="security">Security</h2>
+
+<ul class="checklist">
+  <li><span class="icon-small-check" aria-hidden="true"></span>Every site is served over HTTPS with an <a href="#ssl">SSL certificate</a>.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>The files you publish, such as images and documents, are processed in an isolated sandbox, apart from the rest of the service and from other sites.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>Passwords are stored as one-way hashes, never as plain text.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>Scanners and abusive traffic are rate limited and blocked before they reach your site.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>We check the software the service depends on for security advisories every day and apply fixes promptly.</li>
+  <li><span class="icon-small-check" aria-hidden="true"></span>The <a href="/about/source-code">source code</a> is public, so anyone can review it. If you find a security issue, please <a href="/contact">contact us</a>.</li>
+</ul>
+
+<h2 id="backups">Backups</h2>
+
+<p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month.</p>
+
+<!-- The schedule, which a script swaps for how long ago each backup
+     finished, from /service-status (site/service-status.js). The proxy
+     caches this page, so the times can't be written into it -->
+<ul class="hosting-stats" aria-label="Backups" aria-live="polite">
+<li><b data-backup="database">Every hour</b> Backup of settings and posts</li>
+<li><b data-backup="offsite">Every day</b> Offsite copy of the backups</li>
+<li><b data-backup="folders">Every day</b> Offsite copy of your folders</li>
+<li><b>30 days</b> Offsite backups kept</li>
+</ul>
+<script>
+(function () {
+  var tiles = document.querySelectorAll("[data-backup]");
+  if (!tiles.length || !window.fetch) return;
+
+  function ago(time) {
+    var minutes = Math.round((Date.now() - Date.parse(time)) / 60000);
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return minutes + " min ago";
+    var hours = Math.round(minutes / 60);
+    if (hours < 48) return hours + " h ago";
+    return Math.round(hours / 24) + " days ago";
+  }
+
+  fetch("/service-status")
+    .then(function (res) {
+      return res.ok ? res.json() : null;
+    })
+    .then(function (data) {
+      if (!data || !data.backups) return;
+      for (var i = 0; i < tiles.length; i++) {
+        var time = data.backups[tiles[i].getAttribute("data-backup")];
+        if (time && !isNaN(Date.parse(time))) tiles[i].textContent = ago(time);
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+

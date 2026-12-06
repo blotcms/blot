@@ -1,0 +1,11 @@
+# Source code
+
+Blot's code is open source under the AGPL. Read it, copy it and send patches.
+
+Found a bug? [Email support](/contact).
+
+<p><a class="link-pill" href="https://github.com/blotcms/blot"><span>View source</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
+
+## Updates
+
+See what we have done and what is planned on the [Updates](/updates) page.

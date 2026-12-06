@@ -3,6 +3,7 @@ const config = require("config");
 const { LRUCache } = require("lru-cache");
 const Discover = require("models/discover");
 const { formatDate } = require("models/discover/list");
+const mix = require("./featured/mix");
 
 // In development, blot.im/discover's newest posts, copied by
 // scripts/discover/snapshot.js into data/discover-snapshot.json, stand in
@@ -129,17 +130,6 @@ function group(posts) {
 // Discover for a minute, so a pick made here would hardly change
 const PEOPLE = 12;
 
-// The sites in a random order (Fisher-Yates, on a copy), so without
-// JavaScript the few shown still change with each rendering
-function shuffle(sites) {
-  const copy = sites.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 // Every featured site that is on Discover, the first few shown and the
 // rest hidden until js/people-pick.js picks, each with the popover shown
 // on hovering them (partials/discover-people-items.html): on Discover and
@@ -147,18 +137,26 @@ function shuffle(sites) {
 // A site that has turned Discover off is left out: featured.json records
 // it (inDiscover), as featured/build.js found it when the maintainer last
 // ran npm run featured, so no request reads Redis for it.
-async function people(featured, count) {
+async function people(featured, count, lead) {
   const sites = (featured && featured.sites) || [];
-  return shuffle(sites.filter((site) => site.inDiscover !== false)).map(
-    (site, i) => ({
-      ...site,
-      hidden: i >= count,
-      popover: popover(
-        { name: site.name, host: site.host, url: site.link },
-        site
-      ),
-    })
-  );
+  // In a random order taking from the two groups in turn (./featured/mix.js),
+  // so without JavaScript the few shown still change with each rendering
+  // and hold the groups in equal numbers
+  return mix(
+    sites.filter((site) => site.inDiscover !== false),
+    (site) => site.group,
+    lead
+  ).map((site, i) => ({
+    ...site,
+    // A string, so group 0 shows as "0" in data-group
+    // (partials/discover-people-items.html)
+    group: site.group === 1 ? "1" : "0",
+    hidden: i >= count,
+    popover: popover(
+      { name: site.name, host: site.host, url: site.link },
+      site
+    ),
+  }));
 }
 
 // Each page of the feed (the first, and each ?before=) is rendered once a

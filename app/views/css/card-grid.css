@@ -203,3 +203,161 @@
     letter-spacing: 0;
   }
 }
+
+/* Cards of links: the same white card, a row each, the title above a
+   line in grey that says what is behind it, two across (one on phones).
+   In the documentation's article each is two of the tiles' columns wide,
+   so its edges line up with theirs (css/documentation-layout.css). Used
+   for the developer guides and examples (developers/guide_list.html,
+   developers/example_list.html)
+
+   <ul class="card-list" role="list">
+     <li><a href="…">
+       <span class="card-list-name">Thumbnails</span>
+       <span class="card-list-description">Which image becomes …</span>
+     </a></li>
+   </ul> */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-list li {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* As tall as the tallest in its row */
+.card-list a {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 16px 15px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: #343433;
+  text-decoration: none;
+  transition: box-shadow 150ms ease;
+}
+
+.card-list a:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+  text-decoration: none;
+}
+
+.card-list a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.card-list-name {
+  display: block;
+  font-weight: 500;
+}
+
+.card-list-description {
+  display: block;
+  margin-top: 2px;
+  color: var(--light-text-color);
+}
+
+@media (max-width: 640px) {
+  .card-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* A list of files: one white card, a row each, the file's name in a
+   column with its type's icon (the file types' style,
+   how/supported_file_grid.html, at 24px) and what it is for beside it in
+   grey; on phones the name above the line. Used for the files in a
+   template (developers/get-started.html)
+
+   <dl class="file-list">
+     <div class="file-list-row">
+       <dt><svg class="file-list-icon" …></svg><code>entry.html</code></dt>
+       <dd>A single post</dd>
+     </div>
+   </dl> */
+.file-list {
+  margin: 16px 0 0;
+  padding: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The name level with the description's first line: both on a 20px
+   line from the row's top, the icon centred on that line */
+.file-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--page-gutter);
+  padding: 12px 16px;
+}
+
+.file-list-row + .file-list-row {
+  border-top: 1px solid var(--border-color);
+}
+
+/* Wide enough for the longest name, archives.html, and its icon */
+.file-list dt {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 156px;
+  height: 20px;
+  margin: 0;
+  color: #343433;
+}
+
+.file-list dt code {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.file-list dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--light-text-color);
+}
+
+.file-list dd code {
+  color: #343433;
+  font-size: 0.9em;
+}
+
+.file-list-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 640px) {
+  .file-list-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .file-list dt {
+    width: auto;
+  }
+}

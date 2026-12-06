@@ -38,6 +38,8 @@ set -euo pipefail
 #   scripts/prod/read.sh redis-clients              client connections per address
 #   scripts/prod/read.sh redis-log [opts]           Redis's own log
 #   scripts/prod/read.sh redis-journal [hours]      journalctl for the redis6 unit
+#   scripts/prod/read.sh render-time [days]         daily render-time percentiles, the last n days
+#                                                   (default 30): "<unix ms>:<p95>:<p50>:<p99>"
 #   scripts/prod/read.sh fail2ban <jail>            a fail2ban jail's status
 #   scripts/prod/read.sh errors <unit|app-log|error-log> [--since <window>] [--top <n>]
 #                                                   error and warning lines collapsed into
@@ -270,6 +272,9 @@ case "$command" in
   redis-journal)
     hours="${1:-2}"; number "$hours"
     remote "sudo -n journalctl -u redis6 --since '$hours hours ago' --no-pager | tail -n 200" ;;
+  render-time)
+    days="${1:-30}"; number "$days"
+    remote "redis6-cli LRANGE metrics:render-time:daily-p95-history -$days -1" ;;
   fail2ban)
     [[ "${1:-}" =~ ^[a-z0-9-]{1,40}$ ]] || fail "jail name must be lowercase letters, digits and dashes"
     remote "sudo -n fail2ban-client status $1" ;;

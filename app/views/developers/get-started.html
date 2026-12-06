@@ -12,20 +12,18 @@
 
 <p>A Blot template is made of a configuration file and a set of <strong>template views</strong>. Typical template files are:</p>
 
-<ul>
-  <li><strong><code>package.json</code></strong> — settings: <code>locals</code> (variables every view can use) and <code>views</code> (each view’s URL and partials)</li>
-  <li><strong><code>entries.html</code></strong> — the homepage</li>
-  <li>
-    <strong><code>entry.html</code></strong> — a single post
-  </li>
-  <li>
-    <strong><code>archives.html</code></strong> — the list of all posts
-  </li>
-  <li><strong><code>style.css</code></strong> — the main stylesheet (plain CSS)</li>
-  <li><strong><code>script.js</code></strong> — optional scripts (plain JavaScript)</li>
-</ul>
+<!-- One white card, a row per file (css/card-grid.css, .file-list); the
+     icons in the file types’ colors (how/supported_file_grid.html) -->
+<dl class="file-list">
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#FAEFDC"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M26 16c-5 0-6 3-6 7v4c0 3-2 5-5 5 3 0 5 2 5 5v4c0 4 1 7 6 7M38 16c5 0 6 3 6 7v4c0 3 2 5 5 5-3 0-5 2-5 5v4c0 4-1 7-6 7" stroke="#BF8C33" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>package.json</code></dt><dd>Settings: <code>locals</code> (variables every view can use) and <code>views</code> (each view’s URL and partials)</dd></div>
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#FCDFD4"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M25 20L14 32l11 12M39 20l11 12-11 12" stroke="#FF5310" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>entries.html</code></dt><dd>The homepage</dd></div>
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#FCDFD4"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M25 20L14 32l11 12M39 20l11 12-11 12" stroke="#FF5310" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>entry.html</code></dt><dd>A single post</dd></div>
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#FCDFD4"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M25 20L14 32l11 12M39 20l11 12-11 12" stroke="#FF5310" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>archives.html</code></dt><dd>The list of all posts</dd></div>
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#DCE7F8"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M18 22h28M24 32h22M24 42h16" stroke="#3784F4" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>style.css</code></dt><dd>The main stylesheet (plain CSS)</dd></div>
+  <div class="file-list-row"><dt><svg class="file-list-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><path d="M16 4h24l14 14v36a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#EBDFF9"/><g transform="translate(32 34) scale(0.7) translate(-32 -32)"><path d="M18 22l10 10-10 10M32 44h14" stroke="#9553F9" stroke-width="5.14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><code>script.js</code></dt><dd>Optional scripts (plain JavaScript)</dd></div>
+</dl>
 
-<p>If more than one view matches a URL, Blot uses the most specific one: exact URLs such as <code>/archives</code> first, then URLs with named parts such as <code>/tagged/:tag</code>, then wildcards such as <code>/{*path}</code>. If two are equally specific, the view whose file name sorts first wins.</p>
+<p>If more than one view matches a URL, Blot uses the most specific one, starting with exact URLs such as <code>/archives</code> first, then URLs with named parts such as <code>/tagged/:tag</code>, then wildcards such as <code>/{*path}</code>. If two are equally specific, the view whose file name sorts first wins.</p>
 
 <h2>Template language</h2>
 
@@ -43,7 +41,7 @@
 <pre><code>/Templates/TemplateName</code></pre>
 
 <p>Blot builds the template from the files in this folder. <strong>Don’t put view files in subfolders.</strong> Keep view files in the template root. 
-Avoid view-name collisions: don’t create two views with the same basename (e.g. <code>feed.xml</code> and <code>feed.rss</code>).</p>
+Avoid view-name collisions by not creating two views with the same basename (e.g. <code>feed.xml</code> and <code>feed.rss</code>).</p>
 
 <p>You can download a ZIP file of the template’s source files from the web template editor. Click on <a href="/sites/default/template/default/duplicate"><span class="ui-action"><span class="icon-copy"></span> Duplicate</span></a> then <a href="/sites/default/template/default/duplicate"><span class="ui-action">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 1.75v11.5c0 .09.048.173.126.217a.75.75 0 0 1-.752 1.298A1.748 1.748 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.185 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v8.586A1.75 1.75 0 0 1 12.25 15h-.5a.75.75 0 0 1 0-1.5h.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177L9.513 1.573a.25.25 0 0 0-.177-.073H7.25a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5h-3a.25.25 0 0 0-.25.25Zm3.75 8.75h.5c.966 0 1.75.784 1.75 1.75v3a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-3c0-.966.784-1.75 1.75-1.75ZM6 5.25a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 6 5.25Zm.75 2.25h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 6.75A.75.75 0 0 1 8.75 6h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 6.75ZM8.75 3h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 9.75A.75.75 0 0 1 8.75 9h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 9.75Zm-1 2.5v2.25h1v-2.25a.25.25 0 0 0-.25-.25h-.5a.25.25 0 0 0-.25.25Z"></path></svg>

@@ -220,6 +220,63 @@ const folderPreviewForTemplate = (
     : DEFAULT_FOLDER_PREVIEW;
 };
 
+// What a template's example folder holds, for the dialog its Download
+// folder button opens (template.html): how many files of each kind, its
+// folders, and whether its names carry dates or tags, which the dialog
+// then explains. Undefined without a tree in the manifest
+const FILE_KINDS = [
+  ["picture", "pictures", /\.(jpe?g|png|gif|webp|heic|avif|tiff?)$/i],
+  ["text file", "text files", /\.(md|markdown|txt)$/i],
+  ["Word document", "Word documents", /\.docx?$/i],
+  ["HTML file", "HTML files", /\.html?$/i],
+];
+
+const folderInfoForTemplate = (template, manifest = loadManifest()) => {
+  const tree = (manifest[template.demo_folder] || {}).fullTree || [];
+  if (!tree.length) return undefined;
+
+  const files = [];
+  const folders = [];
+  const walk = (nodes) =>
+    nodes.forEach((node) => {
+      if (node.type === "file") files.push(node.name);
+      else {
+        if (node.depth === 0) folders.push(node.name);
+        walk(node.children || []);
+      }
+    });
+  walk(tree);
+
+  const counts = FILE_KINDS.map(([one, many, pattern]) => {
+    const n = files.filter((name) => pattern.test(name)).length;
+    return n ? `${n} ${n === 1 ? one : many}` : null;
+  }).filter(Boolean);
+  const known = files.filter((name) =>
+    FILE_KINDS.some(([, , pattern]) => pattern.test(name))
+  ).length;
+  if (files.length > known) {
+    const n = files.length - known;
+    counts.push(`${n} other ${n === 1 ? "file" : "files"}`);
+  }
+
+  return {
+    files: `${files.length} ${files.length === 1 ? "file" : "files"}`,
+    kinds:
+      counts.length > 1
+        ? counts.slice(0, -1).join(", ") + " and " + counts[counts.length - 1]
+        : counts[0],
+    folders: !folders.length
+      ? undefined
+      : folders.length === 1
+        ? `a folder named ${folders[0]}`
+        : folders.length > 5
+          ? `${folders.length} folders, among them ${folders.slice(0, 3).join(", ")} and ${folders[3]}`
+          : `folders named ${folders.slice(0, -1).join(", ")} and ${folders[folders.length - 1]}`,
+    dated: files.some((name) => /(^|\/)\d{4}-\d{2}-\d{2}/.test(name)),
+    tagged: files.some((name) => /\[[^\]]+\]/.test(name)),
+  };
+};
+
 // One "now" per build, so the folder windows' dates are as fresh as the deploy (pane PLAN.md, "Fresh dates").
 const BUILD_NOW = pane.isoNow();
 
@@ -456,6 +513,7 @@ const readTemplates = async () => {
       // manifest (templates/demo/zip). None if the build skipped it.
       zip_path: (manifest[template.demo_folder] || {}).zip,
       zip_size: formatSize((manifest[template.demo_folder] || {}).size),
+      folder_info: folderInfoForTemplate(template, manifest),
     }));
 };
 
@@ -634,6 +692,22 @@ module.exports = async () => {
     return { slug, name };
   };
 
+  // Up to four others in a template's category, the most popular first,
+  // for Similar templates at the foot of its page (template.html)
+  const similar = (template) =>
+    ordered
+      .filter(
+        (other) =>
+          other !== template &&
+          categories.some(
+            (c) =>
+              c.templates.includes(template.slug) &&
+              c.templates.includes(other.slug)
+          )
+      )
+      .slice(0, 4)
+      .map((other) => ({ ...other, loading: "lazy" }));
+
   for (const template of templates) {
     // The CDN is cdn.<host> (config.cdn.origin), and like preview_host the
     // host is filled in when the page is served.
@@ -657,6 +731,7 @@ module.exports = async () => {
       zip,
       previous: neighbour(template, -1),
       next: neighbour(template, 1),
+      similar: similar(template),
     };
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;

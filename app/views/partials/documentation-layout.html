@@ -1,17 +1,21 @@
 <div class="documentation-layout">
+  <!-- The sidebar's track, its grid row: the sidebar sticks within it and
+       stops short of the footer (css/documentation-layout.css) -->
+  <div class="documentation-sidebar-track">
   <aside class="documentation-sidebar">
-    <nav aria-label="Documentation">
-      {{> links}}
+    <nav aria-label="{{docsNavLabel}}">
+      {{#developerDocs}}{{> developer-links}}{{/developerDocs}}{{^developerDocs}}{{> links}}{{/developerDocs}}
     </nav>
   </aside>
+  </div>
 
   <main id="main" tabindex="-1" class="documentation-article main-section-content {{#show-toc-or-on-this-page}}js-toc-content{{/show-toc-or-on-this-page}} {{^hidebreadcrumbs}}has-trail{{/hidebreadcrumbs}}">
     <!-- Narrower than the sidebar's breakpoint, its links in a disclosure at
          the top of the page (css/documentation-layout.css) -->
     <details class="documentation-contents">
       <summary>Contents</summary>
-      <nav aria-label="Documentation contents">
-        {{> links}}
+      <nav aria-label="{{docsNavLabel}} contents">
+        {{#developerDocs}}{{> developer-links}}{{/developerDocs}}{{^developerDocs}}{{> links}}{{/developerDocs}}
       </nav>
     </details>
     <!-- The page's title: the breadcrumb trail (css/trail.css, from
