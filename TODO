@@ -853,7 +853,6 @@ Improve the importers
 - Update question on what to do to import posts from wordpress or squarespace: instead of contact me, reference the importer. 
 - Can we offload an import into a resource constrained child process?
 - Can we queue up imports and process them one at a time?
-- Add interface to move import into folder directly
 - Add scheduled imports on regular basis into folder directly
 - Add nice import step under 'Services' and as part of sign up
 - Improve Ghost importer and tell [Vin](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBWSwbGRtFTnJCPCXzVHntQPtC)

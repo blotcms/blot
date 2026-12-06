@@ -20,9 +20,8 @@ function refusal(path) {
 
   for (const segment of segments) {
     if (segment.startsWith("_") || segment.startsWith("."))
-      return "A folder starting with _ or . is ignored, so its files would not be published";
-    if (segment.endsWith("+"))
-      return "A folder ending with + makes one post of everything inside it";
+      return "Files in a folder starting with _ or . aren't published";
+    if (segment.endsWith("+")) return "A folder ending in + becomes one post";
     if (/[. ]$/.test(segment))
       return "A folder name can't end with a dot or a space";
   }
@@ -31,7 +30,7 @@ function refusal(path) {
 
   if (top === "templates") return "The Templates folder is for templates";
   if (top === "public")
-    return "Files in the Public folder are not published as posts";
+    return "Files in the Public folder aren't published as posts";
 
   return null;
 }
@@ -41,9 +40,9 @@ function refusal(path) {
 function note(path) {
   const lower = path.toLowerCase();
   if (lower.split("/").includes("drafts"))
-    return "Everything in a Drafts folder is a draft, with a preview file beside each.";
+    return "Everything in a Drafts folder is a draft, with a preview file beside each";
   if (/^\/pages?(\/|$)/.test(lower))
-    return "Everything in the Pages folder is a page.";
+    return "Everything in the Pages folder is a page";
   return null;
 }
 
@@ -55,7 +54,7 @@ function parse(body) {
   const typed = typeof body.folder === "string" ? body.folder : "";
   const path = folderPath.normalize(typed.trim() ? typed : "/");
 
-  if (path === null) throw new Error("A folder can't contain ..");
+  if (path === null) throw new Error("A folder name can't contain ..");
 
   const refused = refusal(path);
 

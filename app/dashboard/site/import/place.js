@@ -31,7 +31,9 @@ const destinations = require("./destination");
 // The files are written through the site's client (clients/folder.js) in
 // syncs of BATCH files and queued for the build queue, which builds them and
 // shows progress in the sync pill. A client that writes many files as one
-// change (Git: one commit) gets the whole import in one sync.
+// change (Git: one commit) gets the whole import in one sync, unless the
+// import is larger than ONCE_BYTES: then one commit for each ONCE_BYTES,
+// under the Git store's limit on one commit (app/clients/git/store).
 //
 // What happened is in placement.json beside the import:
 //   { path, state, total, added, skipped, ignored, conflicts, error }
@@ -39,6 +41,7 @@ const destinations = require("./destination");
 // whose lease has lapsed was stopped (a deploy), and can be run again.
 
 const BATCH = 100;
+const ONCE_BYTES = 1024 * 1024 * 1024;
 const URL_CHUNK = 500;
 const LOCK_RETRIES = 8;
 const MARKER = "placement-cancelled.txt";
@@ -475,15 +478,25 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
     const atOnce = !!(blogFolder.writesAtOnce && blogFolder.writesAtOnce(blog));
     let batch = [];
     let count = 0;
+    let bytes = 0;
     for (const item of plan) {
       if (!size(item)) continue;
-      if (!atOnce && batch.length && count + size(item) > BATCH) {
+      let itemBytes = 0;
+      if (atOnce)
+        for (const file of item.files)
+          itemBytes += (await fs.stat(file.from)).size;
+      const full = atOnce
+        ? bytes + itemBytes > ONCE_BYTES
+        : count + size(item) > BATCH;
+      if (batch.length && full) {
         batches.push(batch);
         batch = [];
         count = 0;
+        bytes = 0;
       }
       batch.push(item);
       count += size(item);
+      bytes += itemBytes;
     }
     if (batch.length) batches.push(batch);
 
@@ -581,7 +594,7 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
     await writeState(importDirectory, state);
     await status(
       cancelled
-        ? "Cancelled adding to " + destination.path
+        ? "Stopped adding to " + destination.path
         : "Couldn't add to " + destination.path
     );
     return state;
@@ -596,6 +609,15 @@ async function cancel(importDirectory) {
   await lifecycle.cancel(importDirectory, { marker: MARKER });
 }
 
+// The person chose not to add the files after all (the conflicts page)
+async function decline(importDirectory) {
+  const expiresAt = lifecycle.leaseExpiry(importDirectory);
+  if (expiresAt !== undefined && expiresAt > Date.now())
+    throw new PlaceError("This import is still being added", "EBUSY");
+  const state = (await readState(importDirectory)) || {};
+  await writeState(importDirectory, { ...state, state: "declined" });
+}
+
 // Before a run the person asked for: forgets an earlier cancel
 async function clearCancel(importDirectory) {
   await fs.remove(join(importDirectory, MARKER));
@@ -605,6 +627,7 @@ module.exports = {
   place,
   cancel,
   clearCancel,
+  decline,
   startable,
   readState,
   readConflicts,

@@ -106,6 +106,8 @@ function leaseExpiry(directory) {
 
 async function remove(directory) {
   await cancel(directory);
+  // and adding its files to the folder (place.js), if that is running
+  await cancel(directory, { marker: "placement-cancelled.txt" });
   const expiresAt = leaseExpiry(directory);
   if (expiresAt > Date.now()) return false;
   if (expiresAt !== undefined) {
