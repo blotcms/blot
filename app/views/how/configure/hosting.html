@@ -13,29 +13,6 @@
   <figcaption>Our servers in Oregon and our CDN’s edge server locations.</figcaption>
 </figure>
 
-<h2 id="speed">Speed</h2>
-
-<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
-
-{{#hostingStats}}
-<!-- From the external checks, built by npm run hosting-stats
-     (documentation/hosting-stats) -->
-{{#speed}}
-<ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b><span class="stat-long">{{full_seconds}} seconds</span><span class="stat-short">{{full_seconds}} s</span></b> Full first visit, past 30 days</li>
-<li><b><span class="stat-long">{{average_seconds}} seconds</span><span class="stat-short">{{average_seconds}} s</span></b> Time to first byte, past 30 days</li>
-{{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
-<li><b>{{within_500}}%</b> Answered within 0.5 s, past 30 days</li>
-</ul>
-<!-- Each city's average, on the homepage's grid of tools
-     (css/home.css, .tool-cells) -->
-<ul class="tool-cells hosting-cities" role="list" aria-label="Average time to first byte by city">
-{{#locations}}<li><span class="tool-cells-text"><span class="tool-cells-name">{{city}}</span><span class="tool-cells-time">{{seconds}} seconds</span></span></li>{{/locations}}
-</ul>
-<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
-{{/speed}}
-{{/hostingStats}}
-
 <h2 id="reliability">Reliability</h2>
 
 <p>Two copies of the service run side by side on our server, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention. The uptime below comes from an independent monitoring service outside our network, which checks your site, the dashboard and the CDN from ten cities around the world.</p>
@@ -80,6 +57,29 @@
 {{/hostingStats}}
 
 <p>Every site is served from one facility in Oregon on a single server. If that facility goes down, every site goes down with it until we bring it back. There is no second region yet. Your files stay in your own folder throughout and we back up hourly, with a copy kept offsite every day.</p>
+
+<h2 id="speed">Speed</h2>
+
+<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
+
+{{#hostingStats}}
+<!-- From the external checks, built by npm run hosting-stats
+     (documentation/hosting-stats) -->
+{{#speed}}
+<ul class="hosting-stats" aria-label="Response times over the past 30 days">
+<li><b><span class="stat-long">{{full_seconds}} seconds</span><span class="stat-short">{{full_seconds}} s</span></b> Full first visit, past 30 days</li>
+<li><b><span class="stat-long">{{average_seconds}} seconds</span><span class="stat-short">{{average_seconds}} s</span></b> Time to first byte, past 30 days</li>
+{{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
+<li><b>{{within_500}}%</b> Answered within 0.5 s, past 30 days</li>
+</ul>
+<!-- Each city's average, on the homepage's grid of tools
+     (css/home.css, .tool-cells) -->
+<ul class="tool-cells hosting-cities" role="list" aria-label="Average time to first byte by city">
+{{#locations}}<li><span class="tool-cells-text"><span class="tool-cells-name">{{city}}</span><span class="tool-cells-time">{{seconds}} seconds</span></span></li>{{/locations}}
+</ul>
+<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
+{{/speed}}
+{{/hostingStats}}
 
 <h2 id="security">Security</h2>
 
