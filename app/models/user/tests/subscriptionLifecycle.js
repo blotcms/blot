@@ -59,6 +59,23 @@ describe("subscriptionLifecycle", function () {
       );
     });
 
+    it("ends a subscription cancelled early when it was cancelled", function () {
+      var endedAt = Math.floor(now / 1000) - 86400;
+      var subscription = {
+        status: "canceled",
+        current_period_end: endedAt + 300 * 86400,
+        ended_at: endedAt,
+      };
+      expect(subscriptionLifecycle.stripePeriodEndAtMs(subscription)).toEqual(
+        endedAt * 1000
+      );
+      // Only once it has ended
+      subscription.status = "past_due";
+      expect(subscriptionLifecycle.stripePeriodEndAtMs(subscription)).toEqual(
+        (endedAt + 300 * 86400) * 1000
+      );
+    });
+
     it("returns null when current_period_end is missing", function () {
       var subscription = {};
       expect(

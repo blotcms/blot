@@ -163,6 +163,29 @@ After pulling the changes, restart your application using PM2:
 
 ---
 
+### After upgrading node
+
+Setting up a folder drives Finder and the sharing dialogs with AppleScript (`routes/setup.js`). macOS allows that only with two permissions, Automation (control System Events and Finder) and Accessibility. It keeps them per node binary, by path, and gives them to the pm2 daemon that launched the macserver, not the macserver itself. A new node version from nvm is a new path with neither permission. Its prompts then wait on the Mac's screen, every AppleScript hangs and every setup fails. `appleEventsCheck.js` catches this within 5 minutes and Blot emails the admin (`ICLOUD_MACSERVER_APPLESCRIPT`).
+
+In December 2026 the macserver was put back on node v22.14.0, which has both permissions; the pm2 daemon runs on it and the `macserver` process has it as its `--interpreter`. To move to another node:
+
+1. Point the launch agent at it, so a reboot starts pm2 on it: `sudo sed -i "" "s#v22.14.0#vNEW#g" ~/Library/LaunchAgents/pm2.admin.plist`
+2. Connect over Screen Sharing first: a prompt waits only about a minute, then counts as "Don't Allow".
+3. Restart the pm2 daemon and the macserver on the new node:
+
+       export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use vNEW
+       pm2 kill; pm2 resurrect
+       pm2 delete macserver
+       cd ~/blot/app/clients/icloud/macserver && pm2 start index.js --name macserver --interpreter "$(which node)"
+       pm2 save
+
+4. On the Mac's screen, click Allow on "node wants access to control System Events" and "… Finder", and turn node (the new path) on in System Settings › Privacy & Security › Accessibility. The check runs at start and every 5 minutes, and puts the prompts back each time.
+5. Check: `tail ~/.pm2/logs/macserver-error.log` shows no new "AppleScript check failed" line after 5 minutes.
+
+If a prompt timed out, System Settings › Privacy & Security › Automation may refuse to turn it on. `tccutil reset AppleEvents` clears every app's Automation choices on the Mac, so each asks again; otherwise go back to the old node, which keeps its permissions.
+
+---
+
 ### Step 5: Monitor Logs
 
 To view the logs (`stdout` and `stderr`) for your application, run:
