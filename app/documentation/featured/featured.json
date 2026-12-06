@@ -84,7 +84,7 @@
       "name": "Vaughn Tan",
       "bio": "writer",
       "group": 0,
-      "tenure": 250262728441,
+      "tenure": 250262845397,
       "tenure_label": "8 years ago",
       "inDiscover": true,
       "image": "/images/featured/vaughntan.org.jpg"
@@ -658,7 +658,7 @@
       "group": 1,
       "tenure": 211848885062,
       "tenure_label": "6 years ago",
-      "inDiscover": false,
+      "inDiscover": true,
       "image": "/images/featured/rory.work.jpg"
     }
   ]
