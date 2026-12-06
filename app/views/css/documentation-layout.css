@@ -781,22 +781,17 @@ body > .documentation-layout {
   }
 }
 
-.hosting-stats-locations {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 4px;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 18px;
+/* Each city's time under its name */
+.hosting-cities span {
+  display: block;
 }
 
-.hosting-stats-locations li {
-  margin: 0;
+/* Rows further apart than the names', each two lines */
+.documentation-article > .about-credits.hosting-cities ul {
+  row-gap: 12px;
 }
 
-.hosting-stats-locations span,
+.hosting-cities span,
 .hosting-stats-note {
   color: var(--medium-text-color);
 }

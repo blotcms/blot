@@ -28,9 +28,11 @@
 <li><b>{{within_250}}%</b> Answered within 0.25 seconds</li>
 <li><b>{{within_500}}%</b> Answered within 0.5 seconds</li>
 </ul>
-<ul class="hosting-stats-locations" aria-label="Average response by city">
+<!-- Each city's average, on the About page's thank-you grid
+     (css/public-pages.css, .about-credits) -->
+<div class="about-credits hosting-cities"><ul role="list" aria-label="Average response by city">
 {{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
-</ul>
+</ul></div>
 <p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
 {{/speed}}
 {{/hostingStats}}
