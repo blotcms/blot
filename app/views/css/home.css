@@ -138,7 +138,7 @@
   .home-hero {
     min-height: 284px;
     min-height: calc(max(50vh, 380px) - 96px);
-    padding: 16px 0 32px;
+    padding: 48px 0 32px;
   }
 }
 
