@@ -21,11 +21,14 @@
 
 const fs = require("fs/promises");
 const { join } = require("path");
+const { promisify } = require("util");
+const execFile = promisify(require("child_process").execFile);
 
 const API = "https://updown.io/api";
 const KEY = process.env.BLOT_UPDOWN_API_KEY;
 const STATUS_PAGE_HOST = "status.blot.im";
 const OUTPUT = join(__dirname, "stats.json");
+const READ = join(__dirname, "../../../scripts/prod/read.sh");
 
 const DAY = 24 * 60 * 60 * 1000;
 const CALENDAR_DAYS = 365;
@@ -99,6 +102,36 @@ async function downtimesSince(token, since) {
       downtimes.push(downtime);
     }
     if (batch.length < 100) return downtimes;
+  }
+}
+
+// How long a page takes to render when it isn't cached, from the daily
+// percentiles production keeps (blog/render/renderTimeMetric.js), each the
+// average over the past 30 days. Read over ssh with scripts/prod/read.sh;
+// without access to production, the figures already in stats.json stay
+async function renderTimes() {
+  try {
+    const { stdout } = await execFile(READ, ["render-time", "30"]);
+    const days = stdout
+      .trim()
+      .split("\n")
+      .map((line) => line.split(":").map(Number))
+      .filter((fields) => fields.length === 4 && fields.every(Number.isFinite));
+    if (!days.length) throw new Error("no render times");
+    const average = (field) =>
+      days.reduce((sum, day) => sum + day[field], 0) / days.length;
+    return {
+      p50_seconds: (average(2) / 1000).toFixed(3),
+      p95_seconds: (average(1) / 1000).toFixed(3),
+      p99_seconds: (average(3) / 1000).toFixed(3),
+    };
+  } catch (err) {
+    console.warn("Kept the render times in stats.json:", err.message);
+    try {
+      return JSON.parse(await fs.readFile(OUTPUT, "utf8")).speed.render;
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -237,7 +270,8 @@ async function main() {
     to: new Date(now).toISOString(),
   };
 
-  const [month, byLocation, nodes, ...downtimes] = await Promise.all([
+  const [render, month, byLocation, nodes, ...downtimes] = await Promise.all([
+    renderTimes(),
     get(`/checks/${speedCheck.token}/metrics`, range),
     get(`/checks/${speedCheck.token}/metrics`, { ...range, group: "host" }),
     get("/nodes"),
@@ -260,17 +294,18 @@ async function main() {
   const yearOutages = outages.filter(([, end]) => end > yearAgo);
   const downSeconds = downBetween(outages, yearAgo, now) / 1000;
 
-  const requests = month.requests;
+  // Whole days since the last outage ended: 0 during one, and at least a
+  // year when there was none in the year
+  const lastOutage = yearOutages[yearOutages.length - 1];
+  const sinceOutage = lastOutage
+    ? String(Math.floor((now - lastOutage[1]) / DAY))
+    : "365+";
+
   // updown's timings are phases that add up to the whole request: looking
   // up the name, connecting, the TLS handshake, then the response, from
-  // asking for the page to its first byte. Its counts by response time
-  // are of that last phase, so the figures here are too: a visitor's
-  // browser connects once and reuses the connection for the pages after
-  const within = (ms) =>
-    percent(
-      (100 * requests.by_response_time["under" + ms]) / requests.samples,
-      1
-    );
+  // asking for the page to its first byte. The figures here are of that
+  // last phase: a visitor's browser connects once and reuses the
+  // connection for the pages after
 
   // The average response from each location, fastest first
   const locations = Object.entries(byLocation)
@@ -293,13 +328,13 @@ async function main() {
       uptime_year: uptime(yearAgo),
       outages: yearOutages.length,
       downtime: yearOutages.length ? duration(downSeconds) : "None",
+      days_since_outage: sinceOutage,
       calendar: days,
     },
     speed: {
       check: speedCheck.alias || speedCheck.url,
       average_seconds: seconds(month.timings.response),
-      within_250: within(250),
-      within_500: within(500),
+      render,
       locations_count: locations.length,
       locations,
     },

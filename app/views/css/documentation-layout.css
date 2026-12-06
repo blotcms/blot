@@ -745,8 +745,8 @@ body > .documentation-layout {
    figure over its label */
 .hosting-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin: 20px 0 12px;
   padding: 0;
   list-style: none;
@@ -754,30 +754,30 @@ body > .documentation-layout {
 
 .hosting-stats li {
   margin: 0;
-  padding: 14px 16px;
+  padding: 10px 12px;
   border-radius: var(--large-border-radius);
   background: var(--background-color);
   box-shadow:
     var(--card-ring),
     var(--card-drop);
   color: var(--medium-text-color);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .hosting-stats b {
   display: block;
   margin-bottom: 2px;
   color: var(--text-color);
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 26px;
   font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 600px) {
   .hosting-stats {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

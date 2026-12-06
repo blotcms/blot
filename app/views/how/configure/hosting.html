@@ -24,9 +24,12 @@
      (documentation/hosting-stats) -->
 {{#speed}}
 <ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b>{{average_seconds}} seconds</b> Average response, past 30 days</li>
-<li><b>{{within_250}}%</b> Answered within 0.25 seconds</li>
-<li><b>{{within_500}}%</b> Answered within 0.5 seconds</li>
+<li><b>{{average_seconds}} s</b> Average response, past 30 days</li>
+{{#render}}
+<li><b>{{p50_seconds}} s</b> Median render, past 30 days</li>
+<li><b>{{p95_seconds}} s</b> Render, 95th percentile</li>
+<li><b>{{p99_seconds}} s</b> Render, 99th percentile</li>
+{{/render}}
 </ul>
 <!-- Each city's average, on the About page's thank-you grid
      (css/public-pages.css, .about-credits) -->
@@ -45,6 +48,7 @@
 <li><b>{{uptime_year}}%</b> Uptime, past 12 months</li>
 <li><b>{{outages}}</b> Outages, past 12 months</li>
 <li><b>{{downtime}}</b> Downtime, past 12 months</li>
+<li><b>{{days_since_outage}}</b> Days since the last outage</li>
 </ul>
 
 <!-- Each square a day of the past year, weeks as columns from Sunday
