@@ -52,6 +52,16 @@
                     width="400" height="650" alt="{{name}} template on a phone" />
             </picture>
         </a>
+        <!-- The folder behind the demo, its window at full size (600px, or
+             the card's width less its margins) in a grey card of its own,
+             as the screenshots above -->
+        <div class="template-folder-card template-preview-folder">
+            <div class="template-folder" aria-hidden="true">
+                <div class="template-folder-scale">
+                    <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section class="template-folder-wrapper">
@@ -62,22 +72,13 @@
         </div>
 
 
-        <!-- The template's folder in a grey card, under the actions. With a
-             ZIP, the whole card downloads it, its label at the card's
-             top; the window itself is a picture, hidden from screen
-             readers, so the link's name is the label -->
-        {{#zip}}<a class="template-folder-card template-folder-download" href="{{{zip}}}">{{/zip}}
-        {{^zip}}<div class="template-folder-card">{{/zip}}
-            <div class="template-folder" aria-hidden="{{#zip}}true{{/zip}}{{^zip}}false{{/zip}}">
-                <div class="template-folder-scale">
-                    <pre class="folder folder-preview" data-view="icons" data-shadow="soft" title="{{name}}"><code>{{folder_preview}}</code></pre>
-                </div>
-            </div>
-            {{#zip}}
-            <span class="template-folder-download-label"><span class="icon-download" aria-hidden="true"></span> Download example folder <span class="template-folder-download-size">{{#zip_size}}{{zip_size}} {{/zip_size}}ZIP</span></span>
-            {{/zip}}
-        {{#zip}}</a>{{/zip}}
-        {{^zip}}</div>{{/zip}}
+        <!-- Download folder: a link to the ZIP that js/template-folder.js
+             turns into a button opening the dialog below -->
+        {{#zip}}
+        <div class="template-page-actions template-folder-actions">
+            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open><span class="icon-download" aria-hidden="true"></span> Download example folder</a>
+        </div>
+        {{/zip}}
 
         <!-- Under the folder, the template's colours and fonts to try on
              its demo: colour palettes (documentation/build/
@@ -132,6 +133,29 @@
 
 
 
+
+        <!-- What's in the example folder and how to use it, opened by
+             Download example folder (js/template-folder.js), with the
+             download itself at its foot. The counts come from the folder's
+             files (documentation/build/templates.js, folderInfoForTemplate) -->
+        {{#zip}}
+        <dialog class="template-folder-dialog" aria-label="{{name}} example folder">
+            <form method="dialog" class="template-folder-dialog-close">
+                <button class="home-carousel-arrow" aria-label="Close">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+                </button>
+            </form>
+            <h2>{{name}} example folder</h2>
+            <p>This is the folder behind the <a href="{{{preview}}}/" target="_blank" rel="noopener">{{name}} demo</a>. Each file in it becomes a post or a page, laid out by the template.</p>
+            {{#folder_info}}
+            <p>It holds {{kinds}}{{#folders}}, with {{folders}}{{/folders}}.</p>
+            {{#dated}}<p>The date at the start of a file’s name becomes its post’s <a href="/how/metadata#dates-path">date</a>.</p>{{/dated}}
+            {{#tagged}}<p>Words in square brackets in a file’s name become its post’s <a href="/how/metadata#tags-path">tags</a>.</p>{{/tagged}}
+            {{/folder_info}}
+            <p>Unzip it and copy its files into your site’s folder to see them published with any template.</p>
+            <a class="template-use-button template-folder-dialog-download" href="{{{zip}}}" download><span class="icon-download" aria-hidden="true"></span> Download ZIP{{#zip_size}} <span class="template-folder-download-size">{{zip_size}}</span>{{/zip_size}}</a>
+        </dialog>
+        {{/zip}}
     </section>
 </div>
 

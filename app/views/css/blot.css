@@ -619,6 +619,105 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
+/* The folder behind the demo in the left column, under the screenshots:
+   its window at full size, 600px, or the card's width less a margin each
+   side, in a grey card of its own as the screenshots' (.template-preview-link) */
+.template-preview-folder {
+  aspect-ratio: auto;
+  margin: 16px 0 0;
+  padding: 11.75% 0;
+}
+
+.template-folder-card.template-preview-folder .template-folder {
+  width: min(600px, 80%);
+}
+
+/* Download example folder, a full-width button under the two above, as
+   wide as them; it opens the dialog below */
+/* 8px under the two above, as they are apart */
+.template-page-actions + .template-folder-actions {
+  margin-top: -16px;
+}
+
+.template-folder-wrapper .template-folder-actions .template-folder-download-button {
+  flex: 1 1 100%;
+}
+
+.template-folder-download-button .icon-download,
+.template-folder-dialog-download .icon-download {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  background-color: currentColor;
+}
+
+/* What's in the folder (js/template-folder.js): a white card over a
+   dimmed page, its x top right as the page's own, the download at its
+   foot */
+.template-folder-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-color);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+}
+
+.template-folder-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.template-folder-dialog h2 {
+  max-width: none;
+  margin: 0 40px 12px 0;
+  padding: 0;
+  border: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.template-folder-dialog p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.template-folder-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  margin: 0;
+}
+
+.template-folder-dialog .template-folder-dialog-download {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.template-folder-dialog .template-folder-dialog-download:hover {
+  filter: brightness(0.94);
+}
+
+.template-folder-dialog-download .template-folder-download-size {
+  color: inherit;
+  opacity: 0.8;
+}
+
 /* The template's colours and fonts to try, under the folder, in a bordered
    card: palettes (below) and the template editor's own font control
    (dashboard/template/controls/font.html, styled by
