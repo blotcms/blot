@@ -690,3 +690,22 @@ body > .documentation-layout {
 .dns-records button.copy:hover {
   color: var(--text-color);
 }
+
+/* The Hosting guide's map (how/configure/hosting.html), the column's width,
+   its caption small and grey under it, as Sync's table's is (.sync-speeds) */
+.hosting-map {
+  margin: 20px 0;
+}
+
+.hosting-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hosting-map figcaption {
+  margin: 8px 0 0;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
