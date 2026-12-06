@@ -476,7 +476,7 @@
   },
   "speed": {
     "check": "Sites",
-    "average_ms": 156,
+    "average_seconds": "0.16",
     "within_250": "94.5",
     "within_500": "99.6",
     "locations_count": 10,
@@ -484,52 +484,52 @@
       {
         "city": "Los Angeles",
         "country": "US",
-        "ms": 48
+        "seconds": "0.05"
       },
       {
         "city": "Toronto",
         "country": "Canada",
-        "ms": 69
+        "seconds": "0.07"
       },
       {
         "city": "Miami",
         "country": "US",
-        "ms": 116
+        "seconds": "0.12"
       },
       {
         "city": "Tokyo",
         "country": "Japan",
-        "ms": 123
+        "seconds": "0.12"
       },
       {
         "city": "Roubaix",
         "country": "France",
-        "ms": 182
+        "seconds": "0.18"
       },
       {
         "city": "Sydney",
         "country": "Australia",
-        "ms": 188
+        "seconds": "0.19"
       },
       {
         "city": "Frankfurt",
         "country": "Germany",
-        "ms": 196
+        "seconds": "0.20"
       },
       {
         "city": "Helsinki",
         "country": "Finland",
-        "ms": 196
+        "seconds": "0.20"
       },
       {
         "city": "Singapore",
         "country": "Singapore",
-        "ms": 197
+        "seconds": "0.20"
       },
       {
         "city": "Cape Town",
         "country": "South Africa",
-        "ms": 260
+        "seconds": "0.26"
       }
     ]
   }

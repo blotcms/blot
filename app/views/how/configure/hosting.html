@@ -17,19 +17,19 @@
 
 <h2 id="speed">Speed</h2>
 
-<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a millisecond. Pages rendered fresh took 5 ms at the median and 15 ms for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
+<p>Most visits are answered from the cache. Over a morning in December 2026, 93% of page requests came from the cache and our servers answered them in under a thousandth of a second. Pages rendered fresh took 0.005 seconds at the median and 0.015 seconds for nine in ten. How quickly a page reaches a visitor also depends on their connection and their distance from Oregon.</p>
 
 {{#hostingStats}}
 <!-- From updown.io, built by npm run hosting-stats
      (documentation/hosting-stats) -->
 {{#speed}}
 <ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b>{{average_ms}} ms</b> Average response, past 30 days</li>
-<li><b>{{within_250}}%</b> Answered within 250 ms</li>
-<li><b>{{within_500}}%</b> Answered within 500 ms</li>
+<li><b>{{average_seconds}} seconds</b> Average response, past 30 days</li>
+<li><b>{{within_250}}%</b> Answered within 0.25 seconds</li>
+<li><b>{{within_500}}%</b> Answered within 0.5 seconds</li>
 </ul>
 <ul class="hosting-stats-locations" aria-label="Average response by city">
-{{#locations}}<li>{{city}} <span>{{ms}} ms</span></li>{{/locations}}
+{{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
 </ul>
 <p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, checked every {{check_every}} from each city. Updated {{generated_label}}.</p>
 {{/speed}}

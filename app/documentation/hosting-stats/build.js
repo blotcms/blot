@@ -57,6 +57,9 @@ const percent = (value, places = 2) => {
     .replace(/\.?0+$/, "");
 };
 
+// "0.16" for 156 milliseconds: the page gives times in seconds
+const seconds = (ms) => (ms / 1000).toFixed(2);
+
 // "minute" for 60 seconds, "30 seconds", "10 minutes": how often a check
 // runs, after "every"
 const every = (seconds) => {
@@ -269,15 +272,15 @@ async function main() {
       1
     );
 
-  // The average time each location took for a whole request, fastest first
+  // The average response from each location, fastest first
   const locations = Object.entries(byLocation)
     .filter(([name]) => nodes[name])
+    .sort(([, a], [, b]) => a.timings.response - b.timings.response)
     .map(([name, metrics]) => ({
       city: nodes[name].city,
       country: nodes[name].country,
-      ms: Math.round(metrics.timings.response),
-    }))
-    .sort((a, b) => a.ms - b.ms);
+      seconds: seconds(metrics.timings.response),
+    }));
 
   const days = calendar(outages, monitoredSince, now);
 
@@ -295,7 +298,7 @@ async function main() {
     },
     speed: {
       check: speedCheck.alias || speedCheck.url,
-      average_ms: Math.round(month.timings.response),
+      average_seconds: seconds(month.timings.response),
       within_250: within(250),
       within_500: within(500),
       locations_count: locations.length,
