@@ -1,4 +1,5 @@
 var Express = require("express");
+const { LRUCache } = require("lru-cache");
 var Subscription = new Express.Router();
 var User = require("models/user");
 var config = require("config");
@@ -23,18 +24,37 @@ Subscription.route("/cancel")
 
   .all(requireSubscription)
 
-  .get(function (req, res) {
+  .get(async function (req, res) {
     // The account closes when the paid period ends and is deleted a month
-    // later (subscriptionLifecycle.deletionDue)
-    var periodEnd = req.user.usesPaypal
-      ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
-      : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
+    // later (subscriptionLifecycle.deletionDue). With the renewal unpaid
+    // nothing is paid for, so it closes at once (cancelStripeSubscription).
+    var unpaid = false;
+
+    if (!req.user.usesPaypal) {
+      var open = [];
+
+      // The page still loads without Stripe, going by the status alone
+      try {
+        open = await cachedOpenInvoices(req.user.subscription);
+      } catch (err) {
+        console.log("Cancel: could not list open invoices", err);
+      }
+
+      unpaid = unpaidRenewal(req.user.subscription, open);
+    }
+
+    var periodEnd = unpaid
+      ? null
+      : req.user.usesPaypal
+        ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
+        : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
 
     periodEnd = Math.max(periodEnd || 0, Date.now());
 
     res.render("dashboard/account/cancel", {
       closes: prettyDate(periodEnd),
       deletion: prettyDate(periodEnd + subscriptionLifecycle.ONE_MONTH_MS),
+      unpaid: unpaid,
       title: "Cancel your subscription",
       // Only an ACTIVE PayPal subscription is cancelled at PayPal
       paypal: req.user.paypal && req.user.paypal.status === "ACTIVE",
@@ -357,8 +377,104 @@ async function cancelPaypalSubscription(req, res, next) {
   next();
 }
 
+// The cancel page's view of the open invoices, for a few minutes, so
+// visiting it again doesn't wait on Stripe. Keyed on the stored subscription's
+// status and period, which the webhook changes when Stripe issues, collects
+// or voids a renewal. Cancelling reads them afresh.
+const openInvoicesCache = new LRUCache({ max: 1000, ttl: 5 * 60 * 1000 });
+
+async function cachedOpenInvoices(subscription) {
+  const cacheKey = [
+    subscription.id,
+    subscription.status,
+    subscriptionLifecycle.stripePeriodEndAtMs(subscription),
+  ].join(":");
+
+  let open = openInvoicesCache.get(cacheKey);
+
+  if (!open) {
+    open = await openInvoices(subscription);
+    openInvoicesCache.set(cacheKey, open);
+  }
+
+  return open;
+}
+
+// The open invoices of a Stripe subscription, which are voided if it is
+// cancelled at once
+async function openInvoices(subscription) {
+  if (!subscription || !subscription.id || !subscription.customer) return [];
+
+  const list = await stripe.client().invoices.list({
+    subscription: subscription.id,
+    status: "open",
+    limit: 100,
+  });
+
+  return list.data;
+}
+
+// Whether the subscription's renewal is unpaid, given its open invoices:
+// Stripe has issued it and moved the period on, but the customer hasn't
+// paid for that period. An emailed renewal is open from the day it is
+// issued, before the subscription falls past due. Another open invoice
+// (sites added mid-period) leaves a paid period paid.
+function unpaidRenewal(subscription, open) {
+  return Boolean(
+    subscription &&
+    subscription.id &&
+    (subscription.status === "past_due" ||
+      subscription.status === "unpaid" ||
+      open.some((invoice) => invoice.billing_reason === "subscription_cycle"))
+  );
+}
+
+// Cancelling with the renewal unpaid ends the subscription now: running it
+// to the end of the period would give the customer a period they never paid
+// for, a year on a yearly plan. Then its open invoices are voided, so
+// they're no longer owed. The cancelled subscription is stored, and Stripe's
+// deleted event closes the account and emails the customer, once
+// (update_subscription); if that never comes, the scheduler closes it.
+async function cancelUnpaidRenewal(req, open) {
+  const client = stripe.client();
+
+  const subscription = await client.subscriptions.cancel(
+    req.user.subscription.id,
+    {
+      prorate: false,
+      invoice_now: false,
+      expand: stripe.STORED_EXPAND,
+    }
+  );
+
+  if (!subscription) throw new Error("No subscription");
+
+  for (const invoice of open) {
+    try {
+      await client.invoices.voidInvoice(invoice.id);
+    } catch (err) {
+      // The subscription has ended, so the account closes anyway
+      console.log("Cancel: could not void invoice", invoice.id, err);
+    }
+  }
+
+  await User.set(req.user.uid, { subscription: subscription });
+}
+
 async function cancelStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
+
+  try {
+    const open = await openInvoices(req.user.subscription);
+
+    if (unpaidRenewal(req.user.subscription, open)) {
+      await cancelUnpaidRenewal(req, open);
+      req.endedStripe = true;
+      return next();
+    }
+  } catch (err) {
+    return next(err);
+  }
 
   try {
     const subscription = await stripe
