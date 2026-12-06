@@ -771,6 +771,37 @@ body > .documentation-layout {
   line-height: 20px;
 }
 
+/* A figure's units in full, or abbreviated where its tile is too narrow
+   for them on one line: "0.45 seconds" or "0.45 s", "1 hour 11 minutes"
+   or "1 h 11 min" (.is-wide). Without container queries, in full */
+.hosting-stats li {
+  container-type: inline-size;
+}
+
+.hosting-stats .stat-short {
+  display: none;
+}
+
+@container (max-width: 115px) {
+  .hosting-stats .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .stat-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 153px) {
+  .hosting-stats .is-wide .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .is-wide .stat-short {
+    display: inline;
+  }
+}
+
 .hosting-stats b {
   display: block;
   margin-bottom: 2px;
@@ -799,11 +830,11 @@ body > .documentation-layout {
 }
 
 .hosting-cities span,
-.hosting-stats-note {
-  color: var(--medium-text-color);
-}
-
-.hosting-stats-note {
+/* Set as Sync's caption under its table is (.sync-speeds figcaption),
+   past the 16px the article gives its paragraphs */
+.documentation-article > p.hosting-stats-note {
+  margin: 12px 0 0;
+  color: var(--light-text-color);
   font-size: 12px;
   line-height: 16px;
 }

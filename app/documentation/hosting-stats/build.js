@@ -21,14 +21,11 @@
 
 const fs = require("fs/promises");
 const { join } = require("path");
-const { promisify } = require("util");
-const execFile = promisify(require("child_process").execFile);
 
 const API = "https://updown.io/api";
 const KEY = process.env.BLOT_UPDOWN_API_KEY;
 const STATUS_PAGE_HOST = "status.blot.im";
 const OUTPUT = join(__dirname, "stats.json");
-const READ = join(__dirname, "../../../scripts/prod/read.sh");
 
 const DAY = 24 * 60 * 60 * 1000;
 const CALENDAR_DAYS = 365;
@@ -80,6 +77,28 @@ const duration = (seconds) => {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 };
 
+// "1 hour 11 minutes" for duration's "1 h 11 min", for tiles wide enough
+const durationLong = (seconds) => {
+  const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (seconds < 60) return plural(Math.round(seconds), "second");
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return plural(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest
+    ? `${plural(hours, "hour")} ${plural(rest, "minute")}`
+    : plural(hours, "hour");
+};
+
+// A tile's figure in full ("downtime_long") and the class that swaps it
+// for the abbreviation in narrower tiles when it's long ("downtime_class",
+// css/documentation-layout.css, .is-wide). A class, not a section, since
+// the docs build mangles sections inside attributes
+const longForm = (name, value) => ({
+  [name + "_long"]: value || "None",
+  [name + "_class"]: value && value.length > 12 ? "is-wide" : "",
+});
+
 const startOfDay = (time) => Math.floor(time / DAY) * DAY;
 
 const dayLabel = (time) => {
@@ -102,36 +121,6 @@ async function downtimesSince(token, since) {
       downtimes.push(downtime);
     }
     if (batch.length < 100) return downtimes;
-  }
-}
-
-// How long a page takes to render when it isn't cached, from the daily
-// percentiles production keeps (blog/render/renderTimeMetric.js), each the
-// average over the past 30 days. Read over ssh with scripts/prod/read.sh;
-// without access to production, the figures already in stats.json stay
-async function renderTimes() {
-  try {
-    const { stdout } = await execFile(READ, ["render-time", "30"]);
-    const days = stdout
-      .trim()
-      .split("\n")
-      .map((line) => line.split(":").map(Number))
-      .filter((fields) => fields.length === 4 && fields.every(Number.isFinite));
-    if (!days.length) throw new Error("no render times");
-    const average = (field) =>
-      days.reduce((sum, day) => sum + day[field], 0) / days.length;
-    return {
-      p50_seconds: (average(2) / 1000).toFixed(3),
-      p95_seconds: (average(1) / 1000).toFixed(3),
-      p99_seconds: (average(3) / 1000).toFixed(3),
-    };
-  } catch (err) {
-    console.warn("Kept the render times in stats.json:", err.message);
-    try {
-      return JSON.parse(await fs.readFile(OUTPUT, "utf8")).speed.render;
-    } catch {
-      return null;
-    }
   }
 }
 
@@ -270,8 +259,7 @@ async function main() {
     to: new Date(now).toISOString(),
   };
 
-  const [render, month, byLocation, nodes, ...downtimes] = await Promise.all([
-    renderTimes(),
+  const [month, byLocation, nodes, ...downtimes] = await Promise.all([
     get(`/checks/${speedCheck.token}/metrics`, range),
     get(`/checks/${speedCheck.token}/metrics`, { ...range, group: "host" }),
     get("/nodes"),
@@ -294,25 +282,19 @@ async function main() {
   const yearOutages = outages.filter(([, end]) => end > yearAgo);
   const downSeconds = downBetween(outages, yearAgo, now) / 1000;
 
-  // Whole days since the last outage ended: 0 during one, and at least a
-  // year when there was none in the year
-  const lastOutage = yearOutages[yearOutages.length - 1];
   // The longest outage that ended in the past year, from start to end
   const longest = Math.max(
     0,
     ...yearOutages.map(([start, end]) => end - start)
   );
 
-  const sinceOutage = lastOutage
-    ? String(Math.floor((now - lastOutage[1]) / DAY))
-    : "365+";
-
   // updown's timings are phases that add up to the whole request: looking
   // up the name, connecting, the TLS handshake, then the response, from
-  // asking for the page to its first byte. The figures here are of that
-  // last phase: a visitor's browser connects once and reuses the
-  // connection for the pages after. updown counts the responses under
-  // each of a few times too
+  // asking for the page to its first byte. The page gives the whole, what
+  // a first visit waits for, and that last phase, what a reader waits for
+  // once connected, as a browser reuses its connection for the pages
+  // after. updown counts the responses under each of a few times too, by
+  // that last phase
   const requests = month.requests;
   const within = (ms) =>
     percent(
@@ -341,15 +323,20 @@ async function main() {
       uptime_year: uptime(yearAgo),
       outages: yearOutages.length,
       downtime: yearOutages.length ? duration(downSeconds) : "None",
-      days_since_outage: sinceOutage,
       longest_outage: yearOutages.length ? duration(longest / 1000) : "None",
+      ...longForm("downtime", yearOutages.length && durationLong(downSeconds)),
+      ...longForm(
+        "longest_outage",
+        yearOutages.length && durationLong(longest / 1000)
+      ),
       calendar: days,
     },
     speed: {
       check: speedCheck.alias || speedCheck.url,
       average_seconds: seconds(month.timings.response),
-      within_250: within(250),
-      render,
+      full_seconds: seconds(month.timings.total),
+      within_500: within(500),
+      slowest: locations[locations.length - 1] || null,
       locations_count: locations.length,
       locations,
     },

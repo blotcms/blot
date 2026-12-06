@@ -22,33 +22,33 @@
      (documentation/hosting-stats) -->
 {{#speed}}
 <ul class="hosting-stats" aria-label="Response times over the past 30 days">
-<li><b>{{average_seconds}} s</b> Average response, past 30 days</li>
-<li><b>{{within_250}}%</b> Answered within 0.25 s, past 30 days</li>
-{{#render}}<li><b>{{p50_seconds}} s</b> Median page build, past 30 days</li>{{/render}}
-<li><b>{{locations_count}}</b> Cities checking every {{check_every}}</li>
+<li><b><span class="stat-long">{{full_seconds}} seconds</span><span class="stat-short">{{full_seconds}} s</span></b> Full first visit, past 30 days</li>
+<li><b><span class="stat-long">{{average_seconds}} seconds</span><span class="stat-short">{{average_seconds}} s</span></b> Time to first byte, past 30 days</li>
+{{#slowest}}<li><b><span class="stat-long">{{seconds}} seconds</span><span class="stat-short">{{seconds}} s</span></b> Slowest city, {{city}}</li>{{/slowest}}
+<li><b>{{within_500}}%</b> Answered within 0.5 s, past 30 days</li>
 </ul>
 <!-- Each city's average, on the About page's thank-you grid
      (css/public-pages.css, .about-credits) -->
-<div class="about-credits hosting-cities"><ul role="list" aria-label="Average response by city">
+<div class="about-credits hosting-cities"><ul role="list" aria-label="Average time to first byte by city">
 {{#locations}}<li>{{city}} <span>{{seconds}} seconds</span></li>{{/locations}}
 </ul></div>
-<p class="hosting-stats-note">The time from asking for a page to its first byte, once connected, measured every {{check_every}} from each city by an independent monitoring service outside our network. Updated {{generated_label}}.</p>
+<p class="hosting-stats-note">Measured every {{check_every}} by an independent monitoring service outside our network, from these ten cities rather than from where your readers are. A full first visit includes looking up your domain, connecting and the secure handshake. The time to first byte is what a reader waits for once connected, as on every page after their first. Updated {{generated_label}}.</p>
 {{/speed}}
 {{/hostingStats}}
 
 <h2 id="reliability">Reliability</h2>
 
-<p>Two copies of the service run side by side on our servers, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention. The uptime below comes from an independent monitoring service outside our network, which checks your site, the dashboard and the CDN from ten cities around the world.</p>
+<p>Two copies of the service run side by side on our server, so we can update or restart either one without taking your site down. Automated checks watch our servers, backups and certificates and alert us when something needs attention. The uptime below comes from an independent monitoring service outside our network, which checks your site, the dashboard and the CDN from ten cities around the world.</p>
 
 <p><a class="link-pill" href="https://status.blot.im"><span>View the status page</span><span class="link-pill-icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></p>
 
 {{#hostingStats}}
 {{#reliability}}
 <ul class="hosting-stats" aria-label="Uptime over the past 12 months">
-<li><b>{{uptime_year}}%</b> Uptime, past 12 months</li>
-{{#calendar}}<li><b>{{up_days}}</b> Days without downtime, past 12 months</li>{{/calendar}}
-<li><b>{{longest_outage}}</b> Longest outage, past 12 months</li>
-<li><b>{{days_since_outage}}</b> Days since the last outage</li>
+<li><b>{{uptime_year}}%</b> Uptime of all services, past 12 months</li>
+<li><b class="{{downtime_class}}"><span class="stat-long">{{downtime_long}}</span><span class="stat-short">{{downtime}}</span></b> Total downtime, past 12 months</li>
+<li><b>{{outages}}</b> Outages, past 12 months</li>
+<li><b class="{{longest_outage_class}}"><span class="stat-long">{{longest_outage_long}}</span><span class="stat-short">{{longest_outage}}</span></b> Longest outage, past 12 months</li>
 </ul>
 
 <!-- Each square a day of the past year, weeks as columns from Sunday
@@ -74,6 +74,8 @@
 {{/calendar}}
 {{/reliability}}
 {{/hostingStats}}
+
+<p>Every site is served from one facility in Oregon on a single server. If that facility goes down, every site goes down with it until we bring it back. There is no second region yet. Your files stay in your own folder throughout and we back up hourly, with a copy kept offsite every day.</p>
 
 <h2 id="ssl">SSL certificates</h2>
 

@@ -11,8 +11,11 @@
     "uptime_year": "99.98",
     "outages": 9,
     "downtime": "1 h 11 min",
-    "days_since_outage": "89",
     "longest_outage": "25 min",
+    "downtime_long": "1 hour 11 minutes",
+    "downtime_class": "is-wide",
+    "longest_outage_long": "25 minutes",
+    "longest_outage_class": "",
     "calendar": {
       "weeks": [
         {
@@ -1766,11 +1769,12 @@
   "speed": {
     "check": "Sites",
     "average_seconds": "0.16",
-    "within_250": "94.5",
-    "render": {
-      "p50_seconds": "0.002",
-      "p95_seconds": "0.025",
-      "p99_seconds": "0.071"
+    "full_seconds": "0.45",
+    "within_500": "99.6",
+    "slowest": {
+      "city": "Cape Town",
+      "country": "South Africa",
+      "seconds": "0.26"
     },
     "locations_count": 10,
     "locations": [
