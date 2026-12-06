@@ -53,6 +53,17 @@ function item(subscription) {
 var ENDED = ["canceled", "incomplete_expired"];
 
 async function retrieveSubscription(customer, id, stripe) {
+  return await retrieve(customer, id, stripe, false);
+}
+
+// The same, but one that has ended is returned too, with its status
+// "canceled" or "incomplete_expired": for the webhook to store when Stripe
+// says a subscription was deleted
+async function retrieveEndedSubscription(customer, id, stripe) {
+  return await retrieve(customer, id, stripe, true);
+}
+
+async function retrieve(customer, id, stripe, ended) {
   // The Price's currency_options say what it charges in each currency,
   // which toStored keeps for the subscription's own
   var subscription = await (stripe || client()).subscriptions.retrieve(id, {
@@ -62,7 +73,7 @@ async function retrieveSubscription(customer, id, stripe) {
   if (
     subscription &&
     ((customer && subscription.customer !== customer) ||
-      ENDED.indexOf(subscription.status) !== -1)
+      (!ended && ENDED.indexOf(subscription.status) !== -1))
   ) {
     var err = new Error("No such subscription: '" + id + "'");
     err.type = "StripeInvalidRequestError";
@@ -308,6 +319,7 @@ module.exports = {
   client: client,
   item: item,
   retrieveSubscription: retrieveSubscription,
+  retrieveEndedSubscription: retrieveEndedSubscription,
   itemChange: itemChange,
   toStored: toStored,
   STORED_EXPAND: STORED_EXPAND,

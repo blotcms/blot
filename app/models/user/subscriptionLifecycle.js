@@ -33,16 +33,26 @@ function resolvePaypalIntervalMs(paypal) {
   return plan ? plan.intervalMs : null;
 }
 
-// API versions since 2025-03-31 give the period on the subscription's item
+// API versions since 2025-03-31 give the period on the subscription's item.
+// A subscription cancelled before its period ran out (an unpaid renewal
+// cancelled at once) ended when it was cancelled: Stripe leaves
+// current_period_end where the unpaid period would have ended.
 function stripePeriodEndAtMs(subscription) {
   if (!subscription) return null;
 
   var item =
     subscription.items && subscription.items.data && subscription.items.data[0];
 
-  return toMs(
+  var periodEnd = toMs(
     subscription.current_period_end || (item && item.current_period_end)
   );
+
+  var endedAt =
+    subscription.status === "canceled" ? toMs(subscription.ended_at) : null;
+
+  if (endedAt && (!periodEnd || endedAt < periodEnd)) return endedAt;
+
+  return periodEnd;
 }
 
 function paypalPeriodEndAtMs(paypal) {
