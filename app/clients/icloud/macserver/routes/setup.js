@@ -510,18 +510,32 @@ ${askForAccessHandler}
 try
     dismissAskForAccess()
 end try
+-- One dialog at a time, raised first: a click on a dialog behind another
+-- can be ignored. "Not Now" turns down an "Open the Folder" invite left by
+-- an earlier setup, which the accept script below would otherwise take for
+-- this link's. A permission prompt for node has none of these buttons, so
+-- it stays for someone to approve over Screen Sharing.
 try
     tell application "System Events"
         if exists process "UserNotificationCenter" then
             tell process "UserNotificationCenter"
-                repeat with w in windows
-                    try
-                        click button "Cancel" of w
-                    on error
-                        try
-                            click button "OK" of w
-                        end try
-                    end try
+                repeat 20 times
+                    set dismissed to false
+                    repeat with w in (every window)
+                        repeat with b in {"Not Now", "Cancel", "OK"}
+                            if exists button (b as text) of w then
+                                try
+                                    perform action "AXRaise" of w
+                                end try
+                                click button (b as text) of w
+                                set dismissed to true
+                                exit repeat
+                            end if
+                        end repeat
+                        if dismissed then exit repeat
+                    end repeat
+                    if not dismissed then exit repeat
+                    delay 0.3
                 end repeat
             end tell
         end if
