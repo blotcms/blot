@@ -516,10 +516,34 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
    Opened, the links push the page down in a list under the header. They
    don't cover the page, so nothing needs a script to dismiss it */
 @media (max-width: 760px) {
+  /* The folder on the phone gutter, 20px, with the name beside it rather
+     than under it, so the logo is no taller than the header's white band */
   .public-header .public-masthead {
     position: relative;
     flex-wrap: wrap;
     row-gap: 0;
+    padding-left: 20px;
+  }
+
+  .public-header .site-brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    /* Level with Sign up and the menu button, centred 32px down */
+    margin-top: -6px;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .public-header .site-brand-label {
+    line-height: 20px;
+  }
+
+  /* No longer needed: the name doesn't reach below the band */
+  .public-header::before {
+    display: none;
   }
 
   .header.public-header .public-navigation {
