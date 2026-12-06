@@ -700,3 +700,182 @@ div.folder-box.directory .directory-list tbody td:last-child {
   width: 40px;
   padding-right: 0;
 }
+
+/* An empty folder with no sync shows the ways to fill it
+   (folder-start.html) in place of its column headers and message */
+.directory-list.is-start thead {
+  display: none;
+}
+
+.directory-list .directory-list__empty--start {
+  position: static;
+  display: block;
+  min-height: 0;
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-color);
+  font-size: var(--text-md);
+  white-space: normal;
+  pointer-events: auto;
+}
+
+.folder-start {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+h2.folder-start__title {
+  margin: 0 0 var(--space-1);
+  color: var(--text-color);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.folder-start__intro {
+  margin: 0 0 var(--space-5);
+  color: var(--secondary-text-color);
+  line-height: var(--leading-normal);
+}
+
+.folder-start__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder-start__list li {
+  margin: 0;
+}
+
+.folder-start__tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-color);
+  color: var(--text-color);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+/* Not the table's single-line name links (data-table.css) */
+.data-table td a.folder-start__tile {
+  height: auto;
+  overflow: visible;
+}
+
+.data-table td a.folder-start__tile > span:first-child {
+  margin-right: 0;
+}
+
+.folder-start__tile:hover {
+  border-color: var(--border-strong-color);
+  background: var(--hover-background-color);
+}
+
+.folder-start__tile:active {
+  background: var(--active-background-color);
+}
+
+.folder-start__tile:focus-visible,
+.folder-start__tile:focus-within {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.folder-start__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted-color);
+  color: var(--secondary-text-color);
+}
+
+.folder-start__icon img,
+.folder-start__icon svg {
+  display: block;
+}
+
+.folder-start__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.folder-start__name {
+  font-weight: var(--weight-medium);
+}
+
+.folder-start__description {
+  color: var(--secondary-text-color);
+  font-size: var(--text-sm);
+}
+
+.folder-start__action {
+  flex: 0 0 auto;
+  color: var(--accent-color);
+  font-size: var(--text-sm);
+}
+
+.folder-start__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--light-text-color);
+}
+
+.folder-start__chevron svg {
+  display: block;
+}
+
+/* Without a mouse there is nothing to drag from */
+.folder-start__description--touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .folder-start__description--drag {
+    display: none;
+  }
+
+  .folder-start__description--touch {
+    display: block;
+  }
+}
+
+/* On phones the whole tile is the button: the chevron says so */
+@media screen and (max-width: 480px) {
+  .directory-list .directory-list__empty--start {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .folder-start__tile {
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .folder-start__action {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 481px) {
+  .folder-start__chevron {
+    display: none;
+  }
+}
