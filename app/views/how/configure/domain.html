@@ -115,15 +115,9 @@
   certificate is issued. Visits after that are served immediately.
 </p>
 <p>
-  Certificates last 90 days and renew automatically about 30 days before they
-  expire. A renewal that fails is retried every day and we are alerted if a
-  certificate gets close to expiring. If you set up both
-  <em>example.com</em> and <em>www.example.com</em>, each gets its own
-  certificate, so the redirect between them works over HTTPS too.
-</p>
-<p>
-  Renewal needs your DNS records to keep pointing to us. If you move the
-  domain elsewhere or remove it from your site, its certificate is not renewed.
+  Certificates renew automatically before they expire, as long as your DNS
+  records still point to us. If you set up both <em>example.com</em> and
+  <em>www.example.com</em>, the redirect between them works over HTTPS too.
 </p>
 
 <h2>Troubleshooting</h2>
