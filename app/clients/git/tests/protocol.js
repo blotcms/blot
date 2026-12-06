@@ -162,7 +162,19 @@ describe("git client protocol", function () {
           // gzips from.
           await commitMany(other, "ours", 120, true);
           await commitMany(this.local, "theirs", 120);
-          await this.local.push();
+          try {
+            await this.local.push();
+          } catch (e) {
+            var probe = await this.local.cloneAgain();
+            var fmt = ["log", "--format=%H %an %cI %s", "-n", "8"];
+            var dd = {
+              remoteLog: (await probe.try(fmt)).stdout,
+              localLog: (await this.local.try(fmt)).stdout,
+              localStatus: (await this.local.try(["status", "-sb"])).stdout,
+            };
+            console.log("STRESSDIAG2 " + JSON.stringify(dd));
+            throw e;
+          }
 
           var fetched = await other.git(["fetch", "origin"]);
 
