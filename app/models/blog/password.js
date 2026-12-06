@@ -3,7 +3,7 @@
 // (extend.js), exports and the dashboard, and the hash must reach none of
 // them. The record holds accessVersion instead, a random string that is
 // empty while the site is public and changes whenever the password is set,
-// changed or turned off, or everyone is signed out.
+// changed or turned off.
 //
 // A visitor who enters the password gets a cookie holding the site's access
 // token, an HMAC of the blog ID and accessVersion. Node compares the cookie
@@ -161,15 +161,6 @@ async function check(blogID, password) {
   return verify(password, stored);
 }
 
-// Makes everyone enter the password again, keeping it
-async function signOutEveryone(blogID) {
-  const stored = await client.get(key.password(blogID));
-
-  if (!stored) return;
-
-  await set(blogID, { accessVersion: newAccessVersion() });
-}
-
 // Turns protection off. The record first, so the site is never protected
 // without a password to enter.
 async function clear(blogID) {
@@ -187,6 +178,5 @@ module.exports = {
   isProtected,
   set: setPassword,
   check,
-  signOutEveryone,
   clear,
 };
