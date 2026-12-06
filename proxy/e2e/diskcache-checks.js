@@ -1471,6 +1471,117 @@ async function nodeHeaders() {
   );
 }
 
+// A password protected site (#3207): the stub's /protected pages carry
+// Blot-Access, the SHA-256 of the access token. A hit is only served to a
+// visitor whose blot_access cookie hashes to it; anyone else is sent to
+// Node, which answers with the uncached 401 form.
+async function passwordProtected() {
+  console.log("password protected sites");
+  const host = "protected.example";
+  const good = { Cookie: "a=1; blot_access=e2e-access-token; b=2" };
+  const bad = { Cookie: "blot_access=wrong" };
+
+  const m = await req(A, host, "/protected/page", { headers: good });
+  await settle();
+  const h = await req(A, host, "/protected/page", { headers: good });
+  check(
+    "with the cookie: MISS then HIT",
+    m.status === 200 && cacheStatus(m) === "MISS" && cacheStatus(h) === "HIT",
+    `${m.status} ${cacheStatus(m)}/${cacheStatus(h)}`
+  );
+  check("with the cookie: the hit is the page", h.body.equals(m.body));
+  check(
+    "a hit does not send Blot-Access",
+    h.headers["blot-access"] === undefined,
+    h.headers["blot-access"]
+  );
+  check("Node was asked once", nodeCount(A, "/protected/page") === 1);
+
+  // Another blot.im site can plant a domain-wide cookie ahead of this one's
+  const planted = await req(A, host, "/protected/page", {
+    headers: { Cookie: "blot_access=junk; blot_access=e2e-access-token" },
+  });
+  check(
+    "a planted cookie ahead of the right one: HIT",
+    planted.status === 200 && cacheStatus(planted) === "HIT",
+    `${planted.status} ${cacheStatus(planted)}`
+  );
+
+  for (const [name, headers] of [
+    ["no cookie", {}],
+    ["a wrong cookie", bad],
+  ]) {
+    const r = await req(A, host, "/protected/page", { headers });
+    check(
+      `${name}: the form from Node, not the cached page`,
+      r.status === 401 &&
+        r.body.toString() === "password form /protected/page" &&
+        r.headers["www-authenticate"] === "Blot-Password",
+      `${r.status} ${r.body.toString().slice(0, 40)}`
+    );
+  }
+  check(
+    "each visitor without the password reached Node",
+    nodeCount(A, "/protected/page") === 3,
+    nodeCount(A, "/protected/page")
+  );
+
+  const head = await req(A, host, "/protected/page", { method: "HEAD" });
+  check("HEAD without the cookie: 401", head.status === 401, head.status);
+
+  const conditional = await req(A, host, "/protected/page", {
+    headers: { "If-Modified-Since": new Date().toUTCString() },
+  });
+  check(
+    "a conditional GET without the cookie: 401, never 304",
+    conditional.status === 401,
+    conditional.status
+  );
+
+  // The form is not stored under the page's URL: the hit still serves the page
+  const again = await req(A, host, "/protected/page", { headers: good });
+  check(
+    "after the form, the cookie still gets the cached page",
+    cacheStatus(again) === "HIT" && again.body.equals(m.body)
+  );
+
+  // The other proxy instance reads the same entry and checks it the same way
+  const other = await req(B, host, "/protected/page");
+  check("the other instance: 401 without the cookie", other.status === 401);
+
+  // A cached 404 of the protected site is checked too
+  await req(A, host, "/protected/missing", { headers: good });
+  await settle();
+  const nf = await req(A, host, "/protected/missing", { headers: good });
+  const nfBare = await req(A, host, "/protected/missing");
+  check(
+    "a cached 404: HIT with the cookie, the form without",
+    nf.status === 404 && cacheStatus(nf) === "HIT" && nfBare.status === 401,
+    `${nf.status} ${cacheStatus(nf)} ${nfBare.status}`
+  );
+
+  // The form posts to an uncached location that reaches Node
+  const post = await req(A, host, "/__blot/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "password=x",
+  });
+  check(
+    "POST /__blot/password reaches Node",
+    post.status !== 403 && nodeCount(A, "/__blot/password") === 1,
+    `${post.status} ${nodeCount(A, "/__blot/password")}`
+  );
+
+  // A public page on the same host is untouched
+  await req(A, host, "/page");
+  await settle();
+  const pub = await req(A, host, "/page");
+  check(
+    "a page without Blot-Access is a plain HIT for anyone",
+    pub.status === 200 && cacheStatus(pub) === "HIT"
+  );
+}
+
 // ---- main ---------------------------------------------------------------
 
 async function main() {
@@ -1483,6 +1594,7 @@ async function main() {
       etag,
       redirectsAndErrors,
       nodeHeaders,
+      passwordProtected,
       purgeChecks,
       sharedCache,
       slowClients,
