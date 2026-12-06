@@ -11,14 +11,31 @@
       <h2 id="password-heading">Password protection</h2>
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       {{^isProtected}}
-      <p class="setting-note" id="password-help">Visitors must enter the password to read the site, its feeds included. Images and files keep their own long addresses, which don't ask for it.</p>
+      <!-- The switch only shows the fields (data-reveal, so it never
+           autosaves); the button turns protection on -->
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin">
+            <label class="setting-check">
+              <span>
+                <input type="checkbox" data-reveal aria-controls="password-options" aria-expanded="false">
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Password protect this site</p></span>
+            </label>
+            <div class="pluginOptions" id="password-options">
+              <p class="setting-note" id="password-help">Visitors must enter the password to read the site, its feeds included. Images and files keep their own long addresses, which don't ask for it.</p>
 
-      <label>Password
-        <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required aria-describedby="password-help">
-      </label>
+              <label>Password
+                <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required aria-describedby="password-help">
+              </label>
 
-      <div class="btn-row">
-        <button type="submit" class="btn btn-primary" name="action" value="password">Turn on password protection</button>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" name="action" value="password">Turn on password protection</button>
+              </div>
+            </div>
+          </div>
+        </span>
       </div>
       {{/isProtected}}
       {{#isProtected}}
@@ -50,12 +67,11 @@
               <label class="setting-check">
                 <span>
                   <input name="includeInDiscover" type="hidden" value="off">
-                  <input name="includeInDiscover" type="checkbox" value="on" {{#discoverChecked}}checked{{/discoverChecked}} aria-describedby="discover-help">
+                  <input name="includeInDiscover" type="checkbox" value="on" {{#discoverChecked}}checked{{/discoverChecked}}>
                   &nbsp;
                 </span>
-                <span class="setting-check__text"><p>Show your posts on Discover</p></span>
+                <span class="setting-check__text"><p>Include this site on the Discover page</p></span>
               </label>
-              <p class="setting-help" id="discover-help"><a href="/discover">Discover</a> is a page of posts we feature, each linking back to the site it came from.</p>
             </div>
           </span>
         </div>
@@ -70,12 +86,7 @@
     {{#isProtected}}
     <section class="settings-section" aria-labelledby="discover-heading">
       <h2 id="discover-heading">Discover</h2>
-      {{#discoverStored}}
-      <p class="setting-note">Your posts are kept off <a href="/discover">Discover</a> while password protection is on. They will appear there again when you turn it off.</p>
-      {{/discoverStored}}
-      {{^discoverStored}}
-      <p class="setting-note">Your posts are kept off <a href="/discover">Discover</a> while password protection is on.</p>
-      {{/discoverStored}}
+      <p class="setting-note">This site is kept off the Discover page while password protection is on.</p>
     </section>
     {{/isProtected}}
   </div>

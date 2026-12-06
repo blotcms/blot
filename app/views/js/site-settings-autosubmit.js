@@ -83,6 +83,19 @@ if (checkboxes.length) {
 
       markPlugin(el);
 
+      // A switch that only shows the fields under it (the password on the
+      // Visibility tab): the form's own button saves
+      if (el.hasAttribute("data-reveal")) {
+        el.setAttribute("aria-expanded", el.checked ? "true" : "false");
+        if (el.checked) {
+          var field = el
+            .closest(".plugin")
+            .querySelector(".pluginOptions input");
+          if (field) field.focus();
+        }
+        return;
+      }
+
       submitForm(this.closest("form"), function () {
         el.checked = !el.checked;
         markPlugin(el);

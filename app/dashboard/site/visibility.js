@@ -17,9 +17,6 @@ function page(req, res) {
   res.render("dashboard/site/settings/settings-visibility", {
     isProtected,
     passwordMaxLength: Blog.password.MAX_LENGTH,
-    // The owner's choice is kept while the site is protected, and used again
-    // when protection is turned off
-    discoverStored: discover,
     discoverChecked: discover && !isProtected,
     discoverPluginClass: discover && !isProtected ? "checked" : "",
   });
