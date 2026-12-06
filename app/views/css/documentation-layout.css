@@ -857,7 +857,7 @@ body > .documentation-layout {
 
 /* The past year as GitHub's contributions calendar: a column a week from
    Sunday to Saturday, a 10px dot a day with 3px between, under a timeline
-   notched where each month begins, its name beside the notch. As wide as
+   notched where each month begins, its name centred under the notch. As wide as
    the year, at most the column's width; where the column is narrower the
    oldest weeks are cut off on the left, so the latest always show */
 .uptime-calendar {
@@ -913,22 +913,24 @@ body > .documentation-layout {
   flex: none;
 }
 
+/* Centred on its notch, at its left */
 .uptime-calendar-month {
   position: absolute;
   top: 0;
-  padding: 6px 0 0 4px;
+  padding: 6px 0 0;
+  transform: translateX(-50%);
   color: var(--light-text-color);
   font-size: 10px;
   line-height: 14px;
   white-space: nowrap;
 }
 
-/* The month's notch, down from the timeline at its first week */
+/* The month's notch, down from the timeline above its name */
 .uptime-calendar-month::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
+  left: 50%;
   width: 1px;
   height: 6px;
   background: var(--dark-border-color);
