@@ -6,12 +6,17 @@ var deletionDates = require("./deletionDates");
 
 var DAY_MS = 24 * 60 * 60 * 1000;
 
-// How long after a renewal first fails the reminder goes out. The first
+// How long after a renewal falls overdue the reminder goes out. The first
 // email (OVERDUE, or CONFIRM_PAYMENT when the bank wants 3D Secure) goes out
 // straight away.
 var AFTER_MS = 7 * DAY_MS;
 
-// Longer than an invoice stays open before Blot closes the account
+// The least notice of its closure an overdue account gets: Blot closes it no
+// sooner than this after the reminder, which gives that date
+var NOTICE_MS = 7 * DAY_MS;
+
+// Longer than an invoice stays open before Blot closes the account. The
+// claim's value is when the reminder was sent, in ms.
 var CLAIM_SECONDS = 90 * 24 * 60 * 60;
 
 // "your site", "your sites", or null when the account has no sites
@@ -21,22 +26,52 @@ function sites(user) {
   return count === 1 ? "your site" : "your sites";
 }
 
-// Reminds a customer whose renewal is still unpaid a week after it failed
-// that Blot will close their account and take their sites offline. Once per
-// failed renewal: the claim is keyed on its invoice. Resolves to whether
-// this call sent it. If the send fails the claim is released, so the next
-// run tries again, and the error is thrown.
+// When the reminder for this invoice was sent, in ms, or null if it wasn't.
+// Claims written before the value held the time say "1": their age comes
+// from how much of their expiry is left.
+async function sentAt(uid, invoiceId, now) {
+  now = now || Date.now();
+
+  var claim = key.overdueReminderEmail(uid, invoiceId);
+  var value = await client.get(claim);
+
+  if (!value) return null;
+
+  var sent = parseInt(value, 10);
+  if (sent > 1) return sent;
+
+  var ttl = await client.pTTL(claim);
+  if (ttl < 0) return null;
+
+  return now - (CLAIM_SECONDS * 1000 - ttl);
+}
+
+// Whether the lifecycle job may close an overdue account (overdue is
+// removal.overdueFor's result): only once it was reminded, at least
+// NOTICE_MS ago, of this unpaid invoice. One with no open invoice to remind
+// it of can close when its schedule says.
+async function allowsClosure(user, overdue, now) {
+  now = now || Date.now();
+
+  if (!overdue || !overdue.invoiceId) return true;
+
+  var sent = await sentAt(user.uid, overdue.invoiceId, now);
+
+  return Boolean(sent && sent + NOTICE_MS <= now);
+}
+
+// Reminds a customer whose renewal is still unpaid a week after it fell
+// overdue that Blot will close their account and take their sites offline,
+// on a date at least NOTICE_MS away. Once per unpaid renewal: the claim is
+// keyed on its invoice. Resolves to whether this call sent it. If the send
+// fails the claim is released, so the next run tries again, and the error
+// is thrown.
 async function send(user, now) {
   now = now || Date.now();
 
   var subscription = user && user.subscription;
 
-  if (
-    !subscription ||
-    !subscription.id ||
-    (subscription.status !== "past_due" && subscription.status !== "unpaid")
-  )
-    return false;
+  if (!overdueSince.overdueStatus(user)) return false;
 
   if (
     user.isDisabled ||
@@ -45,20 +80,28 @@ async function send(user, now) {
   )
     return false;
 
-  var invoice = await overdueSince.firstOpenInvoice(subscription.id);
+  var invoice = await overdueSince.openInvoice(user);
 
-  if (!invoice || now - invoice.created * 1000 < AFTER_MS) return false;
+  if (!invoice || now - invoice.overdueAt * 1000 < AFTER_MS) return false;
 
   var claim = key.overdueReminderEmail(user.uid, invoice.id);
 
-  var claimed = await client.set(claim, "1", { NX: true, EX: CLAIM_SECONDS });
+  var claimed = await client.set(claim, String(now), {
+    NX: true,
+    EX: CLAIM_SECONDS,
+  });
 
   if (!claimed) return false;
 
   try {
     await email.OVERDUE_REMINDER(user.uid, {
       sites: sites(user),
-      dates: deletionDates.overdue(invoice.created * 1000, now),
+      dates: deletionDates.overdue(
+        invoice.overdueAt * 1000,
+        now,
+        null,
+        now + NOTICE_MS
+      ),
     });
   } catch (err) {
     try {
@@ -72,4 +115,10 @@ async function send(user, now) {
   return true;
 }
 
-module.exports = { send: send, AFTER_MS: AFTER_MS };
+module.exports = {
+  send: send,
+  sentAt: sentAt,
+  allowsClosure: allowsClosure,
+  AFTER_MS: AFTER_MS,
+  NOTICE_MS: NOTICE_MS,
+};
