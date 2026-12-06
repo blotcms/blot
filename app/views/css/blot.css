@@ -619,17 +619,12 @@ a.bordered-button {
   outline-offset: 2px;
 }
 
-/* The folder behind the demo in the left column, under the screenshots:
-   its window at full size, 600px, or the card's width less a margin each
-   side, in a grey card of its own as the screenshots' (.template-preview-link) */
+/* The folder behind the demo in the left column, under the screenshots,
+   in a grey 4:3 card of its own as the screenshot's
+   (.template-preview-link): 60% of the card's width, as the templates
+   index's cards show it on hover (css/home.css, .home-template-folder) */
 .template-preview-folder {
-  aspect-ratio: auto;
   margin: 16px 0 0;
-  padding: 11.75% 0;
-}
-
-.template-folder-card.template-preview-folder .template-folder {
-  width: min(600px, 80%);
 }
 
 /* Its folder can't be selected as text, and its window is a link that
@@ -641,7 +636,7 @@ a.bordered-button {
 
 .template-preview-folder-download {
   display: block;
-  width: min(600px, 80%);
+  width: 60%;
   border-radius: 5px;
 }
 
