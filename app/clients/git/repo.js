@@ -155,12 +155,13 @@ async function commit(blogID, change) {
 // writeMany.
 //
 //   await commitMany(blogID, [{ path: "/a.txt", sourcePath: "/tmp/a.txt" }])
+//   await commitMany(blogID, files, { message: "Import from Ghost" })
 //
 // Every path is checked before anything is touched, and one refused path
 // refuses them all, as does a file and a folder at one path. The commit is
 // made first and the files are then copied into the blog folder, one at a
 // time. Call it inside the blog's sync lock. See served/commit.js.
-async function commitMany(blogID, files) {
+async function commitMany(blogID, files, options = {}) {
   if (!Array.isArray(files) || !files.length)
     throw new Error("commitMany needs a list of files");
 
@@ -172,7 +173,7 @@ async function commitMany(blogID, files) {
   }
   checkNoConflicts(files);
 
-  await require("./served/commit").many(blogID, files);
+  await require("./served/commit").many(blogID, files, options);
 }
 
 // A batch with a file and a folder at one path (/a and /a/b), or two files

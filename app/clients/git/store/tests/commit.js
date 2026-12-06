@@ -1282,6 +1282,35 @@ describe("git store commit", function () {
       );
     });
 
+    it("uses the message it is given, and refuses one of several lines", async function () {
+      await commit({
+        store,
+        cache,
+        lock,
+        changes: [
+          { path: "/new/a.txt", contents: "a" },
+          { path: "/new/b.txt", contents: "b" },
+        ],
+        message: "Import from Ghost (export.zip)",
+      });
+
+      const bare = await expectGitHappy();
+      expect(fx.text(bare, ["log", "-1", "--format=%s", MASTER])).toBe(
+        "Import from Ghost (export.zip)"
+      );
+
+      await expectAsync(
+        commit({
+          store,
+          cache,
+          lock,
+          path: "/new/c.txt",
+          contents: "c",
+          message: "Two\nlines",
+        })
+      ).toBeRejectedWithError(/one line/);
+    });
+
     it("makes no commit and writes nothing when every file already has its contents", async function () {
       const writes = { ...inner.stats };
       const before = await manifest.read(store);

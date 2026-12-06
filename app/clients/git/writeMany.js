@@ -8,8 +8,9 @@ const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 // memory: the files are streamed into the folder and into the commit.
 //
 // A path the client ignores refuses the whole call, before anything is
-// touched, as write does for one file.
-async function writeMany(blogID, files) {
+// touched, as write does for one file. options.message, if given, is the
+// commit's message.
+async function writeMany(blogID, files, options = {}) {
   debug("Blog:", blogID, "Writing", files.length, "files");
 
   for (const file of files) {
@@ -18,7 +19,7 @@ async function writeMany(blogID, files) {
     }
   }
 
-  await repo.commitMany(blogID, files);
+  await repo.commitMany(blogID, files, { message: options.message });
 }
 
 module.exports = writeMany;

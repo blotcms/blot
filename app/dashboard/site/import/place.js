@@ -315,6 +315,34 @@ async function survey(blogID, base, groups, ownPaths) {
   return { plan, conflicts, blocked };
 }
 
+// The commit message for a client that records one (Git): "Import from
+// Ghost (my-export.zip)", "Import from a feed (example.com)". The source is
+// the import ID's label (init.js), the part in brackets what the import list
+// shows for it.
+async function messageFor(importDirectory, importID) {
+  const id = String(importID || "");
+  const label = id.slice(0, id.lastIndexOf("-"));
+  const source = label === "Feed" ? "a feed" : label;
+  let identifier = "";
+  try {
+    identifier = await fs.readFile(
+      join(importDirectory, "identifier.txt"),
+      "utf8"
+    );
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  // One line: the store refuses a message with a newline or a NUL
+  identifier = identifier
+    .split("\0")
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+  const message = source ? "Import from " + source : "Import";
+  return identifier ? message + " (" + identifier + ")" : message;
+}
+
 async function readState(importDirectory) {
   try {
     return await fs.readJson(join(importDirectory, STATE_FILE));
@@ -575,7 +603,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
             lease.check();
             await blogFolder.writeMany(
               blog,
-              files.map((file) => ({ path: file.to, sourcePath: file.from }))
+              files.map((file) => ({ path: file.to, sourcePath: file.from })),
+              { message: await messageFor(importDirectory, importID) }
             );
             for (const file of files) {
               await syncFolder.queue(file.to);

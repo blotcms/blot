@@ -77,12 +77,14 @@ function writesAtOnce(blog) {
 }
 
 // files is [{ path, sourcePath }]. The sources stay the caller's.
-async function writeMany(blog, files) {
+// options.message describes the files, for a client that records one (Git's
+// commit message); the others ignore it.
+async function writeMany(blog, files, options = {}) {
   blog = await resolve(blog);
   if (!files.length) return;
 
   if (writesAtOnce(blog)) {
-    await clientFor(blog).writeMany(blog.id, files);
+    await clientFor(blog).writeMany(blog.id, files, options);
     return;
   }
 
