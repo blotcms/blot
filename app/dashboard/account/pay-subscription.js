@@ -65,7 +65,7 @@ async function listUnpaidInvoices(req, res, next) {
     let currency;
 
     invoices.data.forEach(function (invoice) {
-      if (stripe.invoiceUnpaid(invoice)) {
+      if (stripe.invoiceOwed(invoice)) {
         res.locals.amountDue += invoice.amount_due;
         currency = currency || invoice.currency;
       }
