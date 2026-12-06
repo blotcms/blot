@@ -170,13 +170,14 @@ describe("user deletionWarning", function () {
 
   it("gives the date the warning gave as the deletion date", async function () {
     // Overdue since two months and a day ago, so due yesterday, and warned
-    // today: deleted a week from now
+    // today: deleted a week from now. Before the warning, the soonest it
+    // could be: warned on the next run, then a week.
     const startedAt = now - 61 * DAY;
     const dueAt = startedAt + 60 * DAY;
 
     expect(
       (await deletionDates.overdueFor(user, startedAt, now)).deletion
-    ).toBe(prettyDate(now));
+    ).toBe(prettyDate(now + 8 * DAY));
 
     await deletionWarning.send(user, dueAt, now);
 
