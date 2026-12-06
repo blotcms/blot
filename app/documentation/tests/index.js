@@ -7,10 +7,11 @@ const build = require("documentation/build");
 
 describe("Blot's documentation'", function () {
   global.test.site();
-  global.test.timeout(5 * 60 * 1000); // Set timeout to 5 minutes
+  global.test.timeout(60 * 60 * 1000); // STRESS
 
   it("has no broken links", async function () {
-    await this.checkBrokenLinks();
+    // STRESS (temporary)
+    for (let i = 0; i < 12; i++) await this.checkBrokenLinks();
   });
 
   it("skips the build until a source changes", async function () {
