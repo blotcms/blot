@@ -52,6 +52,18 @@ module.exports =
 
     console.log(clfdate(), "built dashboard.min.js");
 
+    // The folder picker for pages outside the template editor (the
+    // importers), in its own bundle so other dashboard pages don't carry it
+    await build({
+      entryPoints: [join(source, "js/folder-picker-page.js")],
+      bundle: true,
+      minify: true,
+      target: "es6",
+      outfile: join(destination, "folder-picker.min.js"),
+    });
+
+    console.log(clfdate(), "built folder-picker.min.js");
+
     // Middle truncation runs inline at the end of each dashboard page, not in
     // the deferred bundle, so the first paint already shows the shortened
     // text. It goes in as a partial (partials/footer.html includes it).
