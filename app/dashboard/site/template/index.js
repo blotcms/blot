@@ -290,10 +290,6 @@ TemplateEditor.route("/:templateSlug/uploads/:key")
   })
   .post(require("./save/fork-if-needed"), require("./save/upload-local"));
 
-// The directories of the blog's folder, one level at a time, for the folder
-// picker
-TemplateEditor.get("/:templateSlug/folders", require("./load/folder-list"));
-
 TemplateEditor.route("/:templateSlug/images/:key")
   .get(
     require("./load/image-inputs"),

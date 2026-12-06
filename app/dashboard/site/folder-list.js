@@ -1,6 +1,6 @@
-const folderRoot = require("./util/folder-root");
+const folderRoot = require("dashboard/util/folder-path");
 
-// GET /:templateSlug/folders?path=/Posts answers { path, exists,
+// GET /sites/:handle/folders?path=/Posts answers { path, exists,
 // directories } for the folder picker: the normalised path, whether it is a
 // directory in the blog's folder, and the names of the directories directly
 // inside it. One level a request, so a large folder is never read whole.

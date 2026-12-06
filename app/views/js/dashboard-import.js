@@ -37,7 +37,7 @@ function renderImportStatus(statusNode, message) {
 
   statusNode.textContent = match
     ? match[3] || "Processing..."
-    : "Processing...";
+    : message || "Processing...";
 
   if (statusContainer && match) {
     const current = parseInt(match[1], 10);
@@ -65,8 +65,18 @@ function renderImportStatuses() {
   });
 }
 
+// Statuses after which the list is rendered again: the import's own, and
+// those of adding its files to the folder (dashboard/site/import/place.js).
+// "Adding to" too, so the row's Cancel stops the adding.
 function isTerminalImportStatus(status) {
-  return status === "Finished" || status === "Failed";
+  return (
+    status === "Finished" ||
+    status === "Failed" ||
+    status === "Waiting for you" ||
+    /^(Adding to|Added to|Couldn't add to|Stopped adding to) /.test(
+      status || ""
+    )
+  );
 }
 
 if (importContainer && (liveUpdatesContainer || importStatusContainer)) {

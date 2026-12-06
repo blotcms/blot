@@ -22,7 +22,11 @@ Importer.route("/tumblr")
     }
 
     const reblogs = !!(req.body && req.body.reblogs);
-    const job = init({ blogID: req.blog.id, label: "Tumblr" });
+    const job = init({
+      blogID: req.blog.id,
+      label: "Tumblr",
+      destination: req.importDestination,
+    });
     res.message(req.baseUrl, "Began import");
 
     (async () => {

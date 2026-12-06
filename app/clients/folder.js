@@ -14,6 +14,14 @@
 // Contents are a string or Buffer. Reads do not go through here: read the
 // folder with storage/folder.
 //
+// writeMany(blog, files) writes many files from disk, files being
+// [{ path, sourcePath }]. A client with a writeMany of its own (Git) takes
+// them all as one change: one commit. Every other client, and a blog with no
+// client, is given them one at a time, in order, as writeFrom would. Either
+// way a failure stops the rest, and what was written before it stays.
+// writesAtOnce(blog) says, for a loaded blog, whether its files would go as
+// one change, so a caller can choose to wrap them in one sync.
+//
 // scripts/tests/ci/check-folder-access.js fails if other code calls the
 // mutating methods of storage/folder directly.
 
@@ -60,6 +68,27 @@ async function writeFrom(blog, path, sourcePath) {
   await client.write(blog.id, path, contents);
 }
 
+// Whether the blog's client takes many files as one change. Takes a loaded
+// blog, not an ID.
+function writesAtOnce(blog) {
+  if (!blog || typeof blog !== "object") throw new Error("Pass a loaded blog");
+  const client = clientFor(blog);
+  return !!(client && typeof client.writeMany === "function");
+}
+
+// files is [{ path, sourcePath }]. The sources stay the caller's.
+async function writeMany(blog, files) {
+  blog = await resolve(blog);
+  if (!files.length) return;
+
+  if (writesAtOnce(blog)) {
+    await clientFor(blog).writeMany(blog.id, files);
+    return;
+  }
+
+  for (const file of files) await writeFrom(blog, file.path, file.sourcePath);
+}
+
 async function remove(blog, path) {
   blog = await resolve(blog);
   const client = clientFor(blog);
@@ -79,4 +108,4 @@ async function mkdir(blog, path) {
   await require("storage/folder").mkdir(blog.id, path);
 }
 
-module.exports = { write, writeFrom, remove, mkdir };
+module.exports = { write, writeFrom, writeMany, writesAtOnce, remove, mkdir };

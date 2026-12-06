@@ -1,6 +1,7 @@
 const config = require("config");
 const cdnURL = require("documentation/tools/cdn-url-helper");
 const express = require("express");
+const fs = require("fs");
 const cdn = new express.Router();
 const mime = require("mime-types");
 
@@ -28,6 +29,24 @@ const static = (path) =>
 cdn.get("/health", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.send("OK: " + new Date().toISOString());
+});
+
+// Blot's own favicon, so cdn.blot.im shows the same icon as blot.im (the
+// status page shows each monitored host's /favicon.ico). Bunny may keep it
+// for a year whatever the header says: purge /favicon.ico if it changes.
+// Read once at startup, so a request never touches the disk. From app/views,
+// which is always there, not views-built, which the docs build makes later.
+let FAVICON = null;
+try {
+  FAVICON = fs.readFileSync(config.blot_directory + "/app/views/favicon.ico");
+} catch (err) {
+  console.error("[cdn] could not read favicon.ico", err.message);
+}
+
+cdn.get("/favicon.ico", (req, res) => {
+  if (!FAVICON) return res.set("Cache-Control", "no-store").sendStatus(404);
+  res.set("Cache-Control", "public, max-age=86400");
+  res.type("image/x-icon").send(FAVICON);
 });
 
 // Simple CORS middleware

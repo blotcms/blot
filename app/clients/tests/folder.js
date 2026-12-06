@@ -98,6 +98,79 @@ describe("clients/folder", function () {
       expect(await folder.exists(this.blog.id, "/f.txt")).toBe(false);
     });
 
+    describe("writeMany", function () {
+      let sources;
+
+      beforeEach(function () {
+        const dir = join(os.tmpdir(), "router-many-" + Date.now());
+        sources = ["one", "two", "three"].map((name) => {
+          const sourcePath = join(dir, name);
+          fs.outputFileSync(sourcePath, name);
+          return { path: "/many/" + name + ".txt", sourcePath };
+        });
+        this.manyDir = dir;
+      });
+
+      afterEach(function () {
+        fs.removeSync(this.manyDir);
+      });
+
+      it("hands every file to a client without writeMany, one at a time and in order", async function () {
+        const client = stubClient();
+        let writing = 0;
+        let most = 0;
+        client.write.and.callFake(async () => {
+          most = Math.max(most, ++writing);
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          writing--;
+        });
+        const blog = Object.assign({}, this.blog, {
+          client: "routerSpecClient",
+        });
+
+        expect(blogFolder.writesAtOnce(blog)).toBe(false);
+        await blogFolder.writeMany(blog, sources);
+
+        expect(most).toBe(1);
+        expect(client.write.calls.allArgs().map((args) => args[1])).toEqual(
+          sources.map((file) => file.path)
+        );
+        expect(
+          client.write.calls.allArgs().map((args) => args[2].toString())
+        ).toEqual(["one", "two", "three"]);
+      });
+
+      it("hands every file at once to a client with writeMany", async function () {
+        const client = stubClient();
+        client.writeMany = jasmine
+          .createSpy("writeMany")
+          .and.callFake(async () => {});
+        const blog = Object.assign({}, this.blog, {
+          client: "routerSpecClient",
+        });
+
+        expect(blogFolder.writesAtOnce(blog)).toBe(true);
+        await blogFolder.writeMany(blog, sources);
+
+        expect(client.writeMany).toHaveBeenCalledTimes(1);
+        expect(client.writeMany.calls.argsFor(0)).toEqual([
+          this.blog.id,
+          sources,
+        ]);
+        expect(client.write).not.toHaveBeenCalled();
+      });
+
+      it("copies every file into the folder of a blog with no client", async function () {
+        expect(blogFolder.writesAtOnce(this.blog)).toBe(false);
+        await blogFolder.writeMany(this.blog.id, sources);
+
+        for (const name of ["one", "two", "three"])
+          expect(
+            await test.folder.readText(this.blog.id, "/many/" + name + ".txt")
+          ).toBe(name);
+      });
+    });
+
     it("rejects with the client's error", async function () {
       const client = stubClient();
       client.write.and.callFake(async () => {

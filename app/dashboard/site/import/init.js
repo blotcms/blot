@@ -13,7 +13,7 @@ async function logFailure(message, promise) {
   }
 }
 
-module.exports = ({ blogID, label }) => {
+module.exports = ({ blogID, label, destination = { type: "zip" } }) => {
   // Keep the existing label/timestamp parser compatible while avoiding same-tick collisions.
   const importID =
     label +
@@ -24,6 +24,9 @@ module.exports = ({ blogID, label }) => {
   const importDirectory = join(tempDir, "import", blogID, importID);
   const outputDirectory = join(importDirectory, "output");
   fs.ensureDirSync(outputDirectory);
+  // Where the files go once the ZIP is made (destination.js, place.js)
+  fs.outputJsonSync(join(importDirectory, "destination.json"), destination);
+  const toFolder = destination.type === "folder";
   const state = lifecycle.create(importDirectory);
   let statuses = Promise.resolve();
 
@@ -90,18 +93,26 @@ module.exports = ({ blogID, label }) => {
       overwrite: true,
     });
     state.check();
-    await status("Finished");
+    if (!toFolder) return status("Finished");
+    // Running until place.js takes over: a process killed in between leaves
+    // a running placement with no lease, which the list shows as stopped
+    await fs.outputJson(join(importDirectory, "placement.json"), {
+      path: destination.path,
+      state: "running",
+    });
+    await status("Adding to " + destination.path);
   }
 
   // Own the complete worker lifetime, including its archive and cleanup. Async
   // context carries cancellation into the asset pipelines.
   async function run(worker) {
-    return state.run(async () => {
+    const finished = await state.run(async () => {
       try {
         state.check();
         await worker();
         await finish();
         state.check();
+        return true;
       } catch (error) {
         // A replaced owner must not erase or publish over another worker.
         if (!state.ownsLease()) return;
@@ -128,6 +139,29 @@ module.exports = ({ blogID, label }) => {
         }
       }
     });
+
+    // Under a lease of its own, once the import's has gone, so a failure
+    // adding the files never touches the ZIP
+    if (finished && toFolder) {
+      const place = require("./place");
+      try {
+        const blog = await require("models/blog").get({ id: blogID });
+        if (!blog) throw new place.PlaceError("The site was deleted");
+        await place.place({ blog, importDirectory, importID, destination });
+      } catch (error) {
+        // place() records its own failures once it has started; this is one
+        // from before it could (the import cancelled in between, say)
+        if (!(error instanceof place.PlaceError)) throw error;
+        // Deleted in the moment between the two leases: leave nothing behind
+        if (!(await fs.pathExists(join(importDirectory, "result.zip")))) return;
+        await fs.outputJson(join(importDirectory, "placement.json"), {
+          path: destination.path,
+          state: "failed",
+          error: error.message,
+        });
+        await status("Couldn't add to " + destination.path);
+      }
+    }
   }
 
   return { importID, run, finish, outputDirectory, importDirectory, status };
