@@ -354,8 +354,20 @@ body > .documentation-layout {
   contain: size;
 }
 
+/* The header's white band behind the logo (partials/header.css) as wide
+   as the sidebar, so the sidebar is hidden whole as it scrolls under.
+   Browsers without :has() keep the logo's own band */
+@media (min-width: 1081px) {
+  body:has(.documentation-sidebar-track) .public-header::before {
+    width: calc(var(--page-margin) + 156px + 24px);
+  }
+}
+
 .documentation-sidebar-track > .documentation-sidebar {
   margin-bottom: 236px;
+  /* Under the header (z-index 10, partials/header.css) as it scrolls
+     away, so the header and its fade pass over it */
+  z-index: 9;
 }
 
 /* The sidebar's links on the article's 20px line, 24px apart */
