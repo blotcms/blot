@@ -1,3 +1,7 @@
+Rehearse a full restore from the offsite backups
+- Due 1 Jan 2027 (added 6 Dec 2026). Restore the whole service from the offsite copies on throwaway drill hosts: Redis from its offsite backup and blog folders from the bucket's offsite copy (`config/host/cycle.sh --drill`, `config/redis/README.md` and `config/storage-bucket/README.md`, offsite restore test). Record how long each took. The last drills were 8 Oct and 1 Nov 2026.
+- The hosting guide (`app/views/how/configure/hosting.html`, #3184) says a full restore is rehearsed every 30 days, so schedule the next one for a month later and keep to that cadence, or change the guide.
+
 Decide what an organisation plan should offer
 - From the billing plan (#3096), moved here 4 Dec 2026. Waiting on what it should mean: several people publishing to one account's sites, or one bill and invoice for a company's sites.
 
