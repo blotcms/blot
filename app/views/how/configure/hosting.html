@@ -81,7 +81,7 @@
 
 <h2 id="security">Security</h2>
 
-<ul>
+<ul class="checklist">
   <li>Every site is served over HTTPS with an <a href="#ssl">SSL certificate</a>.</li>
   <li>The files you publish, such as images and documents, are processed in an isolated sandbox, apart from the rest of the service and from other sites.</li>
   <li>Passwords are stored as one-way hashes, never as plain text.</li>
@@ -91,6 +91,8 @@
 </ul>
 
 <h2 id="backups">Backups</h2>
+
+<p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month. Your folder also stays with you in Dropbox, Google Drive, iCloud or Git and you can <a href="/how/configure/import/blot">export your site</a> whenever you like.</p>
 
 <!-- The schedule, which a script swaps for how long ago each backup
      finished, from /service-status (site/service-status.js). The proxy
@@ -130,4 +132,3 @@
 })();
 </script>
 
-<p>Your site’s settings and the records of its posts are backed up every hour. We keep hourly backups for a day, daily ones for a week and weekly ones for a month. Every day a copy of these backups and of your folders goes to a separate facility for 30 days, so a file deleted or replaced by mistake can be recovered for a month. Your folder also stays with you in Dropbox, Google Drive, iCloud or Git and you can <a href="/how/configure/import/blot">export your site</a> whenever you like.</p>
