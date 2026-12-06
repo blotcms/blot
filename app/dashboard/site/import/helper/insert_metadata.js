@@ -7,6 +7,13 @@ function one(value) {
   return String(value).replace(/\s+/g, " ").trim();
 }
 
+function hasKey(metadata, name) {
+  return (
+    !!metadata &&
+    Object.keys(metadata).some((key) => key.trim().toLowerCase() === name)
+  );
+}
+
 module.exports = async function insert_metadata(post) {
   var lines = [];
   var content = post.content;
@@ -20,6 +27,11 @@ module.exports = async function insert_metadata(post) {
     lines.push("Tags: " + post.tags.map(one).join(", "));
 
   if (post.permalink) lines.push("Link: " + one(post.permalink));
+
+  // Only a file in Pages/ at the root of a folder is a page by its path
+  // (isPage in build/prepare), so a page put anywhere else, such as a
+  // folder an import is added to, needs saying so
+  if (post.page && !hasKey(post.metadata, "page")) lines.push("Page: yes");
 
   if (post.summary) lines.push("Summary: " + one(post.summary));
 
