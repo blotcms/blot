@@ -17,7 +17,8 @@ function page(req, res) {
   res.render("dashboard/site/settings/settings-visibility", {
     isProtected,
     passwordMaxLength: Blog.password.MAX_LENGTH,
-    discoverChecked: discover && !isProtected,
+    discoverChecked: discover && !isProtected ? "checked" : "",
+    discoverDisabled: isProtected ? "disabled" : "",
     discoverPluginClass: discover && !isProtected ? "checked" : "",
   });
 }

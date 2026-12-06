@@ -39,7 +39,8 @@ function submitForm(form, onFail) {
   report("saving");
 
   var xhr = new XMLHttpRequest();
-  xhr.open("POST", form.action);
+  // getAttribute, since a field named "action" shadows form.action
+  xhr.open("POST", form.getAttribute("action") || window.location.href);
 
   xhr.onload = function () {
     // A save redirects back to the settings page; an error page, or the log-in
@@ -53,6 +54,13 @@ function submitForm(form, onFail) {
     if (box) box.parentNode.removeChild(box);
     announce("Saved");
     report("saved");
+
+    // A save that changes what the page shows (turning off password
+    // protection) loads it again
+    if (form.hasAttribute("data-reload")) {
+      window.location.reload();
+      return;
+    }
 
     // The save may have started a rebuild: js/global-sync.js shows it
     document.dispatchEvent(new CustomEvent("blot:sync-check"));

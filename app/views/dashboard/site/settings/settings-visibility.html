@@ -1,18 +1,17 @@
 {{> message}}
 {{> settings-tabs}}
 
-<!-- Who can read the site: one password for everyone, then whether its
-     posts may appear on Discover. Both forms post to /settings/visibility
-     with an action (app/dashboard/site/visibility.js). -->
+<!-- Two switches: a password for the whole site, then Discover. Every form
+     posts to /settings/visibility with an action
+     (app/dashboard/site/visibility.js). -->
 <div class="dashboard-form-panel settings-page">
   <div class="dashboard-form-panel__body">
 
-    <form method="post" class="dashboard-form settings-section" action="{{{base}}}/settings/visibility" aria-labelledby="password-heading">
-      <h2 id="password-heading">Password protection</h2>
+    {{^isProtected}}
+    <!-- The switch only shows the field (data-reveal, so it never autosaves);
+         the button turns protection on -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
-      {{^isProtected}}
-      <!-- The switch only shows the fields (data-reveal, so it never
-           autosaves); the button turns protection on -->
       <div class="line plugins">
         <span class="center">
           <div class="plugin">
@@ -37,57 +36,78 @@
           </div>
         </span>
       </div>
-      {{/isProtected}}
-      {{#isProtected}}
-      <p class="setting-note" id="password-help"><strong>Password protection is on.</strong> Visitors who entered the old password must enter a new one.</p>
-
-      <label>New password
-        <input type="password" name="password" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required aria-describedby="password-help">
-      </label>
-
-      <div class="btn-row">
-        <button type="submit" class="btn btn-primary" name="action" value="password">Change password</button>
-        <button type="submit" class="btn" name="action" value="disable" formnovalidate>Turn off password protection</button>
-      </div>
-      {{/isProtected}}
     </form>
+    {{/isProtected}}
 
-    <!-- Saves as soon as it changes (js/site-settings-autosubmit.js), in its
-         own form. Protected sites are always left off Discover, so the switch
-         is only shown while the site is public. -->
-    {{^isProtected}}
-    <form method="post" class="dashboard-form settings-section" action="{{{base}}}/settings/visibility" aria-labelledby="discover-heading">
-      <h2 id="discover-heading">Discover</h2>
+    {{#isProtected}}
+    <!-- Turning the switch off saves at once and reloads the page. The new
+         password's field and button belong to the empty form below it
+         (form="password-change"), since forms can't nest. -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility" data-reload>
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <input type="hidden" name="action" value="disable">
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin checked">
+            <label class="setting-check">
+              <span>
+                <input type="checkbox" checked aria-describedby="password-help">
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Password protect this site</p></span>
+            </label>
+            <div class="pluginOptions">
+              <p class="setting-note" id="password-help">Password protection is on. Visitors who entered the old password must enter a new one.</p>
+
+              <label>Password
+                <input type="password" name="password" form="password-change" autocomplete="new-password" maxlength="{{passwordMaxLength}}" required>
+              </label>
+
+              <div class="btn-row">
+                <button type="submit" class="btn" form="password-change" name="action" value="password">Change password</button>
+              </div>
+            </div>
+          </div>
+        </span>
+      </div>
+      <noscript>
+        <div class="btn-row">
+          <button type="submit" class="btn">Turn off password protection</button>
+        </div>
+      </noscript>
+    </form>
+    <form method="post" id="password-change" action="{{{base}}}/settings/visibility">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    </form>
+    {{/isProtected}}
+
+    <!-- Saves as soon as it changes (js/site-settings-autosubmit.js).
+         Protected sites are always left off Discover, so it is off and
+         disabled while the site is protected; the stored choice is kept. -->
+    <form method="post" class="dashboard-form dashboard-form--flush" action="{{{base}}}/settings/visibility">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <input type="hidden" name="action" value="discover">
-      <section class="setting-block">
-        <div class="line plugins">
-          <span class="center">
-            <div class="plugin {{{discoverPluginClass}}}">
-              <label class="setting-check">
-                <span>
-                  <input name="includeInDiscover" type="hidden" value="off">
-                  <input name="includeInDiscover" type="checkbox" value="on" {{#discoverChecked}}checked{{/discoverChecked}}>
-                  &nbsp;
-                </span>
-                <span class="setting-check__text"><p>Include this site on the Discover page</p></span>
-              </label>
-            </div>
-          </span>
-        </div>
-      </section>
+      <div class="line plugins">
+        <span class="center">
+          <div class="plugin {{{discoverPluginClass}}}">
+            <label class="setting-check">
+              <span>
+                <input name="includeInDiscover" type="hidden" value="off" {{{discoverDisabled}}}>
+                <input name="includeInDiscover" type="checkbox" value="on" {{{discoverChecked}}} {{{discoverDisabled}}}>
+                &nbsp;
+              </span>
+              <span class="setting-check__text"><p>Include this site on the Discover page</p></span>
+            </label>
+          </div>
+        </span>
+      </div>
+      {{^isProtected}}
       <noscript>
         <div class="btn-row">
           <button type="submit" class="btn btn-primary">Save changes</button>
         </div>
       </noscript>
+      {{/isProtected}}
     </form>
-    {{/isProtected}}
-    {{#isProtected}}
-    <section class="settings-section" aria-labelledby="discover-heading">
-      <h2 id="discover-heading">Discover</h2>
-      <p class="setting-note">This site is kept off the Discover page while password protection is on.</p>
-    </section>
-    {{/isProtected}}
   </div>
 </div>
