@@ -166,6 +166,45 @@ describe("git store: Blot's own writes", function () {
       expect((await current(this)).seq).toBe(before.seq);
       expect(await folder.has(this.blog.id, "/Imported/fine.txt")).toBe(false);
     });
+
+    it("leaves the folder untouched when a file cannot be prepared", async function () {
+      await this.local.writeAndPush("/a.txt", "A");
+      var before = await current(this);
+
+      // A source that is gone, after one that is fine
+      var missing = onDisk(this.sources, { "/Imported/fine.txt": "Fine" });
+      missing.push({
+        path: "/Imported/gone.txt",
+        sourcePath: join(this.sources, "gone"),
+      });
+
+      var failed = await writeMany(this.blog.id, missing).then(
+        () => null,
+        (err) => err
+      );
+      expect(failed && failed.code).toBe("ENOENT");
+
+      // More than the store accepts, in total: 8 bytes over a limit of 6
+      var storeCommit = require("clients/git/store/commit");
+      var prepare = storeCommit.prepare;
+      spyOn(storeCommit, "prepare").and.callFake(function (options) {
+        return prepare(Object.assign({}, options, { limit: 6 }));
+      });
+      failed = await writeMany(
+        this.blog.id,
+        onDisk(this.sources, {
+          "/Imported/fine.txt": "Fine",
+          "/Imported/also.txt": "Also",
+        })
+      ).then(
+        () => null,
+        (err) => err
+      );
+      expect(failed && failed.name).toBe("TooLargeError");
+
+      expect((await current(this)).seq).toBe(before.seq);
+      expect(await folder.has(this.blog.id, "/Imported")).toBe(false);
+    });
   });
 
   it("refuses a write when the store has no copy, and leaves the folder alone", async function () {

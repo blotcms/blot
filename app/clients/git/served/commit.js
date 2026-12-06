@@ -5,10 +5,16 @@
 // change that leaves the tree as it is (the same contents again, or a removal
 // of a file the repository doesn't have) makes no commit.
 //
-// commitMany writes many files from disk the same way, as one commit: every
-// file is copied into the blog folder, one at a time, and then the store
-// reads them from the same files on disk, one at a time, so neither holds a
-// file in memory.
+// commitMany writes many files from disk as one commit. First, before the
+// folder is touched and without the ref lock or a place in the limiter, the
+// store hashes and deflates every file to scratch (commit.prepare), so a
+// missing source, a total over the limit or no room in the cache fails the
+// call with the folder as it was, and a push is not kept waiting while that
+// runs. Then every file is copied into the blog folder, one at a time, and
+// the prepared files are committed as below. Neither step holds a file in
+// memory. A failure after the folder was written leaves the files in the
+// folder and not in the repository, logged with folder=ahead; the importer
+// runs again, which writes and commits them again, so there is no rollback.
 //
 // The commit holds the blog's ref lock for the whole call, so two of Blot's
 // writes never lose a swap to each other; the store is given a lock which is
@@ -31,8 +37,8 @@
 //
 //   [git-store-served] blog=<id> op=write|write-many outcome=ok|unchanged|unknown|error ms=...
 //
-// with files=<count> for write-many.
-const fs = require("fs/promises");
+// with files=<count> for write-many, and folder=ahead when it failed after
+// the folder was written.
 const clfdate = require("helper/clfdate");
 const storage = require("storage/folder");
 const limiter = require("../limiter");
@@ -66,31 +72,27 @@ async function commit(blogID, change) {
 // files is [{ path, sourcePath }]: each file's path in the blog folder and the
 // file on disk to copy there, which stays the caller's
 async function commitMany(blogID, files) {
-  // A missing source fails the call before the folder is touched, rather than
-  // part way through copying
-  for (const file of files) {
-    const stat = await fs.stat(file.sourcePath);
-    if (!stat.isFile())
-      throw new Error("Cannot write what is not a file: " + file.sourcePath);
-  }
-
   return save(blogID, {
     fields: { op: "write-many", files: files.length },
     what: files.length + " files",
+    prepare: (cache) =>
+      storeCommit.prepare({
+        cache,
+        changes: files.map((file) => ({
+          path: file.path,
+          sourcePath: file.sourcePath,
+        })),
+      }),
     folder: async () => {
       for (const file of files)
         await storage.writeFrom(blogID, file.path, file.sourcePath);
     },
-    change: {
-      changes: files.map((file) => ({
-        path: file.path,
-        sourcePath: file.sourcePath,
-      })),
-    },
   });
 }
 
-async function save(blogID, { fields: given, what, folder, change }) {
+const detailOf = (err) => (err && (err.code || err.name)) || "error";
+
+async function save(blogID, { fields: given, what, prepare, folder, change }) {
   const started = Date.now();
   const fields = { blog: blogID, ...given };
   let result;
@@ -105,52 +107,85 @@ async function save(blogID, { fields: given, what, folder, change }) {
     throw new Error("The git store has no copy of the repository of " + blogID);
   }
 
-  await folder();
+  // Before the folder is touched too, and outside the lock
+  let prepared = null;
+  if (prepare) {
+    try {
+      prepared = await prepare(cache);
+    } catch (err) {
+      log({
+        ...fields,
+        outcome: "error",
+        ms: Date.now() - started,
+        detail: detailOf(err),
+      });
+      throw err;
+    }
+  }
 
   try {
-    const measured = await measure(() =>
-      limiter.run("background", async function () {
-        const release = await require("../repo").holdRefLock(blogID);
+    try {
+      await folder();
+    } catch (err) {
+      if (prepared)
+        log({
+          ...fields,
+          outcome: "error",
+          ms: Date.now() - started,
+          folder: "ahead",
+          detail: detailOf(err),
+        });
+      throw err;
+    }
 
-        try {
-          return await storeCommit({
-            store,
-            cache,
-            // Already held, for the whole call
-            lock: (fn) => fn(),
-            ...change,
-          });
-        } finally {
-          await Promise.resolve()
-            .then(release)
-            .catch(function (err) {
-              // The lock expires by itself; a commit that worked still worked
-              console.error(
-                clfdate(),
-                "Git: could not release the ref lock of",
-                blogID,
-                err && err.message
-              );
+    try {
+      const measured = await measure(() =>
+        limiter.run("background", async function () {
+          const release = await require("../repo").holdRefLock(blogID);
+
+          try {
+            return await storeCommit({
+              store,
+              cache,
+              // Already held, for the whole call
+              lock: (fn) => fn(),
+              ...(prepared ? { prepared } : change),
             });
-        }
-      })
-    );
+          } finally {
+            await Promise.resolve()
+              .then(release)
+              .catch(function (err) {
+                // The lock expires by itself; a commit that worked still worked
+                console.error(
+                  clfdate(),
+                  "Git: could not release the ref lock of",
+                  blogID,
+                  err && err.message
+                );
+              });
+          }
+        })
+      );
 
-    result = measured.result;
-    Object.assign(fields, {
-      ms: Date.now() - started,
-      requests: measured.counts.requests,
-      bytesUp: measured.counts.bytesUp,
-      seq: result.seq,
-    });
-  } catch (err) {
-    log({
-      ...fields,
-      outcome: "error",
-      ms: Date.now() - started,
-      detail: (err && (err.code || err.name)) || "error",
-    });
-    throw err;
+      result = measured.result;
+      Object.assign(fields, {
+        ms: Date.now() - started,
+        requests: measured.counts.requests,
+        bytesUp: measured.counts.bytesUp,
+        seq: result.seq,
+      });
+    } catch (err) {
+      log({
+        ...fields,
+        outcome: "error",
+        ms: Date.now() - started,
+        ...(prepared ? { folder: "ahead" } : {}),
+        detail: detailOf(err),
+      });
+      throw err;
+    }
+  } finally {
+    if (prepared) await prepared.release();
   }
 
   if (result.outcome === "unknown") {

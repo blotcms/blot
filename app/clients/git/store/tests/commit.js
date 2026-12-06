@@ -1408,6 +1408,145 @@ describe("git store commit", function () {
       expect(cache.stats().reservedBytes).toBe(0);
     });
 
+    it("replaces a file with a folder, and a folder with a file, in one list, packing only what the tree keeps", async function () {
+      const oracle = path.join(dir, "oracle.git");
+      fx.git(dir, ["clone", "-q", "--bare", src, oracle]);
+
+      const steps = [
+        ["new.txt", "a file first"],
+        ["new.txt/inner.txt", "then a folder"],
+        ["posts", "a file in the place of a folder"],
+        ["docs/x.txt", "replaced before it lands"],
+        ["docs/x.txt", "X again\n"],
+      ];
+      const replaced = fx.text(
+        oracle,
+        ["hash-object", "--stdin"],
+        "a file first"
+      );
+
+      const result = await commit({
+        store,
+        cache,
+        lock,
+        changes: steps.map(([file, contents]) => ({
+          path: "/" + file,
+          contents,
+        })),
+        now: T0,
+      });
+      expect(result.changed).toBe(true);
+
+      for (const [i, [file, contents]] of steps.entries())
+        plumbing(oracle, file, Buffer.from(contents), T0 + i * 1000);
+
+      const bare = await expectGitHappy();
+      expect(fx.text(bare, ["rev-parse", MASTER + "^{tree}"])).toBe(
+        fx.text(oracle, ["rev-parse", MASTER + "^{tree}"])
+      );
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(["docs/x.txt", "new.txt/inner.txt", "posts", "run.sh"]);
+
+      const after = await manifest.read(store);
+      const pack = after.packs[after.packs.length - 1];
+      const packed = fx.text(bare, [
+        "verify-pack",
+        "-v",
+        path.join(bare, "objects", "pack", pack.name + ".idx"),
+      ]);
+      expect(packed).not.toContain(replaced);
+      expect(packed).not.toContain(
+        fx.text(oracle, ["hash-object", "--stdin"], "replaced before it lands")
+      );
+    });
+
+    it("prepares the files once, before the lock, for a commit that starts again when master moves", async function () {
+      const prepared = await commit.prepare({
+        cache,
+        changes: onDisk({ "many/one.txt": "One", "many/two.txt": "Two" }),
+      });
+
+      let raced = false;
+      let competing = null;
+      const racing = async (fn) => {
+        if (!raced) {
+          raced = true;
+          competing = await commit({
+            store,
+            cache,
+            lock,
+            path: "/competing.txt",
+            contents: "Competing",
+          });
+        }
+        return lock(fn);
+      };
+
+      let result;
+      try {
+        result = await commit({ store, cache, lock: racing, prepared });
+      } finally {
+        await prepared.release();
+      }
+
+      expect(competing.changed).toBe(true);
+      expect(result.changed).toBe(true);
+      expect(result.parent).toBe(competing.commit);
+      const bare = await expectGitHappy();
+      expect(
+        fx.text(bare, ["ls-tree", "-r", "--name-only", MASTER]).split("\n")
+      ).toEqual(
+        jasmine.arrayContaining([
+          "competing.txt",
+          "many/one.txt",
+          "many/two.txt",
+        ])
+      );
+      expect(fx.text(bare, ["show", MASTER + ":many/two.txt"])).toBe("Two");
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+    });
+
+    it("releases scratch, and opens no source, when prepare fails", async function () {
+      const writes = { ...inner.stats };
+      const changes = onDisk({ "a.bin": fx.bytes(3, 2 * MiB), "b.txt": "B" });
+
+      // A missing source
+      let error = await commit
+        .prepare({
+          cache,
+          changes: changes.concat([
+            { path: "/c.txt", sourcePath: path.join(dir, "missing") },
+          ]),
+        })
+        .then(
+          () => null,
+          (err) => err
+        );
+      expect(error && error.code).toBe("ENOENT");
+      expect(scratchLeft()).toEqual([]);
+      expect(cache.stats().reservedBytes).toBe(0);
+
+      // No room: the reservation fails before the source is opened
+      const opened = spyOn(fs, "createReadStream").and.callThrough();
+      const small = ws.cache({
+        dir: path.join(dir, "small"),
+        maxBytes: 256 * 1024,
+      });
+      error = await commit.prepare({ cache: small, changes }).then(
+        () => null,
+        (err) => err
+      );
+      expect(error).toEqual(jasmine.any(NoRoomError));
+      expect(opened).not.toHaveBeenCalled();
+      expect(small.stats().reservedBytes).toBe(0);
+
+      expect(used(writes)).toEqual(
+        jasmine.objectContaining({ puts: 0, putIfAbsents: 0 })
+      );
+    });
+
     it("makes a first commit of many files on an empty repository, but not of nothing", async function () {
       await setup({ seeded: false });
 
