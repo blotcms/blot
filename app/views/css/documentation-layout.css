@@ -803,32 +803,48 @@ body > .documentation-layout {
 
 /* The past three months as dots, laid out as GitHub's contributions
    calendar: a column a week from Sunday to Saturday, its month above it */
+/* A year is 53 weeks across the article: each week's share of the width
+   after the weekdays' column, three quarters dot and a quarter gap. Without
+   container units, 8px dots and a scrollbar if they don't fit */
 .uptime-calendar {
+  --dot: 8px;
+  --dot-gap: 3px;
   margin: 20px 0;
+  container-type: inline-size;
+}
+
+@supports (width: 1cqw) {
+  .uptime-calendar-grid {
+    --cell: calc((100cqw - 34px) / 53);
+    --dot: calc(var(--cell) * 0.75);
+    --dot-gap: calc(var(--cell) * 0.25);
+  }
 }
 
 .uptime-calendar-grid {
   display: flex;
-  gap: 5px;
+  gap: var(--dot-gap);
   overflow-x: auto;
 }
 
 .uptime-calendar-week,
 .uptime-calendar-weekdays {
   display: grid;
-  grid-template-rows: 18px repeat(7, 12px);
-  row-gap: 5px;
+  grid-template-rows: 18px repeat(7, var(--dot));
+  row-gap: var(--dot-gap);
 }
 
 .uptime-calendar-weekdays {
+  flex: 0 0 26px;
   margin-right: 4px;
+  font-size: 10px;
+  line-height: var(--dot);
   color: var(--medium-text-color);
-  font-size: 11px;
-  line-height: 12px;
+  white-space: nowrap;
 }
 
 .uptime-calendar-month {
-  width: 12px;
+  width: var(--dot);
   color: var(--medium-text-color);
   font-size: 11px;
   line-height: 14px;
@@ -837,8 +853,8 @@ body > .documentation-layout {
 
 .uptime-calendar-day {
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: var(--dot);
+  height: var(--dot);
   border-radius: 50%;
   vertical-align: -1px;
 }

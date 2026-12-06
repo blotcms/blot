@@ -47,7 +47,8 @@
 <li><b>{{downtime}}</b> Downtime, past 12 months</li>
 </ul>
 
-<!-- Each dot a day, weeks as columns from Sunday to Saturday -->
+<!-- Each dot a day of the past year, weeks as columns from Sunday to
+     Saturday -->
 {{#calendar}}
 <figure class="uptime-calendar">
 <div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
@@ -61,7 +62,7 @@
 </div>
 <figcaption>
 <span class="uptime-calendar-legend" aria-hidden="true"><span class="uptime-calendar-day is-up"></span> No downtime <span class="uptime-calendar-day is-down"></span> Downtime <span class="uptime-calendar-day is-none"></span> No data</span>
-The past three months of the sites, the dashboard and the CDN, by day (UTC). Uptime past three months {{uptime_quarter}}%.
+The past 12 months of the sites, the dashboard and the CDN, by day (UTC).
 </figcaption>
 </figure>
 {{/calendar}}

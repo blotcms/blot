@@ -16,7 +16,7 @@
 // partial downtime, seen from some locations only, isn't an outage.
 // Response times come from one check: the token passed, or else the first.
 //
-// Uptime covers the past 12 months and the calendar the past three, by
+// Uptime and the calendar cover the past 12 months, by
 // UTC day; response times cover the past 30 days.
 
 const fs = require("fs/promises");
@@ -28,7 +28,7 @@ const STATUS_PAGE_HOST = "status.blot.im";
 const OUTPUT = join(__dirname, "stats.json");
 
 const DAY = 24 * 60 * 60 * 1000;
-const CALENDAR_DAYS = 91;
+const CALENDAR_DAYS = 365;
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 async function get(path, params = {}) {
@@ -291,7 +291,6 @@ async function main() {
     check_every: every(speedCheck.period),
     reliability: {
       uptime_year: uptime(yearAgo),
-      uptime_quarter: uptime(now - CALENDAR_DAYS * DAY),
       outages: yearOutages.length,
       downtime: yearOutages.length ? duration(downSeconds) : "None",
       calendar: days,
