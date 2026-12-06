@@ -6,6 +6,13 @@
 // numbers, or one more of the first when the few are odd. Once a group runs
 // out the rest of the other follow. groupOf reads an item's group; anything
 // but 1 counts as 0.
+//
+// bioOf, if given, reads an item's bio ("writer", "designer"). Each turn
+// takes the group's next item whose bio hasn't come up in that group yet,
+// so the first few show each bio at most once per group (one artist from
+// each is fine) while there are enough different ones. It also prefers
+// one whose bio differs from the item before it, so the two artists don't
+// sit side by side.
 
 function shuffle(items) {
   const copy = items.slice();
@@ -16,7 +23,14 @@ function shuffle(items) {
   return copy;
 }
 
-module.exports = function mix(items, groupOf, lead) {
+// "Writer." and "writer" are the same bio
+const normalise = (bio) =>
+  String(bio || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, "");
+
+module.exports = function mix(items, groupOf, lead, bioOf) {
   const groups = [[], []];
   for (const item of items) groups[groupOf(item) === 1 ? 1 : 0].push(item);
 
@@ -25,11 +39,36 @@ module.exports = function mix(items, groupOf, lead) {
     lead === 0 || lead === 1
       ? [shuffled[lead], shuffled[1 - lead]]
       : shuffle(shuffled);
+
+  const bio = (item) => (bioOf ? normalise(bioOf(item)) : "");
   const mixed = [];
 
-  for (let i = 0; i < Math.max(first.length, second.length); i++) {
-    if (i < first.length) mixed.push(first[i]);
-    if (i < second.length) mixed.push(second[i]);
+  // Moves the best next item of a group onto the end of mixed: one whose
+  // bio is new to the group and differs from the item before, else new to
+  // the group, else differing from the item before, else the next
+  const take = (group, seen) => {
+    if (!group.length) return;
+    let index = 0;
+    if (bioOf) {
+      const previous = mixed.length ? bio(mixed[mixed.length - 1]) : "";
+      const fresh = (item) => !bio(item) || !seen.has(bio(item));
+      const apart = (item) => !bio(item) || bio(item) !== previous;
+      for (const test of [(item) => fresh(item) && apart(item), fresh, apart]) {
+        index = group.findIndex(test);
+        if (index !== -1) break;
+      }
+      if (index === -1) index = 0;
+    }
+    const [item] = group.splice(index, 1);
+    if (bio(item)) seen.add(bio(item));
+    mixed.push(item);
+  };
+
+  const seenFirst = new Set();
+  const seenSecond = new Set();
+  while (first.length || second.length) {
+    take(first, seenFirst);
+    take(second, seenSecond);
   }
 
   return mixed;
