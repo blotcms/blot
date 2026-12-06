@@ -118,7 +118,7 @@ function decodePath(pathname) {
       try {
         return decodeURIComponent(part).replace(
           // eslint-disable-next-line no-control-regex -- control characters are what this keeps encoded
-          /[/\x00-\x1f\x7f]/g,
+          /[/?#\\\x00-\x1f\x7f]/g,
           encodeURIComponent
         );
       } catch (e) {

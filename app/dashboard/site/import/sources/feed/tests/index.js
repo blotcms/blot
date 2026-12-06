@@ -137,11 +137,13 @@ Draft: yes</category><description>d</description><__proto__><polluted>1</pollute
 <item><title>Café</title><link>https://ex.example/caf%C3%A9-nfd</link><description>a</description></item>
 <item><title>Again</title><link>https://ex.example/a%20b%253a</link><description>b</description></item>
 <item><title>Odd</title><link>https://ex.example/x%2Fy/new%0Aline/bad%E0</link><description>c</description></item>
+<item><title>Delimiters</title><link>https://ex.example/a%3Fb%23c%5Cd</link><description>d</description></item>
 </channel></rss>`);
     expect(entries[0].permalink).toBe("/café-nfd");
     expect(entries[0].slug).toBe("café-nfd");
     expect(entries[1].permalink).toBe("/a b%3a");
     expect(entries[2].permalink).toBe("/x%2Fy/new%0Aline/bad%E0");
+    expect(entries[3].permalink).toBe("/a%3Fb%23c%5Cd");
   });
 
   it("refuses a feed with more elements than it can parse", async function () {
