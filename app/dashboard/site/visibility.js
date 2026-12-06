@@ -20,6 +20,12 @@ const MESSAGES = {
 function page(req, res) {
   const isProtected = Blog.password.isProtected(req.blog);
 
+  // Change password stays open after its own error. The flag lives in the
+  // session because a message is only shown on the exact path it was sent
+  // to, query string excluded (util/message.js).
+  const changeFailed = !!req.session.visibilityChangeFailed;
+  delete req.session.visibilityChangeFailed;
+
   res.locals.title = "Visibility";
   res.render("dashboard/site/settings/settings-visibility", {
     isProtected,
@@ -27,8 +33,7 @@ function page(req, res) {
     discoverChecked: req.blog.includeInDiscover === true && !isProtected,
     discoverPluginClass:
       req.blog.includeInDiscover === true && !isProtected ? "checked" : "",
-    // Change password stays open after its own error
-    changeOpen: req.query.change === "1",
+    changeOpen: req.query.change === "1" || changeFailed,
   });
 }
 
@@ -55,15 +60,17 @@ async function save(req, res) {
 
   try {
     if (action === "enable" || action === "change") {
+      // A stale tab or a second submit must not replace the password, and
+      // changing it must not turn protection on
+      if ((action === "enable") === isProtected) return res.redirect(back);
+
       let password;
 
       try {
         password = newPassword(body);
       } catch (err) {
-        return res.message(
-          back + (action === "change" ? "?change=1" : ""),
-          err
-        );
+        if (action === "change") req.session.visibilityChangeFailed = true;
+        return res.message(back, err);
       }
 
       await Blog.password.set(blogID, password);
