@@ -39,14 +39,6 @@ module.exports = function (router) {
       done();
     });
 
-    // The fetches and this server share one process, so a spec that blocks the
-    // event loop for a few seconds (a page rendering, a build) lets the
-    // server's 5s keep-alive timer expire while the client has a request
-    // queued on that socket, which the client sees as ECONNRESET. With a long
-    // timeout the client closes idle connections first.
-    server.keepAliveTimeout = 65 * 1000;
-    server.headersTimeout = 66 * 1000;
-
     server.on("error", (err) => {
       console.error("Error starting test server:", err);
       done.fail(err);
