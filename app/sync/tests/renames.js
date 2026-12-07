@@ -5,6 +5,16 @@ describe("update", function () {
 
   var redis = require("models/client");
   var entryKey = require("models/entry/key").entry;
+  var titlify = require("build/prepare/titlify");
+
+  // Each spec runs two to four syncs, about a quarter of a second in all, and
+  // "detects a large number of renamed files" builds 20 entries in 2 seconds.
+  // A CI runner whose lanes are starved (its test processes take 7-10 seconds
+  // to start, not 2, and log Redis connection timeouts as they do) takes 1-2
+  // seconds a build, which put them past Jasmine's 5 second default. The
+  // timed-out spec's syncs then ran on against its removed blog, failing
+  // later specs with "Cannot sync blog" and "No entry exists".
+  global.test.timeout(30 * 1000);
 
   it("detects a renamed file across multiple syncs", function (done) {
     var path = this.fake.path(".txt");
@@ -29,6 +39,11 @@ describe("update", function () {
     var path = this.fake.path(".txt");
     var newPath = this.fake.path(".txt");
     var content = "";
+
+    // An empty file is paired with a deleted one by title, which comes
+    // from its name: a file moved to another folder under the same name
+    // is a rename. Two fake paths share a name about once in 500 runs.
+    while (titlify(newPath) === titlify(path)) newPath = this.fake.path(".txt");
 
     var ctx = this;
 
