@@ -173,6 +173,12 @@ Bring the last sign-up pages in line with the new form
 Close card accounts on the date the overdue emails give
 - Billing plan (#3096), 4 Dec 2026. A Stripe subscription that stays `past_due` for more than 30 days, because Stripe keeps retrying, closes later than the overdue emails say. The safe direction (the customer keeps their sites longer), but the dates should agree: close on the date given, or give the date Blot will act on.
 
+Fix sitemap addresses in the bundled templates
+- Seen on a hand import (7 Dec 2026): `sitemap.xml` in the bundled templates (blog, album, cv, documentation, gallery, event, index, journal, hypertext, keynote and others under `app/templates/source/`) writes `<loc>{{siteURL}}</loc>` with double braces, so the slashes come out escaped (`https:&#x2F;&#x2F;example.blot.im`), and each entry's `<loc>{{{absoluteURL}}}/</loc>` adds a trailing slash, so it differs from the post's canonical address. Use `{{{siteURL}}}` and drop the slash.
+
+Stop binary files in a template folder being corrupted
+- Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
+
 ---
 
 Invalidate caches by version alone
