@@ -154,7 +154,7 @@ try {
   beforeAll(async () => {
     browser = await require("../qa/lib/render").launch();
   }, timeout);
-  afterAll(async () => browser && (await browser.close()));
+  afterAll(async () => browser && (await browser.close()), timeout);
 
   // getComputedStyle(...).content is the unresolved counter() expression and digits are
   // equally wide, so compare pixels: force each candidate text into the status bar and see
@@ -179,6 +179,7 @@ try {
         await page.setContent(
           `<html data-os="win"><style>${sheet}${extra}</style><body style="margin:10px">${pane.folder(tree, { title: "Docs" }).html}</body></html>`
         );
+        await page.evaluate("document.fonts.ready");
         return await sharp(await (await page.$(".pane")).screenshot())
           .raw()
           .toBuffer();
