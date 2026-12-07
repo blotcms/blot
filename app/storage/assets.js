@@ -621,12 +621,33 @@ async function removeAll(blogID) {
       throw new Error("Could not safely remove directory: " + folder);
     }
 
-    await fs.remove(realpathToFolder);
+    await removeStaging(blogID, realpathToFolder);
   }
 
   await fs
     .remove(join(config.tmp_directory, DOWNLOAD_DIRECTORY, blogID))
     .catch(function () {});
+}
+
+// A build still running for the blog can write into its staging directory
+// while it is removed, and fs.remove then fails (ENOTEMPTY when a file lands
+// between its listing and the rmdir). The bucket is already cleared by then,
+// so a failure here must not fail the blog's deletion: try again once, then
+// log what is left.
+async function removeStaging(blogID, directory) {
+  try {
+    await fs.remove(directory);
+  } catch (err) {
+    try {
+      await fs.remove(directory);
+    } catch (err) {
+      console.error(
+        "storage: could not remove the staging directory of",
+        blogID,
+        err
+      );
+    }
+  }
 }
 
 module.exports = {
