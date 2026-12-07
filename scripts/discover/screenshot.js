@@ -85,7 +85,7 @@ async function main(argv) {
 
   if (!blog) throw new Error("No site for " + host);
   if (blog.isDisabled) throw new Error(host + " is disabled");
-  if (blog.includeInDiscover !== true)
+  if (blog.includeInDiscover === false)
     throw new Error(host + " has turned off Discover");
 
   let score;

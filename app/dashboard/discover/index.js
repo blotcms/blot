@@ -35,12 +35,13 @@ async function load(ref) {
   };
 }
 
-// Why the post can't go on Discover, or null when it can. A site with the
-// setting off can still be added: adding turns it on, as scripts/discover/add.js
-// does, and the page says so first.
+// Why the post can't go on Discover, or null when it can. A site that turned
+// the setting off stays off: adding a post never turns it back on.
 function refusal(loaded) {
   const { blog, entry } = loaded;
   if (!blog || blog.isDisabled) return "The site no longer exists.";
+  if (blog.includeInDiscover === false)
+    return "The site turned Discover off in its settings.";
   if (blog.accessVersion) return "The site is password protected.";
   if (!entry || entry.deleted || entry.draft || entry.scheduled || !entry.url)
     return "The post is not published.";
@@ -102,17 +103,12 @@ add.get("/:token", async (req, res, next) => {
       : loaded.candidates.slice(0, 1);
     const showText = submitted && !!req.query.showText;
     const tooMany = photos.length > Discover.photos.MAX_PHOTOS;
-    const { blog } = loaded;
 
     res.locals.title = "Add to Discover";
     res.render("dashboard/discover/discover-add", {
       token: req.params.token,
       refused: refusal(loaded),
       already: await Discover.has(loaded.ref.blogID, loaded.ref.entryID),
-      // The setting is off: false when the site turned it off, missing for
-      // sites made before Discover which haven't had it turned on
-      settingOff: !!blog && blog.includeInDiscover !== true,
-      turnedOff: !!blog && blog.includeInDiscover === false,
       preview: await preview(
         loaded,
         photos.slice(0, Discover.photos.MAX_PHOTOS),
@@ -158,10 +154,6 @@ add.post("/:token", async (req, res, next) => {
 
     // Two requests can get this far with one token; only one may add
     if (!(await Discover.token.consume(req.params.token))) return expired(res);
-
-    // Discover leaves out the posts of sites with the setting off
-    if (loaded.blog.includeInDiscover !== true)
-      await Blog.set(blogID, { includeInDiscover: true });
 
     await Discover.add(blogID, entryID, photos, {
       showText: !!req.body.showText,

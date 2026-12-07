@@ -54,7 +54,7 @@ function excerpt(text) {
 function hiddenBecause(record, blog, entry, shown) {
   if (!blog) return "The site no longer exists";
   if (blog.isDisabled) return "The site is disabled";
-  if (blog.includeInDiscover !== true)
+  if (blog.includeInDiscover === false)
     return "The site has turned off Discover";
   if (blog.accessVersion) return "The site is password protected";
   if (!entry || entry.deleted) return "The post was deleted";
@@ -136,7 +136,7 @@ function screenshotCard(record, blog) {
 
   if (!blog) hidden = "The site no longer exists";
   else if (blog.isDisabled) hidden = "The site is disabled";
-  else if (blog.includeInDiscover !== true)
+  else if (blog.includeInDiscover === false)
     hidden = "The site has turned off Discover";
   else if (blog.accessVersion) hidden = "The site is password protected";
   else if (!record.photos.length) hidden = "The screenshot is missing";
