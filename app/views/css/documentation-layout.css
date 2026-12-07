@@ -964,33 +964,6 @@ body > .documentation-layout {
   visibility: hidden;
 }
 
-/* Under the squares: what they show on the left, the key on the right */
-.uptime-calendar figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin: 12px 0 0;
-  color: var(--medium-text-color);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.uptime-calendar-legend {
-  white-space: nowrap;
-}
-
-.uptime-calendar-legend .uptime-calendar-day {
-  width: 8px;
-  height: 8px;
-  margin: 0 2px 0 10px;
-  vertical-align: -1px;
-}
-
-.uptime-calendar-legend .uptime-calendar-day:first-child {
-  margin-left: 0;
-}
-
 /* A list of things in place, each beside the green tick of the feature
    tables on the converter pages (how/files/google-docs.html), on hairline
    rows (how/configure/hosting.html, Security) */
