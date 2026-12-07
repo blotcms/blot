@@ -136,18 +136,16 @@ async function payInvoice(invoiceId, paymentMethod) {
   throw declined();
 }
 
-// The invoices a customer still owes, oldest first
+// The invoices a customer still owes, oldest first. One whose payment is
+// under way (stripeClients.invoiceProcessing) isn't charged again.
 async function unpaidInvoices(customer) {
   var invoices = await client().invoices.list({
     customer: customer,
     limit: 100,
+    expand: ["data.payments"],
   });
 
-  return invoices.data
-    .filter(function (invoice) {
-      return stripeClients.invoiceOwed(invoice);
-    })
-    .reverse();
+  return (await stripeClients.owedInvoices(invoices.data)).reverse();
 }
 
 // Pays every invoice the customer owes. Resolves to null once all are paid,

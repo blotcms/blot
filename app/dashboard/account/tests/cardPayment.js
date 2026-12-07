@@ -648,6 +648,35 @@ describe("card payments with 3D Secure", function () {
     ]);
   });
 
+  it("leaves an overdue invoice whose payment is under way", async function () {
+    this.stripe.invoices.list.and.returnValue(
+      Promise.resolve({
+        data: [
+          {
+            id: "in_1",
+            status: "open",
+            payments: {
+              data: [{ is_default: true, payment: { payment_intent: "pi_1" } }],
+            },
+          },
+        ],
+      })
+    );
+    this.stripe.paymentIntents.retrieve.and.returnValue(
+      Promise.resolve({ id: "pi_1", status: "processing" })
+    );
+
+    expect(await cardPayment.payUnpaidInvoices("cus_1", "pm_1")).toBeNull();
+
+    expect(this.stripe.invoices.list).toHaveBeenCalledWith({
+      customer: "cus_1",
+      limit: 100,
+      expand: ["data.payments"],
+    });
+    expect(this.stripe.paymentIntents.retrieve).toHaveBeenCalledWith("pi_1");
+    expect(this.stripe.invoices.pay).not.toHaveBeenCalled();
+  });
+
   it("pays overdue invoices with the card on file when no card is given", async function () {
     this.stripe.invoices.list.and.returnValue(
       Promise.resolve({ data: [{ id: "in_1", paid: false, status: "open" }] })

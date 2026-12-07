@@ -400,8 +400,11 @@ async function cachedOpenInvoices(subscription) {
   return open;
 }
 
-// The open invoices of a Stripe subscription, which are voided if it is
-// cancelled at once
+// The open invoices of a Stripe subscription that the customer owes, which
+// are voided if it is cancelled at once. A renewal whose payment is under
+// way (an Indian card's, which waits a day after the bank's notice) is left
+// out: it is being paid, so the period is paid for, and voiding it would
+// cancel the payment.
 async function openInvoices(subscription) {
   if (!subscription || !subscription.id || !subscription.customer) return [];
 
@@ -409,9 +412,10 @@ async function openInvoices(subscription) {
     subscription: subscription.id,
     status: "open",
     limit: 100,
+    expand: ["data.payments"],
   });
 
-  return list.data;
+  return stripe.owedInvoices(list.data);
 }
 
 // Whether the subscription's renewal is unpaid, given its open invoices:
