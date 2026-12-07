@@ -34,6 +34,10 @@ describe("prettyPrice", function () {
     expect(spaced(prettyPrice(2500, "pln"))).toBe("25 zł");
     expect(spaced(prettyPrice(15000, "czk"))).toBe("150 Kč");
     expect(spaced(prettyPrice(1234500, "sek"))).toBe("12 345 kr");
+    // India groups by lakhs: ₹1,00,000
+    expect(prettyPrice(60000, "inr")).toBe("₹600");
+    expect(prettyPrice(720000, "inr")).toBe("₹7,200");
+    expect(prettyPrice(10000000, "inr")).toBe("₹1,00,000");
   });
 
   it("can always show the minor units", function () {

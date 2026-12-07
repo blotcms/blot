@@ -46,9 +46,9 @@ describe("plans", function () {
       expect(offered).toEqual(Object.keys(prices.CURRENCIES));
     });
 
-    it("has a live PayPal plan for every offered currency", function () {
+    it("has a live PayPal plan for every offered currency PayPal takes", function () {
       for (const [code, entry] of Object.entries(prices.CURRENCIES)) {
-        if (!entry.offered) continue;
+        if (!entry.offered || entry.paypal === false) continue;
         expect(entry.paypal.month.live).withContext(code).toMatch(/^P-/);
         expect(entry.paypal.year.live).withContext(code).toMatch(/^P-/);
       }

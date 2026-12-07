@@ -34,11 +34,12 @@ describe("sign-up currency", function () {
       expect(currency.fromCountry("CH")).toBe("chf");
       expect(currency.fromCountry("JP")).toBe("jpy");
       expect(currency.fromCountry("SE")).toBe("sek");
+      expect(currency.fromCountry("IN")).toBe("inr");
     });
 
     it("suggests nothing for other countries", function () {
       expect(currency.fromCountry("US")).toBeNull();
-      expect(currency.fromCountry("IN")).toBeNull();
+      expect(currency.fromCountry("BR")).toBeNull();
       expect(currency.fromCountry(null)).toBeNull();
     });
   });

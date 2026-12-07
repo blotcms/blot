@@ -46,6 +46,7 @@ const BY_COUNTRY = {
   SG: "sgd",
   NZ: "nzd",
   HK: "hkd",
+  IN: "inr",
 };
 
 for (const country of EURO) BY_COUNTRY[country] = "eur";
