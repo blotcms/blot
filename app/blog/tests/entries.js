@@ -226,7 +226,7 @@ describe("entries", function () {
     const page_size = 2;
 
     for (let i = totalEntries; i > 0; i--) {
-      await this.write({ path: `/${i}.txt`, content: `Hello, ${i}!` });
+      await this.write({ path: `/${i}.html`, content: `Hello, ${i}!` });
     }
 
     await this.template(

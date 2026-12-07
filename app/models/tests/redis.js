@@ -119,6 +119,21 @@ describe("models/redis", function () {
     );
   });
 
+  it("gives test processes a longer connect timeout than production", function () {
+    const original = process.env.BLOT_TESTS;
+    try {
+      process.env.BLOT_TESTS = "1";
+      expect(createRedisClient().options.socket.connectTimeout).toBe(
+        createRedisClient.TEST_CONNECT_TIMEOUT_MS
+      );
+      delete process.env.BLOT_TESTS;
+      expect(createRedisClient().options.socket.connectTimeout).toBe(undefined);
+    } finally {
+      if (original === undefined) delete process.env.BLOT_TESTS;
+      else process.env.BLOT_TESTS = original;
+    }
+  });
+
   it("rejects commands when a connected server stops replying", async function () {
     const net = require("net");
     const redis = require("redis");

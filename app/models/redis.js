@@ -14,6 +14,13 @@ const clientSideCaches = new WeakMap();
 const PING_INTERVAL_MS = 2000;
 const SOCKET_TIMEOUT_MS = 6000;
 
+// The test runner (scripts/tests) sets BLOT_TESTS. CI runs several test
+// processes on one runner, and when heavy suites starve its CPU a process can
+// take longer than node-redis' default 5 second connect timeout to finish
+// connecting, failing with ConnectionTimeoutError. Test processes wait longer;
+// everywhere else keeps node-redis' default.
+const TEST_CONNECT_TIMEOUT_MS = 30 * 1000;
+
 // node-redis' default strategy gives up for good after a SocketTimeoutError,
 // which would leave a client closed after a stall until the process restarts.
 // Same exponential backoff as the default, but it always retries.
@@ -35,6 +42,7 @@ function connectionOptions() {
     socketTimeout: SOCKET_TIMEOUT_MS,
     reconnectStrategy,
   };
+  if (process.env.BLOT_TESTS) socket.connectTimeout = TEST_CONNECT_TIMEOUT_MS;
 
   // node-redis sends CLIENT SETINFO on every new connection and ignores the
   // reply, but Redis 6.2 has no SETINFO (it came in 7.2): each connection
@@ -192,6 +200,7 @@ createRedisClient.reconnectStrategy = reconnectStrategy;
 createRedisClient.PING_INTERVAL_MS = PING_INTERVAL_MS;
 createRedisClient.BOOT_QUEUE_MS = BOOT_QUEUE_MS;
 createRedisClient.SOCKET_TIMEOUT_MS = SOCKET_TIMEOUT_MS;
+createRedisClient.TEST_CONNECT_TIMEOUT_MS = TEST_CONNECT_TIMEOUT_MS;
 
 // Only expose an immutable stats snapshot, rather than the controllable cache.
 // This keeps cache mutation limited to node-redis itself.
