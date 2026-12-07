@@ -283,6 +283,19 @@ if (config.environment === "development") {
         throw new Error("Request failed");
       }
 
+      // Back to the page the link was on (the site's folder box) when it
+      // says so, as long as that is one of this site's dashboard pages
+      const back = req.query.return;
+      const base = res.locals.dashboardBase;
+      if (
+        typeof back === "string" &&
+        (back === base ||
+          back.startsWith(base + "/") ||
+          back.startsWith(base + "?"))
+      ) {
+        return res.redirect(back);
+      }
+
       res.redirect(
         res.locals.dashboardBase +
           "/sync" +
