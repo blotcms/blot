@@ -1,6 +1,3 @@
-Catch a failed removal of a deleted site's staged files
-- Noticed while fixing the flaky specs, 7 Dec 2026. `removeAll` in `app/storage/assets.js` says the staging folder is removed best-effort, but its `fs.remove(realpathToFolder)` is not caught. If a build is still writing to the folder when the site is deleted, `fs.remove` can fail with `ENOTEMPTY`, and that fails the deletion after the bucket was already cleared. Catch and log it as the download cache's removal below it does, or retry once.
-
 Email customers interested in password protection for their sites
 
 Monthly rehearsal of offsite backup restore for January
