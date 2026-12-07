@@ -5,6 +5,7 @@ const tempDir = require("helper/tempDir")();
 const fs = require("fs-extra");
 const list = require("./list");
 const request = require("./request");
+const insideDirectory = require("./helper/inside_directory");
 const sse = require("helper/sse")({
   channel: (req) => `import:status:${req.blog.id}`,
 });
@@ -26,7 +27,9 @@ async function importDirectoryParam(req, res, next) {
       join(tempDir, "import", req.blog.id, req.params.importID)
     );
 
-    if (!userSuppliedImportDirectory.startsWith(blogImportDirectory)) {
+    // One of this blog's imports: a directory inside its own, and not the
+    // blog's directory itself or another blog's whose ID starts the same
+    if (!insideDirectory(blogImportDirectory, userSuppliedImportDirectory)) {
       return next(new Error("Invalid import"));
     }
 
