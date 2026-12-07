@@ -17,6 +17,13 @@ describe("sync dependents pending", function () {
       .png()
       .toBuffer();
 
+  // Each spec builds a post and an image, then syncs one of them again,
+  // which takes about half a second. A CI runner whose lanes are starved
+  // (its test processes take 7-10 seconds to start, not 2, and log Redis
+  // connection timeouts as they do) takes 2 seconds a build, which put the
+  // setup alone past Jasmine's 5 second default.
+  global.test.timeout(15 * 1000);
+
   global.test.blog();
 
   const imagePath = "/assets/image.png";

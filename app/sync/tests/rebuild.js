@@ -1,8 +1,17 @@
 describe("rebuild", function () {
+  // Each spec runs two or three full rebuilds, some with images to resize,
+  // which take about half a second together. On a CI runner whose lanes are
+  // starved (its test processes take 7-10 seconds to start, not 2, and log
+  // Redis connection timeouts as they do) one build of a post with an image
+  // took 8 seconds, so the spec timed out and its blog was removed while the
+  // rebuild was still writing thumbnails into the blog's staging directory
+  // (ENOTEMPTY), and its late expectations failed the next spec.
+  global.test.timeout(30 * 1000);
+
   // Set up a test blog before each test
   global.test.blog();
 
-  it("will rebuild entries on blog", async function (done) {
+  it("will rebuild entries on blog", async function () {
     const path = "/Hello.txt";
 
     await this.blog.write({ path, content: "Title: Hello" });
@@ -12,11 +21,9 @@ describe("rebuild", function () {
     await this.blog.write({ path, content: "Title: Bye" });
     await this.blog.rebuild();
     await this.blog.check({ path, title: "Bye" });
-
-    done();
   });
 
-  it("will rebuild cached images on blog", async function (done) {
+  it("will rebuild cached images on blog", async function () {
     const path = "/Hello.txt";
 
     await this.blog.write({ path, content: "![](_image.png)" });
@@ -36,11 +43,9 @@ describe("rebuild", function () {
 
     expect(rebuiltEntry.html).not.toEqual(entry.html);
     expect(entry.thumbnail).toEqual(rebuiltEntry.thumbnail);
-
-    done();
   });
 
-  it("will rebuild entries with dependent files", async function (done) {
+  it("will rebuild entries with dependent files", async function () {
     const path = "/Posts/Hello.txt";
 
     await this.blog.write({ path, content: "![Image](/Public/image.png)" });
@@ -57,11 +62,9 @@ describe("rebuild", function () {
 
     await this.blog.rebuild();
     await this.blog.check({ path });
-
-    done();
   });
 
-  it("will rebuild thumbnails on blog", async function (done) {
+  it("will rebuild thumbnails on blog", async function () {
     const path = "/Hello.txt";
 
     await this.blog.write({ path, content: "![](_image.png)" });
@@ -90,11 +93,9 @@ describe("rebuild", function () {
           rebuiltEntry.thumbnail[size].path
         )
       ).toBe(true);
-
-    done();
   });
 
-  it("rebuilds files in nested folders", async function (done) {
+  it("rebuilds files in nested folders", async function () {
     const paths = ["/a/One.txt", "/a/b/Two.txt", "/a/b/c/d/Three.txt"];
 
     for (const path of paths) {
@@ -106,11 +107,9 @@ describe("rebuild", function () {
     for (const path of paths) {
       await this.blog.check({ path, title: path });
     }
-
-    done();
   });
 
-  it("rebuilds a directory with many files", async function (done) {
+  it("rebuilds a directory with many files", async function () {
     const paths = [];
 
     for (let i = 0; i < 40; i++) paths.push(`/big/Post ${i}.txt`);
@@ -124,11 +123,9 @@ describe("rebuild", function () {
     for (const path of [paths[0], paths[20], paths[39]]) {
       await this.blog.check({ path, title: path });
     }
-
-    done();
   }, 60000);
 
-  it("keeps a folder post aggregate through a full rebuild", async function (done) {
+  it("keeps a folder post aggregate through a full rebuild", async function () {
     const Entry = require("models/entry");
     const getEntry = (id) => Entry.get(this.blog.id, id);
 
@@ -165,11 +162,9 @@ describe("rebuild", function () {
       html: isAggregate,
     });
     expect(restored.deleted).toBeFalsy();
-
-    done();
   });
 
-  it("drops a folder post aggregate when its + folder is emptied before a rebuild", async function (done) {
+  it("drops a folder post aggregate when its + folder is emptied before a rebuild", async function () {
     const Entry = require("models/entry");
     const getEntry = (id) => Entry.get(this.blog.id, id);
 
@@ -187,7 +182,5 @@ describe("rebuild", function () {
 
     const after = await getEntry("/essay");
     expect(!after || after.deleted).toBeTruthy();
-
-    done();
   });
 });
