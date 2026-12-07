@@ -1,14 +1,5 @@
-Spread the heaviest test lanes across CI runners
-- Noticed while fixing the flaky specs, 7 Dec 2026. Most of the week's flaky specs were one cause: lanes sharing a runner starve each other, so processes take 7-10s to start, Redis clients hit `ConnectionTimeoutError` and specs pass their timeouts. The sweep raised timeouts spec by spec (#3219, #3228-#3231 and others); fixing the cause would let them come back down.
-- Keep the heaviest suites (app/build, app/clients, app/blog) in different lanes in `scripts/tests/ci/plan.js`, or run fewer lanes per runner.
-- Give the test Redis clients a longer connect timeout than production's.
-- Specs that don't test pandoc should write `.html` posts rather than `.txt` or `.md`, as #3220 and #3228 did, since each pandoc run costs seconds on a busy runner.
-
 Catch a failed removal of a deleted site's staged files
 - Noticed while fixing the flaky specs, 7 Dec 2026. `removeAll` in `app/storage/assets.js` says the staging folder is removed best-effort, but its `fs.remove(realpathToFolder)` is not caught. If a build is still writing to the folder when the site is deleted, `fs.remove` can fail with `ENOTEMPTY`, and that fails the deletion after the bucket was already cleared. Catch and log it as the download cache's removal below it does, or retry once.
-
-Make the git protocol specs independent of each other
-- Noticed while fixing the flaky specs, 7 Dec 2026. `app/clients/git/tests/protocol.js` reuses the client's clone (`this.local`) across specs, so one spec's commits and refs carry into the next. Reset or re-clone it in a `beforeEach`; it may also explain the 4 Dec "could not parse HEAD" flake in the Flaky specs list.
 
 Email customers interested in password protection for their sites
 
