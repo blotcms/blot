@@ -9,4 +9,5 @@ module.exports = {
   dashboard_routes: require("./routes/dashboard"),
   init: require("./init"),
   getHealth: require("./getHealth"),
+  getFolderUrl: require("./getFolderUrl"),
 };

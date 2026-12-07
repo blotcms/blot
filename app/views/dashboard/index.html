@@ -41,12 +41,9 @@
             <div class="sites-table__last-published">
               <span class="sites-sync is-{{sync.state}} {{sync.progressClass}}" data-sites-sync="{{handle}}" data-site-name="{{pretty.label}}" data-message="{{sync.message}}" data-progress="{{sync.progressJSON}}" style="{{sync.progressStyle}}">
                 <span class="global-sync__icon" aria-hidden="true"></span>
-                <span class="sites-sync__text">{{#sync.isSyncing}}<span class="sites-sync__label">{{sync.text}}</span><span class="global-sync__count">{{sync.count}}</span>{{/sync.isSyncing}}{{^sync.isSyncing}}{{#lastPublishedDatetime}}<time datetime="{{lastPublishedDatetime}}">{{lastPublished}}</time>{{/lastPublishedDatetime}}{{^lastPublishedDatetime}}{{lastPublished}}{{/lastPublishedDatetime}}{{/sync.isSyncing}}</span>
+                <span class="sites-sync__text">{{#sync.isSyncing}}<span class="sites-sync__label">{{sync.text}}</span><span class="global-sync__count">{{sync.count}}</span>{{/sync.isSyncing}}{{^sync.isSyncing}}{{#healthIssue}}<a class="sites-sync__issue" href="/sites/{{handle}}/sync" data-health="{{code}}" title="{{message}}">{{label}}</a>{{/healthIssue}}{{^healthIssue}}{{#lastPublishedDatetime}}<time datetime="{{lastPublishedDatetime}}">{{lastPublished}}</time>{{/lastPublishedDatetime}}{{^lastPublishedDatetime}}<span aria-hidden="true">--</span><span class="visually-hidden">{{lastPublished}}</span>{{/lastPublishedDatetime}}{{/healthIssue}}{{/sync.isSyncing}}</span>
               </span>
               <div class="sites-table__actions">
-                {{#healthIssue}}
-                <a class="sites-table__health" href="/sites/{{handle}}/sync" data-health="{{code}}" title="{{message}}">{{label}}</a>
-                {{/healthIssue}}
                 <button type="button" class="row-action-menu__trigger" aria-expanded="false" aria-controls="sites-row-menu" aria-label="Actions for {{pretty.label}}"
                   data-overview-url="/sites/{{handle}}"
                   data-visit-url="https://{{pretty.url}}"
