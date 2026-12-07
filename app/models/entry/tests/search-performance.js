@@ -9,7 +9,7 @@ describe("entry.search (performance)", function () {
   it("returns a maximum of 25 results", async function () {
     await this.setMany(
       Array.from({ length: 100 }, (_, i) => ({
-        path: `/post${i}.txt`,
+        path: `/post${i}.html`,
         contents: `Hello, world ${i}!`,
       }))
     );
@@ -37,7 +37,7 @@ describe("entry.search (performance)", function () {
   it("maintains performance with complex multi-term searches", async function () {
     await this.setMany(
       Array.from({ length: 100 }, (_, i) => ({
-        path: `/complex${i}.txt`,
+        path: `/complex${i}.html`,
         contents: `
         Title: Complex Post ${i}
         Tags: tag${i}, common1, common2
@@ -61,7 +61,7 @@ describe("entry.search (performance)", function () {
   it("returns partial results if timeout occurs mid-search", async function () {
     await this.setMany(
       Array.from({ length: 500 }, (_, i) => ({
-        path: `/slow${i}.txt`,
+        path: `/slow${i}.html`,
         contents: `
         Title: Slow Search Test ${i}
         Tags: ${Array(100).fill(`tag${i}`).join(", ")}
@@ -85,7 +85,7 @@ describe("entry.search (performance)", function () {
   it("performs well with concurrent searches", async function () {
     await this.setMany(
       Array.from({ length: 200 }, (_, i) => ({
-        path: `/concurrent${i}.txt`,
+        path: `/concurrent${i}.html`,
         contents: `Post ${i} with some searchable content`,
       })),
       32

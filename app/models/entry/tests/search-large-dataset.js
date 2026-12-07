@@ -9,7 +9,7 @@ describe("entry.search (large dataset)", function () {
   it("returns results within timeout even with large dataset", async function () {
     await this.setMany(
       Array.from({ length: 1000 }, (_, i) => ({
-        path: `/post${i}.txt`,
+        path: `/post${i}.html`,
         contents: `Hello, world ${i}! Some more content to search through.`,
       })),
       32

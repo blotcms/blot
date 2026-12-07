@@ -174,9 +174,10 @@ describe("entries", function () {
     const numberOfEntries = 10;
     const page_size = 3;
 
-    // create 10 entries
+    // create 10 entries, in HTML so building them skips pandoc, which
+    // a busy CI runner can make slow enough to time this spec out
     for (let i = numberOfEntries; i > 0; i--) {
-      await this.write({ path: `/${i}.txt`, content: `Hello, ${i}!` });
+      await this.write({ path: `/${i}.html`, content: `<p>Hello, ${i}!</p>` });
     }
 
     await this.template(
@@ -225,7 +226,7 @@ describe("entries", function () {
     const page_size = 2;
 
     for (let i = totalEntries; i > 0; i--) {
-      await this.write({ path: `/${i}.txt`, content: `Hello, ${i}!` });
+      await this.write({ path: `/${i}.html`, content: `Hello, ${i}!` });
     }
 
     await this.template(

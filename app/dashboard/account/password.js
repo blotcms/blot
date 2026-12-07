@@ -2,6 +2,7 @@ var Express = require("express");
 var Password = new Express.Router();
 var User = require("models/user");
 var checkPassword = require("./util/checkPassword");
+var passwordLimit = require("./util/passwordLimit");
 var { passwordIsTooLong } = require("models/user/auth-limits");
 
 Password.route("/")
@@ -15,7 +16,7 @@ Password.route("/")
     });
   })
 
-  .post(checkPassword, checkMatching, save);
+  .post(passwordLimit, checkPassword, checkMatching, save);
 
 Password.route("/set")
 

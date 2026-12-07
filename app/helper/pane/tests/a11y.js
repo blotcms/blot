@@ -18,7 +18,7 @@ try {
     beforeAll(async () => {
       browser = await launch(true);
     }, timeout);
-    afterAll(async () => browser && (await browser.close()));
+    afterAll(async () => browser && (await browser.close()), timeout);
 
     ["mac", "win", "linux"].forEach((skin) => {
       it(

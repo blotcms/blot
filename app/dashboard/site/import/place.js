@@ -306,13 +306,46 @@ async function survey(blogID, base, groups, ownPaths) {
     if (blocked.has(group.id) && group.text)
       ownPaths.delete(key(base + "/" + group.text.rel));
 
+  // A post whose file is already listed as in the way holds its address
+  // because it is that file: listing the address too names it twice
+  const inTheWay = new Set(conflicts.files.map((file) => key(file.path)));
+
   for (const [id, path] of await takenLinks(blogID, groups, ownPaths)) {
+    blocked.add(id);
+    if (inTheWay.has(key(path))) continue;
     const group = groups.find((candidate) => candidate.id === id);
     conflicts.addresses.push({ group: id, address: group.link, path });
-    blocked.add(id);
   }
 
   return { plan, conflicts, blocked };
+}
+
+// The commit message for a client that records one (Git): "Import from
+// Ghost (my-export.zip)", "Import from a feed (example.com)". The source is
+// the import ID's label (init.js), the part in brackets what the import list
+// shows for it.
+async function messageFor(importDirectory, importID) {
+  const id = String(importID || "");
+  const label = id.slice(0, id.lastIndexOf("-"));
+  const source = label === "Feed" ? "a feed" : label;
+  let identifier = "";
+  try {
+    identifier = await fs.readFile(
+      join(importDirectory, "identifier.txt"),
+      "utf8"
+    );
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  // One line: the store refuses a message with a newline or a NUL
+  identifier = identifier
+    .split("\0")
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+  const message = source ? "Import from " + source : "Import";
+  return identifier ? message + " (" + identifier + ")" : message;
 }
 
 async function readState(importDirectory) {
@@ -575,7 +608,8 @@ async function place({ blog, importDirectory, importID, destination, mode }) {
             lease.check();
             await blogFolder.writeMany(
               blog,
-              files.map((file) => ({ path: file.to, sourcePath: file.from }))
+              files.map((file) => ({ path: file.to, sourcePath: file.from })),
+              { message: await messageFor(importDirectory, importID) }
             );
             for (const file of files) {
               await syncFolder.queue(file.to);

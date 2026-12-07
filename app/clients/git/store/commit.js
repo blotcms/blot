@@ -37,6 +37,8 @@
 //   identity   { name, email } of author and committer (default: the identity
 //              the server's commits have always had)
 //   now        the commit's time, a Date or milliseconds (default: now)
+//   message    the commit's message, one line (default: one made from the
+//              changes, below)
 //   limit      the most bytes of contents accepted, all the files together
 //              (default 2 GiB)
 //
@@ -44,9 +46,9 @@
 // can hash and deflate many files before it takes its lock, and then pass
 // `prepared` to commit() in place of the changes (see prepare below).
 //
-// The message is "Updated <path>" or "Removed <path>" for one change, and
-// "Updated N files", "Removed N files" or "Updated N files and removed M
-// files" for more than one.
+// Unless given, the message is "Updated <path>" or "Removed <path>" for one
+// change, and "Updated N files", "Removed N files" or "Updated N files and
+// removed M files" for more than one.
 //
 // The steps, in the order they run:
 //
@@ -220,6 +222,17 @@ function checkIdentity(identity) {
         "The commit's identity needs a name and an email without < > or newlines"
       );
   }
+}
+
+// A message given to commit is one line of text
+function checkMessage(message) {
+  if (message === undefined) return;
+  if (
+    typeof message !== "string" ||
+    !message.trim() ||
+    /[\r\n\0]/.test(message)
+  )
+    throw new Error("The commit's message needs to be one line of text");
 }
 
 function hashObject(type, body) {
@@ -961,13 +974,24 @@ async function commit(options) {
     identity = IDENTITY,
     now = Date.now(),
     limit = DEFAULT_LIMIT,
+    message,
   } = options;
+
+  checkMessage(message);
 
   if (prepared) {
     if (options.changes !== undefined || options.path !== undefined)
       throw new Error("A commit takes either changes or prepared ones");
     checkIdentity(identity);
-    return commitPrepared({ store, cache, lock, prepared, identity, now });
+    return commitPrepared({
+      store,
+      cache,
+      lock,
+      prepared,
+      identity,
+      now,
+      message,
+    });
   }
 
   const changes = checkChanges(options);
@@ -981,16 +1005,25 @@ async function commit(options) {
       prepared: own,
       identity,
       now,
+      message,
     });
   } finally {
     await own.release();
   }
 }
 
-async function commitPrepared({ store, cache, lock, prepared, identity, now }) {
+async function commitPrepared({
+  store,
+  cache,
+  lock,
+  prepared,
+  identity,
+  now,
+  message: given,
+}) {
   const { changes } = prepared;
   const when = now instanceof Date ? now.getTime() : now;
-  const message = messageFor(changes);
+  const message = given || messageFor(changes);
 
   // What was built on one manifest and is reused if master did not move
   let built = null;

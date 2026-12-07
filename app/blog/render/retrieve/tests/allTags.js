@@ -29,9 +29,12 @@ describe("all tags", function () {
       for (const tag of postTags) {
         tagUsage[tag] = (tagUsage[tag] || 0) + 1;
       }
+      // HTML, not text: a text post goes through pandoc, and 200 of
+      // them, built one at a time, took this spec past its timeout on
+      // a busy CI runner. The tags are read the same way from either.
       await this.blog.write({
-        path: `/post${i}.txt`,
-        content: `Tags: ${postTags.join(", ")}\n\nContent ${i}`,
+        path: `/post${i}.html`,
+        content: `Tags: ${postTags.join(", ")}\n\n<p>Content ${i}</p>`,
       });
     }
 

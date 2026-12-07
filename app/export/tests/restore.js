@@ -1,6 +1,12 @@
 describe("restore", function () {
   global.test.blog();
 
+  // populate() builds posts through pandoc, and each restore syncs the folder
+  // and builds them again ("can run again" restores four times): one to two
+  // seconds on CI, but past the 5s default when other lanes keep the runner
+  // busy
+  global.test.timeout(15 * 1000);
+
   const fs = require("fs-extra");
   const { join } = require("path");
   const archiver = require("archiver");

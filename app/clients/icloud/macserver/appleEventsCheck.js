@@ -27,23 +27,35 @@ if trusted then return "ok"
 return "no accessibility"
 `;
 
+// System Events quits itself when idle, and a script that reaches it as it
+// quits fails with "Connection is invalid" (-609): every 20-35 minutes on 6
+// Dec 2026. So a failure counts only when a second try fails too.
+const RETRY_AFTER_MS = 3000;
+
 let failing = null; // { error, since } while the check fails
 let lastCheckAt = null;
 
-const check = async () => {
-  let error = null;
+// The error, or null when the script answered "ok"
+const attempt = async () => {
   try {
     const { stdout } = await exec("osascript", ["-e", script], {
       timeout: TIMEOUT_MS,
     });
     const answer = stdout.trim();
-    if (answer !== "ok")
-      error =
-        answer === "no accessibility"
-          ? "node has no Accessibility permission"
-          : `unexpected answer: ${answer}`;
+    if (answer === "ok") return null;
+    return answer === "no accessibility"
+      ? "node has no Accessibility permission"
+      : `unexpected answer: ${answer}`;
   } catch (err) {
-    error = err.message;
+    return err.message;
+  }
+};
+
+const check = async () => {
+  let error = await attempt();
+  if (error) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    error = await attempt();
   }
   lastCheckAt = new Date().toISOString();
 

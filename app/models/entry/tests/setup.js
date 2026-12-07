@@ -39,7 +39,9 @@ module.exports = function () {
     // loop dominated the runtime. The concurrency cap keeps the shared
     // per-blog bookkeeping in set() (URL assignment, tag/list indexes)
     // from being hammered flat-out. Rejects on the first failure so a
-    // spec that expects N indexed entries still sees N.
+    // spec that expects N indexed entries still sees N. Callers pass .html
+    // paths: a .txt file runs pandoc for every entry, and dozens at once on a
+    // busy runner outlast the converter's 10s timeout (SIGKILL).
     this.setMany = async (entries, concurrency = 8) => {
       await eachLimit(entries, concurrency, ({ path, contents }) =>
         this.set(path, contents)
