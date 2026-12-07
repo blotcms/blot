@@ -3,6 +3,7 @@ var Delete = new Express.Router();
 var User = require("models/user");
 var Email = require("helper/email");
 var checkPassword = require("./util/checkPassword");
+var passwordLimit = require("./util/passwordLimit");
 var logout = require("./util/logout");
 
 var Blog = require("models/blog");
@@ -27,6 +28,7 @@ Delete.route("/")
   })
 
   .post(
+    passwordLimit,
     checkPassword,
     issueDeletionRefund,
     deleteSubscription,

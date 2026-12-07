@@ -4,6 +4,7 @@ const pretty = require("helper/prettyPrice");
 const plans = require("models/plans");
 
 const checkPassword = require("dashboard/account/util/checkPassword");
+const passwordLimit = require("dashboard/account/util/passwordLimit");
 
 const Blog = require("models/blog");
 const Entries = require("models/entries");
@@ -23,6 +24,7 @@ const removalBilling = require("models/blog/removalBilling");
 // the contents blog's folder on the server.
 // Delete the credentials used to sync the blog's folder
 const deleteSite = [
+  passwordLimit,
   checkPassword,
   async function (req, res, next) {
     try {
