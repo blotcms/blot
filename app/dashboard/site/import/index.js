@@ -1,10 +1,11 @@
 const express = require("express");
 const Import = express.Router();
-const { isAbsolute, join, relative, sep } = require("path");
+const { join } = require("path");
 const tempDir = require("helper/tempDir")();
 const fs = require("fs-extra");
 const list = require("./list");
 const request = require("./request");
+const insideDirectory = require("./helper/inside_directory");
 const sse = require("helper/sse")({
   channel: (req) => `import:status:${req.blog.id}`,
 });
@@ -28,13 +29,7 @@ async function importDirectoryParam(req, res, next) {
 
     // One of this blog's imports: a directory inside its own, and not the
     // blog's directory itself or another blog's whose ID starts the same
-    const within = relative(blogImportDirectory, userSuppliedImportDirectory);
-    if (
-      !within ||
-      within === ".." ||
-      within.startsWith(".." + sep) ||
-      isAbsolute(within)
-    ) {
+    if (!insideDirectory(blogImportDirectory, userSuppliedImportDirectory)) {
       return next(new Error("Invalid import"));
     }
 
