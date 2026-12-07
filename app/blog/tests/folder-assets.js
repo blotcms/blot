@@ -1,5 +1,10 @@
 describe("build-time baked folder links", function () {
   require("blog/tests/util/setup")();
+
+  // Each spec makes several syncs, some of them two rebuilds as well, most
+  // through pandoc: one to two seconds on CI, but past the 5s default when
+  // other lanes keep the runner busy
+  global.test.timeout(15 * 1000);
   const config = require("config");
   const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 
