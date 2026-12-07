@@ -187,4 +187,19 @@ describe("import writer path allocation", function () {
       true
     );
   });
+  it("keeps a long name outside ASCII within the filesystem's limit", async function () {
+    var entries = [
+      { slug: "字".repeat(90), content: "a" },
+      { slug: "字".repeat(90), content: "b" },
+    ];
+
+    await writeAll(entries);
+
+    var names = fs.readdirSync(path.join(output, "Undated")).sort();
+    // 150 bytes, three to a character; the suffix takes the place of one
+    expect(names).toEqual([
+      "字".repeat(49) + "-2.txt",
+      "字".repeat(50) + ".txt",
+    ]);
+  });
 });

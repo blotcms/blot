@@ -95,16 +95,37 @@ function plainToHTML(value) {
 }
 
 // The path of a post's address, when the post is on the feed's own site, so
-// the imported post keeps it
+// the imported post keeps it. It is decoded ("/café", not "/caf%C3%A9"), so
+// the post's file is named with the characters themselves and importing the
+// post again doesn't encode it a second time. A slash within a part of the
+// path stays encoded, as do control characters (a newline would end the
+// post's Link: line), and a part that isn't valid encoding stays as it is.
 function permalink(link, site) {
   if (!link) return undefined;
   try {
     const url = new URL(link, site || undefined);
     if (site && new URL(site).hostname !== url.hostname) return undefined;
-    return url.pathname === "/" ? undefined : url.pathname;
+    return url.pathname === "/" ? undefined : decodePath(url.pathname);
   } catch (e) {
     return undefined;
   }
+}
+
+function decodePath(pathname) {
+  return pathname
+    .split("/")
+    .map((part) => {
+      try {
+        return decodeURIComponent(part).replace(
+          // eslint-disable-next-line no-control-regex -- control characters are what this keeps encoded
+          /[/?#\\\x00-\x1f\x7f]/g,
+          encodeURIComponent
+        );
+      } catch (e) {
+        return part;
+      }
+    })
+    .join("/");
 }
 
 function http(value) {
