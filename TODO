@@ -1669,3 +1669,7 @@ Point the dashboard QA scripts at the current local hosts
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the template image upload spec timing out
+- 7 Dec 2026: `app/dashboard/site/template/tests/upload-image.js`, "upload template image keeps the existing value when no file is submitted and rejects undeclared keys", timed out after 5000 ms ("Async callback was not invoked"). Failed in test 3 on #3241 at 2c705364b, which doesn't touch template uploads: https://github.com/blotcms/blot/actions/runs/47815626833/job/146616962599
+- Investigate: which request in the spec hangs (the POST without a file, or the undeclared key check), and whether the template screenshot job running at the same time slows it past the default timeout.
