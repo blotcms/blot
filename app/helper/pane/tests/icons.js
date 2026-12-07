@@ -166,7 +166,7 @@ try {
       browser = await require("../qa/lib/render").launch();
       page = await browser.newPage();
     }, timeout);
-    afterAll(async () => browser && (await browser.close()));
+    afterAll(async () => browser && (await browser.close()), timeout);
 
     const show = async (
       tree,
