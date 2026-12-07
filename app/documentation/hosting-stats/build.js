@@ -204,7 +204,7 @@ function calendar(outages, monitoredSince, now) {
       if (date.getUTCDate() === 1) month = MONTHS[date.getUTCMonth()];
 
       if (day < first || day > today) {
-        days.push({ state: "outside" });
+        days.push({ state: "outside", title: "" });
         continue;
       }
 

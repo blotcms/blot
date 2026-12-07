@@ -1017,3 +1017,25 @@ body > .documentation-layout {
   mask-size: 12px;
   color: green;
 }
+
+/* A day's date and downtime, in the homepage's popover (css/discover.css)
+   sized down to a tooltip: as wide as its text, and never in the way of
+   the pointer (js/uptime-calendar.js places it) */
+.uptime-calendar .uptime-calendar-tip {
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.uptime-calendar-tip .discover-popover-name {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.uptime-calendar-tip .discover-popover-address {
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
