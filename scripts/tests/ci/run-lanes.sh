@@ -161,6 +161,14 @@ for lane in $(seq 0 $((LANE_COUNT - 1))); do
       echo "──────── $label failed (exit $status), lane $((lane + 1)) ────────"
       echo "Spec files:"; sed 's/^/  /' "$dir/meta/$n.files"
       cat "$dir/logs/$n.log"
+      # Now and then a lane's MinIO never answers (scripts/tests/util/bucket.js),
+      # for reasons not yet known: show what became of it
+      if grep -q "The simulated S3 at" "$dir/logs/$n.log"; then
+        echo "MinIO for lane $((lane + 1)):"
+        docker inspect "lane-$lane-minio" --format \
+          '  {{.State.Status}}, exit code {{.State.ExitCode}}, OOM killed {{.State.OOMKilled}}, error "{{.State.Error}}", started {{.State.StartedAt}}, finished {{.State.FinishedAt}}{{range .NetworkSettings.Networks}}, IP {{.IPAddress}}{{end}}' 2>&1
+        docker logs --tail 40 "lane-$lane-minio" 2>&1 | sed 's/^/  /'
+      fi
     fi
     echo "| $((lane + 1)) | $suite | $part | $files | $result | $seconds |" \
       >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
