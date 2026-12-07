@@ -21,6 +21,7 @@ const LOCALES = {
   czk: "cs-CZ",
   chf: "de-CH",
   jpy: "en-JP",
+  inr: "en-IN",
 };
 
 function decimals(currency) {

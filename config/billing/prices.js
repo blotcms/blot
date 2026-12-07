@@ -26,6 +26,9 @@
 // (app/dashboard/sign-up/currency.js). Run scripts/billing/stripe.js and
 // paypal.js before offering a currency. The monthly price check
 // (app/scheduler/check-prices.js) only looks at offered currencies.
+//
+// A currency PayPal can't take has `paypal: false`: paypal.js makes no plans
+// for it, and the sign-up form offers only cards in it.
 
 // Stripe lets us choose the Product's id, so it is the same in every account
 const STRIPE_PRODUCT = { id: "blot", name: "Blot" };
@@ -262,6 +265,14 @@ const CURRENCIES = {
         live: "P-0CB63765GC988960BNMJMCLY",
       },
     },
+  },
+  // Cards only: PayPal takes rupees only between accounts in India. Renewals
+  // charge Indian cards through an e-mandate, which Stripe registers on the
+  // first payment (#3246).
+  inr: {
+    monthly: 60000,
+    offered: true,
+    paypal: false,
   },
 };
 

@@ -190,6 +190,9 @@ function paypalDesired(environment, list = prices, env = process.env) {
   const wanted = [];
 
   for (const [currency, entry] of Object.entries(list.CURRENCIES)) {
+    // PayPal can't take this currency (config/billing/prices.js)
+    if (entry.paypal === false) continue;
+
     for (const interval of INTERVALS) {
       const envName = entry.paypalEnv && entry.paypalEnv[interval];
       const recorded =
