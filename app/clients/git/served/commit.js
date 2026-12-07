@@ -194,8 +194,9 @@ async function commit(blogID, change) {
 
 // files is [{ path, sourcePath }]: each file's path in the blog folder and the
 // file on disk to copy there, which stays the caller's. The paths have been
-// checked (repo.commitMany).
-async function commitMany(blogID, files) {
+// checked (repo.commitMany). options.message, if given, is the commit's
+// message (one line).
+async function commitMany(blogID, files, options = {}) {
   const started = Date.now();
   const fields = { blog: blogID, op: "write-many", files: files.length };
   const failed = (err, extra) => {
@@ -245,6 +246,7 @@ async function commitMany(blogID, files) {
             }
           },
           prepared,
+          message: options.message,
         })
       )
     );

@@ -65,6 +65,33 @@ describe("adding an import to the site's folder", function () {
     expect((await place.readState(importDirectory)).state).toBe("done");
   });
 
+  it("names the import in the message of a client that takes one change", async function () {
+    const blogFolder = require("clients/folder");
+    spyOn(blogFolder, "writesAtOnce").and.returnValue(true);
+    spyOn(blogFolder, "writeMany").and.callFake(async (blog, files) => {
+      for (const file of files)
+        await folder.writeFrom(blog.id, file.path, file.sourcePath);
+    });
+    await finishedImport.call(this, { "2024/01-02-hello.txt": "Hello" });
+    await fs.outputFile(
+      join(importDirectory, "identifier.txt"),
+      "export\n.zip"
+    );
+
+    const state = await place.place({
+      blog: this.blog,
+      importDirectory,
+      importID: "Ghost-1.abc",
+    });
+
+    expect(state.state).toBe("done");
+    expect(blogFolder.writeMany).toHaveBeenCalledWith(
+      jasmine.anything(),
+      jasmine.any(Array),
+      { message: "Import from Ghost (export .zip)" }
+    );
+  });
+
   it("stops before writing anything when a file is in the way", async function () {
     await global.test.folder.writeFiles(this.blog.id, {
       "/Imported/2024/01-02-hello.txt": "Mine",
