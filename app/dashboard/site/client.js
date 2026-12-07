@@ -283,17 +283,9 @@ if (config.environment === "development") {
         throw new Error("Request failed");
       }
 
-      // Back to the page the link was on (the site's folder box) when it
-      // says so, as long as that is one of this site's dashboard pages
-      const back = req.query.return;
-      const base = res.locals.dashboardBase;
-      if (
-        typeof back === "string" &&
-        (back === base ||
-          back.startsWith(base + "/") ||
-          back.startsWith(base + "?"))
-      ) {
-        return res.redirect(back);
+      // The folder box's "Open in Finder" link comes back to the overview
+      if (req.query.back === "overview") {
+        return res.redirect(res.locals.dashboardBase);
       }
 
       res.redirect(

@@ -7,14 +7,13 @@ const clients = require("clients");
 //
 // The Local client (development only) gets "Open in Finder" instead, which
 // asks the development server to reveal the source directory on this
-// computer (/sync/open in ../client.js) and comes back to this page.
+// computer (/sync/open in ../client.js) and comes back to the overview.
 module.exports = async function loadFolderUrl(req, res, next) {
   const client = req.blog.client && clients[req.blog.client];
 
   if (req.blog.client === "local" && client) {
-    const back = encodeURIComponent(req.originalUrl);
     res.locals.openFolder = {
-      url: res.locals.dashboardBase + "/sync/open?return=" + back,
+      url: res.locals.dashboardBase + "/sync/open?back=overview",
       name: "Finder",
       local: true,
     };
