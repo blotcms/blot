@@ -110,10 +110,10 @@ describe("pane icons in Chrome", function () {
   let browser;
   beforeAll(async function () {
     browser = await require("../qa/lib/render").launch();
-  });
+  }, 120000);
   afterAll(async function () {
     if (browser) await browser.close();
-  });
+  }, 120000);
 
   const measure = async (html, width, fn) => {
     const page = await browser.newPage();
