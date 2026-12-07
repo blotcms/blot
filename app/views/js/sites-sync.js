@@ -30,6 +30,13 @@ function announce(cell, state) {
 // together (js/sync-summarise.js); each is kept on the cell
 function render(cell) {
   var summary = summarise(cell.syncMessage, cell.syncProgress);
+
+  // A client health issue the server rendered (Reconnect required, Folder
+  // missing) outlasts any sync message: only a sync in progress shows over
+  // it, and it comes back afterwards. A reload says whether it has cleared.
+  if (cell.healthIssue && summary.state !== "syncing") {
+    summary = { state: "error", label: cell.healthIssue.textContent };
+  }
   var previous = cell.className;
   var text = cell.querySelector(".sites-sync__text");
   var hasProgress = summary.progress !== undefined;
@@ -57,6 +64,8 @@ function render(cell) {
     // Sorting by this column puts the site first again
     var td = cell.closest("td");
     if (td) td.setAttribute("data-sort-value", String(Date.now()));
+  } else if (cell.healthIssue) {
+    text.appendChild(cell.healthIssue.cloneNode(true));
   } else {
     text.textContent = summary.label;
   }
@@ -72,6 +81,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // What the server rendered the row from
     cell.syncMessage = cell.getAttribute("data-message") || "Synced";
     cell.syncProgress = syncProgress.fromAttribute(cell);
+    var issue = cell.querySelector(".sites-sync__issue");
+    cell.healthIssue = issue ? issue.cloneNode(true) : null;
   });
 
   var stream = new ReconnectingEventSource("/sites/status");
