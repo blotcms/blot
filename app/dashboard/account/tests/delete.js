@@ -669,6 +669,7 @@ describe("Dashboard account deletion refunds", function () {
 
     spyOn(Email, "DELETED_FIRST_PERIOD").and.returnValue(Promise.resolve());
     spyOn(Email, "DELETED").and.returnValue(Promise.resolve());
+    spyOn(Email, "REFUND_FAILED").and.returnValue(Promise.resolve());
 
     const req = {
       user: { uid: "user_123", email: "user@example.com" },
@@ -685,6 +686,62 @@ describe("Dashboard account deletion refunds", function () {
       jasmine.objectContaining({ refund, email: "user@example.com" })
     );
     expect(Email.DELETED).not.toHaveBeenCalled();
+    expect(Email.REFUND_FAILED).not.toHaveBeenCalled();
+  });
+
+  it("alerts the admin when the refund fails", async function () {
+    const refund = {
+      issued: false,
+      skipped: true,
+      provider: "stripe",
+      providerPretty: "Stripe",
+      error: "Stripe refund failed: boom",
+    };
+
+    spyOn(Email, "REFUND_FAILED").and.returnValue(Promise.resolve());
+    spyOn(Email, "DELETED").and.returnValue(Promise.resolve());
+
+    const req = {
+      user: { uid: "user_123", email: "user@example.com" },
+      refund,
+    };
+
+    const err = await new Promise(function (resolve) {
+      Delete.exports.email(req, {}, resolve);
+    });
+
+    expect(err).toBeUndefined();
+    expect(Email.REFUND_FAILED).toHaveBeenCalledWith(
+      "",
+      jasmine.objectContaining({ refund, email: "user@example.com" })
+    );
+    expect(Email.DELETED).toHaveBeenCalled();
+  });
+
+  it("alerts the admin when some invoices were not refunded", async function () {
+    const refund = {
+      issued: true,
+      provider: "stripe",
+      providerPretty: "Stripe",
+      amountPretty: prettyPrice(500),
+      invoices: ["in_new"],
+      failedInvoices: ["in_old"],
+    };
+
+    spyOn(Email, "REFUND_FAILED").and.returnValue(Promise.resolve());
+    spyOn(Email, "DELETED_FIRST_PERIOD").and.returnValue(Promise.resolve());
+
+    const req = {
+      user: { uid: "user_123", email: "user@example.com" },
+      refund,
+    };
+
+    await new Promise(function (resolve) {
+      Delete.exports.email(req, {}, resolve);
+    });
+
+    expect(Email.REFUND_FAILED).toHaveBeenCalled();
+    expect(Email.DELETED_FIRST_PERIOD).toHaveBeenCalled();
   });
 });
 
