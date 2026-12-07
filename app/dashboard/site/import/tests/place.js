@@ -200,6 +200,29 @@ describe("adding an import to the site's folder", function () {
     expect(await exists(blog, "/Imported/2024/01-02-hello.txt")).toBe(false);
   });
 
+  it("lists a post in the way once, not again for its address", async function () {
+    const blog = this.blog;
+    await sync(blog.id, async function (syncFolder) {
+      await global.test.folder.writeFiles(blog.id, {
+        "/Imported/2024/01-02-hello.txt": "Link: /hello\n\n# Edited",
+      });
+      await syncFolder.update("/Imported/2024/01-02-hello.txt");
+    });
+    await finishedImport.call(this, {
+      "2024/01-02-hello.txt": "Link: /hello\n\n# Theirs",
+    });
+
+    const state = await run(blog);
+
+    expect(state.state).toBe("waiting");
+    expect(state.conflicts).toEqual({ files: 1, addresses: 0 });
+    const conflicts = await place.readConflicts(importDirectory);
+    expect(conflicts.files.map((file) => file.path)).toEqual([
+      "/Imported/2024/01-02-hello.txt",
+    ]);
+    expect(conflicts.addresses).toEqual([]);
+  });
+
   it("ignores an address an old post gave up, which is now a redirect", async function () {
     const blog = this.blog;
     await sync(blog.id, async function (syncFolder) {
