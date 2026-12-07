@@ -246,6 +246,7 @@ describe("dashboard subscription cancel", function () {
       subscription: "sub_1",
       status: "open",
       limit: 100,
+      expand: ["data.payments"],
     });
     expect(client.subscriptions.cancel).toHaveBeenCalledWith("sub_1", {
       prorate: false,
@@ -269,6 +270,35 @@ describe("dashboard subscription cancel", function () {
 
     expect(client.subscriptions.cancel).toHaveBeenCalled();
     expect(client.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("runs a renewal being paid to its end and leaves its invoice", async function () {
+    // An Indian card's renewal waits a day in processing, the invoice open
+    const { client } = unpaidStripe([
+      {
+        id: "in_1",
+        status: "open",
+        billing_reason: "subscription_cycle",
+        payments: {
+          data: [
+            {
+              is_default: true,
+              payment: { payment_intent: { id: "pi_1", status: "processing" } },
+            },
+          ],
+        },
+      },
+    ]);
+    client.subscriptions.update.and.returnValue(
+      Promise.resolve({ id: "sub_1", customer: "cus_1" })
+    );
+    spyOn(User, "set").and.returnValue(Promise.resolve());
+
+    await post(stripeUser({ status: "active" }));
+
+    expect(client.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(client.invoices.voidInvoice).not.toHaveBeenCalled();
+    expect(client.subscriptions.update).toHaveBeenCalled();
   });
 
   it("runs a paid period to its end despite another open invoice", async function () {

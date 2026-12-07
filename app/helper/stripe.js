@@ -310,6 +310,37 @@ function invoicePaymentIntent(invoice) {
   );
 }
 
+// Whether an open invoice's payment is already under way. A renewal charged
+// to an Indian card under an e-mandate waits about 26 hours in
+// "processing" after the bank tells the customer about it, and the invoice
+// stays open meanwhile. It is being paid, not owed: paying it again could
+// charge twice, and voiding it would cancel a payment about to succeed.
+// List invoices with expand: ["data.payments"]: without invoice.payments
+// there is nothing to go on, and the invoice counts as not under way.
+async function invoiceProcessing(invoice) {
+  if (!invoice || invoice.status !== "open") return false;
+
+  var intent = invoicePaymentIntent(invoice);
+
+  if (intent && typeof intent !== "object")
+    intent = await client().paymentIntents.retrieve(intent);
+
+  return !!intent && intent.status === "processing";
+}
+
+// The invoices in a list the customer owes: unpaid, collectable and not
+// already being paid
+async function owedInvoices(invoices) {
+  var owed = [];
+
+  for (const invoice of invoices || []) {
+    if (invoiceOwed(invoice) && !(await invoiceProcessing(invoice)))
+      owed.push(invoice);
+  }
+
+  return owed;
+}
+
 function idOf(value) {
   return value && typeof value === "object" ? value.id : value;
 }
@@ -326,6 +357,8 @@ module.exports = {
   priceFor: priceFor,
   invoiceUnpaid: invoiceUnpaid,
   invoiceOwed: invoiceOwed,
+  invoiceProcessing: invoiceProcessing,
+  owedInvoices: owedInvoices,
   invoiceRefundTarget: invoiceRefundTarget,
   invoiceSubscription: invoiceSubscription,
   invoicePaymentIntent: invoicePaymentIntent,

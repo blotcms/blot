@@ -58,21 +58,21 @@ function checkCustomer(req, res, next) {
 
 async function listUnpaidInvoices(req, res, next) {
   try {
-    const invoices = await stripe
-      .client()
-      .invoices.list({ customer: req.customer, limit: 100 });
+    const invoices = await stripe.client().invoices.list({
+      customer: req.customer,
+      limit: 100,
+      expand: ["data.payments"],
+    });
 
     res.locals.amountDue = 0;
 
     // A customer's invoices share the currency of their subscription
     let currency;
 
-    invoices.data.forEach(function (invoice) {
-      if (stripe.invoiceOwed(invoice)) {
-        res.locals.amountDue += invoice.amount_due;
-        currency = currency || invoice.currency;
-      }
-    });
+    for (const invoice of await stripe.owedInvoices(invoices.data)) {
+      res.locals.amountDue += invoice.amount_due;
+      currency = currency || invoice.currency;
+    }
 
     if (!res.locals.amountDue) {
       return res.message(
