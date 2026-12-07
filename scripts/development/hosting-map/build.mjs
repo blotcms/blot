@@ -31,7 +31,7 @@ const EDGES = [
   ["Tokyo", 139.69, 35.68, "r"],
 ];
 const ORIGIN = ["Oregon", -120.5, 44.0, "l"];
-// Lines only, in the link blue (#0066de): the meridians and parallels
+// Lines only, in the folder logo’s hue at the link blue’s lightness (#0098de): the meridians and parallels
 // every 10°, the coastlines and the globe's edge at falling opacities,
 // and the places at full strength, on white.
 // Tobler's hyperelliptical projection with his own parameters (alpha 0,
@@ -56,12 +56,12 @@ const label = ([n, lon, lat, side], cls) => {
   const [x, y] = projection([lon, lat]);
   const t =
     side === "l"
-      ? [x - 7, y + 6, "end"]
+      ? [x - 7, y + 5, "end"]
       : side === "bl"
-        ? [x + 4, y + 20, "end"]
+        ? [x + 4, y + 17, "end"]
         : side === "b"
-          ? [x, y + 20, "middle"]
-          : [x + 7, y + 6, "start"];
+          ? [x, y + 17, "middle"]
+          : [x + 7, y + 5, "start"];
   return {
     x: r(x),
     y: r(y),
@@ -74,22 +74,22 @@ const label = ([n, lon, lat, side], cls) => {
 };
 const dots = EDGES.map((e) => label(e, "edge"));
 const o = label(ORIGIN, "origin");
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="17">
-<g fill="none" stroke="#0066de" stroke-width="1" stroke-linejoin="round">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" letter-spacing="0.06em">
+<g fill="none" stroke="#0098de" stroke-width="1" stroke-linejoin="round">
 <path d="${path(geo.geoGraticule10())}" stroke-opacity="0.08"/>
 <path d="${path(land)}" stroke-opacity="0.3"/>
 <path d="${path({ type: "Sphere" })}" stroke-opacity="0.3"/>
 </g>
-<g fill="#0066de" stroke="#fff" stroke-width="1">
-${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="3.25"/>`).join("\n")}
+<g fill="#0098de" stroke="#fff" stroke-width="1">
+${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="2.75"/>`).join("\n")}
 </g>
-<rect x="${o.x - 3.25}" y="${o.y - 3.25}" width="6.5" height="6.5" fill="#0066de" stroke="#fff" stroke-width="1"/>
-<g fill="#0066de">
+<rect x="${o.x - 2.75}" y="${o.y - 2.75}" width="5.5" height="5.5" fill="#0098de" stroke="#fff" stroke-width="1"/>
+<g fill="#0098de">
 ${dots
   .concat([o])
   .map(
     (d) =>
-      `<text x="${d.tx}" y="${d.ty}" text-anchor="${d.anchor}">${d.n}</text>`
+      `<text x="${d.tx}" y="${d.ty}" text-anchor="${d.anchor}">${d.n.toUpperCase()}</text>`
   )
   .join("\n")}
 </g>
