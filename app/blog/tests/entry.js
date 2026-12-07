@@ -3,8 +3,11 @@ const getEntry = require("../../models/entry/get");
 describe("entry", function () {
   require("./util/setup")();
 
+  // Specs that don't depend on Markdown write .html posts, which build
+  // without pandoc: on a busy CI runner pandoc can take seconds per post.
+
   it("renders an entry", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
 
     const body = await this.text("/a", { redirect: "manual" });
 
@@ -12,8 +15,8 @@ describe("entry", function () {
   });
 
   it("if you change an entry's url, the old one will redirect", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a.txt", content: "Link: b\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: b\nHello, A!" });
 
     const res = await this.get("/a", { redirect: "manual" });
     const body = await res.text();
@@ -47,22 +50,22 @@ describe("entry", function () {
       }
     );
 
-    await this.write({ path: "/a.txt", content: "Link: archives\nOld!" });
+    await this.write({ path: "/a.html", content: "Link: archives\nOld!" });
 
     // The entry has the URL, so it wins over the view
     expect(await this.text("/archives", { redirect: "manual" })).toContain(
       "Old!"
     );
 
-    await this.write({ path: "/a.txt", content: "Link: old-archives\nOld!" });
+    await this.write({ path: "/a.html", content: "Link: old-archives\nOld!" });
 
     const res = await this.get("/archives", { redirect: "manual" });
     expect(res.status).toEqual(200);
     expect(await res.text()).toContain("The archives page");
 
     // An old URL that only a parameter pattern matches still redirects
-    await this.write({ path: "/b.txt", content: "Link: b\nB!" });
-    await this.write({ path: "/b.txt", content: "Link: c\nB!" });
+    await this.write({ path: "/b.html", content: "Link: b\nB!" });
+    await this.write({ path: "/b.html", content: "Link: c\nB!" });
 
     const res2 = await this.get("/b", { redirect: "manual" });
     expect(res2.status).toEqual(302);
@@ -165,8 +168,8 @@ describe("entry", function () {
   });
 
   it("keeps ?format=json when it redirects an old URL", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a.txt", content: "Link: b\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: b\nHello, A!" });
 
     const res = await this.get("/a?format=json", { redirect: "manual" });
 
@@ -192,7 +195,7 @@ describe("entry", function () {
   });
 
   it("renders the entry against other urls", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
 
     const urls = [
       "/A", // case insensitive
@@ -247,22 +250,22 @@ describe("entry", function () {
   });
 
   it("adds dependency when URL is deduplicated during rename", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a1.txt", content: "Link: a\nHello, A1!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a1.html", content: "Link: a\nHello, A1!" });
 
     const getEntryByPath = (path) => getEntry(this.blog.id, path);
 
-    const secondEntry = await getEntryByPath("/a1.txt");
+    const secondEntry = await getEntryByPath("/a1.html");
 
     expect(secondEntry.url).toEqual("/a-2");
-    expect(secondEntry.dependencies).toContain("/a.txt");
+    expect(secondEntry.dependencies).toContain("/a.html");
 
-    await this.remove("/a.txt");
-    await this.write({ path: "/a1.txt", content: "Link: a\nHello, A1!" });
+    await this.remove("/a.html");
+    await this.write({ path: "/a1.html", content: "Link: a\nHello, A1!" });
 
-    const updatedEntry = await getEntryByPath("/a1.txt");
+    const updatedEntry = await getEntryByPath("/a1.html");
 
     expect(updatedEntry.url).toEqual("/a");
-    expect(updatedEntry.dependencies).not.toContain("/a.txt");
+    expect(updatedEntry.dependencies).not.toContain("/a.html");
   });
 });

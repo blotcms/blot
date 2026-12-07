@@ -20,17 +20,65 @@ describe("git client protocol", function () {
     await this.local.push();
   });
 
+  // Every spec starts with the shared clone at the server's master, with
+  // nothing uncommitted, whatever an earlier spec left in it or pushed from
+  // another clone. Specs that make many commits do so in clones of their own.
+  async function reset(client) {
+    await client.git(["fetch", "origin"]);
+    await client.git(["reset", "--hard", "origin/master"]);
+    await client.git(["clean", "-fd"]);
+  }
+
+  beforeEach(async function () {
+    await reset(this.local);
+  });
+
   afterEach(async function () {
+    await reset(this.local);
     await this.local.expectSynced();
   });
 
   // Makes a number of (empty) commits one after the other, dated an hour from
-  // now if future is true
+  // now if future is true. If git fails, the error says what state the clone
+  // was in.
   async function commitMany(client, prefix, total, future) {
     var date = future ? new Date(Date.now() + 60 * 60 * 1000) : undefined;
 
     for (var i = 0; i < total; i++) {
-      await client.commit(prefix + " " + i, { allowEmpty: true, date: date });
+      try {
+        await client.commit(prefix + " " + i, { allowEmpty: true, date: date });
+      } catch (err) {
+        var state = [];
+
+        for (var args of [
+          ["rev-parse", "HEAD"],
+          ["cat-file", "-t", "HEAD"],
+          ["status"],
+        ]) {
+          var result = await client.try(args);
+
+          state.push(
+            "$ git " +
+              args.join(" ") +
+              " (exit " +
+              result.code +
+              ")\n" +
+              result.stdout +
+              result.stderr
+          );
+        }
+
+        err.message +=
+          "\nWhile making commit " +
+          i +
+          " of " +
+          total +
+          " in " +
+          client.directory +
+          ":\n" +
+          state.join("\n");
+        throw err;
+      }
     }
   }
 
@@ -111,10 +159,6 @@ describe("git client protocol", function () {
       expect(
         (await clone.git(["ls-remote", "origin", "refs/heads/master"])).stdout
       ).toContain(await clone.head());
-
-      // The first clone pulls what the other pushed
-      await this.local.pull();
-      await this.local.expectSynced();
     });
   });
 
@@ -133,16 +177,18 @@ describe("git client protocol", function () {
       // among its first few, the server has it, and the whole negotiation
       // fits in one request which can come out under the 1024 bytes git
       // gzips from.
+      var theirs = await this.local.cloneAgain();
+
       await commitMany(other, "ours", 120, true);
-      await commitMany(this.local, "theirs", 120);
-      await this.local.push();
+      await commitMany(theirs, "theirs", 120);
+      await theirs.push();
 
       var fetched = await other.git(["fetch", "origin"]);
 
       expect(fetched.code).toBe(0);
       expect(
         (await other.git(["rev-parse", "origin/master"])).stdout.trim()
-      ).toBe(await this.local.remoteHead());
+      ).toBe(await theirs.head());
 
       // The request was in fact compressed
       var gzipped = proxy.requests.filter(function (request) {
@@ -189,8 +235,6 @@ describe("git client protocol", function () {
       });
 
       expect(chunked.length).toBeGreaterThan(0);
-
-      await this.local.pull();
     } finally {
       await proxy.close();
     }
