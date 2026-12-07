@@ -20,6 +20,7 @@ require("./public-menu.js");
 require("./relative-dates.js");
 require("./discover.js");
 require("./people-pick.js");
+require("./uptime-calendar.js");
 require("./template-modal.js");
 require("./template-folder.js");
 require("./sign-up-modal.js");

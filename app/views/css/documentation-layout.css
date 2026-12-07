@@ -964,33 +964,6 @@ body > .documentation-layout {
   visibility: hidden;
 }
 
-/* Under the squares: what they show on the left, the key on the right */
-.uptime-calendar figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin: 12px 0 0;
-  color: var(--medium-text-color);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.uptime-calendar-legend {
-  white-space: nowrap;
-}
-
-.uptime-calendar-legend .uptime-calendar-day {
-  width: 8px;
-  height: 8px;
-  margin: 0 2px 0 10px;
-  vertical-align: -1px;
-}
-
-.uptime-calendar-legend .uptime-calendar-day:first-child {
-  margin-left: 0;
-}
-
 /* A list of things in place, each beside the green tick of the feature
    tables on the converter pages (how/files/google-docs.html), on hairline
    rows (how/configure/hosting.html, Security) */
@@ -1016,4 +989,26 @@ body > .documentation-layout {
   height: 12px;
   mask-size: 12px;
   color: green;
+}
+
+/* A day's date and downtime, in the homepage's popover (css/discover.css)
+   sized down to a tooltip: as wide as its text, and never in the way of
+   the pointer (js/uptime-calendar.js places it) */
+.uptime-calendar .uptime-calendar-tip {
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.uptime-calendar-tip .discover-popover-name {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.uptime-calendar-tip .discover-popover-address {
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 18px;
 }
