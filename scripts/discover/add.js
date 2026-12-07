@@ -7,9 +7,8 @@
 // Each site is found by its host and each post by its URL. A site that
 // turned Discover off in its settings is refused, never turned back on.
 // --text shows the post's text above its photos, clipped with "See more".
-// --photos 0 makes a
-// text-only card. --list-photos prints a post's images, numbered, and adds
-// nothing; --pick then chooses which of them to show, in that order (at most
+// --photos 0 makes a text-only card. --list-photos prints a post's images,
+// numbered, and adds nothing; --pick then chooses which of them to show, in that order (at most
 // 4), in place of the first ones. Safe to rerun: adding a post already on
 // Discover replaces its photos and keeps its place. Nothing is fetched: the
 // site and the post must be on Blot.
