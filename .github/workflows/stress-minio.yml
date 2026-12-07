@@ -1,40 +1,29 @@
-# TEMPORARY: runs run-lanes.sh over and over with a tiny suite, to stress the
-# lane setup. Not for merging.
+# TEMPORARY: debug the lane MinIO probe. Not for merging.
 name: stress-minio
 on:
   pull_request:
     branches: ["master"]
 permissions:
   contents: read
-  packages: read
 jobs:
-  stress:
+  probe:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        job: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Stress
+      - name: Probe
         run: |
           set -a; . config/versions.env; set +a
-          export IMAGE_TAG=$(bash scripts/tests/ci/image-tag.sh)
-          docker pull -q "$IMAGE_TAG" & docker pull -q "redis:$REDIS_VERSION" & docker pull -q "$MINIO_IMAGE" & wait
-          P='{"suite":"scripts/deploy","part":"1/1","files":["scripts/deploy/verify-container/tests/index.js"]}'
-          export LANES="[[$P,$P],[$P,$P],[$P,$P]]"
-          runs=0; bad=0
-          for i in $(seq 1 30); do
-            out=$(bash scripts/tests/ci/run-lanes.sh 2>&1); st=$?
-            runs=$((runs + 1))
-            echo "$out" | grep -E "^lane [0-9]|did not answer|Lanes set up|^  [^\[]" | head -40
-            if [ "$st" != 0 ]; then bad=$((bad + 1)); echo "::warning::iteration $i failed"; echo "$out" | grep -E "simulated|error" | head; fi
-          done
-          echo "run-lanes.sh failed $bad of $runs runs"
-          [ "$bad" = 0 ]
+          docker network create lane-0 > /dev/null
+          docker run -d --name lane-0-redis --network lane-0 "redis:$REDIS_VERSION" > /dev/null
+          docker run -d --name lane-0-minio --network lane-0 --user root \
+            -e MINIO_ROOT_USER=blot-test -e MINIO_ROOT_PASSWORD=blot-test-secret \
+            "$MINIO_IMAGE" server /data --address :9000 > /dev/null
+          sleep 5
+          set -x
+          docker exec lane-0-redis sh -c 'command -v bash timeout head grep curl wget; cat /etc/os-release | head -2' || true
+          docker exec lane-0-minio sh -c 'command -v bash timeout head grep curl wget mc' || true
+          docker exec lane-0-redis bash -c 'exec 3<>/dev/tcp/lane-0-minio/9000 && echo connected' || true
+          docker exec lane-0-redis timeout 3 bash -c 'exec 3<>/dev/tcp/lane-0-minio/9000 && echo connected' || true
+          docker exec lane-0-redis timeout 3 bash -c "exec 3<>/dev/tcp/lane-0-minio/9000 && printf 'GET /minio/health/live HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3" || echo "status $?"
+          docker exec lane-0-redis timeout 3 bash -c "exec 3<>/dev/tcp/lane-0-minio/9000 && printf 'GET /minio/health/live HTTP/1.0\r\nHost: x\r\n\r\n' >&3 && cat <&3" || echo "status $?"
