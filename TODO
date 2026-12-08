@@ -460,6 +460,9 @@ Add a one-click cancel link to renewal emails
 Let organizations run sites on Blot
 - Plan in #3254 (8 Dec 2026), replacing "Decide what an organisation plan should offer" from the billing plan (#3096): members, its own billing at 12× the personal price per site, faster delivery from the edge, no Blot links in published sites and an activity log. Two-factor authentication, storage limits, site transfer and billing per subscription come first.
 
+Let teachers run a class on Blot
+- Plan in #3255 (8 Dec 2026), to follow #3254 and build on its organizations: a class of students, each with a site, for $30 per course of up to six months for 30 students. Teachers get a roster. At the end, students can keep their site on their own subscription or download it. Long-term marketing rather than revenue. The teacher who tried running a class on Blot found it fiddly.
+
 Let people pay once for a site
 - Plan in #3186 (5 Dec 2026), replacing the lifetime entries from the billing plan (#3096): one payment of 144 months' price makes one site subscription-free for as long as Blot exists. Decisions on succession, the investment and sites outliving their owners come first.
 
