@@ -120,7 +120,16 @@ async function acquire(blogID, options = {}) {
     throw new Error("Cannot sync blog " + blogID);
   }
 
-  const { log, status, syncID } = messenger(blog);
+  const messages = messenger(blog);
+  const { log, syncID } = messages;
+
+  // The last status message this sync wrote, so done() leaves an error
+  // showing rather than covering it with "Synced"
+  let lastStatus = "";
+  const status = function (...args) {
+    lastStatus = args.join(" ").trim();
+    messages.status(...args);
+  };
   logContext.set({ sync: syncID });
 
   log("Starting sync");
@@ -410,7 +419,7 @@ async function acquire(blogID, options = {}) {
         log(
           "Cancelled, skipping renames, templates, dependents and CDN manifests"
         );
-      folder.status("Synced");
+      finalStatus(syncError);
     } finally {
       // Before the release: a deploy's drain (helper/drain) lets the process
       // exit once it holds no folder locks, so a bump after the release could
@@ -435,6 +444,16 @@ async function acquire(blogID, options = {}) {
     }
 
     if (syncError || releaseError) throw syncError || releaseError;
+  }
+
+  // The message the site shows once the sync is over: "Synced", unless the
+  // sync failed or wrote an error that nothing has replaced since (a failed
+  // template build, or a client's "Error: ..."), which stays until the next
+  // sync succeeds. A failed sync which wrote no error says so, rather than
+  // leave its last file name showing as if it were still syncing.
+  function finalStatus(syncError) {
+    if (/^error/i.test(lastStatus)) return;
+    folder.status(syncError ? "Error syncing folder" : "Synced");
   }
 
   // Builds a slice of the build queue under the lock this sync holds, if it
