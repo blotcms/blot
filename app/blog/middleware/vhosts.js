@@ -4,6 +4,7 @@ const logContext = require("helper/logContext");
 const { getBlog } = require("../lib/models");
 const fromCloudflare = require("../lib/fromCloudflare");
 const password = require("./password");
+const cdnSpike = require("helper/cdnSpike");
 
 module.exports = async function vhosts(req, res, next) {
   req.log("Loading blog");
@@ -62,7 +63,10 @@ module.exports = async function vhosts(req, res, next) {
     // x-<handle>.<host>) would be cached by the proxy under a host that
     // blog.flushCache never purges, so a copy kept there could outlive a
     // change such as turning on password protection.
-    if (identifier.handle)
+    // The CDN prototype's origin-only host (#3259) serves the fenced blog
+    const cdnOrigin = cdnSpike.isOriginHost(host, blog);
+
+    if (identifier.handle && !cdnOrigin)
       redirect = canonical(req, host, blog, previewTemplate) || redirect;
 
     // Redirect old handle
@@ -126,6 +130,10 @@ module.exports = async function vhosts(req, res, next) {
     blog.locals = blog.locals || {};
 
     // Store the original request's url so templates {{blogURL}}
+    // The CDN fetches pages on the origin-only host, which render as if they
+    // were on the host readers use
+    if (cdnOrigin) req.originalHost = cdnSpike.publicHost();
+
     blog.locals.blogURL = req.protocol + "://" + req.originalHost;
     blog.locals.siteURL = blog.locals.blogURL;
 

@@ -23,6 +23,29 @@
 </div>
 {{/flags}}
 
+{{#cdn}}
+<h2>CDN in front of pages (prototype)</h2>
+<div class="flag-row">
+  <label class="setting-check">
+    <input type="hidden" name="cdnSpike" value="off" />
+    <input type="checkbox" name="cdnSpike" {{#enabled}}checked{{/enabled}} />
+    <span>Publish through the CDN at <code>{{publicHost}}</code></span>
+  </label>
+  <div class="setting-help-text">Origin <code>{{originHost}}</code>{{#running}}. Bypass on now.{{/running}}</div>
+</div>
+{{#history.length}}
+<table>
+  <thead><tr><th>Opened</th><th>Reason</th><th>Rule on</th><th>Purged</th><th>Rule off</th><th>Error</th></tr></thead>
+  <tbody>
+    {{#history}}
+    <tr><td>{{opened}}</td><td>{{reason}}</td><td>{{ruleOn}}</td><td>{{purged}}</td><td>{{ruleOff}}</td><td>{{error}}</td></tr>
+    {{/history}}
+  </tbody>
+</table>
+<p class="setting-help-text">Seconds after the run opened.</p>
+{{/history.length}}
+{{/cdn}}
+
 <h2>Settings almost every site leaves on</h2>
 {{#plugins}}
 <div class="flag-row">

@@ -29,6 +29,8 @@ site.post(
   trace("formated form"),
   save.flags,
   trace("saved flags"),
+  save.cdnSpike,
+  trace("saved the CDN prototype switch"),
   save.injectTitle,
   trace("updated injectTitle options"),
   save.analytics,

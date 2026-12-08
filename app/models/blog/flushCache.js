@@ -3,6 +3,7 @@ const config = require("config");
 const flush = require("helper/flushProxies");
 const debug = require("debug")("blot:blog:flushCache");
 const get = require("./get");
+const cdnSpike = require("helper/cdnSpike");
 
 // This empties the cache for a blog by emptying the cache
 // for its Blot subdomain and its custom domain, if one is set.
@@ -33,6 +34,13 @@ module.exports = async function flushCache(blogID, former = {}) {
   if (former.domain && former.domain !== blog.domain) {
     affectedHosts.push(former.domain);
     affectedHosts.push(BackupDomain(former.domain));
+  }
+
+  // The CDN prototype's origin-only host (#3259) is cached like any other,
+  // and a change to the site starts or extends a run of its publish steps
+  if (blog.handle && cdnSpike.fenced(blogID)) {
+    affectedHosts.push(cdnSpike.originHost(blog.handle));
+    cdnSpike.pulse(blogID, "change");
   }
 
   // We make sure to empty cache directories when deleting a blog
