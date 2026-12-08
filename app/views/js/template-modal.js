@@ -1,7 +1,8 @@
 // A template's page (templates/template.html) opens over the list of
 // templates it was picked from, as a modal: the address changes to the
 // template's, and closing it (the x, Escape or the browser's back button)
-// goes back to the list as it was left. The arrows step through the cards
+// goes back to the list as it was left. The arrows, and the arrow keys,
+// step through the cards
 // of the list it was opened from (a category's list keeps to that
 // category) and replace the address rather than adding to the history, so
 // closing still returns to the list. Visited directly, the page is the
@@ -260,6 +261,7 @@ function ensureDialog() {
   dialog = document.createElement("dialog");
   dialog.className = "template-modal";
   dialog.addEventListener("click", onDialogClick);
+  dialog.addEventListener("keydown", onDialogKey);
   dialog.addEventListener("cancel", (event) => {
     // Escape in the example folder's dialog (js/template-folder.js)
     // closes only that one
@@ -377,6 +379,34 @@ function onDialogClick(event) {
     event.preventDefault();
     if (link.href) load(link.href, "replace");
   }
+}
+
+// The left and right arrow keys step to the previous and next template,
+// as the arrows do, and Escape closes the modal, wherever focus is in it.
+// A radio button keeps its arrows (they move between the colours or
+// fonts), a field its keys, and the example folder's dialog its Escape
+function onDialogKey(event) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
+    return;
+  if (event.target.closest("dialog") !== dialog) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    history.back();
+    return;
+  }
+
+  const step = { ArrowLeft: 0, ArrowRight: 1 }[event.key];
+  if (step === undefined) return;
+  if (event.target.closest("input, textarea, select, [contenteditable]"))
+    return;
+
+  const arrow = dialog.querySelectorAll(
+    ".template-page-nav a:not(.template-page-close)"
+  )[step];
+  if (!arrow || !arrow.href) return;
+  event.preventDefault();
+  load(arrow.href, "replace");
 }
 
 function onIntent(event) {
