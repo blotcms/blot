@@ -1624,8 +1624,15 @@
   color: #b4b4b4;
 }
 
-.font-page .templates-controls[hidden] {
+/* The types and search work only with scripts, so they show only where
+   scripts run: partials/head.html marks the page js-fade before it
+   paints, so they're there from the start rather than popping in */
+.font-page .font-list-controls {
   display: none;
+}
+
+.js-fade .font-page .font-list-controls {
+  display: flex;
 }
 
 /* A paragraph on the typography under the title, across two of the

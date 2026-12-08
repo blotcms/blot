@@ -1,9 +1,8 @@
 // The fonts page (templates/fonts.html): the types and the search over the
-// fonts, filtering them in the page. Without this script every font shows
-// and the controls stay hidden.
+// fonts, filtering them in the page. Without scripts every font shows and
+// the controls stay hidden (css/public-pages.css, .font-list-controls).
 
 function setUp(page) {
-  const controls = page.querySelector(".font-list-controls");
   const buttons = page.querySelectorAll("[data-font-filter]");
   const search = page.querySelector("[data-font-search]");
   const status = page.querySelector("[data-font-status]");
@@ -41,7 +40,6 @@ function setUp(page) {
   });
 
   search.addEventListener("input", filter);
-  controls.hidden = false;
 }
 
 document.querySelectorAll("[data-font-list]").forEach(setUp);
