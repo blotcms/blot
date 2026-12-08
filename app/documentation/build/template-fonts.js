@@ -45,6 +45,8 @@ module.exports = function fontsFor(inputs) {
       .filter(({ value }) => value && BY_ID.has(value.id))
       .map(({ key, value }) => [key, value.id])
   );
+  // A main font without one (Magazine's) is the browser's default, serif
+  if (!ownIDs[main]) ownIDs[main] = "system-serif";
   const own = BY_ID.get(ownIDs[main]);
 
   // A pair's fonts for each setting: the main font for the main one, the

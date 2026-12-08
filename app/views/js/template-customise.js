@@ -2,11 +2,12 @@
 // modal over /templates (js/template-modal.js) or on its own, lets a
 // visitor try the template's colours, as palettes (documentation/build/
 // template-palettes.js), and its fonts, from a short list, paired when it has more than
-// one font setting (documentation/build/template-fonts.js). The first change
-// replaces the screenshot with a spinner, then the template's demo site
-// rendered with the choices (blog/middleware/demo-overrides.js), in an
-// iframe of preview-of-<template>-on-<demo blog>.<host>. Each later change
-// loads the demo again, behind the one shown, once the changes have paused.
+// one font setting (documentation/build/template-fonts.js). A change loads
+// the template's demo site rendered with the choices (blog/middleware/
+// demo-overrides.js), in an iframe of preview-of-<template>-on-<demo blog>.
+// <host>, behind the screenshot or the demo shown; later ones once the
+// changes have paused. While it loads, the card picked is faded with a
+// spinner over its right side; once the demo shows, it is marked picked.
 // See a live demo opens the demo with the same choices.
 //
 // Its own bundle (template-customise.min.js), which js/template-modal.js
@@ -74,7 +75,8 @@ function fitToScreen(screen) {
   }
 }
 
-function createPreview(showcase, customise) {
+// onLoaded runs each time a demo has loaded and shows
+function createPreview(showcase, customise, onLoaded) {
   const origin = customise.getAttribute("data-preview-origin");
   const section = showcase.querySelector(".template-preview");
   const link = section && section.querySelector(".template-preview-link");
@@ -101,11 +103,6 @@ function createPreview(showcase, customise) {
       frame.className = "template-preview-frame";
       screen = document.createElement("div");
       screen.className = "template-preview-screen";
-      const spinner = document.createElement("span");
-      spinner.className = "template-preview-spinner";
-      spinner.setAttribute("aria-hidden", "true");
-      // In the box's corner, over the demo
-      screen.appendChild(spinner);
       frame.appendChild(screen);
       section.classList.add("is-customised");
       section.appendChild(frame);
@@ -126,7 +123,6 @@ function createPreview(showcase, customise) {
     iframe.setAttribute("aria-hidden", "true");
     iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
     pending = iframe;
-    frame.classList.add("is-loading");
 
     // It fades in over the screenshot, or the demo shown before, which
     // goes once it is covered
@@ -136,7 +132,7 @@ function createPreview(showcase, customise) {
       const previous = shown;
       shown = iframe;
       iframe.classList.add("is-loaded");
-      frame.classList.remove("is-loading");
+      onLoaded();
       if (previous) setTimeout(() => previous.remove(), FADE);
     });
 
@@ -144,7 +140,7 @@ function createPreview(showcase, customise) {
     screen.appendChild(iframe);
   }
 
-  // The first change shows the spinner at once; later ones wait for a pause
+  // The first change loads at once; later ones wait for a pause
   return function changed() {
     if (!frame) return load();
     clearTimeout(timer);
@@ -156,21 +152,30 @@ function setUp(customise) {
   if (customise.hasAttribute("data-customise-ready")) return;
   customise.setAttribute("data-customise-ready", "");
 
+  const choices = customise.querySelectorAll(".template-choice input");
+  const card = (input) => input.closest(".template-choice");
+
+  // Once the demo shows the choices, the cards picked are marked so and
+  // the ones waiting for it are no longer faded
+  const showChoices = () =>
+    choices.forEach((input) => {
+      const each = card(input);
+      each.classList.remove("is-loading");
+      each.classList.toggle("is-checked", input.checked);
+    });
+
   const showcase = customise.closest(".template-showcase") || document;
-  const changed = createPreview(showcase, customise);
+  const changed = createPreview(showcase, customise, showChoices);
 
   // Picking a palette or a font loads the demo with it. The first of each,
   // the template's own, is picked to begin with, so nothing loads until
   // another is
-  const choices = customise.querySelectorAll(".template-choice input");
-  const card = (input) => input.closest(".template-choice");
   choices.forEach((input) => {
     input.addEventListener("change", () => {
       customise
         .querySelectorAll('input[name="' + input.name + '"]')
-        .forEach((other) =>
-          card(other).classList.toggle("is-checked", other.checked)
-        );
+        .forEach((other) => card(other).classList.remove("is-loading"));
+      card(input).classList.add("is-loading");
       changed();
     });
     // The focus ring only for the keyboard, as :focus-visible would show it

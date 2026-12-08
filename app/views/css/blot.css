@@ -823,27 +823,76 @@ a.bordered-button {
   padding: 6px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: #f1f1f1;
   cursor: pointer;
 }
 
-.template-choice:hover {
-  background: #e8e8e8;
+/* Each palette and font the site's white card (css/base.css,
+   --card-ring), as the cards of icons are (css/card-grid.css): a ring
+   rather than a border, so the card keeps its size */
+.template-choice:not(.template-font-more) {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
 }
 
-/* A palette's strip shows on the page itself until it is picked or
-   pointed at */
-.template-palette {
-  background: transparent;
-}
-
-.template-palette:hover {
-  background: #f1f1f1;
+.template-choice:not(.template-font-more):hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
 }
 
 .template-choice.is-checked {
   border-color: #b5b5b5;
-  background: #e8e8e8;
+}
+
+/* While the demo loads with a card's choice, the card is faded with a
+   spinner over its right side (js/template-customise.js); marked picked
+   once the demo shows it */
+.template-choice > * {
+  transition: opacity 150ms ease;
+}
+
+.template-choice.is-loading > * {
+  opacity: 0.5;
+}
+
+.template-choice.is-loading::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;
+  animation: template-choice-spin 800ms linear infinite;
+}
+
+/* A palette only fades: its demo is quick to show */
+.template-palette.is-loading::after {
+  content: none;
+}
+
+@keyframes template-choice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-choice > * {
+    transition: none;
+  }
+
+  .template-choice.is-loading::after {
+    animation-duration: 2400ms;
+  }
 }
 
 .template-choice.is-focused {
@@ -929,14 +978,21 @@ a.bordered-button {
   height: 36px;
   min-width: 0;
   padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: #f1f1f1;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
 }
 
-/* The same greys as the font cards beside it */
+/* A white card, as the font cards beside it are */
 .template-font-more:hover .small-button {
-  border-color: transparent;
-  background: #e8e8e8;
+  background: #fff;
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
 }
 
 .template-font-more svg {
@@ -962,8 +1018,8 @@ a.bordered-button {
    anywhere opens the demo in a new tab (.template-preview-link). The
    screenshot stays in view under it, its shadow the box's, until the demo has
    loaded, then the demo fades in over it; a later change loads in a second
-   iframe, which fades in over the first. A small spinner in the box's
-   corner while one loads. */
+   iframe, which fades in over the first. While one loads, the card picked
+   is faded with a spinner over its right side (.template-choice.is-loading). */
 .template-preview.is-customised {
   position: relative;
 }
@@ -1011,40 +1067,9 @@ a.bordered-button {
   opacity: 1;
 }
 
-.template-preview-spinner {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-  box-sizing: border-box;
-  border: 2px solid rgba(0, 0, 0, 0.12);
-  border-top-color: rgba(0, 0, 0, 0.45);
-  border-radius: 50%;
-  opacity: 0;
-  transition: opacity 150ms ease;
-  animation: template-preview-spin 800ms linear infinite;
-}
-
-.template-preview-frame.is-loading .template-preview-spinner {
-  opacity: 1;
-}
-
-@keyframes template-preview-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .template-preview-iframe,
-  .template-preview-spinner {
+  .template-preview-iframe {
     transition: none;
-  }
-
-  .template-preview-spinner {
-    animation-duration: 2400ms;
   }
 }
 
