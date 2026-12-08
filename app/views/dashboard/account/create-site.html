@@ -49,7 +49,9 @@
   <input type="hidden" name="quote" value="{{cost.quote}}">
   <input type="hidden" name="timeZone" value="">
   {{#fromImport}}<input type="hidden" name="from_import" value="{{fromImport}}">{{/fromImport}}
+  {{#signupTemplate}}<input type="hidden" name="template" value="{{slug}}">{{/signupTemplate}}
   {{> message}}
+  {{> sign-up-template}}
     <div  style="margin-top: 24px;">
 <label for="title_input">Title</label>
 <input id="title_input" type="text" name="title" value="{{siteTitle}}">

@@ -9,6 +9,7 @@ var config = require("config");
 var sandboxFetch = require("sandbox/fetch");
 var stripe = require("helper/stripe");
 var User = require("models/user");
+var Template = require("models/template");
 var Email = require("helper/email");
 var ERR = "Could not change your subscription.";
 var updatePayPalSubscription =
@@ -25,7 +26,31 @@ const cardPayment = require("./util/cardPayment");
 const FLOW = "create-site";
 
 // The fields of the form kept while the bank confirms a payment
-const FORM_FIELDS = ["title", "no_title", "timeZone", "quote", "from_import"];
+const FORM_FIELDS = [
+  "title",
+  "no_title",
+  "timeZone",
+  "quote",
+  "from_import",
+  "template",
+];
+
+// A template picked on its page by someone signed in ("Start with this
+// template", dashboard/sign-up/index.js) comes as ?template=<slug>, and the
+// form posts it back. Only one of Blot's own templates: { slug, name }, or
+// null for anything else
+const TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+async function chosenTemplate(slug) {
+  if (typeof slug !== "string" || !TEMPLATE_SLUG.test(slug)) return null;
+  try {
+    const metadata = await Template.getMetadata("SITE:" + slug);
+    return { slug, name: metadata.name || slug };
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
 
 const RESTART_PAY = "/sites/account/subscription/restart/pay";
 const ENDED =
@@ -118,10 +143,18 @@ CreateBlog.route("/")
 
   .get(describeCost)
 
-  .get(function (req, res) {
+  .get(async function (req, res, next) {
     const first_site = req.user.blogs.length === 0;
-    const signupTemplate =
+    let signupTemplate =
       first_site && req.session && req.session.signupTemplate;
+
+    if (!first_site) {
+      try {
+        signupTemplate = await chosenTemplate(req.query.template);
+      } catch (err) {
+        return next(err);
+      }
+    }
 
     // The first site is sign-up's last step, so it looks like the others:
     // the public header with its close button, no sidebar or footer, and
@@ -281,12 +314,19 @@ function requireAgreedCost(req, res, next) {
       query.set("import", req.body.from_import);
     if (typeof req.body.title === "string" && req.body.title.trim())
       query.set("title", req.body.title.trim().slice(0, 200));
+    if (typeof req.body.template === "string" && req.body.template)
+      query.set("template", req.body.template);
     const search = query.toString();
     return res.redirect(req.baseUrl + (search ? "?" + search : ""));
   }
 
+  const template =
+    typeof req.body.template === "string" && req.body.template
+      ? "?template=" + encodeURIComponent(req.body.template)
+      : "";
+
   res.message(
-    req.baseUrl,
+    req.baseUrl + template,
     new Error(
       "What a new site costs has changed. Check the new amount, then create the site."
     )
@@ -533,10 +573,20 @@ async function saveBlog(req, res, next) {
   };
 
   // The template picked before signing up ("Use this template", sign-up/
-  // index.js) is installed on the first site as it's created
+  // index.js) is installed on the first site as it's created; a later
+  // site's comes with the form
   var chosen =
     req.user.blogs.length === 0 && req.session && req.session.signupTemplate;
   if (chosen) newBlog.template = "SITE:" + chosen.slug;
+
+  if (!chosen && req.body.template) {
+    try {
+      var picked = await chosenTemplate(req.body.template);
+      if (picked) newBlog.template = "SITE:" + picked.slug;
+    } catch (err) {
+      return next(err);
+    }
+  }
 
   var blog;
 

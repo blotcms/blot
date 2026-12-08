@@ -28,7 +28,16 @@ var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
 signup.use(function (req, res, next) {
-  if (req.session && req.session.uid) return res.redirect("/sites");
+  // Someone signed in who picked a template ("Start with this template")
+  // goes on to create a site with it (dashboard/account/create-site.js)
+  if (req.session && req.session.uid) {
+    var slug = req.query.template;
+    if (typeof slug === "string" && TEMPLATE_SLUG.test(slug))
+      return res.redirect(
+        "/sites/account/create-site?template=" + encodeURIComponent(slug)
+      );
+    return res.redirect("/sites");
+  }
 
   res.header("Cache-Control", "no-cache");
 

@@ -502,6 +502,40 @@ describe("create site with the template chosen before signing up", function () {
     expect(err).toBeUndefined();
     expect(this.create.calls.mostRecent().args[1].template).toBeUndefined();
   });
+
+  it("installs a later site's template from the form", async function () {
+    const Template = require("models/template");
+    spyOn(Template, "getMetadata").and.returnValue(
+      Promise.resolve({ name: "Notebook" })
+    );
+    const req = {
+      user: { uid: "uid", blogs: ["blog_1"] },
+      body: { title: "My site", timeZone: "UTC", template: "notebook" },
+      session: {},
+    };
+    const err = await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(err).toBeUndefined();
+    expect(Template.getMetadata).toHaveBeenCalledWith("SITE:notebook");
+    expect(this.create.calls.mostRecent().args[1].template).toBe(
+      "SITE:notebook"
+    );
+  });
+
+  it("ignores a form's template that isn't one of Blot's", async function () {
+    const Template = require("models/template");
+    const missing = Object.assign(new Error("No template"), { code: "ENOENT" });
+    spyOn(Template, "getMetadata").and.returnValue(Promise.reject(missing));
+    const req = {
+      user: { uid: "uid", blogs: ["blog_1"] },
+      body: { title: "My site", timeZone: "UTC", template: "nope" },
+      session: {},
+    };
+    const err = await new Promise((resolve) => saveBlog()(req, {}, resolve));
+
+    expect(err).toBeUndefined();
+    expect(this.create.calls.mostRecent().args[1].template).toBeUndefined();
+  });
 });
 
 describe("create site states the bill before creating", function () {
