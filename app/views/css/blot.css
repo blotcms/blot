@@ -914,7 +914,9 @@ a.bordered-button {
 .template-font-more,
 .template-font-more:hover {
   justify-content: flex-start;
-  padding-left: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: rgb(51, 51, 51);
 }
@@ -923,8 +925,8 @@ a.bordered-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   min-width: 0;
   padding: 0;
   border-radius: 50%;
