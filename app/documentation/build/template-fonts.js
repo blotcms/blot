@@ -3,19 +3,16 @@ const specimen = require("blog/static/fonts/specimen");
 
 // The fonts a template's page offers to try on its demo (templates/
 // template.html, js/template-customise.js), in place of the template
-// editor's full list: a few of each kind, serif, sans and mono, each shown
+// editor's full list: two serif, two sans and a mono, each shown
 // as its specimen, the image of its name drawn in it. A template with more
 // than one font setting gets them as pairs: the main font, which names the
 // pair, and the font its other settings (titles, headings) take.
 const PAIRS = [
   ["source-serif", "source-sans"],
   ["eb-garamond", "cormorant"],
-  ["newsreader", "inter"],
   ["inter", "newsreader"],
-  ["work-sans", "eb-garamond"],
   ["space-grotesk", "space-mono"],
   ["plex-mono", "plex-sans"],
-  ["space-mono", "space-grotesk"],
 ];
 
 const BY_ID = new Map(FONTS.map((font) => [font.id, font]));
@@ -33,10 +30,11 @@ const mainKey = (keys) =>
   keys[0];
 
 // The font settings of a template (dashboard/site/template/load/
-// font-inputs, { key, label, value }) as one group of eight choices: its
+// font-inputs, { key, label, value }) as one group of five choices: its
 // own fonts first and picked, then the pairs. Its own main font, if it
 // isn't one of the pairs', takes the place of the last pair of its kind, or
-// the last of all, so there are always eight. [] if it has no font setting.
+// the last of all, so there are always five. The page adds a sixth card after them, on to
+// the list of every font (templates/fonts.html). [] if it has no font setting.
 module.exports = function fontsFor(inputs) {
   if (!inputs.length) return [];
 
