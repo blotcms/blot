@@ -76,11 +76,25 @@ const ROLES = {
   highlight_color: "highlight",
 };
 
-// The strip a palette shows: its colours, lightest first
+// The strip a palette shows, in the same order for every palette: the
+// background, the text, the accent, then the link and highlight colours,
+// each once
+const SWATCH_ORDER = [
+  "background_color",
+  "text_color",
+  "accent_color",
+  "link_color",
+  "highlight_color",
+];
+
 const swatchesFor = (values) =>
-  [...new Set(Object.values(values).map((value) => value.toLowerCase()))]
-    .sort((a, b) => tinycolor(b).getLuminance() - tinycolor(a).getLuminance())
-    .map((color) => ({ color }));
+  [
+    ...new Set(
+      SWATCH_ORDER.filter((key) => values[key]).map((key) =>
+        values[key].toLowerCase()
+      )
+    ),
+  ].map((color) => ({ color }));
 
 // The palettes for a template whose colours are `colors` (its colour
 // inputs, { key, value }): its own first, then each of PALETTES on the keys

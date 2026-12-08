@@ -766,9 +766,9 @@ a.bordered-button {
   --template-editor-divider-color: var(--border-color);
   --template-setting-spacing-horizontal: 12px;
   --template-setting-spacing-vertical: 8px;
-  --template-setting-control-height: 30px;
-  --template-setting-row-padding: 8px 12px;
-  --select-control-font-size: 14px;
+  --template-setting-control-height: 28px;
+  --template-setting-row-padding: 5px 12px;
+  --select-control-font-size: 13px;
   /* font.css works these out from the tokens above on :root, where they
      aren't set on these pages */
   --font-option-padding: 8px 12px;
@@ -804,8 +804,9 @@ a.bordered-button {
 }
 
 /* The colour palettes to try (documentation/build/template-palettes.js),
-   each a card with a strip of its colours, lightest first, the template's
-   own first and picked. Radio buttons in a fieldset, so the arrow keys move
+   each a small card with a strip of its colours, background, text and
+   accent first (template-palettes.js), four to a row, the template's own
+   first and picked. Radio buttons in a fieldset, so the arrow keys move
    between them; the button and the palette's name are there only for
    screen readers and the keyboard. The picked and focused cards are marked
    with classes (js/template-customise.js) rather than :has() */
@@ -824,16 +825,16 @@ a.bordered-button {
 .template-palette-list {
   clear: both;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 12px 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 12px 12px;
 }
 
 .template-palette {
   position: relative;
-  padding: 14px;
+  padding: 6px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   background: #f1f1f1;
   cursor: pointer;
 }
@@ -869,9 +870,9 @@ a.bordered-button {
 .template-palette-swatches {
   position: relative;
   display: flex;
-  height: 34px;
+  height: 22px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 /* A hairline round the strip, over the swatches, so a white one shows */
