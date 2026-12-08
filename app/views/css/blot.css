@@ -1985,18 +1985,6 @@ body.watch-page .main-section {
   transform: translateY(-2px);
 }
 
-/* The template's notes and who uses it, small, above the folder in the
-   right column */
-.template-folder-wrapper .template-readme {
-  margin: 0 0 24px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.template-folder-wrapper .template-readme > :first-child {
-  margin-top: 0;
-}
-
 @media screen and (max-width: 768px) {
   .template-showcase {
     grid-template-columns: 1fr;

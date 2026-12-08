@@ -691,12 +691,13 @@ module.exports = async () => {
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;
 
+    let readme = "";
     if (await fs.pathExists(readmePath)) {
       // The built page is rendered again with Mustache when served, so a
       // README that shows template tags ({{> post}}, as Wireframe's does)
       // keeps its braces apart with an empty comment, or the page fails to
       // render. (Entities don't survive: build/html.js decodes them.)
-      templateData.README = marked
+      readme = marked
         .parse(await fs.readFile(readmePath, "utf8"))
         .replace(/{{/g, "{<!---->{")
         .replace(/}}/g, "}<!---->}");
@@ -704,13 +705,10 @@ module.exports = async () => {
 
     // The README's first paragraph introduces the template above its
     // colours and fonts, followed by the note that anything else can be
-    // changed (template.html); the rest stays below them
-    const first = /^\s*<p>([\s\S]*?)<\/p>\s*/.exec(templateData.README || "");
-    if (first) {
-      templateData.intro = first[1];
-      templateData.README =
-        templateData.README.slice(first[0].length).trim() || undefined;
-    }
+    // changed (template.html). The rest of the README is for people
+    // reading the template's source, and isn't shown
+    const first = /^\s*<p>([\s\S]*?)<\/p>/.exec(readme);
+    if (first) templateData.intro = first[1];
 
     templateData.folder_preview = folderPreviewForTemplate(
       template,
