@@ -836,7 +836,7 @@ a.bordered-button {
 /* Each palette and font the site's white card (css/base.css,
    --card-ring), as the cards of icons are (css/card-grid.css): a ring
    rather than a border, so the card keeps its size */
-.template-choice:not(.template-font-more) {
+.template-choice {
   background: #fff;
   box-shadow:
     var(--card-ring),
@@ -844,7 +844,7 @@ a.bordered-button {
   transition: box-shadow 150ms ease;
 }
 
-.template-choice:not(.template-font-more):hover {
+.template-choice:hover {
   box-shadow:
     var(--card-ring-hover),
     var(--card-drop);
@@ -971,42 +971,15 @@ a.bordered-button {
   object-position: left center;
 }
 
-/* The last card, on to every font (templates/fonts.html): the homepage
-   people strip's circle of dots (css/home.css, .home-people-strip-more)
-   at the start of a card like the others, without their grey */
-.template-font-more,
-.template-font-more:hover {
-  justify-content: flex-start;
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: rgb(51, 51, 51);
-}
-
-.template-font-more .small-button {
-  display: inline-flex;
-  align-items: center;
+/* The last card, on to every font (templates/fonts.html): a font card
+   narrower, the dots in its middle */
+.template-font-more {
+  justify-self: start;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    var(--card-ring),
-    var(--card-drop);
-  transition: box-shadow 150ms ease;
-}
-
-/* A white card, as the font cards beside it are */
-.template-font-more:hover .small-button {
-  background: #fff;
-  box-shadow:
-    var(--card-ring-hover),
-    var(--card-drop);
+  width: 54px;
+  padding: 6px 0;
+  box-sizing: content-box;
+  color: rgb(51, 51, 51);
 }
 
 .template-font-more svg {
