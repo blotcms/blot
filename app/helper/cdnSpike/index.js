@@ -48,6 +48,7 @@ const LONG_RUN_MS = 5 * 60 * 1000;
 // which only makes pages slower.
 const RUN_TTL_S = 30;
 const TICK_MS = 1000;
+const HEARTBEAT_MS = 5 * 1000;
 // Before a new run when switching the rule on failed
 const RETRY_MS = 10 * 1000;
 const RETRIES = 5;
@@ -185,6 +186,15 @@ async function drive(blogID, runID, reason, attempt) {
   const t = { reason, opened: Date.now() };
   let next = null;
 
+  // Staging, the replication wait and warming outlast the run key's expiry,
+  // so keep it alive until the run ends: a second run must not start
+  // meanwhile and switch the rules under this one
+  const heartbeat = setInterval(() => {
+    client
+      .set(keys.run(blogID), runID, { XX: true, EX: RUN_TTL_S })
+      .catch(() => {});
+  }, HEARTBEAT_MS);
+
   try {
     const rule = await rules.ensure(ZONE_ID);
     // Storage holds the old pages until this run has uploaded the new ones
@@ -236,8 +246,14 @@ async function drive(blogID, runID, reason, attempt) {
       console.error("[cdn-spike] stage failed", blogID, err.message);
     }
 
+    // A change that landed while staging isn't in storage: leave the bypass
+    // on for the next run rather than serve what was staged
+    const changed = (await lastActivity(blogID)) > t.decided;
+
     // Switched off meanwhile: the rule stays on (see setEnabled)
-    if (await isEnabled(blogID)) {
+    if (changed) {
+      next = "late change";
+    } else if (await isEnabled(blogID)) {
       if (staged) await retry(() => api.setRule(ZONE_ID, rule.pages, true));
       await retry(() => api.setRule(ZONE_ID, rule.bypass, false));
       t.ruleOff = Date.now();
@@ -253,9 +269,9 @@ async function drive(blogID, runID, reason, attempt) {
       }
     }
 
-    // A change that landed while the rule was going off needs a run of its
-    // own, since locations may cache it once the rule has gone
-    if ((await lastActivity(blogID)) > t.decided) next = "late change";
+    // A change that landed while the rules were changing needs a run of its
+    // own, since locations may cache it once the bypass has gone
+    if (!next && (await lastActivity(blogID)) > t.decided) next = "late change";
   } catch (err) {
     t.error = err.message;
     console.error("[cdn-spike] run failed", blogID, err.message);
@@ -266,6 +282,7 @@ async function drive(blogID, runID, reason, attempt) {
     }
   }
 
+  clearInterval(heartbeat);
   await record(blogID, t);
 
   try {
