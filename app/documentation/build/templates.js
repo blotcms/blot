@@ -326,7 +326,10 @@ const withSpecimenOrigin = (font, origin) =>
 // with them, its host left for the served page to fill in, like
 // preview_host below.
 const customiseFor = (template, locals) => {
-  const palettes = palettesFor(colorInputs(locals));
+  const palettes = palettesFor(
+    colorInputs(locals),
+    locals.syntax_highlighter && locals.syntax_highlighter.id
+  );
   const fonts = fontsFor(fontInputs(locals)).map((input) => ({
     ...input,
     options: input.options.map((font) =>

@@ -15,6 +15,7 @@ const PALETTES = [
     accent: "#b8562f",
     link: "#9a4424",
     text: "#2b2620",
+    syntax_highlighter: "gruvbox-light-soft",
   },
   {
     name: "Paper",
@@ -23,6 +24,7 @@ const PALETTES = [
     accent: "#2f5fd0",
     link: "#2f5fd0",
     text: "#1a1a1a",
+    syntax_highlighter: "github",
   },
   {
     name: "Night",
@@ -31,6 +33,7 @@ const PALETTES = [
     accent: "#f2c230",
     link: "#f2c230",
     text: "#ebebeb",
+    syntax_highlighter: "gruvbox-dark-hard",
   },
   {
     name: "Ink",
@@ -39,6 +42,7 @@ const PALETTES = [
     accent: "#7fb2ff",
     link: "#8fbcff",
     text: "#dde5f0",
+    syntax_highlighter: "night-owl",
   },
 ];
 
@@ -79,16 +83,20 @@ const isDark = (values) =>
   tinycolor(values.background_color).isDark();
 
 // The palettes for a template whose colours are `colors` (its colour
-// inputs, { key, value }), four of them: its own first, then PALETTES on
+// inputs, { key, value }), four of them, each with code colours to suit
+// (syntax_highlighter, a theme in blog/static/syntax-highlighter) when the
+// template has a syntax_highlighter of its own (Documentation), given as
+// `syntaxHighlighter`, its theme's id: its own first, then PALETTES on
 // the keys it has, light ones first, dropping one of the kind its own is,
 // light or dark, so there are two of each. [] if it has none of the keys.
-module.exports = function palettesFor(colors) {
+module.exports = function palettesFor(colors, syntaxHighlighter) {
   const keys = colors.map(({ key }) => key).filter((key) => ROLES[key]);
   if (!keys.length) return [];
 
   const own = {};
   for (const { key, value } of colors)
     if (ROLES[key]) own[key] = tinycolor(value).toHexString();
+  if (syntaxHighlighter) own.syntax_highlighter = syntaxHighlighter;
 
   // The templates with an accent set text in it: Notebook its links, titles
   // and sidebar, Profile its last menu link, on the background and, on
@@ -107,8 +115,11 @@ module.exports = function palettesFor(colors) {
   const others = PALETTES.map((palette) => ({
     name: palette.name,
     dark: tinycolor(palette.background).isDark(),
-    values: Object.fromEntries(
-      keys.map((key) => [key, valueFor(key, palette)])
+    values: Object.assign(
+      Object.fromEntries(keys.map((key) => [key, valueFor(key, palette)])),
+      syntaxHighlighter
+        ? { syntax_highlighter: palette.syntax_highlighter }
+        : {}
     ),
   }));
   const ownIsDark = isDark(own);
