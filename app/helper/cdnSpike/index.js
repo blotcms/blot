@@ -92,11 +92,24 @@ function isOriginHost(host, blog) {
   );
 }
 
+const LINK_TAG = /<link\b[^>]*>\s*/gi;
+const HINT = /\brel=["']?(preconnect|dns-prefetch)\b/i;
+const HREF = /\bhref=["']?([^"'\s>]+)/i;
+
+// Whether a tag's href is the CDN host itself, with or without a scheme
+function isCdnHref(tag) {
+  const href = (tag.match(HREF) || [])[1] || "";
+  const cdnHost = config.cdn.origin.replace(/^https?:/, "");
+  return href.replace(/^https?:/, "").replace(/\/$/, "") === cdnHost;
+}
+
 // Pages link to the CDN's versioned files on the site's own host instead,
-// where the zone serves them from storage
+// where the zone serves them from storage. A preconnect or dns-prefetch
+// hint for the CDN host goes, since it would open a connection nothing uses.
 function sameHostAssets(html) {
   const cdnHost = config.cdn.origin.replace(/^https?:/, "");
   return html
+    .replace(LINK_TAG, (tag) => (HINT.test(tag) && isCdnHref(tag) ? "" : tag))
     .split(config.cdn.origin + "/")
     .join(PREFIX)
     .split(cdnHost + "/")
