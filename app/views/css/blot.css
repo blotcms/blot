@@ -770,6 +770,11 @@ a.bordered-button {
   line-height: 1.5;
 }
 
+/* The template's name, set in bold in its README, only a little heavier */
+.template-intro strong {
+  font-weight: 500;
+}
+
 .template-intro:empty {
   display: none;
 }

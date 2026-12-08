@@ -1,4 +1,4 @@
-The _Links_ template is designed for a collection of photos and links: a grid of small thumbnails, one to six columns wide, with your most-used tags along the top and more posts loading as you scroll. A tags page lists every tag with its number of posts, and the arrow keys step from one post to the next.
+The **Links** template is designed for a collection of photos and links: a grid of small thumbnails, one to six columns wide, with your most-used tags along the top and more posts loading as you scroll. A tags page lists every tag with its number of posts, and the arrow keys step from one post to the next.
 
 The layout of the grid itself was taken from [Are.na](https://www.are.na/) with a few tweaks to our taste. The global navigation is designed to get out of the way. It features prominent links to your pages and a list of the tags used on your site.
 

@@ -1,4 +1,4 @@
-The _Hypertext_ template is designed for wikis and linked notes: a sidebar lists every page as a tree that follows your folders, pages open without reloading the site, and each page ends with a list of the pages that link to it. Headings carry links you can share, and code blocks get a copy button.
+The **Hypertext** template is designed for wikis and linked notes: a sidebar lists every page as a tree that follows your folders, pages open without reloading the site, and each page ends with a list of the pages that link to it. Headings carry links you can share, and code blocks get a copy button.
 
 new feature ideas:
 - [ ] Wikipedia style popup for linked local pages
