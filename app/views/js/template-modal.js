@@ -23,16 +23,13 @@ const CARD = "a.home-template:not(.home-template-developers)";
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
 
-// The list of fonts stays in the page a moment after it closes, until
-// hidden (dashboard/template/controls/font-picker.js)
-const OPEN_FONT_LIST = "[data-template-font-picker]:not([hidden])";
-
 const CUSTOMISE = "[data-template-customise]";
 let customiseRequested = false;
 
 // A template's colours and fonts to try (js/template-customise.js), in its
-// own bundle, loaded the first time a page with them is shown: its
-// stylesheet first, so the pickers are never drawn unstyled
+// own bundle, loaded the first time a page with them is shown. They are
+// styled by the site's stylesheet (css/blot.css), so they work, as radio
+// buttons, before it runs
 function customise(root) {
   const controls = root && root.querySelector(CUSTOMISE);
   if (!controls) return;
@@ -46,19 +43,10 @@ function customise(root) {
   if (customiseRequested) return;
   customiseRequested = true;
 
-  const script = () => {
-    const element = document.createElement("script");
-    element.src = safeURL(controls.getAttribute("data-script"));
-    element.async = true;
-    document.head.appendChild(element);
-  };
-
-  const style = document.createElement("link");
-  style.rel = "stylesheet";
-  style.href = safeURL(controls.getAttribute("data-style"));
-  style.addEventListener("load", script, { once: true });
-  style.addEventListener("error", script, { once: true });
-  document.head.appendChild(style);
+  const element = document.createElement("script");
+  element.src = safeURL(controls.getAttribute("data-script"));
+  element.async = true;
+  document.head.appendChild(element);
 }
 
 let dialog = null;
@@ -277,9 +265,6 @@ function ensureDialog() {
     // closes only that one
     if (event.target !== dialog) return;
     event.preventDefault();
-    // Escape closes an open list of fonts (js/template-customise.js)
-    // before the template
-    if (dialog.querySelector(OPEN_FONT_LIST)) return;
     history.back();
   });
   document.body.appendChild(dialog);

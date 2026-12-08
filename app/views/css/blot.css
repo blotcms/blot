@@ -743,49 +743,11 @@ a.bordered-button {
   opacity: 0.8;
 }
 
-/* The template's colours and fonts to try, under the folder, in a bordered
-   card: palettes (below) and the template editor's own font control
-   (dashboard/template/controls/font.html, styled by
-   template-customise.min.css, which js/template-customise.js loads). The
-   dashboard's tokens that control uses (dashboard/css/tokens.css,
-   template/css/template-editor.css) aren't on these pages, so the ones it
-   needs are set here, the font list's included, as it is drawn inside the
-   card */
+/* The template's colours and fonts to try, under the folder, straight on
+   the page, lined up with the column (js/template-customise.js) */
 .template-customise {
-  --space-2: 8px;
-  --space-3: 12px;
-  --text-xs: 12px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --hover-background-color: var(--surface-muted-color, #f4f3f1);
-  --active-background-color: #ececea;
-  --selected-background-color: #ececea;
-  --accent-active-color: #0058c2;
-  --light-background-color: var(--surface-muted-color, #f4f3f1);
-  --template-editor-divider-color: var(--border-color);
-  --template-setting-spacing-horizontal: 12px;
-  --template-setting-spacing-vertical: 8px;
-  --template-setting-control-height: 28px;
-  --template-setting-row-padding: 5px 12px;
-  --select-control-font-size: 13px;
-  /* font.css works these out from the tokens above on :root, where they
-     aren't set on these pages */
-  --font-option-padding: 8px 12px;
-  --font-filter-border-radius: 12px;
-  --font-filter-font-size: 12px;
-  --font-option-selected-bg: #ececea;
-  --font-option-hover-bg: var(--surface-muted-color, #f4f3f1);
-  --font-option-active-bg: #ececea;
-  --font-picker-bg: var(--background-color);
-  --font-row-gap: 12px;
   align-self: stretch;
   margin: 0 0 12px;
-  border-radius: 5px;
-  background: #fff;
-  box-shadow:
-    var(--card-ring),
-    var(--card-drop);
   font-size: 14px;
 }
 
@@ -803,34 +765,51 @@ a.bordered-button {
   text-decoration: underline;
 }
 
-/* The colour palettes to try (documentation/build/template-palettes.js),
-   each a small card with a strip of its colours, background, text and
-   accent first (template-palettes.js), four to a row, the template's own
-   first and picked. Radio buttons in a fieldset, so the arrow keys move
-   between them; the button and the palette's name are there only for
-   screen readers and the keyboard. The picked and focused cards are marked
-   with classes (js/template-customise.js) rather than :has() */
-.template-palettes {
+/* The colour palettes (documentation/build/template-palettes.js) and fonts
+   (template-fonts.js) to try, each a small card, the template's own first
+   and picked: a palette's strip of its colours, background, text and
+   accent first, four to a row, and a font's name drawn in it (its
+   specimen), two to a row so the names fit. Radio buttons in a fieldset,
+   so the arrow keys move between them; the button and a palette's name are
+   there only for screen readers and the keyboard. The picked and focused
+   cards are marked with classes (js/template-customise.js) rather than
+   :has() */
+.template-customise-group {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.template-palettes .template-customise-heading {
-  float: left;
-  width: 100%;
+.template-customise-group + .template-customise-group {
+  border-top: 1px solid var(--border-color);
 }
 
-.template-palette-list {
+.template-customise-heading {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 10px 0 2px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.template-palette-list,
+.template-font-list {
   clear: both;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  padding: 6px 12px 12px;
+  padding: 6px 0 12px;
 }
 
-.template-palette {
+.template-font-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.template-choice {
   position: relative;
   padding: 6px;
   border: 1px solid transparent;
@@ -839,21 +818,21 @@ a.bordered-button {
   cursor: pointer;
 }
 
-.template-palette:hover {
+.template-choice:hover {
   background: #e8e8e8;
 }
 
-.template-palette.is-checked {
+.template-choice.is-checked {
   border-color: #b5b5b5;
   background: #e8e8e8;
 }
 
-.template-palette.is-focused {
+.template-choice.is-focused {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 
-.template-palette input,
+.template-choice input,
 .template-palette-name {
   position: absolute;
   width: 1px;
@@ -892,22 +871,30 @@ a.bordered-button {
   flex: 1;
 }
 
-.template-customise-group + .template-customise-group {
-  border-top: 1px solid var(--border-color);
+/* A font's specimen, or the name of one without (a system font) in the
+   font itself, at the same height, left-aligned in the card */
+.template-font {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 6px 8px;
 }
 
-.template-customise-heading {
-  margin: 0;
-  padding: 10px 12px 2px;
-  color: var(--light-text-color);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
+.template-font-specimen {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 22px;
+  object-fit: contain;
+  object-position: left center;
 }
 
-.template-customise .font-picker-trigger:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: -2px;
+.template-font-name {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Once a colour or font is changed, the template's demo with them in

@@ -86,16 +86,13 @@
 
         <!-- Under the folder, the template's colours and fonts to try on
              its demo: colour palettes (documentation/build/
-             template-palettes.js) and the template editor's font control
-             (dashboard/template/controls, which documentation/build/
-             templates.js adds to the partials), run by
+             template-palettes.js) and a short list of fonts for each of its
+             font settings (documentation/build/template-fonts.js), run by
              js/template-customise.js, which js/template-modal.js loads -->
         {{#customise}}
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
-            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
-            data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
-            data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
+            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}">
             {{#palettes.length}}
             <fieldset class="template-customise-group template-palettes">
                 <legend class="template-customise-heading">Colors</legend>
@@ -111,12 +108,21 @@
                 </div>
             </fieldset>
             {{/palettes.length}}
-            {{#fonts.length}}
-            <div class="template-customise-group">
-                <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
-                {{#fonts}}{{> font}}{{/fonts}}
-            </div>
-            {{/fonts.length}}
+            {{#fonts}}
+            <fieldset class="template-customise-group template-fonts">
+                <legend class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}{{label}}{{/singleFontInput}}</legend>
+                <div class="template-font-list">
+                    {{#options}}
+                    <label class="{{className}}">
+                        {{#checked}}<input type="radio" name="template-font-{{key}}" value="{{id}}" data-font-key="{{key}}" checked>{{/checked}}
+                        {{^checked}}<input type="radio" name="template-font-{{key}}" value="{{id}}" data-font-key="{{key}}">{{/checked}}
+                        {{#specimenURL}}<img class="template-font-specimen" src="{{specimenURL}}" width="{{specimenWidth}}" height="{{specimenHeight}}" alt="{{name}}" loading="lazy" decoding="async">{{/specimenURL}}
+                        {{^specimenURL}}<span class="template-font-name" style="font-family: {{stack}};">{{name}}</span>{{/specimenURL}}
+                    </label>
+                    {{/options}}
+                </div>
+            </fieldset>
+            {{/fonts}}
         </aside>
         <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         {{/customise}}

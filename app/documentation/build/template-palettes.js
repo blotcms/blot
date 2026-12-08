@@ -136,7 +136,8 @@ module.exports = function palettesFor(colors) {
     checked: index === 0,
     // Computed here, not with a section inside the attribute, which the
     // Mustache renderer can misparse (views/AGENTS.md)
-    className: "template-palette" + (index === 0 ? " is-checked" : ""),
+    className:
+      "template-choice template-palette" + (index === 0 ? " is-checked" : ""),
     json: JSON.stringify(values),
     swatches: swatchesFor(values),
   }));
