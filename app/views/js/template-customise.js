@@ -8,7 +8,7 @@
 // <host>, behind the screenshot or the demo shown; later ones once the
 // changes have paused. While it loads, the card picked is faded with a
 // spinner over its right side; once the demo shows, it is marked picked.
-// See a live demo opens the demo with the same choices.
+// See a live preview opens the demo with the same choices.
 //
 // Its own bundle (template-customise.min.js), which js/template-modal.js
 // loads when a page with the controls is shown.
