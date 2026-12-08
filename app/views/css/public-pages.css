@@ -1628,7 +1628,7 @@
   display: none;
 }
 
-/* Two paragraphs on the typography under the title, across two of the
+/* A paragraph on the typography under the title, across two of the
    list's four columns, full width on phones */
 .font-page-about {
   grid-column: 1 / -1;
@@ -1637,7 +1637,7 @@
 }
 
 .font-page-about p {
-  margin: 0 0 1em;
+  margin: 0;
 }
 
 @media (max-width: 768px) {
