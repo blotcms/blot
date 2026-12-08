@@ -300,7 +300,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   z-index: -1;
   border-radius: 6px;
   /* The section links' hover pill's grey (below) */
-  background: #f9f9f9;
+  background: var(--surface-muted-color, #f4f3f1);
   opacity: 0;
   transition: opacity 140ms ease;
   content: "";
@@ -391,7 +391,7 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   left: -10px;
   z-index: -1;
   border-radius: 980px;
-  background: #f9f9f9;
+  background: var(--surface-muted-color, #f4f3f1);
   opacity: 0;
   transition: opacity 150ms ease;
 }
