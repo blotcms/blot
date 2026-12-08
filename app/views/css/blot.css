@@ -568,14 +568,23 @@ a.bordered-button {
 .template-showcase {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    "preview nav"
-    "preview folder";
+  grid-template-areas: "preview sidebar";
   gap: 0 3rem;
   align-items: start;
   padding: var(--page-margin) var(--page-margin) 0;
   margin-bottom: 3rem;
+}
+
+/* The right column, the arrows and x over the details, stays in view as
+   the screenshot and folder beside it scroll past: under the page's top
+   margin, in the page or the modal (js/template-modal.js), whichever
+   scrolls */
+.template-sidebar {
+  grid-area: sidebar;
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--page-margin);
+  min-width: 0;
 }
 
 .template-folder-wrapper {
@@ -1960,6 +1969,12 @@ body.watch-page .main-section {
 }
 
 @media screen and (max-width: 768px) {
+  /* The arrows and x above the screenshot, the details under it: the
+     column's parts are the grid's own, and nothing sticks */
+  .template-sidebar {
+    display: contents;
+  }
+
   .template-showcase {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
