@@ -1,7 +1,13 @@
 const tinycolor = require("tinycolor2");
 const FONTS = require("blog/static/fonts");
 const { stackWithFallback } = require("blog/static/fonts/fallback");
-const { fontStylesFor } = require("models/template/injectLocals");
+const {
+  fontStylesFor,
+  syntaxHighlighterLocal,
+} = require("models/template/injectLocals");
+const SYNTAX_HIGHLIGHTER_IDS = new Set(
+  require("blog/static/syntax-highlighter").map((theme) => theme.id)
+);
 const DEMO_BLOGS = new Set(Object.keys(require("templates/demo/config")));
 
 // The template pages on the brochure (/templates, js/template-customise.js)
@@ -15,8 +21,11 @@ const DEMO_BLOGS = new Set(Object.keys(require("templates/demo/config")));
 // Templates print colours and font stacks and styles straight into their
 // CSS, so only keys the template already has are taken, a colour only as
 // the hex Blot writes itself, and a font only as the id of one of Blot's
-// own fonts, whose stack and styles come from the font list. Anything else
-// is ignored.
+// own fonts, whose stack and styles come from the font list. The code
+// colours (syntax_highlighter, Documentation's) are taken as the id of one
+// of Blot's themes, which the template pages' palettes pair with their
+// colours (documentation/build/template-palettes.js). Anything else is
+// ignored.
 
 const COOKIE = "demo-overrides";
 const RESET = "reset";
@@ -31,11 +40,17 @@ const isFontKey = (key) =>
   (key === "font" || key.includes("_font")) &&
   key !== "syntax_highlighter_font";
 
+const isSyntaxHighlighterKey = (key) => key === "syntax_highlighter";
+
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
-// A key a visitor may change: one the template has, a colour or a font
+// A key a visitor may change: one the template has, a colour, a font or
+// the code colours
 function isOverridable(locals, key) {
-  return has(locals, key) && (isColorKey(key) || isFontKey(key));
+  return (
+    has(locals, key) &&
+    (isColorKey(key) || isFontKey(key) || isSyntaxHighlighterKey(key))
+  );
 }
 
 // The value Blot would store for it, or null
@@ -52,6 +67,9 @@ function canonical(key, value) {
   }
 
   if (isFontKey(key)) return FONTS_BY_ID.has(value) ? value : null;
+
+  if (isSyntaxHighlighterKey(key))
+    return SYNTAX_HIGHLIGHTER_IDS.has(value) ? value : null;
 
   return null;
 }
@@ -85,9 +103,11 @@ function fontLocal(key, stored, id) {
 function apply(locals, accepted) {
   const result = { ...locals };
   for (const key of Object.keys(accepted)) {
-    result[key] = isColorKey(key)
-      ? accepted[key]
-      : fontLocal(key, locals[key], accepted[key]);
+    if (isColorKey(key)) result[key] = accepted[key];
+    else if (isSyntaxHighlighterKey(key))
+      result[key] =
+        syntaxHighlighterLocal(key, locals[key], accepted[key]) || locals[key];
+    else result[key] = fontLocal(key, locals[key], accepted[key]);
   }
   return result;
 }

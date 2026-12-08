@@ -17,18 +17,18 @@ const world = JSON.parse(
 );
 const land = feature(world, world.objects.land);
 const out = process.argv[2];
-// [name, lon, lat, label side]
+// [name, lon, lat, label side, side on narrow screens]
 const EDGES = [
-  ["Los Angeles", -118.24, 34.05, "l"],
-  ["Dallas", -96.8, 32.78, "bl"],
-  ["Chicago", -87.63, 41.88, "r"],
-  ["Miami", -80.19, 25.76, "r"],
+  ["Los Angeles", -118.24, 34.05, "l", "bl2"],
+  ["Dallas", -96.8, 32.78, "bl", "rt"],
+  ["Chicago", -87.63, 41.88, "r", "t"],
+  ["Miami", -80.19, 25.76, "r", "b"],
   ["São Paulo", -46.63, -23.55, "r"],
-  ["Paris", 2.35, 48.86, "l"],
+  ["Paris", 2.35, 48.86, "l", "tl"],
   ["Frankfurt", 8.68, 50.11, "r"],
-  ["Singapore", 103.82, 1.35, "r"],
-  ["Hong Kong", 114.17, 22.32, "r"],
-  ["Tokyo", 139.69, 35.68, "r"],
+  ["Singapore", 103.82, 1.35, "r", "bl"],
+  ["Hong Kong", 114.17, 22.32, "r", "l"],
+  ["Tokyo", 139.69, 35.68, "r", "t"],
 ];
 const ORIGIN = ["Oregon", -120.5, 44.0, "l"];
 // Lines only, in the folder logo’s hue at the link blue’s lightness (#0098de): the meridians and parallels
@@ -52,29 +52,55 @@ projection.fitExtent(
 );
 const path = geo.geoPath(projection).digits(0);
 const r = (n) => +n.toFixed(1);
-const label = ([n, lon, lat, side], cls) => {
-  const [x, y] = projection([lon, lat]);
-  const t =
-    side === "l"
-      ? [x - 7, y + 5, "end"]
-      : side === "bl"
-        ? [x + 4, y + 17, "end"]
-        : side === "b"
-          ? [x, y + 17, "middle"]
-          : [x + 7, y + 5, "start"];
+// Where a label sits beside its dot, in ems so it keeps its place as the
+// label grows on narrow screens: [dx, dy, anchor]. "bl2" is "bl" over two
+// lines, for a long name near the map's edge.
+const SIDES = {
+  l: ["-0.7em", "0.38em", "end"],
+  r: ["0.7em", "0.38em", "start"],
+  bl: ["0.3em", "1.4em", "end"],
+  b: ["0", "1.4em", "middle"],
+  t: ["0", "-0.7em", "middle"],
+  rt: ["0.7em", "0.1em", "start"],
+  tl: ["-0.3em", "-0.7em", "end"],
+};
+const text = (x, y, n, side, cls) => {
+  const c = cls ? ` class="${cls}"` : "";
+  if (side === "bl2") {
+    const [first, ...rest] = n.toUpperCase().split(" ");
+    return `<text x="${x}" y="${y}" text-anchor="end"${c}><tspan x="${x}" dx="0.3em" dy="1.4em">${first}</tspan><tspan x="${x}" dx="0.3em" dy="1.1em">${rest.join(" ")}</tspan></text>`;
+  }
+  const [dx, dy, anchor] = SIDES[side];
+  return `<text x="${x}" y="${y}" dx="${dx}" dy="${dy}" text-anchor="${anchor}"${c}>${n.toUpperCase()}</text>`;
+};
+// A place's dot and its label, with a second placement for narrow screens
+// where its usual one would run into a neighbour or off the map
+const label = ([n, lon, lat, side, narrow]) => {
+  const [px, py] = projection([lon, lat]);
+  const x = r(px);
+  const y = r(py);
   return {
-    x: r(x),
-    y: r(y),
-    tx: r(t[0]),
-    ty: r(t[1]),
-    anchor: t[2],
-    n,
-    cls,
+    x,
+    y,
+    text: narrow
+      ? text(x, y, n, side, "wide") + "\n" + text(x, y, n, narrow, "narrow")
+      : text(x, y, n, side),
   };
 };
-const dots = EDGES.map((e) => label(e, "edge"));
-const o = label(ORIGIN, "origin");
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" letter-spacing="0.06em">
+const dots = EDGES.map((e) => label(e));
+const o = label(ORIGIN);
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-weight="500" letter-spacing="0.06em">
+<style>
+/* The map shrinks with the page, so its labels and dots grow as it does
+   to stay readable: a media query in an SVG shown as an image measures the
+   image. Sizes are in the map's own units, 960 across */
+text { font-size: 13px; }
+circle { r: 2.75px; }
+@media (max-width: 719px) { text { font-size: 17px; } circle { r: 3.5px; } rect { transform: scale(1.27); } }
+.narrow { display: none; }
+@media (max-width: 559px) { text { font-size: 22px; } circle { r: 4.5px; } rect { transform: scale(1.64); } .wide { display: none; } .narrow { display: inline; } }
+@media (max-width: 419px) { text { font-size: 33px; } circle { r: 6.5px; } rect { transform: scale(2.36); } }
+</style>
 <g fill="none" stroke="#0098de" stroke-width="1" stroke-linejoin="round">
 <path d="${path(geo.geoGraticule10())}" stroke-opacity="0.08"/>
 <path d="${path(land)}" stroke-opacity="0.3"/>
@@ -83,14 +109,11 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" fon
 <g fill="#0098de" stroke="#fff" stroke-width="1">
 ${dots.map((d) => `<circle cx="${d.x}" cy="${d.y}" r="2.75"/>`).join("\n")}
 </g>
-<rect x="${o.x - 2.75}" y="${o.y - 2.75}" width="5.5" height="5.5" fill="#0098de" stroke="#fff" stroke-width="1"/>
+<g transform="translate(${o.x} ${o.y})"><rect x="-2.75" y="-2.75" width="5.5" height="5.5" fill="#0098de" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/></g>
 <g fill="#0098de">
 ${dots
   .concat([o])
-  .map(
-    (d) =>
-      `<text x="${d.tx}" y="${d.ty}" text-anchor="${d.anchor}">${d.n.toUpperCase()}</text>`
-  )
+  .map((d) => d.text)
   .join("\n")}
 </g>
 </svg>

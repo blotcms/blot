@@ -309,9 +309,10 @@ background .window {
   padding: 0;
 }
 
+/* The text on the column's edge, under the heading */
 .clients li a {
   cursor: pointer;
-  padding: 8px 10px;
+  padding: 8px 0;
   color: var(--text-color);
   display: block;
   text-decoration: none;

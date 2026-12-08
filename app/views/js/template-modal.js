@@ -1,7 +1,8 @@
 // A template's page (templates/template.html) opens over the list of
 // templates it was picked from, as a modal: the address changes to the
 // template's, and closing it (the x, Escape or the browser's back button)
-// goes back to the list as it was left. The arrows step through the cards
+// goes back to the list as it was left. The arrows, and the arrow keys,
+// step through the cards
 // of the list it was opened from (a category's list keeps to that
 // category) and replace the address rather than adding to the history, so
 // closing still returns to the list. Visited directly, the page is the
@@ -23,16 +24,13 @@ const CARD = "a.home-template:not(.home-template-developers)";
 // A picture that never loads doesn't keep its card empty for long
 const PICTURES_TIMEOUT = 8000;
 
-// The list of fonts stays in the page a moment after it closes, until
-// hidden (dashboard/template/controls/font-picker.js)
-const OPEN_FONT_LIST = "[data-template-font-picker]:not([hidden])";
-
 const CUSTOMISE = "[data-template-customise]";
 let customiseRequested = false;
 
 // A template's colours and fonts to try (js/template-customise.js), in its
-// own bundle, loaded the first time a page with them is shown: its
-// stylesheet first, so the pickers are never drawn unstyled
+// own bundle, loaded the first time a page with them is shown. They are
+// styled by the site's stylesheet (css/blot.css), so they work, as radio
+// buttons, before it runs
 function customise(root) {
   const controls = root && root.querySelector(CUSTOMISE);
   if (!controls) return;
@@ -46,19 +44,10 @@ function customise(root) {
   if (customiseRequested) return;
   customiseRequested = true;
 
-  const script = () => {
-    const element = document.createElement("script");
-    element.src = safeURL(controls.getAttribute("data-script"));
-    element.async = true;
-    document.head.appendChild(element);
-  };
-
-  const style = document.createElement("link");
-  style.rel = "stylesheet";
-  style.href = safeURL(controls.getAttribute("data-style"));
-  style.addEventListener("load", script, { once: true });
-  style.addEventListener("error", script, { once: true });
-  document.head.appendChild(style);
+  const element = document.createElement("script");
+  element.src = safeURL(controls.getAttribute("data-script"));
+  element.async = true;
+  document.head.appendChild(element);
 }
 
 let dialog = null;
@@ -200,7 +189,6 @@ function placeholder(url) {
     close.innerHTML = icon(ICONS[2]);
     nav.appendChild(close);
   }
-  showcase.appendChild(nav);
 
   const preview = document.createElement("section");
   preview.className = "template-preview";
@@ -209,6 +197,9 @@ function placeholder(url) {
   preview.appendChild(screenshot);
   showcase.appendChild(preview);
 
+  // The right column as the page has it: the arrows and x over the details
+  const column = document.createElement("div");
+  column.className = "template-sidebar";
   const sidebar = document.createElement("section");
   sidebar.className = "template-folder-wrapper";
   const heading = document.createElement("h1");
@@ -221,7 +212,8 @@ function placeholder(url) {
   const actions = document.createElement("div");
   actions.className = "template-page-actions template-page-actions-placeholder";
   sidebar.append(heading, actions);
-  showcase.appendChild(sidebar);
+  column.append(nav, sidebar);
+  showcase.appendChild(column);
 
   contextualArrows(showcase, url);
   return showcase;
@@ -272,14 +264,12 @@ function ensureDialog() {
   dialog = document.createElement("dialog");
   dialog.className = "template-modal";
   dialog.addEventListener("click", onDialogClick);
+  dialog.addEventListener("keydown", onDialogKey);
   dialog.addEventListener("cancel", (event) => {
     // Escape in the example folder's dialog (js/template-folder.js)
     // closes only that one
     if (event.target !== dialog) return;
     event.preventDefault();
-    // Escape closes an open list of fonts (js/template-customise.js)
-    // before the template
-    if (dialog.querySelector(OPEN_FONT_LIST)) return;
     history.back();
   });
   document.body.appendChild(dialog);
@@ -394,6 +384,34 @@ function onDialogClick(event) {
   }
 }
 
+// The left and right arrow keys step to the previous and next template,
+// as the arrows do, and Escape closes the modal, wherever focus is in it.
+// A radio button keeps its arrows (they move between the colours or
+// fonts), a field its keys, and the example folder's dialog its Escape
+function onDialogKey(event) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
+    return;
+  if (event.target.closest("dialog") !== dialog) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    history.back();
+    return;
+  }
+
+  const step = { ArrowLeft: 0, ArrowRight: 1 }[event.key];
+  if (step === undefined) return;
+  if (event.target.closest("input, textarea, select, [contenteditable]"))
+    return;
+
+  const arrow = dialog.querySelectorAll(
+    ".template-page-nav a:not(.template-page-close)"
+  )[step];
+  if (!arrow || !arrow.href) return;
+  event.preventDefault();
+  load(arrow.href, "replace");
+}
+
 function onIntent(event) {
   const card = event.target.closest && event.target.closest(CARD);
   if (card) prefetch(card.href).catch(() => {});
@@ -426,7 +444,14 @@ if (supported()) {
     const card = event.target.closest(CARD);
     // A drag through the homepage's carousel isn't a click on a card
     if (!card || card.closest(".is-dragging")) return;
-    if (dialog && dialog.contains(card)) return;
+
+    // A similar template's card in the modal opens it in place, the
+    // address replaced, so closing still returns to the list
+    if (dialog && dialog.contains(card)) {
+      event.preventDefault();
+      load(card.href, "replace");
+      return;
+    }
 
     event.preventDefault();
     opener = card;

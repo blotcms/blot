@@ -6,17 +6,6 @@
      templates index titles itself, followed by template in the header's
      grey -->
 <div class="template-showcase">
-    <nav class="template-page-nav" aria-label="Templates">
-        <a class="home-carousel-arrow" href="/templates/{{previous.slug}}" aria-label="Previous template, {{previous.name}}">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
-        </a>
-        <a class="home-carousel-arrow" href="/templates/{{next.slug}}" aria-label="Next template, {{next.name}}">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
-        </a>
-        <a class="home-carousel-arrow template-page-close" href="/templates" aria-label="Back to templates">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
-        </a>
-    </nav>
 
     <section class="template-preview">
         <a target="_blank" class="template-preview-link" href="{{{preview}}}/">
@@ -68,11 +57,38 @@
         </a>
     </section>
 
+    <!-- Similar templates: three others in its category, the most popular
+         first (documentation/build/templates.js), as the cards on
+         /templates, across the main column under the screenshot and
+         folder -->
+    {{#similar.length}}
+    <section class="home template-similar" aria-labelledby="template-similar-heading">
+        <h2 id="template-similar-heading">Similar templates</h2>
+        <ul class="home-template-grid">
+            {{#similar}}{{> template-card}}{{/similar}}
+        </ul>
+    </section>
+    {{/similar.length}}
+
+    <!-- The right column: the arrows and x, then the details, kept in
+         view as the page scrolls (css/blot.css, .template-sidebar) -->
+    <div class="template-sidebar">
+    <nav class="template-page-nav" aria-label="Templates">
+        <a class="home-carousel-arrow" href="/templates/{{previous.slug}}" aria-label="Previous template, {{previous.name}}">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
+        </a>
+        <a class="home-carousel-arrow" href="/templates/{{next.slug}}" aria-label="Next template, {{next.name}}">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+        </a>
+        <a class="home-carousel-arrow template-page-close" href="/templates" aria-label="Back to templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+        </a>
+    </nav>
     <section class="template-folder-wrapper">
         <h1 class="template-page-title">{{name}} <span class="template-page-kind">template</span></h1>
         <div class="template-page-actions">
             <a href="/sites/sign-up?template={{slug}}" class="template-use-button">Start with this template</a>
-            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See a live demo (opens in a new tab)">See a live demo</a>
+            <a href="{{{preview}}}/" target="_blank" rel="noopener" class="template-button" aria-label="See a live preview (opens in a new tab)">See a live preview</a>
         </div>
 
 
@@ -80,22 +96,24 @@
              turns into a button opening the dialog below -->
         {{#zip}}
         <div class="template-page-actions template-folder-actions">
-            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open><span class="icon-download" aria-hidden="true"></span> Download folder</a>
+            <a class="template-button template-folder-download-button" href="{{{zip}}}" data-template-folder-open>Download folder</a>
         </div>
         {{/zip}}
 
         <!-- Under the folder, the template's colours and fonts to try on
              its demo: colour palettes (documentation/build/
-             template-palettes.js) and the template editor's font control
-             (dashboard/template/controls, which documentation/build/
-             templates.js adds to the partials), run by
+             template-palettes.js) and a short list of fonts, paired when it has
+             more than one font setting (documentation/build/
+             template-fonts.js), run by
              js/template-customise.js, which js/template-modal.js loads -->
+        <!-- The README's first paragraph (documentation/build/templates.js),
+             then, with the colours and fonts to try, that anything else can
+             be changed -->
+        <p class="template-intro">{{{intro}}}{{#customise}} Once your site is set up, change colors, fonts and more in a few clicks, or edit the template’s code directly.{{/customise}}</p>
         {{#customise}}
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
-            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}"
-            data-style="{{#cdn}}/template-customise.min.css{{/cdn}}"
-            data-fonts="{{#cdn}}/templates/customise-fonts.html{{/cdn}}">
+            data-script="{{#cdn}}/template-customise.min.js{{/cdn}}">
             {{#palettes.length}}
             <fieldset class="template-customise-group template-palettes">
                 <legend class="template-customise-heading">Colors</legend>
@@ -111,29 +129,27 @@
                 </div>
             </fieldset>
             {{/palettes.length}}
-            {{#fonts.length}}
-            <div class="template-customise-group">
-                <h2 class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}Fonts{{/singleFontInput}}</h2>
-                {{#fonts}}{{> font}}{{/fonts}}
-            </div>
-            {{/fonts.length}}
+            {{#fonts}}
+            <fieldset class="template-customise-group template-fonts">
+                <legend class="template-customise-heading">Fonts</legend>
+                <div class="template-font-list">
+                    {{#options}}
+                    <label class="{{className}}">
+                        {{#checked}}<input type="radio" name="template-font" value="{{id}}" data-fonts="{{json}}" checked>{{/checked}}
+                        {{^checked}}<input type="radio" name="template-font" value="{{id}}" data-fonts="{{json}}">{{/checked}}
+                        {{#specimenURL}}<img class="template-font-specimen" src="{{specimenURL}}" width="{{specimenWidth}}" height="{{specimenHeight}}" alt="{{name}}" loading="lazy" decoding="async">{{/specimenURL}}
+                        {{^specimenURL}}<span class="template-font-name" style="font-family: {{stack}};">{{name}}</span>{{/specimenURL}}
+                    </label>
+                    {{/options}}
+                    <a class="template-choice template-font template-font-more" href="/templates/fonts" aria-label="Every font"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a>
+                </div>
+            </fieldset>
+            {{/fonts}}
         </aside>
-        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         {{/customise}}
 
 
-        {{#README}}
-        <div class="template-readme">
-        {{{README}}}
-        </div>
-        {{/README}}
 
-        {{#templateCategories.length}}
-        <!-- The category it's in, a pill to its list, at the sidebar's foot -->
-        <p class="template-page-categories">
-            {{#templateCategories}}<a class="link-pill" href="{{href}}">{{name}}</a>{{/templateCategories}}
-        </p>
-        {{/templateCategories.length}}
 
 
 
@@ -161,18 +177,9 @@
         </dialog>
         {{/zip}}
     </section>
+    </div>
 </div>
 
-<!-- Similar templates: others in its category, the most popular first
-     (documentation/build/templates.js), as the cards on /templates -->
-{{#similar.length}}
-<section class="home wide-page template-similar" aria-labelledby="template-similar-heading">
-    <h2 id="template-similar-heading">Similar templates</h2>
-    <ul class="home-template-grid">
-        {{#similar}}{{> template-card}}{{/similar}}
-    </ul>
-</section>
-{{/similar.length}}
 
 {{/template}}
 

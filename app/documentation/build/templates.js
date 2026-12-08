@@ -12,26 +12,12 @@ const {
 } = require("../../dashboard/site/template/load/color-inputs");
 const {
   fontInputs,
-  fontPickerOptions,
 } = require("../../dashboard/site/template/load/font-inputs");
 const palettesFor = require("./template-palettes");
+const fontsFor = require("./template-fonts");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
 
-// The template editor's font control, which each template's page shows for
-// trying its fonts (template.html, js/template-customise.js). Its colours are
-// tried as palettes instead (template-palettes.js).
-const controlsDirectory = path.join(
-  __dirname,
-  "../../views/dashboard/template/controls"
-);
-
-// The list of fonts those controls open, built once from the editor's
-// (controls/font-picker-popup.html) beside the pages, and fetched from the
-// CDN when a page needs it. It names the CDN's origin as CDN_ORIGIN_TOKEN,
-// which js/template-customise.js replaces with the origin it fetched it from.
-const FONT_LIST = "customise-fonts.html";
-const CDN_ORIGIN_TOKEN = "%%BLOT_CDN_ORIGIN%%";
 const outputDirectory = path.join(config.views_directory, "templates");
 const templatesSourceDirectory = path.join(__dirname, "../../templates/source");
 
@@ -110,13 +96,6 @@ const sidebarForCategory = (slug) => {
   if (!fs.existsSync(sidebarPath)) return null;
   return fs.readFileSync(sidebarPath, "utf8");
 };
-
-// The categories a template is in, each a label on its page linking to
-// that category's list (template.html)
-const categoriesForTemplate = (slug) =>
-  categories
-    .filter((category) => category.templates.includes(slug))
-    .map(({ name, slug }) => ({ name, href: `/templates/for-${slug}` }));
 
 const cdn = () => (text, render) => `{{#cdn}}${render(text)}{{/cdn}}`;
 
@@ -326,11 +305,6 @@ const loadPartials = async () => {
     "utf8"
   );
 
-  partials.font = await fs.readFile(
-    path.join(controlsDirectory, "font.html"),
-    "utf8"
-  );
-
   return partials;
 };
 
@@ -346,19 +320,21 @@ const withSpecimenOrigin = (font, origin) =>
 // What a template's page needs for its colours and fonts to try, from its
 // locals as the template editor reads them (dashboard/site/template/load),
 // or null if it has neither. Colours are tried as whole palettes
-// (template-palettes.js), not one at a time. Only the font, not its size, can be changed:
-// there is no stepper. origin: the demo they're tried on, which
-// blog/middleware/demo-overrides.js renders with them, its host left for
-// the served page to fill in, like preview_host below.
+// (template-palettes.js) and fonts from a short list (template-fonts.js),
+// each shown as its specimen on the CDN of the served page. origin: the
+// demo they're tried on, which blog/middleware/demo-overrides.js renders
+// with them, its host left for the served page to fill in, like
+// preview_host below.
 const customiseFor = (template, locals) => {
-  const palettes = palettesFor(colorInputs(locals));
-  const fonts = fontInputs(locals).map(({ key, label, value }) => ({
-    key,
-    label,
-    // A font with no id (Magazine's) has no name either, which Mustache
-    // would otherwise look for further up and find the template's
-    value: { name: null, ...withSpecimenOrigin(value, SERVED_CDN_ORIGIN) },
-    stepper: null,
+  const palettes = palettesFor(
+    colorInputs(locals),
+    locals.syntax_highlighter && locals.syntax_highlighter.id
+  );
+  const fonts = fontsFor(fontInputs(locals)).map((input) => ({
+    ...input,
+    options: input.options.map((font) =>
+      withSpecimenOrigin(font, SERVED_CDN_ORIGIN)
+    ),
   }));
 
   if (!palettes.length && !fonts.length) return null;
@@ -367,23 +343,8 @@ const customiseFor = (template, locals) => {
     origin: `${config.protocol}preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
     palettes,
     fonts,
-    singleFontInput: fonts.length === 1,
   };
 };
-
-// The list of fonts (see FONT_LIST)
-const renderFontList = async () =>
-  mustache.render(
-    await fs.readFile(
-      path.join(controlsDirectory, "font-picker-popup.html"),
-      "utf8"
-    ),
-    {
-      fontPickerOptions: fontPickerOptions().map((font) =>
-        withSpecimenOrigin(font, CDN_ORIGIN_TOKEN)
-      ),
-    }
-  );
 
 // "Latest" sorting is driven by each template's most recent commit,
 // so it stays accurate without a value anyone has to remember to update.
@@ -624,7 +585,6 @@ module.exports = async () => {
   // reachable and the next cache save keeps it.
   const bakedOutputs = [
     "index.html",
-    FONT_LIST,
     ...categories.map((category) =>
       path.join(`for-${category.slug}`, "index.html")
     ),
@@ -645,11 +605,6 @@ module.exports = async () => {
   await fs.copy(viewsDirectory, outputDirectory, {
     filter: (src) => path.relative(viewsDirectory, src) !== "index.html",
   });
-
-  await fs.outputFile(
-    path.join(outputDirectory, FONT_LIST),
-    await renderFontList()
-  );
 
   await renderView(
     "index.html",
@@ -705,7 +660,7 @@ module.exports = async () => {
               c.templates.includes(other.slug)
           )
       )
-      .slice(0, 4)
+      .slice(0, 3)
       .map((other) => ({ ...other, loading: "lazy" }));
 
   for (const template of templates) {
@@ -736,23 +691,30 @@ module.exports = async () => {
 
     templateData.preview = `${config.protocol}${templateData.preview_host}`;
 
+    let readme = "";
     if (await fs.pathExists(readmePath)) {
       // The built page is rendered again with Mustache when served, so a
       // README that shows template tags ({{> post}}, as Wireframe's does)
       // keeps its braces apart with an empty comment, or the page fails to
       // render. (Entities don't survive: build/html.js decodes them.)
-      templateData.README = marked
+      readme = marked
         .parse(await fs.readFile(readmePath, "utf8"))
         .replace(/{{/g, "{<!---->{")
         .replace(/}}/g, "}<!---->}");
     }
+
+    // The README's first paragraph introduces the template above its
+    // colours and fonts, followed by the note that anything else can be
+    // changed (template.html). The rest of the README is for people
+    // reading the template's source, and isn't shown
+    const first = /^\s*<p>([\s\S]*?)<\/p>/.exec(readme);
+    if (first) templateData.intro = first[1];
 
     templateData.folder_preview = folderPreviewForTemplate(
       template,
       manifest,
       SERVED_CDN_ORIGIN
     );
-    templateData.templateCategories = categoriesForTemplate(template.slug);
 
     await renderView(
       "template.html",

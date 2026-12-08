@@ -179,6 +179,13 @@ background {
   }
 }
 
+/* The other pages' 20px margins on phones and tablets */
+@media (max-width: 768px) {
+  .home.wide-page {
+    padding-inline: 20px;
+  }
+}
+
 .wide-page .home-row {
   margin-top: 40px;
 }
@@ -312,7 +319,20 @@ background {
   }
 
   .templates-controls .folder-filters__item {
+    flex: 1 0 auto;
+    justify-content: center;
     padding-inline: 8px;
+  }
+
+  /* The types and the search each the column's full width, the types
+     spread across it */
+  .templates-controls .folder-filters {
+    display: flex;
+    width: 100%;
+  }
+
+  .templates-controls .site-dashboard-search {
+    width: 100%;
   }
 }
 
@@ -415,15 +435,6 @@ a.bordered-button {
 
 .template-page-title .template-page-kind {
   color: #767676;
-}
-
-/* The category it's in as a pill (css/public-pages.css, .link-pill), at
-   the foot of the sidebar, 24px under the folder or notes above it */
-.template-folder-wrapper .template-page-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
 }
 
 /* Create a website, View demo and Download folder, one to a row under
@@ -559,12 +570,63 @@ a.bordered-button {
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   grid-template-areas:
-    "preview nav"
-    "preview folder";
+    "preview sidebar"
+    "similar sidebar";
   gap: 0 3rem;
   align-items: start;
   padding: var(--page-margin) var(--page-margin) 0;
   margin-bottom: 3rem;
+}
+
+/* Similar templates under the screenshot and folder, three across the
+   main column */
+.template-showcase .template-similar {
+  grid-area: similar;
+  margin-top: 3rem;
+}
+
+.template-showcase .template-similar .home-template-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+/* Its heading in the Colors and Fonts labels' type
+   (.template-customise-heading) */
+.template-showcase .template-similar h2 {
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: normal;
+}
+
+/* Two on phones, so none is left alone on a row */
+@media (max-width: 768px) {
+  .template-showcase .template-similar {
+    margin-top: 1rem;
+  }
+
+  .template-showcase .template-similar .home-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .template-showcase .template-similar li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* The right column, the arrows and x over the details, stays in view as
+   the screenshot and folder beside it scroll past: under the page's top
+   margin, in the page or the modal (js/template-modal.js), whichever
+   scrolls */
+.template-sidebar {
+  grid-area: sidebar;
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--page-margin);
+  min-width: 0;
 }
 
 .template-folder-wrapper {
@@ -668,7 +730,6 @@ a.bordered-button {
   flex: 1 1 100%;
 }
 
-.template-folder-download-button .icon-download,
 .template-folder-dialog-download .icon-download {
   display: inline-block;
   width: 14px;
@@ -743,116 +804,155 @@ a.bordered-button {
   opacity: 0.8;
 }
 
-/* The template's colours and fonts to try, under the folder, in a bordered
-   card: palettes (below) and the template editor's own font control
-   (dashboard/template/controls/font.html, styled by
-   template-customise.min.css, which js/template-customise.js loads). The
-   dashboard's tokens that control uses (dashboard/css/tokens.css,
-   template/css/template-editor.css) aren't on these pages, so the ones it
-   needs are set here, the font list's included, as it is drawn inside the
-   card */
+/* The template's colours and fonts to try, under the folder, straight on
+   the page, lined up with the column (js/template-customise.js) */
 .template-customise {
-  --space-2: 8px;
-  --space-3: 12px;
-  --text-xs: 12px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --hover-background-color: var(--surface-muted-color, #f4f3f1);
-  --active-background-color: #ececea;
-  --selected-background-color: #ececea;
-  --accent-active-color: #0058c2;
-  --light-background-color: var(--surface-muted-color, #f4f3f1);
-  --template-editor-divider-color: var(--border-color);
-  --template-setting-spacing-horizontal: 12px;
-  --template-setting-spacing-vertical: 8px;
-  --template-setting-control-height: 30px;
-  --template-setting-row-padding: 8px 12px;
-  --select-control-font-size: 14px;
-  /* font.css works these out from the tokens above on :root, where they
-     aren't set on these pages */
-  --font-option-padding: 8px 12px;
-  --font-filter-border-radius: 12px;
-  --font-filter-font-size: 12px;
-  --font-option-selected-bg: #ececea;
-  --font-option-hover-bg: var(--surface-muted-color, #f4f3f1);
-  --font-option-active-bg: #ececea;
-  --font-picker-bg: var(--background-color);
-  --font-row-gap: 12px;
   align-self: stretch;
-  margin: 0 0 12px;
-  border-radius: 5px;
-  background: #fff;
-  box-shadow:
-    var(--card-ring),
-    var(--card-drop);
+  margin: 0 0 24px;
   font-size: 14px;
 }
 
-/* The sentence under them, in the sidebar's grey */
-.template-customise-more {
+/* The template's introduction above them, in the dark grey of the
+   cards' names */
+.template-intro {
   align-self: stretch;
-  margin: 0 0 24px;
-  color: var(--light-text-color);
+  margin: 0 0 16px;
+  color: rgb(51, 51, 51);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.template-customise-more a {
-  color: inherit;
-  text-decoration: underline;
+.template-intro:empty {
+  display: none;
 }
 
-/* The colour palettes to try (documentation/build/template-palettes.js),
-   each a card with a strip of its colours, lightest first, the template's
-   own first and picked. Radio buttons in a fieldset, so the arrow keys move
-   between them; the button and the palette's name are there only for
-   screen readers and the keyboard. The picked and focused cards are marked
-   with classes (js/template-customise.js) rather than :has() */
-.template-palettes {
+/* The colour palettes (documentation/build/template-palettes.js) and fonts
+   (template-fonts.js) to try, each a small card, the template's own first
+   and picked: a palette's strip of its colours, background, text and
+   accent first, four to a row, and a font's name drawn in it (its
+   specimen), two to a row so the names fit. Radio buttons in a fieldset,
+   so the arrow keys move between them; the button and a palette's name are
+   there only for screen readers and the keyboard. The picked and focused
+   cards are marked with classes (js/template-customise.js) rather than
+   :has() */
+.template-customise-group {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.template-palettes .template-customise-heading {
+
+/* Each group's name above its cards, small and grey, with no divider:
+   the cards are 6px apart in both groups, and the second group's name
+   sits in the room the first group's leaves under its cards */
+.template-customise-heading {
   float: left;
   width: 100%;
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
 }
 
-.template-palette-list {
+.template-palette-list,
+.template-font-list {
   clear: both;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 12px 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 0 12px;
 }
 
-.template-palette {
+.template-font-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.template-choice {
   position: relative;
-  padding: 14px;
+  padding: 6px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: #f1f1f1;
+  border-radius: 6px;
   cursor: pointer;
 }
 
-.template-palette:hover {
-  background: #e8e8e8;
+/* Each palette and font the site's white card (css/base.css,
+   --card-ring), as the cards of icons are (css/card-grid.css): a ring
+   rather than a border, so the card keeps its size */
+.template-choice {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  transition: box-shadow 150ms ease;
 }
 
-.template-palette.is-checked {
-  border-color: #b5b5b5;
-  background: #e8e8e8;
+.template-choice:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
 }
 
-.template-palette.is-focused {
+.template-choice.is-checked {
+  border-color: var(--accent-color);
+}
+
+/* While the demo loads with a card's choice, the card is faded with a
+   spinner over its right side (js/template-customise.js); marked picked
+   once the demo shows it */
+.template-choice > * {
+  transition: opacity 150ms ease;
+}
+
+.template-choice.is-loading > * {
+  opacity: 0.5;
+}
+
+.template-choice.is-loading::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;
+  animation: template-choice-spin 800ms linear infinite;
+}
+
+/* A palette only fades: its demo is quick to show */
+.template-palette.is-loading::after {
+  content: none;
+}
+
+@keyframes template-choice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-choice > * {
+    transition: none;
+  }
+
+  .template-choice.is-loading::after {
+    animation-duration: 2400ms;
+  }
+}
+
+.template-choice.is-focused {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 
-.template-palette input,
+.template-choice input,
 .template-palette-name {
   position: absolute;
   width: 1px;
@@ -866,47 +966,78 @@ a.bordered-button {
   opacity: 0;
 }
 
+.template-palette {
+  padding: 6px 12px;
+}
+
 .template-palette-swatches {
-  position: relative;
   display: flex;
-  height: 34px;
-  overflow: hidden;
-  border-radius: 6px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 22px;
 }
 
-/* A hairline round the strip, over the swatches, so a white one shows */
-.template-palette-swatches::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-  pointer-events: none;
-}
-
+/* Each colour a circle, with a hairline inside its edge so a white one
+   shows on the white card; three at most (documentation/build/
+   template-palettes.js), the same size in every card */
 .template-palette-swatches span {
-  flex: 1;
+  flex: 0 0 auto;
+  width: 22px;
+  width: min(22px, calc((100% - 4px) / 3));
+  min-width: 0;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
 }
 
-.template-customise-group + .template-customise-group {
-  border-top: 1px solid var(--border-color);
+@supports (aspect-ratio: 1) {
+  .template-palette-swatches span {
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 
-.template-customise-heading {
-  margin: 0;
-  padding: 10px 12px 2px;
-  color: var(--light-text-color);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
+/* A font's specimen, or the name of one without (a system font) in the
+   font itself, at the same height, left-aligned in the card */
+.template-font {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 6px 8px;
 }
 
-.template-customise .font-picker-trigger:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: -2px;
+.template-font-specimen {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 22px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* The last card, on to every font (templates/fonts.html): a font card
+   narrower, the dots in its middle */
+.template-font-more {
+  justify-self: start;
+  justify-content: center;
+  width: 54px;
+  padding: 6px 0;
+  box-sizing: content-box;
+  color: rgb(51, 51, 51);
+}
+
+.template-font-more svg {
+  display: block;
+  fill: currentColor;
+}
+
+.template-font-name {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Once a colour or font is changed, the template's demo with them in
@@ -919,8 +1050,8 @@ a.bordered-button {
    anywhere opens the demo in a new tab (.template-preview-link). The
    screenshot stays in view under it, its shadow the box's, until the demo has
    loaded, then the demo fades in over it; a later change loads in a second
-   iframe, which fades in over the first. A small spinner in the box's
-   corner while one loads. */
+   iframe, which fades in over the first. While one loads, the card picked
+   is faded with a spinner over its right side (.template-choice.is-loading). */
 .template-preview.is-customised {
   position: relative;
 }
@@ -968,40 +1099,9 @@ a.bordered-button {
   opacity: 1;
 }
 
-.template-preview-spinner {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-  box-sizing: border-box;
-  border: 2px solid rgba(0, 0, 0, 0.12);
-  border-top-color: rgba(0, 0, 0, 0.45);
-  border-radius: 50%;
-  opacity: 0;
-  transition: opacity 150ms ease;
-  animation: template-preview-spin 800ms linear infinite;
-}
-
-.template-preview-frame.is-loading .template-preview-spinner {
-  opacity: 1;
-}
-
-@keyframes template-preview-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .template-preview-iframe,
-  .template-preview-spinner {
+  .template-preview-iframe {
     transition: none;
-  }
-
-  .template-preview-spinner {
-    animation-duration: 2400ms;
   }
 }
 
@@ -1910,36 +2010,31 @@ body.watch-page .main-section {
   transform: translateY(-2px);
 }
 
-/* The template's notes and who uses it, small, above the folder in the
-   right column */
-.template-folder-wrapper .template-readme {
-  margin: 0 0 24px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.template-folder-wrapper .template-readme > :first-child {
-  margin-top: 0;
-}
-
 @media screen and (max-width: 768px) {
+  /* The arrows and x, then the details (the title, buttons,
+     description and colors and fonts), then the screenshot: the column's
+     parts are the grid's own, and nothing sticks */
+  .template-sidebar {
+    display: contents;
+  }
+
   .template-showcase {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
-    grid-template-areas: "nav" "preview" "folder";
+    grid-template-areas: "nav" "folder" "preview" "similar";
     gap: 0;
-    padding: 1.5rem 1.5rem 0;
+    /* The other pages' 20px margins on phones */
+    padding: 1.5rem 20px 0;
   }
 
   .template-showcase .template-preview {
     margin-bottom: 2rem;
   }
-}
 
-@media screen and (max-width: 480px) {
-  .template-showcase {
-    padding-right: 1rem;
-    padding-left: 1rem;
+  /* No colors and fonts to try: the preview they change is a screen
+     away from them */
+  .template-customise {
+    display: none;
   }
 }
 

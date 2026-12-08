@@ -9,8 +9,8 @@
      a script the picture stays. -->
 <a class="home-video" href="/watch" data-watch-trigger aria-label="Watch the video">
   <div class="home-video-scene" aria-hidden="true" inert><template data-stylesheet="{{#cdn}}/documentation-pane.min.css{{/cdn}}">{{{homeVideo}}}</template></div>
-  <!-- sizes is the homepage's card (css/home.css); the documentation's
-       smaller one takes the same copy -->
-  <img class="home-video-poster" src="{{#cdn}}/images/home-video/poster-480.avif{{/cdn}}" srcset="{{#cdn}}/images/home-video/poster-240.avif{{/cdn}} 240w, {{#cdn}}/images/home-video/poster-480.avif{{/cdn}} 480w, {{#cdn}}/images/home-video/poster-720.avif{{/cdn}} 720w" sizes="(min-width: 1600px) 313px, 234px" width="1280" height="720" alt="" fetchpriority="high">
+  <!-- sizes is the homepage's card (css/home.css), the column's width on
+       phones; the documentation's smaller one takes the same copy -->
+  <img class="home-video-poster" src="{{#cdn}}/images/home-video/poster-480.avif{{/cdn}}" srcset="{{#cdn}}/images/home-video/poster-240.avif{{/cdn}} 240w, {{#cdn}}/images/home-video/poster-480.avif{{/cdn}} 480w, {{#cdn}}/images/home-video/poster-720.avif{{/cdn}} 720w" sizes="(max-width: 640px) calc((100vw - 40px) / 1.08), (min-width: 1600px) 313px, 234px" width="1280" height="720" alt="" fetchpriority="high">
   <span class="home-video-play" aria-hidden="true"></span>
 </a>

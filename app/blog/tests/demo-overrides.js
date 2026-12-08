@@ -67,6 +67,30 @@ describe("demo overrides", function () {
     expect(input.text_color).toBe("#000000");
   });
 
+  it("applies code colours from Blot's themes, ignoring unknown ones", function () {
+    const withHighlighter = () => ({
+      ...locals(),
+      syntax_highlighter: { id: "solarized-light" },
+    });
+
+    const { output } = run(
+      { query: { syntax_highlighter: "night-owl" } },
+      withHighlighter()
+    );
+    expect(output.syntax_highlighter.id).toBe("night-owl");
+    expect(output.syntax_highlighter.styles).toContain("#011627");
+
+    const unknown = run(
+      { query: { syntax_highlighter: "not-a-theme" } },
+      withHighlighter()
+    );
+    expect(unknown.output.syntax_highlighter.id).toBe("solarized-light");
+
+    // Not on a template without code colours of its own
+    const without = run({ query: { syntax_highlighter: "night-owl" } });
+    expect(without.output.syntax_highlighter).toBeUndefined();
+  });
+
   it("applies a font from Blot's list, keeping its size", function () {
     const { output, input } = run({
       query: { font: first.id, title_font: second.id },

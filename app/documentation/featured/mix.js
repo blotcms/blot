@@ -73,3 +73,9 @@ module.exports = function mix(items, groupOf, lead, bioOf) {
 
   return mixed;
 };
+
+// The first count items in a random order, the rest as they were: once mix
+// has chosen the few to show, so the groups don't show in turn
+// (woman, man, woman, ...)
+module.exports.shuffleFirst = (items, count) =>
+  shuffle(items.slice(0, count)).concat(items.slice(count));

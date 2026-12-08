@@ -200,6 +200,7 @@ documentation.get(
     "/templates",
     "/templates/for-:type",
     "/templates/search/:query",
+    "/templates/fonts",
     "/pricing",
   ],
   (req, res, next) => {
@@ -271,10 +272,18 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
 
 documentation.get("/templates/:template", (req, res, next) => {
   if (!SAFE_VIEW_NAME.test(req.params.template)) return next();
+  // A path that isn't a template (/templates/fonts) goes on with the
+  // layout it came with, not the template pages' full-screen one
+  const layout = res.locals.layout;
   res.locals.layout = "partials/layout-full-screen";
   const view = `templates/${req.params.template}/index`;
   res.render(view, (err, html) => {
-    if (err) return next();
+    if (err) {
+      // Unset, the app's default (site/views.js) applies again
+      if (layout === undefined) delete res.locals.layout;
+      else res.locals.layout = layout;
+      return next();
+    }
     res.send(html);
   });
 });

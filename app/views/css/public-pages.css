@@ -1595,3 +1595,120 @@
     height: 120px;
   }
 }
+
+/* -- The fonts page (templates/fonts.html) ------------------------------ */
+
+/* Laid out as /templates (css/blot.css, css/home.css): the title a
+   breadcrumb in the documentation's trail type, Templates in its light
+   grey, darkening when pointed at (css/documentation-layout.css,
+   .documentation-trail) */
+.wide-page .font-page-title {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
+.font-page-title a {
+  color: #b4b4b4;
+  text-decoration: none;
+}
+
+.font-page-title a:hover {
+  color: var(--medium-text-color);
+}
+
+.font-page-title-separator {
+  padding: 0 8px;
+  color: #b4b4b4;
+}
+
+/* The types and search work only with scripts, so they show only where
+   scripts run: partials/head.html marks the page js-fade before it
+   paints, so they're there from the start rather than popping in */
+.font-page .font-list-controls {
+  display: none;
+}
+
+.js-fade .font-page .font-list-controls {
+  display: flex;
+}
+
+/* A paragraph on the typography under the title, across two of the
+   list's four columns, full width on phones */
+.font-page-about {
+  grid-column: 1 / -1;
+  max-width: calc(50% - var(--home-gap) / 2);
+  margin-top: 16px;
+}
+
+.font-page-about p {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .font-page-about {
+    max-width: none;
+  }
+}
+
+/* A hairline across the page between the paragraphs and the list */
+.font-page-rule {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0;
+  margin: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* The types and the search under it, across the page: the types on the
+   left, the search on the right */
+.font-page .templates-controls {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
+/* The fonts across the page in the tool cells (css/home.css), each its
+   specimen at the cell's height, left-aligned and shrunk to fit a narrow
+   cell; four to a row, two on phones */
+.font-page > .tool-cells.font-list {
+  --tool-cells-icon: 28px;
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 641px) {
+  .font-page > .tool-cells.font-list {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.font-list li {
+  display: flex;
+  align-items: center;
+  height: var(--tool-cells-icon);
+}
+
+.font-list li[hidden] {
+  display: none;
+}
+
+.font-list-specimen {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 20px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.font-list-name {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

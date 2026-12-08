@@ -872,7 +872,21 @@ body > .documentation-layout {
 }
 
 .uptime-calendar-grid {
+  position: relative;
   display: flex;
+}
+
+/* A 3px dot ending the timeline's line on the right, at today. On the
+   grid, as the line's box clips what is outside it */
+.uptime-calendar-grid::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dark-border-color);
 }
 
 /* The timeline over the weeks. What doesn't fit overflows to the left,

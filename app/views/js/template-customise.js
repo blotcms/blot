@@ -1,49 +1,22 @@
 // A template's page on the brochure (templates/template.html), in the
 // modal over /templates (js/template-modal.js) or on its own, lets a
 // visitor try the template's colours, as palettes (documentation/build/
-// template-palettes.js), and its fonts, with the template editor's own font
-// control (dashboard/template/controls/font.js). The first change replaces
-// the screenshot with a spinner, then the template's demo site rendered
-// with the choices (blog/middleware/demo-overrides.js), in an iframe of
-// preview-of-<template>-on-<demo blog>.<host>. Each later change loads the
-// demo again, behind the one shown, once the changes have paused. See a live demo opens the demo with the same choices.
+// template-palettes.js), and its fonts, from a short list, paired when it has more than
+// one font setting (documentation/build/template-fonts.js). A change loads
+// the template's demo site rendered with the choices (blog/middleware/
+// demo-overrides.js), in an iframe of preview-of-<template>-on-<demo blog>.
+// <host>, behind the screenshot or the demo shown; later ones once the
+// changes have paused. While it loads, the card picked is faded with a
+// spinner over its right side; once the demo shows, it is marked picked.
+// See a live preview opens the demo with the same choices.
 //
-// Its own bundle (template-customise.min.js and .css), which
-// js/template-modal.js loads when a page with the controls is shown. The
-// list of fonts is fetched once, from templates/customise-fonts.html
-// (documentation/build/templates.js), rather than sent with every page.
+// Its own bundle (template-customise.min.js), which js/template-modal.js
+// loads when a page with the controls is shown.
 
-const font = require("../dashboard/template/controls/font.js");
-const {
-  createFontPicker,
-} = require("../dashboard/template/controls/font-picker.js");
 const safeURL = require("./safe-url");
 
 // How long changes must pause before the demo loads again
 const DEBOUNCE = 300;
-
-// The list of fonts names the CDN's origin as this, since it is fetched
-// from the CDN rather than rendered for the host
-const CDN_ORIGIN_TOKEN = "%%BLOT_CDN_ORIGIN%%";
-
-let fontList = null;
-
-function loadFontList(url) {
-  if (!fontList) {
-    url = safeURL(url);
-    // scheme://host
-    const origin = url.split("/").slice(0, 3).join("/");
-    fontList = fetch(url)
-      .then((response) => {
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        return response.text();
-      })
-      .then((html) => html.split(CDN_ORIGIN_TOKEN).join(origin));
-    // A failed fetch is tried again by the next page
-    fontList.catch(() => (fontList = null));
-  }
-  return fontList;
-}
 
 // The choices as the demo's query: the chosen palette's colours and every
 // font of the template
@@ -61,11 +34,14 @@ function query(customise) {
     }
   }
 
-  customise.querySelectorAll("[data-font-picker-form]").forEach((form) => {
-    const key = form.getAttribute("data-font-picker-key");
-    const value = form.querySelector("[data-font-picker-value]");
-    if (key && value && value.value) params[key] = value.value;
-  });
+  const font = customise.querySelector('input[name="template-font"]:checked');
+  if (font) {
+    try {
+      Object.assign(params, JSON.parse(font.getAttribute("data-fonts")));
+    } catch (e) {
+      // A choice that can't be read leaves the template's own fonts
+    }
+  }
 
   return params;
 }
@@ -99,7 +75,8 @@ function fitToScreen(screen) {
   }
 }
 
-function createPreview(showcase, customise) {
+// onLoaded runs each time a demo has loaded and shows
+function createPreview(showcase, customise, onLoaded) {
   const origin = customise.getAttribute("data-preview-origin");
   const section = showcase.querySelector(".template-preview");
   const link = section && section.querySelector(".template-preview-link");
@@ -126,11 +103,6 @@ function createPreview(showcase, customise) {
       frame.className = "template-preview-frame";
       screen = document.createElement("div");
       screen.className = "template-preview-screen";
-      const spinner = document.createElement("span");
-      spinner.className = "template-preview-spinner";
-      spinner.setAttribute("aria-hidden", "true");
-      // In the box's corner, over the demo
-      screen.appendChild(spinner);
       frame.appendChild(screen);
       section.classList.add("is-customised");
       section.appendChild(frame);
@@ -151,7 +123,6 @@ function createPreview(showcase, customise) {
     iframe.setAttribute("aria-hidden", "true");
     iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
     pending = iframe;
-    frame.classList.add("is-loading");
 
     // It fades in over the screenshot, or the demo shown before, which
     // goes once it is covered
@@ -161,7 +132,7 @@ function createPreview(showcase, customise) {
       const previous = shown;
       shown = iframe;
       iframe.classList.add("is-loaded");
-      frame.classList.remove("is-loading");
+      onLoaded();
       if (previous) setTimeout(() => previous.remove(), FADE);
     });
 
@@ -169,7 +140,7 @@ function createPreview(showcase, customise) {
     screen.appendChild(iframe);
   }
 
-  // The first change shows the spinner at once; later ones wait for a pause
+  // The first change loads at once; later ones wait for a pause
   return function changed() {
     if (!frame) return load();
     clearTimeout(timer);
@@ -181,18 +152,30 @@ function setUp(customise) {
   if (customise.hasAttribute("data-customise-ready")) return;
   customise.setAttribute("data-customise-ready", "");
 
-  const showcase = customise.closest(".template-showcase") || document;
-  const changed = createPreview(showcase, customise);
+  const choices = customise.querySelectorAll(".template-choice input");
+  const card = (input) => input.closest(".template-choice");
 
-  // Picking a palette loads the demo with it. The first, the template's
-  // own colours, is picked to begin with, so nothing loads until another is
-  const palettes = customise.querySelectorAll('input[name="template-palette"]');
-  const card = (input) => input.closest(".template-palette");
-  palettes.forEach((input) => {
+  // Once the demo shows the choices, the cards picked are marked so and
+  // the ones waiting for it are no longer faded
+  const showChoices = () =>
+    choices.forEach((input) => {
+      const each = card(input);
+      each.classList.remove("is-loading");
+      each.classList.toggle("is-checked", input.checked);
+    });
+
+  const showcase = customise.closest(".template-showcase") || document;
+  const changed = createPreview(showcase, customise, showChoices);
+
+  // Picking a palette or a font loads the demo with it. The first of each,
+  // the template's own, is picked to begin with, so nothing loads until
+  // another is
+  choices.forEach((input) => {
     input.addEventListener("change", () => {
-      palettes.forEach((other) =>
-        card(other).classList.toggle("is-checked", other.checked)
-      );
+      customise
+        .querySelectorAll('input[name="' + input.name + '"]')
+        .forEach((other) => card(other).classList.remove("is-loading"));
+      card(input).classList.add("is-loading");
       changed();
     });
     // The focus ring only for the keyboard, as :focus-visible would show it
@@ -209,22 +192,6 @@ function setUp(customise) {
       card(input).classList.remove("is-focused")
     );
   });
-
-  if (!customise.querySelector("[data-font-picker-form]")) return;
-
-  loadFontList(customise.getAttribute("data-fonts"))
-    .then((html) => {
-      if (!customise.isConnected) return;
-      const template = document.createElement("template");
-      template.innerHTML = html;
-      const list = template.content.querySelector(
-        "[data-template-font-picker]"
-      );
-      if (!list) return;
-      customise.appendChild(list);
-      font.init(customise, changed, createFontPicker(list, { fixed: true }));
-    })
-    .catch(() => {});
 }
 
 // Sets up the controls inside root (a template's page, or the document)

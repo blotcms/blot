@@ -135,7 +135,9 @@ describe("Blot's documentation'", function () {
       // local iteration (a documented pattern) - either way, the change
       // must reach the output on the next full build rather than being
       // missed by a fingerprint that never noticed it.
-      await fs.outputFile(readmePath, original + "\nMARKER_README_CHANGE\n");
+      // The page shows only the README's first paragraph, so the marker
+      // opens it
+      await fs.outputFile(readmePath, "MARKER_README_CHANGE " + original);
 
       await build({ watch: false, skipZip: true });
 

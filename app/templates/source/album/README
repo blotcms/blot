@@ -1,4 +1,4 @@
-The _Album_ template is designed to display photos. Its navigation should get out of the way when you are looking at photos. The homepage shows a feed of recently published photos.
+Designed for photographs, shown in a grid of uncropped thumbnails at the shape each was taken, with more loading as you scroll.
 
 Georgia Kareola’s [website](https://notapipe.today) is the source of the layout for this template. We like the menu’s grid and the typography of the subpages in particular.
 

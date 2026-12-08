@@ -22,9 +22,38 @@
           "month": "Dec",
           "days": [
             {
+              "state": "outside",
+              "title": ""
+            },
+            {
+              "state": "outside",
+              "title": ""
+            },
+            {
+              "state": "outside",
+              "title": ""
+            },
+            {
+              "state": "outside",
+              "title": ""
+            },
+            {
+              "state": "outside",
+              "title": ""
+            },
+            {
+              "state": "outside",
+              "title": ""
+            },
+            {
               "state": "up",
               "title": "7 Dec 2025: no downtime"
-            },
+            }
+          ]
+        },
+        {
+          "month": "",
+          "days": [
             {
               "state": "up",
               "title": "8 Dec 2025: no downtime"
@@ -48,16 +77,16 @@
             {
               "state": "up",
               "title": "13 Dec 2025: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "14 Dec 2025: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "14 Dec 2025: no downtime"
-            },
             {
               "state": "up",
               "title": "15 Dec 2025: no downtime"
@@ -81,16 +110,16 @@
             {
               "state": "up",
               "title": "20 Dec 2025: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "21 Dec 2025: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "21 Dec 2025: no downtime"
-            },
             {
               "state": "up",
               "title": "22 Dec 2025: no downtime"
@@ -114,16 +143,16 @@
             {
               "state": "up",
               "title": "27 Dec 2025: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "28 Dec 2025: no downtime"
             }
           ]
         },
         {
           "month": "Jan",
           "days": [
-            {
-              "state": "up",
-              "title": "28 Dec 2025: no downtime"
-            },
             {
               "state": "up",
               "title": "29 Dec 2025: no downtime"
@@ -147,16 +176,16 @@
             {
               "state": "up",
               "title": "3 Jan 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "4 Jan 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "4 Jan 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "5 Jan 2026: no downtime"
@@ -180,16 +209,16 @@
             {
               "state": "up",
               "title": "10 Jan 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "11 Jan 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "11 Jan 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "12 Jan 2026: no downtime"
@@ -213,16 +242,16 @@
             {
               "state": "up",
               "title": "17 Jan 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "18 Jan 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "18 Jan 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "19 Jan 2026: no downtime"
@@ -246,16 +275,16 @@
             {
               "state": "up",
               "title": "24 Jan 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "25 Jan 2026: no downtime"
             }
           ]
         },
         {
-          "month": "",
+          "month": "Feb",
           "days": [
-            {
-              "state": "up",
-              "title": "25 Jan 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "26 Jan 2026: no downtime"
@@ -279,16 +308,16 @@
             {
               "state": "up",
               "title": "31 Jan 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "1 Feb 2026: no downtime"
             }
           ]
         },
         {
-          "month": "Feb",
+          "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "1 Feb 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "2 Feb 2026: no downtime"
@@ -312,16 +341,16 @@
             {
               "state": "up",
               "title": "7 Feb 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "8 Feb 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "8 Feb 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "9 Feb 2026: no downtime"
@@ -345,16 +374,16 @@
             {
               "state": "up",
               "title": "14 Feb 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "15 Feb 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "15 Feb 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "16 Feb 2026: no downtime"
@@ -378,16 +407,16 @@
             {
               "state": "up",
               "title": "21 Feb 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "22 Feb 2026: no downtime"
             }
           ]
         },
         {
-          "month": "",
+          "month": "Mar",
           "days": [
-            {
-              "state": "up",
-              "title": "22 Feb 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "23 Feb 2026: no downtime"
@@ -411,16 +440,16 @@
             {
               "state": "up",
               "title": "28 Feb 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "1 Mar 2026: no downtime"
             }
           ]
         },
         {
-          "month": "Mar",
+          "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "1 Mar 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "2 Mar 2026: no downtime"
@@ -444,16 +473,16 @@
             {
               "state": "up",
               "title": "7 Mar 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "8 Mar 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "8 Mar 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "9 Mar 2026: no downtime"
@@ -477,16 +506,16 @@
             {
               "state": "up",
               "title": "14 Mar 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "15 Mar 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "15 Mar 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "16 Mar 2026: no downtime"
@@ -510,16 +539,16 @@
             {
               "state": "down",
               "title": "21 Mar 2026: 2 min down"
+            },
+            {
+              "state": "up",
+              "title": "22 Mar 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "22 Mar 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "23 Mar 2026: no downtime"
@@ -543,16 +572,16 @@
             {
               "state": "up",
               "title": "28 Mar 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "29 Mar 2026: no downtime"
             }
           ]
         },
         {
           "month": "Apr",
           "days": [
-            {
-              "state": "up",
-              "title": "29 Mar 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "30 Mar 2026: no downtime"
@@ -576,16 +605,16 @@
             {
               "state": "up",
               "title": "4 Apr 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "5 Apr 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "5 Apr 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "6 Apr 2026: no downtime"
@@ -609,16 +638,16 @@
             {
               "state": "up",
               "title": "11 Apr 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "12 Apr 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "12 Apr 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "13 Apr 2026: no downtime"
@@ -642,16 +671,16 @@
             {
               "state": "up",
               "title": "18 Apr 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "19 Apr 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "19 Apr 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "20 Apr 2026: no downtime"
@@ -675,16 +704,16 @@
             {
               "state": "up",
               "title": "25 Apr 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "26 Apr 2026: no downtime"
             }
           ]
         },
         {
           "month": "May",
           "days": [
-            {
-              "state": "up",
-              "title": "26 Apr 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "27 Apr 2026: no downtime"
@@ -708,16 +737,16 @@
             {
               "state": "up",
               "title": "2 May 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "3 May 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "3 May 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "4 May 2026: no downtime"
@@ -741,16 +770,16 @@
             {
               "state": "up",
               "title": "9 May 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "10 May 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "10 May 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "11 May 2026: no downtime"
@@ -774,16 +803,16 @@
             {
               "state": "up",
               "title": "16 May 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "17 May 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "17 May 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "18 May 2026: no downtime"
@@ -807,16 +836,16 @@
             {
               "state": "up",
               "title": "23 May 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "24 May 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "24 May 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "25 May 2026: no downtime"
@@ -840,16 +869,16 @@
             {
               "state": "up",
               "title": "30 May 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "31 May 2026: no downtime"
             }
           ]
         },
         {
           "month": "Jun",
           "days": [
-            {
-              "state": "up",
-              "title": "31 May 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "1 Jun 2026: no downtime"
@@ -873,16 +902,16 @@
             {
               "state": "up",
               "title": "6 Jun 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "7 Jun 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "7 Jun 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "8 Jun 2026: no downtime"
@@ -906,16 +935,16 @@
             {
               "state": "up",
               "title": "13 Jun 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "14 Jun 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "14 Jun 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "15 Jun 2026: no downtime"
@@ -939,16 +968,16 @@
             {
               "state": "up",
               "title": "20 Jun 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "21 Jun 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "21 Jun 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "22 Jun 2026: no downtime"
@@ -972,16 +1001,16 @@
             {
               "state": "up",
               "title": "27 Jun 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "28 Jun 2026: no downtime"
             }
           ]
         },
         {
           "month": "Jul",
           "days": [
-            {
-              "state": "up",
-              "title": "28 Jun 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "29 Jun 2026: no downtime"
@@ -1005,16 +1034,16 @@
             {
               "state": "up",
               "title": "4 Jul 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "5 Jul 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "5 Jul 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "6 Jul 2026: no downtime"
@@ -1038,16 +1067,16 @@
             {
               "state": "up",
               "title": "11 Jul 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "12 Jul 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "12 Jul 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "13 Jul 2026: no downtime"
@@ -1071,16 +1100,16 @@
             {
               "state": "up",
               "title": "18 Jul 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "19 Jul 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "19 Jul 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "20 Jul 2026: no downtime"
@@ -1104,16 +1133,16 @@
             {
               "state": "up",
               "title": "25 Jul 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "26 Jul 2026: no downtime"
             }
           ]
         },
         {
           "month": "Aug",
           "days": [
-            {
-              "state": "up",
-              "title": "26 Jul 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "27 Jul 2026: no downtime"
@@ -1137,16 +1166,16 @@
             {
               "state": "up",
               "title": "1 Aug 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "2 Aug 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "2 Aug 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "3 Aug 2026: no downtime"
@@ -1170,16 +1199,16 @@
             {
               "state": "down",
               "title": "8 Aug 2026: 5 min down"
+            },
+            {
+              "state": "up",
+              "title": "9 Aug 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "9 Aug 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "10 Aug 2026: no downtime"
@@ -1203,16 +1232,16 @@
             {
               "state": "up",
               "title": "15 Aug 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "16 Aug 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "16 Aug 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "17 Aug 2026: no downtime"
@@ -1236,16 +1265,16 @@
             {
               "state": "up",
               "title": "22 Aug 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "23 Aug 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "23 Aug 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "24 Aug 2026: no downtime"
@@ -1269,16 +1298,16 @@
             {
               "state": "up",
               "title": "29 Aug 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "30 Aug 2026: no downtime"
             }
           ]
         },
         {
           "month": "Sep",
           "days": [
-            {
-              "state": "up",
-              "title": "30 Aug 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "31 Aug 2026: no downtime"
@@ -1302,16 +1331,16 @@
             {
               "state": "up",
               "title": "5 Sep 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "6 Sep 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "6 Sep 2026: no downtime"
-            },
             {
               "state": "down",
               "title": "7 Sep 2026: 15 min down"
@@ -1335,16 +1364,16 @@
             {
               "state": "up",
               "title": "12 Sep 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "13 Sep 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "13 Sep 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "14 Sep 2026: no downtime"
@@ -1368,16 +1397,16 @@
             {
               "state": "up",
               "title": "19 Sep 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "20 Sep 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "20 Sep 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "21 Sep 2026: no downtime"
@@ -1401,16 +1430,16 @@
             {
               "state": "up",
               "title": "26 Sep 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "27 Sep 2026: no downtime"
             }
           ]
         },
         {
           "month": "Oct",
           "days": [
-            {
-              "state": "up",
-              "title": "27 Sep 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "28 Sep 2026: no downtime"
@@ -1434,16 +1463,16 @@
             {
               "state": "up",
               "title": "3 Oct 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "4 Oct 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "4 Oct 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "5 Oct 2026: no downtime"
@@ -1467,16 +1496,16 @@
             {
               "state": "up",
               "title": "10 Oct 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "11 Oct 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "11 Oct 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "12 Oct 2026: no downtime"
@@ -1500,16 +1529,16 @@
             {
               "state": "up",
               "title": "17 Oct 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "18 Oct 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "18 Oct 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "19 Oct 2026: no downtime"
@@ -1533,16 +1562,16 @@
             {
               "state": "up",
               "title": "24 Oct 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "25 Oct 2026: no downtime"
             }
           ]
         },
         {
-          "month": "",
+          "month": "Nov",
           "days": [
-            {
-              "state": "up",
-              "title": "25 Oct 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "26 Oct 2026: no downtime"
@@ -1566,16 +1595,16 @@
             {
               "state": "up",
               "title": "31 Oct 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "1 Nov 2026: no downtime"
             }
           ]
         },
         {
-          "month": "Nov",
+          "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "1 Nov 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "2 Nov 2026: no downtime"
@@ -1599,16 +1628,16 @@
             {
               "state": "up",
               "title": "7 Nov 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "8 Nov 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "8 Nov 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "9 Nov 2026: no downtime"
@@ -1632,16 +1661,16 @@
             {
               "state": "up",
               "title": "14 Nov 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "15 Nov 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "15 Nov 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "16 Nov 2026: no downtime"
@@ -1665,16 +1694,16 @@
             {
               "state": "up",
               "title": "21 Nov 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "22 Nov 2026: no downtime"
             }
           ]
         },
         {
           "month": "",
           "days": [
-            {
-              "state": "up",
-              "title": "22 Nov 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "23 Nov 2026: no downtime"
@@ -1698,16 +1727,16 @@
             {
               "state": "up",
               "title": "28 Nov 2026: no downtime"
+            },
+            {
+              "state": "up",
+              "title": "29 Nov 2026: no downtime"
             }
           ]
         },
         {
           "month": "Dec",
           "days": [
-            {
-              "state": "up",
-              "title": "29 Nov 2026: no downtime"
-            },
             {
               "state": "up",
               "title": "30 Nov 2026: no downtime"
@@ -1731,39 +1760,10 @@
             {
               "state": "up",
               "title": "5 Dec 2026: no downtime"
-            }
-          ]
-        },
-        {
-          "month": "",
-          "days": [
+            },
             {
               "state": "up",
               "title": "6 Dec 2026: no downtime"
-            },
-            {
-              "state": "outside",
-              "title": ""
-            },
-            {
-              "state": "outside",
-              "title": ""
-            },
-            {
-              "state": "outside",
-              "title": ""
-            },
-            {
-              "state": "outside",
-              "title": ""
-            },
-            {
-              "state": "outside",
-              "title": ""
-            },
-            {
-              "state": "outside",
-              "title": ""
             }
           ]
         }
@@ -1771,51 +1771,51 @@
       "months": [
         {
           "name": "Jan",
-          "left": 41.2
+          "left": 54.2
         },
         {
           "name": "Feb",
-          "left": 97.7
+          "left": 110.7
         },
         {
           "name": "Mar",
-          "left": 154.2
+          "left": 167.2
         },
         {
           "name": "Apr",
-          "left": 210.8
+          "left": 223.8
         },
         {
           "name": "May",
-          "left": 267.3
+          "left": 280.3
         },
         {
           "name": "Jun",
-          "left": 323.8
+          "left": 336.8
         },
         {
           "name": "Jul",
-          "left": 380.4
+          "left": 393.4
         },
         {
           "name": "Aug",
-          "left": 436.9
+          "left": 449.9
         },
         {
           "name": "Sep",
-          "left": 493.4
+          "left": 506.4
         },
         {
           "name": "Oct",
-          "left": 549.9
+          "left": 562.9
         },
         {
           "name": "Nov",
-          "left": 606.5
+          "left": 619.5
         },
         {
           "name": "Dec",
-          "left": 663
+          "left": 676
         }
       ],
       "width": 684,

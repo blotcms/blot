@@ -167,3 +167,13 @@ module.exports = (locals) => {
 };
 
 module.exports.fontStylesFor = fontStylesFor;
+
+// The syntax highlighter local for a theme id, as processSyntaxHighlighter
+// fills it in from the stored one, or null for an unknown id
+module.exports.syntaxHighlighterLocal = (key, stored, id) => {
+  const match = SYNTAX_HIGHLIGHTER_THEMES.find((theme) => theme.id === id);
+  if (!match) return null;
+  const local = { ...(stored && typeof stored === "object" ? stored : {}) };
+  updateSyntaxHighlighterProperties(local, match, key);
+  return local;
+};
