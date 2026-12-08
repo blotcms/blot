@@ -762,11 +762,13 @@ a.bordered-button {
   font-size: 14px;
 }
 
-/* The template's introduction above them, in the page's text colour */
+/* The template's introduction above them, in the header's navigation
+   grey (partials/header.css, .public-navigation) */
 .template-intro {
   align-self: stretch;
   margin: 0 0 8px;
-  font-size: 14px;
+  color: #767676;
+  font-size: 13px;
   line-height: 1.5;
 }
 
