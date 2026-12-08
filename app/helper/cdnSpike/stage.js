@@ -136,6 +136,7 @@ async function crawl(originHost, publicHost, onPage) {
   const pages = new Map();
   const assets = new Set();
   let home = 0;
+  let homeError = null;
   let homeLinks = [];
 
   while (queue.length && seen.size <= MAX_PAGES) {
@@ -145,7 +146,15 @@ async function crawl(originHost, publicHost, onPage) {
       try {
         res = await get(base + path, MAX_BYTES);
       } catch (err) {
-        return;
+        // One retry, for a connection dropped or refused in passing
+        try {
+          res = await get(base + path, MAX_BYTES);
+        } catch (again) {
+          const code = again.cause?.code || again.name || again.message;
+          if (path === "/") homeError = code;
+          console.error("[cdn-spike] crawl", base + path, code);
+          return;
+        }
       }
       if (path === "/") home = res.status;
       if (res.status !== 200 || res.tooBig) return;
@@ -164,7 +173,7 @@ async function crawl(originHost, publicHost, onPage) {
     });
   }
 
-  return { pages, assets, home, homeLinks };
+  return { pages, assets, home, homeError, homeLinks };
 }
 
 async function stage(blogID, originHost, publicHost) {
@@ -175,7 +184,7 @@ async function stage(blogID, originHost, publicHost) {
   // Uploaded as the crawl finds them; the hashes are recorded only once the
   // crawl has succeeded, below
   const changed = new Map();
-  const { pages, assets, home, homeLinks } = await crawl(
+  const { pages, assets, home, homeError, homeLinks } = await crawl(
     originHost,
     publicHost,
     async (path, body) => {
@@ -200,7 +209,12 @@ async function stage(blogID, originHost, publicHost) {
   result.homeHash = pages.get("/") || null;
 
   // A crawl that failed part-way must not delete what it didn't reach
-  if (home !== 200) throw new Error(`home page answered ${home}`);
+  if (home !== 200)
+    throw new Error(
+      homeError
+        ? `home page failed: ${homeError}`
+        : `home page answered ${home}`
+    );
   const previous = Object.keys(stored).length;
   const safeToDelete = pages.size >= previous / 2;
 
