@@ -29,6 +29,8 @@ var TITLES = {
   "working-with-ai": "Use an AI assistant on a template",
   "dashboard-controls": "Add dashboard controls to a template",
   "seo-social-meta-tags": "SEO and social meta tags",
+  password: "Password protection",
+  "password-page": "Customize the password page",
   "convert-jekyll-template": "Convert a Jekyll template",
   "converting-jekyll-theme": "Converting the Jekyll theme",
   "teaser-more-tags": "Shorten post previews",
