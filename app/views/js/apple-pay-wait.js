@@ -5,7 +5,7 @@
 // own script (js/sign-up-form.js).
 
 // The longest the methods wait
-const WAIT_MS = 1500;
+const WAIT_MS = 2000;
 
 function mayHaveApplePay() {
   try {
