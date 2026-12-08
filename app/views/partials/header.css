@@ -286,9 +286,18 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   height: 37px;
 }
 
-.public-header .site-brand-folder::before {
+/* Pointed at, one grey rounded rectangle behind the folder and the name,
+   54px wide as the folder's was, drawn outside the logo's box so nothing
+   moves */
+.public-header .site-brand {
+  position: relative;
+  z-index: 0;
+}
+
+.public-header .site-brand::before {
   position: absolute;
-  inset: -9px -5px;
+  inset: -9px 8px -5px;
+  z-index: -1;
   border-radius: 6px;
   /* The section links' hover pill's grey (below) */
   background: #f9f9f9;
@@ -311,8 +320,8 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
   transition: color 140ms ease, background-color 140ms ease;
 }
 
-.public-header .site-brand:hover .site-brand-folder::before,
-.public-header .site-brand:focus-visible .site-brand-folder::before {
+.public-header .site-brand:hover::before,
+.public-header .site-brand:focus-visible::before {
   opacity: 1;
 }
 
@@ -363,6 +372,34 @@ body:not(.is-watching):not(.watch-page) .public-header .public-menu {
 .public-header .public-navigation a:hover,
 .public-header .public-navigation a[aria-current] {
   color: var(--text-color);
+}
+
+/* Pointed at, a grey pill behind the words, the size of the header's
+   buttons (.public-account a): 24px tall, 10px either side, in the
+   logo's hover grey. Drawn outside the link's box, so nothing moves */
+.public-header .public-navigation a {
+  position: relative;
+  z-index: 0;
+}
+
+.public-header .public-navigation a::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -10px;
+  bottom: -4px;
+  left: -10px;
+  z-index: -1;
+  border-radius: 980px;
+  background: #f9f9f9;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) {
+  .public-header .public-navigation a:hover::before {
+    opacity: 1;
+  }
 }
 
 /* Wide enough for the page's four columns (css/documentation-layout.css):
@@ -509,6 +546,11 @@ html[data-auth="in"] .public-header .public-account a.signed-in {
 
   .public-header .site-brand-label {
     line-height: 18px;
+  }
+
+  /* The folder and the name side by side, the rectangle around both */
+  .public-header .site-brand::before {
+    inset: -5px -8px;
   }
 
   /* No longer needed: the name doesn't reach below the band */
