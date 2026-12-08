@@ -179,6 +179,13 @@ background {
   }
 }
 
+/* The other pages' 20px margins on phones and tablets */
+@media (max-width: 768px) {
+  .home.wide-page {
+    padding-inline: 20px;
+  }
+}
+
 .wide-page .home-row {
   margin-top: 40px;
 }
@@ -1915,18 +1922,12 @@ body.watch-page .main-section {
     grid-template-rows: auto;
     grid-template-areas: "nav" "preview" "folder";
     gap: 0;
-    padding: 1.5rem 1.5rem 0;
+    /* The other pages' 20px margins on phones */
+    padding: 1.5rem 20px 0;
   }
 
   .template-showcase .template-preview {
     margin-bottom: 2rem;
-  }
-}
-
-@media screen and (max-width: 480px) {
-  .template-showcase {
-    padding-right: 1rem;
-    padding-left: 1rem;
   }
 }
 
