@@ -655,6 +655,7 @@ Improve Google Drive sync
 - Improve html output for google docs and tell [Chuck](https://mail.google.com/mail/u/0/#inbox/FMfcgzQfBQFmTvLKzPkJrgsBTWZmQJWS)
   Issue: <p><img><br><img></p> should be <p><img></p><p><img></p>
 - Fix possible bug where it seems like sometimes the first sentence of Google Docs become titles unexpectedly – possibly a mis-identified title tag?
+- Show a failed Google Drive sync as failed, not Synced: `applyLocked` in `app/clients/google-drive/sync/index.js` catches the walk's error and calls `done()` with no error, so the sync's end writes "Synced" (found reviewing #3252, which keeps errors showing for the other clients). Pass the error to `done()` while still resolving to false, and keep a release failure from replacing the walk's error.
 - Surface storage quota errors as QUOTA_EXCEEDED health for Google Drive (isQuotaError exists, nothing sets the code)
 - Retry 429s on Google Drive writes (files.create/update): reads already retry with backoff (serviceAccount/retryConfig.js), but write bodies are streams gaxios can't replay
 - Add a way for sync/build to accept a ctime as an option. We can't set this at the operating system level but google drive's API does return a createdTime value and we could use this as the true file's created date, rather than the date the file is made on the server
