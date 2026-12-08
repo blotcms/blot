@@ -28,6 +28,20 @@ const PAGES = {
   TriggerMatchingType: ALL,
 };
 
+// Pages the stored-pages rule may serve: not search, whose results depend
+// on the query string (stage.js never stores it)
+const STORED_PAGES = {
+  Triggers: [
+    ...PAGES.Triggers,
+    {
+      Type: URL_TRIGGER,
+      PatternMatches: ["*/search", "*/search?*", "*/search/*"],
+      PatternMatchingType: NONE,
+    },
+  ],
+  TriggerMatchingType: ALL,
+};
+
 const NAMES = {
   headers: "orgspike pages headers",
   bypass: "orgspike bypass",
@@ -61,7 +75,7 @@ function wanted(storageID) {
     },
     {
       Description: NAMES.pages,
-      ...PAGES,
+      ...STORED_PAGES,
       ActionType: ACTION.originStorage,
       ActionParameter1: String(storageID),
       ExtraActions: [],

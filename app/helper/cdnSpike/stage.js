@@ -16,7 +16,13 @@ const storage = require("./storage");
 
 const PREFIX = "/_cdn/";
 const MAX_PAGES = 2000;
+// Larger pages and files stay with the fallback, so staging holds a few
+// files in memory at once and never a whole video
 const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+// Pages whose answer depends on the query string: the stored-pages rule
+// leaves these to us (rules.js), so they are never stored
+const DYNAMIC = /^\/search(\/|$)/;
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 20000;
 const USER_AGENT = "Blot CDN prototype";
@@ -57,18 +63,38 @@ async function pool(items, worker) {
   await Promise.all(runners);
 }
 
-async function get(url) {
+// Reads at most limit bytes: a larger response comes back with tooBig set
+// and no body, and is left to the fallback
+async function get(url, limit) {
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" },
     redirect: "manual",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  const body = Buffer.from(await res.arrayBuffer());
-  return {
+  const result = {
     status: res.status,
     type: res.headers.get("content-type") || "",
-    body,
+    body: null,
+    tooBig: false,
   };
+  const length = parseInt(res.headers.get("content-length") || "0", 10);
+  if (length > limit) {
+    await res.body?.cancel();
+    result.tooBig = true;
+    return result;
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body || []) {
+    size += chunk.length;
+    if (size > limit) {
+      result.tooBig = true;
+      return result;
+    }
+    chunks.push(chunk);
+  }
+  result.body = Buffer.concat(chunks);
+  return result;
 }
 
 // Same-site paths a page links to, and the versioned files it uses
@@ -90,7 +116,8 @@ function links(html, pageURL, hosts) {
       }
       if (!hosts.includes(url.host)) continue;
       if (url.pathname.startsWith(PREFIX)) assets.push(url.pathname);
-      else if (!url.search) pages.push(url.pathname);
+      else if (!url.search && !DYNAMIC.test(url.pathname))
+        pages.push(url.pathname);
     }
   }
   return { pages, assets };
@@ -111,12 +138,12 @@ async function crawl(originHost, publicHost) {
     await pool(batch, async (path) => {
       let res;
       try {
-        res = await get(base + path);
+        res = await get(base + path, MAX_BYTES);
       } catch (err) {
         return;
       }
       if (path === "/") home = res.status;
-      if (res.status !== 200 || res.body.length > MAX_BYTES) return;
+      if (res.status !== 200 || res.tooBig) return;
       if (!STORED.test(res.type)) return;
       pages.set(path, res.body);
       if (!res.type.startsWith("text/html")) return;
@@ -173,27 +200,35 @@ async function stage(blogID, originHost, publicHost) {
     result.uploaded++;
   });
 
-  if (safeToDelete) {
-    const gone = Object.keys(stored).filter((path) => !pages.has(path));
-    await pool(gone, async (path) => {
-      await storage.remove(storagePath(path));
-      await client.hDel(keys.pages(blogID), path);
-      result.deleted++;
-    });
-  } else {
-    result.skippedDeletes = true;
-  }
+  // Storage would keep serving pages the crawl missed, deleted posts
+  // included, so a crawl this short leaves storage out of use
+  if (!safeToDelete)
+    throw new Error(
+      `crawl found ${pages.size} of ${previous} stored pages; not deleting`
+    );
+
+  const gone = Object.keys(stored).filter((path) => !pages.has(path));
+  await pool(gone, async (path) => {
+    await storage.remove(storagePath(path));
+    await client.hDel(keys.pages(blogID), path);
+    result.deleted++;
+  });
 
   const known = new Set(await client.sMembers(keys.assets(blogID)));
   const fresh = [...assets].filter((path) => !known.has(path));
   await pool(fresh, async (path) => {
     let res;
     try {
-      res = await get(config.cdn.origin + "/" + path.slice(PREFIX.length));
+      res = await get(
+        config.cdn.origin + "/" + path.slice(PREFIX.length),
+        MAX_FILE_BYTES
+      );
     } catch (err) {
       return;
     }
-    if (res.status !== 200) return;
+    // A file left out of storage is fetched from the CDN host by the zone's
+    // script, and staged again next run
+    if (res.status !== 200 || res.tooBig) return;
     await storage.put(storagePath(path), res.body);
     await client.sAdd(keys.assets(blogID), path);
     result.assets++;

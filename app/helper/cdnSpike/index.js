@@ -327,7 +327,6 @@ async function record(blogID, t) {
           deleted: t.stage.deleted,
           assets: t.stage.assets,
           seconds: t.stage.seconds,
-          skippedDeletes: !!t.stage.skippedDeletes,
         }
       : null,
     warm: t.warm || null,
