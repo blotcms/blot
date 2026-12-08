@@ -771,11 +771,6 @@ a.bordered-button {
   line-height: 1.5;
 }
 
-/* The template's name, set in bold in its README, only a little heavier */
-.template-intro strong {
-  font-weight: 500;
-}
-
 .template-intro:empty {
   display: none;
 }
@@ -850,7 +845,7 @@ a.bordered-button {
 }
 
 .template-choice.is-checked {
-  border-color: #b5b5b5;
+  border-color: var(--accent-color);
 }
 
 /* While the demo loads with a card's choice, the card is faded with a
