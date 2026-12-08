@@ -57,6 +57,16 @@ async function clearRemovalBilling(req, res, next) {
 }
 
 async function emailUser(req, res, next) {
+  // The pricing page and the terms promise a refund in the first 30 days, so
+  // a refund that failed, wholly or for some invoices, must reach a person.
+  // Not awaited: the account is gone either way, and a failed send is logged.
+  if (req.refund && (req.refund.error || req.refund.failedInvoices?.length)) {
+    Email.REFUND_FAILED(
+      "",
+      Object.assign({}, req.user, { refund: req.refund })
+    );
+  }
+
   try {
     if (req.refund?.issued) {
       await Email.DELETED_FIRST_PERIOD(
@@ -309,6 +319,7 @@ async function issueStripeRefund(req, now) {
   let amount = 0;
   const refunds = [];
   const invoices = [];
+  const failedInvoices = [];
 
   for (const { invoice } of eligibleInvoices) {
     const target = stripe.invoiceRefundTarget(invoice);
@@ -324,6 +335,7 @@ async function issueStripeRefund(req, now) {
       // Once one is refunded, the rest are logged and the email still goes
       if (!first) throw error;
       console.error("Stripe refund failed:", invoice.id, error);
+      failedInvoices.push(invoice.id);
       continue;
     }
 
@@ -350,6 +362,7 @@ async function issueStripeRefund(req, now) {
     ...first.target,
     refunds,
     invoices,
+    failedInvoices,
     amount,
     currency,
     amountPretty: formatAmount(amount, currency),

@@ -1,0 +1,16 @@
+Refund failed for a deleted account
+
+{{#refund.issued}}
+{{email}} deleted their account within the first month and was refunded {{refund.amountPretty}} via Stripe, but the refunds for these invoices failed: {{refund.failedInvoices}}. Their account is deleted and their email says they were refunded. Refund the rest by hand.
+{{/refund.issued}}
+{{^refund.issued}}
+{{email}} deleted their account within the first month, so they were owed a refund, but it failed: {{refund.error}}. Their account is deleted and they got the ordinary deletion email, which does not mention a refund. Refund them by hand{{#refund.providerPretty}} on {{refund.providerPretty}}{{/refund.providerPretty}} and let them know.
+{{/refund.issued}}
+
+{{#subscription.customer}}
+- Stripe customer: {{subscription.customer}}
+{{/subscription.customer}}
+{{#paypal.id}}
+- PayPal subscription: {{paypal.id}}
+{{/paypal.id}}
+- User ID: {{uid}}
