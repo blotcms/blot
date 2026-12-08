@@ -133,21 +133,25 @@ function signature(rule) {
   ]);
 }
 
-let ensured = null;
+const ensured = new Map();
 
-// Resolves with { bypass, pages } GUIDs. Once per process: rules are only
-// changed by this code and by hand.
-function ensure(zoneID) {
-  if (!ensured)
-    ensured = sync(zoneID).catch((err) => {
-      ensured = null;
-      throw err;
-    });
-  return ensured;
+// Resolves with { bypass, pages } GUIDs. Once per zone and process: rules
+// are only changed by this code and by hand.
+function ensure(zoneID, storageName) {
+  const id = zoneID + ":" + storageName;
+  if (!ensured.has(id))
+    ensured.set(
+      id,
+      sync(zoneID, storageName).catch((err) => {
+        ensured.delete(id);
+        throw err;
+      })
+    );
+  return ensured.get(id);
 }
 
-async function sync(zoneID) {
-  const zone = await storage.zone();
+async function sync(zoneID, storageName) {
+  const zone = await storage.zone(storageName);
   const existing = await api.rules(zoneID);
   const guids = {};
 

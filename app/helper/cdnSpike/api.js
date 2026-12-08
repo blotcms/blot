@@ -20,8 +20,12 @@ async function call(path, body, method = "POST") {
     throw new Error(`CDN API ${path}: ${res.status} ${text}`.slice(0, 300));
   }
 
-  return method === "GET" ? res.json() : null;
+  if (method === "DELETE") return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
+
+exports.call = call;
 
 // Switches an edge rule of the zone on or off. The rule's GUID goes in the
 // path; the body's Id is an integer in the API's schema, so it is left out.

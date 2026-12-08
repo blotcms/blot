@@ -208,7 +208,7 @@ async function crawl(originHost, publicHost, onPage) {
   return { pages, assets, home, homeError, homeLinks };
 }
 
-async function stage(blogID, originHost, publicHost) {
+async function stage(blogID, originHost, publicHost, storageName) {
   const started = Date.now();
   const stored = await client.hGetAll(keys.pages(blogID));
   const result = { pages: 0, uploaded: 0, deleted: 0, assets: 0 };
@@ -222,7 +222,7 @@ async function stage(blogID, originHost, publicHost) {
     async (path, body) => {
       const hash = sha(body);
       if (stored[path] === hash) return;
-      await storage.put(storagePath(path), body);
+      await storage.put(storageName, storagePath(path), body);
       changed.set(path, hash);
     }
   );
@@ -264,7 +264,7 @@ async function stage(blogID, originHost, publicHost) {
 
   const gone = Object.keys(stored).filter((path) => !pages.has(path));
   await pool(gone, async (path) => {
-    await storage.remove(storagePath(path));
+    await storage.remove(storageName, storagePath(path));
     await client.hDel(keys.pages(blogID), path);
     result.deleted++;
   });
@@ -284,7 +284,7 @@ async function stage(blogID, originHost, publicHost) {
     // A file left out of storage is fetched from the CDN host by the zone's
     // script, and staged again next run
     if (res.status !== 200 || res.tooBig) return;
-    await storage.put(storagePath(path), res.body);
+    await storage.put(storageName, storagePath(path), res.body);
     await client.sAdd(keys.assets(blogID), path);
     result.assets++;
   });

@@ -63,8 +63,9 @@ module.exports = async function vhosts(req, res, next) {
     // x-<handle>.<host>) would be cached by the proxy under a host that
     // blog.flushCache never purges, so a copy kept there could outlive a
     // change such as turning on password protection.
-    // The CDN prototype's origin-only host (#3259) serves the fenced blog
-    const cdnOrigin = cdnSpike.isOriginHost(host, blog);
+    // The CDN prototype's origin-only host (#3259) serves a site the CDN
+    // serves, as if it were on the host readers use
+    const cdnOrigin = await cdnSpike.originSite(host, blog);
 
     if (identifier.handle && !cdnOrigin)
       redirect = canonical(req, host, blog, previewTemplate) || redirect;
@@ -134,7 +135,7 @@ module.exports = async function vhosts(req, res, next) {
     // The CDN fetches pages on the origin-only host, which render as if they
     // were on the host readers use
     if (cdnOrigin) {
-      req.originalHost = cdnSpike.publicHost();
+      req.originalHost = cdnOrigin.host;
       req.cdnSpikeOrigin = true;
     }
 

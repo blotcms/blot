@@ -167,8 +167,8 @@ async function acquire(blogID, options = {}) {
     addPendingSync(blogID, syncID);
     log("Successfully acquired lock on folder");
     // Changes go live file by file from here, so the CDN prototype (#3259)
-    // starts switching its bypass on now. Returns at once for other blogs.
-    if (cdnSpike.fenced(blogID)) await cdnSpike.hold(blogID, syncID);
+    // starts switching its bypass on now. One Redis read for other blogs.
+    await cdnSpike.hold(blogID, syncID);
   } catch (err) {
     log("Failed to acquire lock on folder");
     throw new Error("Failed to acquire folder lock", { cause: err });
@@ -450,7 +450,7 @@ async function acquire(blogID, options = {}) {
         log("Failed to release lock", err.message);
         releaseError = err;
       }
-      if (cdnSpike.fenced(blogID)) await cdnSpike.release(blogID, syncID);
+      await cdnSpike.release(blogID, syncID);
     }
 
     if (syncError || releaseError) throw syncError || releaseError;

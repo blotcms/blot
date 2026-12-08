@@ -38,7 +38,7 @@ exports.get = async (req, res, next) => {
       };
     });
 
-  // The CDN prototype (#3259), shown only for the blog it is fenced to
+  // The CDN prototype (#3259), shown only for a site with CDN settings
   let cdn;
   try {
     cdn = await cdnSpike.status(req.blog.id);

@@ -37,18 +37,22 @@ module.exports = async function flushCache(blogID, former = {}) {
   }
 
   // The CDN prototype's origin-only host (#3259) is cached like any other,
-  // and a change to the site starts or extends a run of its publish steps
-  if (blog.handle && cdnSpike.fenced(blogID)) {
+  // and a change to the site starts or extends a run of its publish steps.
+  // The run stages the origin-only host once the site has been quiet for a
+  // moment, so the purge counts as a change too: staging must never crawl
+  // what the proxy cached before it
+  const spike = blog.handle
+    ? await cdnSpike.site(blogID).catch(() => null)
+    : null;
+  if (spike) {
     affectedHosts.push(cdnSpike.originHost(blog.handle));
-    if (former.handle && former.handle !== blog.handle)
+    affectedHosts.push(cdnSpike.fallbackHost(blog.handle));
+    if (former.handle && former.handle !== blog.handle) {
       affectedHosts.push(cdnSpike.originHost(former.handle));
+      affectedHosts.push(cdnSpike.fallbackHost(former.handle));
+    }
     cdnSpike.pulse(blogID, "change");
   }
-
-  // The prototype stages the origin-only host once the site has been quiet
-  // for a moment, so the purge counts as a change too: staging must never
-  // crawl what the proxy cached before it
-  const spike = blog.handle && cdnSpike.fenced(blogID);
 
   // We make sure to empty cache directories when deleting a blog
   // This can be done in the background since it's not critical
