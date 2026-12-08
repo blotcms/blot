@@ -21,10 +21,10 @@ async function call(path, body) {
   }
 }
 
-// Switches an edge rule of the zone on or off
+// Switches an edge rule of the zone on or off. The rule's GUID goes in the
+// path; the body's Id is an integer in the API's schema, so it is left out.
 exports.setRule = (zoneID, ruleID, enabled) =>
   call(`/pullzone/${zoneID}/edgerules/${ruleID}/setEdgeRuleEnabled`, {
-    Id: ruleID,
     Value: enabled,
   });
 
