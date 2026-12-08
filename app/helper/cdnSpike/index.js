@@ -39,6 +39,9 @@ const LONG_RUN_MS = 5 * 60 * 1000;
 // which only makes pages slower.
 const RUN_TTL_S = 30;
 const TICK_MS = 1000;
+// Before a new run when switching the rule on failed
+const RETRY_MS = 10 * 1000;
+const RETRIES = 5;
 const HISTORY = 20;
 
 const keys = {
@@ -129,14 +132,14 @@ async function pulse(blogID, reason) {
   }
 }
 
-async function touch(blogID, reason) {
+async function touch(blogID, reason, attempt = 0) {
   await client.set(keys.activity(blogID), String(Date.now()));
   const runID = Date.now().toString(36) + Math.random().toString(36).slice(2);
   const won = await client.set(keys.run(blogID), runID, {
     NX: true,
     EX: RUN_TTL_S,
   });
-  if (won) drive(blogID, runID, reason);
+  if (won) drive(blogID, runID, reason, attempt);
 }
 
 async function active(blogID, now) {
@@ -151,7 +154,7 @@ async function lastActivity(blogID) {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Runs in the background in the process that started the run. Never rejects.
-async function drive(blogID, runID, reason) {
+async function drive(blogID, runID, reason, attempt) {
   const t = { reason, opened: Date.now() };
   let next = null;
 
@@ -199,6 +202,11 @@ async function drive(blogID, runID, reason) {
   } catch (err) {
     t.error = err.message;
     console.error("[cdn-spike] run failed", blogID, err.message);
+    // The rule never went on, so nothing was invalidated: try again shortly
+    if (!t.ruleOn && attempt < RETRIES) {
+      await wait(RETRY_MS);
+      next = "retry";
+    }
   }
 
   await record(blogID, t);
@@ -207,7 +215,7 @@ async function drive(blogID, runID, reason) {
     // Only delete the key while it is still this run's
     if ((await client.get(keys.run(blogID))) === runID)
       await client.del(keys.run(blogID));
-    if (next) await touch(blogID, next);
+    if (next) await touch(blogID, next, next === "retry" ? attempt + 1 : 0);
   } catch (err) {
     console.error("[cdn-spike] run end", blogID, err.message);
   }
