@@ -2,12 +2,14 @@
 // card without a date which the maintainer places in the timeline to show off
 // one of the sites in app/documentation/featured/sites.txt.
 //
-//   node scripts/discover/screenshot.js <featured host> [--file <image>]
-//     [--below <post URL or ID>]
+//   node scripts/discover/screenshot.js <featured host or page URL>
+//     [--file <image>] [--below <post URL or ID>]
 //
-// The home page is screenshotted at the desktop size, in the sandbox's browser
-// jail on production. --file uses an image of your own instead. The card goes
-// at the top of the timeline, or with --below just under that post. Its text
+// The home page, or the page whose URL is given (e.g.
+// https://example.com/works), is screenshotted at the desktop size, in the
+// sandbox's browser jail on production, and the card links to that page.
+// --file uses an image of your own instead. The card goes at the top of the
+// timeline, or with --below just under that post. Its text
 // is set with manage.js set-text, and it is removed with manage.js remove.
 // The site must have Discover on: unlike add.js, this doesn't turn it on.
 
@@ -24,7 +26,7 @@ const SITES = join(__dirname, "../../app/documentation/featured/sites.txt");
 function usage(message) {
   if (message) console.error(message + "\n");
   console.error(
-    "Usage: node scripts/discover/screenshot.js <featured host> [--file <image>] [--below <post URL or ID>]"
+    "Usage: node scripts/discover/screenshot.js <featured host or page URL> [--file <image>] [--below <post URL or ID>]"
   );
   process.exit(2);
 }
@@ -38,10 +40,9 @@ function parse(argv) {
     } else if (argv[i] === "--below" && argv[i + 1] !== undefined) {
       options.below = argv[++i];
     } else if (!argv[i].startsWith("--") && !options.host) {
-      options.host = argv[i]
-        .replace(/^https?:\/\//, "")
-        .replace(/\/.*$/, "")
-        .toLowerCase();
+      const address = argv[i].replace(/^https?:\/\//, "");
+      options.host = address.replace(/\/.*$/, "").toLowerCase();
+      options.path = address.slice(address.indexOf("/") + 1 || address.length);
     } else {
       usage("Unknown argument: " + argv[i]);
     }
@@ -97,9 +98,12 @@ async function main(argv) {
 
   const data = options.file
     ? await fs.readFile(options.file)
-    : await capture("https://" + host);
+    : await capture("https://" + host + "/" + (options.path || ""));
 
-  const record = await Discover.addScreenshot(blog.id, data, { score });
+  const record = await Discover.addScreenshot(blog.id, data, {
+    score,
+    path: "/" + (options.path || ""),
+  });
 
   console.log("Added screenshot", record.id, "of", host);
 }
