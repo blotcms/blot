@@ -587,6 +587,19 @@ a.bordered-button {
 
 .template-showcase .template-similar .home-template-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+/* Its heading in the Colors and Fonts labels' type
+   (.template-customise-heading) */
+.template-showcase .template-similar h2 {
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: normal;
 }
 
 /* Two on phones, so none is left alone on a row */
