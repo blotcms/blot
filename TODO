@@ -1669,6 +1669,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Stop app-e2e failing when the app container exits at start
+- 8 Dec 2026: in "Start the stack", `blot-proxy-e2e-app-1` exited (1) about 3 s after starting, before any test ran; the log shows no error from the app. Failed on master at 8a2272161 (#3263, which only turns HTTP/2 and HTTP/3 on in the proxy) and passed on a re-run: https://github.com/blotcms/blot/actions/runs/48154696509/job/147790782257
+- Investigate: make the step print the app container's logs when it exits, then see whether it is Redis not yet accepting connections or a port clash like the :443 entry below.
+
 Fix the multiple-source build specs timing out
 - 8 Dec 2026: `app/build/tests/multiple.js`, "aggregates convertible files inside a + folder" and "lets a later source file clear an earlier scalar value", both timed out after 5000 ms ("Async callback was not invoked"). Failed in test 1 (app/build shard, seed 19718) on #3258 at af3b8cc9f, which only changes proxy config: https://github.com/blotcms/blot/actions/runs/48067078777/job/147479792921
 - Investigate: which conversion in those specs is slow (Pandoc or the KaTeX plugin under load), and whether the shard's parallel lanes push them past the default timeout.
