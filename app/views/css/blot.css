@@ -1606,6 +1606,24 @@ ul.pill-navigation {
   transition: opacity 0.3s ease;
 }
 
+/* On the video screen the controls leave the picture: a bar across the
+   whole foot of the screen, lined up with the close button, which may
+   overlap the video. Fixed rather than absolute, so they stay in the
+   player's markup and go full screen with it; the player creates no
+   containing block (no transform or filter), so they aren't clipped */
+.watch-screen .video-player-controls {
+  position: fixed;
+  z-index: 100;
+  padding: 48px 4rem 20px;
+}
+
+@media (max-width: 768px) {
+  .watch-screen .video-player-controls {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+}
+
 .video-player.is-idle .video-player-controls {
   opacity: 0;
 }

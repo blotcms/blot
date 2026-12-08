@@ -369,7 +369,8 @@
       updateTime();
     });
 
-    player.addEventListener("pointermove", function () {
+    // Anywhere on the screen, since the controls sit below the picture
+    screen.addEventListener("pointermove", function () {
       showControls();
       if (!video.paused) hideControlsSoon();
     });
