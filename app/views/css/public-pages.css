@@ -1595,3 +1595,95 @@
     height: 120px;
   }
 }
+
+/* -- The fonts page (templates/fonts.html) ------------------------------ */
+
+/* The types and the search on one row, as /templates has them
+   (css/blot.css, .templates-controls), wrapping on phones */
+.documentation-article > .font-list-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 24px 0 0;
+}
+
+.documentation-article > .font-list-controls[hidden] {
+  display: none;
+}
+
+.font-list-controls .site-dashboard-search {
+  width: 220px;
+  margin-left: 0;
+}
+
+.documentation-article > .font-list-status {
+  margin: 16px 0 0;
+  color: var(--light-text-color);
+  font-size: var(--small-font-size);
+}
+
+.documentation-article > .font-list-status:empty {
+  display: none;
+}
+
+/* The fonts in the tool cells (css/home.css), each its specimen at the
+   cell's height, left-aligned and shrunk to fit a narrow cell; four to a
+   row at most, two on phones */
+.documentation-article > .tool-cells.font-list {
+  --tool-cells-icon: 28px;
+}
+
+@media (min-width: 1300px) {
+  .documentation-article > .tool-cells.font-list {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.font-list li {
+  display: flex;
+  align-items: center;
+  height: var(--tool-cells-icon);
+}
+
+.font-list li[hidden] {
+  display: none;
+}
+
+.font-list-specimen {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 20px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.font-list-name {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .font-list-controls .site-dashboard-search,
+  .font-list-controls .folder-filters {
+    width: 100%;
+  }
+
+  .font-list-controls .folder-filters {
+    display: flex;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .font-list-controls .folder-filters__item {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}

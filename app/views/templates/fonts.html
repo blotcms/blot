@@ -1,30 +1,47 @@
-<h1>Fonts</h1>
+<!-- Every font Blot offers, in the public pages' layout (css/public-pages.css):
+     the title, a line on using them, then the types and a search, as
+     /templates has them (css/list-controls.css), over the fonts in the
+     homepage's tool cells (css/home.css, .tool-cells), each its specimen,
+     its name drawn in it (documentation/fonts.js). js/font-list.js
+     filters them in the page; without it the controls stay hidden -->
+<div class="documentation-layout public-page">
+  <div class="documentation-article has-trail" data-font-list>
+    <!-- The title as a breadcrumb under Templates, at the templates
+         index's size, as Questions' subpages have it -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/templates">Templates</a></li>
+        <li aria-current="page"><span class="truncate">Fonts</span></li>
+      </ol>
+    </nav>
+    <h1>Fonts</h1>
 
-<p>Pick any of these fonts in the template editor on your dashboard. Or edit the template’s code to use any font you like.</p>
+    <p>Pick any of these fonts in the template editor on your dashboard, or edit a template’s code to use any font you like.</p>
 
-<style type="text/css">
-    #font-list {max-width: 700px;}
+    <div class="font-list-controls" hidden>
+      <nav class="folder-filters" aria-label="Font types">
+        <button type="button" class="folder-filters__item is-selected" data-font-filter="" aria-pressed="true">All</button>
+        <button type="button" class="folder-filters__item" data-font-filter="serif" aria-pressed="false">Serif</button>
+        <button type="button" class="folder-filters__item" data-font-filter="sans" aria-pressed="false">Sans</button>
+        <button type="button" class="folder-filters__item" data-font-filter="mono" aria-pressed="false">Mono</button>
+        <button type="button" class="folder-filters__item" data-font-filter="other" aria-pressed="false">Other</button>
+        <button type="button" class="folder-filters__item" data-font-filter="system" aria-pressed="false">System</button>
+      </nav>
 
-    #font-list > div {
-    border-top: 1px solid var(--border-color);}
-    
-    /* The specimen is a mask over a block of the text color, so the font's
-       name follows the theme, which an <img> of the SVG would not */
-    #font-list .font-specimen {
-        height: 3em;
-        background: var(--text-color);
-        -webkit-mask: var(--specimen) left center / contain no-repeat;
-        mask: var(--specimen) left center / contain no-repeat;
-    }
-</style>
-<br><br>
-<div id="font-list">
-{{#fonts}}
-{{#specimenURL}}
-<div style="margin-bottom:1em;padding-bottom:1em">
-    <div style="max-width: 600px;overflow: hidden;"><div class="font-specimen" role="img" aria-label="{{name}}" style="--specimen: url('{{{specimenURL}}}'); width: calc(3em * {{specimenWidth}} / {{specimenHeight}})"></div></div>
-    <div style="margin-top:-0.5em; var(--small-font-size);color:var(--light-text-color)">{{name}}</div> 
-</div>
-{{/specimenURL}}
-    {{/fonts}}
+      <div class="site-dashboard-search">
+        <input type="search" placeholder="Search" aria-label="Search fonts" autocomplete="off" data-font-search>
+      </div>
+    </div>
+
+    <p class="font-list-status" role="status" data-font-status></p>
+
+    <ul class="tool-cells tool-cells-small font-list" role="list">
+      {{#fonts}}
+      <li data-font-tags="{{tagsString}}" data-font-name="{{name}}">
+        {{#specimenURL}}<img class="font-list-specimen" src="{{{specimenURL}}}" width="{{specimenWidth}}" height="{{specimenHeight}}" alt="{{name}}" loading="lazy" decoding="async">{{/specimenURL}}
+        {{^specimenURL}}<span class="font-list-name" style="font-family: {{stack}};">{{name}}</span>{{/specimenURL}}
+      </li>
+      {{/fonts}}
+    </ul>
+  </div>
 </div>

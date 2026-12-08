@@ -142,6 +142,7 @@ documentation.get(
     "/questions/{*splat}",
     "/discover/people",
     "/discover/people/:category",
+    "/templates/fonts",
   ],
   (req, res, next) => {
     res.locals.mainClass = "home-content";

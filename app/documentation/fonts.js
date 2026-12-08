@@ -8,7 +8,11 @@ const FONTS = require("blog/static/fonts").map((font) => {
       cdn: { origin: config.cdn.origin },
     },
   });
-  return { ...font, ...specimen(font) };
+  return {
+    ...font,
+    ...specimen(font),
+    tagsString: (font.tags || []).join(" "),
+  };
 });
 
 module.exports = function (req, res, next) {
