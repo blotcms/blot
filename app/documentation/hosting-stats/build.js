@@ -182,52 +182,63 @@ const downBetween = (outages, from, to) =>
     0
   );
 
-// Weeks from Sunday to Saturday, as the columns of GitHub's contributions
-// calendar, ending with this week. Each column names its month when the
-// month's first day falls in it.
+// The past CALENDAR_DAYS days in columns of seven, filled backwards from
+// today at the foot of the last column, so the last column is always full
+// and the first holds what is left over at its foot. Not weekdays: a row
+// is the same weekday all along, but no row is any one weekday. Each
+// column names its month when the month's first day falls in it.
 function calendar(outages, monitoredSince, now) {
   const today = startOfDay(now);
   const first = today - (CALENDAR_DAYS - 1) * DAY;
-  const firstSunday = first - new Date(first).getUTCDay() * DAY;
 
-  const weeks = [];
+  const days = [];
   let upDays = 0;
   let counted = 0;
 
-  for (let sunday = firstSunday; sunday <= today; sunday += 7 * DAY) {
-    const days = [];
-    let month = "";
-
-    for (let i = 0; i < 7; i++) {
-      const day = sunday + i * DAY;
-      const date = new Date(day);
-      if (date.getUTCDate() === 1) month = MONTHS[date.getUTCMonth()];
-
-      if (day < first || day > today) {
-        days.push({ state: "outside", title: "" });
-        continue;
-      }
-
-      if (day + DAY <= monitoredSince) {
-        days.push({ state: "none", title: `${dayLabel(day)}: no data` });
-        continue;
-      }
-
-      const down = downBetween(outages, day, Math.min(day + DAY, now)) / 1000;
-      counted++;
-      if (!down) upDays++;
-      days.push({
-        state: down ? "down" : "up",
-        title: `${dayLabel(day)}: ${down ? duration(down) + " down" : "no downtime"}`,
-      });
+  for (let day = first; day <= today; day += DAY) {
+    if (day + DAY <= monitoredSince) {
+      days.push({ day, state: "none", title: `${dayLabel(day)}: no data` });
+      continue;
     }
 
-    weeks.push({ month, days });
+    const down = downBetween(outages, day, Math.min(day + DAY, now)) / 1000;
+    counted++;
+    if (!down) upDays++;
+    days.push({
+      day,
+      state: down ? "down" : "up",
+      title: `${dayLabel(day)}: ${down ? duration(down) + " down" : "no downtime"}`,
+    });
+  }
+
+  return { ...columns(days), up_days: upDays, days: counted };
+}
+
+// Days (oldest first, each { day, state, title }, day a UTC midnight) in
+// columns of seven ending with the last, the first padded at its top
+function columns(days) {
+  const padded = Array.from({ length: (7 - (days.length % 7)) % 7 }, () => ({
+    state: "outside",
+    title: "",
+  })).concat(days);
+
+  const weeks = [];
+  for (let i = 0; i < padded.length; i += 7) {
+    const column = padded.slice(i, i + 7);
+    const firstOfMonth = column.find(
+      ({ day }) => day !== undefined && new Date(day).getUTCDate() === 1
+    );
+    weeks.push({
+      month: firstOfMonth
+        ? MONTHS[new Date(firstOfMonth.day).getUTCMonth()]
+        : "",
+      days: column.map(({ state, title }) => ({ state, title })),
+    });
   }
 
   // The first column names its month if no later column in it does
-  if (!weeks[0].month) {
-    const month = MONTHS[new Date(first).getUTCMonth()];
+  if (!weeks[0].month && days.length) {
+    const month = MONTHS[new Date(days[0].day).getUTCMonth()];
     if (!weeks.slice(1, 3).some((week) => week.month)) weeks[0].month = month;
   }
 
@@ -235,13 +246,11 @@ function calendar(outages, monitoredSince, now) {
     weeks,
     months: timeline(weeks),
     width: weeks.length * WEEK_PX - (WEEK_PX - DOT_PX),
-    up_days: upDays,
-    days: counted,
   };
 }
 
 // The months along the calendar's timeline, evenly spaced a twelfth of a
-// year apart (css/documentation-layout.css): the latest at the week it
+// year apart (css/documentation-layout.css): the latest at the column it
 // begins in, the rest back from it, so each lands within a week of where
 // it begins. left is in pixels from the calendar's left edge
 function timeline(weeks) {
@@ -391,7 +400,10 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (require.main === module)
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+
+module.exports = { columns };

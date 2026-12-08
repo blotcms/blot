@@ -24,9 +24,9 @@
 <li><b class="{{longest_outage_class}}"><span class="stat-long">{{longest_outage_long}}</span><span class="stat-short">{{longest_outage}}</span></b> Longest outage, past 12 months</li>
 </ul>
 
-<!-- Each square a day of the past year, weeks as columns from Sunday
-     to Saturday, as GitHub's contributions calendar, under a timeline
-     notched at each month -->
+<!-- Each square a day of the past year, in columns of seven filled
+     back from today at the bottom right, so the last column is always
+     full, under a timeline notched at each month and ending in a dot -->
 {{#calendar}}
 <figure class="uptime-calendar">
 <div class="uptime-calendar-grid" role="img" aria-label="No downtime on {{up_days}} of the past {{days}} days">
