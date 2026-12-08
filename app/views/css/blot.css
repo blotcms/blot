@@ -914,6 +914,7 @@ a.bordered-button {
 .template-font-more,
 .template-font-more:hover {
   justify-content: flex-start;
+  padding-left: 0;
   background: transparent;
   color: rgb(51, 51, 51);
 }
@@ -927,6 +928,13 @@ a.bordered-button {
   min-width: 0;
   padding: 0;
   border-radius: 50%;
+  background: #f1f1f1;
+}
+
+/* The same greys as the font cards beside it */
+.template-font-more:hover .small-button {
+  border-color: transparent;
+  background: #e8e8e8;
 }
 
 .template-font-more svg {
