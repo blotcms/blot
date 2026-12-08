@@ -417,15 +417,6 @@ a.bordered-button {
   color: #767676;
 }
 
-/* The category it's in as a pill (css/public-pages.css, .link-pill), at
-   the foot of the sidebar, 24px under the folder or notes above it */
-.template-folder-wrapper .template-page-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-}
-
 /* Create a website, View demo and Download folder, one to a row under
    the template's name, each the sidebar's full width so they line up
    with the folder card below. Pills as the header's buttons
@@ -751,18 +742,16 @@ a.bordered-button {
   font-size: 14px;
 }
 
-/* The sentence above them, in the sidebar's grey */
-.template-customise-more {
+/* The template's introduction above them, in the page's text colour */
+.template-intro {
   align-self: stretch;
-  margin: 0;
-  color: var(--light-text-color);
-  font-size: 13px;
+  margin: 0 0 8px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
-.template-customise-more a {
-  color: inherit;
-  text-decoration: underline;
+.template-intro:empty {
+  display: none;
 }
 
 /* The colour palettes (documentation/build/template-palettes.js) and fonts

@@ -89,8 +89,11 @@
              template-palettes.js) and a short list of fonts for each of its
              font settings (documentation/build/template-fonts.js), run by
              js/template-customise.js, which js/template-modal.js loads -->
+        <!-- The README's first paragraph (documentation/build/templates.js),
+             then, with the colours and fonts to try, that anything else can
+             be changed -->
+        <p class="template-intro">{{{intro}}}{{#customise}} Change anything else once you create your site, down to <a href="/developers">its source</a>.{{/customise}}</p>
         {{#customise}}
-        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
             data-script="{{#cdn}}/template-customise.min.js{{/cdn}}">
@@ -134,12 +137,6 @@
         </div>
         {{/README}}
 
-        {{#templateCategories.length}}
-        <!-- The category it's in, a pill to its list, at the sidebar's foot -->
-        <p class="template-page-categories">
-            {{#templateCategories}}<a class="link-pill" href="{{href}}">{{name}}</a>{{/templateCategories}}
-        </p>
-        {{/templateCategories.length}}
 
 
 

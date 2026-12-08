@@ -97,13 +97,6 @@ const sidebarForCategory = (slug) => {
   return fs.readFileSync(sidebarPath, "utf8");
 };
 
-// The categories a template is in, each a label on its page linking to
-// that category's list (template.html)
-const categoriesForTemplate = (slug) =>
-  categories
-    .filter((category) => category.templates.includes(slug))
-    .map(({ name, slug }) => ({ name, href: `/templates/for-${slug}` }));
-
 const cdn = () => (text, render) => `{{#cdn}}${render(text)}{{/cdn}}`;
 
 const DEFAULT_FOLDER_PREVIEW = `Pages
@@ -707,12 +700,21 @@ module.exports = async () => {
         .replace(/}}/g, "}<!---->}");
     }
 
+    // The README's first paragraph introduces the template above its
+    // colours and fonts, followed by the note that anything else can be
+    // changed (template.html); the rest stays below them
+    const first = /^\s*<p>([\s\S]*?)<\/p>\s*/.exec(templateData.README || "");
+    if (first) {
+      templateData.intro = first[1];
+      templateData.README =
+        templateData.README.slice(first[0].length).trim() || undefined;
+    }
+
     templateData.folder_preview = folderPreviewForTemplate(
       template,
       manifest,
       SERVED_CDN_ORIGIN
     );
-    templateData.templateCategories = categoriesForTemplate(template.slug);
 
     await renderView(
       "template.html",
