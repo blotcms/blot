@@ -340,7 +340,6 @@ const customiseFor = (template, locals) => {
     origin: `${config.protocol}preview-of-${template.slug}-on-${template.demo_folder}.{{host}}`,
     palettes,
     fonts,
-    singleFontInput: fonts.length === 1,
   };
 };
 

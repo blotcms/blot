@@ -86,8 +86,9 @@
 
         <!-- Under the folder, the template's colours and fonts to try on
              its demo: colour palettes (documentation/build/
-             template-palettes.js) and a short list of fonts for each of its
-             font settings (documentation/build/template-fonts.js), run by
+             template-palettes.js) and a short list of fonts, paired when it has
+             more than one font setting (documentation/build/
+             template-fonts.js), run by
              js/template-customise.js, which js/template-modal.js loads -->
         <!-- The README's first paragraph (documentation/build/templates.js),
              then, with the colours and fonts to try, that anything else can
@@ -114,12 +115,12 @@
             {{/palettes.length}}
             {{#fonts}}
             <fieldset class="template-customise-group template-fonts">
-                <legend class="template-customise-heading">{{#singleFontInput}}Font{{/singleFontInput}}{{^singleFontInput}}{{label}}{{/singleFontInput}}</legend>
+                <legend class="template-customise-heading">Font</legend>
                 <div class="template-font-list">
                     {{#options}}
                     <label class="{{className}}">
-                        {{#checked}}<input type="radio" name="template-font-{{key}}" value="{{id}}" data-font-key="{{key}}" checked>{{/checked}}
-                        {{^checked}}<input type="radio" name="template-font-{{key}}" value="{{id}}" data-font-key="{{key}}">{{/checked}}
+                        {{#checked}}<input type="radio" name="template-font" value="{{id}}" data-fonts="{{json}}" checked>{{/checked}}
+                        {{^checked}}<input type="radio" name="template-font" value="{{id}}" data-fonts="{{json}}">{{/checked}}
                         {{#specimenURL}}<img class="template-font-specimen" src="{{specimenURL}}" width="{{specimenWidth}}" height="{{specimenHeight}}" alt="{{name}}" loading="lazy" decoding="async">{{/specimenURL}}
                         {{^specimenURL}}<span class="template-font-name" style="font-family: {{stack}};">{{name}}</span>{{/specimenURL}}
                     </label>

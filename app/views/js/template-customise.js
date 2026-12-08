@@ -1,8 +1,8 @@
 // A template's page on the brochure (templates/template.html), in the
 // modal over /templates (js/template-modal.js) or on its own, lets a
 // visitor try the template's colours, as palettes (documentation/build/
-// template-palettes.js), and its fonts, from a short list for each of its
-// font settings (documentation/build/template-fonts.js). The first change
+// template-palettes.js), and its fonts, from a short list, paired when it has more than
+// one font setting (documentation/build/template-fonts.js). The first change
 // replaces the screenshot with a spinner, then the template's demo site
 // rendered with the choices (blog/middleware/demo-overrides.js), in an
 // iframe of preview-of-<template>-on-<demo blog>.<host>. Each later change
@@ -33,11 +33,14 @@ function query(customise) {
     }
   }
 
-  customise
-    .querySelectorAll("input[data-font-key]:checked")
-    .forEach((input) => {
-      params[input.getAttribute("data-font-key")] = input.value;
-    });
+  const font = customise.querySelector('input[name="template-font"]:checked');
+  if (font) {
+    try {
+      Object.assign(params, JSON.parse(font.getAttribute("data-fonts")));
+    } catch (e) {
+      // A choice that can't be read leaves the template's own fonts
+    }
+  }
 
   return params;
 }
