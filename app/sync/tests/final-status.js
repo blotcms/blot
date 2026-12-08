@@ -48,12 +48,14 @@ describe("sync's final status", function () {
   });
 
   it("says the sync failed when it threw without writing an error", async function () {
+    var thrown = new Error("boom");
+
     await expectAsync(
       sync(this.blog.id, async function (folder) {
         folder.status("Downloading /c.txt");
-        throw new Error("boom");
+        throw thrown;
       })
-    ).toBeRejectedWithError("boom");
+    ).toBeRejectedWith(thrown);
 
     expect(await latest(this.blog.id, "Error syncing folder")).toBe(
       "Error syncing folder"
