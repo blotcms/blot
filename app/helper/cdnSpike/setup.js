@@ -123,8 +123,11 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     await api.call(`/pullzone/${zone.Id}`, { MiddlewareScriptId: script.Id });
     log("script", script.Id);
 
-    // Off, except the always-on ones, until the first run switches them
-    await rules.ensure(zone.Id, storage.Name);
+    // The bypass stays on until the site is switched on from its Flags page,
+    // as setEnabled(false) leaves it: until then no change starts a run, so
+    // nothing would purge a page the zone kept
+    const rule = await rules.ensure(zone.Id, storage.Name);
+    await api.setRule(zone.Id, rule.bypass, true);
     log("rules");
 
     await api.call(`/pullzone/${zone.Id}/addHostname`, { Hostname: host });
@@ -140,6 +143,10 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     await client.del([stagedKeys.pages(blogID), stagedKeys.assets(blogID)]);
     await site.set(blogID, made);
     log("settings written");
+
+    // A request to an origin-only host before now got a redirect, since the
+    // site had no settings, and the proxy keeps it until a purge
+    await flushProxies([originHost(handle), fallbackHost(handle)]);
     return site.get(blogID);
   } catch (err) {
     log("setup failed, taking down what was made:", err.message);
