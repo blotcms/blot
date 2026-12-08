@@ -1571,17 +1571,197 @@ ul.pill-navigation {
     margin-right: 0.5em;
   }
 
-.video-embed {
+/* The video's player (partials/video.html, js/watch.js): the picture
+   fills a 16:9 box and the controls sit along its foot, over a shade that
+   fades out with them while the video plays and the pointer is still */
+.video-player {
   position: relative;
-  padding-top: 56.25%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+  color: #fff;
 }
 
-.video-embed iframe {
-  border: 0;
-  position: absolute;
-  top: 0;
-  height: 100%;
+.video-player-media {
+  display: block;
   width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+}
+
+.video-player-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px 12px;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.3s ease;
+}
+
+/* On the video screen the controls leave the picture: a bar across the
+   whole foot of the screen, lined up with the close button, which may
+   overlap the video. Fixed rather than absolute, so they stay in the
+   player's markup and go full screen with it; the player creates no
+   containing block (no transform or filter), so they aren't clipped */
+.watch-screen .video-player-controls {
+  position: fixed;
+  z-index: 100;
+  padding: 48px 4rem 20px;
+}
+
+@media (max-width: 768px) {
+  .watch-screen .video-player-controls {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+}
+
+.video-player.is-idle .video-player-controls {
+  opacity: 0;
+}
+
+.video-player.is-idle,
+.video-player.is-idle .video-player-media {
+  cursor: none;
+}
+
+.video-player-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.video-player-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.video-player-button:focus-visible,
+.video-player-seek:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.video-player-button svg {
+  display: block;
+  fill: currentColor;
+}
+
+.video-player-icon-play,
+.video-player-icon-muted,
+.video-player.is-paused .video-player-icon-pause,
+.video-player.is-muted .video-player-icon-sound {
+  display: none !important;
+}
+
+.video-player.is-paused .video-player-icon-play,
+.video-player.is-muted .video-player-icon-muted {
+  display: block !important;
+}
+
+.video-player-time {
+  flex: none;
+  min-width: 2.5em;
+  opacity: 0.85;
+}
+
+/* The seek bar: played in white, buffered in grey, the rest faint. The
+   track is drawn on the input itself, so it works the same in every
+   browser, and only the thumb is styled per engine */
+.video-player-seek {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(
+      to right,
+      #fff var(--progress, 0%),
+      transparent var(--progress, 0%)
+    ),
+    linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.45) var(--buffered, 0%),
+      rgba(255, 255, 255, 0.2) var(--buffered, 0%)
+    );
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.video-player-seek::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.video-player-seek::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.video-player-seek::-moz-range-track {
+  background: transparent;
+}
+
+/* Shown while the video waits for data */
+.video-player-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease 0.3s;
+  animation: video-player-spin 0.8s linear infinite;
+}
+
+.video-player.is-waiting .video-player-spinner {
+  opacity: 1;
+}
+
+@keyframes video-player-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.video-player:fullscreen {
+  border-radius: 0;
+}
+
+.video-player:-webkit-full-screen {
+  border-radius: 0;
 }
 
 body.is-watching .site-brand,
@@ -1624,24 +1804,33 @@ body.watch-page .public-account {
   transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }
 
-.watch-screen .video-embed {
+.watch-screen .video-player {
   width: min(1200px, 90vw, calc(90vh * 16 / 9));
   aspect-ratio: 16 / 9;
-  padding-top: 0;
+}
+
+.watch-screen .video-player:fullscreen {
+  width: 100%;
+  aspect-ratio: auto;
+}
+
+.watch-screen .video-player:-webkit-full-screen {
+  width: 100%;
+  aspect-ratio: auto;
 }
 
 /* Opening, the screen fades to black (css/base.css, .watch-screen) and
    only then the video and its close button fade in. Closing, they go
    first, quickly, and the black fades out after them. */
-.watch-screen .video-embed,
+.watch-screen .video-player,
 .watch-screen .watch-close {
   opacity: 0;
   transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.watch-screen.is-active .video-embed,
+.watch-screen.is-active .video-player,
 .watch-screen.is-active .watch-close,
-body.watch-page .watch-screen .video-embed,
+body.watch-page .watch-screen .video-player,
 body.watch-page .watch-screen .watch-close {
   opacity: 1;
   transition: opacity 0.5s ease 0.45s, background-color 0.2s ease;

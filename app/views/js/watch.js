@@ -1,11 +1,15 @@
-const WATCH_PLAYER_SCRIPT =
-  "https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js";
+// The video (partials/video.html): a black screen over the homepage, or
+// the standalone /watch page, with our own player around Bunny Stream's
+// HLS stream. Pointing at a thumbnail (hover, focus or touch) loads the
+// stream and buffers its opening seconds, so a click usually starts it at
+// once, with sound.
 
 (function () {
   const screen = document.querySelector("[data-watch-screen]");
   if (!screen) return;
 
-  const frame = screen.querySelector("iframe");
+  const player = screen.querySelector("[data-video-player]");
+  const video = player && player.querySelector("video");
   // Every link that opens the video (the homepage's thumbnail and the words
   // under it, the documentation's line and thumbnail); focus goes back to
   // the one that was used
@@ -15,73 +19,399 @@ const WATCH_PLAYER_SCRIPT =
   const standalone = document.body.classList.contains("watch-page");
 
   let active = standalone;
-  let player;
-  let playerPromise;
-  let playerScriptPromise;
 
-  function loadPlayerScript() {
-    if (window.playerjs) return Promise.resolve(window.playerjs);
-    if (playerScriptPromise) return playerScriptPromise;
+  // hls.js plays it wherever Media Source Extensions exist (Safari and iOS
+  // 17.1 and later included), so the video starts at the rendition we
+  // choose. A browser's own HLS player starts with the playlist's first
+  // rendition, 240p, so it is only the fallback for older iPhones
+  const mediaSource = !!(window.MediaSource || window.ManagedMediaSource);
+  const nativeHLS =
+    !mediaSource &&
+    !!video &&
+    video.canPlayType("application/vnd.apple.mpegurl") !== "";
 
-    playerScriptPromise = new Promise(function (resolve, reject) {
+  // While only pointed at, hls.js buffers no more than this many seconds;
+  // once the video plays it buffers as it normally would
+  const WARM_BUFFER = 8;
+  const PLAYING_BUFFER = 30;
+  // hls.js would otherwise fill 60 MB, the whole video at a low rendition,
+  // which is wasted on someone who stops watching
+  const MAX_BUFFER = 60;
+
+  let hls;
+  let ready; // resolves once the video has a source
+  let hlsScript;
+
+  function loadHlsScript() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (hlsScript) return hlsScript;
+
+    hlsScript = new Promise(function (resolve, reject) {
       const script = document.createElement("script");
-      script.src = WATCH_PLAYER_SCRIPT;
+      script.src = player.dataset.hls;
       script.async = true;
       script.onload = function () {
-        resolve(window.playerjs);
+        resolve(window.Hls);
       };
-      script.onerror = reject;
+      script.onerror = function () {
+        hlsScript = null;
+        reject(new Error("hls.js did not load"));
+      };
       document.head.appendChild(script);
     });
 
-    return playerScriptPromise;
+    return hlsScript;
   }
 
-  function createPlayer() {
-    if (player) return Promise.resolve(player);
-    if (playerPromise) return playerPromise;
-    if (!frame) return Promise.resolve();
+  // The first guess at the connection's speed, which picks the first
+  // rendition before hls.js has measured anything
+  function bandwidthEstimate() {
+    const connection = navigator.connection;
+    if (connection && connection.downlink > 0)
+      return connection.downlink * 1e6 * 0.8;
+    return 1e6;
+  }
 
-    // The video is fetched only now: the iframe holds its address in
-    // data-src until someone opens it
-    if (!frame.getAttribute("src")) frame.src = frame.dataset.src;
+  // The rendition to start with, before hls.js has measured the
+  // connection: the smallest that fills the player's pixels on this screen
+  // (its size times the pixel ratio), or the largest there is when none
+  // does. hls.js steps down from there if the video can't keep up. A
+  // connection the browser knows is slow (Save-Data, or 2G and 3G) starts
+  // at the lowest and lets hls.js climb
+  function startLevel(levels) {
+    const connection = navigator.connection;
+    if (
+      connection &&
+      (connection.saveData || /2g|3g/.test(connection.effectiveType || ""))
+    )
+      return lowestLevel(levels);
+    return fillLevel(levels);
+  }
 
-    playerPromise = loadPlayerScript()
-      .then(function (playerjs) {
-        if (!playerjs || !playerjs.Player) return;
+  function lowestLevel(levels) {
+    let lowest = 0;
+    levels.forEach(function (level, index) {
+      if (level.height < levels[lowest].height) lowest = index;
+    });
+    return lowest;
+  }
 
-        player = new playerjs.Player(frame);
-        player.on("ready", function () {
-          if (active) playVideo();
-        });
+  function fillLevel(levels) {
+    const ratio = window.devicePixelRatio || 1;
+    const width = (player.clientWidth || window.innerWidth) * ratio;
+    const height = (player.clientHeight || window.innerHeight) * ratio;
 
-        return player;
+    const order = levels
+      .map(function (level, index) {
+        return { index: index, width: level.width, height: level.height };
       })
-      .catch(function () {
-        // The iframe remains usable if the Player.js helper cannot load.
+      .sort(function (a, b) {
+        return a.height - b.height;
       });
 
-    return playerPromise;
+    // The same test hls.js uses to cap renditions to the player's size
+    const fills = order.find(function (level) {
+      return level.width >= width || level.height >= height;
+    });
+    return (fills || order[order.length - 1]).index;
   }
 
-  function playVideo() {
-    if (!player || !active) return;
+  // Gives the video its source and starts loading it. Called when a
+  // thumbnail is pointed at and again when the video opens
+  function prepare() {
+    if (!video) return Promise.resolve();
+    if (ready) return ready;
 
-    try {
-      const result = player.play();
-      if (result && typeof result.catch === "function")
-        result.catch(function () {});
-    } catch (error) {}
+    video.poster = player.dataset.poster;
+
+    if (nativeHLS) {
+      video.preload = "auto";
+      video.src = player.dataset.src;
+      ready = Promise.resolve();
+      return ready;
+    }
+
+    ready = loadHlsScript()
+      .then(function (Hls) {
+        if (!Hls || !Hls.isSupported()) {
+          video.src = player.dataset.src;
+          return;
+        }
+
+        hls = new Hls({
+          // Never more pixels than the player shows, counting the screen's
+          // pixel density: a phone gets 720p or less, a large retina
+          // window 1440p
+          capLevelToPlayerSize: true,
+          abrEwmaDefaultEstimate: bandwidthEstimate(),
+          maxBufferLength: active ? PLAYING_BUFFER : WARM_BUFFER,
+          maxMaxBufferLength: active ? MAX_BUFFER : WARM_BUFFER,
+          // Loading waits until the start rendition is chosen
+          autoStartLoad: false,
+        });
+
+        hls.on(Hls.Events.MANIFEST_PARSED, function (event, data) {
+          const level = startLevel(data.levels);
+          // hls.js only measures the player a moment after loading starts,
+          // and until then would climb past what the player can show
+          hls.autoLevelCapping = fillLevel(data.levels);
+          hls.startLevel = level;
+          hls.startLoad();
+        });
+
+        hls.on(Hls.Events.ERROR, function (event, data) {
+          if (!data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hls.startLoad();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hls.recoverMediaError();
+          } else {
+            unload();
+          }
+        });
+
+        hls.loadSource(player.dataset.src);
+        hls.attachMedia(video);
+      })
+      .catch(function () {
+        ready = null;
+      });
+
+    return ready;
   }
+
+  function bufferFully() {
+    if (!hls) return;
+    hls.config.maxBufferLength = PLAYING_BUFFER;
+    hls.config.maxMaxBufferLength = MAX_BUFFER;
+  }
+
+  // Empties the player, so a closed video stops downloading
+  function unload() {
+    if (!video) return;
+    if (hls) hls.destroy();
+    hls = null;
+    ready = null;
+    video.removeAttribute("src");
+    video.load();
+    setPaused(true);
+  }
+
+  function play() {
+    if (!video || !active) return;
+    bufferFully();
+
+    const result = video.play();
+    if (!result) return;
+
+    // Without a click (the standalone page, opened by its address) the
+    // browser only lets it start muted
+    result.catch(function (error) {
+      if (error.name !== "NotAllowedError" || video.muted || !active) return;
+      video.muted = true;
+      video.play().catch(function () {});
+    });
+  }
+
+  function start() {
+    // The source is already there (the thumbnail was pointed at, or the
+    // browser plays HLS itself): play inside the click, so it has sound
+    if (hls || (ready && nativeHLS)) {
+      play();
+      return;
+    }
+    // Not loaded yet (a click with no hover first, as on a phone): a play()
+    // inside the click lets Safari play this element with sound later,
+    // once hls.js has attached; the call itself fails, which is expected
+    if (video && !ready) video.play().catch(function () {});
+    prepare().then(play);
+  }
+
+  function togglePlay() {
+    if (!video) return;
+    if (video.paused || video.ended) start();
+    else video.pause();
+  }
+
+  // Controls
+
+  const playButton = player && player.querySelector("[data-video-play]");
+  const muteButton = player && player.querySelector("[data-video-mute]");
+  const fullscreenButton =
+    player && player.querySelector("[data-video-fullscreen]");
+  const seek = player && player.querySelector("[data-video-seek]");
+  const time = player && player.querySelector("[data-video-time]");
+  const durationLabel = player && player.querySelector("[data-video-duration]");
+  let seeking = false;
+  let idleTimer;
+
+  function formatTime(seconds) {
+    seconds = Math.max(0, Math.floor(seconds || 0));
+    const minutes = Math.floor(seconds / 60);
+    const rest = String(seconds % 60).padStart(2, "0");
+    return minutes + ":" + rest;
+  }
+
+  function setPaused(paused) {
+    player.classList.toggle("is-paused", paused);
+    playButton.setAttribute("aria-label", paused ? "Play" : "Pause");
+    if (paused) showControls();
+    else hideControlsSoon();
+  }
+
+  function updateTime() {
+    const duration = video.duration || 0;
+    const current = seeking ? Number(seek.value) : video.currentTime;
+    if (!seeking) seek.value = current;
+    seek.max = duration;
+    seek.setAttribute(
+      "aria-valuetext",
+      formatTime(current) + " of " + formatTime(duration)
+    );
+    seek.style.setProperty(
+      "--progress",
+      duration ? (current / duration) * 100 + "%" : "0%"
+    );
+    time.textContent = formatTime(current);
+    durationLabel.textContent = formatTime(duration);
+  }
+
+  function updateBuffered() {
+    const duration = video.duration || 0;
+    const buffered = video.buffered;
+    let end = 0;
+    for (let i = 0; i < buffered.length; i++) {
+      if (buffered.start(i) <= video.currentTime + 1)
+        end = Math.max(end, buffered.end(i));
+    }
+    seek.style.setProperty(
+      "--buffered",
+      duration ? (end / duration) * 100 + "%" : "0%"
+    );
+  }
+
+  function updateMuted() {
+    player.classList.toggle("is-muted", video.muted);
+    muteButton.setAttribute("aria-label", video.muted ? "Unmute" : "Mute");
+  }
+
+  // The controls fade out while the video plays and the pointer is still,
+  // and come back when it moves or a control has focus
+  function showControls() {
+    clearTimeout(idleTimer);
+    player.classList.remove("is-idle");
+  }
+
+  function hideControlsSoon() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () {
+      if (video.paused || player.contains(document.activeElement)) return;
+      player.classList.add("is-idle");
+    }, 2500);
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (player.requestFullscreen) {
+      player.requestFullscreen().catch(function () {});
+    } else if (player.webkitRequestFullscreen) {
+      player.webkitRequestFullscreen();
+    } else if (video.webkitEnterFullscreen) {
+      // iPhones only put the video itself into full screen, with the
+      // system's own controls
+      video.webkitEnterFullscreen();
+    }
+  }
+
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  if (video) {
+    video.addEventListener("play", function () {
+      setPaused(false);
+    });
+    video.addEventListener("pause", function () {
+      setPaused(true);
+    });
+    video.addEventListener("ended", function () {
+      setPaused(true);
+    });
+    video.addEventListener("timeupdate", updateTime);
+    video.addEventListener("durationchange", updateTime);
+    video.addEventListener("progress", updateBuffered);
+    video.addEventListener("volumechange", updateMuted);
+    video.addEventListener("waiting", function () {
+      player.classList.add("is-waiting");
+    });
+    ["playing", "canplay", "pause", "emptied"].forEach(function (type) {
+      video.addEventListener(type, function () {
+        player.classList.remove("is-waiting");
+      });
+    });
+
+    video.addEventListener("click", togglePlay);
+    video.addEventListener("dblclick", toggleFullscreen);
+    playButton.addEventListener("click", togglePlay);
+    muteButton.addEventListener("click", function () {
+      video.muted = !video.muted;
+    });
+    fullscreenButton.addEventListener("click", toggleFullscreen);
+
+    seek.addEventListener("input", function () {
+      seeking = true;
+      updateTime();
+    });
+    seek.addEventListener("change", function () {
+      seeking = false;
+      video.currentTime = Number(seek.value);
+      updateTime();
+    });
+
+    // Anywhere on the screen, since the controls sit below the picture
+    screen.addEventListener("pointermove", function () {
+      showControls();
+      if (!video.paused) hideControlsSoon();
+    });
+    player.addEventListener("focusin", showControls);
+    player.addEventListener("focusout", function () {
+      if (!video.paused) hideControlsSoon();
+    });
+
+    updateMuted();
+  }
+
+  // Keys while the video is open, as on most video sites. Buttons and the
+  // seek bar keep their own keys
+  document.addEventListener("keydown", function (event) {
+    if (!active || !video || event.metaKey || event.ctrlKey || event.altKey)
+      return;
+    const target = event.target;
+    if (target.closest && target.closest("button, input, a")) return;
+
+    if (event.key === " " || event.key === "k") {
+      togglePlay();
+    } else if (event.key === "ArrowLeft") {
+      video.currentTime = Math.max(0, video.currentTime - 5);
+    } else if (event.key === "ArrowRight") {
+      video.currentTime = Math.min(video.duration || 0, video.currentTime + 5);
+    } else if (event.key === "m") {
+      video.muted = !video.muted;
+    } else if (event.key === "f") {
+      toggleFullscreen();
+    } else {
+      return;
+    }
+    event.preventDefault();
+    showControls();
+    if (!video.paused) hideControlsSoon();
+  });
+
+  // The screen
 
   function setScreenState(isActive) {
-    if (!isActive && player) {
-      try {
-        const result = player.pause();
-        if (result && typeof result.catch === "function")
-          result.catch(function () {});
-      } catch (error) {}
-    }
+    if (!isActive && video) video.pause();
 
     active = isActive;
     document.body.classList.toggle("is-watching", isActive);
@@ -114,7 +444,7 @@ const WATCH_PLAYER_SCRIPT =
     }
 
     setScreenState(true);
-    createPlayer().then(playVideo);
+    start();
     if (close) close.focus();
   }
 
@@ -132,20 +462,30 @@ const WATCH_PLAYER_SCRIPT =
     }
 
     window.history.replaceState({}, "", "/");
-    setScreenState(false);
-    unloadVideo();
-    if (trigger) trigger.focus();
+    hideWatch();
   }
 
-  // Closed, the iframe is emptied again, so the video stops downloading
-  function unloadVideo() {
-    if (standalone || !frame) return;
-    player = null;
-    playerPromise = null;
-    frame.removeAttribute("src");
+  function hideWatch() {
+    if (isFullscreen()) toggleFullscreen();
+    setScreenState(false);
+    if (!standalone) unload();
+    // Focus goes back to the thumbnail without loading the video again
+    returningFocus = true;
+    if (trigger) trigger.focus();
+    returningFocus = false;
+  }
+
+  // Pointing at a thumbnail starts loading the video
+  let returningFocus = false;
+  function warm() {
+    if (returningFocus) return;
+    prepare();
   }
 
   triggers.forEach(function (link) {
+    link.addEventListener("pointerenter", warm);
+    link.addEventListener("focus", warm);
+    link.addEventListener("touchstart", warm, { passive: true });
     link.addEventListener("click", function (event) {
       event.preventDefault();
       // The words under the homepage's thumbnail are out of the tab order,
@@ -165,18 +505,18 @@ const WATCH_PLAYER_SCRIPT =
     if (event.target === screen && active && !standalone) closeWatch(event);
   });
 
-  // Escape closes it, as the close button does
+  // Escape closes it, as the close button does, unless it only leaves
+  // full screen
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && active && !standalone) closeWatch(event);
+    if (event.key === "Escape" && active && !standalone && !isFullscreen())
+      closeWatch(event);
   });
 
   window.addEventListener("popstate", function () {
     if (window.location.pathname === "/watch") {
       openWatch(false);
     } else if (!standalone) {
-      setScreenState(false);
-      unloadVideo();
-      if (trigger) trigger.focus();
+      hideWatch();
     }
   });
 
