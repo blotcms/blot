@@ -10,6 +10,7 @@
 // Versioned files (/_cdn/...) never change at a path, so each is uploaded
 // once.
 const crypto = require("crypto");
+const https = require("https");
 const config = require("config");
 const client = require("models/client");
 const storage = require("./storage");
@@ -26,6 +27,7 @@ const DYNAMIC = /^\/search(\/|$)/;
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 20000;
 const USER_AGENT = "Blot CDN prototype";
+const LOOPBACK = "127.0.0.1";
 // Types the crawl stores; anything else is left to the fallback
 const STORED =
   /^(text\/html|application\/rss\+xml|application\/xml|text\/xml|text\/plain|application\/atom\+xml)/;
@@ -64,47 +66,77 @@ async function pool(items, worker) {
 }
 
 // Reads at most limit bytes: a larger response comes back with tooBig set
-// and no body, and is left to the fallback
-async function get(url, limit) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" },
-    redirect: "manual",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+// and no body, and is left to the fallback. With loopback, the request goes
+// to the proxy on this host (the units run on its network) instead of to
+// our public address: the host's own address isn't exempt from fail2ban,
+// so a crawl through it can get it banned. Host, SNI and the certificate
+// check stay those of the URL.
+function get(url, limit, { loopback = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        headers: { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" },
+        timeout: TIMEOUT_MS,
+        lookup: loopback ? toLoopback : undefined,
+      },
+      (res) => {
+        const result = {
+          status: res.statusCode,
+          type: res.headers["content-type"] || "",
+          body: null,
+          tooBig: false,
+        };
+        const length = parseInt(res.headers["content-length"] || "0", 10);
+        if (length > limit) {
+          res.destroy();
+          result.tooBig = true;
+          return resolve(result);
+        }
+        const chunks = [];
+        let size = 0;
+        res.on("data", (chunk) => {
+          size += chunk.length;
+          if (size > limit) {
+            res.destroy();
+            result.tooBig = true;
+            return resolve(result);
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          if (result.tooBig) return;
+          result.body = Buffer.concat(chunks);
+          resolve(result);
+        });
+        res.on("error", reject);
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("ETIMEDOUT")));
+    req.on("error", reject);
   });
-  const result = {
-    status: res.status,
-    type: res.headers.get("content-type") || "",
-    body: null,
-    tooBig: false,
-  };
-  const length = parseInt(res.headers.get("content-length") || "0", 10);
-  if (length > limit) {
-    await res.body?.cancel();
-    result.tooBig = true;
-    return result;
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of res.body || []) {
-    size += chunk.length;
-    if (size > limit) {
-      result.tooBig = true;
-      return result;
-    }
-    chunks.push(chunk);
-  }
-  result.body = Buffer.concat(chunks);
-  return result;
+}
+
+function toLoopback(hostname, options, callback) {
+  if (options && options.all)
+    callback(null, [{ address: LOOPBACK, family: 4 }]);
+  else callback(null, LOOPBACK, 4);
 }
 
 // Same-site paths a page links to, and the versioned files it uses
 function links(html, pageURL, hosts) {
   const pages = [];
   const assets = [];
-  const attr = /(?:href|src|srcset|content)\s*=\s*["']([^"']+)["']/gi;
+  const attr = /\b(href|src|srcset|content)\s*=\s*["']([^"']+)["']/gi;
   let match;
   while ((match = attr.exec(html))) {
-    for (const candidate of match[1].split(",")) {
+    const name = match[1].toLowerCase();
+    const value = match[2].trim();
+    // Meta tags hold dates, names and the like in content: follow only a
+    // URL (og:image, og:url), never resolve one of those against the page
+    if (name === "content" && !/^(https?:\/\/|\/)/i.test(value)) continue;
+    const candidates = name === "srcset" ? value.split(",") : [value];
+    for (const candidate of candidates) {
       const raw = candidate.trim().split(/\s+/)[0];
       if (!raw || raw.startsWith("data:") || raw.startsWith("mailto:"))
         continue;
@@ -144,11 +176,11 @@ async function crawl(originHost, publicHost, onPage) {
     await pool(batch, async (path) => {
       let res;
       try {
-        res = await get(base + path, MAX_BYTES);
+        res = await get(base + path, MAX_BYTES, { loopback: true });
       } catch (err) {
         // One retry, for a connection dropped or refused in passing
         try {
-          res = await get(base + path, MAX_BYTES);
+          res = await get(base + path, MAX_BYTES, { loopback: true });
         } catch (again) {
           const code = again.cause?.code || again.name || again.message;
           if (path === "/") homeError = code;
