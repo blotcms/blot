@@ -1,10 +1,11 @@
-// A prototype of a CDN in front of one site's pages (#3259). It is fenced to
-// the blog named by BLOT_CDN_SPIKE_BLOG_ID and switched on from that site's
+// A prototype of a CDN in front of a site's pages (#3259). It serves only
+// sites with CDN settings (site.js: the zone, the host readers use and the
+// storage zone), which setup.js writes, and is switched on from the site's
 // Flags page; for every other blog each function here returns at once.
 //
-// The CDN zone (BLOT_CDN_SPIKE_ZONE_ID) fetches pages from an origin-only host,
-// cdnorigin-<handle>.<host>, which renders the site as if it lived on
-// BLOT_CDN_SPIKE_HOST. When the site changes, a run switches the zone's
+// The site's CDN zone fetches pages from an origin-only host,
+// cdnorigin-<handle>.<host>, which renders the site as if it lived on the
+// host readers use. When the site changes, a run switches the zone's
 // bypass rule (cache time 0; the zone's rules are in rules.js) on, so the
 // change is live in seconds. Once nothing has changed for a moment, it puts
 // the site's pages and the versioned files they use into a replicated
@@ -25,11 +26,7 @@ const api = require("./api");
 const { stage, PREFIX } = require("./stage");
 const { warm } = require("./warm");
 const rules = require("./rules");
-
-const BLOG_ID = process.env.BLOT_CDN_SPIKE_BLOG_ID || "";
-const HOST = process.env.BLOT_CDN_SPIKE_HOST || "";
-const ZONE_ID = process.env.BLOT_CDN_SPIKE_ZONE_ID || "";
-const BYPASS_RULE = process.env.BLOT_CDN_SPIKE_BYPASS_RULE || "";
+const site = require("./site");
 
 // After the rule goes on, before the purge: the rule reaches almost every
 // location within 4-8 s
@@ -66,29 +63,24 @@ const keys = {
   history: (blogID) => `blog:${blogID}:cdnSpike:history`,
 };
 
-function fenced(blogID) {
-  return (
-    !!BLOG_ID &&
-    !!HOST &&
-    !!ZONE_ID &&
-    !!BYPASS_RULE &&
-    !!config.bunny.secret &&
-    blogID === BLOG_ID
-  );
-}
-
 function originHost(handle) {
   return "cdnorigin-" + handle + "." + config.host;
 }
 
-// Whether a request on this host is the CDN fetching the fenced blog
-function isOriginHost(host, blog) {
-  return (
-    !!blog &&
-    fenced(blog.id) &&
-    typeof host === "string" &&
-    host.toLowerCase() === originHost(blog.handle)
-  );
+// The same, for the zone script's fetches when storage has no copy: the CDN
+// refuses a script's fetch to the zone's own origin host
+function fallbackHost(handle) {
+  return "cdnfallback-" + handle + "." + config.host;
+}
+
+// The site's CDN settings when a request on this host is its zone fetching
+// a page, otherwise null. Other hosts cost no lookup.
+async function originSite(host, blog) {
+  if (!blog || typeof host !== "string") return null;
+  const lower = host.toLowerCase();
+  if (lower !== originHost(blog.handle) && lower !== fallbackHost(blog.handle))
+    return null;
+  return site.get(blog.id);
 }
 
 const LINK_TAG = /<link\b[^>]*>\s*/gi;
@@ -116,7 +108,7 @@ function sameHostAssets(html) {
 }
 
 async function isEnabled(blogID) {
-  if (!fenced(blogID)) return false;
+  if (!(await site.get(blogID))) return false;
   return (await client.get(keys.enabled(blogID))) === "1";
 }
 
@@ -125,15 +117,17 @@ async function isEnabled(blogID) {
 // Switching on starts a run, which purges what the zone held and then lets
 // it cache again.
 async function setEnabled(blogID, enabled) {
-  if (!fenced(blogID)) return;
+  const settings = await site.get(blogID);
+  if (!settings) return;
   if (enabled) {
     await client.set(keys.enabled(blogID), "1");
     await touch(blogID, "switched on");
   } else {
     await client.del(keys.enabled(blogID));
-    const rule = await rules.ensure(ZONE_ID);
-    await api.setRule(ZONE_ID, rule.bypass, true);
-    await api.setRule(ZONE_ID, rule.pages, false);
+    const { zoneID, storage } = settings;
+    const rule = await rules.ensure(zoneID, storage);
+    await api.setRule(zoneID, rule.bypass, true);
+    await api.setRule(zoneID, rule.pages, false);
   }
 }
 
@@ -154,7 +148,7 @@ async function hold(blogID, id) {
 // The sync released the lock
 async function release(blogID, id) {
   try {
-    if (!fenced(blogID)) return;
+    if (!(await site.get(blogID))) return;
     const removed = await client.zRem(keys.holders(blogID), String(id));
     if (removed) await client.set(keys.activity(blogID), String(Date.now()));
   } catch (err) {
@@ -226,10 +220,18 @@ async function drive(blogID, runID, reason, attempt) {
   }, HEARTBEAT_MS);
 
   try {
-    const rule = await rules.ensure(ZONE_ID);
+    const settings = await site.get(blogID);
+    // Taken down meanwhile (setup.js): nothing to switch, nothing to retry
+    if (!settings) {
+      t.error = "no CDN settings";
+      attempt = RETRIES;
+      throw new Error(t.error);
+    }
+    const { zoneID, host, storage } = settings;
+    const rule = await rules.ensure(zoneID, storage);
     // Storage holds the old pages until this run has uploaded the new ones
-    await api.setRule(ZONE_ID, rule.pages, false);
-    await api.setRule(ZONE_ID, rule.bypass, true);
+    await api.setRule(zoneID, rule.pages, false);
+    await api.setRule(zoneID, rule.bypass, true);
     t.ruleOn = Date.now();
 
     // Wait for the site to go quiet, then stage at once: staging overlaps
@@ -250,7 +252,7 @@ async function drive(blogID, runID, reason, attempt) {
       // Required here: models/blog requires this module (flushCache)
       const blog = await require("models/blog/get")({ id: blogID });
       if (!blog) throw new Error("no blog");
-      staged = await stage(blogID, originHost(blog.handle), HOST);
+      staged = await stage(blogID, originHost(blog.handle), host, storage);
       t.staged = Date.now();
       t.stage = staged;
     } catch (err) {
@@ -262,7 +264,7 @@ async function drive(blogID, runID, reason, attempt) {
     // nothing refills an old copy meanwhile, is safe (#3259): purges by URL
     // left some locations stale for good in the spike
     await until(blogID, runID, t, t.ruleOn + SPREAD_MS);
-    await api.purge(ZONE_ID);
+    await api.purge(zoneID);
     t.purged = Date.now();
 
     // The purge settles, and the uploads reach every storage region
@@ -280,14 +282,14 @@ async function drive(blogID, runID, reason, attempt) {
     if (changed) {
       next = "late change";
     } else if (await isEnabled(blogID)) {
-      if (staged) await retry(() => api.setRule(ZONE_ID, rule.pages, true));
-      await retry(() => api.setRule(ZONE_ID, rule.bypass, false));
+      if (staged) await retry(() => api.setRule(zoneID, rule.pages, true));
+      await retry(() => api.setRule(zoneID, rule.bypass, false));
       t.ruleOff = Date.now();
 
       if (staged && staged.warm.length) {
         await wait(RULES_SPREAD_MS);
         try {
-          t.warm = await warm(HOST, staged.warm, staged.homeHash);
+          t.warm = await warm(host, staged.warm, staged.homeHash);
           t.warmed = Date.now();
         } catch (err) {
           t.warmError = err.message;
@@ -372,9 +374,10 @@ async function record(blogID, t) {
   }
 }
 
-// What the Flags page shows for the fenced blog, or null for any other
+// What the Flags page shows for a site the CDN serves, or null for any other
 async function status(blogID) {
-  if (!fenced(blogID)) return null;
+  const settings = await site.get(blogID);
+  if (!settings) return null;
   const [enabled, running, history] = await Promise.all([
     client.get(keys.enabled(blogID)),
     client.get(keys.run(blogID)),
@@ -383,17 +386,17 @@ async function status(blogID) {
   return {
     enabled: enabled === "1",
     running: !!running,
-    publicHost: HOST,
+    publicHost: settings.host,
     history: history.map((entry) => JSON.parse(entry)),
   };
 }
 
 module.exports = {
   sameHostAssets,
-  fenced,
+  site: site.get,
   originHost,
-  isOriginHost,
-  publicHost: () => HOST,
+  fallbackHost,
+  originSite,
   isEnabled,
   setEnabled,
   hold,
