@@ -1619,12 +1619,6 @@
   display: none;
 }
 
-.font-page-intro {
-  grid-column: 1 / -1;
-  max-width: 40em;
-  margin: 24px 0 0;
-}
-
 /* The fonts across the page in the tool cells (css/home.css), each its
    specimen at the cell's height, left-aligned and shrunk to fit a narrow
    cell; four to a row, two on phones */
