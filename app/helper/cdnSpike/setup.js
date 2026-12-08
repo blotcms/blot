@@ -11,9 +11,12 @@
 const fs = require("fs");
 const path = require("path");
 const config = require("config");
+const client = require("models/client");
+const flushProxies = require("helper/flushProxies");
 const api = require("./api");
 const site = require("./site");
 const rules = require("./rules");
+const { keys: stagedKeys } = require("./stage");
 const { originHost, fallbackHost } = require("./index");
 
 // Where the storage zone's copies live: its main region and the replicas,
@@ -50,7 +53,7 @@ const ZONE = {
   VerifyOriginSSL: true,
 };
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, "edge-script.ts"), "utf8");
+const SCRIPT = fs.readFileSync(path.join(__dirname, "edge-script.txt"), "utf8");
 const MIDDLEWARE = 2;
 
 const CERT_TRIES = 10;
@@ -83,8 +86,10 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     throw new Error(`${host} is a root domain or not a hostname: refused`);
   if (await site.stored(blogID))
     throw new Error("the site already has CDN settings: take them down first");
+  if (await site.retired(blogID))
+    throw new Error("a teardown didn't finish: run it again first");
 
-  const made = { name, host };
+  const made = { name, host, handle };
 
   try {
     const storage = await api.call("/storagezone", {
@@ -130,12 +135,16 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     });
     log("hostname", host);
 
+    // What a run staged went to an earlier storage zone, if any: forget it,
+    // so the first run uploads every page and file to this one
+    await client.del([stagedKeys.pages(blogID), stagedKeys.assets(blogID)]);
     await site.set(blogID, made);
     log("settings written");
     return site.get(blogID);
   } catch (err) {
     log("setup failed, taking down what was made:", err.message);
-    await remove(made, log);
+    const failed = await remove(made, log);
+    if (failed.length) log("delete these by hand:", failed.join(", "));
     throw err;
   }
 }
@@ -159,27 +168,58 @@ async function certificate(host, log) {
   }
 }
 
-// Removes the site's settings, then what setup made
+// Stops the zone serving the site, then deletes what setup made. A delete
+// that fails leaves the record, so running teardown again finishes the job.
 async function teardown({ blogID, log = console.log }) {
-  const made = await site.stored(blogID);
-  if (!made) throw new Error("the site has no CDN settings");
-  await site.remove(blogID);
-  log("settings removed");
-  await remove(made, log);
+  let made = await site.stored(blogID);
+  if (made) {
+    await site.retire(blogID);
+    log("settings removed");
+  } else {
+    made = await site.retired(blogID);
+    if (!made) throw new Error("the site has no CDN settings");
+    log("finishing an earlier teardown");
+  }
+
+  // Flushes stop purging the origin-only hosts once the settings are gone,
+  // so empty them now: a page cached there must not outlive a later change
+  if (made.handle)
+    await flushProxies([originHost(made.handle), fallbackHost(made.handle)]);
+
+  const failed = await remove(made, log);
+  if (failed.length)
+    throw new Error(
+      `could not delete ${failed.join(", ")}: run teardown again`
+    );
+  await site.forget(blogID);
 }
 
 // Deletes each resource that exists, checking its name first: only what
-// setup made for this site is deleted
+// setup made for this site is deleted. Resolves with the ones it couldn't.
 async function remove(made, log) {
   const steps = [
     ["/pullzone/", made.zoneID],
     ["/compute/script/", made.scriptID],
     ["/storagezone/", made.storageID],
   ];
+  const failed = [];
   for (const [kind, id] of steps) {
     if (!id) continue;
     try {
-      const found = await api.call(kind + id, undefined, "GET");
+      let found;
+      try {
+        found = await api.call(kind + id, undefined, "GET");
+      } catch (err) {
+        if (/: 404\b/.test(err.message)) {
+          log("already gone", kind + id);
+          continue;
+        }
+        throw err;
+      }
+      if (!found || found.Deleted) {
+        log("already gone", kind + id);
+        continue;
+      }
       if (found.Name !== made.name) {
         log("not deleting", kind + id, "named", found.Name);
         continue;
@@ -188,8 +228,10 @@ async function remove(made, log) {
       log("deleted", kind + id);
     } catch (err) {
       log("could not delete", kind + id, err.message);
+      failed.push(kind + id);
     }
   }
+  return failed;
 }
 
 module.exports = { setup, teardown, validHost, validName };

@@ -7,7 +7,7 @@ A site with CDN settings is served by its own pull zone. The zone keeps pages at
 - `site.js`: a site's CDN settings in Redis (`blog:<id>:cdnSpike:site`): the zone, the hostname readers use, the storage zone, and the IDs of what `setup.js` made. gittest's first zone comes from the `BLOT_CDN_SPIKE_*` environment variables when it has no settings in Redis.
 - `setup.js`: makes and takes down a site's storage zone, pull zone, script and hostname. Run it with `scripts/cdn-spike/site.js` in a unit.
 - `rules.js`: the zone's edge rules, kept in step with the code that switches them.
-- `edge-script.ts`: the zone's script. When storage has no copy it fetches the page from Blot. `setup.js` fills in the hosts.
+- `edge-script.txt`: the zone's script. When storage has no copy it fetches the page from Blot. `setup.js` fills in the hosts.
 - `stage.js`, `warm.js`: what a run uploads to storage and fetches at every location.
 
 ## Hosts

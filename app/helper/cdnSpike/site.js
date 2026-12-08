@@ -13,6 +13,8 @@ const ENV = {
 };
 
 const key = (blogID) => `blog:${blogID}:cdnSpike:site`;
+// What a teardown still has to delete, kept until it has
+const retiredKey = (blogID) => `blog:${blogID}:cdnSpike:retired`;
 
 // { zoneID, host, storage }, or null for a site the CDN doesn't serve
 async function get(blogID) {
@@ -46,4 +48,19 @@ async function remove(blogID) {
   await client.del(key(blogID));
 }
 
-module.exports = { get, set, stored, remove, key };
+// Stops the site being served by its zone, keeping the record of what
+// setup made until teardown has deleted it
+async function retire(blogID) {
+  await client.rename(key(blogID), retiredKey(blogID));
+}
+
+async function retired(blogID) {
+  const fields = await client.hGetAll(retiredKey(blogID));
+  return fields && Object.keys(fields).length ? fields : null;
+}
+
+async function forget(blogID) {
+  await client.del(retiredKey(blogID));
+}
+
+module.exports = { get, set, stored, remove, retire, retired, forget, key };

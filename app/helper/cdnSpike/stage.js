@@ -293,4 +293,4 @@ async function stage(blogID, originHost, publicHost, storageName) {
   return result;
 }
 
-module.exports = { stage, storagePath, links, PREFIX };
+module.exports = { stage, storagePath, links, PREFIX, keys };
