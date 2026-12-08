@@ -33,7 +33,7 @@ async function snapshot() {
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
 // "Joined Blot 7 years ago", or "Joined Blot this year" within the first
-// year, from a featured site's tenure (ms), or "" if unknown. The People
+// year, from a site's tenure (ms), or "" if unknown. The People
 // page says the same (featured/build.js, tenure_label)
 function yearsOnBlot(tenure) {
   if (!(tenure > 0)) return "";
@@ -56,7 +56,9 @@ function popover(site, featured) {
     avatar: site.avatar || "",
     initial: site.initial || "",
     bio: custom.bio ? site.bio : featured ? featured.bio : "",
-    years: featured ? yearsOnBlot(featured.tenure) : "",
+    // A featured site's tenure from featured.json, or for any other site
+    // its owner's, which models/discover/list.js reads with the post
+    years: yearsOnBlot((featured && featured.tenure) || site.tenure),
   };
 }
 

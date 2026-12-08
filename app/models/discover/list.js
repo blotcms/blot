@@ -6,6 +6,8 @@ const key = require("./key");
 const post = require("./post");
 const photos = require("./photos");
 const profile = require("./profile");
+const getUserById = require("models/user/getById");
+const { getSubscriptionDurationMs } = require("models/user/subscriptionTenure");
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 100;
@@ -248,8 +250,17 @@ function applyProfile(site, saved) {
   return site;
 }
 
+// How long the blog's owner has been subscribed (ms), for the popover's
+// "Joined Blot 7 years ago" (documentation/discover.js), or null
+async function tenure(blog) {
+  if (!blog || !blog.owner) return null;
+  const user = await getUserById(blog.owner);
+  return user ? getSubscriptionDurationMs(user) : null;
+}
+
 async function cards(records) {
   const blogs = new Map();
+  const tenures = new Map();
   const result = [];
   const profiles = await profile.getMany(
     records.map((record) => record.blogID)
@@ -265,7 +276,11 @@ async function cards(records) {
         ? await Entry.get(record.blogID, record.entryID)
         : null;
 
+    if (!tenures.has(record.blogID))
+      tenures.set(record.blogID, await tenure(blog));
+
     const item = card(record, blog, entry);
+    item.site.tenure = tenures.get(record.blogID);
     applyProfile(item.site, profiles.get(record.blogID));
     result.push(item);
   }
