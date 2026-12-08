@@ -49,6 +49,9 @@ function createPager({
   stretch = () => 1,
   spring = presets.page,
   maxFlick = 1,
+  // Whether a release lands on an item (true) or wherever the flick would
+  // carry it, slowing down naturally (false). Read at each release.
+  snap = () => true,
   onPosition = () => {},
 }) {
   const last = count - 1;
@@ -129,13 +132,14 @@ function createPager({
     // Let go at `vx` px/s: spring to where the flick would come to rest. Returns the target item.
     release(vx) {
       const velocity = -vx / pitch();
-      const landing = Math.round(value.value + project(velocity));
+      const projected = value.value + project(velocity);
+      const landing = snap() ? Math.round(projected) : projected;
       aim(clamp(landing, origin - maxFlick, origin + maxFlick), velocity);
       return pager.target;
     },
     // A press that didn't become a drag: carry on to the nearest item.
     settle() {
-      aim(Math.round(value.value));
+      aim(snap() ? Math.round(value.value) : value.value);
     },
   };
   return pager;

@@ -1,6 +1,7 @@
 // The homepage's templates carousel (index.html, css/home.css). Without
 // this script the row scrolls sideways. With it, the cards follow a drag one
-// to one and on release spring to the card a flick would reach; the arrows
+// to one and on release spring to the card a flick would reach (on phones,
+// to where it would come to rest); the arrows
 // move it one card at a time. It loops: after the last template comes the
 // first. Each card is drawn at its distance from the position the short way
 // round (pager.js's `wrap`), so a card only changes ends while it is out of
@@ -19,6 +20,8 @@ if (root) {
   const cards = [...track.children];
   const prev = root.querySelector("[data-home-carousel-prev]");
   const next = root.querySelector("[data-home-carousel-next]");
+
+  const phone = window.matchMedia("(max-width: 640px)");
 
   let pitch = 1;
   let perView = 1;
@@ -53,6 +56,9 @@ if (root) {
       pitch: () => pitch,
       wrap: true,
       maxFlick: cards.length,
+      // On phones a swipe lands where it comes to rest, between cards
+      // as often as not; the arrows still move a whole card
+      snap: () => !phone.matches,
       onPosition: render,
     });
     pager.set(index);
