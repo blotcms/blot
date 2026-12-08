@@ -1177,7 +1177,8 @@
    (.home-people-strip): an icon beside the name, centred on it; two to
    a row, four from 641px, and six
    across columns 2 to 4 where the page has them */
-.documentation-article > .tool-cells {
+.documentation-article > .tool-cells,
+.font-page > .tool-cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px var(--page-gutter);
@@ -1195,7 +1196,8 @@
   isolation: isolate;
 }
 
-.documentation-article > .tool-cells-small {
+.documentation-article > .tool-cells-small,
+.font-page > .tool-cells-small {
   --tool-cells-icon: 24px;
 }
 
@@ -1206,7 +1208,8 @@
    gutter wide and a row and its gap tall (the icon and 16px), and each cell's top and
    left lines, nudged 1px out, leave the outer edges bare. Out of the
    flow, so the layout is as it was; browsers without masks don't draw it */
-.documentation-article > .tool-cells::before {
+.documentation-article > .tool-cells::before,
+.font-page > .tool-cells::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1216,7 +1219,8 @@
 }
 
 @supports ((mask-image: none) or (-webkit-mask-image: none)) {
-  .documentation-article > .tool-cells::before {
+  .documentation-article > .tool-cells::before,
+  .font-page > .tool-cells::before {
     display: block;
     background-image:
       linear-gradient(to right, #f2f2f2 1px, transparent 1px),

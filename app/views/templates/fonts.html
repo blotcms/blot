@@ -1,22 +1,16 @@
-<!-- Every font Blot offers, in the public pages' layout (css/public-pages.css):
-     the title with the types and a search on its row, as /templates has
-     them (css/list-controls.css), a line on using them, over the fonts in the
-     homepage's tool cells (css/home.css, .tool-cells), each its specimen,
-     its name drawn in it (documentation/fonts.js). js/font-list.js
-     filters them in the page; without it the controls stay hidden -->
-<div class="documentation-layout public-page">
-  <div class="documentation-article has-trail" data-font-list>
-    <!-- The title as a breadcrumb under Templates, at the templates
-         index's size, as Questions' subpages have it -->
-    <nav class="trail documentation-trail" aria-label="Breadcrumb">
-      <ol>
-        <li><a href="/templates">Templates</a></li>
-        <li aria-current="page"><span class="truncate">Fonts</span></li>
-      </ol>
-    </nav>
-    <h1>Fonts</h1>
+<!-- Every font Blot offers, laid out as /templates (templates/
+     template-list.html): the title, a breadcrumb under Templates at the
+     index's size, with the types and a search on its row (css/list-
+     controls.css), a line on using them, then the fonts across the page in
+     the homepage's tool cells (css/home.css, .tool-cells), each its
+     specimen, its name drawn in it (documentation/fonts.js).
+     js/font-list.js filters them in the page; without it the controls
+     stay hidden -->
+<div class="home wide-page">
+  <section class="home-row home-grid font-page" aria-labelledby="fonts-heading" data-font-list>
+    <h1 id="fonts-heading" class="font-page-title"><a href="/templates">Templates</a><span class="font-page-title-separator" aria-hidden="true">›</span>Fonts</h1>
 
-    <div class="font-list-controls" hidden>
+    <div class="templates-controls font-list-controls" hidden>
       <nav class="folder-filters" aria-label="Font types">
         <button type="button" class="folder-filters__item is-selected" data-font-filter="" aria-pressed="true">All</button>
         <button type="button" class="folder-filters__item" data-font-filter="serif" aria-pressed="false">Serif</button>
@@ -31,9 +25,9 @@
       </div>
     </div>
 
-    <p>Pick any of these fonts in the template editor on your dashboard, or edit a template’s code to use any font you like.</p>
+    <p class="font-page-intro">Pick any of these fonts in the template editor on your dashboard, or edit a template’s code to use any font you like.</p>
 
-    <p class="font-list-status" role="status" data-font-status></p>
+    <p class="template-search-status" role="status" data-font-status></p>
 
     <ul class="tool-cells tool-cells-small font-list" role="list">
       {{#fonts}}
@@ -43,5 +37,5 @@
       </li>
       {{/fonts}}
     </ul>
-  </div>
+  </section>
 </div>

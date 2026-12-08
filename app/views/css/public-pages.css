@@ -1598,57 +1598,43 @@
 
 /* -- The fonts page (templates/fonts.html) ------------------------------ */
 
-/* The types and the search on one row, as /templates has them
-   (css/blot.css, .templates-controls), wrapping on phones */
-.documentation-article > .font-list-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 0 0 24px;
+/* Laid out as /templates (css/blot.css, css/home.css): the title a
+   breadcrumb, Templates in the trail's light grey, darkening when pointed
+   at (css/documentation-layout.css, .documentation-trail) */
+.font-page-title a {
+  color: #b4b4b4;
+  text-decoration: none;
 }
 
-.documentation-article > .font-list-controls[hidden] {
+.font-page-title a:hover {
+  color: var(--medium-text-color);
+}
+
+.font-page-title-separator {
+  padding: 0 8px;
+  color: #b4b4b4;
+}
+
+.font-page .templates-controls[hidden] {
   display: none;
 }
 
-/* Wide enough for the page's grid, on the title's row, their right edge
-   on column 4's, as the tools page's types (.tool-filters): pulled up past
-   the 28px trail and its 24px margin, and 1px more to centre their 30px on
-   it */
-@media (min-width: 1081px) {
-  .documentation-article > .font-list-controls {
-    justify-content: flex-end;
-    width: max-content;
-    max-width: calc(100% - var(--wide-overhang, 0px) - 176px);
-    margin: -53px var(--wide-overhang, 0px) 23px auto;
-  }
+.font-page-intro {
+  grid-column: 1 / -1;
+  max-width: 40em;
+  margin: 24px 0 0;
 }
 
-.font-list-controls .site-dashboard-search {
-  width: 220px;
-  margin-left: 0;
-}
-
-.documentation-article > .font-list-status {
-  margin: 16px 0 0;
-  color: var(--light-text-color);
-  font-size: var(--small-font-size);
-}
-
-.documentation-article > .font-list-status:empty {
-  display: none;
-}
-
-/* The fonts in the tool cells (css/home.css), each its specimen at the
-   cell's height, left-aligned and shrunk to fit a narrow cell; four to a
-   row at most, two on phones */
-.documentation-article > .tool-cells.font-list {
+/* The fonts across the page in the tool cells (css/home.css), each its
+   specimen at the cell's height, left-aligned and shrunk to fit a narrow
+   cell; four to a row, two on phones */
+.font-page > .tool-cells.font-list {
   --tool-cells-icon: 28px;
+  grid-column: 1 / -1;
 }
 
-@media (min-width: 1300px) {
-  .documentation-article > .tool-cells.font-list {
+@media (min-width: 641px) {
+  .font-page > .tool-cells.font-list {
     --tool-cells-columns: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -1679,24 +1665,4 @@
   line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-@media (max-width: 640px) {
-  .font-list-controls .site-dashboard-search,
-  .font-list-controls .folder-filters {
-    width: 100%;
-  }
-
-  .font-list-controls .folder-filters {
-    display: flex;
-    box-sizing: border-box;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .font-list-controls .folder-filters__item {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding-inline: 8px;
-  }
 }
