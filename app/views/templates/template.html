@@ -90,6 +90,7 @@
              font settings (documentation/build/template-fonts.js), run by
              js/template-customise.js, which js/template-modal.js loads -->
         {{#customise}}
+        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         <aside class="template-customise" aria-label="Try its colors and fonts" data-template-customise
             data-preview-origin="{{{origin}}}"
             data-script="{{#cdn}}/template-customise.min.js{{/cdn}}">
@@ -124,7 +125,6 @@
             </fieldset>
             {{/fonts}}
         </aside>
-        <p class="template-customise-more">Change anything else once you create your site, down to <a href="/developers">its source</a>.</p>
         {{/customise}}
 
 

@@ -747,14 +747,14 @@ a.bordered-button {
    the page, lined up with the column (js/template-customise.js) */
 .template-customise {
   align-self: stretch;
-  margin: 0 0 12px;
+  margin: 0 0 24px;
   font-size: 14px;
 }
 
-/* The sentence under them, in the sidebar's grey */
+/* The sentence above them, in the sidebar's grey */
 .template-customise-more {
   align-self: stretch;
-  margin: 0 0 24px;
+  margin: 0;
   color: var(--light-text-color);
   font-size: 13px;
   line-height: 1.5;
