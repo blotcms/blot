@@ -141,23 +141,29 @@ async function people(featured, count, lead) {
   const sites = (featured && featured.sites) || [];
   // In a random order taking from the two groups in turn (./featured/mix.js),
   // so without JavaScript the few shown still change with each rendering,
-  // hold the groups in equal numbers and show each bio once if they can
-  return mix(
-    sites.filter((site) => site.inDiscover !== false),
-    (site) => site.group,
-    lead,
-    (site) => site.bio
-  ).map((site, i) => ({
-    ...site,
-    // A string, so group 0 shows as "0" in data-group
-    // (partials/discover-people-items.html)
-    group: site.group === 1 ? "1" : "0",
-    hidden: i >= count,
-    popover: popover(
-      { name: site.name, host: site.host, url: site.link },
-      site
-    ),
-  }));
+  // hold the groups in equal numbers and show each bio once if they can,
+  // then the few shown in a random order of their own
+  return mix
+    .shuffleFirst(
+      mix(
+        sites.filter((site) => site.inDiscover !== false),
+        (site) => site.group,
+        lead,
+        (site) => site.bio
+      ),
+      count
+    )
+    .map((site, i) => ({
+      ...site,
+      // A string, so group 0 shows as "0" in data-group
+      // (partials/discover-people-items.html)
+      group: site.group === 1 ? "1" : "0",
+      hidden: i >= count,
+      popover: popover(
+        { name: site.name, host: site.host, url: site.link },
+        site
+      ),
+    }));
 }
 
 // Each page of the feed (the first, and each ?before=) is rendered once a

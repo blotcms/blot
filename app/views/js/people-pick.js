@@ -6,7 +6,7 @@
 // rest hidden (.is-unpicked, css/discover.css); a last item that isn't a
 // person (the homepage's button on to Discover) stays last. The few hold
 // as many people from each group (data-group) as they can, and each bio
-// once if they can (documentation/featured/mix.js).
+// once if they can (documentation/featured/mix.js), in a random order.
 
 const mix = require("../../documentation/featured/mix");
 
@@ -20,6 +20,12 @@ function pick() {
     // Shown once picked (css/discover.css), so the few the page came with
     // don't flash up first
     if (!count || people.length <= count) {
+      const last = Array.from(list.children).find(
+        (item) => !item.hasAttribute("data-person")
+      );
+      mix
+        .shuffleFirst(people, people.length)
+        .forEach((person) => list.insertBefore(person, last || null));
       list.classList.add("is-picked");
       people.forEach(fadeIn);
       return;
@@ -36,6 +42,10 @@ function pick() {
         return bio ? bio.textContent : "";
       }
     );
+
+    // The few shown in a random order of their own, so the groups don't
+    // show in turn
+    people = mix.shuffleFirst(people, count);
 
     const last = Array.from(list.children).find(
       (item) => !item.hasAttribute("data-person")
