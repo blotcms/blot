@@ -910,10 +910,10 @@ a.bordered-button {
 
 /* The last card, on to every font (templates/fonts.html): the homepage
    people strip's circle of dots (css/home.css, .home-people-strip-more)
-   in the middle of a card like the others, without their grey until
-   pointed at */
-.template-font-more {
-  justify-content: center;
+   at the start of a card like the others, without their grey */
+.template-font-more,
+.template-font-more:hover {
+  justify-content: flex-start;
   background: transparent;
   color: rgb(51, 51, 51);
 }
