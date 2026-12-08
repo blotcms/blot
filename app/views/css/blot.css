@@ -822,6 +822,16 @@ a.bordered-button {
   background: #e8e8e8;
 }
 
+/* A palette's strip shows on the page itself until it is picked or
+   pointed at */
+.template-palette {
+  background: transparent;
+}
+
+.template-palette:hover {
+  background: #f1f1f1;
+}
+
 .template-choice.is-checked {
   border-color: #b5b5b5;
   background: #e8e8e8;
