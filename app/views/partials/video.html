@@ -1,15 +1,17 @@
 <!-- The video, from Bunny Stream (library 143719, trimmed-1440p.mov) played
      in our own player rather than Bunny's iframe. js/watch.js loads
-     data-src when the thumbnail is pointed at or the video is opened:
-     natively where the browser plays HLS, with hls.js (data-hls) elsewhere,
-     which picks the rendition (240p to 1440p) from the connection and the
-     player's size on screen. Bunny refuses requests with no Referer, so the
+     data-src when the thumbnail is pointed at or the video is opened, with
+     hls.js (data-hls), which picks the rendition (240p to 1440p) from the
+     connection and the player's size on screen; a browser's own HLS player
+     only where hls.js can't run. Bunny refuses requests with no Referer, so the
      page must keep sending one. -->
 <div class="video-player is-paused" data-video-player
      data-src="https://vz-252170b5-c3a.b-cdn.net/5f91a10c-d55c-423e-ba72-45266328c7ce/playlist.m3u8"
      data-poster="https://vz-252170b5-c3a.b-cdn.net/5f91a10c-d55c-423e-ba72-45266328c7ce/thumbnail.jpg"
      data-hls="{{#cdn}}/hls.min.js{{/cdn}}">
-  <video class="video-player-media" playsinline preload="none" aria-label="Blot video"></video>
+  <!-- disablepictureinpicture hides Firefox's picture-in-picture button,
+       which sits over the picture -->
+  <video class="video-player-media" playsinline preload="none" disablepictureinpicture aria-label="Blot video"></video>
   <span class="video-player-spinner" aria-hidden="true"></span>
   <div class="video-player-controls">
     <button class="video-player-button" type="button" data-video-play aria-label="Play">
