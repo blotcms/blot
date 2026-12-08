@@ -1,7 +1,30 @@
-<div class="video-embed">
-  <iframe
-    data-src="https://iframe.mediadelivery.net/embed/143719/264ed56e-3b7e-49c5-b18d-7c35690243fb?autoplay=false&loop=false&muted=true&preload=false&responsive=true"
-    title="Blot video"
-    allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;"
-    allowfullscreen="true"></iframe>
+<!-- The video, from Bunny Stream (library 143719, trimmed-1440p.mov) played
+     in our own player rather than Bunny's iframe. js/watch.js loads
+     data-src when the thumbnail is pointed at or the video is opened:
+     natively where the browser plays HLS, with hls.js (data-hls) elsewhere,
+     which picks the rendition (240p to 1440p) from the connection and the
+     player's size on screen. Bunny refuses requests with no Referer, so the
+     page must keep sending one. -->
+<div class="video-player is-paused" data-video-player
+     data-src="https://vz-252170b5-c3a.b-cdn.net/5f91a10c-d55c-423e-ba72-45266328c7ce/playlist.m3u8"
+     data-poster="https://vz-252170b5-c3a.b-cdn.net/5f91a10c-d55c-423e-ba72-45266328c7ce/thumbnail.jpg"
+     data-hls="{{#cdn}}/hls.min.js{{/cdn}}">
+  <video class="video-player-media" playsinline preload="none" aria-label="Blot video"></video>
+  <span class="video-player-spinner" aria-hidden="true"></span>
+  <div class="video-player-controls">
+    <button class="video-player-button" type="button" data-video-play aria-label="Play">
+      <svg class="video-player-icon-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 2.5v11a.5.5 0 0 0 .76.43l9-5.5a.5.5 0 0 0 0-.86l-9-5.5A.5.5 0 0 0 4 2.5Z"/></svg>
+      <svg class="video-player-icon-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+    </button>
+    <span class="video-player-time" data-video-time aria-hidden="true">0:00</span>
+    <input class="video-player-seek" type="range" data-video-seek min="0" max="0" step="any" value="0" aria-label="Seek">
+    <span class="video-player-time" data-video-duration aria-hidden="true">0:00</span>
+    <button class="video-player-button" type="button" data-video-mute aria-label="Mute">
+      <svg class="video-player-icon-sound" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7.56 2.1A.5.5 0 0 1 8 2.6v10.8a.5.5 0 0 1-.83.37L4.3 11H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.3l2.87-2.77a.5.5 0 0 1 .39-.13ZM11.1 4.4a.75.75 0 0 1 1.05.12 5.5 5.5 0 0 1 0 6.96.75.75 0 1 1-1.17-.94 4 4 0 0 0 0-5.08.75.75 0 0 1 .12-1.06Z"/></svg>
+      <svg class="video-player-icon-muted" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7.56 2.1A.5.5 0 0 1 8 2.6v10.8a.5.5 0 0 1-.83.37L4.3 11H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2.3l2.87-2.77a.5.5 0 0 1 .39-.13ZM10.22 5.72a.75.75 0 0 1 1.06 0L12.5 6.94l1.22-1.22a.75.75 0 1 1 1.06 1.06L13.56 8l1.22 1.22a.75.75 0 1 1-1.06 1.06L12.5 9.06l-1.22 1.22a.75.75 0 0 1-1.06-1.06L11.44 8l-1.22-1.22a.75.75 0 0 1 0-1.06Z"/></svg>
+    </button>
+    <button class="video-player-button" type="button" data-video-fullscreen aria-label="Full screen">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.75 2h3.5a.75.75 0 0 1 0 1.5H3.5v2.75a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 2.75 2Zm7 0h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V3.5H9.75a.75.75 0 0 1 0-1.5ZM2.75 9a.75.75 0 0 1 .75.75v2.75h2.75a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5A.75.75 0 0 1 2.75 9Zm10.5 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h2.75V9.75a.75.75 0 0 1 .75-.75Z"/></svg>
+    </button>
+  </div>
 </div>

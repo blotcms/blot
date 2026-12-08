@@ -28,6 +28,17 @@ module.exports =
 
     console.log(clfdate(), "built home-carousel.min.js");
 
+    // hls.js plays the video (js/watch.js) in browsers that can't play HLS
+    // themselves. Its light build leaves out subtitles, alternate audio and
+    // DRM, which the video doesn't use. js/watch.js loads it only when
+    // someone points at or opens the video, so no page carries it
+    await fs.copy(
+      require.resolve("hls.js/dist/hls.light.min.js"),
+      join(destination, "hls.min.js")
+    );
+
+    console.log(clfdate(), "copied hls.min.js");
+
     // The template pages' colours and fonts to try, with the template
     // editor's controls: js/template-modal.js loads it when a page that has
     // them is shown, so the rest of the brochure doesn't carry its colour

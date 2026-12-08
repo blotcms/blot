@@ -64,6 +64,7 @@
     "fs-extra": "11.1.0",
     "he": "1.1.0",
     "highlight.js": "10.4.1",
+    "hls.js": "1.7.4",
     "http-auth": "3.2.3",
     "katex": "0.19.1",
     "lodash": "4.18.1",
