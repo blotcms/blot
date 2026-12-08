@@ -115,15 +115,20 @@ function links(html, pageURL, hosts) {
         continue;
       }
       if (!hosts.includes(url.host)) continue;
-      if (url.pathname.startsWith(PREFIX)) assets.push(url.pathname);
-      else if (!url.search && !DYNAMIC.test(url.pathname))
+      // A file versioned by its query string (?version=) would share one
+      // storage object across versions, so it stays on the CDN host
+      if (url.pathname.startsWith(PREFIX)) {
+        if (!url.search) assets.push(url.pathname);
+      } else if (!url.search && !DYNAMIC.test(url.pathname))
         pages.push(url.pathname);
     }
   }
   return { pages, assets };
 }
 
-async function crawl(originHost, publicHost) {
+// Calls onPage(path, body) for each page as it arrives and keeps only its
+// hash, so memory doesn't grow with the size of the site
+async function crawl(originHost, publicHost, onPage) {
   const base = "https://" + originHost;
   const hosts = [originHost, publicHost];
   const seen = new Set(SEEDS);
@@ -145,7 +150,8 @@ async function crawl(originHost, publicHost) {
       if (path === "/") home = res.status;
       if (res.status !== 200 || res.tooBig) return;
       if (!STORED.test(res.type)) return;
-      pages.set(path, res.body);
+      pages.set(path, sha(res.body));
+      await onPage(path, res.body);
       if (!res.type.startsWith("text/html")) return;
       const found = links(res.body.toString("utf8"), base + path, hosts);
       if (path === "/") homeLinks = found.pages;
@@ -163,17 +169,23 @@ async function crawl(originHost, publicHost) {
 
 async function stage(blogID, originHost, publicHost) {
   const started = Date.now();
+  const stored = await client.hGetAll(keys.pages(blogID));
+  const result = { pages: 0, uploaded: 0, deleted: 0, assets: 0 };
+
+  // Uploaded as the crawl finds them; the hashes are recorded only once the
+  // crawl has succeeded, below
+  const changed = new Map();
   const { pages, assets, home, homeLinks } = await crawl(
     originHost,
-    publicHost
+    publicHost,
+    async (path, body) => {
+      const hash = sha(body);
+      if (stored[path] === hash) return;
+      await storage.put(storagePath(path), body);
+      changed.set(path, hash);
+    }
   );
-  const stored = await client.hGetAll(keys.pages(blogID));
-  const result = {
-    pages: pages.size,
-    uploaded: 0,
-    deleted: 0,
-    assets: 0,
-  };
+  result.pages = pages.size;
 
   // What to warm: the home page, the feed and the newest posts, in the
   // order the home page lists them
@@ -185,20 +197,17 @@ async function stage(blogID, originHost, publicHost) {
     if (pages.has(path)) newest.push(path);
   }
   result.warm = ["/", "/feed.rss", ...newest].filter((p) => pages.has(p));
-  result.homeHash = pages.has("/") ? sha(pages.get("/")) : null;
+  result.homeHash = pages.get("/") || null;
 
   // A crawl that failed part-way must not delete what it didn't reach
   if (home !== 200) throw new Error(`home page answered ${home}`);
   const previous = Object.keys(stored).length;
   const safeToDelete = pages.size >= previous / 2;
 
-  await pool([...pages.keys()], async (path) => {
-    const hash = sha(pages.get(path));
-    if (stored[path] === hash) return;
-    await storage.put(storagePath(path), pages.get(path));
+  for (const [path, hash] of changed) {
     await client.hSet(keys.pages(blogID), path, hash);
     result.uploaded++;
-  });
+  }
 
   // Storage would keep serving pages the crawl missed, deleted posts
   // included, so a crawl this short leaves storage out of use

@@ -83,14 +83,21 @@ function wanted(storageID) {
     {
       Description: NAMES.files,
       alwaysOn: true,
+      // Not files versioned by their query string, which stage.js never
+      // stores: the zone's script fetches those from the CDN host
       Triggers: [
         {
           Type: URL_TRIGGER,
           PatternMatches: [FILES],
           PatternMatchingType: ANY,
         },
+        {
+          Type: URL_TRIGGER,
+          PatternMatches: [FILES + "?*"],
+          PatternMatchingType: NONE,
+        },
       ],
-      TriggerMatchingType: ANY,
+      TriggerMatchingType: ALL,
       ActionType: ACTION.originStorage,
       ActionParameter1: String(storageID),
       ExtraActions: [],
