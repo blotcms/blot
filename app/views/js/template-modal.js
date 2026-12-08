@@ -101,6 +101,8 @@ function parse(html) {
   const page = new DOMParser().parseFromString(html, "text/html");
   return {
     showcase: page.querySelector(".template-showcase"),
+    // The cards of similar templates under it, as on the page
+    similar: page.querySelector(".template-similar"),
     title: page.title,
   };
 }
@@ -189,7 +191,6 @@ function placeholder(url) {
     close.innerHTML = icon(ICONS[2]);
     nav.appendChild(close);
   }
-  showcase.appendChild(nav);
 
   const preview = document.createElement("section");
   preview.className = "template-preview";
@@ -198,6 +199,9 @@ function placeholder(url) {
   preview.appendChild(screenshot);
   showcase.appendChild(preview);
 
+  // The right column as the page has it: the arrows and x over the details
+  const column = document.createElement("div");
+  column.className = "template-sidebar";
   const sidebar = document.createElement("section");
   sidebar.className = "template-folder-wrapper";
   const heading = document.createElement("h1");
@@ -210,7 +214,8 @@ function placeholder(url) {
   const actions = document.createElement("div");
   actions.className = "template-page-actions template-page-actions-placeholder";
   sidebar.append(heading, actions);
-  showcase.appendChild(sidebar);
+  column.append(nav, sidebar);
+  showcase.appendChild(column);
 
   contextualArrows(showcase, url);
   return showcase;
@@ -272,9 +277,9 @@ function ensureDialog() {
   document.body.appendChild(dialog);
 }
 
-function show(showcase, label) {
+function show(showcase, label, similar) {
   ensureDialog();
-  dialog.replaceChildren(showcase);
+  dialog.replaceChildren(...[showcase, similar].filter(Boolean));
   dialog.setAttribute("aria-label", label);
 
   if (!dialog.open) {
@@ -314,9 +319,9 @@ async function load(url, mode) {
   dialog.scrollTop = 0;
   refocus(focused);
 
-  let showcase, title;
+  let showcase, similar, title;
   try {
-    ({ showcase, title } = parse(await prefetch(url)));
+    ({ showcase, similar, title } = parse(await prefetch(url)));
     if (!showcase) throw new Error("No template on " + url);
   } catch (err) {
     window.location.replace(url);
@@ -332,7 +337,8 @@ async function load(url, mode) {
   const heading = showcase.querySelector("h1");
   show(
     document.adoptNode(showcase),
-    heading ? heading.textContent.trim() : title
+    heading ? heading.textContent.trim() : title,
+    similar && document.adoptNode(similar)
   );
   // Only once in this document do pictures say whether they've loaded:
   // in the parsed page every one says it has
@@ -441,7 +447,14 @@ if (supported()) {
     const card = event.target.closest(CARD);
     // A drag through the homepage's carousel isn't a click on a card
     if (!card || card.closest(".is-dragging")) return;
-    if (dialog && dialog.contains(card)) return;
+
+    // A similar template's card in the modal opens it in place, the
+    // address replaced, so closing still returns to the list
+    if (dialog && dialog.contains(card)) {
+      event.preventDefault();
+      load(card.href, "replace");
+      return;
+    }
 
     event.preventDefault();
     opener = card;
