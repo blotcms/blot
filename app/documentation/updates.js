@@ -55,6 +55,10 @@ news.use(function (req, res, next) {
   res.header("Cache-Control", "no-cache");
   res.locals.fullWidth = true;
   res.locals.title = "Updates";
+  // As the documentation's GET handler for /updates sets them, for the
+  // pages rendered in reply to a POST
+  res.locals.mainClass = "home-content";
+  res.locals.hidebreadcrumbs = true;
   next();
 });
 
@@ -110,14 +114,14 @@ news.post("/cancel", parse, async function (req, res, next) {
 
     var email = req.body.email.trim().toLowerCase();
 
-    // The page looks the same whether or not the address is subscribed,
-    // so the form can't be used to find out who is
-    if (
-      (await client.sIsMember(listKey, email)) &&
-      (await mayEmail("cancel", email))
-    ) {
+    // The reply is the same whether or not the address is subscribed, so
+    // the form can't be used to find out who is, neither by the page
+    // or by how long it takes: the throttle is taken for every address
+    // and the email is not awaited (the email function logs a failed send)
+    var mayCancel = await mayEmail("cancel", email);
+    if ((await client.sIsMember(listKey, email)) && mayCancel) {
       var cancel = await newsletter.unsubscribeLink(email);
-      await Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, {
+      Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, {
         email: email,
         cancel: cancel,
       });
