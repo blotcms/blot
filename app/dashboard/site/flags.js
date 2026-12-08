@@ -45,7 +45,10 @@ exports.get = async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
-  if (cdn) cdn.originHost = cdnSpike.originHost(req.blog.handle);
+  if (cdn) {
+    cdn.originHost = cdnSpike.originHost(req.blog.handle);
+    cdn.checked = cdn.enabled ? "checked" : "";
+  }
 
   res.locals.breadcrumbs.add("Flags", "flags");
 

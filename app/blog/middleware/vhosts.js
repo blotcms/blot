@@ -85,7 +85,8 @@ module.exports = async function vhosts(req, res, next) {
       identifier.handle &&
       blog.domain &&
       blog.redirectSubdomain &&
-      !previewTemplate
+      !previewTemplate &&
+      !cdnOrigin
     )
       return res.redirect(
         302,

@@ -40,6 +40,8 @@ module.exports = async function flushCache(blogID, former = {}) {
   // and a change to the site starts or extends a run of its publish steps
   if (blog.handle && cdnSpike.fenced(blogID)) {
     affectedHosts.push(cdnSpike.originHost(blog.handle));
+    if (former.handle && former.handle !== blog.handle)
+      affectedHosts.push(cdnSpike.originHost(former.handle));
     cdnSpike.pulse(blogID, "change");
   }
 

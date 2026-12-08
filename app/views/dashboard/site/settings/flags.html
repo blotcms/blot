@@ -28,7 +28,7 @@
 <div class="flag-row">
   <label class="setting-check">
     <input type="hidden" name="cdnSpike" value="off" />
-    <input type="checkbox" name="cdnSpike" {{#enabled}}checked{{/enabled}} />
+    <input type="checkbox" name="cdnSpike" {{checked}} />
     <span>Publish through the CDN at <code>{{publicHost}}</code></span>
   </label>
   <div class="setting-help-text">Origin <code>{{originHost}}</code>{{#running}}. Bypass on now.{{/running}}</div>

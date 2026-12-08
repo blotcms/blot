@@ -79,10 +79,19 @@ async function isEnabled(blogID) {
   return (await client.get(keys.enabled(blogID))) === "1";
 }
 
+// Switching off leaves the bypass rule on for good, so readers who still
+// reach the zone get every page from the origin and never a stale one.
+// Switching on starts a run, which purges what the zone held and then lets
+// it cache again.
 async function setEnabled(blogID, enabled) {
   if (!fenced(blogID)) return;
-  if (enabled) await client.set(keys.enabled(blogID), "1");
-  else await client.del(keys.enabled(blogID));
+  if (enabled) {
+    await client.set(keys.enabled(blogID), "1");
+    await touch(blogID, "switched on");
+  } else {
+    await client.del(keys.enabled(blogID));
+    await api.setRule(ZONE_ID, BYPASS_RULE, true);
+  }
 }
 
 // A sync took the folder lock: its changes can go live from now on
@@ -178,8 +187,11 @@ async function drive(blogID, runID, reason) {
     }
 
     t.decided = Date.now();
-    await setRuleOff();
-    t.ruleOff = Date.now();
+    // Switched off meanwhile: the rule stays on (see setEnabled)
+    if (await isEnabled(blogID)) {
+      await setRuleOff();
+      t.ruleOff = Date.now();
+    }
 
     // A change that landed while the rule was going off needs a run of its
     // own, since locations may cache it once the rule has gone
