@@ -4,7 +4,10 @@ banaction = iptables-multiport
 bantime  = 3600
 findtime = 600
 maxretry = 3
-ignoreip = 127.0.0.1/8 ::1
+# The host's own Elastic IP (blot.im's A record) too: a request the host
+# makes to itself through its public address (template screenshots, crawls)
+# must never get it banned, which refuses every such request
+ignoreip = 127.0.0.1/8 ::1 54.191.179.131
 
 bantime.increment = true
 bantime.factor = 24
