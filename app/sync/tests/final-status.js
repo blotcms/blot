@@ -61,4 +61,20 @@ describe("sync's final status", function () {
       "Error syncing folder"
     );
   });
+
+  it("ends on the error it wrote when it failed after more messages", async function () {
+    var thrown = new Error("boom");
+
+    await expectAsync(
+      sync(this.blog.id, async function (folder) {
+        folder.status("Error: the folder was removed");
+        folder.status("Downloading /d.txt");
+        throw thrown;
+      })
+    ).toBeRejectedWith(thrown);
+
+    expect(await latest(this.blog.id, "Error: the folder was removed")).toBe(
+      "Error: the folder was removed"
+    );
+  });
 });

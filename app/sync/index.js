@@ -123,11 +123,16 @@ async function acquire(blogID, options = {}) {
   const messages = messenger(blog);
   const { log, syncID } = messages;
 
-  // The last status message this sync wrote, so done() leaves an error
-  // showing rather than covering it with "Synced"
+  // What done() needs to leave an error showing rather than cover it with
+  // "Synced": the last status message this sync wrote, the last error it
+  // wrote, and an error from the sync's own end (renames, templates), which
+  // the rebuild of dependents may write over before the sync is over
   let lastStatus = "";
+  let lastError = "";
+  let endError = "";
   const status = function (...args) {
     lastStatus = args.join(" ").trim();
+    if (/^error/i.test(lastStatus)) lastError = lastStatus;
     messages.status(...args);
   };
   logContext.set({ sync: syncID });
@@ -446,14 +451,19 @@ async function acquire(blogID, options = {}) {
     if (syncError || releaseError) throw syncError || releaseError;
   }
 
-  // The message the site shows once the sync is over: "Synced", unless the
-  // sync failed or wrote an error that nothing has replaced since (a failed
-  // template build, or a client's "Error: ..."), which stays until the next
-  // sync succeeds. A failed sync which wrote no error says so, rather than
-  // leave its last file name showing as if it were still syncing.
+  // The message the site shows once the sync is over, which stays until the
+  // next sync succeeds: an error from the sync's own end (a failed template
+  // build or rename check), else for a failed sync the last error it wrote,
+  // or "Error syncing folder" rather than its last file name, as if it were
+  // still syncing. Otherwise its last message if that is an error, and
+  // "Synced" if not: an error a client went past (one file failed, the rest
+  // synced) gives way.
   function finalStatus(syncError) {
-    if (/^error/i.test(lastStatus)) return;
-    folder.status(syncError ? "Error syncing folder" : "Synced");
+    let message = "Synced";
+    if (endError) message = endError;
+    else if (syncError) message = lastError || "Error syncing folder";
+    else if (/^error/i.test(lastStatus)) message = lastStatus;
+    if (message !== lastStatus) folder.status(message);
   }
 
   // Builds a slice of the build queue under the lock this sync holds, if it
@@ -515,7 +525,8 @@ async function acquire(blogID, options = {}) {
           startedAt: renamesStartedAt || lockAcquiredAt,
         });
       } catch (err) {
-        folder.status("Error checking file renames");
+        endError = "Error checking file renames";
+        folder.status(endError);
         log("Error checking file renames");
         console.log(err);
       }
@@ -585,7 +596,8 @@ async function acquire(blogID, options = {}) {
           log("Could not read " + failed + " template(s), will build again");
         }
       } catch (buildError) {
-        folder.status("Error building templates from folder");
+        endError = "Error building templates from folder";
+        folder.status(endError);
         log("Error building templates in folder");
         console.log(buildError);
       }
