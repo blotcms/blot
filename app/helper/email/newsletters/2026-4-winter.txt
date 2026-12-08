@@ -1,6 +1,6 @@
 Winter newsletter
 
-*You received this email because you subscribed to [Blot’s newsletter](https://blot.im/news). You can [unsubscribe](https://blot.im/news/cancel) at any time. Please reply directly to this email if you have any thoughts or questions.*
+*You received this email because you subscribed to [Blot’s newsletter](https://blot.im/updates). You can [unsubscribe]({{{unsubscribe}}}) at any time. Please reply directly to this email if you have any thoughts or questions.*
 
 **New features**
 
