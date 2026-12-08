@@ -4,9 +4,6 @@ Monthly rehearsal of offsite backup restore for January
 - Due 1 Jan 2027 (added 6 Dec 2026). Restore the whole service from the offsite copies on throwaway drill hosts: Redis from its offsite backup and blog folders from the bucket's offsite copy (`config/host/cycle.sh --drill`, `config/redis/README.md` and `config/storage-bucket/README.md`, offsite restore test). Record how long each took. The last drills were 8 Oct and 1 Nov 2026.
 - The hosting guide (`app/views/how/configure/hosting.html`, #3184) says a full restore is rehearsed every 30 days, so schedule the next one for a month later and keep to that cadence, or change the guide.
 
-Decide what an organisation plan should offer
-- From the billing plan (#3096), moved here 4 Dec 2026. Waiting on what it should mean: several people publishing to one account's sites, or one bill and invoice for a company's sites.
-
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
@@ -460,6 +457,9 @@ Let people ask for any site to be imported
 Add a one-click cancel link to renewal emails
 - Add one time login cancellation links to renewal emails 
 
+Let organizations run sites on Blot
+- Plan in #3254 (8 Dec 2026), replacing "Decide what an organisation plan should offer" from the billing plan (#3096): members, its own billing at 12× the personal price per site, faster delivery from the edge, no Blot links in published sites and an activity log. Two-factor authentication, storage limits, site transfer and billing per subscription come first.
+
 Let people pay once for a site
 - Plan in #3186 (5 Dec 2026), replacing the lifetime entries from the billing plan (#3096): one payment of 144 months' price makes one site subscription-free for as long as Blot exists. Decisions on succession, the investment and sites outliving their owners come first.
 
@@ -477,6 +477,7 @@ Test new build versions against real posts
 Let people transfer a site to another account
 - Add transfer site flow to blot from one user account to another, somewhere in settings?
 - for designers and develeopers to transfer a site to their client after building it
+- `scripts/user/change-ownership-of-blog.js` is broken (found 8 Dec 2026 for #3254): it moves the ID between the two `user.blogs` lists but leaves `blog.owner` unchanged, so `app/dashboard/util/load-blog.js` and Git pushes refuse the new owner. It also leaves both subscriptions alone. Set `blog.owner` and adjust billing before using it again.
 
 Give a new person's first site a better title
 - Onboarding
