@@ -38,6 +38,9 @@ function deserialize(id, hash) {
     text: hash.text || "",
     // Whether the card leaves out the post's title
     hideTitle: hash.hideTitle === "1",
+    // The page a screenshot shows and links to, e.g. "/works"; empty for the
+    // home page
+    path: hash.path || "",
   };
 }
 
@@ -147,7 +150,8 @@ async function setText(id, text) {
   return get(id);
 }
 
-// Puts a screenshot of a site's home page on Discover. data is the image
+// Puts a screenshot of a site's home page, or of the page at options.path
+// (e.g. "/works"), on Discover. data is the image
 // (a Buffer), stored resized like a post's photos. A screenshot has no date:
 // options.score places it in the timeline (ms, as a post's date), and left
 // out it goes at the top, as if published now. Resolves to the record.
@@ -160,6 +164,10 @@ async function addScreenshot(blogID, data, options = {}) {
     : added;
   const id = postID(blogID, SCREENSHOT + ":" + added + ":" + Math.random());
   const saved = [await photos.deriveData(blogID, id, data)];
+  const path =
+    typeof options.path === "string" && options.path.startsWith("/")
+      ? options.path
+      : "";
 
   await client
     .multi()
@@ -168,6 +176,7 @@ async function addScreenshot(blogID, data, options = {}) {
       blogID,
       photos: JSON.stringify(saved),
       added: String(added),
+      ...(path && path !== "/" ? { path } : {}),
     })
     .zAdd(key.posts(), { score, value: id })
     .sAdd(key.blog(blogID), id)

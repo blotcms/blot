@@ -7,8 +7,9 @@
 //
 // The home page, or the page whose URL is given (e.g.
 // https://example.com/works), is screenshotted at the desktop size, in the
-// sandbox's browser jail on production. --file uses an image of your own instead. The card goes
-// at the top of the timeline, or with --below just under that post. Its text
+// sandbox's browser jail on production, and the card links to that page.
+// --file uses an image of your own instead. The card goes at the top of the
+// timeline, or with --below just under that post. Its text
 // is set with manage.js set-text, and it is removed with manage.js remove.
 // The site must have Discover on: unlike add.js, this doesn't turn it on.
 
@@ -99,7 +100,10 @@ async function main(argv) {
     ? await fs.readFile(options.file)
     : await capture("https://" + host + "/" + (options.path || ""));
 
-  const record = await Discover.addScreenshot(blog.id, data, { score });
+  const record = await Discover.addScreenshot(blog.id, data, {
+    score,
+    path: "/" + (options.path || ""),
+  });
 
   console.log("Added screenshot", record.id, "of", host);
 }

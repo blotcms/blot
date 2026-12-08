@@ -127,8 +127,8 @@ function site(record, blog, extended) {
   };
 }
 
-// The card for a screenshot of a site's home page, dated when the
-// maintainer added it, and the screenshot links to the site. The maintainer's own text, if set, is shown
+// The card for a screenshot of a site's home page, or of the page at its
+// path, dated when the maintainer added it. The screenshot links to that page. The maintainer's own text, if set, is shown
 // above it.
 function screenshotCard(record, blog) {
   const extended = blog ? Blog.extend(blog) : null;
@@ -166,7 +166,10 @@ function screenshotCard(record, blog) {
   };
 
   item.title = item.site.name;
-  item.url = item.site.url;
+  item.url =
+    record.path && item.site.url
+      ? new URL(record.path, item.site.url).href
+      : item.site.url;
 
   return item;
 }
