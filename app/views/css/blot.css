@@ -761,12 +761,12 @@ a.bordered-button {
   font-size: 14px;
 }
 
-/* The template's introduction above them, in the header's navigation
-   grey (partials/header.css, .public-navigation) */
+/* The template's introduction above them, in the dark grey of the
+   cards' names */
 .template-intro {
   align-self: stretch;
   margin: 0 0 16px;
-  color: #767676;
+  color: rgb(51, 51, 51);
   font-size: 13px;
   line-height: 1.5;
 }
