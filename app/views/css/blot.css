@@ -927,10 +927,10 @@ a.bordered-button {
 }
 
 /* Each colour a circle, with a hairline inside its edge so a white one
-   shows on the white card; the same size in every card, three to a card
-   at most, smaller for the few palettes of four or five */
+   shows on the white card; three at most (documentation/build/
+   template-palettes.js), the same size in every card */
 .template-palette-swatches span {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   width: 22px;
   width: min(22px, calc((100% - 8px) / 3));
   min-width: 0;

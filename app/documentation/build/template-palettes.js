@@ -56,9 +56,9 @@ const ROLES = {
   highlight_color: "highlight",
 };
 
-// The strip a palette shows, in the same order for every palette: the
-// background, the text, the accent, then the link and highlight colours,
-// each once
+// The circles a palette shows, in the same order for every palette, three
+// at most: the background, the text and the accent, or, for a template
+// without one of those, the link then the highlight colour; each once
 const SWATCH_ORDER = [
   "background_color",
   "text_color",
@@ -74,7 +74,9 @@ const swatchesFor = (values) =>
         values[key].toLowerCase()
       )
     ),
-  ].map((color) => ({ color }));
+  ]
+    .slice(0, 3)
+    .map((color) => ({ color }));
 
 // Whether a template's own colours have a dark background, so the four it
 // offers are always two light and two dark
