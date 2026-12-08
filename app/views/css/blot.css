@@ -914,29 +914,36 @@ a.bordered-button {
   opacity: 0;
 }
 
+.template-palette {
+  padding: 6px 12px;
+}
+
 .template-palette-swatches {
-  position: relative;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   height: 22px;
-  overflow: hidden;
-  border-radius: 4px;
 }
 
-/* A hairline round the strip, over the swatches, so a white one shows */
-.template-palette-swatches::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-  pointer-events: none;
-}
-
+/* Each colour a circle, with a hairline inside its edge so a white one
+   shows on the white card; the same size in every card, three to a card
+   at most, smaller for the few palettes of four or five */
 .template-palette-swatches span {
-  flex: 1;
+  flex: 0 1 auto;
+  width: 22px;
+  width: min(22px, calc((100% - 8px) / 3));
+  min-width: 0;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+@supports (aspect-ratio: 1) {
+  .template-palette-swatches span {
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 
 /* A font's specimen, or the name of one without (a system font) in the
