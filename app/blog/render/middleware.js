@@ -14,6 +14,7 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const config = require("config");
 const fromCloudflare = require("../lib/fromCloudflare");
 const cdnOrigin = require("../lib/cdnOrigin");
+const cdnSpike = require("helper/cdnSpike");
 const CACHE = config.cache;
 
 const CONTENT_TYPE = "Content-Type";
@@ -331,6 +332,12 @@ module.exports = function attachRenderView(req, res, _next) {
     // only this resolution step would need to change.
     if (output.indexOf(BLOT_CDN_TOKEN) > -1) {
       output = output.split(BLOT_CDN_TOKEN).join(resolveCdnOrigin());
+    }
+
+    // The CDN prototype (#3259) serves versioned files on the site's own
+    // host, so pages it fetches link to them there
+    if (req.cdnSpikeOrigin && viewType.indexOf("text/html") > -1) {
+      output = cdnSpike.sameHostAssets(output);
     }
 
     return { output, viewType };
