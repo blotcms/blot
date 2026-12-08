@@ -20,15 +20,15 @@ const out = process.argv[2];
 // [name, lon, lat, label side, side on narrow screens]
 const EDGES = [
   ["Los Angeles", -118.24, 34.05, "l", "bl2"],
-  ["Dallas", -96.8, 32.78, "bl", "r"],
-  ["Chicago", -87.63, 41.88, "r"],
+  ["Dallas", -96.8, 32.78, "bl", "rt"],
+  ["Chicago", -87.63, 41.88, "r", "t"],
   ["Miami", -80.19, 25.76, "r", "b"],
   ["São Paulo", -46.63, -23.55, "r"],
   ["Paris", 2.35, 48.86, "l", "tl"],
   ["Frankfurt", 8.68, 50.11, "r"],
-  ["Singapore", 103.82, 1.35, "r"],
-  ["Hong Kong", 114.17, 22.32, "r"],
-  ["Tokyo", 139.69, 35.68, "r"],
+  ["Singapore", 103.82, 1.35, "r", "bl"],
+  ["Hong Kong", 114.17, 22.32, "r", "l"],
+  ["Tokyo", 139.69, 35.68, "r", "t"],
 ];
 const ORIGIN = ["Oregon", -120.5, 44.0, "l"];
 // Lines only, in the folder logo’s hue at the link blue’s lightness (#0098de): the meridians and parallels
@@ -60,6 +60,8 @@ const SIDES = {
   r: ["0.7em", "0.38em", "start"],
   bl: ["0.3em", "1.4em", "end"],
   b: ["0", "1.4em", "middle"],
+  t: ["0", "-0.7em", "middle"],
+  rt: ["0.7em", "0.1em", "start"],
   tl: ["-0.3em", "-0.7em", "end"],
 };
 const text = (x, y, n, side, cls) => {
@@ -97,7 +99,7 @@ circle { r: 2.75px; }
 @media (max-width: 719px) { text { font-size: 17px; } circle { r: 3.5px; } rect { transform: scale(1.27); } }
 .narrow { display: none; }
 @media (max-width: 559px) { text { font-size: 22px; } circle { r: 4.5px; } rect { transform: scale(1.64); } .wide { display: none; } .narrow { display: inline; } }
-@media (max-width: 419px) { text { font-size: 27px; } circle { r: 5.5px; } rect { transform: scale(2); } }
+@media (max-width: 419px) { text { font-size: 33px; } circle { r: 6.5px; } rect { transform: scale(2.36); } }
 </style>
 <g fill="none" stroke="#0098de" stroke-width="1" stroke-linejoin="round">
 <path d="${path(geo.geoGraticule10())}" stroke-opacity="0.08"/>

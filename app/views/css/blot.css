@@ -319,7 +319,20 @@ background {
   }
 
   .templates-controls .folder-filters__item {
+    flex: 1 0 auto;
+    justify-content: center;
     padding-inline: 8px;
+  }
+
+  /* The types and the search each the column's full width, the types
+     spread across it */
+  .templates-controls .folder-filters {
+    display: flex;
+    width: 100%;
+  }
+
+  .templates-controls .site-dashboard-search {
+    width: 100%;
   }
 }
 
