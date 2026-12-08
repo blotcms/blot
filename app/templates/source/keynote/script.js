@@ -2211,7 +2211,8 @@
     }
 
     async function restorePlace() {
-      if (view !== "home" || !cycle) return;
+      // No cycle check: a first page with no images still loads the saved one's page below.
+      if (view !== "home") return;
       const type = performance.getEntriesByType?.("navigation")[0]?.type;
       if (type !== "reload" && type !== "back_forward") return;
       let place = null;
