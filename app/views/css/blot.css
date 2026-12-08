@@ -1998,8 +1998,9 @@ body.watch-page .main-section {
 }
 
 @media screen and (max-width: 768px) {
-  /* The arrows and x above the screenshot, the details under it: the
-     column's parts are the grid's own, and nothing sticks */
+  /* The arrows and x, then the details (the title, buttons,
+     description and colors and fonts), then the screenshot: the column's
+     parts are the grid's own, and nothing sticks */
   .template-sidebar {
     display: contents;
   }
@@ -2007,7 +2008,7 @@ body.watch-page .main-section {
   .template-showcase {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
-    grid-template-areas: "nav" "preview" "folder" "similar";
+    grid-template-areas: "nav" "folder" "preview" "similar";
     gap: 0;
     /* The other pages' 20px margins on phones */
     padding: 1.5rem 20px 0;
