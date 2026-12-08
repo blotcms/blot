@@ -100,21 +100,40 @@
   line-height: 18px;
 }
 
-/* Two across on phones, half the column each, the cards as on wider
-   windows, the icon a little smaller */
+/* On phones, two across, each card a row as the compact ones are (below):
+   the icon at 24px beside the name, both on the left, the card only as
+   tall as they need. A long name (Word Documents) wraps to a second line
+   rather than being cut off */
 @media (max-width: 640px) {
   .card-grid li {
     width: 50%;
   }
 
   .card-grid a {
-    padding: 12px 6px 10px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    aspect-ratio: auto;
+    min-height: 48px;
+    padding: 8px 10px 8px 12px;
+    text-align: left;
   }
 
   .card-grid-icon,
   .card-grid-logo {
-    width: 40px;
-    height: 40px;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+  }
+
+  .card-grid-logo {
+    padding: 0;
+  }
+
+  .card-grid-name {
+    min-width: 0;
+    line-height: 16px;
   }
 }
 
