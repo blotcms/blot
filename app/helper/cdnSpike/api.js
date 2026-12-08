@@ -3,9 +3,9 @@ const config = require("config");
 const API = "https://api.bunny.net";
 const TIMEOUT_MS = 15000;
 
-async function call(path, body) {
+async function call(path, body, method = "POST") {
   const res = await fetch(API + path, {
-    method: "POST",
+    method,
     headers: {
       AccessKey: config.bunny.secret,
       Accept: "application/json",
@@ -19,6 +19,8 @@ async function call(path, body) {
     const text = await res.text().catch(() => "");
     throw new Error(`CDN API ${path}: ${res.status} ${text}`.slice(0, 300));
   }
+
+  return method === "GET" ? res.json() : null;
 }
 
 // Switches an edge rule of the zone on or off. The rule's GUID goes in the
@@ -31,3 +33,24 @@ exports.setRule = (zoneID, ruleID, enabled) =>
 // Empties the zone's whole cache. Only a full purge is safe: purges by URL
 // or tag miss some locations (#3259).
 exports.purge = (zoneID) => call(`/pullzone/${zoneID}/purgeCache`);
+
+// The zone's edge rules: [{ Guid, Description, Enabled, ... }]
+exports.rules = async (zoneID) =>
+  (await call(`/pullzone/${zoneID}`, undefined, "GET")).EdgeRules || [];
+
+// Adds a rule, or replaces the one whose Guid the body carries
+exports.saveRule = (zoneID, rule) =>
+  call(`/pullzone/${zoneID}/edgerules/addOrUpdate`, rule);
+
+// The storage zone with this name: { Name, Password, StorageHostname, ... }
+exports.storageZone = async (name) => {
+  const found = await call(
+    `/storagezone?page=1&perPage=1000&search=${encodeURIComponent(name)}`,
+    undefined,
+    "GET"
+  );
+  const zones = Array.isArray(found) ? found : found.Items || [];
+  const zone = zones.find((z) => z.Name === name);
+  if (!zone) throw new Error(`CDN API: no storage zone ${name}`);
+  return zone;
+};

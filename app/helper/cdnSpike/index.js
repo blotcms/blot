@@ -5,11 +5,17 @@
 // The CDN zone (BLOT_CDN_SPIKE_ZONE_ID) fetches pages from an origin-only host,
 // cdnorigin-<handle>.<host>, which renders the site as if it lived on
 // BLOT_CDN_SPIKE_HOST. When the site changes, a run keeps the zone's bypass
-// rule (BLOT_CDN_SPIKE_BYPASS_RULE, cache time 0) on while the change lands,
+// rule (cache time 0; the zone's rules are in rules.js) on while the change lands,
 // purges the whole zone once the rule has spread, and switches the rule off
 // once nothing has changed for a moment. A location the rule or the purge
 // hasn't reached keeps serving the old page until it does, so no reader sees
 // an old page after a new one.
+//
+// Once a run has settled, the site's pages and the versioned files they use
+// go into a replicated storage zone (stage.js), the zone's stored-pages rule
+// sends misses there instead of to us, and the busiest pages are fetched at
+// every location (warm.js). Pages link to versioned files on the site's own
+// host under /_cdn/, so a page needs one connection, not two.
 //
 // Syncs hold the run open from the moment they take the folder lock until
 // they release it (hold, release). Everything else that changes the site
@@ -17,6 +23,9 @@
 const config = require("config");
 const client = require("models/client");
 const api = require("./api");
+const { stage, PREFIX } = require("./stage");
+const { warm } = require("./warm");
+const rules = require("./rules");
 
 const BLOG_ID = process.env.BLOT_CDN_SPIKE_BLOG_ID || "";
 const HOST = process.env.BLOT_CDN_SPIKE_HOST || "";
@@ -43,6 +52,11 @@ const TICK_MS = 1000;
 const RETRY_MS = 10 * 1000;
 const RETRIES = 5;
 const HISTORY = 20;
+// After uploading, before storage may serve pages: an overwrite reached
+// every storage region within 17 s in the spike
+const REPLICATE_MS = 20 * 1000;
+// After the rules change, before warming
+const RULES_SPREAD_MS = 8 * 1000;
 
 const keys = {
   enabled: (blogID) => `blog:${blogID}:cdnSpike:enabled`,
@@ -77,6 +91,17 @@ function isOriginHost(host, blog) {
   );
 }
 
+// Pages link to the CDN's versioned files on the site's own host instead,
+// where the zone serves them from storage
+function sameHostAssets(html) {
+  const cdnHost = config.cdn.origin.replace(/^https?:/, "");
+  return html
+    .split(config.cdn.origin + "/")
+    .join(PREFIX)
+    .split(cdnHost + "/")
+    .join(PREFIX);
+}
+
 async function isEnabled(blogID) {
   if (!fenced(blogID)) return false;
   return (await client.get(keys.enabled(blogID))) === "1";
@@ -93,7 +118,9 @@ async function setEnabled(blogID, enabled) {
     await touch(blogID, "switched on");
   } else {
     await client.del(keys.enabled(blogID));
-    await api.setRule(ZONE_ID, BYPASS_RULE, true);
+    const rule = await rules.ensure(ZONE_ID);
+    await api.setRule(ZONE_ID, rule.bypass, true);
+    await api.setRule(ZONE_ID, rule.pages, false);
   }
 }
 
@@ -159,7 +186,10 @@ async function drive(blogID, runID, reason, attempt) {
   let next = null;
 
   try {
-    await api.setRule(ZONE_ID, BYPASS_RULE, true);
+    const rule = await rules.ensure(ZONE_ID);
+    // Storage holds the old pages until this run has uploaded the new ones
+    await api.setRule(ZONE_ID, rule.pages, false);
+    await api.setRule(ZONE_ID, rule.bypass, true);
     t.ruleOn = Date.now();
 
     for (;;) {
@@ -190,10 +220,37 @@ async function drive(blogID, runID, reason, attempt) {
     }
 
     t.decided = Date.now();
+
+    // A failed upload leaves storage out of use: misses come from us
+    let staged = null;
+    try {
+      // Required here: models/blog requires this module (flushCache)
+      const blog = await require("models/blog/get")({ id: blogID });
+      if (!blog) throw new Error("no blog");
+      staged = await stage(blogID, originHost(blog.handle), HOST);
+      t.staged = Date.now();
+      t.stage = staged;
+      if (staged.uploaded || staged.deleted) await wait(REPLICATE_MS);
+    } catch (err) {
+      t.stageError = err.message;
+      console.error("[cdn-spike] stage failed", blogID, err.message);
+    }
+
     // Switched off meanwhile: the rule stays on (see setEnabled)
     if (await isEnabled(blogID)) {
-      await setRuleOff();
+      if (staged) await retry(() => api.setRule(ZONE_ID, rule.pages, true));
+      await retry(() => api.setRule(ZONE_ID, rule.bypass, false));
       t.ruleOff = Date.now();
+
+      if (staged && staged.warm.length) {
+        await wait(RULES_SPREAD_MS);
+        try {
+          t.warm = await warm(HOST, staged.warm, staged.homeHash);
+          t.warmed = Date.now();
+        } catch (err) {
+          t.warmError = err.message;
+        }
+      }
     }
 
     // A change that landed while the rule was going off needs a run of its
@@ -221,11 +278,11 @@ async function drive(blogID, runID, reason, attempt) {
   }
 }
 
-async function setRuleOff() {
+async function retry(fn) {
   let error;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await api.setRule(ZONE_ID, BYPASS_RULE, false);
+      return await fn();
     } catch (err) {
       error = err;
       await wait(2000);
@@ -244,7 +301,20 @@ async function record(blogID, t) {
     ruleOn: since(t.ruleOn),
     purged: since(t.purged),
     ruleOff: since(t.ruleOff),
-    error: t.error || null,
+    staged: since(t.staged),
+    warmed: since(t.warmed),
+    stage: t.stage
+      ? {
+          pages: t.stage.pages,
+          uploaded: t.stage.uploaded,
+          deleted: t.stage.deleted,
+          assets: t.stage.assets,
+          seconds: t.stage.seconds,
+          skippedDeletes: !!t.stage.skippedDeletes,
+        }
+      : null,
+    warm: t.warm || null,
+    error: t.error || t.stageError || t.warmError || null,
   };
 
   console.log("[cdn-spike] run", blogID, JSON.stringify(entry));
@@ -277,6 +347,7 @@ async function status(blogID) {
 }
 
 module.exports = {
+  sameHostAssets,
   fenced,
   originHost,
   isOriginHost,

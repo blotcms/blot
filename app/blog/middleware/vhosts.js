@@ -133,7 +133,10 @@ module.exports = async function vhosts(req, res, next) {
     // Store the original request's url so templates {{blogURL}}
     // The CDN fetches pages on the origin-only host, which render as if they
     // were on the host readers use
-    if (cdnOrigin) req.originalHost = cdnSpike.publicHost();
+    if (cdnOrigin) {
+      req.originalHost = cdnSpike.publicHost();
+      req.cdnSpikeOrigin = true;
+    }
 
     blog.locals.blogURL = req.protocol + "://" + req.originalHost;
     blog.locals.siteURL = blog.locals.blogURL;

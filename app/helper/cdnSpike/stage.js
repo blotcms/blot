@@ -1,0 +1,206 @@
+// Puts the site's pages and the versioned files they use into replicated
+// storage (#3259), so a location that doesn't hold a page fetches it from the
+// nearest storage region (~100 ms) instead of from us (~700 ms from far
+// away).
+//
+// Pages are found by crawling the origin-only host from the home page, which
+// renders them exactly as the CDN would receive them. Each page is uploaded
+// only when its hash changed since the last run, and a page the crawl no
+// longer finds is deleted, so storage never brings back a deleted post.
+// Versioned files (/_cdn/...) never change at a path, so each is uploaded
+// once.
+const crypto = require("crypto");
+const config = require("config");
+const client = require("models/client");
+const storage = require("./storage");
+
+const PREFIX = "/_cdn/";
+const MAX_PAGES = 2000;
+const MAX_BYTES = 2 * 1024 * 1024;
+const CONCURRENCY = 6;
+const TIMEOUT_MS = 20000;
+const USER_AGENT = "Blot CDN prototype";
+// Types the crawl stores; anything else is left to the fallback
+const STORED =
+  /^(text\/html|application\/rss\+xml|application\/xml|text\/xml|text\/plain|application\/atom\+xml)/;
+const WARM_POSTS = 5;
+const SEEDS = ["/", "/feed.rss", "/sitemap.xml", "/robots.txt"];
+
+const keys = {
+  pages: (blogID) => `blog:${blogID}:cdnSpike:stored`,
+  assets: (blogID) => `blog:${blogID}:cdnSpike:assets`,
+};
+
+const sha = (buffer) => crypto.createHash("sha1").update(buffer).digest("hex");
+
+// The file in storage a page's path is served from
+function storagePath(pathname) {
+  const decoded = pathname
+    .split("/")
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch (e) {
+        return segment;
+      }
+    })
+    .join("/");
+  if (decoded.endsWith("/")) return decoded.slice(1) + "index.html";
+  return decoded.slice(1);
+}
+
+async function pool(items, worker) {
+  const queue = items.slice();
+  const runners = Array.from({ length: CONCURRENCY }, async () => {
+    while (queue.length) await worker(queue.shift());
+  });
+  await Promise.all(runners);
+}
+
+async function get(url) {
+  const res = await fetch(url, {
+    headers: { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" },
+    redirect: "manual",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = Buffer.from(await res.arrayBuffer());
+  return {
+    status: res.status,
+    type: res.headers.get("content-type") || "",
+    body,
+  };
+}
+
+// Same-site paths a page links to, and the versioned files it uses
+function links(html, pageURL, hosts) {
+  const pages = [];
+  const assets = [];
+  const attr = /(?:href|src|srcset|content)\s*=\s*["']([^"']+)["']/gi;
+  let match;
+  while ((match = attr.exec(html))) {
+    for (const candidate of match[1].split(",")) {
+      const raw = candidate.trim().split(/\s+/)[0];
+      if (!raw || raw.startsWith("data:") || raw.startsWith("mailto:"))
+        continue;
+      let url;
+      try {
+        url = new URL(raw, pageURL);
+      } catch (e) {
+        continue;
+      }
+      if (!hosts.includes(url.host)) continue;
+      if (url.pathname.startsWith(PREFIX)) assets.push(url.pathname);
+      else if (!url.search) pages.push(url.pathname);
+    }
+  }
+  return { pages, assets };
+}
+
+async function crawl(originHost, publicHost) {
+  const base = "https://" + originHost;
+  const hosts = [originHost, publicHost];
+  const seen = new Set(SEEDS);
+  const queue = SEEDS.slice();
+  const pages = new Map();
+  const assets = new Set();
+  let home = 0;
+  let homeLinks = [];
+
+  while (queue.length && seen.size <= MAX_PAGES) {
+    const batch = queue.splice(0, CONCURRENCY * 4);
+    await pool(batch, async (path) => {
+      let res;
+      try {
+        res = await get(base + path);
+      } catch (err) {
+        return;
+      }
+      if (path === "/") home = res.status;
+      if (res.status !== 200 || res.body.length > MAX_BYTES) return;
+      if (!STORED.test(res.type)) return;
+      pages.set(path, res.body);
+      if (!res.type.startsWith("text/html")) return;
+      const found = links(res.body.toString("utf8"), base + path, hosts);
+      if (path === "/") homeLinks = found.pages;
+      for (const asset of found.assets) assets.add(asset);
+      for (const page of found.pages) {
+        if (seen.has(page) || seen.size > MAX_PAGES) continue;
+        seen.add(page);
+        queue.push(page);
+      }
+    });
+  }
+
+  return { pages, assets, home, homeLinks };
+}
+
+async function stage(blogID, originHost, publicHost) {
+  const started = Date.now();
+  const { pages, assets, home, homeLinks } = await crawl(
+    originHost,
+    publicHost
+  );
+  const stored = await client.hGetAll(keys.pages(blogID));
+  const result = {
+    pages: pages.size,
+    uploaded: 0,
+    deleted: 0,
+    assets: 0,
+  };
+
+  // What to warm: the home page, the feed and the newest posts, in the
+  // order the home page lists them
+  const newest = [];
+  for (const path of homeLinks) {
+    if (newest.length === WARM_POSTS) break;
+    if (newest.includes(path) || path === "/") continue;
+    if (/^\/(page|tagged|search|archives)(\/|$)/.test(path)) continue;
+    if (pages.has(path)) newest.push(path);
+  }
+  result.warm = ["/", "/feed.rss", ...newest].filter((p) => pages.has(p));
+  result.homeHash = pages.has("/") ? sha(pages.get("/")) : null;
+
+  // A crawl that failed part-way must not delete what it didn't reach
+  if (home !== 200) throw new Error(`home page answered ${home}`);
+  const previous = Object.keys(stored).length;
+  const safeToDelete = pages.size >= previous / 2;
+
+  await pool([...pages.keys()], async (path) => {
+    const hash = sha(pages.get(path));
+    if (stored[path] === hash) return;
+    await storage.put(storagePath(path), pages.get(path));
+    await client.hSet(keys.pages(blogID), path, hash);
+    result.uploaded++;
+  });
+
+  if (safeToDelete) {
+    const gone = Object.keys(stored).filter((path) => !pages.has(path));
+    await pool(gone, async (path) => {
+      await storage.remove(storagePath(path));
+      await client.hDel(keys.pages(blogID), path);
+      result.deleted++;
+    });
+  } else {
+    result.skippedDeletes = true;
+  }
+
+  const known = new Set(await client.sMembers(keys.assets(blogID)));
+  const fresh = [...assets].filter((path) => !known.has(path));
+  await pool(fresh, async (path) => {
+    let res;
+    try {
+      res = await get(config.cdn.origin + "/" + path.slice(PREFIX.length));
+    } catch (err) {
+      return;
+    }
+    if (res.status !== 200) return;
+    await storage.put(storagePath(path), res.body);
+    await client.sAdd(keys.assets(blogID), path);
+    result.assets++;
+  });
+
+  result.seconds = +((Date.now() - started) / 1000).toFixed(1);
+  return result;
+}
+
+module.exports = { stage, storagePath, links, PREFIX };
