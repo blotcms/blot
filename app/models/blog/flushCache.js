@@ -45,6 +45,11 @@ module.exports = async function flushCache(blogID, former = {}) {
     cdnSpike.pulse(blogID, "change");
   }
 
+  // The prototype stages the origin-only host once the site has been quiet
+  // for a moment, so the purge counts as a change too: staging must never
+  // crawl what the proxy cached before it
+  const spike = blog.handle && cdnSpike.fenced(blogID);
+
   // We make sure to empty cache directories when deleting a blog
   // This can be done in the background since it's not critical
   if (affectedHosts.length) {
@@ -55,6 +60,9 @@ module.exports = async function flushCache(blogID, former = {}) {
       })
       .catch((error) => {
         console.error("blog.flushCache: flushing cache directories:", error);
+      })
+      .then(() => {
+        if (spike) cdnSpike.pulse(blogID, "change");
       });
   } else {
     debug("blog.flushCache: no cache directories to flush for blog", blogID);

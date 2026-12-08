@@ -4,18 +4,17 @@
 //
 // The CDN zone (BLOT_CDN_SPIKE_ZONE_ID) fetches pages from an origin-only host,
 // cdnorigin-<handle>.<host>, which renders the site as if it lived on
-// BLOT_CDN_SPIKE_HOST. When the site changes, a run keeps the zone's bypass
-// rule (cache time 0; the zone's rules are in rules.js) on while the change lands,
-// purges the whole zone once the rule has spread, and switches the rule off
-// once nothing has changed for a moment. A location the rule or the purge
-// hasn't reached keeps serving the old page until it does, so no reader sees
-// an old page after a new one.
-//
-// Once a run has settled, the site's pages and the versioned files they use
-// go into a replicated storage zone (stage.js), the zone's stored-pages rule
-// sends misses there instead of to us, and the busiest pages are fetched at
-// every location (warm.js). Pages link to versioned files on the site's own
-// host under /_cdn/, so a page needs one connection, not two.
+// BLOT_CDN_SPIKE_HOST. When the site changes, a run switches the zone's
+// bypass rule (cache time 0; the zone's rules are in rules.js) on, so the
+// change is live in seconds. Once nothing has changed for a moment, it puts
+// the site's pages and the versioned files they use into a replicated
+// storage zone (stage.js) while the rule spreads. It then purges the whole
+// zone, waits for the purge to settle and the uploads to reach every storage
+// region, switches the stored-pages rule on and the bypass off, and fetches
+// the busiest pages at every location (warm.js). A location the rule or the
+// purge hasn't reached keeps serving the old page until it does, so no reader
+// sees an old page after a new one. Pages link to versioned files on the
+// site's own host under /_cdn/, so a page needs one connection, not two.
 //
 // Syncs hold the run open from the moment they take the folder lock until
 // they release it (hold, release). Everything else that changes the site
@@ -194,6 +193,24 @@ async function lastActivity(blogID) {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// One second of a run: renews its key, and notes a run that goes on too long
+async function tick(blogID, runID, t) {
+  await wait(TICK_MS);
+  const kept = await client.set(keys.run(blogID), runID, {
+    XX: true,
+    EX: RUN_TTL_S,
+  });
+  if (!kept) throw new Error("lost the run key");
+  if (!t.long && Date.now() - t.opened > LONG_RUN_MS) {
+    t.long = true;
+    console.log("[cdn-spike] run longer than 5 minutes", blogID);
+  }
+}
+
+async function until(blogID, runID, t, time) {
+  while (Date.now() < time) await tick(blogID, runID, t);
+}
+
 // Runs in the background in the process that started the run. Never rejects.
 async function drive(blogID, runID, reason, attempt) {
   const t = { reason, opened: Date.now() };
@@ -215,28 +232,11 @@ async function drive(blogID, runID, reason, attempt) {
     await api.setRule(ZONE_ID, rule.bypass, true);
     t.ruleOn = Date.now();
 
+    // Wait for the site to go quiet, then stage at once: staging overlaps
+    // the bypass spreading, and replication overlaps the purge settling
     for (;;) {
-      await wait(TICK_MS);
+      await tick(blogID, runID, t);
       const now = Date.now();
-
-      const kept = await client.set(keys.run(blogID), runID, {
-        XX: true,
-        EX: RUN_TTL_S,
-      });
-      if (!kept) throw new Error("lost the run key");
-
-      if (!t.purged && now >= t.ruleOn + SPREAD_MS) {
-        await api.purge(ZONE_ID);
-        t.purged = Date.now();
-        continue;
-      }
-
-      if (!t.long && now - t.opened > LONG_RUN_MS) {
-        t.long = true;
-        console.log("[cdn-spike] run longer than 5 minutes", blogID);
-      }
-
-      if (!t.purged || now < t.purged + SETTLE_MS) continue;
       if (await active(blogID, now)) continue;
       if (now - (await lastActivity(blogID)) < QUIET_MS) continue;
       break;
@@ -253,11 +253,24 @@ async function drive(blogID, runID, reason, attempt) {
       staged = await stage(blogID, originHost(blog.handle), HOST);
       t.staged = Date.now();
       t.stage = staged;
-      if (staged.uploaded || staged.deleted) await wait(REPLICATE_MS);
     } catch (err) {
       t.stageError = err.message;
       console.error("[cdn-spike] stage failed", blogID, err.message);
     }
+
+    // Only a full purge, made once the bypass has reached every location so
+    // nothing refills an old copy meanwhile, is safe (#3259): purges by URL
+    // left some locations stale for good in the spike
+    await until(blogID, runID, t, t.ruleOn + SPREAD_MS);
+    await api.purge(ZONE_ID);
+    t.purged = Date.now();
+
+    // The purge settles, and the uploads reach every storage region
+    const replicated =
+      staged && (staged.uploaded || staged.deleted)
+        ? t.staged + REPLICATE_MS
+        : 0;
+    await until(blogID, runID, t, Math.max(t.purged + SETTLE_MS, replicated));
 
     // A change that landed while staging isn't in storage: leave the bypass
     // on for the next run rather than serve what was staged
