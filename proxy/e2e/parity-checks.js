@@ -71,6 +71,25 @@ const B = {
   volume: PREFIX + "-cache-tree",
 };
 
+// The base ref's own protocols.js: while one tree turns a protocol on or off,
+// requests that need it go over HTTP/1.1 to both, and the Alt-Svc rules below
+// expect the change.
+const baseProtocols = (() => {
+  try {
+    const src = execFileSync(
+      "git",
+      ["show", `${BASE_REF}:proxy/build/protocols.js`],
+      { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    );
+    const mod = { exports: {} };
+    new Function("module", "exports", src)(mod, mod.exports);
+    return mod.exports;
+  } catch {
+    return protocols;
+  }
+})();
+const bothHttp2 = protocols.http2 && baseProtocols.http2;
+
 const started = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -455,9 +474,9 @@ function sendRaw(c, spec) {
 
 function send(c, spec) {
   if (spec.raw) return sendRaw(c, spec);
-  // With HTTP/2 off (proxy/build/protocols.js) both trees get these over
-  // HTTP/1.1, so they still compare what the rest of the request sees.
-  if (spec.h2 && protocols.http2) return sendH2(c, spec);
+  // With HTTP/2 off in either tree (proxy/build/protocols.js) both get these
+  // over HTTP/1.1, so they still compare what the rest of the request sees.
+  if (spec.h2 && bothHttp2) return sendH2(c, spec);
   return sendH1(c, spec);
 }
 
@@ -1465,6 +1484,21 @@ const INTENDED = [
       header(c.ra, "alt-svc").every((v) => v === H3) &&
       header(c.rb, "alt-svc").length === header(c.ra, "alt-svc").length &&
       header(c.rb, "alt-svc").every((v) => v === "clear"),
+  },
+  {
+    id: "http3-on-restores-alt-svc",
+    class: "intended",
+    reason:
+      "HTTP/3 is back on with nginx 1.31.9 (#2789): HTTPS responses that sent Alt-Svc: clear advertise h3 again.",
+    match: (c, d) =>
+      protocols.http3 &&
+      !baseProtocols.http3 &&
+      d.kind === "header" &&
+      d.name === "alt-svc" &&
+      header(c.ra, "alt-svc").length > 0 &&
+      header(c.ra, "alt-svc").every((v) => v === "clear") &&
+      header(c.rb, "alt-svc").length === header(c.ra, "alt-svc").length &&
+      header(c.rb, "alt-svc").every((v) => v === H3),
   },
   {
     id: "alt-svc-on-https-proxied-responses",

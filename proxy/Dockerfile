@@ -9,7 +9,7 @@
 # advisories check) fails if a default creeps back in.
 #
 # OpenResty is compiled in the `openresty` stage the way the official
-# openresty/openresty:alpine image is (docker-openresty tag 1.31.8.1-0,
+# openresty/openresty:alpine image is (docker-openresty tag 1.31.9.1-0,
 # alpine/Dockerfile: same configure flags and bundled PCRE2; OpenSSL follows
 # openresty-packaging, 3.5.9, where that image lags at 3.5.8), with every
 # download checked against a pinned sha256. The `-fat` variant's extras are

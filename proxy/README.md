@@ -77,13 +77,12 @@ when running `build.sh` to change the domain the config is built for.
 list baked into the image as a fallback); CI sets `FETCH_CDN_IPS=false` so image
 builds do not depend on that API.
 
-**HTTP/2 and HTTP/3 are off for now** (#2789): nginx 1.31.8 has HTTP/2 and
-HTTP/3 advisories that OpenResty 1.31.9.1 will fix, so the public servers speak
-only HTTP/1.1 and every HTTPS response sends `Alt-Svc: clear` instead of the h3
-route below. `proxy/build/protocols.js` turns each back on; the config
-generator and the e2e checks both read it.
+HTTP/2 and HTTP/3 are switched in `proxy/build/protocols.js`; the config
+generator and the e2e checks both read it. Both are on. They were off on nginx
+1.31.8 (#2789), when the public servers spoke only HTTP/1.1 and every HTTPS
+response sent `Alt-Svc: clear` instead of the h3 route below.
 
-With it on, HTTP/3 (QUIC) is served on UDP 443 alongside HTTP/2 and HTTP/1.1
+HTTP/3 (QUIC) is served on UDP 443 alongside HTTP/2 and HTTP/1.1
 on TCP 443, and every HTTPS response advertises it (`Alt-Svc: h3=":443"`) except on `cdn.`,
 which only Bunny reaches. It is set once, at `http` level in `config/http.conf`,
 with `more_set_headers` rather than `add_header`: that reaches the locations
