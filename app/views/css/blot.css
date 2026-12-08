@@ -679,7 +679,6 @@ a.bordered-button {
   flex: 1 1 100%;
 }
 
-.template-folder-download-button .icon-download,
 .template-folder-dialog-download .icon-download {
   display: inline-block;
   width: 14px;
