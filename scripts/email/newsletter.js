@@ -1,7 +1,9 @@
 var send = require("helper/email").send;
 var letter = process.argv[2];
 var fs = require("fs");
+var config = require("config");
 var client = require("models/client");
+var newsletter = require("documentation/newsletter");
 
 if (!letter) {
   console.log("Select an email to send:");
@@ -47,7 +49,14 @@ async function main(letter) {
   for (const email of emails) {
     console.log("Sending", email);
 
-    await send({ email: email }, emailPath, email);
+    // Each subscriber's own link, in the footer and the List-Unsubscribe
+    // header. A preview gets a dummy one, so it stores no token.
+    var unsubscribe =
+      process.env.PREVIEW_NEWSLETTER === "true"
+        ? "https://" + config.host + "/updates/cancel/preview"
+        : await newsletter.unsubscribeLink(email);
+
+    await send({ email: email, unsubscribe: unsubscribe }, emailPath, email);
 
     console.log(". Email sent to", email);
     await client.sAdd("newsletter:letter:" + letter, email);
@@ -55,7 +64,7 @@ async function main(letter) {
 }
 
 function getAllSubscribers() {
-  return client.sMembers("newsletter:list");
+  return client.sMembers(newsletter.LIST);
 }
 
 async function alreadySent(email) {

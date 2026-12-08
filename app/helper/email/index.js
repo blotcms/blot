@@ -135,6 +135,8 @@ var EMAIL_MODEL = {
   subject: "string",
   html: "string",
   "h:Reply-To": "string",
+  "h:List-Unsubscribe": "string",
+  "h:List-Unsubscribe-Post": "string",
 };
 
 async function loadUser(uid) {
@@ -221,6 +223,13 @@ async function send(locals, messageFile, to) {
     to: to,
     "h:Reply-To": locals.replyTo || locals.from || FROM,
   };
+
+  // A link that cancels the subscription in one click (RFC 8058), which
+  // mail apps show as their own Unsubscribe button
+  if (locals.unsubscribe) {
+    email["h:List-Unsubscribe"] = "<" + locals.unsubscribe + ">";
+    email["h:List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+  }
 
   ensure(email, EMAIL_MODEL);
 

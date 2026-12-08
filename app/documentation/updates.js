@@ -7,7 +7,8 @@ var config = require("config");
 var client = require("models/client");
 var gitCommits = require("./tools/git-commits").middleware;
 const todo = require("./tools/todo");
-var listKey = "newsletter:list";
+const newsletter = require("./newsletter");
+var listKey = newsletter.LIST;
 var moment = require("moment");
 var TTL = 60 * 60 * 24; // 1 day in seconds
 const astro = require("helper/astro");
@@ -57,15 +58,12 @@ news.use(function (req, res, next) {
   next();
 });
 
+// Without a form submission there is nothing to confirm
 news.get("/sign-up", function (req, res) {
-  if (!req.query || !req.query.email) return res.redirect(req.baseUrl);
-  res.locals.email = req.query.email;
-  res.locals.title = "Confirm your subscription";
-  res.render("updates/sign-up");
+  res.redirect(req.baseUrl);
 });
 
 news.get("/cancel", function (req, res) {
-  res.locals.email = req.query.email;
   res.locals.title = "Cancel your subscription";
   res.render("updates/cancel");
 });
@@ -74,6 +72,8 @@ function confirmationKey(guid) {
   return "newsletter:confirm:" + guid;
 }
 
+// Links in cancellation emails sent before each subscriber had a token
+// lasted a day (TTL). Remove this once they have all expired.
 function cancellationKey(guid) {
   return "newsletter:cancel:" + guid;
 }
@@ -93,65 +93,85 @@ function confirmationLink(guid) {
   return "https://" + config.host + "/updates/confirm/" + guid;
 }
 
-function cancellationLink(guid) {
-  return "https://" + config.host + "/updates/cancel/" + guid;
-}
-
 // Removes guid from visible breadcrumbs
 news.param("guid", function (req, res, next) {
   res.locals.breadcrumbs = res.locals.breadcrumbs.slice(0, -1);
   next();
 });
 
+// The pages after each form are rendered in reply to the POST rather than
+// reached by a redirect, so the address never goes into a URL (and from
+// there into the access log).
 news.post("/cancel", parse, async function (req, res, next) {
   try {
-    var cancel, email, locals;
-    var guid = uuid();
-
     if (!req.body || !req.body.email) {
       throw new Error("No email");
     }
 
-    email = req.body.email.trim().toLowerCase();
-    guid = guid.split("-").join("");
-    guid = encodeURIComponent(guid);
-    cancel = cancellationLink(guid);
-    locals = { email: email, cancel: cancel };
+    var email = req.body.email.trim().toLowerCase();
 
-    var stat = await client.sIsMember(listKey, email);
-    var isSubscribed = !!stat;
-    if (!isSubscribed) throw new Error("No subscription found");
-
-    if (await mayEmail("cancel", email)) {
-      await client.setEx(cancellationKey(guid), TTL, email);
-      await Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, locals);
+    // The page looks the same whether or not the address is subscribed,
+    // so the form can't be used to find out who is
+    if (
+      (await client.sIsMember(listKey, email)) &&
+      (await mayEmail("cancel", email))
+    ) {
+      var cancel = await newsletter.unsubscribeLink(email);
+      await Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, {
+        email: email,
+        cancel: cancel,
+      });
     }
 
-    res.redirect("/updates/cancel?email=" + encodeURIComponent(email));
+    res.locals.title = "Cancel your subscription";
+    res.locals.email = email;
+    res.render("updates/cancel");
   } catch (err) {
     next(err);
   }
 });
 
+async function emailForCancelLink(guid) {
+  return (
+    (await newsletter.emailFor(guid)) ||
+    (await client.get(cancellationKey(guid)))
+  );
+}
+
+// Opening the link only asks: mail scanners follow links in emails, and
+// they must not cancel a subscription. The button posts back here.
 news.get("/cancel/:guid", async function (req, res, next) {
   try {
-    var guid = decodeURIComponent(req.params.guid);
-    var email = await client.get(cancellationKey(guid));
+    res.locals.title = "Cancel your subscription";
+    res.locals.email = await emailForCancelLink(req.params.guid);
+    res.render("updates/unsubscribe");
+  } catch (err) {
+    next(err);
+  }
+});
 
-    if (!email) throw new Error("No email");
+// The button above, and the one-click unsubscribe of RFC 8058, which mail
+// apps send to the List-Unsubscribe link with List-Unsubscribe=One-Click
+news.post("/cancel/:guid", parse, async function (req, res, next) {
+  try {
+    var guid = req.params.guid;
+    var email = await emailForCancelLink(guid);
 
-    var removed = await client.sRem(listKey, email);
-    var locals = { email: email };
+    if (!email) {
+      res.locals.title = "Cancel your subscription";
+      return res.render("updates/unsubscribe");
+    }
 
-    res.locals.title = "Subscription cancelled";
-    res.locals.email = email;
+    var removed = await newsletter.unsubscribe(email);
+    await client.del(cancellationKey(guid));
 
     if (removed) {
       // Not awaited: the email function logs a failed send
-      Email.NEWSLETTER_CANCELLATION_CONFIRMED(null, locals);
+      Email.NEWSLETTER_CANCELLATION_CONFIRMED(null, { email: email });
     }
 
     res.locals.title = "Subscription cancelled";
+    res.locals.email = email;
     res.render("updates/cancelled");
   } catch (err) {
     next(err);
@@ -166,20 +186,17 @@ news.get("/confirm/:guid", async function (req, res, next) {
     if (!email) throw new Error("No email");
 
     var added = await client.sAdd(listKey, email);
-    var locals = {
-      email: email,
-      cancel: "https://" + config.host + "/updates/cancel",
-    };
-
-    res.locals.title = "Subscription confirmed";
-    res.locals.email = email;
 
     // The first time the user clicks the confirmation
     // link we send out a confirmation email, subsequent
     // clicks they just see the confirmation page.
     if (added) {
+      var cancel = await newsletter.unsubscribeLink(email);
       // Not awaited: the email function logs a failed send
-      Email.NEWSLETTER_SUBSCRIPTION_CONFIRMED(null, locals);
+      Email.NEWSLETTER_SUBSCRIPTION_CONFIRMED(null, {
+        email: email,
+        cancel: cancel,
+      });
     }
 
     res.redirect(req.baseUrl + "/confirmed");
@@ -213,7 +230,9 @@ news.post("/sign-up", parse, async function (req, res, next) {
       await Email.NEWSLETTER_SUBSCRIPTION_CONFIRMATION(null, locals);
     }
 
-    res.redirect("/updates/sign-up?email=" + encodeURIComponent(email));
+    res.locals.title = "Confirm your subscription";
+    res.locals.email = email;
+    res.render("updates/sign-up");
   } catch (err) {
     next(err);
   }
