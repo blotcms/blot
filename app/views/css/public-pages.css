@@ -1619,6 +1619,32 @@
   display: none;
 }
 
+/* Two paragraphs on the typography under the title, across two of the
+   list's four columns, full width on phones */
+.font-page-about {
+  grid-column: 1 / -1;
+  max-width: calc(50% - var(--home-gap) / 2);
+  margin-top: 16px;
+}
+
+.font-page-about p {
+  margin: 0 0 1em;
+}
+
+@media (max-width: 768px) {
+  .font-page-about {
+    max-width: none;
+  }
+}
+
+/* The types and the search under the paragraphs, across the page: the
+   types on the left, the search on the right */
+.font-page .templates-controls {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
 /* The fonts across the page in the tool cells (css/home.css), each its
    specimen at the cell's height, left-aligned and shrunk to fit a narrow
    cell; four to a row, two on phones */

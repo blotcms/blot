@@ -1,7 +1,8 @@
 <!-- Every font Blot offers, laid out as /templates (templates/
      template-list.html): the title, a breadcrumb under Templates at the
-     index's size, with the types and a search on its row (css/list-
-     controls.css), a line on using them, then the fonts across the page in
+     index's size, two paragraphs on the typography across two of the
+     four columns, then the types and a search (css/list-controls.css)
+     and the fonts across the page in
      the homepage's tool cells (css/home.css, .tool-cells), each its
      specimen, its name drawn in it (documentation/fonts.js).
      js/font-list.js filters them in the page; without it the controls
@@ -9,6 +10,11 @@
 <div class="home wide-page">
   <section class="home-row home-grid font-page" aria-labelledby="fonts-heading" data-font-list>
     <h1 id="fonts-heading" class="font-page-title"><a href="/templates">Templates</a><span class="font-page-title-separator" aria-hidden="true">›</span>Fonts</h1>
+
+    <div class="font-page-about">
+      <p>Every post is typeset before anyone reads it. Straight quotes become curly, three dots become an ellipsis and runs of capitals become small caps. Hanging punctuation pulls a quotation mark that opens a line out into the margin by the width of that font’s own quote mark, an optical margin alignment that keeps the edge of your text looking straight.</p>
+      <p>Choose from the {{webFontCount}} web fonts below, or a system font, in your template’s settings. Each is hosted with your site on our own CDN rather than by a third party, so your readers’ browsers ask no one else for them. Fonts with true small caps use them. Every font falls back to a matching typeface for Arabic and Japanese.</p>
+    </div>
 
     <div class="templates-controls font-list-controls" hidden>
       <nav class="folder-filters" aria-label="Font types">
