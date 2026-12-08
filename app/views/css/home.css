@@ -140,6 +140,17 @@
     min-height: calc(max(50vh, 380px) - 96px);
     padding: 48px 0 32px;
   }
+
+  /* The thumbnail the column's full width, the window's less the hero's
+     20px margins, its grey (4% each side) included. js/home-video.js
+     scales the scene to it; it doesn't grow on a tap */
+  .home-hero .home-video {
+    --home-video-w: calc((100vw - 40px) / 1.08);
+  }
+
+  .home-hero .home-video:hover {
+    transform: none;
+  }
 }
 
 /* Create a website (the homepage's hero) and Updates' Subscribe (css/public-pages.css,

@@ -281,6 +281,26 @@ const loaded = new Promise((resolve) =>
     : window.addEventListener("load", resolve, { once: true })
 );
 
+// On phones the homepage's thumbnail fills the column (css/home.css), so
+// the scene, laid out at 1280px, is scaled to it here: CSS can't divide
+// the card's width by 1280px in the browsers the site supports
+const phone = window.matchMedia("(max-width: 640px)");
+
+const fit = () => {
+  const scene = card.querySelector(".home-video-scene");
+  scene.style.transform = "";
+  scene.style.removeProperty("--pane-shadow-scale");
+  if (!phone.matches || !card.closest(".home-hero")) return;
+  const scale = card.clientWidth / 1.08 / 1280;
+  scene.style.transform = "scale(" + scale + ")";
+  scene.style.setProperty("--pane-shadow-scale", String(1 / scale));
+};
+
+if (card) {
+  fit();
+  window.addEventListener("resize", fit);
+}
+
 if (card && !motion.matches) {
   const scene = card.querySelector(".home-video-scene");
   const template = scene.querySelector("template");
