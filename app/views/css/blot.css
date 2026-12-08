@@ -2017,6 +2017,12 @@ body.watch-page .main-section {
   .template-showcase .template-preview {
     margin-bottom: 2rem;
   }
+
+  /* No colors and fonts to try: the preview they change is a screen
+     away from them */
+  .template-customise {
+    display: none;
+  }
 }
 
 /* The other public pages (about, questions and the rest) on the wide
