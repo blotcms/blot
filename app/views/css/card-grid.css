@@ -1,7 +1,6 @@
 /*
   Cards of icons: white, with a hairline outline and a faint shadow under
-  them, four across (three on phones, or four where three
-  would leave one alone), each with an icon
+  them, four across (two on phones), each with an icon
   and a name, centred. Used for the supported file types
   (how/supported_file_grid.html), the sync clients (how/client_list.html),
   the importers (how/import_list.html, compact: below) and the special subfolders
@@ -101,58 +100,21 @@
   line-height: 18px;
 }
 
+/* Two across on phones, half the column each, the cards as on wider
+   windows, the icon a little smaller */
 @media (max-width: 640px) {
   .card-grid li {
-    width: 33.333%;
+    width: 50%;
   }
 
-  /* The same 4:3, so little padding, a smaller icon and gap under it, and
-     a tighter line, so a name on two lines (Word Documents) still fits;
-     the contents are centred in it anyway */
   .card-grid a {
-    padding: 0 4px;
+    padding: 12px 6px 10px;
   }
 
   .card-grid-icon,
   .card-grid-logo {
-    margin-bottom: 6px;
-  }
-
-  .card-grid-name {
-    line-height: 16px;
-  }
-
-  .card-grid-icon,
-  .card-grid-logo {
-    width: 32px;
-    height: 32px;
-  }
-
-  .card-grid-logo {
-    padding: 3px;
-  }
-
-  /* Four, seven or ten cards would leave one alone on the last row at
-     three across, so they go four across instead, square, with their
-     names a size smaller */
-  .card-grid li:first-child:nth-last-child(3n + 1),
-  .card-grid li:first-child:nth-last-child(3n + 1) ~ li {
-    width: 25%;
-  }
-
-  /* The name the card's full width, so the longest (Google Drive, Folder
-     posts) keep one line from a 360px window */
-  .card-grid li:first-child:nth-last-child(3n + 1) > a,
-  .card-grid li:first-child:nth-last-child(3n + 1) ~ li > a {
-    aspect-ratio: 1 / 1;
-    padding-inline: 0;
-  }
-
-  .card-grid li:first-child:nth-last-child(3n + 1) .card-grid-name,
-  .card-grid li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
-    font-size: 12px;
-    line-height: 15px;
-    letter-spacing: -0.01em;
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -184,23 +146,8 @@
 }
 
 @media (max-width: 640px) {
-  .card-grid-compact li,
-  .card-grid-compact li:first-child:nth-last-child(3n + 1),
-  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li {
-    width: 50%;
-  }
-
-  .card-grid-compact li:first-child:nth-last-child(3n + 1) > a,
-  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li > a {
-    aspect-ratio: auto;
+  .card-grid-compact a {
     padding-inline: 16px 12px;
-  }
-
-  .card-grid-compact li:first-child:nth-last-child(3n + 1) .card-grid-name,
-  .card-grid-compact li:first-child:nth-last-child(3n + 1) ~ li .card-grid-name {
-    font-size: 13px;
-    line-height: 16px;
-    letter-spacing: 0;
   }
 }
 
