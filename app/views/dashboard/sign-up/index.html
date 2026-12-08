@@ -1,6 +1,10 @@
 <section class="authenticate-container">
 <!-- Its script is js/sign-up-form.js, which loads Stripe's and PayPal's -->
 <form id="payment-form" class="sign-up-card" method="POST" action="{{signUpAction}}" data-stripe-key="{{stripe_key}}" data-amount="{{amount_minor}}" data-currency="{{currency}}"{{#paypal_plan}} data-paypal-plan="{{paypal_plan}}" data-paypal-src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&amp;vault=true&amp;intent=subscription&amp;currency={{paypal_currency}}"{{/paypal_plan}}{{#signupTemplate}} data-template="{{slug}}"{{/signupTemplate}}>
+<!-- Stripe's script, fetched while the page loads rather than once the
+     form's deferred script asks for it (js/sign-up-form.js) -->
+<link rel="preconnect" href="https://js.stripe.com">
+<link rel="preload" href="https://js.stripe.com/v3/" as="script">
 {{^paypalChosen}}{{^error}}
 <!-- On a phone that may have Apple Pay, the payment methods wait, unseen,
      for Stripe to say whether it does, so Apple Pay can be chosen before

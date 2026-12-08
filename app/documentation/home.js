@@ -16,7 +16,7 @@ const STRIP_LEAD = 1;
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
 
-  res.locals.title = "Blot turns a folder into a website";
+  res.locals.title = "Blot";
   res.locals.description =
     "Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it.";
   res.locals.hide_title_suffix = true;

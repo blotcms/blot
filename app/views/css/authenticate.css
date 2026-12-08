@@ -350,11 +350,65 @@
 
 /* While a phone that may have Apple Pay waits for Stripe to say whether
    it does (dashboard/sign-up/index.html, js/sign-up-form.js), the
-   payment methods and their button keep their place but aren't drawn, so
-   they show once, with Apple Pay already chosen if it's there */
-.sign-up-card.is-wallet-pending .pay-methods,
+   payment methods show as grey bars, a bar for each row and each field,
+   with nothing to tap, and their button isn't drawn, so the methods show
+   once, with Apple Pay already chosen if it's there */
+.sign-up-card.is-wallet-pending .pay-methods {
+  pointer-events: none;
+}
+
+.sign-up-card.is-wallet-pending .pay-methods > *,
+.sign-up-card.is-wallet-pending .pay-field > *,
 .sign-up-card.is-wallet-pending .sign-up-methods {
   visibility: hidden;
+}
+
+.sign-up-card.is-wallet-pending .pay-card-fields {
+  visibility: visible;
+}
+
+.sign-up-card.is-wallet-pending .pay-method-header::after,
+.sign-up-card.is-wallet-pending .pay-field-label[for="email"]::after {
+  content: "";
+  position: absolute;
+  visibility: visible;
+  border-radius: 4px;
+  background: var(--surface-muted-color, #f4f3f1);
+}
+
+.sign-up-card.is-wallet-pending .pay-method-header::after {
+  top: 19px;
+  left: 16px;
+  width: 96px;
+  height: 12px;
+}
+
+/* The email's field, drawn under its label */
+.sign-up-card.is-wallet-pending .pay-field-label[for="email"] {
+  position: relative;
+}
+
+.sign-up-card.is-wallet-pending .pay-field-label[for="email"]::before {
+  content: "";
+  position: absolute;
+  top: 25px;
+  right: 0;
+  left: 0;
+  height: 44px;
+  visibility: visible;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0e0,
+    0 2px 4px rgba(0, 0, 0, 0.07),
+    0 1px 1.5px rgba(0, 0, 0, 0.05);
+}
+
+.sign-up-card.is-wallet-pending .pay-field-label[for="email"]::after {
+  top: 41px;
+  left: 12px;
+  width: 150px;
+  height: 12px;
 }
 
 .pay-method[hidden] {
@@ -813,7 +867,8 @@ form div:focus-within > .pay-field-label {
 
 /* Stripe's card fields, each with a grey bar where its placeholder will
    be, until Stripe has drawn all three (dashboard/sign-up/index.html) */
-.pay-card-fields.is-loading .pay-field::before {
+.pay-card-fields.is-loading .pay-field::before,
+.sign-up-card.is-wallet-pending .pay-field::before {
   content: "";
   position: absolute;
   top: 16px;
@@ -824,11 +879,13 @@ form div:focus-within > .pay-field-label {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-.pay-card-fields.is-loading .pay-field-expiry::before {
+.pay-card-fields.is-loading .pay-field-expiry::before,
+.sign-up-card.is-wallet-pending .pay-field-expiry::before {
   width: 64px;
 }
 
-.pay-card-fields.is-loading .pay-field-cvc::before {
+.pay-card-fields.is-loading .pay-field-cvc::before,
+.sign-up-card.is-wallet-pending .pay-field-cvc::before {
   width: 36px;
 }
 
