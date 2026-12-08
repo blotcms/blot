@@ -18,6 +18,7 @@ const dependents = require("./update/dependents");
 const readOnly = require("helper/readOnly");
 const logContext = require("helper/logContext");
 const guard = require("storage/folder/guard");
+const cdnSpike = require("helper/cdnSpike");
 const {
   addPendingSync,
   removePendingSync,
@@ -165,6 +166,9 @@ async function acquire(blogID, options = {}) {
     lockAcquiredAt = Date.now();
     addPendingSync(blogID, syncID);
     log("Successfully acquired lock on folder");
+    // Changes go live file by file from here, so the CDN prototype (#3259)
+    // starts switching its bypass on now. Returns at once for other blogs.
+    if (cdnSpike.fenced(blogID)) await cdnSpike.hold(blogID, syncID);
   } catch (err) {
     log("Failed to acquire lock on folder");
     throw new Error("Failed to acquire folder lock", { cause: err });
@@ -446,6 +450,7 @@ async function acquire(blogID, options = {}) {
         log("Failed to release lock", err.message);
         releaseError = err;
       }
+      if (cdnSpike.fenced(blogID)) await cdnSpike.release(blogID, syncID);
     }
 
     if (syncError || releaseError) throw syncError || releaseError;
