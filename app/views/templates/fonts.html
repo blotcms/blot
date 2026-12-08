@@ -1,6 +1,6 @@
 <!-- Every font Blot offers, in the public pages' layout (css/public-pages.css):
-     the title, a line on using them, then the types and a search, as
-     /templates has them (css/list-controls.css), over the fonts in the
+     the title with the types and a search on its row, as /templates has
+     them (css/list-controls.css), a line on using them, over the fonts in the
      homepage's tool cells (css/home.css, .tool-cells), each its specimen,
      its name drawn in it (documentation/fonts.js). js/font-list.js
      filters them in the page; without it the controls stay hidden -->
@@ -16,8 +16,6 @@
     </nav>
     <h1>Fonts</h1>
 
-    <p>Pick any of these fonts in the template editor on your dashboard, or edit a template’s code to use any font you like.</p>
-
     <div class="font-list-controls" hidden>
       <nav class="folder-filters" aria-label="Font types">
         <button type="button" class="folder-filters__item is-selected" data-font-filter="" aria-pressed="true">All</button>
@@ -32,6 +30,8 @@
         <input type="search" placeholder="Search" aria-label="Search fonts" autocomplete="off" data-font-search>
       </div>
     </div>
+
+    <p>Pick any of these fonts in the template editor on your dashboard, or edit a template’s code to use any font you like.</p>
 
     <p class="font-list-status" role="status" data-font-status></p>
 

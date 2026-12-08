@@ -1605,11 +1605,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin: 24px 0 0;
+  margin: 0 0 24px;
 }
 
 .documentation-article > .font-list-controls[hidden] {
   display: none;
+}
+
+/* Wide enough for the page's grid, on the title's row, their right edge
+   on column 4's, as the tools page's types (.tool-filters): pulled up past
+   the 28px trail and its 24px margin, and 1px more to centre their 30px on
+   it */
+@media (min-width: 1081px) {
+  .documentation-article > .font-list-controls {
+    justify-content: flex-end;
+    width: max-content;
+    max-width: calc(100% - var(--wide-overhang, 0px) - 176px);
+    margin: -53px var(--wide-overhang, 0px) 23px auto;
+  }
 }
 
 .font-list-controls .site-dashboard-search {
