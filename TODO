@@ -394,7 +394,7 @@ Finish checking the proxy container
 - Can the proxy remember bad urls and avoid repeatedly sending them to upstream?
 - Replace host logrotate (config/host/logrotate/nginx-{access,error}: rotate 0 + copytruncate, i.e. truncate at 150M) with an ngx.timer in the proxy that truncates access.log/error.log over a size cap; check workers (ec2-user) can write the log files. fail2ban stays on the host
 - Tune proxy next upstream status code conditions to preserve zero-downtime-deployments but prevent expensive requests (timeout?)
-- Add support for IPv6 and tell [Raul](https://mail.google.com/mail/u/0/#inbox/167083384282a5df)
+- Add support for IPv6 and tell [Raul](message:%3CCABTvy20zs60Ogi9ahXezATKVYZjkYLz-WW0pctKLHtGdTtne%2Bg@mail.gmail.com%3E)
 - Verify that nginx config serves as many CDN static files as possible
 - Re-set up html minification using html-terser?
 - Get blot proxy communicating with node process via unix socket
@@ -649,13 +649,13 @@ Improve Google Drive sync
   - Future fix to Google Drive client needs to never use the service account to create files (ask the user to handle the initial transfer)
   - Create simple config option to disable a given client when something like the Google Drive issue happens. Make it clear on the dashboard and docs that it's not working.
   - Add google drive kill switch (when platform goes down, etc.)
-- Fix bug with Google Drive client and [Stephen's large blog](https://mail.google.com/mail/u/0/#inbox/QgrcJHsBsbkNkMkkkMmLWBxRfnGnWPVwLHl)
+- Fix bug with Google Drive client and [Stephen's large blog](message:%3CCABTvy20-8u%3Dz8NQPQUDAi1XdoQ1T_g9hDy0UwadbYxgD3ffEhw@mail.gmail.com%3E)
   - It also seems like server crashes when a massive google drive folder is synced, with a directory containing 6772 items
 - When you re-connect to Google Drive, you have to re-create a folder and perform a full transfer. It would be great if we could re-use the existing folder... Maybe an option during the connect flow? Would be nice to avoid requiring a full transfer
-- Fix bug with shared drive folders for [Chuck](https://mail.google.com/mail/u/0/#inbox/FMfcgzQfBkLKSVzvjZLRSCpRJwcKBPlf)
+- Fix bug with shared drive folders for [Chuck](message:%3CCAOUqEK%2B%3DssUq2d4wNkc3dkVAndJF1bNbdgxuhm%3DdC8P%3DaoWttw@mail.gmail.com%3E)
 - Fix bug with Google Docs when disconnecting a site from Google Drive on Blot then reconnecting the site to Google Drive. We need to work out how to handle this (Google Docs are not real files)
-- Tell [Chuck](https://mail.google.com/mail/u/0/#inbox/FMfcgzQfBspgLdtHcrTZqRcPTJFNzBbd) Google Drive now syncs only the folders that changed, usually within a few seconds (#2847)
-- Improve html output for google docs and tell [Chuck](https://mail.google.com/mail/u/0/#inbox/FMfcgzQfBQFmTvLKzPkJrgsBTWZmQJWS)
+- Tell [Chuck](message:%3CCAOUqEKJXRS17s1vV886WNj6jkiNsquAzO5pSJ0Hjf%3DHo0ra4GQ@mail.gmail.com%3E) Google Drive now syncs only the folders that changed, usually within a few seconds (#2847)
+- Improve html output for google docs and tell [Chuck](message:%3CCABTvy23gwtG0Qxi6jM6NpCB%2BUyFfa4MzuHx5VSg%2BTvw1nqrt8Q@mail.gmail.com%3E)
   Issue: <p><img><br><img></p> should be <p><img></p><p><img></p>
 - Fix possible bug where it seems like sometimes the first sentence of Google Docs become titles unexpectedly – possibly a mis-identified title tag?
 - Show a failed Google Drive sync as failed, not Synced: `applyLocked` in `app/clients/google-drive/sync/index.js` catches the walk's error and calls `done()` with no error, so the sync's end writes "Synced" (found reviewing #3252, which keeps errors showing for the other clients). Pass the error to `done()` while still resolving to false, and keep a release failure from replacing the walk's error.
@@ -675,7 +675,7 @@ Improve Dropbox sync
 
 Improve git sync
 - Thoroughly document:
-- Explain that the git client uses the master branch and repos from github will use main in the docs and on the dashboard then tell [N](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqPzKcnQKsQQNkzcRpvCWpWKTr)
+- Explain that the git client uses the master branch and repos from github will use main in the docs and on the dashboard then tell [N](message:%3CCABTvy21qpseb1WxKGypQGC%2B%3D1Jnbuczm3%2BiGpXEGca9PbQ7Fng@mail.gmail.com%3E)
 - Tidy up tests and reduce size and runtime
 - Rate limit authentication route?
 
@@ -710,11 +710,11 @@ Make custom domain setup more reliable
 
 Fix link formats based on the file name
 - Fix bug with link format using filename
-- [follow up with yct](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZTMLqzhtlSBrtFqNDFDdXPSfk)
+- [follow up with yct](message:%3CZ7SEO%2FcLJ5KHIu9W@x220%3E)
 
 Fix light mode colors
 - Fix bug with light mode colors 
-- tell [Gary](https://mail.google.com/mail/u/0/#inbox/FMfcgzGwJSCRWXMlsPRVBsnrcRcbMklc)
+- tell [Gary](message:%3CCABTvy23R6NRzWAqq18h4Pi8_caCVgvH7vNo7M%2BrumYVzqaNfYA@mail.gmail.com%3E)
 
 Fix the menu when several pages are added at once
 - Fix bug with menu which occur when multiple pages are added at once Menu needs concurrency or atomic operations (so we can build posts in parallel)
@@ -722,65 +722,65 @@ Fix the menu when several pages are added at once
 
 Fix posts with many Twitter embeds
 - Fix bug with many twitter embeds 
-- [and tell Nash](https://mail.google.com/mail/u/0/#inbox/FMfcgzGllMNfjvRBthVncQtPJQpmrksx)
+- [and tell Nash](message:%3CCABTvy20mW_vEd50ju3oGgr-hFGgeAOfDVybPSVoxrDpH_oCwzA@mail.gmail.com%3E)
 
 Fix filtering a paginated list of posts
 - Fix bug with filtering paginated list of entries 
-- tell [Roy](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVgrQJWNPHHvdxnMtWCGJkZdM) and [Josh](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVzrFNFzLzbWrssWzbrSvtpTm) and [Logan](https://twitter.com/LoganGreer)
+- tell [Roy](message:%3CCAN50fBZYkXOpnQDwiR8zNLOMKozAq1j0YrS0kr2zad9UdtwuKQ@mail.gmail.com%3E) and [Josh](message:%3CCABTvy22WWxTXc4YrkYW-ZQhcCpc0j3xwdMGar4axLEQuoDwnrA@mail.gmail.com%3E) and [Logan](https://twitter.com/LoganGreer)
 
 Fix template engine bugs
 - Prevent double submission on template editor at insertion and front-end levels
-- Make it possible to rename template directories and tell [Darren](https://mail.google.com/mail/u/0/#inbox/FMfcgzGwHxvsmgwbnxLbDMNDplTLltlc) and tell [questioner](https://blot.im/questions/1610) and [questioner](https://blot.im/questions/3329)
-- Investigate bug with template views whose names include hashtags and follow up with [Jay](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqPzMvLDJBfbNfLzpkKDzmZSNt)
-- Fix bug with undeleteable template files prefixed with dot and tell [Stuart](https://mail.google.com/mail/u/0/?zx=j8rkxjpin0du#inbox/FMfcgzGqRZbhWzrwNrgrFLQBBDWBzhxL)
+- Make it possible to rename template directories and tell [Darren](message:%3CCABTvy21ZCViUB8J8BbUbYFgdLctX--P0Bi-gy879s9EQv%3DsgBQ@mail.gmail.com%3E) and tell [questioner](https://blot.im/questions/1610) and [questioner](https://blot.im/questions/3329)
+- Investigate bug with template views whose names include hashtags and follow up with [Jay](message:%3CCABTvy235zc90%2B8Wg6PJ%3DiaVX%3D4o8B4NBuebOeyfvahb%3DD0tMZQ@mail.gmail.com%3E)
+- Fix bug with undeleteable template files prefixed with dot and tell [Stuart](message:%3CCABTvy22qZbLgVHy8a1-kLONdd1pPLy8ys8%3D5ZEuv7%2BJ5ts2s8Q@mail.gmail.com%3E)
 - Fix bug with template editor and ensure POST error messages are passed to client properly through ajax
   - to trigger, submit a >5mb file on web template editor
-- Fix bug with chinese characters in template name and follow up with [Alex](https://mail.google.com/mail/u/0/#search/alex/FMfcgzGqRGTCSrMXTznCBvTWhQqvkgCL)
+- Fix bug with chinese characters in template name and follow up with [Alex](message:%3CAM6PR07MB597667B339EDC652914761CDAE2A9@AM6PR07MB5976.eurprd07.prod.outlook.com%3E)
 - Fix bug with date settings on the template editor for [magazine template](https://blot.im/questions/2244)
-- Fix date selector for template and tell [Zach](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxTFSjkTvfDRgNHZwSQqDzWKFB)
-- Fix bug with forking / editing new templates and tell [Jarrod](https://mail.google.com/mail/u/0/#inbox/FMfcgzGrbRSDCZqMwzjDdqdGCkScxpsw) when local template folders better reflect template names
+- Fix date selector for template and tell [Zach](message:%3CaRGLAe02uGnpcYOsk1WV2gvilF0qukrPZMAoaxDlGXau9c71Umxy3KGl6qAhNiqg4jvRiS3lZTWqKj1OHWXvOdxLqIkGsFLL4-X0eUEHcsY%3D@proton.me%3E)
+- Fix bug with forking / editing new templates and tell [Jarrod](message:%3CCABTvy21cgVxV2dh3VT0AHHGrk_AF3gRFE5o-RcXc67tBgr%3DH6Q@mail.gmail.com%3E) when local template folders better reflect template names
 
 Fix the WordPress importer
 - Fix bug with wordpress importer 
-- follow up with [Simon](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGCtMPcJhlmcdNvWwtWvgzWJvZ)
+- follow up with [Simon](message:%3CA7A4BA89-81F2-44A4-B3EE-AF9B8EACA5DE@simonsmailus.com%3E)
 
 Fix a date metadata bug on one site
-- Fix bug with date metadata on [Vincent](https://mail.google.com/mail/u/0/#inbox/FMfcgxwJXVMdhvCJPXwVVSKRTFHQTQzn)'s blog and follow up. I suspect it's to do with the ordering of date tokens.
+- Fix bug with date metadata on [Vincent](message:%3CCABTvy201o5yoUk1GHViXAtmD2kfB7ruetYxoxJonVGMLO%3D7YVw@mail.gmail.com%3E)'s blog and follow up. I suspect it's to do with the ordering of date tokens.
 
 Fix escaping problems in posts with TeX
-- Fix bug with potentially TeX-related escaping issues and tell [Anthony](https://mail.google.com/mail/u/0/#inbox/FMfcgxwJWhzZspbBhTCPBGjvnslgrZlb) and Roy
+- Fix bug with potentially TeX-related escaping issues and tell [Anthony](message:%3CCABTvy22bAuFh6d8wNoMTrAT5Xy94b6XtRMPQ_AZy9T-tjF6jOg@mail.gmail.com%3E) and Roy
 
 Fix variables passed to dateFormat
-- Fix issue with variable passed to dateFormat function and tell [Leo](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqQJlfVpSBNBwDxcSlGGqHXQbh)
+- Fix issue with variable passed to dateFormat function and tell [Leo](message:%3CCABTvy21xJMXKTHaC4Xq_4Nkh7M%3DTvEA0Pht5TS3t5%2BfxMyeLAg@mail.gmail.com%3E)
 
 Fix how queries are handled
-- Fix bug with handling of queries and tell [this person](https://mail.google.com/mail/u/0/?zx=tqp989l7y4yi#inbox/15b575fbc8d80ad1).
+- Fix bug with handling of queries and tell [this person](message:%3CCAN50fBZPb%2BhA%3DKdWpcmNw1aH-YOBH9q%2BC%2BpbWB5xRc2zsgYj%3Dw@mail.gmail.com%3E).
 
 Fix tags that contain slashes
 - Fix bug with tags that contain slashes
-- tell [Jack](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpFgzpsCkCMGqnClfqMkWZqNNz)
-- tell [Dave](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMjqlPTzJxBPcQPnGsQsPSsvh)
+- tell [Jack](message:%3CCAMVSz7qprxwgmtEJHNFt7du_oSnUWR_0HLXNEC8hD6VMu7c2RA@mail.gmail.com%3E)
+- tell [Dave](message:%3CCABTvy22kZ3yfOgz0ST3zr3OfEPhKe%2B8FV2_1VHFiWWFxuK9Cmg@mail.gmail.com%3E)
 
 Fix searching for “Raycast”
-- Fix bug with search for 'Raycast' and [tell Anders](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbfBqJWDdrvFDKrkJZjjLVFPTl)
+- Fix bug with search for 'Raycast' and [tell Anders](message:%3CCABTvy21yRExkkBNH2Wi1GEs%2B%2BEpBH%2B_BQ8WSBt7RVbfka7L37g@mail.gmail.com%3E)
 
 Stop extra paragraph tags appearing in posts
-- Fix bug and tell [Vanessa](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLswJQjKhnLpNZzfPhJZpVtcph) which injects `<p>` tags 
+- Fix bug and tell [Vanessa](message:%3CCABTvy230zpKU7cvKfYHSgYebTa_B%3DcS1fY9Z7yu1KKanVT1CUQ@mail.gmail.com%3E) which injects `<p>` tags 
 
 Fix blank lines in blockquotes
-- Fix bug with blockquotes and tell [Kerim](https://mail.google.com/mail/u/0/#inbox/165b813e36c5ad67). Multiple ">" symbols on the blank paragraphs between other quoted text are not formatting properly.
+- Fix bug with blockquotes and tell [Kerim](message:%3CCABTvy230gUqXXykCmE_wqSDHiu-n9an0bQP%3DkWw3c1%2BBz%2B14eA@mail.gmail.com%3E). Multiple ">" symbols on the blank paragraphs between other quoted text are not formatting properly.
 
 Fix indented code in pre tags
-- Fix bug with indented code in pre tags and tell [Michael](https://mail.google.com/mail/u/0/#inbox/166704e2c0187e5c)
+- Fix bug with indented code in pre tags and tell [Michael](message:%3C57cf9a29-6e73-4477-a989-f391ac9fc27d@Spark%3E)
 
 Fix nested Markdown
-- Fix bug with nested Markdown and tell [Martin](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDqnhgBjBSKzvtclvqcFcMptMR)
+- Fix bug with nested Markdown and tell [Martin](message:%3C669E5E85-97CF-4C96-BAF5-88C7481A5309@tinpark.com%3E)
 
 Make reordering menu links accessible
-- Fix bug accessibility issue with menu links reordering and tell [Grace](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbfBpBkKCLVRWBGxzDDDkhSXfl)
+- Fix bug accessibility issue with menu links reordering and tell [Grace](message:%3C3B833C1F-302A-424B-BEF0-DBDDCD77D8F6@gking.io%3E)
 
 Make scrolling code blocks accessible
-- Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwqJjjrrGHDWjLPzfxGpnkZTh) if I make any changes
+- Fix bug with accessibility issues with scrolling and code blocks and tell [Eli](message:%3CCABTvy20uBdfXnfuFQwJ8pg2pK3xcc0L%2B8VBEvJLVwazgHf27DA@mail.gmail.com%3E) if I make any changes
 
 ---
 
@@ -800,7 +800,7 @@ Finish the drag-and-drop template upload
 
 Add new templates
 - Release [Fede](https://wordpress.org/themes/kanso/)'s theme as profile template
-- Transfer theme for [John](https://mail.google.com/mail/u/0/#inbox/KtbxLzFrMrLsxTzRKrfFWQBgXxBHCVbGTg)
+- Transfer theme for [John](message:%3CCABTvy21K1pVJi1ivE%2BmcQx_SUk3C-a2rb2THtfMTPmzkq4U5Gg@mail.gmail.com%3E)
 
 Move templates from entries.html to index.html
 - Switch templates from entries.html to index.html with explicit url: ['/', '/page/:page'].
@@ -820,14 +820,14 @@ Improve images
   - use webp for image post conversion format app/build/converters/img/index.js
   - use for image caching module
   - add finer-control options for image caching / quality compression
-    - Fetch dimensions of images even if optimize and cache is disable, so that image zoom can work. Tell [Joshua](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsmhMtGvPcwxlSHSSTFVpJVbd)
+    - Fetch dimensions of images even if optimize and cache is disable, so that image zoom can work. Tell [Joshua](message:%3CCABTvy22DiKbXC1%3DzGB2uYWJOpW7QMLpksr-uwtcG6J78GkD4mA@mail.gmail.com%3E)
   - use for thumbnails
   - use for responsive images in posts / generated from image files
-  - Tell [Audun](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZSsHbLvRXQKWQdCTNmPFSkZMM)
-  - Tell [Robin](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZTCqXKgdvjbcvDqNmKtnpdpTg)
+  - Tell [Audun](message:%3C4aee7b73-0018-4504-9c47-372c7f52a559@app.fastmail.com%3E)
+  - Tell [Robin](message:%3CCABTvy21O6VxrTP4YsGMf76x%2Bf33psEdu-VWWh%2BcRODKKqRkzqA@mail.gmail.com%3E)
   - Implement for thumbnails too
 - Add support for large image tiling and zooming with photoswipe or add a plugin using OpenSeadragon to add Deep Zoom capabilities for huge megapixel images so you could publish them directly to Blot.
-- Extract multiple thumbnails per blog post (as many as there are images) for cooler image grid possibilities. Add a property to entries which lets you list all the images in a post so [Jean](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwgpcHJMnwFNXtNHWHMlZFFlb)can add them to his sitemap
+- Extract multiple thumbnails per blog post (as many as there are images) for cooler image grid possibilities. Add a property to entries which lets you list all the images in a post so [Jean](message:%3CCABTvy21MF2_XaHwx9j_5JGqqwcmnZFhiu%2BduxUSTnXfJbevsvQ@mail.gmail.com%3E)can add them to his sitemap
 - Image cacher should work for webp, tiff, etc. as well as JPG
 
 Improve the documentation
@@ -864,7 +864,7 @@ Improve the template editor
 
 Improve the templates
 - Improve hypertext template to support listing pages as well as posts in the sidebar
-- Add media-query to prevent typeset hanging punctuation on small screens (it looks weird) and tell [Shibel](https://mail.google.com/mail/u/0/#inbox/FMfcgxwCgpXqMzwcBGWgjxgpcpCnMCQW)
+- Add media-query to prevent typeset hanging punctuation on small screens (it looks weird) and tell [Shibel](message:%3CCALJaXmmT2R%3DZQYY-UGeL8c0juqPCWhMLK4oj0JRZc1%3DzVTG0-w@mail.gmail.com%3E)
 - Improve [sidebar blog template navigation on small screens](https://blot.im/questions/3137)
 
 Improve the importers
@@ -874,15 +874,15 @@ Improve the importers
 - Can we queue up imports and process them one at a time?
 - Add scheduled imports on regular basis into folder directly
 - Add nice import step under 'Services' and as part of sign up
-- Improve Ghost importer and tell [Vin](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBWSwbGRtFTnJCPCXzVHntQPtC)
-- Improve Are.na importer so it handles descriptions + also other file types (e.g. PDF, text) and tell [Marco](https://mail.google.com/mail/u/0/#inbox/QgrcJHsBvDqvbgfkRJfBlwLBwlDHDncxVnl)
-- Add micro.blog import to dashboard and tell [Gabriel](https://mail.google.com/mail/u/0/#inbox/FMfcgzGwJRvfgrRhXwqDNDlxbpXmRlbd]
-- Create importer script for [John's posts from flickr](https://mail.google.com/mail/u/0/#inbox/166da622325d19e7)
-- Create importer script for tumblr text files and tell [Sawyer](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVMhRNdQhfDwlXsqqFNgmKfTk)
-- Create importer script for Weebly and tell [David](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBTjzpgHQZMJSsvjktggRFNpDw)
+- Improve Ghost importer and tell [Vin](message:%3C5C625660-15E9-4BB3-8DDD-261E5884A1F6@icloud.com%3E)
+- Improve Are.na importer so it handles descriptions + also other file types (e.g. PDF, text) and tell [Marco](message:%3CCABTvy20gqeHC9zsqjme6BrMkrgjShK_adLGpHaDrPMZTizE3JA@mail.gmail.com%3E)
+- Add micro.blog import to dashboard and tell [Gabriel](message:%3CCAC3_DHF%3D7RQA1FQFE0jSEoOWKK%3DpJ3JBSbT65Qfm1obFaVU0WA@mail.gmail.com%3E]
+- Create importer script for [John's posts from flickr](message:%3CCABTvy216RO1W4C8T5VOrptdkqibTquZNRDzr5KHLrD_YH%3DWrGQ@mail.gmail.com%3E)
+- Create importer script for tumblr text files and tell [Sawyer](message:%3CCABTvy22fCvTJeWp%3DGEtXk31Kdqke64YxxCof7CyeOpLDxzVNpA@mail.gmail.com%3E)
+- Create importer script for Weebly and tell [David](message:%3C13928167-DDC2-4E8D-A6F8-5AF2B3CB918E@crossingthethreshold.net%3E)
 - Map excerpt metadata to summary for Jekyll converter importer
 - Look into how Hexo has written imports for [blogger](https://github.com/hexojs/hexo-migrator-blogger), [joomla](https://github.com/welksonramos/hexo-migrator-joomla), [rss](https://github.com/hexojs/hexo-migrator-rss), [wordpress](https://github.com/hexojs/hexo-migrator-wordpress).
-- Add an importer for Twitter and sell [Sawyer](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVMhRNdQhfDwlXsqqFNgmKfTk)
+- Add an importer for Twitter and sell [Sawyer](message:%3CCABTvy22fCvTJeWp%3DGEtXk31Kdqke64YxxCof7CyeOpLDxzVNpA@mail.gmail.com%3E)
 
 Let customers duplicate an existing site as a starting point
 
@@ -934,14 +934,14 @@ Deploy the proxy from GitHub
 ---
 
 Add two-factor authentication
-- Add support for 2FA (Two factor authentication) then tell [Luke](https://mail.google.com/mail/u/0/#inbox/163993b0f8499ab3), [Max](https://mail.google.com/mail/u/0/#inbox/1641e9bd104c5b77), [Chaz](https://mail.google.com/mail/u/0/#inbox/165b726aa900158a), [Prathamesh](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqQmWhhpCVSlbhdvlvWdmdtJWQ) and [Tom](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDqnpZncgBDbDskMZdPMXkgGCN).
+- Add support for 2FA (Two factor authentication) then tell [Luke](message:%3CCAGHEMbEx_O%3DKDcBDMn1LKN5%2BwCoAOGXNnDf8_-Tf5ekOsFs-BA@mail.gmail.com%3E), [Max](message:%3C4D2D2E2F-9BA2-4393-9274-71D4B3628763@lippincott.com%3E), [Chaz](message:%3CCABTvy23E8cuna1GiohHeTkkOsYXni96siubXDKv%2Bo85ujtjwKQ@mail.gmail.com%3E), [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E) and [Tom](message:%3CCABTvy22u0r00Nu0-ZCNXGY889pEeq%3DR%2B8TAoGe0N5OTyu_2J4w@mail.gmail.com%3E).
 
 Add single sign-on
-- Add support for SSO then tell [Prathamesh](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqQmWhhpCVSlbhdvlvWdmdtJWQ)
+- Add support for SSO then tell [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E)
 
 Show friendlier camera names in photo details
 - Improve the camera make and model names extracted by exiftool using a third-party library, e.g. SONY ILCE-7M3 -> Sony α7 III
-- [ ] Tell [Chuck](https://mail.google.com/mail/u/0/#inbox/QgrcJHrhvXLmnzQkFJsDwTvsrSbqBFVgtxV)
+- [ ] Tell [Chuck](message:%3CCABTvy22cU%3DgQkbKAaTnCGHUHFe2DQcKGOeWkCAfZ8qm7H%3DXy9Q@mail.gmail.com%3E)
 
 Speed up search with a word index for each post
 - Compute 'words' text property for each entry (unique words, sorted possibly?) to improve the speed of search queries
@@ -953,7 +953,7 @@ Add a photo grid to the blog template's tag pages
 - Add photo/pictures/pics/images grid to tagged page of blog template and photos subfolder to default folder.
 
 Add links to headings automatically
-- Add plugin to generate anchor links next to headings automatically and tell [Peter](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZTzTSGBNGZrJghtTNGNKvdzlg)
+- Add plugin to generate anchor links next to headings automatically and tell [Peter](message:%3CCABTvy22%2BmbMS06jjhLOUJBgYPJzckKz-2sYAZNjYrf19ADTAgw@mail.gmail.com%3E)
 
 Choose between a custom domain and a Blot subdomain with one switch
 - Refactor front end domain page to have radio button to seelct between custom domain and blot subdomain
@@ -1001,13 +1001,13 @@ Improve the template engine
 - why is the feed so huge? are we compressing feeds? so slow for nginx?
 - finish function to render files in the user's folder dynamically and follow up with [questioner](https://blot.im/questions/3344)
 - maybe write tool to check before/after for lots of test sites? real life sites on blot? error if diff, or offer chance to test?
-- Add a related entry list and tell [David](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbdrPGTsMcvgWpNsNtmrkWRzDz) and [Thomas](https://mail.google.com/mail/u/0/#inbox/156dbe97153fab61) and [questioner](https://blot.im/questions/1484) and [questioner](https://blot.im/questions/3123)
+- Add a related entry list and tell [David](message:%3Cma136pj6.de633444-0ab5-45a8-82f4-aa32f4f4dc71@we.are.superhuman.com%3E) and [Thomas](message:%3CCAN50fBZXKHd4%2BPtihh3KEpTUvY2Kg8iTFWiLQCR0Zp30dRWTQw@mail.gmail.com%3E) and [questioner](https://blot.im/questions/1484) and [questioner](https://blot.im/questions/3123)
 - Consider adding support for nested page structure - generate nested menu items from nested folders in /pages
 - Switch from mustache to handlebars
   - Precompile using template content hash
   - Add strict verification for output differences 
   - Can we generally do a ‘static’ build out directly into a cache (e.g. openresty)?
-- Make it possible to query recent entries by tag and tell [Peter](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZTMPKDrgrtVnjTnLtMZNHldvZ)
+- Make it possible to query recent entries by tag and tell [Peter](message:%3CCAFLrEZOT6NDGhd_%2By4xwzZJV9RQGjevG537PMroRXsY%2BeKN1Ng@mail.gmail.com%3E)
 - Assign guid template IDs
 - Assign unique path to template
 - Assign template withs with full filename
@@ -1016,38 +1016,38 @@ Improve the template engine
 - Make syntax highlight dark mode light mode compatible somehow?
 - Work out why rebuilding template from folder clears cache even if the template is not changed
   - stop this
-- Make it possible to source a template from a github repo (live) and tell [Nash](https://mail.google.com/mail/u/0/#inbox/FMfcgzQcqQsfKSVWzTCTcMxlJzRWQwpq)
+- Make it possible to source a template from a github repo (live) and tell [Nash](message:%3CCABTvy22VkiH-SdcgjyP1yQA2hJhg5eG31674EFJiFUW3%3DcQsow@mail.gmail.com%3E)
 - Add new template lambdas
-  - Whitespace trimming and tell [Chad](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChmTsrnBLkSXfNXKDtXdNFjfk)
-  - Number formatting (e.g. add commas to int.) and tell [Chad](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChmTsrnBLkSXfNXKDtXdNFjfk)
+  - Whitespace trimming and tell [Chad](message:%3CCABTvy23NcpUFNmp4VnpaL2BGrwRsDv_UC5_GwuD1RXb_w25rTw@mail.gmail.com%3E)
+  - Number formatting (e.g. add commas to int.) and tell [Chad](message:%3CCABTvy23NcpUFNmp4VnpaL2BGrwRsDv_UC5_GwuD1RXb_w25rTw@mail.gmail.com%3E)
 - Make template slug seperate from the template ID, simply for human readability
-- Investigate performance of rich text editor in Safari on template editor and follow up with [Rachel](https://mail.google.com/mail/u/0/#inbox/FMfcgzQXKNFKbzhWFnsgQrBBfGqZNMhL)
-- Add blog.statistics and entry.statistics (total words, etc.) and tell [Pratik](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmtDzMRWDrnBcZmXBmCWtvbwJD)
+- Investigate performance of rich text editor in Safari on template editor and follow up with [Rachel](message:%3CCABTvy21rLosmH%2BZiKb%2B8GugcDpMgm0zL7yHdzQkxN4Xdq-_nUQ@mail.gmail.com%3E)
+- Add blog.statistics and entry.statistics (total words, etc.) and tell [Pratik](message:%3CCABTvy23Av_Xh1Hdvo8y8ZSQQcGG70xrZXxOKP6nUbzbJR4LDDQ@mail.gmail.com%3E)
 - Work out how to make live but saveable modifications for preview purposes on the template editor. I have already established a messaging channel between preview HTML pages and the template editor with the script injected in render/middleware.
-- Add [background patterns](https://bansal.io/pattern-css#checks) to template editor tools, tell [Ish](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMsVFZBwLtkGslXZXkcxmKdvf)
-- Add 'group by' function which would allow you to group posts by month/ year in the same way that {{#archives}} lets you and tell [Jay](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLtGkSQnQDJRMcxKZhgQfbXvSF)
-- Respond to Michael's [thoughtful emails](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDWqXmTLfljkKdGlfFMhMdkTm) about the template system
+- Add [background patterns](https://bansal.io/pattern-css#checks) to template editor tools, tell [Ish](message:%3CCABTvy22io9ha66RRCoNKTmorRRXf_NaCWtZvksy_Wfue8_M4Mg@mail.gmail.com%3E)
+- Add 'group by' function which would allow you to group posts by month/ year in the same way that {{#archives}} lets you and tell [Jay](message:%3CCABTvy22S6ooj7DeJ9gE0mUSwOz342NRjxsvFaX9H1h9edpTEvw@mail.gmail.com%3E)
+- Respond to Michael's [thoughtful emails](message:%3CCABTvy217Hg%2BehPL%3DVFGyHDiz2eUNSwVqH4YWYYpnO5DL2aULNg@mail.gmail.com%3E) about the template system
 - Add support for chronological template ordering and [follow up with questions](https://blot.im/questions/819) 
 - Add way to iterate over public and private pages to allow sitemap to work properly
-  - tell [Rodrigo](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDsFffNqTnCTjHrNSrrLBtnnGW) 
+  - tell [Rodrigo](message:%3CCABTvy23%2Bg_ORyEUqCVHaWbMoK4WKzF-X0Xvbtbr__1hW%3DdV4AQ@mail.gmail.com%3E) 
   - [questioner](https://blot.im/questions/222)
-  - Tell [Steve](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxTNsdCppzndskLsxJpvgsdgjv)
-  - [Jack](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxTFbfvLCqlhWckvZqTmNPPqSM)
-- Allow the name/slug of a template to change and tell [Marcus](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChSCwzPxFLvSpLcjjRbCkVVbg) and [Pratik](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDqldQjWRSnwmcMbcpRMHMxL) and [Brad](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGCkmWNjfwTqvrTgJLCSpDcDfk) when the name of a locally-edited template in your blog's folder updates
-- Expose request query to views and tell [Abhishek](https://mail.google.com/mail/u/0/?zx=ppqfw9q0jli#inbox/FMfcgzGljvQfHMktFrRNKQWqsxKQWSGZ)
+  - Tell [Steve](message:%3CCABTvy21YQuB-z6jMJ0svvDtgAew%2BBsUC8RHAHTLdz%3DvWnf%2BcKA@mail.gmail.com%3E)
+  - [Jack](message:%3CCABTvy23apJaVXVDvvP%2BAt3dBVjtN%2BB-qoD0RRL1muBUmhUK8Tg@mail.gmail.com%3E)
+- Allow the name/slug of a template to change and tell [Marcus](message:%3CCABTvy22PAEgzXHn8nxdjooyHAXg6kN%3DDzQufmtrs5H0A1VDnog@mail.gmail.com%3E) and [Pratik](message:%3CC9A9A496-60B3-4030-BAAE-E9C1DAC0A500@gmail.com%3E) and [Brad](message:%3C6BC16308-0DB4-4520-8A22-5E1A637034AB@me.com%3E) when the name of a locally-edited template in your blog's folder updates
+- Expose request query to views and tell [Abhishek](message:%3CCABTvy23JbrvWEeJgXSvsd%2BnJSbZR6byUNeqVhTdNAozO%2BAD%3DbQ@mail.gmail.com%3E)
 - Add way to query list of posts using SQL?
   - Add support for entry lists of variable length and tell [Logan](https://twitter.com/LoganGreer)
-- Add support for the setting of custom headers (e.g. to enable CORS) and tell [Roy](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDrRShkTjNqPxcnPjFcGthZgbh)
-- Add support for listing files in arbritary folders (e.g. use a custom folder as a 'public' folder) and tell [Nash](https://twitter.com/nashp/status/1111655667817947137) and [Marco](https://mail.google.com/mail/u/0/#search/marco/FMfcgzGmvBrxCgvXVhZQsbdzpgDktSGV)
-- Add way to list directory contents and tell [Diego](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMZJtkqxhLVWXqdxNVchgGQzp)
+- Add support for the setting of custom headers (e.g. to enable CORS) and tell [Roy](message:%3CCABTvy20TRw14Qs6iWW7dy6F-g%2Bg7jkf4mKQCv87n9cwtmmms-Q@mail.gmail.com%3E)
+- Add support for listing files in arbritary folders (e.g. use a custom folder as a 'public' folder) and tell [Nash](https://twitter.com/nashp/status/1111655667817947137) and [Marco](message:%3CCABTvy22KLvfKv%2BAbjDpvKi9t-X-21_6evOzD9GUztRCHPVuT5g@mail.gmail.com%3E)
+- Add way to list directory contents and tell [Diego](message:%3CCABTvy23EoLsX%2BEpK4hzknfZpefHK9kdd7ZQ-D2uY0LCccKnJZg@mail.gmail.com%3E)
 - Move to data directory for templates
-  - Serve the template directory as a static folder, allowing things like favicon.png and humans.txt to not become blog posts. Follow up with [Jamie](https://mail.google.com/mail/u/0/#all/FMfcgxwBVMpMKkNJwJtvbQVFvbmHqHpl)
+  - Serve the template directory as a static folder, allowing things like favicon.png and humans.txt to not become blog posts. Follow up with [Jamie](message:%3CCABTvy21jiYvJiUJSUZtHWQ7-WRfz%2BuxwW6R3toQ90AgqaQGt8A@mail.gmail.com%3E)
 - Re-do url redirector to use route-parser and properly support regular expressions
-- Add support for paginated list of entries on other pages and [Dan](https://mail.google.com/mail/u/0/#inbox/FMfcgzGrcrtWVPZdQnHxXtmFsxDtWVrV) tell [Kevin](https://mail.google.com/mail/u/0/#inbox/FMfcgxvzLhlvZxhQwWfJmKhnXgkPnmJC) and [Eli](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVDJhGpffNsZDjCszcstGVsGh) and [Sven](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChJhhfPCqLCXWxtnJsxNfWKdM) and [Nikhil](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDrvCRFcMTRcgMJdcCkxSNChXq) and [Adam](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMsQczfjJBHpBSlxTmgxXMQKr) and [Madino](https://mail.google.com/mail/u/0/#inbox/FMfcgxwJXflPbzPWJQdgCxxrSWbzRDWT) and [Ryan](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsdFCmRCKzvxTgchlZJzdhwQd)
-- Add dynamic querying of entry list and tell [Naoki](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMjtCWmHCBZWsVPTCftbQCZTn)
+- Add support for paginated list of entries on other pages and [Dan](message:%3CCABTvy23WpODZK1WPmxV5n1hWLQebwB1bAueojo3SzuHSnAQ0Bg@mail.gmail.com%3E) tell [Kevin](message:%3CF057057A-4220-44BE-8B54-A9805A6FE5C2@me.com%3E) and [Eli](message:%3CCABTvy22b8xx-4OsdY1snaJ6d6GymWyv%3D_EVN4j89%2BQUH%2ByRKwA@mail.gmail.com%3E) and [Sven](message:%3CCABTvy21x_o3-JKO1gPJU-RKEWUP-YGNduLg%2BMf8ZNysf5g1AcQ@mail.gmail.com%3E) and [Nikhil](message:%3CCABTvy22zrf%3Dj_J9SeAvp%2BXmQYuL1zvPcRA2Ma%3DKYjir_JfYK9Q@mail.gmail.com%3E) and [Adam](message:%3CCABTvy23mbd-j50yTkRTmtitn%3DWdWoQnhFsKaDyfeqwB_uXs3Ww@mail.gmail.com%3E) and [Madino](message:%3CCABTvy22_dK9iWh28ss18s852-2nyCm8_3jeyUeMAtw8YSCJKfA@mail.gmail.com%3E) and [Ryan](message:%3CCABTvy23j7er%2BnFk_yzWNQNJOHGnBi72AAQOCfJE8y2xdGBFe4A@mail.gmail.com%3E)
+- Add dynamic querying of entry list and tell [Naoki](message:%3CCABTvy230bw5xcq%3D5NbhfJWvn1eJ8%3DqLmwoc%3DiFRxYUzXMZrHSQ@mail.gmail.com%3E)
 - Add a popular entry list
-- Add way to auto-refresh page during template development on preview subdomains. Tell [Ryan](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVDHXWxBGqwNlmsmgZjbnHXvg)
-- Add way to list files at a path and tell [Matt](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDqxRmLMrTjjpjftkSwddPJkTm) and [Daisy](https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJkVbjxQbLgTRTJrhGtjBblCP)
+- Add way to auto-refresh page during template development on preview subdomains. Tell [Ryan](message:%3CCADVZZgipzWNHcsiL%3DM2H7RBDCqLC6aU04a9Kv%2Bkurex%3DHfFOtA@mail.gmail.com%3E)
+- Add way to list files at a path and tell [Matt](message:%3CCABTvy202wtNm%3DF9c6ny79Bfm5ehkdQTwjMLJWQ651azwMYeTXg@mail.gmail.com%3E) and [Daisy](message:%3CCABTvy23bvzqkzb%3DqzLtuFWxuHb_iNdcx23Vv6KbA9F-Gr5KV6A@mail.gmail.com%3E)
 - General:
   - Add paginateable entries list
   - Add downloadable sites
@@ -1057,18 +1057,18 @@ Improve the template engine
   - Add webfont uploader
   - Generate favicons of different sizes from uploaded image
 - Re-enable partial templates in posts/pages
-  - Tell [Matt](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpGwrFkhsBptjFjjmRcNHSBsGX)
+  - Tell [Matt](message:%3CE7587575-0EB2-4E40-9170-9AD7138B029B@shawnee.edu%3E)
 - Add pagination to archives and tagged pages on default templates using a new tag
 - Inject title metadata into h1 tag for all the text-based default templates and tell [questioners](https://blot.im/questions/795)
 - Add 'download as zip' option to template editor
 - Create starter kits for each template
   - e.g. a starter kit on the blog template for a writer, or a photographer, or a journalist, or an academic.
   - these could be downloaded as folders on the template page?
-  - Get [David](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpGnDfkQbzQqMVDndbNVzwCWZC)'s feedback when one exists for writers
+  - Get [David](message:%3CF781690E-B5F3-4E3C-BA26-C36D9A426D4A@fastmail.com%3E)'s feedback when one exists for writers
 - Create an index of customer-created templates and add [Matt's theme](https://www.mattlangford.com/kalena-template-for-blot)
-- Add 'Hidden: yes' metadata to replace 'Menu: no' and tell [Sebastien](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmvTstgvzhzNkPFXdgStpTJvrN)
-- Add method to merge updates into custom templates and tell [Dave](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpGnDfkQbzQqMVDndbNVzwCWZC)
-- Redirect URLs with trailing slash when possible (i.e. not directory browsing) to [fix possible duplicate content penalties](https://moz.com/community/q/duplicate-content-with-a-trailing-slash) and tell [Marius](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkHhPFPKFBzQjQQHwlrRWwbKq)
+- Add 'Hidden: yes' metadata to replace 'Menu: no' and tell [Sebastien](message:%3C57c8398a-ddc1-48b7-9426-459e23cb3754@Spark%3E)
+- Add method to merge updates into custom templates and tell [Dave](message:%3CF781690E-B5F3-4E3C-BA26-C36D9A426D4A@fastmail.com%3E)
+- Redirect URLs with trailing slash when possible (i.e. not directory browsing) to [fix possible duplicate content penalties](https://moz.com/community/q/duplicate-content-with-a-trailing-slash) and tell [Marius](message:%3CCABTvy22-Hs%2BGvHDNgeSUsxA7dBYx2Ve3Y3pWQDPgJrt%2B47m2Pg@mail.gmail.com%3E)
   - Add rel=canonical to all the default templates, or resolve the problem that Blot serves the same thing to URLs with a trailing slash, and without. 
   - If we do add rel=canonical, make sure to consider the situation where someone mounts a page to the index of their site, e.g. /page/1 and / will now be different.
 - add support for dynamic partials to make collections possible, e.g. {{> /:tag.html}} ?
@@ -1079,9 +1079,9 @@ Improve the template engine
 - Add better customization options
 - Local template editing does not clear cache
 - Use Hogan for precompiling and rendering templates for performance?
-- Parse tokens and params from routes and tell [Jason](https://mail.google.com/mail/u/0/#inbox/163186d43aaf52af)
+- Parse tokens and params from routes and tell [Jason](message:%3C5B9E4745-418A-4A51-9441-E116372BC5AC@gmail.com%3E)
 - Add way to allow all entry lists to access {{#months}} sorting options just like the archives page.
-- Tell [Marco](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHNWCgxHCttPshJRSPCMTPffMP) when arbirary list sorting is ready
+- Tell [Marco](message:%3CCAGAzWZnDVkGzLBDhB5qYOiOWPw1Co2G7Wd_6UYeXCPGye6EN7w@mail.gmail.com%3E) when arbirary list sorting is ready
 - Add support for fetching only some properties of an entry (ideally only those that are used). prevent some properties from being fetched in some lists (html, for example in all_entries). Would be a good candidate for hgetall or hget?
 
 Test the disk setup scripts on a new server
@@ -1089,7 +1089,7 @@ Test the disk setup scripts on a new server
 
 Remove sites that have been overdue for over a year
 - Automate the detection and removal of long-overdue sites (> 1 year)
-- Prevent long-overdue customers from accessing the service, then tell [Matvey](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHNgWvzTkMVZXFrSpjGfcCrWJG)
+- Prevent long-overdue customers from accessing the service, then tell [Matvey](message:%3CCABTvy21fEP6KJuyWwW4e5kJWXbu2BP7BOodX7ewqrWJth-gtNQ@mail.gmail.com%3E)
 
 Let template functions also work as plain tags
 - Implement toString for all existing template lambda, see retrieve/updated.js for an example
@@ -1109,8 +1109,8 @@ Serve more folder files from the CDN
 - Maybe all 'asset requests' should return 302? even 301 if the url is versioned?
 
 Move image zoom into the templates
-  - Fix bug with image zoomer on mobile devices and tell [Alessandro](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChSCwptjLtLGMjWxdkQNnNfTk)
-  - Fix bug with images zooming inside footnotes and tell [Nathan](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwWCBmtldhMfQRgZjHDpFvSGb)
+  - Fix bug with image zoomer on mobile devices and tell [Alessandro](message:%3CCABTvy23L0HdT2%3DoJSZkURP%2BQuFYpsPx1e2RdkGcDRWm%2BxegU2Q@mail.gmail.com%3E)
+  - Fix bug with images zooming inside footnotes and tell [Nathan](message:%3CCABTvy23ZfDmYyaetaU%2BWSxRNVG5m0JazAt-oJ3PiqNGqzz%2BEkg@mail.gmail.com%3E)
   - Document image zoom disable feature ?zoom=false and tell [questioner](https://blot.im/questions/2236)
   For each blog:
     if image zoom plugin enabled:
@@ -1149,8 +1149,8 @@ Keep folder locks on the local SSD
 
 Let people choose which files Blot ignores
 - Extend ignore files feature (currently files starting with _ or folders starting with _)
-- tell [Troy](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbdrSjWXGrxztLqjVWwjBtcbzl)
-- Follow up with [Shibel](https://mail.google.com/mail/u/0/#inbox/FMfcgxwCgpcJbSnrrjHZGqtgschtWwXs) about how to ignore - make it possible to achieve through a global 'ignore' setting on services page of dashboard?
+- tell [Troy](message:%3CCABTvy22j9kq64zh0RKnWD0VYnwFyDRL8nPFJi6u88Sw2BaY1uQ@mail.gmail.com%3E)
+- Follow up with [Shibel](message:%3CCALJaXm%3D0uUQm5f-BE1fS7bwa5ZcjB1S_Py%3DJ4KL7BuZzeQDeOA@mail.gmail.com%3E) about how to ignore - make it possible to achieve through a global 'ignore' setting on services page of dashboard?
 - could ignore all '.jpg' say, or all 'index.html' files, etc.
 - Can we add a 'folder rules' section to create ignore globs, multi post globs, etc.
 arbritrary paths and keep clean URLS (no underscores). Sitewide .blotignore file?
@@ -1221,13 +1221,13 @@ Show sync errors on the dashboard
 ---
 
 Keep single line breaks from Word documents
-- Preserve single line breaks in Word Docs for poetry and [tell Isabel](https://mail.google.com/mail/u/0/#inbox/FMfcgzQcpKhwFRpStFNWhztKGPqQJfsq) and [tell Paul](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxTNzPZwwxJPTDlBBBcnbpPcJJ)
+- Preserve single line breaks in Word Docs for poetry and [tell Isabel](message:%3CCABTvy22DUs3QLz4Qt4HTNH4A2P59SwsGmT%2BBCj1wM5-xeMybCA@mail.gmail.com%3E) and [tell Paul](message:%3CCABTvy21txF6nHz%2Bc9mCs2P3r_%3DTELX-HxMQjdkgLHYWpibeDsw@mail.gmail.com%3E)
 
 Delete unused thumbnails and cached images
     
 Find a broken image's file by its name
 - For broken embedded images, attempt to resolve based on a shortest path approach, as in, traverse the folder and attempt to find an image with a matching name
-- Tell [Ellane](https://mail.google.com/mail/u/0/#inbox/QgrcJHsbgZwttcPcXCvTnzchwRZxCNXhQgq)
+- Tell [Ellane](message:%3Ca0f1a59a-e4c1-4e80-a503-6753ca10aebf@app.fastmail.com%3E)
 
 ---
 
@@ -1235,9 +1235,9 @@ Embed PDFs and videos in posts
 - Add support for native PDF embeds in posts, just put a link to a PDF or a path, e.g. /_assets/file.pdf --> would become a nice embed.
 - Make it possible to embed PDF like so `![Video](...)`
 - Make it possible to embed video like so `![Video](...)`
-- Add support for native MP3 embeds in posts, just put a link to an MP3 or a path, e.g. /_assets/file.mp3 --> would become a nice embed then tell [Luke](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVWLlqqwbksXcScNdhcTjhjfq) and [Nash](http://twitter.com/nashp) and [Andy](https://mail.google.com/mail/u/0/#inbox/LXphbRLrghxkrJmtbtfXwZHrBHqGzzjDqLZVmfRCzrg) and [Charlie](mailto:hi@charlliegleason.com) and [Konstantin](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDrRQPphRrjCrWXPLzgHhxkzMN)
-- Add soundcloud embeds then tell [Jonas](https://mail.google.com/mail/u/0/#inbox/16404cc8d437cc23), Nashp, and [Anders](https://twitter.com/4nd3rs/status/1028250661589278720?s=12) and [Richard](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChJbvQlJvtLVPDqRCHrGJkZTr)
-- Add are.na embeds and tell [Marco](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLswLkPbqqvMVWPSHvRqtqcKlZ)
+- Add support for native MP3 embeds in posts, just put a link to an MP3 or a path, e.g. /_assets/file.mp3 --> would become a nice embed then tell [Luke](message:%3CCABTvy20_QKSyb68Efsm22KJMDm%2B%3DUhuEMOZK%2BdpOnmPwKicdrQ@mail.gmail.com%3E) and [Nash](http://twitter.com/nashp) and [Andy](message:%3CCABTvy206xRw4F_X6noLBK-ZEmnMJ8%3DATup2z2Mmq3KT0S0j9%2Bw@mail.gmail.com%3E) and [Charlie](mailto:hi@charlliegleason.com) and [Konstantin](message:%3CCABTvy234bVoxCHfMP1rOPhbaTrHdxjDx3Lmud8rRQe0q%3DiiYAA@mail.gmail.com%3E)
+- Add soundcloud embeds then tell [Jonas](message:%3CCABTvy22Sp4LWvHQZSFSihMdyWLtFgfuaaBi5SKDcm4T3U3_umQ@mail.gmail.com%3E), Nashp, and [Anders](https://twitter.com/4nd3rs/status/1028250661589278720?s=12) and [Richard](message:%3C4B3A8486-23C3-4298-A26C-448EFF9B7CF8@gmail.com%3E)
+- Add are.na embeds and tell [Marco](message:%3CCABTvy22uG7zdq2x6zsWs8iuBmMv_B9VSds_Gp2mtq984gWBitQ@mail.gmail.com%3E)
 
 Improve search
 - Make search use 'AND' instead of 'OR' for multiple terms
@@ -1256,7 +1256,7 @@ Note old prices on the pricing page
 Add Generative tree for account page
 
 Add a tag to list posts without a given tag
-- Add {{#posts-without-:tag}} and [tell steve](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxSRHnwcVVlqvwLFzwRQbsqsnK)
+- Add {{#posts-without-:tag}} and [tell steve](message:%3C81de0f73722f7e2ff2d8d11520a2677f9760985c@hey.com%3E)
 
 ---
 
@@ -1330,9 +1330,9 @@ Don't let one bad equation break a whole post
 
 Support ActivityPub
 - Add support for activitypub and tell
-- [Tim](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwCvckCnTJHxSFsQDZnkTPBzp)
+- [Tim](message:%3CCABTvy21uwirWgW%3DPqtcJyE4JFMrqX9FoqQZrN-1WiCYWbnxyDw@mail.gmail.com%3E)
 - [Questioner](https://blot.im/questions/2543)
-- [Rhys](https://mail.google.com/mail/u/0/#inbox/FMfcgzQcqRDsGrLZFghZhShLQHNZdchS)
+- [Rhys](message:%3CCABTvy23raS_nnz8W8opi6vzJ%3DsY8EuXE%2BidFXvg0b-3%2B6bRxbQ@mail.gmail.com%3E)
 
 Speed up the CDN
 - Methods to improve server performance
@@ -1344,10 +1344,10 @@ Speed up the CDN
 Accept payments in cryptocurrency
 - Add support for paying with crypto, BTC ETH
 - Consider https://github.com/btcpayserver https://github.com/btcpayserver/node-btcpay
-- Tell [Chaz](https://mail.google.com/mail/u/0/#sent/165b726aa900158a) 
-- Tell [Anita](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsSWMtCTdmrbscFCFLggctmxH)
-- Tell [Arc](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwqJkLxGTKPXhZPSWVjJqQbjs)
-- Tell [Dmitriy](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxSlPTwlRkJxQfntCdmbjFsrZC)
+- Tell [Chaz](message:%3CCABTvy23E8cuna1GiohHeTkkOsYXni96siubXDKv%2Bo85ujtjwKQ@mail.gmail.com%3E) 
+- Tell [Anita](message:%3CCABTvy23xvnJmR6bSV7sYzP8wxtBLR_1cf%2BZzZQtjjmxD6x9K-A@mail.gmail.com%3E)
+- Tell [Arc](message:%3CCABTvy20QU0ST50FMfJZOJi1V4Pq7J%2BrhE0YHQkSpm%2BjPmTVnuw@mail.gmail.com%3E)
+- Tell [Dmitriy](message:%3CCABTvy21BbgxQC%3DnmDLSh4FwwtU8szQ%3DtSW0oV2y%3DKgH24Homfg@mail.gmail.com%3E)
 
 Tune the web server
 - Improvements to server
@@ -1378,7 +1378,7 @@ Add a photo theme with PhotoSwipe zoom
 - Add theme with photoswipe and use sharp's tile generation feature along with
 
 Let people set the end of a post's URL
-- Add way to set the slug-part of a URL for a post and tell [George](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsdBjKHPdsRXJBGSbxpQQCbCN) and follow up for [post in Questions](https://blot.im/questions/23) and tell [Jarrod](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqQcpsRhzFwxVGFJLLTRsFFGKj)
+- Add way to set the slug-part of a URL for a post and tell [George](message:%3CCABTvy21cVDJE1%2BpV18gqwqcsKC2WN-vde12PObDbXy42vHLtwQ@mail.gmail.com%3E) and follow up for [post in Questions](https://blot.im/questions/23) and tell [Jarrod](message:%3Cdb89ae92-bd84-49ce-8e72-dd744165070d@Spark%3E)
 
 
 ---
@@ -1389,12 +1389,12 @@ Consider a SQLite database for each site
 - Assess performance implications (memory usage, query speed, connection management)
 
 Research federating Blot sites
-- Can Blot blogs be federated? Respond to [Nigel](https://mail.google.com/mail/u/0/#inbox/FMfcgzGrbRWfcBdwKdRZxsBKjKDwrkTp) once I do some research on this
+- Can Blot blogs be federated? Respond to [Nigel](message:%3CCABTvy22ajYyk7c80A7h1FHiWdpxHChaYXCZe%3DS1PMKRrgyaq3w@mail.gmail.com%3E) once I do some research on this
 
 ---
 
 Add a tag that lists every image in a folder
-- Add tag to iterate over all images in a folder and tell [Laurel](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmvBwZtktzGVFtcfDWbGZKhsfh)
+- Add tag to iterate over all images in a folder and tell [Laurel](message:%3CCABTvy23CXq%3DAiAk7w8BqUhYgzwzqKPWvc6CQ3FnNP3WiwwaiqQ@mail.gmail.com%3E)
 
 ---
 
@@ -1403,7 +1403,7 @@ Support links between Org mode files
 
 Make backlinks more forgiving
 - Add support for full qualified URLs in the backlinks list for each entry. For example, if your blog is example.com, the following link will not appear as an internal link: [Foo](https://example.com/foo) because build/prepare/internalLinks is not aware of the blog domain/handle 
-  - Tell [Eli](https://mail.google.com/mail/u/0/#inbox/FMfcgzGlkFlwSwXGrFZwvSKdHKvcxplV)
+  - Tell [Eli](message:%3CCABTvy20L8JrNDni7_O7e5-%2BCEo2QuQMQ-OOuT-BOMJ1sb9BURg@mail.gmail.com%3E)
 - Add support for internal links without a leading slash
   - Tell Laurel
 
@@ -1411,7 +1411,7 @@ Make backlinks more forgiving
 ---
 
 Move citations into their own tag
-- Move citations out of `{{{body}}}` and into a new tag `{{{citations}}}` and tell [questioner](https://blot.im/questions/298) and [Mikka](https://mail.google.com/mail/u/0/#inbox/FMfcgzGlkPcprJZlTSFbTGlqSPJcfWJJ)? maybe more structured, so you could also do: `{{#citations}}...{{/citations}}`? 
+- Move citations out of `{{{body}}}` and into a new tag `{{{citations}}}` and tell [questioner](https://blot.im/questions/298) and [Mikka](message:%3CCABTvy20iLFy%2B67-4u1vUkM6Wktj0%3DQYYmbc_BT4esy%2Bx2i1puA@mail.gmail.com%3E)? maybe more structured, so you could also do: `{{#citations}}...{{/citations}}`? 
 
 ---
 
@@ -1420,8 +1420,8 @@ Improve post teasers
 - Remove trailing non-text elements (like <hr>)
 - Add {{small}} and {{long}} versions of teaser?
 - Internal links (e.g. #section) in {{{teaser}}} should be resolved against the entry's permalink.
-- Add hasBreakpoint property to entry to allow greater control over display of {{{teaser}}} and tell [Pratik](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBTsfMTHqWMQFmprMcjNpdBQzp)
-- Make it [possible for users to select length of teasers](https://blot.im/questions/823) and [Leo](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqQJdjwTLkHkRZvZTQvfSzSFTq)
+- Add hasBreakpoint property to entry to allow greater control over display of {{{teaser}}} and tell [Pratik](message:%3CCABTvy22DvCMJXwv0%2BJN%2B3S%3D2pAJrFjKhs_v2zBGQafW1G0XH4g@mail.gmail.com%3E)
+- Make it [possible for users to select length of teasers](https://blot.im/questions/823) and [Leo](message:%3CB8EE6938-2645-45D2-8B49-A4C4318B0215@halloleo.hailmail.net%3E)
 
 Let people turn off draft preview files
 - Make it possible to [disable draft preview files](https://blot.im/questions/3193)
@@ -1440,10 +1440,10 @@ Add line numbers to code blocks
 - Add [line numbers](https://github.com/wcoder/highlightjs-line-numbers.js/) to highlight.js hljs code tags
 
 Port the VitePress theme to Blot
-- Convert [Vitepress](https://vitepress.vuejs.org/) to Blot and tell [Nicolas](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmtNldkFnLGgZVNfqLcvBjVxWW)
+- Convert [Vitepress](https://vitepress.vuejs.org/) to Blot and tell [Nicolas](message:%3CF84262A0-086D-4A14-BFA9-7B49C9D978FE@gmail.com%3E)
 
 Show a site's logs on its dashboard
-- Expose log files on blog's dashboard and tell [Roman](https://mail.google.com/mail/u/0/#inbox/FMfcgzGtwDDXlpTvjNdJwmjXTCzGTqbW), [Sönke](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLtsxjSMlVmNRFGJJxkpsVFNvg) and [questioner](https://blot.im/questions/136) and [John](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmvBnVvqHdJXLgDhrtChCqdMQX)
+- Expose log files on blog's dashboard and tell [Roman](message:%3C429ad04e4e384445a939e7389c43c8c4@yctct.com%3E), [Sönke](message:%3CCABTvy21z3vU%2BT_sR-gqGEMjXrwTHjR8FWEZV%3D3jh%2B1RfgHqdzw@mail.gmail.com%3E) and [questioner](https://blot.im/questions/136) and [John](message:%3CCALMrqy50V%3DWdHEoPgqc%3DEAgD6FN-GtcDZN1YtzDFLWj1omKaJg@mail.gmail.com%3E)
 
 Improve wikilinks
 - Wikilinks should have a class property of 'wikilink' rather than a title attribute and tell [questioner](https://blot.im/questions/39)
@@ -1459,8 +1459,8 @@ Improve wikilinks
 ---
 
 Improve how Blot reads post metadata
-- Adjust summary generator such that a subtitle is used for summary text (i.e. an h2 directly following an h1) We still want to prevent the scenario in which a later h2 becomes the summary, though. Notify [Jessica and rebuild Jessica's site](https://mail.google.com/mail/u/0/#inbox/KtbxLwghhxtxrtdGHFqBRMcDGkGWtxvSdq)
-- Add support for entry property with escaped double quotes, tell [Jay](https://mail.google.com/mail/u/0/#inbox/15e396dbd8350972)
+- Adjust summary generator such that a subtitle is used for summary text (i.e. an h2 directly following an h1) We still want to prevent the scenario in which a later h2 becomes the summary, though. Notify [Jessica and rebuild Jessica's site](message:%3CCABTvy229V7gwR6k5s0%2BSurQqKNe0baFon3mirye0kZjbDispEA@mail.gmail.com%3E)
+- Add support for entry property with escaped double quotes, tell [Jay](message:%3Cb98ab0c3-942b-4b35-b1e7-9ca040017f85@Spark%3E)
 
 Improve the questions section further
 - Improve questions section of site, in approximate order of importance
@@ -1483,7 +1483,7 @@ Rewrite the transformer that fetches files
 - Cache errors. When a post contains multiple identical links to images that timeout/404, the thumbnail generator should only make 1 attempt to fetch them. Right now we have a post that is filled with identical broken image links (in this case to a spacer.gif) can suck up the build process for hours. 
 
 Add a link format option for pages
-- Add a 'page link format' option to the dashboard – the link format now only applies to entries. Tell [Mike](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkbjLjgTZLQqMFFMzBBpzMZTg)
+- Add a 'page link format' option to the dashboard – the link format now only applies to entries. Tell [Mike](message:%3CCABTvy20k8RB3OgdDYErnL1PVPSWo7hFVnD1op4TxeacgmgTr8Q@mail.gmail.com%3E)
 
 Recover from expired certificates and add DMARC
 - Improvements to server infrastructure
@@ -1492,9 +1492,9 @@ Recover from expired certificates and add DMARC
 
 Improve how posts are built
 - Improve the automatic title generated for screenshots with default MacOs filename from 'at 14:40pm'
-- Generate a list of titles which you could use to generate a table of contents and tell [Zach](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDNNMjbjsSKltGRLDsqXfbMhN)
-- Use time draft was moved into blog folder for entry created/publish date, rather than the time the draft file itself was created. Tell [Kerim](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDrHtwmLGkWLvLfklMwRRqDpTk) and [Shibel](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDWsqhHZnPjfgRqFhpdNGZVKn)
-- Parse Word Document subtitles as h2 and tell [Matt](https://mail.google.com/mail/u/0/#sent/FMfcgxwDrlfrjDMsDlkLHNsnbtmXQtDw)
+- Generate a list of titles which you could use to generate a table of contents and tell [Zach](message:%3CCABTvy20SpaaS5VBC9oWhk_jHXcWJmV1muvEwG1%3D80nEz1bqBEg@mail.gmail.com%3E)
+- Use time draft was moved into blog folder for entry created/publish date, rather than the time the draft file itself was created. Tell [Kerim](message:%3CCABTvy22sydM1uk%2BCfRUFAB_SFDYvdqsfHY2sPm7aQnmrdcShPQ@mail.gmail.com%3E) and [Shibel](message:%3CCALJaXmnaEHa3C%2BhrmomKWOfhxq%3DO%3DhkZjnXsTzKjaO%2ByOgofgQ@mail.gmail.com%3E)
+- Parse Word Document subtitles as h2 and tell [Matt](message:%3CCABTvy20z9YWMgziUeboSUtiepuorks_fMzfEUv%2BSrUYMgcnUXw@mail.gmail.com%3E)
 - Add way to filter entries by post type (e.g. photo) and tell [Justin](https://twitter.com/juter/status/1079767534231011330).
 - If entries share publish date, sort them by blot creation date
 
@@ -1514,150 +1514,150 @@ is happening before doing this.
 ---
 
 Serve static files from paths with a trailing slash
-- Add support for paths to static files with a trailing slash then tell [Sean](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGBwbZsfsWKHCGcbzXXSPhQWXx)
+- Add support for paths to static files with a trailing slash then tell [Sean](message:%3CCABTvy21bzpcDb6Z2O0hyhwUYDUBq5pfPvqMVaf0hBed23051Yg@mail.gmail.com%3E)
 
 Port more themes to Blot
 - Finish template translation offers
 - [Anders Norén](https://www.andersnoren.se/teman/)
 - [Radek Kozieł](https://github.com/panr)
 - Port [Jane hugo theme](https://github.com/xianmin/hugo-theme-jane) to Blot and tell Jack and Josh on micro.blog
-- [Ghostwriter](https://themes.gohugo.io/ghostwriter/) and tell [Simon](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsScxfcHPpszsvCwTxqwbczTm)
-- Work on [Tim](https://mail.google.com/mail/u/0/#inbox/QgrcJHsNmtgTlZpGFBGxzhPSDHVNczfwqXL)'s template 
-- Translate [this theme](https://github.com/huangyz0918/moving) to Blot and tell [Naveen](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChJZlmGfwNKCPLPMbkRHJSjNs)
-- Translate [Ana's](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDqTgjDcQwDdcmTkgjjKTdQhQV) designs to Blot
-- Translate [2019](https://themes.gohugo.io/twentynineteen-hugo/) to Blot and tell [Gabriel](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDrHqTkZhqhrFllhNGrbzwXqzg)
+- [Ghostwriter](https://themes.gohugo.io/ghostwriter/) and tell [Simon](message:%3CCABTvy20vOOmYsnFm%2BDga%3D2tcVTucNg0tt%3Dw0Kb%2B7G3B3fPkQTg@mail.gmail.com%3E)
+- Work on [Tim](message:%3CCA%2BQHdMp6-ABQ7Smg%3Dx6fQAx_4Ce0DPYqceXwM1Maf8JBUY0Ujw@mail.gmail.com%3E)'s template 
+- Translate [this theme](https://github.com/huangyz0918/moving) to Blot and tell [Naveen](message:%3C6FBE8B35282BEB0B.68c5bc5d-176c-4d4a-87bc-5b52ee65df82@mail.outlook.com%3E)
+- Translate [Ana's](message:%3CCAM0fKU_VcgTRYXoeX6jrhcMCh3iW5yfun-aBtMxEx%3DetY6xVvQ@mail.gmail.com%3E) designs to Blot
+- Translate [2019](https://themes.gohugo.io/twentynineteen-hugo/) to Blot and tell [Gabriel](message:%3C1afaaff2-d3cf-498a-8e6e-aa8d2d22721f@Spark%3E)
 - Translate [Paul's template into Blot](https://blot-im.slack.com/messages/DJ39G5WQ0/)
-- Add a bootswatch template and [tell Michael](https://mail.google.com/mail/u/0/#inbox/FMfcgzGqRQBnhffbhgdVXCMpzGpbJgbW)
+- Add a bootswatch template and [tell Michael](message:%3CCABTvy23XWFEghXCbR%3Dfeub2o6SpaGbjW4nJxMidoqgpPEh2%2B6g@mail.gmail.com%3E)
 - Port the jekyll template [Neocactus](https://github.com/mmarfil/neocactus/) to Blot and document the process
-  then tell [Robert](https://mail.google.com/mail/u/0/#inbox/16288ce117d980e4)
+  then tell [Robert](message:%3CCABTvy232ienTadkXQ%2BeHJp3ST14b4KTbeuetwRcy3w1EKFMtxA@mail.gmail.com%3E)
 
 Filter the archive page by year or month
-- Add way to filter archives page by year or month and tell [Chad](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChmTsrnBLkSXfNXKDtXdNFjfk)
+- Add way to filter archives page by year or month and tell [Chad](message:%3CCABTvy23NcpUFNmp4VnpaL2BGrwRsDv_UC5_GwuD1RXb_w25rTw@mail.gmail.com%3E)
 
 Use shorter slugs
-- Adjust length of slug to use as few words as possible until collision and tell [Chet](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGBmtwFVcGnqXNNxPNqdbzlWhL)
+- Adjust length of slug to use as few words as possible until collision and tell [Chet](message:%3C40467CFA-C194-4DED-BCFD-B10AAC135694@chetjcollins.com%3E)
 
 --- 
 
 Improve the dashboard's 404 log
 - Make the 404 page more useful (see Netlify site)
-- Add button to clear 404 log and tell [Jamie](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVDLzTVpVZHfgwRgcmtGXFHXx)
-- Add frequency indicator for each route 404 log and tell [Jamie](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVDLzTVpVZHfgwRgcmtGXFHXx)
-- Add filtering by date to 404 log and [tell this person](https://mail.google.com/mail/u/0/#inbox/1566e52d170f29ca)
+- Add button to clear 404 log and tell [Jamie](message:%3CCABTvy22P%3D_ZMLsr8fpPWgLLNTzrwkweBNNKmcLh_ef3kCOvcgg@mail.gmail.com%3E)
+- Add frequency indicator for each route 404 log and tell [Jamie](message:%3CCABTvy22P%3D_ZMLsr8fpPWgLLNTzrwkweBNNKmcLh_ef3kCOvcgg@mail.gmail.com%3E)
+- Add filtering by date to 404 log and [tell this person](message:%3CCAAdDaY-QU_XOR89TAMKahwcrYadF7v0De8zPYoGMkdjp3B0KmQ@mail.gmail.com%3E)
 
 ---
 
 Turn more file types into posts
 - Write new app/build/converters to turn new file formats into posts
 - Add support for posts generated from Excel files, would generate a table. Use [this library](https://github.com/joshboyan/excel-to-html-table)?
-- Add AVIF image post support and tell [Simon](https://mail.google.com/mail/u/0/#inbox/FMfcgzGlkFqWwhwwQgrrlwKtctkTgRXx)
-- Add support for Ulysses .ulz file format and tell [Nash](https://mail.google.com/mail/u/0/#inbox/FMfcgxwDqxRmfFfLfBdcrrZBDxXPTtTj) and add support for .ulyz file created by Ulysses Adapt [this script](https://github.com/arafel/ulyz-to-markdown/blob/master/ulyz-to-markdown.py)
-- Add support for [Jupyter Notebook .ipynb](https://predictablynoisy.com/posts/2019/2019-11-11-ipynb_pandoc/#ipynb-to-html) using Pandoc and tell [Arnab](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmtNdkGQxbMVblqjvkHwSMTBbW) and notebooks (via pandoc) and tell [questioner](https://blot.im/questions/2297)
-- Add support for .doc using [libreoffice](https://www.npmjs.com/package/libreoffice-convert) and tell [Kyle](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkHZVgwCNwsdlhdzCggRtsRhN)
+- Add AVIF image post support and tell [Simon](message:%3CCABTvy23viv7N4UPbHT6EJ8-YaGnTspr0byYEsiXxXnzBVX8VfQ@mail.gmail.com%3E)
+- Add support for Ulysses .ulz file format and tell [Nash](message:%3C1CBF38AE-3A80-4D35-B1E5-3E6B76145377@me.com%3E) and add support for .ulyz file created by Ulysses Adapt [this script](https://github.com/arafel/ulyz-to-markdown/blob/master/ulyz-to-markdown.py)
+- Add support for [Jupyter Notebook .ipynb](https://predictablynoisy.com/posts/2019/2019-11-11-ipynb_pandoc/#ipynb-to-html) using Pandoc and tell [Arnab](message:%3CCABTvy21infuYS4Gn4%3D%2BbghtRCQRC%2BdbUPnBV09FRTLP0wTcDeQ@mail.gmail.com%3E) and notebooks (via pandoc) and tell [questioner](https://blot.im/questions/2297)
+- Add support for .doc using [libreoffice](https://www.npmjs.com/package/libreoffice-convert) and tell [Kyle](message:%3CCABTvy22xE%3DkYssrG-amAxQjzjm33g8%3DoL9fTQM16K7-Z%3DZeEqA@mail.gmail.com%3E)
 - Video posts (.mp4) - add way to opt-in to these
 - Add support for .tiff images 
-- OPML files and tell [John](https://mail.google.com/mail/u/0/#inbox/1659bac084c3e404)
-- Audio posts (.mp3 for now?) and tell [Kevin](https://mail.google.com/mail/u/0/#inbox/FMfcgxvzLhcqVldHMCFpTWDmfrRHfwpg) - add way to opt-in
-- Add support for INI files and tell [Frank](https://mail.google.com/mail/u/0/#inbox/FMfcgzGwJckFhJhMMwFLzrRTfcSmHbrV)
+- OPML files and tell [John](message:%3CCABTvy22rSHTDvWHgKBEVG4iQDtinBbuCHSQcFr3SwmkCmiWKUg@mail.gmail.com%3E)
+- Audio posts (.mp3 for now?) and tell [Kevin](message:%3CCABTvy22ozr4eTZNhOJgNtzh3q%2BMqO8yrVncZKA%3DozGXcV87YAw@mail.gmail.com%3E) - add way to opt-in
+- Add support for INI files and tell [Frank](message:%3CCABTvy23X61ekTCXRdPptGzCBiWuhu%2BG2jgcc_tq%3D4adpKnPNJg@mail.gmail.com%3E)
 
 Add more ways to sync a site
 - Write new clients to sync blog folders 
 - Add a generic 'use your ai agent' client which lets you copy paste a prompt that configures a site with the git client behind the scenes
 - Add [OneDrive](https://onedrive.com) client
-  - Tell [Nenad](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxSHlNTlFCKwNsPbZPxRgbbVkB)
-  - Tell [John](https://mail.google.com/mail/u/0/#inbox/FMfcgzGkbDVrfBwGjnVDdtXkNxKpwjfq) 
-  - Tell [Shantesh](https://mail.google.com/mail/u/0/#inbox/166df93b38231ec9)
-  - Tell [Nathan](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVgvsdfSnqBppQrXLTVjZBBzp)
-  - Tell [ekskog](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVDBmdRXFWTFLqxKgxVkdWnWL)  
+  - Tell [Nenad](message:%3CAS2PR10MB6709557725D0F1E7F9ED1D7DFF2F2@AS2PR10MB6709.EURPRD10.PROD.OUTLOOK.COM%3E)
+  - Tell [John](message:%3CCABTvy23Q4Mpj-c4Fr%2BT6M2-h93bERFx%3Dvvt%2BEnHFfSZ5%2B5KAHQ@mail.gmail.com%3E) 
+  - Tell [Shantesh](message:%3CBN6PR03MB29646839483EBDEB73EB75B1F9C40@BN6PR03MB2964.namprd03.prod.outlook.com%3E)
+  - Tell [Nathan](message:%3Cfc2f94bc-5b84-4149-99b4-5adf924d0bdb@getmailbird.com%3E)
+  - Tell [ekskog](message:%3CRwdymfJ-bsxs-Mt5B5se52ifqLA8xnyKCh6uAXgcVAXF8sJ6oWbbIB8hi9mbXO6PxVPX8abm7HbebnTuuMK12Q%3D%3D@protonmail.ch%3E)  
   - Tell [John](https://twitter.com/seismonerd/status/1096862510404128768)  
-  - Tell [Simon](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChcrhfQNXvkFkdtKntXlhjNfm)  
-  - Tell [Andrew](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLtGjKFlzJFfRcVQdWdMBkZzdK)  
-  - Tell [Naveen](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMZJvNGJxTXXcnsmXDqdkNnNq)  
-  - Tell [Emad](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHNCtzTpZsgXXjWsrTGsTTZLjx)  
-  - Tell [John](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKjnVGxPWrFPKJRqtlnbkHfwXt)
-  - If OneDrive for Business is supported tell [Josh](https://mail.google.com/mail/u/0/#inbox/FMfcgxwBVqWwRgxrwLRzrNscfJtllhXz)
+  - Tell [Simon](message:%3CCABTvy22VByjfNLj0%3DmxoqpMygzyDu%2B7UTC7X-wqh7oKxV81ktQ@mail.gmail.com%3E)  
+  - Tell [Andrew](message:%3CCABTvy22poXMeUH3Sv_sSnDrL0J5fqDo-TF6v3xFDAOdNtWs8vA@mail.gmail.com%3E)  
+  - Tell [Naveen](message:%3CCABTvy20zOkdq47PuXZD1ONJbi4jrzVeeeFAnVFv8QFi9G4ROYA@mail.gmail.com%3E)  
+  - Tell [Emad](message:%3CCABTvy23jTK%3Djs2M0J_89LUyxmUamQG7nHpT3%2BgpdG6zVFNc5%2Bg@mail.gmail.com%3E)  
+  - Tell [John](message:%3CCABTvy21HOcTH1%3DMxmz5rFAh_63%2B4WTX_f6HaNcw9naZuEMixuQ@mail.gmail.com%3E)
+  - If OneDrive for Business is supported tell [Josh](message:%3CCABTvy21NjTtFO74TM5%3DTyWJWNuWfCm8dKcSK1%2BigL2%3DPwxUj8A@mail.gmail.com%3E)
 - Add Apple Notes client
-  - Tell [Håvard](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbfVFlPhLBJNRsqHZJzfDTnzTg)
+  - Tell [Håvard](message:%3CCABTvy21kiz4yWJov1C%2BfGsKqHS3qDXMYcnVJ9_bfRhX5PczH-Q@mail.gmail.com%3E)
 - [rsync]()
-  - Tell [Harry](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxRdvrcfMwTVnvGrHKgvJmfwxM)
+  - Tell [Harry](message:%3CCABTvy23-A9em_oggifnx09oJhgX81y0b%2BYzHj5NwJX_X%3DaLNUQ@mail.gmail.com%3E)
 - [SFTP](https://www.npmjs.com/package/ftpd) 
-  - Tell [Coraline](https://mail.google.com/mail/u/0/#inbox/FMfcgzGllCmcFflWmXcCdVzTJztDTwXx)
-  - Tell [Utkorg](https://mail.google.com/mail/u/0/#inbox/FMfcgzQfBQBKmPsLNTbQnxjbDDtzdqKn)
-  - Tell [Calvin](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChclvkfHMWfnqGdWkQnzMdklW) 
-  - Tell [Fabrice](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHNCspWMdnbCdzfHGwBrSKPBSC)
+  - Tell [Coraline](message:%3CCABTvy23zX%2BK9R87QhjdD1rBehZwzo_ot%3Du%3DdqyN9qOUkvnmbAA@mail.gmail.com%3E)
+  - Tell [Utkorg](message:%3CCABTvy21bsybO-4qMomqUvDxeLX3m-uTGQWsGFb0HKPtLxM_n5A@mail.gmail.com%3E)
+  - Tell [Calvin](message:%3CCAAREMXRT7426YQM%3D0CBZ3x3p%2BL8pCbQRFT8-1f1QHDPrBj8h3g@mail.gmail.com%3E) 
+  - Tell [Fabrice](message:%3CCABTvy22RSk_BR%3DU%2BbKT2hjhnB4RBHGOoF4en_ihxDMmp90AxqA@mail.gmail.com%3E)
 - [NextCloud](https://nextcloud.com/) 
-  - Tell [Vincent](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpHHVZggXQRzJKNTrJHRxLdLjt)
-  - Tell [Coraline](https://mail.google.com/mail/u/0/#inbox/FMfcgzGllCmcFflWmXcCdVzTJztDTwXx)
-  - Tell [Andrew](https://mail.google.com/mail/u/0/#inbox/FMfcgxwChJgWDpnsGBCXsCwkxRZnXMph) 
-  - Tell [Mike](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMGDWmSXxbJkvjZbtvdQtNNGZ)
+  - Tell [Vincent](message:%3CCABTvy23mxbBwaVzNUCT9n8QdwNAUFfpj6nVu45dO4cxcqwao%2BA@mail.gmail.com%3E)
+  - Tell [Coraline](message:%3CCABTvy23zX%2BK9R87QhjdD1rBehZwzo_ot%3Du%3DdqyN9qOUkvnmbAA@mail.gmail.com%3E)
+  - Tell [Andrew](message:%3CCABTvy21kw4w79d5gMiJoC5A7JhXvFeoYzcu15B6gCMYh4uO3HQ@mail.gmail.com%3E) 
+  - Tell [Mike](message:%3CCABTvy23Dn%3D%3DyrVW45AnTHqF2%2B0nqvVKaJWJjUJo4ZK0NwbiBLg@mail.gmail.com%3E)
 - [Box](https://box.com) 
-  - Tell [Eric](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMZRzCcPkNppMpSbBzNRKFSNs)
+  - Tell [Eric](message:%3CCABTvy23jepc6aMZmh9fHyqfBtrN0z-dTDb7a%2BoeMGzaZjz8Mmw@mail.gmail.com%3E)
 - [Syncthing](https://www.npmjs.com/package/node-syncthing) 
-  - Tell [Jason](https://mail.google.com/mail/u/0/#inbox/FMfcgxwCgpVWzZTVxccmWLmnPBmDFjvV)
+  - Tell [Jason](message:%3CCABTvy22bOX2aek_SDXatEEH0D_Hzpdw7t_ApiuaAWyxd5dXH1Q@mail.gmail.com%3E)
 - [Github](https://github.com)
-  - Tell [John](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmvBnVvqHdJXLgDhrtChCqdMQX) 
-  - Make it possible to connect github repo via their API and tell [reg](https://mail.google.com/mail/u/0/#inbox/FMfcgzQXKhPKRfSsfGpXCdcxtFBhdKDt)
+  - Tell [John](message:%3CCALMrqy50V%3DWdHEoPgqc%3DEAgD6FN-GtcDZN1YtzDFLWj1omKaJg@mail.gmail.com%3E) 
+  - Make it possible to connect github repo via their API and tell [reg](message:%3CCABTvy20%3DR7r5EBaHrbOsyQMZ%2BuGW0xsaiLa2zbhx3NUcXccudA@mail.gmail.com%3E)
 - [Jumpshare](https://jumpshare.com)
-  - Tell [Ömer](https://mail.google.com/mail/u/0/#search/omer/FMfcgzGxRnkSFxdSmGLmNQpXjXfBSChT)
+  - Tell [Ömer](message:%3CoBqj_70aJIMRwinybtyeDLPvN8T-5WbV-yXyQc0TVWa35yQ1fq7RhYhxFDMMd9EGpzMRDOsbTwZVJZr4q42dcn1xojOVlBk9uGi7MsqGIFA%3D@proton.me%3E)
 - pCloud 
-  - Tell [Omaid](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDjqhCxHhJqbGlGNZsfkWWQf)
-  - Tell [Anders](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkRFxsDShhsHGNcdRqwHFMmJM) 
-  - Tell [Tim](https://mail.google.com/mail/u/0/#inbox/FMfcgzGlkZCjPBbnKtcXvrMQnxSwHBzk)
-  - Tell [JMN](https://mail.google.com/mail/u/0/#inbox/FMfcgzGpGwtXQsVFFTcnTJdBTNdkMmXv)
-  - Tell [Rodney](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbgcKkJLVFLvfBwTcRdlrzwHXr)
+  - Tell [Omaid](message:%3CCABTvy207vYhJHcHQT4sjrO%3DaSgAD_BcikqEY%2Bz-PU%3D0%2BCyTSOg@mail.gmail.com%3E)
+  - Tell [Anders](message:%3CCABTvy22DFNqbVFn28Qu_ACmaBidcb0rD%3D6qrPtW4C0r6JSTthQ@mail.gmail.com%3E) 
+  - Tell [Tim](message:%3CCABTvy23-WQKBTKGOXzpO0pCaa8142ZFYbAp4-26vTMPPVODBTA@mail.gmail.com%3E)
+  - Tell [JMN](message:%3CCABTvy21Qj2LaVxU-oeFnFvtaK5CnjWTavwoYfWVN45HvRiOppQ@mail.gmail.com%3E)
+  - Tell [Rodney](message:%3C45dc15c4-1349-437e-9963-e34a73860ba2@app.fastmail.com%3E)
 - Dropmark
-  - Tell [Rado](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDjrKSQVTXqvgFRGrhMSFvrR)
+  - Tell [Rado](message:%3C9A8A3817-458C-4BE9-9E45-2F33D19D19B0@rgbits.com%3E)
 - Proton Drive
-  - Tell [Ted](https://mail.google.com/mail/u/0/#search/proton+drive/FMfcgzQVxlMmFdqvrMHgfsFRfRDHLFTh)
-  - Tell [Francois](https://mail.google.com/mail/u/0/#inbox/FMfcgzQZVJvWMbgrxGpRlLvKXsSPTtDr)
+  - Tell [Ted](message:%3CCABTvy20FaQH%3DhQQpKm4_geRnsRWKC92GEfkkk-Qo9yHQTj2-Qg@mail.gmail.com%3E)
+  - Tell [Francois](message:%3CCABTvy23tauvVG5ErY14sh6ej7%3D1oNGFf4f_c%3DvzoiM2i8vvz5Q@mail.gmail.com%3E)
 - WebDav
 
 ---
 
 Add server-side analytics
-- Tell [Tom](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDNMCtRwGccFxfVKcwlcqfMpg) 
-- Tell [John](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHMjqlPTxhSXLNBDCmqXLQHdvX) 
-- Tell [Romain](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKjKngCZjbxTNvLQLRMLfzwHxG)
+- Tell [Tom](message:%3CCABTvy214eJtzZO1gEyakCkrJGw54E%2Bes%3Dd_yO79uSPFWjGAJCA@mail.gmail.com%3E) 
+- Tell [John](message:%3CCABTvy23eQVWsYcrDK11QrydfwCsq8wS7xn0HOWMOzLmYYOqDxA@mail.gmail.com%3E) 
+- Tell [Romain](message:%3CCABTvy23m4TqbGWCz4AbKyVZLd4xQcwn%3DPr3kzcTnY%3DZBPr8SAA@mail.gmail.com%3E)
 
 Add commenting system
-- Tell [Precious](https://mail.google.com/mail/u/0/#inbox/QgrcJHrtwLwTldzhrTKHMtnhwVqMXVzCTqv)
-- Tell [Hochan](https://mail.google.com/mail/u/0/#inbox/FMfcgzQcqRBZsPZvGMNQLFVmjBkBzhQW) who is willing to beta test
+- Tell [Precious](message:%3CCAHdh0ehvdtc0qZsRM5%2BVxPwc7XY7dfOENZoQXxZA5ROZUNdH%3DA@mail.gmail.com%3E)
+- Tell [Hochan](message:%3CCABTvy22kqkb-zLUJGSSJ2A4XnL%2BWhiXW9LYNH02y-7Lf-8yusg@mail.gmail.com%3E) who is willing to beta test
 
 Add email newsletter system
-- Tell [David](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkbrQKXjDGTFNmtHVwJXThsWR) 
-- Tell [Nash](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLtGhBWHnmtJMPGRhNDkLTMbCV)
-- Tell [Kyle](https://mail.google.com/mail/u/0/#inbox/FMfcgzGkXSSTDVMfMGZQxcmcmlBSBQrR)
+- Tell [David](message:%3CCABTvy23uHbd1xyq4Q%2BCLzcfCRAj5dHWZWaz6tqaFHb_nbSr61Q@mail.gmail.com%3E) 
+- Tell [Nash](message:%3CCABTvy2058Gp%2BAnNg4jVUopUaxq0Z5i7cJnOD_05hd04WB-P1uw@mail.gmail.com%3E)
+- Tell [Kyle](message:%3CCABTvy22MLWWE7_UqPYKuX-WFVNmpOneAqPa2tDhSnEJ4t698Kw@mail.gmail.com%3E)
 
 Add paid subscription system
 
 Create an API for Blot
-- Add webhooks and tell [Aurynn](https://mail.google.com/mail/u/0/#inbox/1554260da157b405) and [Shawn](https://twitter.com/soypunk)
+- Add webhooks and tell [Aurynn](message:%3CCAN50fBZ2uDYg%3DVutHWLOZ5ThSzaxA%3DDCFxML0MVL-Ypgrs03FA@mail.gmail.com%3E) and [Shawn](https://twitter.com/soypunk)
 - Use it to build a minimal blot cli sync client run from the command line (could background itself?!)
 
 ---
 
 Let people host Blot themselves
 - Write self-hosting documentation
-  - Tell [Jake](https://mail.google.com/mail/u/0/#inbox/1659d67326849fb3)
-  - Tell [Berndl](https://mail.google.com/mail/u/0/#inbox/FMfcgzGlkPcpPHkbRnKFRWNPGcGTPcJD)
-  - Tell [Joel](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmtXNqjrzcDZGVTgbvwFJjcDvd)
+  - Tell [Jake](message:%3CCAPJh0NWzmNuBQrH3jb-mrs8QLZuyb4e4AgDKq-Mv7wyZ69yUPw@mail.gmail.com%3E)
+  - Tell [Berndl](message:%3CVE1PR05MB719974ADBFC47556A2DAD22CD7BD9@VE1PR05MB7199.eurprd05.prod.outlook.com%3E)
+  - Tell [Joel](message:%3Ca817003e-d1a3-4751-a4bb-d73bfe630f7a@www.fastmail.com%3E)
   - Tell [Mohammed](https://twitter.com/mnafees_me/status/1051121206030753794?s=12)
-  - Tell [BP](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGCQVldJqdJZjktfKxNfgCdkTh)
-  - Tell [Rado](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDjrKSQVTXqvgFRGrhMSFvrR)
-  - Tell [Nuno](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDmKWgcNKgMKBNDXxWqGvqrP)
-  - Tell [Omaid](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDDjqhCxHhJqbGlGNZsfkWWQf)
-  - Tell [Brian](https://mail.google.com/mail/u/0/#inbox/FMfcgzGrbRSCsGjRTXLGVxlwHjQKrchP)
-  - Tell [Jarod](https://mail.google.com/mail/u/0/#inbox/FMfcgxwGDWlwWMfqnWBqxBtznDJVqxfr)
-  - Tell [Francesco](https://mail.google.com/mail/u/0/#inbox/FMfcgxwHNWChQlWnBZtSxhFrpVlgMwXx)
-  - Tell [Pranay](https://mail.google.com/mail/u/0/#inbox/FMfcgzGxRndfvjrJWCkLtTNNQPtNFHpq)
-  - Tell [Aryan](https://mail.google.com/mail/u/0/#inbox/FMfcgxwJWjCrnXRvhtPtFGVjgkfZqPMQ)
-  - Tell [Todd](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLswHGkjtjmGLZtxXcpNSzKxvd)
-  - Tell [Anita](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLswPCKHSrzLMthNDncznmTnnJ)
-  - Tell [Kaushik](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLtsxhzZVLzpqpTCBmXcsFPPdJ?compose=CllgCJZZQKjZgksDMdQFkdwGNcPMGFpjKxNnbBKxBzVZvVCFMFsmGhbXxnhhxLvKPBzCHcPHKvB)
-  - Tell [Michael](https://mail.google.com/mail/u/0/#inbox/FMfcgzGkXSWvKNHtTgmFlrgkWvkgbksx?compose=CllgCKHQdVwQDCnfClqxMhSRnkDKmXhLckxZBrgkfDjdCrsDZLsRhGmgtgjZdlqmCjmGpKqQJvq)
-  - Tell [Frank](https://mail.google.com/mail/u/0/#inbox/FMfcgzGkZkZWrprNcThxMPQKzSTLbkDs)
-  - Tell [Zip](https://mail.google.com/mail/u/0/#inbox/FMfcgzGmthffLmfRBswqGmsDKQWdJZFB)
-- Tell Nick when it's possible to deploy a self-hosted [Blot on Vercel](https://mail.google.com/mail/u/0/#inbox/FMfcgxwKjxHWSvgjKtCWrbhccKFPlkdD) and [Zia](https://mail.google.com/mail/u/0/#inbox/FMfcgxwLsSXWPRNNxDNcdhGHQXBkTtsx)
+  - Tell [BP](message:%3CCABTvy21r%2Bu%3DtGbM5wO3G_gD78Rs-iv_qYUc47Q3xpAfS%2BrR3Zw@mail.gmail.com%3E)
+  - Tell [Rado](message:%3C9A8A3817-458C-4BE9-9E45-2F33D19D19B0@rgbits.com%3E)
+  - Tell [Nuno](message:%3CCACSrHY9TRGdY-%2BrwpZS_mT5tq8xk%2BvU-uFWSyy47fuP2mbFq2g@mail.gmail.com%3E)
+  - Tell [Omaid](message:%3CCABTvy207vYhJHcHQT4sjrO%3DaSgAD_BcikqEY%2Bz-PU%3D0%2BCyTSOg@mail.gmail.com%3E)
+  - Tell [Brian](message:%3CCABTvy22BLrh%2BbfZqHtqOZ5x5ieAF6UT2tCCjbN4HZTuaFEVSUw@mail.gmail.com%3E)
+  - Tell [Jarod](message:%3CCABTvy23Z%3D%3DkBasZXsV2X%3DoryjKVbgVY4yvVsjmqSagijCnsd%2Bw@mail.gmail.com%3E)
+  - Tell [Francesco](message:%3CCABTvy21oyUpgGd%2B__WmmqmNrwh5rhedwDQ3-6wR_PidOaQdavw@mail.gmail.com%3E)
+  - Tell [Pranay](message:%3CCAGSzWaxOXQAK3AyrsV%2B%3Dyq-dbjahFTuquVJkcv_d70%3D9rtFK3Q@mail.gmail.com%3E)
+  - Tell [Aryan](message:%3CCABTvy207B0GxCphOJQAxQLbdRMdyLQU%3DT0dCW-3S7PeH8obSug@mail.gmail.com%3E)
+  - Tell [Todd](message:%3CCABTvy20MRg2vu77dQv23%2BGm19GchfyndDYNgsX8FvdJcfHUotQ@mail.gmail.com%3E)
+  - Tell [Anita](message:%3CCABTvy20gYtC-BZ0B6xo19x1QyyZQfsVjYHTZst_%2B%2BhW9usN0PA@mail.gmail.com%3E)
+  - Tell [Kaushik](message:%3CCABTvy21_dSEwRYpNJGBKOyQW%3DQnpejT_f_vS8kPADxkXDyWN5A@mail.gmail.com%3E)
+  - Tell [Michael](message:%3CCABTvy205rp%3DMi32noggoQ8ATGYaL89%2BcB66%2BLCMXS9T12B69%3Dw@mail.gmail.com%3E)
+  - Tell [Frank](message:%3CCABTvy23Ujhj9nC8fZgDmrWWPL17DVU9eEDrQ1opsnM56cz9uyA@mail.gmail.com%3E)
+  - Tell [Zip](message:%3CCABTvy22-H5T%2BvugUWGOJyRejYDC3M1Ze0m8mN17cePKx%3D7D1nQ@mail.gmail.com%3E)
+- Tell Nick when it's possible to deploy a self-hosted [Blot on Vercel](message:%3CCABTvy22DSauBaGbHrWz1bXv9%3DGz%2B%3DAkegi8Hd%3D8sNon%3D3fJ23Q@mail.gmail.com%3E) and [Zia](message:%3CCABTvy21P-x86-UikQTCcJ6pyCoFw3pCsvSKreZ1X%2BOim4EdqAA@mail.gmail.com%3E)
 
 Visit Blot
 - Plan a walking trip from Portland Airport to the server facility in Oregon where Blot is located, then make it and document the trip for fun.
