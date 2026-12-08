@@ -21,7 +21,8 @@ A post's ID is a hash of its blog ID and entry path (`postID.js`).
 Only the reference and the chosen photos are stored. `list.js` loads each
 blog and entry as the page is read and leaves a post out while:
 
-- its site is disabled, gone, or has `includeInDiscover` off;
+- its site is disabled, gone, or has `includeInDiscover` set to `false` (a
+  site made before the setting has none, which counts as on);
 - the entry is deleted, a draft, scheduled or has no URL;
 - it had photos and none of the chosen ones are still in the entry's HTML.
 

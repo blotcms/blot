@@ -21,7 +21,7 @@ module.exports = function register(blog) {
     res.set("Content-Type", "application/json; charset=utf-8");
     res.send({
       inDiscover:
-        req.blog.includeInDiscover === true &&
+        req.blog.includeInDiscover !== false &&
         !req.blog.isDisabled &&
         !req.blog.accessVersion,
     });

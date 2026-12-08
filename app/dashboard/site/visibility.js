@@ -11,7 +11,8 @@ const Blog = require("models/blog");
 
 function page(req, res) {
   const isProtected = Blog.password.isProtected(req.blog);
-  const discover = req.blog.includeInDiscover === true;
+  // Sites made before the setting have none, and are on
+  const discover = req.blog.includeInDiscover !== false;
 
   res.locals.title = "Visibility";
   res.render("dashboard/site/settings/settings-visibility", {

@@ -153,6 +153,20 @@ describe("models/discover", function () {
     expect(posts.length).toBe(1);
   });
 
+  it("shows the posts of a site made before the Discover setting", async function () {
+    const client = require("models/client");
+    const key = require("models/blog/key");
+    const blogID = this.blog.id;
+    const post = await entry(blogID, "/old.txt", { html: "<p>Hello</p>" });
+
+    await Discover.add(blogID, post.id, []);
+    await client.hDel(key.info(blogID), "includeInDiscover");
+
+    expect((await Blog.get({ id: blogID })).includeInDiscover).toBe(undefined);
+    const { posts } = await Discover.list();
+    expect(posts.length).toBe(1);
+  });
+
   it("offers a photo from the blog's folder, such as an image post's, and shows it", async function () {
     const folder = require("storage/folder");
     const blogID = this.blog.id;
