@@ -101,8 +101,6 @@ function parse(html) {
   const page = new DOMParser().parseFromString(html, "text/html");
   return {
     showcase: page.querySelector(".template-showcase"),
-    // The cards of similar templates under it, as on the page
-    similar: page.querySelector(".template-similar"),
     title: page.title,
   };
 }
@@ -277,9 +275,9 @@ function ensureDialog() {
   document.body.appendChild(dialog);
 }
 
-function show(showcase, label, similar) {
+function show(showcase, label) {
   ensureDialog();
-  dialog.replaceChildren(...[showcase, similar].filter(Boolean));
+  dialog.replaceChildren(showcase);
   dialog.setAttribute("aria-label", label);
 
   if (!dialog.open) {
@@ -319,9 +317,9 @@ async function load(url, mode) {
   dialog.scrollTop = 0;
   refocus(focused);
 
-  let showcase, similar, title;
+  let showcase, title;
   try {
-    ({ showcase, similar, title } = parse(await prefetch(url)));
+    ({ showcase, title } = parse(await prefetch(url)));
     if (!showcase) throw new Error("No template on " + url);
   } catch (err) {
     window.location.replace(url);
@@ -337,8 +335,7 @@ async function load(url, mode) {
   const heading = showcase.querySelector("h1");
   show(
     document.adoptNode(showcase),
-    heading ? heading.textContent.trim() : title,
-    similar && document.adoptNode(similar)
+    heading ? heading.textContent.trim() : title
   );
   // Only once in this document do pictures say whether they've loaded:
   // in the parsed page every one says it has

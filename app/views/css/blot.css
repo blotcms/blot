@@ -568,11 +568,40 @@ a.bordered-button {
 .template-showcase {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  grid-template-areas: "preview sidebar";
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "preview sidebar"
+    "similar sidebar";
   gap: 0 3rem;
   align-items: start;
   padding: var(--page-margin) var(--page-margin) 0;
   margin-bottom: 3rem;
+}
+
+/* Similar templates under the screenshot and folder, three across the
+   main column */
+.template-showcase .template-similar {
+  grid-area: similar;
+  margin-top: 3rem;
+}
+
+.template-showcase .template-similar .home-template-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Two on phones, so none is left alone on a row */
+@media (max-width: 768px) {
+  .template-showcase .template-similar {
+    margin-top: 1rem;
+  }
+
+  .template-showcase .template-similar .home-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .template-showcase .template-similar li:nth-child(n + 3) {
+    display: none;
+  }
 }
 
 /* The right column, the arrows and x over the details, stays in view as
@@ -1978,7 +2007,7 @@ body.watch-page .main-section {
   .template-showcase {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
-    grid-template-areas: "nav" "preview" "folder";
+    grid-template-areas: "nav" "preview" "folder" "similar";
     gap: 0;
     /* The other pages' 20px margins on phones */
     padding: 1.5rem 20px 0;

@@ -660,7 +660,7 @@ module.exports = async () => {
               c.templates.includes(other.slug)
           )
       )
-      .slice(0, 4)
+      .slice(0, 3)
       .map((other) => ({ ...other, loading: "lazy" }));
 
   for (const template of templates) {

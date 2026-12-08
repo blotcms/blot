@@ -57,6 +57,19 @@
         </a>
     </section>
 
+    <!-- Similar templates: three others in its category, the most popular
+         first (documentation/build/templates.js), as the cards on
+         /templates, across the main column under the screenshot and
+         folder -->
+    {{#similar.length}}
+    <section class="home template-similar" aria-labelledby="template-similar-heading">
+        <h2 id="template-similar-heading">Similar templates</h2>
+        <ul class="home-template-grid">
+            {{#similar}}{{> template-card}}{{/similar}}
+        </ul>
+    </section>
+    {{/similar.length}}
+
     <!-- The right column: the arrows and x, then the details, kept in
          view as the page scrolls (css/blot.css, .template-sidebar) -->
     <div class="template-sidebar">
@@ -167,16 +180,6 @@
     </div>
 </div>
 
-<!-- Similar templates: others in its category, the most popular first
-     (documentation/build/templates.js), as the cards on /templates -->
-{{#similar.length}}
-<section class="home wide-page template-similar" aria-labelledby="template-similar-heading">
-    <h2 id="template-similar-heading">Similar templates</h2>
-    <ul class="home-template-grid">
-        {{#similar}}{{> template-card}}{{/similar}}
-    </ul>
-</section>
-{{/similar.length}}
 
 {{/template}}
 
