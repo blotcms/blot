@@ -50,6 +50,7 @@
 
   const COLLECTION_KEY = "keynoteCollection";
   const DEPTH_KEY = "keynoteCollectionDepth";
+  const PLACE_KEY = "keynoteRailPlace";
   const cacheID = "{{cacheID}}";
   let closeURL = null;
   let closeDepth = 0;
@@ -1004,6 +1005,7 @@
   function openFromPage(index) {
     if (viewerActive()) return;
     rememberContext();
+    controller.rememberPlace?.(); // the address is about to become the entry's
     const entry = controller.entries()[index];
     history.pushState({ keynote: "open", pushed: true }, "", entry.href);
     document.title = titleFor(entry);
@@ -2184,7 +2186,76 @@
       },
     };
 
+    // ---- The rail's place across a reload ----
+    // The rail is moved by script rather than scrolled, so a reload can't put it back the way
+    // a browser restores a page's scroll. The slide in the middle of the screen, and how far
+    // across it the middle falls, are kept for this tab as the page is left. They are used
+    // only when the page is reloaded or reached with Back or Forward (and missed the
+    // back/forward cache), so a link to the rail still starts afresh, as a scrolled page
+    // would. A slide on another page has that page loaded first, with the rail hidden for at
+    // most RESTORE_WAIT; further away than RESTORE_PAGES pages it starts over. sessionStorage,
+    // not history.state: Chrome drops a replaceState made while a reload unloads the page.
+    const RESTORE_PAGES = 3;
+    const RESTORE_WAIT = 1500; // ms
+    const placeKey = () => `${PLACE_KEY}:${location.pathname}${location.search}`;
+
+    function rememberPlace() {
+      if (view !== "home" || !cycle || !slots.length) return;
+      const item = nearestSlot();
+      const href = pathOf(item.link.href);
+      if (!href) return;
+      const within = (mod(middle() - item.start + cycle / 2, cycle) - cycle / 2) / (item.width || 1);
+      try {
+        sessionStorage.setItem(placeKey(), JSON.stringify({ href, within, page: item.page }));
+      } catch (error) { /* storage can be unavailable */ }
+    }
+
+    async function restorePlace() {
+      // No cycle check: a first page with no images still loads the saved one's page below.
+      if (view !== "home") return;
+      const type = performance.getEntriesByType?.("navigation")[0]?.type;
+      if (type !== "reload" && type !== "back_forward") return;
+      let place = null;
+      try {
+        place = JSON.parse(sessionStorage.getItem(placeKey()));
+      } catch (error) { /* storage can be unavailable */ }
+      if (!place?.href) return;
+      const find = () => slots.find((candidate) => !candidate.clone && pathOf(candidate.link.href) === place.href);
+      let item = find();
+      const page = Number(place.page) || startPage;
+      if (!item && page !== startPage && !complete()) {
+        const ahead = mod(page - startPage, total);
+        const behind = mod(startPage - page, total);
+        if (Math.min(ahead, behind) > RESTORE_PAGES) return;
+        const direction = ahead <= behind ? "forward" : "backward";
+        const started = performance.now();
+        viewport.classList.add("is-restoring");
+        const reveal = setTimeout(() => viewport.classList.remove("is-restoring"), RESTORE_WAIT);
+        // One more try than pages needed: a page already loading may be on the other side.
+        for (let tries = 0; tries <= RESTORE_PAGES && !item && !complete(); tries++) {
+          await loadPage(direction);
+          item = find();
+        }
+        clearTimeout(reveal);
+        viewport.classList.remove("is-restoring");
+        // Once the rail has been shown from the start, leave it there rather than jump.
+        if (performance.now() - started > RESTORE_WAIT) return;
+      }
+      if (!item) return;
+      scroll.stop();
+      scroll.value = item.start + (Number(place.within) || 0) * item.width + padding - viewWidth / 2;
+      render();
+      maybeLoad();
+    }
+
+    // Not while the viewer has the entry's address: the rail was remembered as it opened.
+    window.addEventListener("pagehide", () => {
+      if (history.state?.keynote !== "open") rememberPlace();
+    });
+    rail.rememberPlace = rememberPlace;
+
     measure();
+    void restorePlace();
     new ResizeObserver(measure).observe(viewport);
 
     return rail;
