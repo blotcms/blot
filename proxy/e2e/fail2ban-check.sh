@@ -111,18 +111,17 @@ done
 expected[444]=${#paths444[@]}
 
 echo "-- nginx-403 again, this time with a spoofed X-Forwarded-For"
-# nginx never reads X-Forwarded-For here at all (real_ip_header is
-# CF-Connecting-IP, below) - so $remote_addr, and therefore what fail2ban
-# bans, must still be REAL_IP.
+# This is the header proxy/config/cloudflare-real-ip.conf trusts
+# (real_ip_header X-Forwarded-For) - but only when the *immediate* TCP peer
+# is a Cloudflare range or a Bunny edge (set_real_ip_from). This request
+# comes directly from the runner, so nginx must ignore the header and
+# $remote_addr, and therefore what fail2ban bans, must still be REAL_IP.
 send_until 403 -H 'Host: someblog.example' -H "X-Forwarded-For: $SPOOFED_XFF_IP" "$HTTP/probe-xff.php" || fail=1
 n403=$((n403 + 1))
 
 echo "-- nginx-403 again, this time with a spoofed CF-Connecting-IP"
-# This is the header proxy/config/cloudflare-real-ip.conf actually
-# trusts (real_ip_header CF-Connecting-IP) - but only when the *immediate*
-# TCP peer is one of Cloudflare's own edge ranges (set_real_ip_from). This
-# request comes directly from the runner, not from one of those ranges, so
-# nginx must ignore the header and $remote_addr must still be REAL_IP.
+# nginx doesn't read CF-Connecting-IP at all any more (real_ip_header is
+# X-Forwarded-For, above), so $remote_addr must still be REAL_IP.
 send_until 403 -H 'Host: someblog.example' -H "CF-Connecting-IP: $SPOOFED_CF_IP" "$HTTP/probe-cf.php" || fail=1
 n403=$((n403 + 1))
 
