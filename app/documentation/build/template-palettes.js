@@ -9,14 +9,6 @@ const tinycolor = require("tinycolor2");
 // on the highlight too).
 const PALETTES = [
   {
-    name: "Paper",
-    background: "#ffffff",
-    highlight: "#e4ebfa",
-    accent: "#2f5fd0",
-    link: "#2f5fd0",
-    text: "#1a1a1a",
-  },
-  {
     name: "Linen",
     background: "#f5f0e8",
     highlight: "#e7dccb",
@@ -25,20 +17,12 @@ const PALETTES = [
     text: "#2b2620",
   },
   {
-    name: "Sage",
-    background: "#f2f4ef",
-    highlight: "#d9e3d6",
-    accent: "#5c8a68",
-    link: "#3d6b4b",
-    text: "#222b25",
-  },
-  {
-    name: "Sun",
-    background: "#fffdf3",
-    highlight: "#fff0b3",
-    accent: "#f2c230",
-    link: "#7a5c00",
-    text: "#26241f",
+    name: "Paper",
+    background: "#ffffff",
+    highlight: "#e4ebfa",
+    accent: "#2f5fd0",
+    link: "#2f5fd0",
+    text: "#1a1a1a",
   },
   {
     name: "Night",
@@ -55,14 +39,6 @@ const PALETTES = [
     accent: "#7fb2ff",
     link: "#8fbcff",
     text: "#dde5f0",
-  },
-  {
-    name: "Ember",
-    background: "#1c1412",
-    highlight: "#4a2620",
-    accent: "#ff6a4d",
-    link: "#ff8066",
-    text: "#f0e6e2",
   },
 ];
 
@@ -96,9 +72,16 @@ const swatchesFor = (values) =>
     ),
   ].map((color) => ({ color }));
 
+// Whether a template's own colours have a dark background, so the four it
+// offers are always two light and two dark
+const isDark = (values) =>
+  Boolean(values.background_color) &&
+  tinycolor(values.background_color).isDark();
+
 // The palettes for a template whose colours are `colors` (its colour
-// inputs, { key, value }): its own first, then each of PALETTES on the keys
-// it has. [] if it has none of the keys.
+// inputs, { key, value }), four of them: its own first, then PALETTES on
+// the keys it has, light ones first, dropping one of the kind its own is,
+// light or dark, so there are two of each. [] if it has none of the keys.
 module.exports = function palettesFor(colors) {
   const keys = colors.map(({ key }) => key).filter((key) => ROLES[key]);
   if (!keys.length) return [];
@@ -121,13 +104,20 @@ module.exports = function palettesFor(colors) {
       ? palette.link
       : palette[ROLES[key]];
 
+  const others = PALETTES.map((palette) => ({
+    name: palette.name,
+    dark: tinycolor(palette.background).isDark(),
+    values: Object.fromEntries(
+      keys.map((key) => [key, valueFor(key, palette)])
+    ),
+  }));
+  const ownIsDark = isDark(own);
+  const light = others.filter((palette) => !palette.dark);
+  const dark = others.filter((palette) => palette.dark);
+
   const palettes = [{ name: "Its own colors", values: own }].concat(
-    PALETTES.map((palette) => ({
-      name: palette.name,
-      values: Object.fromEntries(
-        keys.map((key) => [key, valueFor(key, palette)])
-      ),
-    }))
+    ownIsDark ? light.slice(0, 2) : light.slice(0, 1),
+    ownIsDark ? dark.slice(0, 1) : dark.slice(0, 2)
   );
 
   return palettes.map(({ name, values }, index) => ({
