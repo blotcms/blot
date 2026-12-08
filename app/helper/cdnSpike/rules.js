@@ -103,7 +103,13 @@ function wanted(storage) {
       ActionType: ACTION.originStorage,
       ActionParameter1: String(storage.id),
       ActionParameter2: storage.name,
-      ExtraActions: [],
+      // Versioned, so a reload needn't revalidate them, as on the CDN host
+      ExtraActions: [
+        {
+          ActionType: ACTION.browserCacheHeader,
+          ActionParameter1: "public, max-age=31536000, immutable",
+        },
+      ],
     },
   ];
 }
