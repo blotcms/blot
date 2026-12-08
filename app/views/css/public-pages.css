@@ -1599,8 +1599,17 @@
 /* -- The fonts page (templates/fonts.html) ------------------------------ */
 
 /* Laid out as /templates (css/blot.css, css/home.css): the title a
-   breadcrumb, Templates in the trail's light grey, darkening when pointed
-   at (css/documentation-layout.css, .documentation-trail) */
+   breadcrumb in the documentation's trail type, Templates in its light
+   grey, darkening when pointed at (css/documentation-layout.css,
+   .documentation-trail) */
+.wide-page .font-page-title {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
 .font-page-title a {
   color: #b4b4b4;
   text-decoration: none;
