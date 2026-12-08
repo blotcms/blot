@@ -12,6 +12,7 @@ async function credentials() {
     const found = await api.storageZone(NAME);
     zone = {
       id: found.Id,
+      name: found.Name,
       host: found.StorageHostname || "storage.bunnycdn.com",
       password: found.Password,
     };

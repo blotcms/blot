@@ -51,7 +51,7 @@ const NAMES = {
 // The pages-headers rule was first made under this name
 const FORMER = { [NAMES.headers]: "orgspike alt svc clear" };
 
-function wanted(storageID) {
+function wanted(storage) {
   return [
     {
       Description: NAMES.headers,
@@ -77,7 +77,9 @@ function wanted(storageID) {
       Description: NAMES.pages,
       ...STORED_PAGES,
       ActionType: ACTION.originStorage,
-      ActionParameter1: String(storageID),
+      ActionParameter1: String(storage.id),
+      // The API refuses the action without the zone's name beside its ID
+      ActionParameter2: storage.name,
       ExtraActions: [],
     },
     {
@@ -99,7 +101,8 @@ function wanted(storageID) {
       ],
       TriggerMatchingType: ALL,
       ActionType: ACTION.originStorage,
-      ActionParameter1: String(storageID),
+      ActionParameter1: String(storage.id),
+      ActionParameter2: storage.name,
       ExtraActions: [],
     },
   ];
@@ -142,7 +145,7 @@ async function sync(zoneID) {
   const existing = await api.rules(zoneID);
   const guids = {};
 
-  for (const rule of wanted(zone.id)) {
+  for (const rule of wanted(zone)) {
     const { alwaysOn, ...body } = rule;
     const found = existing.find(
       (r) =>
