@@ -46,6 +46,11 @@ Sources (sources/<name>/):
                is rendered to HTML by helper/markdown_to_html.js so images are
                downloaded like any other source's
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
+  tumblr-export  Tumblr's own export zips, for a private or deleted blog:
+               posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
+               reader, and the images in media/, re-encoded in the sandbox
+               (helper/local_images.js) and put where the page had them;
+               conversations/ (private messages) is never opened
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
   goodreads    Goodreads library export (goodreads_library_export.csv): only the

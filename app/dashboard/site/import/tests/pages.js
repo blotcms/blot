@@ -13,6 +13,7 @@ describe("import pages", function () {
     "medium",
     "movable-type",
     "tumblr",
+    "tumblr-export",
     "blogger",
     "arena",
     "goodreads",

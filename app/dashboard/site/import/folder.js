@@ -28,6 +28,7 @@ const LABELS = {
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
+  "tumblr-export": "Tumblr export",
   wordpress: "WordPress",
   "write-as": "Write.as",
   x: "X",
