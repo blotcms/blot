@@ -882,7 +882,6 @@ Improve the importers
 - Create importer script for Weebly and tell [David](message:%3C13928167-DDC2-4E8D-A6F8-5AF2B3CB918E@crossingthethreshold.net%3E)
 - Map excerpt metadata to summary for Jekyll converter importer
 - Look into how Hexo has written imports for [blogger](https://github.com/hexojs/hexo-migrator-blogger), [joomla](https://github.com/welksonramos/hexo-migrator-joomla), [rss](https://github.com/hexojs/hexo-migrator-rss), [wordpress](https://github.com/hexojs/hexo-migrator-wordpress).
-- Add an importer for Twitter and sell [Sawyer](message:%3CCABTvy22fCvTJeWp%3DGEtXk31Kdqke64YxxCof7CyeOpLDxzVNpA@mail.gmail.com%3E)
 
 Let customers duplicate an existing site as a starting point
 

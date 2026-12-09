@@ -15,6 +15,8 @@ Sources (sources/<name>/):
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
+  x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
+               which only data/tweets*.js and data/account.js are read
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
