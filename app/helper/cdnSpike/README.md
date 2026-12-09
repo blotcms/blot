@@ -22,7 +22,7 @@ www.example.com                   CNAME  www-example-com.host.blot.im   (the cus
 www-example-com.host.blot.im      CNAME  <name>.b-cdn.net               (Blot's Route 53 zone, TTL 300)
 ```
 
-The customer sets their record once. The name never changes, even when the site's handle does, so Blot can move the site between zones, or off the CDN entirely, by changing its own record (see Fallback). The domain page accepts a CNAME to any name under `host.blot.im`.
+The customer sets their record once. A domain with a hyphen of its own gets a short hash after its name, so `a-b.example.com` and `a.b-example.com` don't share one. The name never changes, even when the site's handle does, so Blot can move the site between zones, or off the CDN entirely, by changing its own record (see Fallback). The domain page accepts a CNAME to any name under `host.blot.im`.
 
 Setup writes Blot's record with the credentials that renew the wildcard certificate, in the same zone. Their IAM policy must allow `ChangeResourceRecordSets` for CNAMEs under `host.blot.im` and `ListResourceRecordSets` on the zone.
 
@@ -32,7 +32,7 @@ The certificate is issued over HTTP once the hostname reaches the zone, so the c
 
 ## Fallback
 
-`site.js fallback <handle>` deletes Blot's record, so the `*.blot.im` wildcard answers for the name and readers reach the proxy within the record's TTL. The proxy serves the hostname as the site's custom domain, so the site needs that domain set in Blot. `site.js resume <handle>` points the record at the zone again.
+`site.js fallback <handle>` points Blot's record at `blot.im`, so readers reach the proxy within the record's TTL. The record is never deleted: once any name under `host.blot.im` exists, the `*.blot.im` wildcard no longer answers for the others, so a deleted name would stop resolving. The proxy serves the hostname as the site's custom domain, so the site needs that domain set in Blot. `site.js resume <handle>` points the record at the zone again.
 
 ## Setup and teardown
 
@@ -43,4 +43,4 @@ node scripts/cdn-spike/site.js fallback <handle>
 node scripts/cdn-spike/site.js resume <handle>
 ```
 
-Setup makes everything or nothing, and writes the site's settings last. Teardown removes the settings first, then Blot's DNS record, so readers reach the proxy, then deletes each resource after checking it carries the site's name. `--no-dns` leaves Blot's record alone, for a hostname that reaches the zone some other way. Switch the CDN on from the site's Flags page after setup.
+Setup makes everything or nothing, and writes the site's settings last. Teardown removes the settings first, then points Blot's DNS record at the proxy, then deletes each resource after checking it carries the site's name. `--no-dns` leaves Blot's record alone, for a hostname that reaches the zone some other way. Switch the CDN on from the site's Flags page after setup.

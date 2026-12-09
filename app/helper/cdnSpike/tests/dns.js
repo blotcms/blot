@@ -6,7 +6,7 @@ describe("cdnSpike dns", function () {
 
   it("makes a name from the domain", function () {
     expect(edgeName("www.Example.com.")).toBe("www-example-com" + suffix);
-    expect(edgeName("blog.my-site.co.uk")).toBe("blog-my-site-co-uk" + suffix);
+    expect(edgeName("blog.example.co.uk")).toBe("blog-example-co-uk" + suffix);
   });
 
   it("keeps a long name within one label, and unique", function () {
@@ -14,6 +14,13 @@ describe("cdnSpike dns", function () {
     const b = edgeName("a".repeat(71) + ".com");
     expect(a.split(".")[0].length).toBeLessThanOrEqual(63);
     expect(a).not.toBe(b);
+  });
+
+  it("gives hostnames that differ only in hyphens and dots their own names", function () {
+    const a = edgeName("a-b.example.com");
+    const b = edgeName("a.b-example.com");
+    expect(a).not.toBe(b);
+    expect(a.startsWith("a-b-example-com-")).toBe(true);
   });
 
   it("refuses what isn't a hostname", function () {
@@ -54,26 +61,16 @@ describe("cdnSpike dns", function () {
     );
   });
 
-  it("deletes the record with its current value", async function () {
-    const name = "a-com" + suffix;
-    const { sent, dns } = fake([
-      {
-        Name: name + ".",
-        Type: "CNAME",
-        TTL: 300,
-        ResourceRecords: [{ Value: "zone.example.net" }],
-      },
-    ]);
-    expect(await dns.remove(name)).toBe(true);
-    const change = sent[1].input.ChangeBatch.Changes[0];
-    expect(change.Action).toBe("DELETE");
-    expect(change.ResourceRecordSet.ResourceRecords[0].Value).toBe(
-      "zone.example.net"
-    );
+  it("falls back by pointing the name at the proxy, not deleting it", async function () {
+    const { sent, dns } = fake([]);
+    await dns.fallback("a-com" + suffix);
+    const change = sent[0].input.ChangeBatch.Changes[0];
+    expect(change.Action).toBe("UPSERT");
+    expect(change.ResourceRecordSet.ResourceRecords[0].Value).toBe(config.host);
   });
 
-  it("does nothing when the record is another name's", async function () {
-    const { sent, dns } = fake([
+  it("finds only the name's own record", async function () {
+    const { dns } = fake([
       {
         Name: "b-com" + suffix + ".",
         Type: "CNAME",
@@ -81,8 +78,7 @@ describe("cdnSpike dns", function () {
         ResourceRecords: [{ Value: "x" }],
       },
     ]);
-    expect(await dns.remove("a-com" + suffix)).toBe(false);
-    expect(sent.length).toBe(1);
+    expect(await dns.current("a-com" + suffix)).toBe(null);
   });
 
   it("refuses names outside host.<host>", async function () {

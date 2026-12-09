@@ -1,9 +1,10 @@
 // The name a CDN site's domain points at (#3259): <label>.host.<host>, made
 // from the domain when the site is set up and fixed after that, so a handle
 // change never touches it. In Blot's Route 53 zone it is a CNAME to the
-// site's pull zone. Deleting the record sends the site back to our proxy,
-// since the *.<host> wildcard then answers for it; pointing it at the zone
-// again resumes.
+// site's pull zone. Pointing it at <host> instead sends the site back to our
+// proxy, and pointing it at the zone again resumes. Deleting it would not:
+// once any name under host.<host> exists, the *.<host> wildcard no longer
+// answers for the others (RFC 4592), so the domain would stop resolving.
 //
 // The customer's domain is a CNAME to this name. A root domain can only be
 // one through its DNS provider's ALIAS or CNAME flattening.
@@ -21,17 +22,21 @@ function suffix() {
   return "host." + config.host;
 }
 
-// "www.example.com" -> "www-example-com.host.blot.im". A label longer than
-// DNS allows is cut and given a hash of the whole name, so it stays unique.
+// "www.example.com" -> "www-example-com.host.blot.im". Dots become hyphens,
+// so a hostname with a hyphen of its own (a-b.example.com, which would
+// otherwise share a name with a.b-example.com) gets a hash of the whole
+// hostname too, as does a label longer than DNS allows, which is cut.
 function edgeName(hostname) {
-  let label = String(hostname || "")
+  const normalized = String(hostname || "")
     .toLowerCase()
-    .replace(/\.$/, "")
-    .replace(/\./g, "-");
+    .replace(/\.$/, "");
+  let label = normalized.replace(/\./g, "-");
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(label))
     throw new Error(`can't make a DNS name from ${hostname}`);
-  if (label.length > MAX_LABEL) {
-    const hash = crypto.createHash("sha1").update(label).digest("hex");
+  const hash = crypto.createHash("sha1").update(normalized).digest("hex");
+  if (normalized.includes("-") && label.length <= MAX_LABEL - 7)
+    label = label + "-" + hash.slice(0, 6);
+  else if (label.length > MAX_LABEL) {
     label =
       label.slice(0, MAX_LABEL - 9).replace(/-+$/, "") + "-" + hash.slice(0, 8);
   }
@@ -116,15 +121,15 @@ function records(deps = {}) {
     await change("UPSERT", name, target);
   }
 
-  // Deletes the name's record, if any: readers then reach the proxy
-  async function remove(name) {
-    const found = await current(name);
-    if (!found) return false;
-    await change("DELETE", name, found.target, found.ttl);
-    return true;
+  // Points the name at the proxy instead of a zone
+  async function fallback(name) {
+    await point(name, config.host);
   }
 
-  return { current, point, remove };
+  return { current, point, fallback };
 }
 
-module.exports = { edgeName, records, TTL };
+// Where a name points while the site is off the CDN
+const proxyTarget = () => config.host;
+
+module.exports = { edgeName, records, proxyTarget, TTL };

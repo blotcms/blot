@@ -102,7 +102,7 @@ async function setup({
   const target = name + ".b-cdn.net";
   if (pointDNS) {
     const found = await records.current(edge);
-    if (found && found.target !== target)
+    if (found && found.target !== target && found.target !== dns.proxyTarget())
       throw new Error(`${edge} already points at ${found.target}`);
   }
 
@@ -161,8 +161,8 @@ async function setup({
     log("setup failed, taking down what was made:", err.message);
     if (made.edge)
       await records
-        .remove(made.edge)
-        .catch((e) => log("could not delete", made.edge, e.message));
+        .fallback(made.edge)
+        .catch((e) => log("could not repoint", made.edge, e.message));
     const failed = await remove(made, log);
     if (failed.length) log("delete these by hand:", failed.join(", "));
     throw err;
@@ -205,10 +205,10 @@ async function teardown({ blogID, log = console.log }) {
   // so empty them now: a page cached there must not outlive a later change
   if (made.handle) await flushProxies([originHost(made.handle)]);
 
-  // Readers reach the proxy again once the record is gone
+  // Readers reach the proxy again; the customer's domain still points here
   if (made.edge) {
-    await dns.records().remove(made.edge);
-    log("dns record removed", made.edge);
+    await dns.records().fallback(made.edge);
+    log("dns", made.edge, "->", dns.proxyTarget());
   }
 
   const failed = await remove(made, log);
@@ -264,8 +264,8 @@ async function remove(made, log) {
 async function fallback({ blogID, log = console.log }) {
   const made = await site.stored(blogID);
   if (!made || !made.edge) throw new Error("the site has no DNS name of ours");
-  const removed = await dns.records().remove(made.edge);
-  log(removed ? "readers now reach the proxy" : "already on the proxy");
+  await dns.records().fallback(made.edge);
+  log("readers now reach the proxy");
 }
 
 async function resume({ blogID, log = console.log }) {
