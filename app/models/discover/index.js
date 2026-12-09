@@ -5,6 +5,7 @@ module.exports = {
   setShowText: post.setShowText,
   setShowTitle: post.setShowTitle,
   setText: post.setText,
+  setTitle: post.setTitle,
   addScreenshot: post.addScreenshot,
   scoreBelow: post.scoreBelow,
   get: post.get,
