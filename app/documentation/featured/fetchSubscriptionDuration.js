@@ -1,11 +1,11 @@
 // host is a user-set custom domain (blog.domain); fetch it in the sandbox so an
-// internal address can't be reached. See app/sandbox/README.md.
-const sandboxFetch = require("sandbox/fetch");
+// internal address can't be reached, paced by ./limitedFetch. See app/sandbox/README.md.
+const limitedFetch = require("./limitedFetch");
 
 module.exports = async function fetchSubscriptionDuration(host) {
   try {
     // A status other than 2xx is an error of the fetch: no duration
-    const response = await sandboxFetch.one(
+    const response = await limitedFetch(
       {
         url: "https://" + host + "/verify/subscription-duration",
         kind: "text",

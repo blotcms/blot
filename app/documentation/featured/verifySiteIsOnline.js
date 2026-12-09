@@ -1,13 +1,6 @@
 // host is a user-set custom domain (blog.domain); fetch it in the sandbox so an
 // internal address can't be reached. See app/sandbox/README.md.
-const sandboxFetch = require("sandbox/fetch");
-const Bottleneck = require("bottleneck");
-
-// Create a single global limiter
-const limiter = new Bottleneck({
-  maxConcurrent: 5, // up to 5 at the same time
-  minTime: 200, // at least 200ms between requests (5 per second)
-});
+const limitedFetch = require("./limitedFetch");
 
 const check = async (host) => {
   try {
@@ -15,7 +8,7 @@ const check = async (host) => {
 
     // Whatever the status, the body is what is judged. Anything over 100
     // characters is rejected below, so 1 KiB of it says enough.
-    const res = await sandboxFetch.one(
+    const res = await limitedFetch(
       {
         url: "https://" + host + "/verify/domain-setup",
         kind: "text",
@@ -38,13 +31,10 @@ const check = async (host) => {
   }
 };
 
-// Wrap check in the limiter!
-const limitedCheck = limiter.wrap(check);
-
 // export a function which calls check three times in case of failure and if all fail then it returns false
 module.exports = async (host) => {
   for (let i = 0; i < 3; i++) {
-    const isOnline = await limitedCheck(host);
+    const isOnline = await check(host);
     if (isOnline) return true;
   }
 
