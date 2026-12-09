@@ -12,6 +12,7 @@ describe("import pages", function () {
     "blogger",
     "arena",
     "feed",
+    "x",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

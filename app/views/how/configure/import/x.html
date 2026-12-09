@@ -1,0 +1,46 @@
+<h1 class="import-method-title">
+  X
+</h1>
+
+<p>
+  You can import your posts from X (Twitter) by requesting an archive of your data from X, then using Blot’s <a href="/sites/default/import/x"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from X</span></a> tool on the dashboard.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from X into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/x.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your site</h2>
+
+<p>
+  On X, open <strong>Settings</strong>, choose <strong>Your account</strong>, then <strong>Download an archive of your data</strong>, and ask for the archive. X can take a day or more to prepare it, and emails you when it is ready. Download the <code>.zip</code> file and don’t unzip it. Blot reads only the tweets and the account name from the archive, and never the photos and videos in it.
+</p>
+
+<p>
+  Uploads are limited to 30 MB, and an X archive is usually far bigger because of the photos and videos in it. In that case unzip the archive and upload just the <code>data/tweets.js</code> file from it. If you have a very large account, X splits your tweets into <code>tweets-part1.js</code>, <code>tweets-part2.js</code> and so on, which you can upload one at a time.
+</p>
+
+<h2>Run the importer</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/x"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from X</span></a> and upload the ZIP file or the <code>tweets.js</code> file. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  The importer turns each of your tweets into a short <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a> with no title, with its <a href="/how/metadata#date">date</a>, its hashtags as <a href="/how/metadata#tags">tags</a>, and a <a href="/how/metadata#link">link</a> of the form <code>/status/…</code>, so importing a newer archive later skips the tweets that are already there. Links X shortened are put back to the address they point to, and photos are downloaded and stored alongside the post. Videos and GIFs are linked, not downloaded.
+</p>
+
+<p>
+  Retweets, replies to other people and earlier versions of tweets you edited are left out. Replies to your own tweets are kept, so a thread stays together.
+</p>
+
+{{> import_after}}
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}

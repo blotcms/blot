@@ -23,6 +23,7 @@ const LABELS = {
   substack: "Substack",
   tumblr: "Tumblr",
   wordpress: "WordPress",
+  x: "X",
 };
 
 // The first level of the site's folder, for the picker's suggestions
