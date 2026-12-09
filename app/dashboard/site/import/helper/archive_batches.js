@@ -56,4 +56,4 @@ async function load(archives, group) {
   return data;
 }
 
-module.exports = { batched, load };
+module.exports = { BATCH_BYTES, batched, load };

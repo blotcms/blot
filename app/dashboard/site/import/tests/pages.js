@@ -7,6 +7,7 @@ describe("import pages", function () {
     "substack",
     "ghost",
     "instagram",
+    "linkedin",
     "medium",
     "tumblr",
     "tumblr-export",

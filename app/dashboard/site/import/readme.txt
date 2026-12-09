@@ -19,6 +19,10 @@ Sources (sources/<name>/):
                images they name, read a few posts at a time and re-encoded in
                the sandbox (helper/local_images.js); stories, reels, messages
                and videos are never read
+  linkedin     LinkedIn "Get a copy of your data" zip: only the articles in
+               Articles/Articles/*.html, read by the sandbox's
+               "linkedin-article" reader (the CSVs in the same zip are never
+               read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of

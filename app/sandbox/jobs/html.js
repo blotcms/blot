@@ -679,7 +679,49 @@ function tumblrExportPost($) {
   };
 }
 
+// A date LinkedIn's article files give as "Created on 2024-06-22 10:12", or ""
+function linkedinDate(line, label) {
+  const match = new RegExp(
+    "^" + label + " on (\\d{4}-\\d{2}-\\d{2}(?: \\d{2}:\\d{2}(?::\\d{2})?)?)"
+  ).exec(line);
+  return match ? match[1] : "";
+}
+
+// An article in LinkedIn's data export (Articles/Articles/*.html): its title
+// (the <title>, else the h1 at the top of the body), its address on LinkedIn
+// (the link in that h1), the "Created on 2024-06-22 10:12" and "Published on
+// ..." lines (p.created, p.published; a draft has no published line) and its
+// body without any of them
+function linkedinArticle($) {
+  $("script, style").remove();
+  const body = $("body").first();
+  const heading = body.find("h1").first();
+
+  const title =
+    fieldText($("title").first().text()) || fieldText(heading.text());
+  const href = heading.find("a").first().attr("href");
+  const created = fieldText(body.find("p.created").first().text());
+  const published = fieldText(body.find("p.published").first().text());
+
+  heading.remove();
+  body.find("p.created, p.published").remove();
+
+  return {
+    fields: {
+      title,
+      canonical: isHTTP(href) ? href : "",
+      created: linkedinDate(created, "Created"),
+      published: linkedinDate(published, "Published"),
+    },
+    html:
+      body.text().trim() || body.find("img, iframe, video, audio").length
+        ? body.html() || ""
+        : "",
+  };
+}
+
 const DOCUMENTS = {
+  "linkedin-article": linkedinArticle,
   "medium-post": mediumPost,
   "substack-post": substackPost,
   "tumblr-post": tumblrPost,
