@@ -91,6 +91,12 @@ async function setup({
   host = String(host || "").toLowerCase();
   if (!validHost(host))
     throw new Error(`${host} is a root domain or not a hostname: refused`);
+  // The zone would serve a password-protected site's pages to every reader
+  // (index.js keeps such a site on the bypass, but it shouldn't start there)
+  const blog = await require("models/blog/get")({ id: blogID });
+  if (!blog) throw new Error("no such site");
+  if (blog.accessVersion)
+    throw new Error("the site is password protected: refused");
   if (await site.stored(blogID))
     throw new Error("the site already has CDN settings: take them down first");
   if (await site.retired(blogID))
