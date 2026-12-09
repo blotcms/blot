@@ -15,28 +15,32 @@ Each site has an origin-only host, `cdnorigin-<handle>.<host>`, which renders it
 
 ## Domains
 
-The hostname readers use points at the zone through a name Blot controls:
+The hostname readers use points at the zone through a name Blot controls, made from the domain when the site is set up (`dns.js`):
 
 ```
-www.example.com            CNAME  <name>.<edge domain>     (the customer's DNS)
-<name>.<edge domain>       CNAME  <name>.b-cdn.net         (Blot's DNS, TTL 60)
+www.example.com                   CNAME  www-example-com.host.blot.im   (the customer's DNS)
+www-example-com.host.blot.im      CNAME  <name>.b-cdn.net               (Blot's Route 53 zone, TTL 300)
 ```
 
-The customer sets their record once. Blot can then move the site between zones, or off the CDN entirely, by changing its own record (see Fallback).
+The customer sets their record once. The name never changes, even when the site's handle does, so Blot can move the site between zones, or off the CDN entirely, by changing its own record (see Fallback). The domain page accepts a CNAME to any name under `host.blot.im`.
 
-The certificate is issued over HTTP once the hostname reaches the zone, so the records come first. `setup.js` retries for a couple of minutes while they spread. The certificate then takes a few more minutes to reach every location.
+Setup writes Blot's record with the credentials that renew the wildcard certificate, in the same zone. Their IAM policy must allow `ChangeResourceRecordSets` for CNAMEs under `host.blot.im` and `ListResourceRecordSets` on the zone.
 
-**Root domains are refused.** `example.com` can't be a CNAME, so it can only reach the zone if the customer's DNS host flattens the CNAME into addresses (Cloudflare, DNSimple's ALIAS, Route 53's alias for its own targets). Without that, the customer serves `www` from the CDN and redirects the root domain to it. `setup.js` refuses a hostname with fewer than three labels; a two-label public suffix such as `example.co.uk` gets through the check, so the person setting it up must look.
+The certificate is issued over HTTP once the hostname reaches the zone, so the customer's record comes first. `setup.js` retries for a couple of minutes while it spreads. The certificate then takes a few more minutes to reach every location.
+
+**Root domains are refused.** `example.com` can't be a CNAME, so it can only reach the zone if the customer's DNS provider offers ALIAS records or CNAME flattening. Blot never hands out an IP for it. `setup.js` refuses a hostname with fewer than three labels; a two-label public suffix such as `example.co.uk` gets through the check, so the person setting it up must look.
 
 ## Fallback
 
-If the CDN fails, Blot points its own record at the proxy instead of the zone, and readers reach Blot directly within the record's TTL. The proxy serves the hostname as the site's custom domain, so the site needs that domain set in Blot. The proxy issues its own certificate on the first request.
+`site.js fallback <handle>` deletes Blot's record, so the `*.blot.im` wildcard answers for the name and readers reach the proxy within the record's TTL. The proxy serves the hostname as the site's custom domain, so the site needs that domain set in Blot. `site.js resume <handle>` points the record at the zone again.
 
 ## Setup and teardown
 
 ```
-node scripts/cdn-spike/site.js setup <handle> <name> <hostname>
+node scripts/cdn-spike/site.js setup <handle> <name> <hostname> [--no-dns]
 node scripts/cdn-spike/site.js teardown <handle>
+node scripts/cdn-spike/site.js fallback <handle>
+node scripts/cdn-spike/site.js resume <handle>
 ```
 
-Setup makes everything or nothing, and writes the site's settings last. Teardown removes the settings first, then deletes each resource after checking it carries the site's name. Switch the CDN on from the site's Flags page after setup.
+Setup makes everything or nothing, and writes the site's settings last. Teardown removes the settings first, then Blot's DNS record, so readers reach the proxy, then deletes each resource after checking it carries the site's name. `--no-dns` leaves Blot's record alone, for a hostname that reaches the zone some other way. Switch the CDN on from the site's Flags page after setup.
