@@ -8,6 +8,8 @@ const lifecycle = require("../lifecycle");
 //
 //   readZip(path)                      every file, as long as they fit in one reply
 //   readZip(path, { only: [names] })   just those, in as many replies as they take
+//   readZip(path, { under: "Articles/" })   just the files in that folder (at the
+//                                      top of the archive or one folder down)
 //
 // A file in `only` that the archive doesn't have is left out of the Map. All
 // the files read may add up to at most MAX_TOTAL_BYTES, which each batch
@@ -32,15 +34,13 @@ const REASONS = {
   symlink: "This zip archive could not be read.",
 };
 
-async function once(path, only) {
+async function once(path, extra) {
   lifecycle.check();
   let reply;
   try {
-    reply = await sandbox.run(
-      "unzip",
-      Object.assign(only ? { only } : {}, LIMITS),
-      { path }
-    );
+    reply = await sandbox.run("unzip", Object.assign({}, extra, LIMITS), {
+      path,
+    });
   } catch (err) {
     if (/^SANDBOX_(INPUT|OUTPUT)_TOO_LARGE$/.test(err && err.code))
       throw new Error(REASONS.size, { cause: err });
@@ -60,8 +60,22 @@ async function once(path, only) {
 module.exports = readZip;
 module.exports.MAX_TOTAL_BYTES = MAX_TOTAL_BYTES;
 
-async function readZip(path, { only } = {}) {
+async function readZip(path, { only, under } = {}) {
   const found = new Map();
+
+  if (under) {
+    let total = 0;
+    for (;;) {
+      const batch = await once(path, { under, except: [...found.keys()] });
+      if (!batch.length) break;
+      for (const [name, data] of batch) {
+        total += data.length;
+        if (total > MAX_TOTAL_BYTES) throw new Error(REASONS.size);
+        found.set(name, data);
+      }
+    }
+    return found;
+  }
 
   if (!only) {
     for (const [name, data] of await once(path)) found.set(name, data);
@@ -71,7 +85,7 @@ async function readZip(path, { only } = {}) {
   let wanted = [...new Set(only)];
   let total = 0;
   while (wanted.length) {
-    const batch = await once(path, wanted);
+    const batch = await once(path, { only: wanted });
     // Nothing more came back: the rest aren't in the archive
     if (!batch.length) break;
     for (const [name, data] of batch) {
