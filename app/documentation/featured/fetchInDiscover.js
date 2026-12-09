@@ -13,7 +13,7 @@ module.exports = async function fetchInDiscover(host) {
         url: "https://" + host + "/verify/discover",
         kind: "text",
         maxBytes: 4096,
-        timeoutMs: 5000,
+        timeoutMs: 15000,
       },
       { label: "featured/fetchInDiscover" }
     );
