@@ -16,6 +16,8 @@ Sources (sources/<name>/):
                never read), or articles.json on its own. The Markdown of each
                article is converted to HTML by pandoc in the sandbox
                (helper/markdown_html.js) for the stages that follow
+  hashnode     Hashnode export (JSON, { posts: [...] }); contentMarkdown is
+               converted like DEV's (helper/markdown_html.js)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   flickr       Flickr data export zips (JSON and photos), one or several, each up
                to 5 GB (large uploads, below): photo_<id>.json and albums.json
