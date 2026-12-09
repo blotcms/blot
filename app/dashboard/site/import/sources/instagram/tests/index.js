@@ -8,6 +8,7 @@ describe("Instagram importer", function () {
   const { rejection } = fakeFetch;
   const zip = require("../../../helper/tests/zip");
   const walk = require("../../../helper/walk");
+  const { Archive } = require("../../../helper/archive");
 
   // What Instagram writes: each UTF-8 byte of a string as its own character
   const mojibake = (text) => Buffer.from(text, "utf8").toString("latin1");
@@ -45,6 +46,23 @@ describe("Instagram importer", function () {
     expect(instagram.nameOf("")).toBe("Photo");
   });
 
+  it("groups posts so that no group's photos are many or large", function () {
+    const entry = (...sizes) => ({
+      refs: sizes.map((size) => ({ size })),
+    });
+    const entries = [];
+    for (let i = 0; i < 250; i++) entries.push(entry(1, 1));
+    const batches = instagram.batched(entries);
+
+    // 100 files at most: 50 posts of two
+    expect(batches.map((batch) => batch.length)).toEqual([50, 50, 50, 50, 50]);
+    expect(entries[0].batch).toBe(0);
+    expect(entries[249].batch).toBe(4);
+
+    const big = [entry(30 * 1024 * 1024), entry(30 * 1024 * 1024), entry(1)];
+    expect(instagram.batched(big).map((batch) => batch.length)).toEqual([1, 2]);
+  });
+
   describe("import", function () {
     let directory, source, output, red, blue;
 
@@ -60,6 +78,18 @@ describe("Instagram importer", function () {
     afterEach(async function () {
       await fs.remove(directory);
     });
+
+    // Runs the importer on zips on disk, as it is given the uploaded ones
+    async function run(...paths) {
+      const archives = [];
+      try {
+        for (const zipPath of paths)
+          archives.push(await Archive.open({ path: zipPath }));
+        return await instagram(archives, output, () => {});
+      } finally {
+        archives.forEach((archive) => archive.close());
+      }
+    }
 
     const files = () =>
       walk(output)
@@ -104,7 +134,7 @@ describe("Instagram importer", function () {
         "messages/inbox/x/message_1.json": "not read",
       });
 
-      const result = await instagram(source, output, () => {});
+      const result = await run(source);
       expect(result.imported).toBe(2);
 
       const written = files();
@@ -163,7 +193,7 @@ describe("Instagram importer", function () {
         "media/posts/b.png": blue,
       });
 
-      const result = await instagram(source, output, () => {});
+      const result = await run(source);
       expect(result.imported).toBe(2);
       const written = files();
       expect(written.filter((name) => name.endsWith("post.txt")).length).toBe(
@@ -194,7 +224,7 @@ describe("Instagram importer", function () {
         "content/posts_1.json": posts([]),
         "media/posts/202301/a.png": red,
       });
-      await instagram(source, output, () => {});
+      await run(source);
       const first = files();
       const bytes = await fs.readFile(path.join(output, first[0]));
 
@@ -210,7 +240,7 @@ describe("Instagram importer", function () {
         "media/posts/202301/a.png": red,
         "media/posts/202301/b.png": blue,
       });
-      await instagram(source, output, () => {});
+      await run(source);
       const second = files();
       expect(second.length).toBe(first.length + 2);
       for (const name of first) expect(second).toContain(name);
@@ -241,7 +271,7 @@ describe("Instagram importer", function () {
         "profile/202010/p.png": blue,
       });
 
-      const result = await instagram(source, output, () => {});
+      const result = await run(source);
       expect(result.imported).toBe(1);
       const written = files();
       expect(written.filter((name) => /\.png$/.test(name)).length).toBe(1);
@@ -269,17 +299,60 @@ describe("Instagram importer", function () {
         "media/posts/a.jpg": "<html>not an image</html>",
       });
 
-      await instagram(source, output, () => {});
+      await run(source);
       expect(files().some((name) => /\.(jpg|png|html)$/.test(name))).toBe(
         false
       );
+    });
+
+    it("finds the posts in one zip and the photos they name in others", async function () {
+      const second = path.join(directory, "instagram-export-2.zip");
+      const third = path.join(directory, "instagram-export-3.zip");
+      await zip(source, {
+        "your_instagram_activity/content/posts_1.json": JSON.stringify([
+          {
+            title: "First",
+            creation_timestamp: 1673780000,
+            media: [
+              { uri: "media/posts/202301/a.png" },
+              { uri: "media/posts/202301/b.png" },
+            ],
+          },
+          {
+            title: "Second",
+            creation_timestamp: 1673790000,
+            media: [{ uri: "media/posts/202302/c.png" }],
+          },
+          {
+            title: "No photo anywhere",
+            creation_timestamp: 1673800000,
+            media: [{ uri: "media/posts/202302/gone.png" }],
+          },
+        ]),
+        "messages/inbox/x/message_1.json": "not read",
+      });
+      // Photos under a folder above the path the JSON gives
+      await zip(second, { "instagram-part-2/media/posts/202301/a.png": red });
+      await zip(third, {
+        "media/posts/202301/b.png": blue,
+        "media/posts/202302/c.png": blue,
+        "media/posts/202302/unrelated.png": red,
+      });
+
+      const result = await run(source, second, third);
+      expect(result.imported).toBe(3);
+
+      const written = files();
+      // Three posts' files, and only the photos they name
+      expect(written.filter((name) => /\.png$/.test(name)).length).toBe(3);
+      expect(written.some((name) => name.includes("unrelated"))).toBe(false);
     });
 
     it("explains an archive without posts", async function () {
       await zip(source, {
         "your_instagram_activity/messages/inbox/x/message_1.json": "[]",
       });
-      const error = await rejection(instagram(source, output, () => {}));
+      const error = await rejection(run(source));
       expect(error.message).toMatch(/choose JSON/);
       expect(error.message).toMatch(/without unzipping/);
     });
