@@ -170,6 +170,25 @@ describe("Day One importer", function () {
       );
     });
 
+    it("removes a missing photo with writing beside it, keeping the line", async function () {
+      await zip(source, {
+        "Journal.json": journal([
+          {
+            uuid: "E1",
+            creationDate: "2020-03-01T15:30:00Z",
+            text: "Before\n![](dayone-moment://GONE) after",
+            photos: [{ identifier: "GONE", md5: "nope", type: "jpeg" }],
+          },
+        ]),
+      });
+
+      await run(source);
+      const [name] = files().filter((name) => /\.txt$/.test(name));
+      const text = await read(name);
+      expect(text).toContain("Before\n after");
+      expect(text).not.toContain("dayone-moment");
+    });
+
     it("tags entries with their journal when there are several", async function () {
       await zip(source, {
         "Journal.json": journal([

@@ -62,9 +62,10 @@ function place(entry, marker, name) {
     if (typeof entry[key] !== "string") continue;
     if (name === null) {
       // A reference on a line of its own goes with that line and one blank
-      // line after it, so the post's other blank lines stay as written
+      // line after it, so the post's other blank lines stay as written. One
+      // with writing beside it goes alone, leaving the line
       const line = new RegExp(
-        `(^|\\n)[ \\t]*!\\[[^\\]]*\\]\\(${escape(marker)}\\)[ \\t]*(?:\\n[ \\t]*(?=\\n|$))?`,
+        `(^|\\n)[ \\t]*!\\[[^\\]]*\\]\\(${escape(marker)}\\)[ \\t]*(?=\\n|$)(?:\\n[ \\t]*(?=\\n|$))?`,
         "g"
       );
       entry[key] = entry[key]
