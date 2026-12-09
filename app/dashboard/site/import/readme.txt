@@ -13,6 +13,10 @@ Sources (sources/<name>/):
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
+  instagram    Instagram "Download your information" zip (JSON): posts_*.json, or
+               media.json in the 2020 layout, and the images they name, which
+               are re-encoded in the sandbox (helper/local_images.js); stories,
+               reels, messages and videos are never read
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
