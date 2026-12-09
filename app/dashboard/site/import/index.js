@@ -124,6 +124,7 @@ Import.use(require("./sources/hashnode/router"));
 Import.use(require("./sources/ghost/router"));
 Import.use(require("./sources/flickr/router"));
 Import.use(require("./sources/instagram/router"));
+Import.use(require("./sources/threads/router"));
 Import.use(require("./sources/linkedin/router"));
 Import.use(require("./sources/medium/router"));
 Import.use(require("./sources/movable-type/router"));
