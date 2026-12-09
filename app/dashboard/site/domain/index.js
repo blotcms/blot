@@ -51,9 +51,14 @@ async function domainLocals(req, res) {
   // A site the maintainer has put on its own CDN zone (#3259) has a name
   // under host.blot.im, which its domain points at instead of blot.im. A
   // root domain can only reach it through CNAME flattening or ALIAS, since
-  // the zone has no fixed address to give out.
+  // the zone has no fixed address to give out. The zone serves, and holds a
+  // certificate for, only the domain it was set up with, so a site whose
+  // domain has changed since points at blot.im until the zone is moved.
   const cdn = await cdnSite.stored(blogID);
-  res.locals.cdnTarget = (cdn && cdn.edge) || "";
+  res.locals.cdnTarget =
+    cdn && cdn.edge && normalizeHostname(customDomain) === cdn.host
+      ? cdn.edge
+      : "";
   res.locals.cnameTarget = res.locals.cdnTarget || host;
 
   if (activeWarning) {
