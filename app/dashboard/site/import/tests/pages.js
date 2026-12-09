@@ -5,6 +5,7 @@ describe("import pages", function () {
     "wordpress",
     "squarespace",
     "substack",
+    "dev-to",
     "ghost",
     "instagram",
     "medium",
