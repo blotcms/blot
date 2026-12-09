@@ -45,6 +45,8 @@ Sources (sources/<name>/):
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are
                downloaded like any other source's
+  bear-blog    Bear Blog CSV export (one row per post or page, Markdown
+               content), through helper/markdown_to_html.js
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   tumblr-export  Tumblr's own export zips, for a private or deleted blog:
                posts/html/<id>.html, read by the sandbox's "tumblr-export-post"

@@ -14,6 +14,7 @@ const Folder = express.Router();
 // The importers whose form has the choice, and the folder each suggests
 const LABELS = {
   arena: "Are.na",
+  "bear-blog": "Bear Blog",
   blogger: "Blogger",
   feed: "Feed",
   "dev-to": "DEV",

@@ -21,6 +21,7 @@ describe("import pages", function () {
     "x",
     "letterboxd",
     "write-as",
+    "bear-blog",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {
