@@ -1,43 +1,75 @@
-var config = require("config");
+// sitemap.xml: every public page. The pages built ahead (./prerender.js)
+// are every page linked from the site, so their manifest lists them; the
+// pages rendered on request are added here, the questions with the time of
+// their last reply. Without a manifest (in development) the seed below
+// stands in for the built pages.
+const config = require("config");
+const { manifestPages } = require("./prerendered");
 
-module.exports = function (req, res) {
-  res.locals.layout = "sitemap.html";
-  res.locals.protocol = req.protocol;
-  res.locals.host = config.host;
-  res.locals.urls = [
-    "/",
-    "/templates",
-    "/pricing",
-    "/discover",
-    "/discover/people",
-    "/watch",
-    "/how",
-    "/how/files",
-    "/how/metadata",
-    "/how/math",
-    "/how/sync",
-    "/how/sub-folders",
-    "/how/configure",
-    "/how/configure/import",
-    "/how/configure/domain",
-    "/how/tools",
-    "/developers",
-    "/developers/get-started",
-    "/developers/reference",
-    "/about",
-    "/updates",
-    "/about/source-code",
-    "/questions",
-    "/contact",
-    "/privacy",
-    "/terms",
-    "/sites/sign-up",
-    "/sites/log-in",
-  ].map((i) => {
-    return {
-      url: config.protocol + config.host + i,
-    };
+// The pages ./prerender.js starts its crawl from, besides the homepage, in
+// case one isn't linked
+const SEED = [
+  "/templates",
+  "/pricing",
+  "/how",
+  "/how/files",
+  "/how/metadata",
+  "/how/math",
+  "/how/sync",
+  "/how/sub-folders",
+  "/how/configure",
+  "/how/configure/import",
+  "/how/configure/domain",
+  "/how/tools",
+  "/developers",
+  "/developers/get-started",
+  "/developers/reference",
+  "/about",
+  "/updates",
+  "/about/source-code",
+  "/contact",
+  "/privacy",
+  "/terms",
+];
+
+// Rendered on request, so never in the manifest
+const DYNAMIC = ["/", "/discover", "/discover/people", "/questions"];
+
+// Pages that are public but not worth a search result
+const LEFT_OUT = [/^\/templates\/search(\/|$)/, /^\/sites(\/|$)/];
+
+const url = (path) => config.protocol + config.host + path;
+
+async function questions() {
+  const client = require("models/client");
+  const keys = require("models/question/keys");
+  // Every question, by the time of its last reply (a reply's own id never
+  // appears here: its parent's does)
+  const list = await client.zRangeWithScores(keys.by_last_reply, 0, -1, {
+    REV: true,
   });
-  res.setHeader("Content-Type", "text/xml");
-  res.render("sitemap");
+  return list.map(({ value, score }) => ({
+    url: url("/questions/" + value),
+    lastmod: new Date(score).toISOString().slice(0, 10),
+  }));
+}
+
+module.exports = async function (req, res, next) {
+  try {
+    const paths = new Set(DYNAMIC.concat(manifestPages() || SEED));
+    const urls = [...paths]
+      .filter((path) => !LEFT_OUT.some((pattern) => pattern.test(path)))
+      .sort()
+      .map((path) => ({ url: url(path) }))
+      .concat(await questions());
+
+    res.locals.layout = "sitemap.html";
+    res.locals.urls = urls;
+    res.setHeader("Content-Type", "text/xml");
+    res.render("sitemap");
+  } catch (err) {
+    next(err);
+  }
 };
+
+module.exports.SEED = SEED;

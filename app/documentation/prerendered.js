@@ -69,7 +69,7 @@ function page(path) {
   return result;
 }
 
-module.exports = function prerendered(req, res, next) {
+function prerendered(req, res, next) {
   if (!ENABLED || (req.method !== "GET" && req.method !== "HEAD"))
     return next();
   if (req.originalUrl.includes("?") || !load()) return next();
@@ -84,4 +84,13 @@ module.exports = function prerendered(req, res, next) {
   res.type("html");
   // res.send answers a matching If-None-Match with a 304
   res.send(built.html);
+}
+
+module.exports = prerendered;
+
+// The paths of the pages built ahead, or null without a manifest
+// (./sitemap.js)
+module.exports.manifestPages = () => {
+  const loaded = load();
+  return loaded ? Object.keys(loaded.pages) : null;
 };

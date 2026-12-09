@@ -44,8 +44,9 @@ Questions.get("/search", async (req, res, next) => {
     res.locals.questions = [];
   }
 
-  // don't cache
+  // don't cache, and not a page for search engines
   res.set("Cache-control", "private");
+  res.locals.noindex = true;
   res.render("questions/search");
 });
 
@@ -116,6 +117,9 @@ Questions.get(["/", "/page-:page"], async function (req, res, next) {
 
     const { questions, stats } = await list({ page, page_size: 20 });
 
+    // A page past the last is missing, not empty
+    if (page > 1 && !questions.length) return next();
+
     res.locals.topics = questions;
 
     // We preview one line of the topic body on the question index page
@@ -161,6 +165,8 @@ Questions.get(
         sort: "by_number_of_replies",
       });
 
+      if (page > 1 && !questions.length) return next();
+
       res.locals.breadcrumbs = res.locals.breadcrumbs.slice(0, 1);
       res.locals.hidebreadcrumbs = true;
 
@@ -178,7 +184,8 @@ Questions.get(
         });
       });
 
-      res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
+      res.locals.title =
+        "Most answered questions" + (page > 1 ? `, page ${page}` : "");
       res.locals.paginator = Paginator(
         page,
         stats.page_size,
@@ -204,7 +211,9 @@ Questions.route(["/tags", "/tags/page-:page"]).get(
 
       const result = await tags({ page });
 
-      res.locals.title = page > 1 ? `Tags, page ${page}` : "Tags";
+      if (page > 1 && !result.tags.length) return next();
+
+      res.locals.title = "Question tags" + (page > 1 ? `, page ${page}` : "");
       res.locals.tags = result.tags.map((tag) => ({
         ...tag,
         singular: tag.count === 1,
@@ -372,6 +381,11 @@ Questions.route("/:id").get(async (req, res, next) => {
       });
 
     res.locals.topic = topic;
+    // Edit only for someone signed in: for everyone else the link led to the
+    // log-in page, which search engines found once per question. These
+    // pages aren't cached by the proxy (proxy/config/blot-site.conf).
+    res.locals.canEdit = !!(req.session && req.session.uid);
+    res.locals.schema = qaPage(topic, res.locals.topics, req.params.id);
     res.render("questions/topic");
   } catch (err) {
     next(err);
@@ -408,6 +422,9 @@ Questions.get(
 
       const { questions, stats } = await list({ tag, page });
 
+      // A tag no question has, or a page past its last, is missing
+      if (!questions.length) return next();
+
       const topics = questions;
 
       // We preview one line of the topic body on the question index page
@@ -424,7 +441,8 @@ Questions.get(
       });
 
       res.locals.tag = tag;
-      res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
+      res.locals.title =
+        `Questions about ${lookup(tag)}` + (page > 1 ? `, page ${page}` : "");
       res.locals.topics = topics;
       res.locals.paginator = Paginator(
         page,
@@ -438,5 +456,41 @@ Questions.get(
     }
   }
 );
+
+// The question and its answers as schema.org's QAPage, for search results
+function qaPage(topic, replies, id) {
+  const text = (html) =>
+    require("cheerio")
+      .load(html || "", null, false)
+      .text()
+      .replace(/\s+/g, " ")
+      .trim();
+  const url = config.protocol + config.host + "/questions/" + id;
+  const date = (time) => {
+    const parsed = new Date(parseInt(time, 10));
+    return isNaN(parsed) ? undefined : parsed.toISOString();
+  };
+  const author = { "@type": "Person", name: "Anonymous" };
+
+  const question = {
+    "@type": "Question",
+    name: topic.title,
+    text: text(topic.body) || topic.title,
+    answerCount: replies.length,
+    dateCreated: date(topic.created_at),
+    author,
+  };
+
+  if (replies.length)
+    question.suggestedAnswer = replies.map((reply) => ({
+      "@type": "Answer",
+      text: text(reply.body),
+      dateCreated: date(reply.created_at),
+      url,
+      author,
+    }));
+
+  return { "@type": "QAPage", mainEntity: question };
+}
 
 module.exports = Questions;

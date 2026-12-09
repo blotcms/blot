@@ -32,10 +32,19 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Blot" />
 {{#canonicalURL}}
+<link rel="canonical" href="{{ canonicalURL }}" />
 <meta property="og:url" content="{{ canonicalURL }}" />
 {{/canonicalURL}}
+{{#noindex}}
+<meta name="robots" content="noindex, follow" />
+{{/noindex}}
 <meta property="og:image" content="{{#cdn}}/web-app-manifest-512x512.png{{/cdn}}" />
 <meta name="twitter:card" content="summary" />
+<!-- Schema.org markup for search results: the site's name, breadcrumbs,
+     questions and answers (documentation/structured-data.js) -->
+{{#structuredData}}
+<script type="application/ld+json">{{{structuredData}}}</script>
+{{/structuredData}}
 {{/selected.dashboard}}
 <title>{{ title }}{{^hide_title_suffix}} - Blot{{/hide_title_suffix}}</title>
 {{#cdnURL}}
