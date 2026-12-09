@@ -79,7 +79,7 @@ describe("LinkedIn importer", function () {
       expect(article).toContain("Link: /my-article-ada-1a2b3c");
       expect(article).toContain("# My article");
       expect(article).toContain("It begins & ends.");
-      expect(article).toContain("Part two\n--------");
+      expect(article).toContain("## Part two");
       expect(article).toContain(
         "![](https://media.licdn.com/dms/image/cover.jpg)"
       );
