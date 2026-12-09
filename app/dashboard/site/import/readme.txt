@@ -28,6 +28,10 @@ Sources (sources/<name>/):
                pings are never read, and there is no permalink
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
+  write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
+               blog's posts, and the posts in no blog as drafts; the Markdown
+               is rendered to HTML by helper/markdown_to_html.js so images are
+               downloaded like any other source's
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API

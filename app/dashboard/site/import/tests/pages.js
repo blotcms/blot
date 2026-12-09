@@ -16,6 +16,7 @@ describe("import pages", function () {
     "goodreads",
     "feed",
     "x",
+    "write-as",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {
