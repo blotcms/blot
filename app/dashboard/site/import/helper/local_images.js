@@ -61,10 +61,17 @@ function place(entry, marker, name) {
   for (const key of ["html", "content"]) {
     if (typeof entry[key] !== "string") continue;
     if (name === null) {
-      entry[key] = entry[key].replace(html, "").replace(markdown, "");
-      // The blank lines the reference leaves
-      if (key === "content")
-        entry[key] = entry[key].replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+      // A reference on a line of its own goes with that line and one blank
+      // line after it, so the post's other blank lines stay as written
+      const line = new RegExp(
+        `(^|\\n)[ \\t]*!\\[[^\\]]*\\]\\(${escape(marker)}\\)[ \\t]*(?:\\n[ \\t]*(?=\\n|$))?`,
+        "g"
+      );
+      entry[key] = entry[key]
+        .replace(html, "")
+        .replace(line, "")
+        .replace(markdown, "");
+      if (key === "content") entry[key] = entry[key].replace(/\n+$/, "");
     } else
       entry[key] = entry[key]
         .split(`"${marker}"`)

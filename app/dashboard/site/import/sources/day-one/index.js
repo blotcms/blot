@@ -60,7 +60,9 @@ function unescape(text) {
 // The first line as the title, if it is a heading: { title, text } with the
 // line taken off the text
 function splitTitle(text) {
-  const match = /^[ \t]*#{1,6}[ \t]+([^\n]*?)[ \t#]*(?:\r?\n|$)/.exec(text);
+  // A closing run of # needs a space before it: "# Learning C#" keeps its #
+  const match =
+    /^[ \t]*#{1,6}[ \t]+([^\n]*?)(?:[ \t]+#+)?[ \t]*(?:\r?\n|$)/.exec(text);
   if (!match) return { title: "", text };
   const title = unescape(match[1]).replace(MOMENT, "").trim();
   return { title, text: text.slice(match[0].length).replace(/^\s*\n/, "") };
@@ -142,9 +144,9 @@ function toEntry(raw, journal, photos) {
     typeof raw.text === "string"
       ? raw.text
           .replace(/\r\n?/g, "\n")
-          // The other forms of a photo's reference
+          // The other forms of a photo's reference, and <> around it
           .replace(
-            /\(<?dayone-(?:moment:\/photo\/|photo:\/\/)([A-Za-z0-9-]{1,128})>?\)/g,
+            /\(<?dayone-(?:moment:\/\/|moment:\/photo\/|photo:\/\/)([A-Za-z0-9-]{1,128})>?\)/g,
             "(dayone-moment://$1)"
           )
       : "";
