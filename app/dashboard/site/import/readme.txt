@@ -16,6 +16,8 @@ Sources (sources/<name>/):
                never read), or articles.json on its own. The Markdown of each
                article is converted to HTML by pandoc in the sandbox
                (helper/markdown_html.js) for the stages that follow
+  hashnode     Hashnode export (JSON, { posts: [...] }); contentMarkdown is
+               converted like DEV's (helper/markdown_html.js)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   flickr       Flickr data export zips (JSON and photos), one or several, each up
                to 5 GB (large uploads, below): photo_<id>.json and albums.json
@@ -55,7 +57,14 @@ Sources (sources/<name>/):
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are
                downloaded like any other source's
+  bear-blog    Bear Blog CSV export (one row per post or page, Markdown
+               content), through helper/markdown_to_html.js
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
+  tumblr-export  Tumblr's own export zips, for a private or deleted blog:
+               posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
+               reader, and the images in media/, re-encoded in the sandbox
+               (helper/local_images.js) and put where the page had them;
+               conversations/ (private messages) is never opened
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
   goodreads    Goodreads library export (goodreads_library_export.csv): only the

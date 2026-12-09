@@ -14,10 +14,12 @@ const Folder = express.Router();
 // The importers whose form has the choice, and the folder each suggests
 const LABELS = {
   arena: "Are.na",
+  "bear-blog": "Bear Blog",
   blogger: "Blogger",
   feed: "Feed",
   "dev-to": "DEV",
   flickr: "Flickr",
+  hashnode: "Hashnode",
   ghost: "Ghost",
   goodreads: "Goodreads",
   instagram: "Instagram",
@@ -29,6 +31,7 @@ const LABELS = {
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
+  "tumblr-export": "Tumblr export",
   wordpress: "WordPress",
   "write-as": "Write.as",
   x: "X",

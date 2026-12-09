@@ -120,6 +120,7 @@ Import.use(require("./sources/squarespace/router"));
 Import.use(require("./sources/blogger/router"));
 Import.use(require("./sources/substack/router"));
 Import.use(require("./sources/dev-to/router"));
+Import.use(require("./sources/hashnode/router"));
 Import.use(require("./sources/ghost/router"));
 Import.use(require("./sources/flickr/router"));
 Import.use(require("./sources/instagram/router"));
@@ -130,7 +131,9 @@ Import.use(require("./sources/movable-type/router"));
 Import.use(require("./sources/x/router"));
 Import.use(require("./sources/letterboxd/router"));
 Import.use(require("./sources/write-as/router"));
+Import.use(require("./sources/bear-blog/router"));
 Import.use(require("./sources/tumblr/router"));
+Import.use(require("./sources/tumblr-export/router"));
 Import.use(require("./sources/goodreads/router"));
 Import.use(require("./sources/feed/router"));
 

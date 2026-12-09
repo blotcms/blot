@@ -6,6 +6,7 @@ describe("import pages", function () {
     "squarespace",
     "substack",
     "dev-to",
+    "hashnode",
     "ghost",
     "flickr",
     "instagram",
@@ -14,6 +15,7 @@ describe("import pages", function () {
     "medium",
     "movable-type",
     "tumblr",
+    "tumblr-export",
     "blogger",
     "arena",
     "goodreads",
@@ -21,6 +23,7 @@ describe("import pages", function () {
     "x",
     "letterboxd",
     "write-as",
+    "bear-blog",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {
