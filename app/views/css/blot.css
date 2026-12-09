@@ -253,51 +253,83 @@ background {
   display: none;
 }
 
-/* A type page's notes, between the title and the cards: the heading, then
-   the notes side by side in the cards' three columns */
-.template-category-sidebar {
+/* A type's page's notes, between the title and the cards
+   (templates/sidebars/), on the cards' four columns: a paragraph across
+   two, in the type of the fonts page's (css/public-pages.css,
+   .font-page-about), then its files and its tools a column each. Narrower,
+   the paragraph across the page and the lists side by side under it */
+.template-type-about {
   grid-column: 1 / -1;
-  margin: 24px 0 16px;
-  font-size: 15px;
-  color: var(--medium-text-color);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px var(--home-gap);
+  margin-top: 16px;
 }
 
-.wide-page .template-category-sidebar h2 {
-  margin: 0 0 12px;
-  color: var(--text-color);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.45;
+.template-type-intro {
+  grid-column: span 2;
+}
+
+.template-type-intro p {
+  margin: 0;
+}
+
+@media (max-width: 1080px) {
+  .template-type-about {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .template-type-intro {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Each list's heading in the Colors and Fonts labels' type
+   (.template-customise-heading), then a row for each file or tool: its
+   20px icon and its name */
+.wide-page .template-type-list h2 {
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
   letter-spacing: normal;
   text-transform: none;
 }
 
-.wide-page .template-category-sidebar ul {
+.wide-page .template-type-list ul {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  row-gap: 12px;
+  gap: 8px;
   max-width: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.wide-page .template-category-sidebar li {
+.wide-page .template-type-list li {
   margin: 0;
-  line-height: 1.5;
 }
 
-/* A note's link follows its sentence after the space in the markup, and
-   starts flush on the text's left edge when it wraps */
-.wide-page .template-category-sidebar li a {
-  white-space: nowrap;
+.template-type-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
 }
 
-@media (max-width: 768px) {
-  .wide-page .template-category-sidebar ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.template-type-list a:hover span {
+  text-decoration: underline;
+}
+
+.template-type-list img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
 }
 
 @media (max-width: 768px) {

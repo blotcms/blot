@@ -622,6 +622,7 @@ module.exports = async () => {
       "index.html",
       {
         category: category.slug,
+        categoryName: category.name,
         categories: categories.map((c) => ({
           ...c,
           selected: c.slug === category.slug ? "selected" : "",
