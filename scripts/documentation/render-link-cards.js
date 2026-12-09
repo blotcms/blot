@@ -7,6 +7,8 @@
 //   (css/blot.css, .template-preview-image)
 // - sync-<client>.jpg for each sync guide: the guide's own illustration
 //   (partials/sync-illustration.html)
+// - tool-<tool>.jpg for each tool's page: the same illustration with the
+//   tool's icon in the service's place, if the icon is big enough
 // - blot.jpg for every other page: the homepage's video thumbnail
 //
 // Run it against a local server with the current code and commit what it
@@ -27,6 +29,9 @@ const VIEWS = join(__dirname, "../../app/views");
 const OUTPUT = join(VIEWS, "images/link-cards");
 
 const CARD = { width: 1200, height: 630 };
+// Tools whose icon (how/tools/icons) is a placeholder rather than the app's
+// logo: byword.svg is a black square
+const NO_TOOL_CARD = ["byword"];
 // The templates index's grey (--surface-muted-color)
 const GREY = "#f4f3f1";
 const JPEG = { quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" };
@@ -98,7 +103,9 @@ async function blotCard(browser) {
 // A sync guide's illustration (partials/sync-illustration.html): the
 // service's logo, the arrows and the folder, cut from the panel around them
 // and drawn larger on the panel's own colour
-async function syncCard(browser, client) {
+// With icon, a tool's: its logo drawn in the service's place, so a tool's
+// page shows the tool and the folder
+async function syncCard(browser, client, icon) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 4 });
   await page.emulateMediaFeatures([
@@ -111,6 +118,12 @@ async function syncCard(browser, client) {
   const element = await page.waitForSelector(".sync-illustration", {
     visible: true,
   });
+  if (icon)
+    await element.evaluate(async (node, src) => {
+      const img = node.querySelector(".sync-illustration-client");
+      img.src = src;
+      await img.decode();
+    }, icon);
   await new Promise((resolve) => setTimeout(resolve, 1000));
   const background = await element.evaluate(
     (node) => getComputedStyle(node).backgroundColor
@@ -141,6 +154,41 @@ async function main() {
     const name = `sync-${client}.jpg`;
     await fs.writeFile(join(OUTPUT, name), await syncCard(browser, client));
     console.log(name);
+  }
+
+  // Each tool whose icon (how/tools/icons) is big enough to draw at the sync
+  // logos' size: an SVG, or a picture at least 64px across. The rest keep
+  // blot.jpg
+  const icons = join(VIEWS, "how/tools/icons");
+  for (const file of await fs.readdir(icons)) {
+    const slug = file.replace(/\.[a-z]+$/, "");
+    if (NO_TOOL_CARD.includes(slug)) {
+      console.log(`tool-${slug}.jpg skipped: its icon isn't its logo`);
+      await fs.remove(join(OUTPUT, `tool-${slug}.jpg`));
+      continue;
+    }
+    if (!/\.svg$/.test(file)) {
+      const { width } = await sharp(join(icons, file))
+        .metadata()
+        .catch(() => ({ width: 0 }));
+      if (!width || width < 64) {
+        console.log(`tool-${slug}.jpg skipped: its icon is ${width || "?"}px`);
+        await fs.remove(join(OUTPUT, `tool-${slug}.jpg`));
+        continue;
+      }
+    }
+    const name = `tool-${slug}.jpg`;
+    try {
+      await fs.writeFile(
+        join(OUTPUT, name),
+        await syncCard(browser, "dropbox", `${ORIGIN}/how/tools/icons/${file}`)
+      );
+      console.log(name);
+    } catch (err) {
+      // An icon the browser can't draw keeps blot.jpg
+      console.log(`${name} skipped: ${err.message}`);
+      await fs.remove(join(OUTPUT, name));
+    }
   }
 
   const page = await browser.newPage();

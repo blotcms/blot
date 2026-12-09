@@ -108,7 +108,8 @@ documentation.use((req, res, next) => {
 
 // The picture a shared link shows (og:image, partials/head.html), drawn by
 // scripts/documentation/render-link-cards.js: a template's page shows its
-// screenshot, a sync guide its illustration, and every other page the
+// screenshot, a sync guide its illustration, a tool's page the tool's logo
+// in that illustration, and every other page the
 // homepage's video thumbnail
 const SYNC_CLIENTS = {
   dropbox: "Dropbox",
@@ -128,6 +129,26 @@ const hasLinkCard = (name) => {
   return linkCardExists.get(name);
 };
 
+// A tool's name, the first heading of its page (views/how/tools/<category>/
+// <tool>.html), for its picture's alt text
+const toolNames = new Map();
+const toolName = (slug) => {
+  if (!toolNames.has(slug)) {
+    const fs = require("fs");
+    const directory = join(__dirname, "../views/how/tools");
+    let name = null;
+    for (const category of fs.readdirSync(directory)) {
+      const file = join(directory, category, slug + ".html");
+      if (!fs.existsSync(file)) continue;
+      const heading = fs.readFileSync(file, "utf8").match(/<h1>([^<]+)<\/h1>/);
+      if (heading) name = heading[1].trim();
+      break;
+    }
+    toolNames.set(slug, name);
+  }
+  return toolNames.get(slug);
+};
+
 documentation.use(async (req, res, next) => {
   res.locals.linkCard = "blot";
   res.locals.linkCardAlt =
@@ -138,6 +159,16 @@ documentation.use(async (req, res, next) => {
     res.locals.linkCard = "sync-" + sync[1];
     res.locals.linkCardAlt = `${SYNC_CLIENTS[sync[1]]} and a folder, kept in sync`;
     return next();
+  }
+
+  const tool = req.path.match(/^\/how\/tools\/([a-z0-9-]+)$/);
+  if (tool && hasLinkCard("tool-" + tool[1])) {
+    const name = toolName(tool[1]);
+    if (name) {
+      res.locals.linkCard = "tool-" + tool[1];
+      res.locals.linkCardAlt = `The ${name} logo beside a folder`;
+      return next();
+    }
   }
 
   const template = req.path.match(/^\/templates\/([a-z0-9-]+)$/);

@@ -67,6 +67,29 @@ function lastmod(page) {
     if (template) return template;
   }
 
+  // A template type's page: its newest template. Required here, not above,
+  // since build/latest-commits.js runs this file in CI with no node_modules
+  match = p.match(/^templates\/for-([a-z-]+)$/);
+  if (match) {
+    const { categories } = require("./build/templates");
+    const category = categories.find(({ slug }) => slug === match[1]);
+    const dates = ((category && category.templates) || [])
+      .map((slug) => newest(`app/templates/source/${slug}/`))
+      .filter(Boolean)
+      .sort();
+    return dates.length ? dates[dates.length - 1] : null;
+  }
+
+  // The About pages are built from its notes (./about.js): /about from all
+  // of them, /about/business from notes/business/, /about/source-code from
+  // notes/source-code.txt
+  if (p === "about") return newest("app/views/about/");
+  match = p.match(/^about\/([a-z0-9-]+)$/);
+  if (match) {
+    const section = `app/views/about/notes/${match[1]}`;
+    return newest(section + "/") || newest(section + ".");
+  }
+
   match = p.match(/^how\/tools\/all-([a-z-]+)$/);
   if (match) return all[`app/views/how/tools/${match[1]}/index.html`] || null;
 
