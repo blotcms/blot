@@ -13,6 +13,7 @@ describe("import pages", function () {
     "arena",
     "feed",
     "x",
+    "write-as",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

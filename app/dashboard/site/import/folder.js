@@ -23,6 +23,7 @@ const LABELS = {
   substack: "Substack",
   tumblr: "Tumblr",
   wordpress: "WordPress",
+  "write-as": "Write.as",
   x: "X",
 };
 
