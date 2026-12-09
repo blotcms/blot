@@ -7,6 +7,7 @@ describe("import pages", function () {
     "substack",
     "dev-to",
     "ghost",
+    "flickr",
     "instagram",
     "linkedin",
     "medium",

@@ -121,6 +121,7 @@ Import.use(require("./sources/blogger/router"));
 Import.use(require("./sources/substack/router"));
 Import.use(require("./sources/dev-to/router"));
 Import.use(require("./sources/ghost/router"));
+Import.use(require("./sources/flickr/router"));
 Import.use(require("./sources/instagram/router"));
 Import.use(require("./sources/linkedin/router"));
 Import.use(require("./sources/medium/router"));
