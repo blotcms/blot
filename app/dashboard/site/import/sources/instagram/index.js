@@ -1,6 +1,7 @@
 const fs = require("fs-extra");
 const { posix } = require("path");
 const readZip = require("dashboard/site/import/helper/read_zip");
+const plainText = require("dashboard/site/import/helper/plain_text");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
 
@@ -42,14 +43,6 @@ function repair(value) {
   return fixed.includes("�") ? value : fixed;
 }
 
-function escape(text) {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 // A caption as paragraphs, keeping its line breaks
 function captionHtml(caption) {
   return caption
@@ -58,7 +51,8 @@ function captionHtml(caption) {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
     .map(
-      (paragraph) => "<p>" + escape(paragraph).replace(/\n/g, "<br>") + "</p>"
+      (paragraph) =>
+        "<p>" + plainText(paragraph).replace(/\n/g, "<br>") + "</p>"
     )
     .join("\n");
 }

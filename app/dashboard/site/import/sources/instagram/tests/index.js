@@ -121,7 +121,8 @@ describe("Instagram importer", function () {
       );
       const one = texts.find((text) => text.includes("second line"));
       expect(one).toContain("Café 😀");
-      expect(one).toContain("<b>& more</b>");
+      // A caption is plain text: its <b> stays visible, not bold
+      expect(one).toContain("\\<b\\>& more\\</b\\>");
       expect(one).toContain("Tags: travel");
       expect(one).toMatch(/Date: 2023-01-1\d/);
       expect(one).toContain("![](_a.png)");
