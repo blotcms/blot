@@ -17,6 +17,7 @@ const LABELS = {
   blogger: "Blogger",
   feed: "Feed",
   ghost: "Ghost",
+  goodreads: "Goodreads",
   instagram: "Instagram",
   linkedin: "LinkedIn",
   medium: "Medium",

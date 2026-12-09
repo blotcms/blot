@@ -12,6 +12,7 @@ describe("import pages", function () {
     "tumblr",
     "blogger",
     "arena",
+    "goodreads",
     "feed",
     "x",
   ];
