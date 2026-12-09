@@ -36,6 +36,9 @@
 {{/canonicalURL}}
 <meta property="og:image" content="{{#cdn}}/web-app-manifest-512x512.png{{/cdn}}" />
 <meta name="twitter:card" content="summary" />
+{{#siteNameMarkup}}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Blot","alternateName":"blot.im","url":"https://blot.im/"}</script>
+{{/siteNameMarkup}}
 {{/selected.dashboard}}
 <title>{{ title }}{{^hide_title_suffix}} - Blot{{/hide_title_suffix}}</title>
 {{#cdnURL}}

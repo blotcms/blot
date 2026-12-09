@@ -17,9 +17,13 @@ module.exports = async function home(req, res) {
   const templates = await loadTemplates();
 
   res.locals.title = "Blot";
+  // Search results cut this off at about 155 characters, after "fonts and"
   res.locals.description =
-    "Blot turns a folder into a website. Write in your favorite text editor or word processor and Blot publishes it.";
+    "Turns a folder into a website. Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks.";
   res.locals.hide_title_suffix = true;
+  // The WebSite markup in partials/head.html, from which Google takes the
+  // site name it shows above the address ("Blot", not "blot.im")
+  res.locals.siteNameMarkup = true;
   res.locals.mainClass = "home-content";
   // Every template, in /templates' order, for the carousel (index.html)
   res.locals.homeTemplates = withLoading(popular(templates));
