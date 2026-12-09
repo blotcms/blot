@@ -92,22 +92,27 @@ function reviewHTML(review) {
     .trim();
   const html = escapeText(lines);
 
-  // A blockquote stands as it is, and so does the text on either side of it
+  // A blockquote is set apart from the text on either side of it, and has
+  // its own paragraphs and line breaks
   return html
     .split(/(<blockquote[\s>][\s\S]*?<\/blockquote>)/i)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part
-            .split(/\n{2,}/)
-            .map((paragraph) => paragraph.trim())
-            .filter(Boolean)
-            .map(
-              (paragraph) => "<p>" + paragraph.replace(/\n/g, "<br>\n") + "</p>"
-            )
-            .join("\n")
-    )
+    .map((part, i) => {
+      if (i % 2 === 0) return paragraphs(part);
+      const [, open, inner, close] =
+        /^(<blockquote[^>]*>)([\s\S]*)(<\/blockquote>)$/i.exec(part);
+      return open + "\n" + paragraphs(inner) + "\n" + close;
+    })
     .filter(Boolean)
+    .join("\n");
+}
+
+// Text whose blank lines separate paragraphs and whose other line breaks stay
+function paragraphs(text) {
+  return text
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) => "<p>" + paragraph.replace(/\n/g, "<br>\n") + "</p>")
     .join("\n");
 }
 

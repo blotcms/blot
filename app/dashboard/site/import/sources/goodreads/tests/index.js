@@ -68,7 +68,19 @@ describe("Goodreads importer", function () {
         goodreads.reviewHTML(
           "Before<br/><br/><blockquote>Said</blockquote>After"
         )
-      ).toBe("<p>Before</p>\n<blockquote>Said</blockquote>\n<p>After</p>");
+      ).toBe(
+        "<p>Before</p>\n<blockquote>\n<p>Said</p>\n</blockquote>\n<p>After</p>"
+      );
+    });
+
+    it("keeps the paragraphs and line breaks inside a blockquote", function () {
+      expect(
+        goodreads.reviewHTML(
+          "<blockquote>One<br/>two<br/><br/>Three</blockquote>After"
+        )
+      ).toBe(
+        "<blockquote>\n<p>One<br>\ntwo</p>\n<p>Three</p>\n</blockquote>\n<p>After</p>"
+      );
     });
   });
 
