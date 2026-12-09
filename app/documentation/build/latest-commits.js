@@ -1,6 +1,7 @@
 // Writes app/documentation/latest-commits.json: the unix-ms timestamp of the
 // latest commit touching each template source directory, and
-// app/documentation/last-commit.json: the newest commit's time. Run in CI, where
+// app/documentation/last-commit.json: the newest commit's time, and
+// app/documentation/page-dates.json: when each view last changed. Run in CI, where
 // .git exists, before the production image is built (the image has no .git).
 const fs = require("fs");
 const path = require("path");
@@ -39,4 +40,13 @@ fs.writeFileSync(
 );
 console.log(
   `Wrote ${Object.keys(latest).length} template timestamps to ${output}`
+);
+
+// And when each view and template file last changed, for the sitemap
+// (documentation/page-dates.js)
+const pageDates = require("../page-dates");
+const dates = pageDates.fromGit();
+fs.writeFileSync(pageDates.OUTPUT, JSON.stringify(dates) + "\n");
+console.log(
+  `Wrote ${Object.keys(dates).length} file dates to ${pageDates.OUTPUT}`
 );
