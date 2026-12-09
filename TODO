@@ -1668,6 +1668,14 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the overlapping tag feeds spec failing to sync its blog
+- 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
+- Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
+
+Fix the unicode backlinks spec failing to sync its blog
+- 9 Dec 2026: `app/blog/tests/backlinks.js`, "backlinks edge cases normalizes unicode backlink targets across formats and excludes near-misses", timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`, while writing in `sharedSetup.js`. Failed in test 3 (app/blog shard) on #3291 at 6cabdbf4a, which only changes documentation pages: https://github.com/blotcms/blot/actions/runs/48361460949/job/148509202015
+- Investigate: whether the previous spec's sync still held the blog's lock when this one started (a timed-out write leaving the lock behind), and whether the spec needs a longer timeout for its many formats.
+
 Stop four test shards failing together in one CI job
 - 9 Dec 2026: in test 3 of `node` on master at 11a7f37f9 (#3278, which only changes the CDN prototype), the app/export, app/sandbox, proxy and app/sync shards all failed at once. app/export's `app/export/tests/restore.js`, "restore brings a site back as it was", timed out after 15000 ms ("Async callback was not invoked"). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48300899424/job/148292590839
 - Investigate: whether the runner was starved (four unrelated shards failing in one job points at the machine, not the specs), and what the other three shards' first failures were in attempt 1's logs.
