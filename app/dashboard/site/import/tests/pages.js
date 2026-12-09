@@ -6,6 +6,7 @@ describe("import pages", function () {
     "squarespace",
     "substack",
     "ghost",
+    "instagram",
     "medium",
     "tumblr",
     "blogger",

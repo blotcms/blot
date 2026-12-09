@@ -5,7 +5,9 @@ const lifecycle = require("../lifecycle");
 // Markdown with its metadata on top. An entry is
 //
 //   { title, html, dateStamp, created, updated, tags, permalink, summary,
-//     metadata, draft, page, slug }
+//     metadata, draft, page, slug, images }
+//
+// images (optional) are files from the export itself: see local_images.js.
 //
 // prepare(entry), if given, runs first for each entry (a source's own pass
 // over its HTML in the sandbox) and may return null to skip it. One entry
@@ -39,6 +41,9 @@ module.exports = async function importEntries(
       }
       lifecycle.check();
       let result = await determinePath(prepared);
+      lifecycle.check();
+      // Images the source took from its archive, re-encoded in the sandbox
+      result = await helper.local_images(result);
       lifecycle.check();
       if (audio) result = await require("./download_audio")(result);
       lifecycle.check();

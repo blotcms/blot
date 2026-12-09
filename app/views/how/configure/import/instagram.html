@@ -1,0 +1,51 @@
+<h1 class="import-method-title">
+  Instagram
+</h1>
+
+<p>
+  You can import your Instagram photos by requesting your information from Instagram, then using Blot’s <a href="/sites/default/import/instagram"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Instagram</span></a> tool on the dashboard.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Instagram into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/instagram.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your information</h2>
+
+<p>
+  In the Instagram app or on the website, open <strong>Accounts Centre</strong>, choose <strong>Your information and permissions</strong>, then <strong>Download your information</strong>. Choose to download or transfer information, select your Instagram account, and choose <strong>Some of your information</strong>, then <strong>Posts</strong>.
+</p>
+
+<p>
+  Set the format to <strong>JSON</strong>. Instagram’s default, HTML, can’t be imported. Choose a date range, and set the media quality to <strong>Low</strong> or <strong>Medium</strong>. Instagram can take a while to prepare the export, sometimes days, and emails you a link to a <code>.zip</code> file. Download it and upload it as it is, without unzipping it.
+</p>
+
+<p>
+  Uploads are limited to 30 MB. If your account has more photos than fit, request your export again for a shorter date range, with the media quality set to low and import each export in turn.
+</p>
+
+
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/instagram"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Instagram</span></a> and upload the ZIP file. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  Each Instagram post becomes one <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a>, with its photos in order (all of a carousel’s photos), its caption, the hashtags in the caption as <a href="/how/metadata#tags">tags</a> and its <a href="/how/metadata#date">date</a>. Posts have no title. Instagram’s export has no web address for a post, so none is kept. Photos are saved alongside the Markdown.
+</p>
+
+<p>
+  Videos aren’t imported. Stories, reels, messages, comments, followers and everything else in the archive aren’t read. If you import a later export of the same account, posts you imported before are the same files, so you aren’t left with duplicates when you add them to the same folder.
+</p>
+
+{{> import_after}}
+
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}
