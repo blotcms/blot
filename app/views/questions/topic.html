@@ -29,9 +29,11 @@
         <span class="minor">
           Asked <span date-from-now="{{ created_at }}">{{ time }}</span>
         </span>
+        {{#canEdit}}
         <a href="/questions/{{ id }}/edit" class="minor edit-content-link">
           Edit
         </a>
+        {{/canEdit}}
       </div>
     </div>
   </div>
@@ -50,9 +52,11 @@
       <span class="minor"
         ><span date-from-now="{{ created_at }}">{{ time }}</span>
       </span>
+      {{#canEdit}}
       <a class="minor edit-content-link" href="/questions/{{ id }}/edit"
         >Edit</a
       >
+      {{/canEdit}}
     </div>
   </div>
   {{/topics}}

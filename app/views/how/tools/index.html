@@ -1,4 +1,4 @@
-<h1>{{^category}}Tools{{/category}}{{#category}}{{title}}{{/category}}</h1>
+{{{pageMeta}}}<h1>{{^category}}Tools{{/category}}{{#category}}{{title}}{{/category}}</h1>
 
 <!-- The categories as the list controls' segmented control
      (css/list-controls.css), as on /templates -->
@@ -7,6 +7,10 @@
   {{#category}}<a class="folder-filters__item" href="/how/tools">All</a>{{/category}}
   {{#categories}}{{#selected}}<a class="folder-filters__item is-selected" href="/how/tools/{{slug}}" aria-current="page">{{title}}</a>{{/selected}}{{^selected}}<a class="folder-filters__item" href="/how/tools/{{slug}}">{{title}}</a>{{/selected}}{{/categories}}
 </nav>
+
+<!-- The category's blurb (its index.html), after the control, which sits
+     on the title's row on wide screens -->
+{{#category}}{{{blurb}}}{{/category}}
 
 <!-- Each category a section of the documentation: its heading under a
      hairline, then its top tools in cells (css/home.css, .tool-cells), as

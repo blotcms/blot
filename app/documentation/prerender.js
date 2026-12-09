@@ -4,7 +4,7 @@
 // front, so this spares the render on each cache fill after a deploy, and
 // Node's CPU.
 //
-// The pages are found by crawling: from the homepage and the sitemap,
+// The pages are found by crawling: from the homepage and the sitemap's seed,
 // every link to a page under this site, less the routes that depend on the
 // request or on Redis (DYNAMIC). Each is rendered by the documentation's
 // own router, in an app set up as the site is (site/views.js), so a page
@@ -106,14 +106,9 @@ async function crawl() {
     }
   };
 
-  // The sitemap's pages, in case one isn't linked
-  try {
-    const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
-    for (const [, url] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g))
-      add(pageOf(new URL(url).pathname));
-  } catch (e) {
-    console.error("Prerender: could not read the sitemap", e.message);
-  }
+  // The sitemap's seed pages, in case one isn't linked (sitemap.xml itself
+  // lists the pages built here)
+  for (const path of require("./sitemap").SEED) add(pageOf(path));
 
   while (queue.length) {
     const path = queue.shift();

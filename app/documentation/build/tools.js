@@ -9,6 +9,7 @@ const rootDirectory = config.blot_directory + "/app";
 const toolsDirectory = rootDirectory + "/views/how/tools";
 const outputDirectory = config.views_directory + "/how/tools";
 const html = require("./html");
+const pageMeta = require("../page-title").comment;
 // Returns mustache code that will be replaced with a CDN URL
 const cdn = () => (text, render) => "{{#cdn}}" + render(text) + "{{/cdn}}";
 
@@ -190,9 +191,17 @@ const main = async () => {
       })
       .slice(0, 18);
 
+    // The blurb under the category's heading, and its description in
+    // search results
+    $("h1").remove();
+    const blurb = $.html().trim();
+    const blurbText = $.root().text().replace(/\s+/g, " ").trim();
+
     result.categories.push({
       title,
       description,
+      blurb,
+      pageMeta: blurbText ? pageMeta({ description: blurbText }) : "",
       slug: "all-" + category,
       tools,
       top_tools,
@@ -226,6 +235,7 @@ const main = async () => {
           return { ...c, selected: c.slug === category.slug ? "selected" : "" };
         }),
         description: category.description,
+        pageMeta: category.pageMeta,
         tools: category.tools,
         cdn,
         category,
@@ -240,6 +250,12 @@ const main = async () => {
       {
         ...tool,
         cdn,
+        // A text editor's page is found by people looking to publish from
+        // it: "Publish from iA Writer"
+        pageMeta:
+          tool.category === "text-editors"
+            ? pageMeta({ title: "Publish from " + tool.title })
+            : "",
         category: result.categories.find(
           (c) => c.slug === "all-" + tool.category
         ),

@@ -120,6 +120,9 @@ module.exports = function (req, res, next) {
   let slug = slugs.pop() || "Blot";
   let title = TITLES[slug] || titleFromSlug(slug);
   res.locals.title = title;
+  // So ./page-title.js can tell a title made from the address from one a
+  // route set
+  res.locals.urlTitle = title;
 
   next();
 };

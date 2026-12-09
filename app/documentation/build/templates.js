@@ -14,6 +14,7 @@ const {
   fontInputs,
 } = require("../../dashboard/site/template/load/font-inputs");
 const palettesFor = require("./template-palettes");
+const pageMeta = require("../page-title").comment;
 const fontsFor = require("./template-fonts");
 
 const viewsDirectory = path.join(__dirname, "../../views/templates");
@@ -33,6 +34,11 @@ const categories = [
   {
     name: "Writing",
     slug: "writing",
+    // The type page's heading and title, and its description in search
+    // results (template-list.html)
+    title: "Templates for writing",
+    description:
+      "Templates for blogs, journals, magazines and personal sites. Each one turns the text files in your folder into posts and pages.",
     templates: [
       "blog",
       "journal",
@@ -59,6 +65,9 @@ const categories = [
   {
     name: "Images",
     slug: "images",
+    title: "Templates for images",
+    description:
+      "Templates for portfolios, galleries, photo albums and zines. Put your images in your folder and each one becomes a post.",
     templates: [
       "portfolio",
       "gallery",
@@ -79,6 +88,9 @@ const categories = [
   {
     name: "Research",
     slug: "research",
+    title: "Templates for research",
+    description:
+      "Templates for documentation, field notes, linked notes and CVs, with math, citations and footnotes written in your files.",
     templates: [
       "documentation",
       "fieldnotes",
@@ -583,6 +595,20 @@ const withLoading = (list) =>
     loading: i < EAGER_CARDS ? "eager" : "lazy",
   }));
 
+// A paragraph's text as a description of at most 160 characters
+const summarize = (paragraph) => {
+  if (!paragraph) return undefined;
+  // Its text, by cheerio rather than by stripping tags with a pattern
+  const text = require("cheerio")
+    .load(paragraph, null, false)
+    .text()
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= 160) return text;
+  const cut = text.slice(0, 159);
+  return cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.]$/, "") + "…";
+};
+
 const renderView = async (viewName, data, destination, partials) => {
   const template = await fs.readFile(
     path.join(viewsDirectory, viewName),
@@ -691,6 +717,10 @@ module.exports = async () => {
           href: category.moreTools[0],
           label: category.moreTools[1],
         },
+        pageMeta: pageMeta({
+          title: category.title,
+          description: category.description,
+        }),
         categories: categories.map((c) => ({
           ...c,
           selected: c.slug === category.slug ? "selected" : "",
@@ -778,6 +808,17 @@ module.exports = async () => {
     // reading the template's source, and isn't shown
     const first = /^\s*<p>([\s\S]*?)<\/p>/.exec(readme);
     if (first) templateData.intro = first[1];
+
+    // Its type, which Similar templates' heading links to (template.html)
+    templateData.category = categories.find((c) =>
+      c.templates.includes(template.slug)
+    );
+
+    // Its title and its description in search results: the intro's text
+    templateData.pageMeta = pageMeta({
+      title: `${template.name} template`,
+      description: summarize(templateData.intro),
+    });
 
     templateData.folder_preview = folderPreviewForTemplate(
       template,
