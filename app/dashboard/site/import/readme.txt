@@ -12,6 +12,10 @@ Sources (sources/<name>/):
   squarespace  Squarespace's WordPress XML export, through the WordPress converter
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
+  dev-to       DEV export zip: articles.json (the comments in the same zip are
+               never read), or articles.json on its own. The Markdown of each
+               article is converted to HTML by pandoc in the sandbox
+               (helper/markdown_html.js) for the stages that follow
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   instagram    Instagram "Download your information" zip (JSON): posts_*.json, or
                media.json in the 2020 layout, and the images they name, which
