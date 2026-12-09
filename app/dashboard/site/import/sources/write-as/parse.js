@@ -40,6 +40,14 @@ function basePath(collection) {
   }
 }
 
+function postURL(collection, slug) {
+  try {
+    return new URL(basePath(collection) + (slug || ""), collection.url).href;
+  } catch (e) {
+    return undefined;
+  }
+}
+
 // The post has no title, so the build takes one from its file's name: its
 // first few words, without links, rather than its slug (which Write.as makes
 // from the whole first line) or its id
@@ -55,7 +63,9 @@ function splitTitle(post) {
   let title = text(post.title);
   let body = typeof post.body === "string" ? post.body : "";
   if (!title) {
-    const match = /^\s*#[ \t]+([^\n]+)\n*/.exec(body);
+    // A heading on the first line that has words, not a comment in an
+    // indented code block
+    const match = /^(?:[ \t]*\n)*[ ]{0,3}#[ \t]+([^\n]+)\n*/.exec(body);
     if (match) {
       title = match[1].replace(/\s+#+\s*$/, "").trim();
       body = body.slice(match[0].length);
@@ -79,6 +89,8 @@ function entry(post, collection) {
 
   return {
     title,
+    // Where the post was published, which its relative links are relative to
+    url: collection ? postURL(collection, slug) : undefined,
     slug: title ? undefined : nameOf(body, slug || String(post.id)),
     html,
     // A post in no blog was never published there
