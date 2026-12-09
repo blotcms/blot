@@ -8,6 +8,7 @@ describe("import pages", function () {
     "ghost",
     "instagram",
     "medium",
+    "movable-type",
     "tumblr",
     "blogger",
     "arena",

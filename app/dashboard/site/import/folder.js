@@ -19,6 +19,7 @@ const LABELS = {
   ghost: "Ghost",
   instagram: "Instagram",
   medium: "Medium",
+  "movable-type": "Movable Type",
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
