@@ -7,85 +7,40 @@ Popular: true
 
 <h1>Obsidian</h1>
 
-<h2>Write your posts with Obsidian</h2>
+<p>You can publish notes from Obsidian as a website. Keep your vault in the folder you sync with your site and each note becomes a post.</p>
 
-<p>
-  Obsidian is a Markdown note-taking app that uses plain files stored on your
-  computer. Because Blot turns folders of files into websites, the two work
-  well together. Use your Obsidian vault as the folder Blot syncs.
-</p>
+<!-- The app, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/obsidian-app.webp{{/cdn}}" width="360" height="270" loading="lazy" decoding="async" alt="The note Tetons open in Obsidian, with a link to Typography and a callout titled Best light.">
+  </figure>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/obsidian-post.webp{{/cdn}}" width="480" height="229" loading="lazy" decoding="async" alt="The note on a site: its title, a link to the post Typography and layout, and the callout Best light below it.">
+  </figure>
+</div>
 
-<h3>Recommended settings</h3>
+<p>Wikilinks, embeds and callouts work as they do in Obsidian. A wikilink shows the title of the post it links to, unless you give it your own words with <code>[[Typography|these notes]]</code>.</p>
 
-<ul>
-  <li>
-    Set <strong>New link format</strong> to <em>relative path to file</em>. Blot
-    also understands <em>absolute path in vault</em> if your vault is the root of
-    your blog folder.
-  </li>
-  <li>
-    Keep your attachments in a folder inside the vault (Obsidian's default
-    <code>attachments</code> location works). Blot mirrors this folder structure
-    when publishing your site.
-  </li>
-</ul>
-
-<h3>Organizing images</h3>
-
-<p>
-  To share images between posts and pages, create
-  a folder called <code>_Images</code> in the root of your vault. The leading
-  underscore prevents Blot from treating the files inside as publishable
-  writing.
-</p>
-
-<p>To add an image to a note:</p>
-
-<ol>
-  <li>
-    Drag-and-drop the image directly onto the note in Obsidian. Obsidian will
-    embed the image and place the file in the root of your vault.
-  </li>
-  <li>
-    In the Obsidian sidebar, drag the image file into the <code>_Images</code>
-    subfolder.
-  </li>
-</ol>
-
-<p>
-  Obsidian will update the embed references automatically, and Blot will follow
-  them correctly when publishing your site.
-</p>
-
-<h3>Blot features for people who use Obsidian</h3>
+<h2>Settings</h2>
 
 <ul>
-  <li>
-    <strong>Wikilinks</strong>: Blot resolves <code>[[Links]]</code> using the
-    same filename logic as Obsidian. You can customize the link text with the
-    <code>[[Page name|Custom text]]</code> syntax.
-  </li>
-  <li>
-    <strong>Embeds</strong>: Obsidian's <code>![[...]]</code> syntax works for
-    images, audio, video, PDFs and notes. Alt text after the pipe (for example
-    <code>![[File.png|Caption]]</code>) becomes the published <code>alt</code>
-    attribute.
-  </li>
-  <li>
-    <strong>Embedded notes</strong>: Embedding another note (for
-    example <code>![[Project overview]]</code>) renders the Markdown inline on
-    your site, so you can reuse writing in multiple posts.
-  </li>
-  <li>
-    <strong>Callouts</strong>: Blot supports Obsidian's <code>[!note]</code>,
-    <code>[!tip]</code>, and other callout types, including custom titles and
-    collapsible callouts. Nested callouts are not supported. See the
-    <a href="/how/files/markdown">Markdown guide</a> for examples.
-  </li>
+  <li>Set <span class="ui-action">New link format</span> to <span class="ui-action">Relative path to file</span>. <span class="ui-action">Absolute path in vault</span> also works when the vault is your site’s folder.</li>
+  <li>Keep attachments in a folder inside the vault. Your site keeps the same folders.</li>
 </ul>
 
-<p>
-  See the <a href="/how/files/markdown#wikilinks">wikilinks guide</a> for detailed
-  examples of how embeds and link resolution behave when your notes are
-  published with Blot.
-</p>
+<h2>Images</h2>
+
+<p>Put images you share between notes in a folder called <code>_Images</code>. A name that starts with an underscore keeps a file from becoming a post of its own.</p>
+
+<p>Drop an image onto a note, then drag its file into <code>_Images</code> in the sidebar. Obsidian updates the link for you.</p>
+
+<h2>Embeds</h2>
+
+<ul>
+  <li><code>![[Photo.jpg]]</code> embeds an image, audio, video or PDF. Words after a pipe, as in <code>![[Photo.jpg|The lake at dawn]]</code>, become its alt text.</li>
+  <li><code>![[Project overview]]</code> puts that note inside the post, so you can reuse writing.</li>
+  <li>Callouts can have their own title and fold. Callouts inside callouts are not supported.</li>
+</ul>
+
+<p>Read more about <a href="/how/files/markdown#wikilinks">wikilinks and embeds</a> and <a href="/how/files/markdown">Markdown</a>.</p>

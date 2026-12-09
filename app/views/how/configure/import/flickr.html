@@ -1,0 +1,45 @@
+<h1 class="import-method-title">
+  Flickr
+</h1>
+
+<p>
+  You can import your Flickr photos by requesting your information from Flickr, then using Blot’s <a href="/sites/default/import/flickr"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Flickr</span></a> tool on the dashboard.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Flickr into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/flickr.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Request your Flickr data</h2>
+
+<p>
+  On Flickr, open <strong>Settings</strong>, then <strong>Your Flickr data</strong>, and choose <strong>Request my Flickr data</strong>. Flickr can take a while to prepare it, sometimes days, and emails you when it is ready. You get several <code>.zip</code> files: one of JSON files about your account and your photos, and one or more <code>data-download</code> files with the photos and videos themselves. Download them all and upload them as they are, without unzipping them.
+</p>
+
+<p>
+  On the import page, choose all of the <code>.zip</code> files at once. Each can be up to 5 GB, and you can upload up to 20 at a time. Your files are uploaded in pieces, so a large export is fine, and they are deleted as soon as the import has finished.
+</p>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/flickr"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Flickr</span></a> and upload the ZIP files. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  Each public photo becomes one <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a>, with its photo, its title, its description, its <a href="/how/metadata#tags">tags</a>, the albums it is in as more tags, and the date it was taken as its <a href="/how/metadata#date">date</a>. The post links back to the photo&#8217;s page on Flickr. A photo still titled with the name its camera gave it, such as <code>IMG_1234</code>, has no title, and its post is named after the first words of its description instead.
+</p>
+
+<p>
+  Only photos set to <strong>Public</strong> on Flickr are imported. Private photos and photos shared only with friends or family are left out, and so are videos. Comments, favourites, groups and everything else in the export aren&#8217;t read. A photo needs its file in one of the zips you upload, and the photos are saved alongside the Markdown. If you import a later export of the same account, photos you imported before are the same posts, so you aren&#8217;t left with duplicates when you add them to the same folder.
+</p>
+
+{{> import_after}}
+
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}
