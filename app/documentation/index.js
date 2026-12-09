@@ -28,7 +28,14 @@ documentation.use((req, res, next) => {
     path = path.toLowerCase();
   if (path === req.path) return next();
   const query = req.originalUrl.indexOf("?");
-  res.redirect(301, path + (query === -1 ? "" : req.originalUrl.slice(query)));
+  // On this site's own host, whatever the path holds
+  res.redirect(
+    301,
+    config.protocol +
+      config.host +
+      path +
+      (query === -1 ? "" : req.originalUrl.slice(query))
+  );
 });
 
 // The pages built ahead, when the image was built (./prerender.js)

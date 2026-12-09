@@ -540,10 +540,10 @@ const withLoading = (list) =>
 // A paragraph's text as a description of at most 160 characters
 const summarize = (paragraph) => {
   if (!paragraph) return undefined;
-  const text = paragraph
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&[a-z#0-9]+;/gi, " ")
+  // Its text, by cheerio rather than by stripping tags with a pattern
+  const text = require("cheerio")
+    .load(paragraph, null, false)
+    .text()
     .replace(/\s+/g, " ")
     .trim();
   if (text.length <= 160) return text;

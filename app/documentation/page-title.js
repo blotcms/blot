@@ -38,13 +38,14 @@ function text(html) {
     previous = result;
     result = result.replace(/<[^>]*>/g, "");
   } while (result !== previous);
+  // &amp; last, so "&amp;lt;" becomes "&lt;", never "<"
   return result
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
