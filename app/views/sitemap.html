@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+{{! No XML declaration: the documentation build would turn it into a comment, and a sitemap needs none }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {{#urls}}
   <url>
-    <loc>{{{url}}}</loc>
+    <loc>{{{url}}}</loc>{{#lastmod}}
+    <lastmod>{{lastmod}}</lastmod>{{/lastmod}}
   </url>
 {{/urls}}
 </urlset>

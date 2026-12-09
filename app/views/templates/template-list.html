@@ -2,9 +2,9 @@
      homepage's Templates row (css/home.css): the title on the left, the
      dashboard's list controls (css/list-controls.css) on the right, then the
      homepage's cards. A type page's notes sit between the title and the cards. -->
-<div class="home wide-page">
+{{{pageMeta}}}<div class="home wide-page">
   <section class="home-row home-grid" aria-labelledby="templates-heading">
-    <h1 id="templates-heading">Templates</h1>
+    <h1 id="templates-heading">{{#categoryTitle}}{{categoryTitle}}{{/categoryTitle}}{{^categoryTitle}}Templates{{/categoryTitle}}</h1>
 
     <div class="templates-controls">
       {{^category}}

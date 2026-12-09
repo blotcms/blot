@@ -1,5 +1,5 @@
 {{#template}}
-<!-- No header: the page is the template, its screenshot in the
+{{{pageMeta}}}<!-- No header: the page is the template, its screenshot in the
      templates index's card (css/blot.css), and the details on the right
      under the arrows to the previous and next template and the circle
      back to /templates (.template-page-nav), then its name as the
@@ -63,7 +63,7 @@
          folder -->
     {{#similar.length}}
     <section class="home template-similar" aria-labelledby="template-similar-heading">
-        <h2 id="template-similar-heading">Similar templates</h2>
+        <h2 id="template-similar-heading">{{#category}}<a href="/templates/for-{{slug}}">Similar templates</a>{{/category}}{{^category}}Similar templates{{/category}}</h2>
         <ul class="home-template-grid">
             {{#similar}}{{> template-card}}{{/similar}}
         </ul>

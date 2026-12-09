@@ -66,3 +66,4 @@ module.exports = function (req, res, next) {
 };
 
 module.exports.pageDescription = pageDescription;
+module.exports.DEFAULT = DEFAULT;

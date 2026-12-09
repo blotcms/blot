@@ -21,9 +21,10 @@ module.exports = async function home(req, res) {
   res.locals.description =
     "Turns a folder into a website. Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks.";
   res.locals.hide_title_suffix = true;
-  // The WebSite markup in partials/head.html, from which Google takes the
-  // site name it shows above the address ("Blot", not "blot.im")
-  res.locals.siteNameMarkup = true;
+  // The WebSite and Organization markup (./structured-data.js): Google
+  // takes the site name it shows above the address from it ("Blot", not
+  // "blot.im")
+  res.locals.homepage = true;
   res.locals.mainClass = "home-content";
   // Every template, in /templates' order, for the carousel (index.html)
   res.locals.homeTemplates = withLoading(popular(templates));

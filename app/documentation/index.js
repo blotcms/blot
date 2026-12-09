@@ -1,5 +1,6 @@
 const config = require("config");
 const trailTitle = require("./trail-title");
+const pageTitle = require("./page-title");
 const Express = require("express");
 const redirector = require("./redirector");
 const home = require("./home");
@@ -8,6 +9,27 @@ const { join } = require("path");
 const documentation = Express.Router();
 
 const VIEW_DIRECTORY = config.views_directory;
+
+// One address per page, for search engines: /pricing/, /Pricing and
+// /index.html each redirect to the page's own address, its query kept.
+// Only the documentation's own sections are lowercased: elsewhere a path
+// can hold a token (/updates/cancel/...) or a tag as it was written.
+const LOWERCASE =
+  /^\/(templates|how|developers|about|pricing|contact|terms|privacy|watch)(\/|$)/i;
+
+documentation.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  // Never a redirect to another host: "//example.com/" (or "/\")
+  if (/^\/[/\\]/.test(req.path)) return next();
+  let path = req.path;
+  if (path === "/index.html") path = "/";
+  if (path.length > 1) path = path.replace(/\/+$/, "") || "/";
+  if (/[A-Z]/.test(path) && !/\.[a-z0-9]+$/i.test(path) && LOWERCASE.test(path))
+    path = path.toLowerCase();
+  if (path === req.path) return next();
+  const query = req.originalUrl.indexOf("?");
+  res.redirect(301, path + (query === -1 ? "" : req.originalUrl.slice(query)));
+});
 
 // The pages built ahead, when the image was built (./prerender.js)
 documentation.use(require("./prerendered"));
@@ -69,10 +91,11 @@ for (const path of directories) {
   );
 }
 
-// The page's address, for the Open Graph tags (partials/head.html)
+// The page's address, for its canonical link and the Open Graph tags
+// (partials/head.html): without the query, so /templates?ref=x names
+// /templates
 documentation.use((req, res, next) => {
-  res.locals.canonicalURL =
-    config.protocol + config.host + req.originalUrl.split("?")[0];
+  res.locals.canonicalURL = config.protocol + config.host + req.path;
   next();
 });
 
@@ -93,6 +116,14 @@ const DESCRIPTIONS = new Map([
     "A reference for people building Blot templates: the template engine and what it gives each view.",
   ],
   ["/questions", "Questions people have asked about Blot, and the answers."],
+  [
+    "/watch",
+    "A short video introducing Blot, which turns a folder into a website.",
+  ],
+  [
+    "/terms",
+    "The terms of using Blot. You own what you publish and you can cancel at any time.",
+  ],
 ]);
 
 documentation.use((req, res, next) => {
@@ -104,6 +135,24 @@ documentation.use((req, res, next) => {
 documentation.get("/pricing", (req, res, next) => {
   const { price, annualPrice } = req.app.locals;
   res.locals.description = `Blot costs ${price} per month per site, or ${annualPrice} per year. Hosting, every template, a custom domain and support are included.`;
+  // The plans as schema.org offers (./structured-data.js)
+  const plans = require("models/plans");
+  const offer = (interval) => {
+    const plan = plans.current(interval);
+    return {
+      "@type": "Offer",
+      price: (plan.amount / 100).toFixed(2),
+      priceCurrency: plan.currency.toUpperCase(),
+      url: config.protocol + config.host + "/pricing",
+    };
+  };
+  res.locals.schema = {
+    "@type": "SoftwareApplication",
+    name: "Blot",
+    applicationCategory: "WebApplication",
+    operatingSystem: "Web",
+    offers: [offer("month"), offer("year")],
+  };
   next();
 });
 
@@ -125,6 +174,9 @@ documentation.get(
 );
 
 documentation.use(require("./selected"));
+
+// The page's schema.org markup, set as it renders
+documentation.use(require("./structured-data"));
 
 // The other public pages put the documentation's layout inside too, as
 // Pricing does (css/public-pages.css): the title in the left column, so
@@ -234,7 +286,7 @@ documentation.get("/templates/for-:type", (req, res, next) => {
   const view = `templates/for-${req.params.type}/index`;
   res.render(view, (err, html) => {
     if (err) return next();
-    res.send(html);
+    res.send(pageTitle(html, res.locals));
   });
 });
 
@@ -263,6 +315,10 @@ documentation.get("/templates/search/:query", async (req, res, next) => {
     res.locals.allTemplates = withLoading(
       rankedSlugs.map((slug) => bySlug.get(slug)).filter(Boolean)
     );
+    // A search is a page for whoever ran it, not for search engines, and
+    // one that finds nothing is missing
+    res.locals.noindex = true;
+    if (!res.locals.allTemplates.length) res.status(404);
 
     res.render("templates/search");
   } catch (err) {
@@ -284,7 +340,7 @@ documentation.get("/templates/:template", (req, res, next) => {
       else res.locals.layout = layout;
       return next();
     }
-    res.send(html);
+    res.send(pageTitle(html, res.locals));
   });
 });
 
@@ -329,7 +385,7 @@ documentation.use(function (req, res, next) {
 
   res.render(view, (err, html) => {
     if (err) return next(err);
-    res.send(trailTitle(html));
+    res.send(pageTitle(trailTitle(html), res.locals));
   });
 });
 
