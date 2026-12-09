@@ -19,12 +19,16 @@ const LABELS = {
   "dev-to": "DEV",
   hashnode: "Hashnode",
   ghost: "Ghost",
+  goodreads: "Goodreads",
   instagram: "Instagram",
+  linkedin: "LinkedIn",
   medium: "Medium",
+  "movable-type": "Movable Type",
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
   wordpress: "WordPress",
+  "write-as": "Write.as",
   x: "X",
 };
 

@@ -9,6 +9,7 @@ const identifyNameServers = require("./identifyNameServers");
 // triggerAutoSSL() below pokes a user-set hostname; fetch it in the sandbox like
 // the other user-controlled URLs. See app/sandbox/README.md.
 const sandboxFetch = require("sandbox/fetch");
+const cdnSite = require("helper/cdnSpike/site");
 const { rateLimit } = require("express-rate-limit");
 const Domain = express.Router();
 
@@ -16,10 +17,10 @@ const ip = config.ip;
 const ipv6 = config.ipv6;
 const host = config.host;
 
-// What the Domain page shows: the custom domain, and any pending
-// verification problem stored in the session. Reads only the session and
-// the blog, no DNS.
-function domainLocals(req, res) {
+// What the Domain page shows: the custom domain, any pending verification
+// problem stored in the session, and the name a CDN site's domain points at.
+// Reads the session, the blog and one Redis hash, no DNS.
+async function domainLocals(req, res) {
   res.locals.domainBase = res.locals.dashboardBase + "/domain";
 
   const blogID = req.blog.id;
@@ -47,6 +48,19 @@ function domainLocals(req, res) {
   res.locals.ip = ip;
   res.locals.ipv6 = ipv6;
 
+  // A site the maintainer has put on its own CDN zone (#3259) has a name
+  // under host.blot.im, which its domain points at instead of blot.im. A
+  // root domain can only reach it through CNAME flattening or ALIAS, since
+  // the zone has no fixed address to give out. The zone serves, and holds a
+  // certificate for, only the domain it was set up with, so a site whose
+  // domain has changed since points at blot.im until the zone is moved.
+  const cdn = await cdnSite.stored(blogID);
+  res.locals.cdnTarget =
+    cdn && cdn.edge && normalizeHostname(customDomain) === cdn.host
+      ? cdn.edge
+      : "";
+  res.locals.cnameTarget = res.locals.cdnTarget || host;
+
   if (activeWarning) {
     res.locals.lastChecked = moment(activeWarning.lastChecked).fromNow();
     res.locals.nameservers = activeWarning.nameservers;
@@ -66,8 +80,12 @@ function domainLocals(req, res) {
   }
 }
 
-Domain.use((req, res, next) => {
-  domainLocals(req, res);
+Domain.use(async (req, res, next) => {
+  try {
+    await domainLocals(req, res);
+  } catch (err) {
+    return next(err);
+  }
   res.locals.breadcrumbs.add("Domain", "domain");
   next();
 });

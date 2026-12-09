@@ -12,19 +12,37 @@
         <tr>
             <td>CNAME</td>
             <td>{{subdomain}} <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
-            <td>blot.im <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
+            <td>{{cnameTarget}} <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
             <td>3600 <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
         </tr>
         {{/subdomain}}
         {{^subdomain}}
+        {{#cdnTarget}}
+        <tr>
+            <td>CNAME</td>
+            <td>@ <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
+            <td>{{cdnTarget}} <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
+            <td>3600 <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
+        </tr>
+        {{/cdnTarget}}
+        {{^cdnTarget}}
         <tr>
             <td>A</td>
             <td>@ <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
             <td>{{ip}} <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
             <td>3600 <button type="button" class="copy"><span class="icon-copy"></span> Copy</button></td>
         </tr>
+        {{/cdnTarget}}
         {{/subdomain}}
     </tbody>
 </table>
+
+{{^subdomain}}
+{{#cdnTarget}}
+<p style="margin-bottom:0">
+    A record on the root of a domain can only point at a name if your DNS provider supports CNAME flattening or ALIAS records. If yours doesn't, use <code>www.{{apexDomain}}</code> instead, or move your DNS to <a target="_blank" href="https://www.cloudflare.com/">Cloudflare</a>, which flattens it for you.
+</p>
+{{/cdnTarget}}
+{{/subdomain}}
 
 

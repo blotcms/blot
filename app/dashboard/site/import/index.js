@@ -123,9 +123,13 @@ Import.use(require("./sources/dev-to/router"));
 Import.use(require("./sources/hashnode/router"));
 Import.use(require("./sources/ghost/router"));
 Import.use(require("./sources/instagram/router"));
+Import.use(require("./sources/linkedin/router"));
 Import.use(require("./sources/medium/router"));
+Import.use(require("./sources/movable-type/router"));
 Import.use(require("./sources/x/router"));
+Import.use(require("./sources/write-as/router"));
 Import.use(require("./sources/tumblr/router"));
+Import.use(require("./sources/goodreads/router"));
 Import.use(require("./sources/feed/router"));
 
 module.exports = Import;
