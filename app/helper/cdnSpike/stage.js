@@ -1,39 +1,50 @@
-// Puts the site's pages and the versioned files they use into replicated
-// storage (#3259), so a location that doesn't hold a page fetches it from the
-// nearest storage region (~100 ms) instead of from us (~700 ms from far
+// Fills the site's storage cache with its pages right after a run's full
+// purge (#3259), so a location that doesn't hold a page gets it from the
+// nearest storage region (~50 ms) instead of from us (~700 ms from far
 // away).
 //
+// The zone's storage cache (the CDN's replicated "perma-cache") keeps each
+// cached file in a folder for the zone's cache version, and every full purge
+// moves it to a new, empty one. So a run waits for the purge's new version,
+// uploads every page into that folder while the bypass rule still sends
+// readers to us, and deletes the old folders once the bypass is off. No
+// storage region can serve a page from before the purge, so there is no
+// replication to wait for. A page staging misses (pagination past the
+// crawl's limit, a view only a query string reaches) is fetched from us on
+// its first request and kept by the storage cache in the same way.
+//
+// The folder layout isn't documented. If the CDN changes it, staged pages
+// are simply never found and every page comes from us once per location:
+// slower, never wrong.
+//
 // Pages are found by crawling the origin-only host from the home page, which
-// renders them exactly as the CDN would receive them. Each page is uploaded
-// only when its hash changed since the last run, and a page the crawl no
-// longer finds is deleted, so storage never brings back a deleted post.
-// Versioned files (/_cdn/...) never change at a path, so each is uploaded
-// once.
+// renders them exactly as the CDN would receive them.
 const crypto = require("crypto");
 const https = require("https");
-const config = require("config");
-const client = require("models/client");
 const storage = require("./storage");
 
 const PREFIX = "/_cdn/";
+const ROOT = "__bcdn_perma_cache__/";
 const MAX_PAGES = 2000;
-// Larger pages and files stay with the fallback, so staging holds a few
-// files in memory at once and never a whole video
+// Larger pages stay with the storage cache's own fetch, so staging holds a
+// few pages in memory at once
 const MAX_BYTES = 2 * 1024 * 1024;
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
-// Pages whose answer depends on the query string: the stored-pages rule
-// leaves these to us (rules.js), so they are never stored
+// Pages whose answer depends on the query string: the dynamic rule keeps
+// them out of the storage cache (rules.js), so they are never stored
 const DYNAMIC = /^\/search(\/|$)/;
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 20000;
 const USER_AGENT = "Blot CDN prototype";
 const LOOPBACK = "127.0.0.1";
-// Types the crawl stores; anything else is left to the fallback
+// Types the crawl stores; anything else is left to the storage cache
 const STORED =
   /^(text\/html|application\/rss\+xml|application\/xml|text\/xml|text\/plain|application\/atom\+xml)/;
 const WARM_POSTS = 5;
+// Files the warmed pages link to that are warmed too, at most
+const WARM_FILES = 20;
 const SEEDS = ["/", "/feed.rss", "/sitemap.xml", "/robots.txt"];
 
+// Left by the design with a storage origin; setup.js deletes them
 const keys = {
   pages: (blogID) => `blog:${blogID}:cdnSpike:stored`,
   assets: (blogID) => `blog:${blogID}:cdnSpike:assets`,
@@ -41,20 +52,30 @@ const keys = {
 
 const sha = (buffer) => crypto.createHash("sha1").update(buffer).digest("hex");
 
-// The file in storage a page's path is served from
-function storagePath(pathname) {
-  const decoded = pathname
-    .split("/")
-    .map((segment) => {
-      try {
-        return decodeURIComponent(segment);
-      } catch (e) {
-        return segment;
-      }
-    })
-    .join("/");
-  if (decoded.endsWith("/")) return decoded.slice(1) + "index.html";
-  return decoded.slice(1);
+function decode(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch (e) {
+    return segment;
+  }
+}
+
+// The zone's folder for a cache version
+function folder(zoneName, version) {
+  return `${ROOT}pullzone__${zoneName}__${version}/`;
+}
+
+// The file in the storage cache a page's path is served from: each segment
+// decoded, the last wrapped in "___" and holding "___file___", so "/" is
+// "_______/___file___" and "/page/2" is "page/___2___/___file___". The cache
+// seems to fold case and drop a trailing slash, so a path where that could
+// pick another page's file returns null and is left to the cache itself.
+function cachePath(pathname) {
+  const segments = pathname.split("/").slice(1).map(decode);
+  if (segments.length > 1 && segments[segments.length - 1] === "") return null;
+  if (segments.some((s) => s !== s.toLowerCase())) return null;
+  const last = segments.pop() || "_";
+  return [...segments, `___${last}___`, "___file___"].join("/");
 }
 
 async function pool(items, worker) {
@@ -158,15 +179,15 @@ function links(html, pageURL, hosts) {
   return { pages, assets };
 }
 
-// Calls onPage(path, body) for each page as it arrives and keeps only its
-// hash, so memory doesn't grow with the size of the site
+// Calls onPage(path, body, type) for each page as it arrives and keeps only
+// its hash, so memory doesn't grow with the size of the site
 async function crawl(originHost, publicHost, onPage) {
   const base = "https://" + originHost;
   const hosts = [originHost, publicHost];
   const seen = new Set(SEEDS);
   const queue = SEEDS.slice();
   const pages = new Map();
-  const assets = new Set();
+  const files = new Map();
   let home = 0;
   let homeError = null;
   let homeLinks = [];
@@ -192,11 +213,11 @@ async function crawl(originHost, publicHost, onPage) {
       if (res.status !== 200 || res.tooBig) return;
       if (!STORED.test(res.type)) return;
       pages.set(path, sha(res.body));
-      await onPage(path, res.body);
+      await onPage(path, res.body, res.type);
       if (!res.type.startsWith("text/html")) return;
       const found = links(res.body.toString("utf8"), base + path, hosts);
       if (path === "/") homeLinks = found.pages;
-      for (const asset of found.assets) assets.add(asset);
+      files.set(path, [...new Set(found.assets)]);
       for (const page of found.pages) {
         if (seen.has(page) || seen.size > MAX_PAGES) continue;
         seen.add(page);
@@ -205,31 +226,37 @@ async function crawl(originHost, publicHost, onPage) {
     });
   }
 
-  return { pages, assets, home, homeError, homeLinks };
+  return { pages, files, home, homeError, homeLinks };
 }
 
-async function stage(blogID, originHost, publicHost, storageName) {
+// zone is { name, version, storage }: the pull zone's name and its cache
+// version since the purge, and the storage zone behind its storage cache
+async function stage(originHost, publicHost, zone) {
   const started = Date.now();
-  const stored = await client.hGetAll(keys.pages(blogID));
-  const result = { pages: 0, uploaded: 0, deleted: 0, assets: 0 };
+  const into = folder(zone.name, zone.version);
+  const result = { pages: 0, uploaded: 0 };
 
-  // Uploaded as the crawl finds them; the hashes are recorded only once the
-  // crawl has succeeded, below
-  const changed = new Map();
-  const { pages, assets, home, homeError, homeLinks } = await crawl(
+  const { pages, files, home, homeError, homeLinks } = await crawl(
     originHost,
     publicHost,
-    async (path, body) => {
-      const hash = sha(body);
-      if (stored[path] === hash) return;
-      await storage.put(storageName, storagePath(path), body);
-      changed.set(path, hash);
+    async (path, body, type) => {
+      const file = cachePath(path);
+      if (!file) return;
+      await storage.put(zone.storage, into + file, body, type);
+      result.uploaded++;
     }
   );
   result.pages = pages.size;
 
+  if (home !== 200)
+    throw new Error(
+      homeError
+        ? `home page failed: ${homeError}`
+        : `home page answered ${home}`
+    );
+
   // What to warm: the home page, the feed and the newest posts, in the
-  // order the home page lists them
+  // order the home page lists them, then the files those pages use
   const newest = [];
   for (const path of homeLinks) {
     if (newest.length === WARM_POSTS) break;
@@ -237,60 +264,32 @@ async function stage(blogID, originHost, publicHost, storageName) {
     if (/^\/(page|tagged|search|archives)(\/|$)/.test(path)) continue;
     if (pages.has(path)) newest.push(path);
   }
-  result.warm = ["/", "/feed.rss", ...newest].filter((p) => pages.has(p));
+  const warmPages = ["/", "/feed.rss", ...newest].filter((p) => pages.has(p));
+  const warmFiles = new Set();
+  for (const path of warmPages)
+    for (const file of files.get(path) || [])
+      if (warmFiles.size < WARM_FILES) warmFiles.add(file);
+  result.warm = [...warmPages, ...warmFiles];
   result.homeHash = pages.get("/") || null;
-
-  // A crawl that failed part-way must not delete what it didn't reach
-  if (home !== 200)
-    throw new Error(
-      homeError
-        ? `home page failed: ${homeError}`
-        : `home page answered ${home}`
-    );
-  const previous = Object.keys(stored).length;
-  const safeToDelete = pages.size >= previous / 2;
-
-  for (const [path, hash] of changed) {
-    await client.hSet(keys.pages(blogID), path, hash);
-    result.uploaded++;
-  }
-
-  // Storage would keep serving pages the crawl missed, deleted posts
-  // included, so a crawl this short leaves storage out of use
-  if (!safeToDelete)
-    throw new Error(
-      `crawl found ${pages.size} of ${previous} stored pages; not deleting`
-    );
-
-  const gone = Object.keys(stored).filter((path) => !pages.has(path));
-  await pool(gone, async (path) => {
-    await storage.remove(storageName, storagePath(path));
-    await client.hDel(keys.pages(blogID), path);
-    result.deleted++;
-  });
-
-  const known = new Set(await client.sMembers(keys.assets(blogID)));
-  const fresh = [...assets].filter((path) => !known.has(path));
-  await pool(fresh, async (path) => {
-    let res;
-    try {
-      res = await get(
-        config.cdn.origin + "/" + path.slice(PREFIX.length),
-        MAX_FILE_BYTES
-      );
-    } catch (err) {
-      return;
-    }
-    // A file left out of storage is fetched from the CDN host by the zone's
-    // script, and staged again next run
-    if (res.status !== 200 || res.tooBig) return;
-    await storage.put(storageName, storagePath(path), res.body);
-    await client.sAdd(keys.assets(blogID), path);
-    result.assets++;
-  });
 
   result.seconds = +((Date.now() - started) / 1000).toFixed(1);
   return result;
 }
 
-module.exports = { stage, storagePath, links, PREFIX, keys };
+// Deletes the zone's folders for earlier cache versions. Resolves with how
+// many it deleted.
+async function prune(zone) {
+  const keep = folder(zone.name, zone.version).slice(ROOT.length, -1);
+  const prefix = `pullzone__${zone.name}__`;
+  let deleted = 0;
+  for (const entry of await storage.list(zone.storage, ROOT)) {
+    const name = entry.ObjectName;
+    if (!entry.IsDirectory || !name.startsWith(prefix) || name === keep)
+      continue;
+    await storage.remove(zone.storage, ROOT + name + "/");
+    deleted++;
+  }
+  return deleted;
+}
+
+module.exports = { stage, prune, cachePath, folder, links, PREFIX, keys };

@@ -1,15 +1,14 @@
 // Makes and takes down the CDN resources that serve one site (#3259): a
-// replicated storage zone for its pages, a pull zone that fetches from the
-// site's origin-only host, the zone's script, and the hostname readers use,
-// with its certificate. The site's CDN settings (site.js) are written last
+// replicated storage zone, a pull zone that fetches from the site's
+// origin-only host and uses the storage zone as its storage cache, and the
+// hostname readers use, with its certificate. The zone runs on edge rules
+// alone (rules.js), with no script. The site's CDN settings (site.js) are written last
 // and removed first, so the site is never served by half a setup.
 //
 // The hostname must already point at the zone, through a name Blot controls
 // (see README.md, Domains): the certificate is issued over HTTP. A root
 // domain can't, since it can't be a CNAME without the DNS host flattening it,
 // so it is refused.
-const fs = require("fs");
-const path = require("path");
 const config = require("config");
 const client = require("models/client");
 const flushProxies = require("helper/flushProxies");
@@ -17,7 +16,7 @@ const api = require("./api");
 const site = require("./site");
 const rules = require("./rules");
 const { keys: stagedKeys } = require("./stage");
-const { originHost, fallbackHost } = require("./index");
+const { originHost } = require("./index");
 
 // Where the storage zone's copies live: its main region and the replicas,
 // as for the first prototype zone
@@ -52,9 +51,6 @@ const ZONE = {
   FollowRedirects: false,
   VerifyOriginSSL: true,
 };
-
-const SCRIPT = fs.readFileSync(path.join(__dirname, "edge-script.txt"), "utf8");
-const MIDDLEWARE = 2;
 
 const CERT_TRIES = 10;
 const CERT_WAIT_MS = 15 * 1000;
@@ -105,28 +101,16 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     const zone = await api.call("/pullzone", {
       Name: name,
       OriginUrl: "https://" + originHost(handle),
+      PermaCacheStorageZoneId: storage.Id,
       ...ZONE,
     });
     made.zoneID = zone.Id;
     log("pull zone", zone.Id, name + ".b-cdn.net");
 
-    const script = await api.call("/compute/script", {
-      Name: name,
-      ScriptType: MIDDLEWARE,
-      Code: SCRIPT.replace(
-        "{{ORIGIN}}",
-        "https://" + fallbackHost(handle)
-      ).replace("{{ASSETS}}", config.cdn.origin),
-    });
-    made.scriptID = script.Id;
-    await api.call(`/compute/script/${script.Id}/publish`, {});
-    await api.call(`/pullzone/${zone.Id}`, { MiddlewareScriptId: script.Id });
-    log("script", script.Id);
-
     // The bypass stays on until the site is switched on from its Flags page,
     // as setEnabled(false) leaves it: until then no change starts a run, so
     // nothing would purge a page the zone kept
-    const rule = await rules.ensure(zone.Id, storage.Name);
+    const rule = await rules.ensure(zone.Id);
     await api.setRule(zone.Id, rule.bypass, true);
     log("rules");
 
@@ -146,7 +130,7 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
 
     // A request to an origin-only host before now got a redirect, since the
     // site had no settings, and the proxy keeps it until a purge
-    await flushProxies([originHost(handle), fallbackHost(handle)]);
+    await flushProxies([originHost(handle)]);
     return site.get(blogID);
   } catch (err) {
     log("setup failed, taking down what was made:", err.message);
@@ -190,8 +174,7 @@ async function teardown({ blogID, log = console.log }) {
 
   // Flushes stop purging the origin-only hosts once the settings are gone,
   // so empty them now: a page cached there must not outlive a later change
-  if (made.handle)
-    await flushProxies([originHost(made.handle), fallbackHost(made.handle)]);
+  if (made.handle) await flushProxies([originHost(made.handle)]);
 
   const failed = await remove(made, log);
   if (failed.length)
@@ -203,6 +186,7 @@ async function teardown({ blogID, log = console.log }) {
 
 // Deletes each resource that exists, checking its name first: only what
 // setup made for this site is deleted. Resolves with the ones it couldn't.
+// A site set up before the zones ran without a script also has a scriptID.
 async function remove(made, log) {
   const steps = [
     ["/pullzone/", made.zoneID],
