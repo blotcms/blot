@@ -24,6 +24,7 @@ const LABELS = {
   ghost: "Ghost",
   goodreads: "Goodreads",
   instagram: "Instagram",
+  threads: "Threads",
   letterboxd: "Letterboxd",
   linkedin: "LinkedIn",
   medium: "Medium",

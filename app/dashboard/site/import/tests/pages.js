@@ -10,6 +10,7 @@ describe("import pages", function () {
     "ghost",
     "flickr",
     "instagram",
+    "threads",
     "linkedin",
     "medium",
     "movable-type",
