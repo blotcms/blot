@@ -760,7 +760,9 @@ function markdownService() {
   // By default Turndown escapes it (_Hey_ becomes \_Hey\_) since it assumes the
   // input is pure HTML; the importer wants the Markdown, so nothing is escaped.
   turndown.escape = (text) => text;
-  turndown.keep(["audio", "video", "iframe"]);
+  // A details block has no Markdown form: kept as HTML, its summary stays
+  // its summary rather than running into the text after it
+  turndown.keep(["audio", "video", "iframe", "details"]);
   return turndown;
 }
 
