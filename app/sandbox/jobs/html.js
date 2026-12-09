@@ -617,6 +617,7 @@ function markdownService() {
   const { gfm } = require("turndown-plugin-gfm");
 
   turndown = new Turndown({
+    headingStyle: "atx", // "# Heading", not the default underline
     bulletListMarker: "-", // defaults to *
     codeBlockStyle: "fenced", // defaults to indented
     emDelimiter: "*", // defaults to _
