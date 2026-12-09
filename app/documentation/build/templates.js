@@ -43,13 +43,15 @@ const categories = [
       "profile",
       "organization",
     ],
-    // The files it publishes and apps to write them in, under its
-    // introduction (template-list.html), then a link to the rest
+    // The files it publishes and up to five apps to write them in, under
+    // its introduction (template-list.html), then a link to the rest
     files: ["markdown", "word-documents", "google-docs", "html"],
     tools: [
       ["obsidian", "Obsidian"],
       ["ia-writer", "iA Writer"],
       ["ulysses", "Ulysses"],
+      ["bear", "Bear"],
+      ["typora", "Typora"],
     ],
     moreTools: ["/how/tools/all-text-editors", "More text editors"],
   },
@@ -90,6 +92,8 @@ const categories = [
       ["obsidian", "Obsidian"],
       ["the-archive", "The Archive"],
       ["emacs", "Emacs"],
+      ["vim", "Vim"],
+      ["sublime-text", "Sublime Text"],
     ],
     moreTools: ["/how/tools/all-text-editors", "More text editors"],
   },
@@ -135,7 +139,7 @@ const fileTypes = () => {
     types[slug] = {
       href,
       name,
-      icon: `<svg class="template-type-icon"${attributes}>${inner}</svg>`,
+      icon: `<svg${attributes}>${inner}</svg>`,
     };
   return types;
 };

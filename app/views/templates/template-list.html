@@ -21,20 +21,21 @@
          block below -->
     <div class="template-type-about">
       {{{sidebar}}}
-      <!-- The files it publishes and apps to make them, each a tile as
-           /how/files has them on phones (css/blot.css), two to a row; the
-           apps end in a link to the rest -->
+      <!-- The files it publishes, each a white card as /how/files has them
+           on phones (css/blot.css), one to a row; then apps to make them in
+           cells as the homepage's Tools (index.html, css/home.css
+           .tool-cells), two to a row, ending in a link to the rest -->
       <div class="template-type-list">
         <h2>Files</h2>
-        <ul class="template-type-tiles" role="list">
+        <ul class="template-type-files" role="list">
           {{#categoryFiles}}<li><a href="{{href}}">{{{icon}}}<span>{{name}}</span></a></li>{{/categoryFiles}}
         </ul>
       </div>
       <div class="template-type-list">
         <h2>Tools</h2>
-        <ul class="template-type-tiles" role="list">
-          {{#categoryTools}}<li><a href="{{href}}"><img class="template-type-icon" src="{{#cdn}}{{icon}}{{/cdn}}" width="24" height="24" alt=""><span>{{name}}</span></a></li>{{/categoryTools}}
-          {{#moreTools}}<li><a class="template-type-more" href="{{href}}" aria-label="{{label}}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>{{/moreTools}}
+        <ul class="tool-cells" role="list">
+          {{#categoryTools}}<li><a href="{{href}}"><span class="tool-cells-icon"><img src="{{#cdn}}{{icon}}{{/cdn}}" width="32" height="32" alt=""></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>{{/categoryTools}}
+          {{#moreTools}}<li><a href="{{href}}" aria-label="{{label}}"><span class="tool-cells-icon template-type-more"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span></a></li>{{/moreTools}}
         </ul>
       </div>
     {{/sidebar}}

@@ -323,10 +323,8 @@ background {
   }
 }
 
-/* Its files and its tools, a column each: a heading in the Colors and
-   Fonts labels' type (.template-customise-heading), then the tiles two to
-   a row, each white card as /how/files has them on phones
-   (css/card-grid.css): the 24px icon beside the name, which wraps */
+/* Its files and its tools, a column each, each list under a heading in
+   the Colors and Fonts labels' type (.template-customise-heading) */
 .wide-page .template-type-list h2 {
   margin: 0;
   padding: 0 0 6px;
@@ -338,9 +336,10 @@ background {
   text-transform: none;
 }
 
-.wide-page .template-type-tiles {
+/* The files, a white card each as /how/files has them on phones
+   (css/card-grid.css), one to a row: the 24px icon beside the name */
+.wide-page .template-type-files {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   max-width: none;
   margin: 0;
@@ -348,16 +347,15 @@ background {
   list-style: none;
 }
 
-.wide-page .template-type-tiles li {
+.wide-page .template-type-files li {
   margin: 0;
 }
 
-.template-type-tiles a {
+.template-type-files a {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  height: 100%;
   min-height: 48px;
   padding: 8px 8px 8px 10px;
   border-radius: 8px;
@@ -373,43 +371,42 @@ background {
   transition: box-shadow 150ms ease;
 }
 
-.template-type-tiles a:hover {
+.template-type-files a:hover {
   box-shadow:
     var(--card-ring-hover),
     var(--card-drop);
 }
 
-.template-type-tiles a:focus-visible {
+.template-type-files a:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
 }
 
-.template-type-tiles span {
-  min-width: 0;
-}
-
-.template-type-icon {
+.template-type-files svg {
   display: block;
   flex: none;
   width: 24px;
   height: 24px;
 }
 
-img.template-type-icon {
-  border-radius: 5px;
+/* The tools in cells as the homepage's Tools (css/home.css, .tool-cells),
+   two to a row, their faint lines fading to white. Room above the first
+   row for its lines, which reach 8px past it */
+.template-type-list > .tool-cells {
+  margin-top: 10px;
 }
 
-/* The rest of the apps: a narrow tile with three dots, as the template
-   page's Every font (.template-font-more) */
-.template-type-tiles .template-type-more {
+/* The rest of the apps: three dots where an app's icon would be */
+.template-type-list .template-type-more {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  width: 54px;
-  padding: 8px 0;
   color: rgb(51, 51, 51);
 }
 
-.template-type-more svg {
-  display: block;
+.template-type-list .template-type-more svg {
+  width: 16px;
+  height: 16px;
   fill: currentColor;
 }
 
