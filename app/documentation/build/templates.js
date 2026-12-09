@@ -43,6 +43,15 @@ const categories = [
       "profile",
       "organization",
     ],
+    // The files it publishes and apps to write them in, under its
+    // introduction (template-list.html), then a link to the rest
+    files: ["markdown", "word-documents", "google-docs", "html"],
+    tools: [
+      ["obsidian", "Obsidian"],
+      ["ia-writer", "iA Writer"],
+      ["ulysses", "Ulysses"],
+    ],
+    moreTools: ["/how/tools/all-text-editors", "More text editors"],
   },
   // Art and Photography, merged; Design's templates are under All
   {
@@ -57,6 +66,13 @@ const categories = [
       "event",
       "links",
     ],
+    files: ["images", "markdown"],
+    tools: [
+      ["lightroom", "Lightroom"],
+      ["darktable", "darktable"],
+      ["flickr", "Flickr"],
+    ],
+    moreTools: ["/how/tools/all-images", "More image tools"],
   },
   {
     name: "Research",
@@ -69,6 +85,13 @@ const categories = [
       "cv",
       "wireframe",
     ],
+    files: ["markdown", "org", "html", "word-documents"],
+    tools: [
+      ["obsidian", "Obsidian"],
+      ["the-archive", "The Archive"],
+      ["emacs", "Emacs"],
+    ],
+    moreTools: ["/how/tools/all-text-editors", "More text editors"],
   },
 ];
 
@@ -95,6 +118,37 @@ const sidebarForCategory = (slug) => {
   const sidebarPath = path.join(sidebarsDirectory, `${slug}.html`);
   if (!fs.existsSync(sidebarPath)) return null;
   return fs.readFileSync(sidebarPath, "utf8");
+};
+
+// Each file type's tile under a type's introduction (template-list.html):
+// its icon exactly as its card on /how/files draws it
+// (how/supported_file_grid.html, inline SVG) and its name, keyed by slug
+const fileTypes = () => {
+  const grid = fs.readFileSync(
+    path.join(viewsDirectory, "../how/supported_file_grid.html"),
+    "utf8"
+  );
+  const card =
+    /<a href="(\/how\/files\/([a-z-]+))"><svg class="card-grid-icon"([^>]*)>([\s\S]*?)<\/svg><span class="card-grid-name">([^<]+)<\/span>/g;
+  const types = {};
+  for (const [, href, slug, attributes, inner, name] of grid.matchAll(card))
+    types[slug] = {
+      href,
+      name,
+      icon: `<svg class="template-type-icon"${attributes}>${inner}</svg>`,
+    };
+  return types;
+};
+
+// Each tool's tile: its guide and its icon in views/how/tools/icons,
+// whatever the icon's extension
+const toolIcons = path.join(viewsDirectory, "../how/tools/icons");
+const toolTile = ([slug, name]) => {
+  const icon = fs
+    .readdirSync(toolIcons)
+    .find((file) => path.parse(file).name === slug);
+  if (!icon) throw new Error(`No icon for the tool ${slug} in ${toolIcons}`);
+  return { href: "/how/tools/" + slug, name, icon: "/how/tools/icons/" + icon };
 };
 
 const cdn = () => (text, render) => `{{#cdn}}${render(text)}{{/cdn}}`;
@@ -623,6 +677,16 @@ module.exports = async () => {
       {
         category: category.slug,
         categoryName: category.name,
+        categoryFiles: category.files.map((slug) => {
+          const type = fileTypes()[slug];
+          if (!type) throw new Error(`No file type ${slug} on /how/files`);
+          return type;
+        }),
+        categoryTools: category.tools.map(toolTile),
+        moreTools: {
+          href: category.moreTools[0],
+          label: category.moreTools[1],
+        },
         categories: categories.map((c) => ({
           ...c,
           selected: c.slug === category.slug ? "selected" : "",

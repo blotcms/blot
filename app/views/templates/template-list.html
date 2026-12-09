@@ -2,7 +2,7 @@
      homepage's Templates row (css/home.css): the title on the left, the
      dashboard's list controls (css/list-controls.css) on the right, then the
      homepage's cards. A type's page has a breadcrumb for its title, then its
-     notes, then the controls across the page above the cards. -->
+     notes with the controls beside its files and tools. -->
 <div class="home wide-page">
   <section class="home-row home-grid" aria-labelledby="templates-heading">
     {{^categoryName}}
@@ -16,10 +16,27 @@
 
     {{#sidebar}}
     <!-- The type's notes on the cards' four columns (templates/sidebars/,
-         css/blot.css): a paragraph across two, then its files and tools -->
+         css/blot.css): a paragraph across two, then its files, its tools
+         and, across the last two, the types and search, which close the
+         block below -->
     <div class="template-type-about">
       {{{sidebar}}}
-    </div>
+      <!-- The files it publishes and apps to make them, each a tile as
+           /how/files has them on phones (css/blot.css), two to a row; the
+           apps end in a link to the rest -->
+      <div class="template-type-list">
+        <h2>Files</h2>
+        <ul class="template-type-tiles" role="list">
+          {{#categoryFiles}}<li><a href="{{href}}">{{{icon}}}<span>{{name}}</span></a></li>{{/categoryFiles}}
+        </ul>
+      </div>
+      <div class="template-type-list">
+        <h2>Tools</h2>
+        <ul class="template-type-tiles" role="list">
+          {{#categoryTools}}<li><a href="{{href}}"><img class="template-type-icon" src="{{#cdn}}{{icon}}{{/cdn}}" width="24" height="24" alt=""><span>{{name}}</span></a></li>{{/categoryTools}}
+          {{#moreTools}}<li><a class="template-type-more" href="{{href}}" aria-label="{{label}}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>{{/moreTools}}
+        </ul>
+      </div>
     {{/sidebar}}
 
     <div class="templates-controls">
@@ -47,6 +64,9 @@
         />
       </div>
     </div>
+    {{#sidebar}}
+    </div>
+    {{/sidebar}}
 
     <p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
 

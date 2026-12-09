@@ -254,43 +254,79 @@ background {
 }
 
 /* A type's page's notes, between the title and the cards
-   (templates/sidebars/), across the first two of the cards' four columns:
-   a paragraph in the type of the fonts page's (css/public-pages.css,
-   .font-page-about), then its files and its tools under it, a column
-   each, so they line up with the cards. Full width on narrower screens */
+   (templates/sidebars/), on the cards' four columns: a paragraph across
+   the first two in the type of the fonts page's (css/public-pages.css,
+   .font-page-about), then under it its files in the first column, its
+   tools in the second and the types and search across the last two, at
+   the bottom on the right, where /templates has them. Narrower, two
+   columns: the files and tools side by side, the controls under them */
 .template-type-about {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px var(--home-gap);
-  max-width: calc(50% - var(--home-gap) / 2);
   margin-top: 16px;
 }
 
 .template-type-intro {
-  grid-column: 1 / -1;
+  grid-column: 1 / span 2;
 }
 
 .template-type-intro p {
   margin: 0;
 }
 
+/* Placed, so the files and tools go under the paragraph rather than
+   into the columns beside it */
+.template-type-intro + .template-type-list {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.template-type-list + .template-type-list {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+.template-type-about .templates-controls {
+  grid-row: 2;
+  grid-column: 3 / span 2;
+  align-self: end;
+}
+
 @media (max-width: 1080px) {
   .template-type-about {
-    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .template-type-intro {
+    grid-column: 1 / -1;
+  }
+
+  .template-type-about .templates-controls {
+    grid-row: 3;
+    grid-column: 1 / -1;
   }
 }
 
-/* Under a type's notes, the types and the search on the right, where
-   they are on /templates, so the types don't move between the pages */
-.template-type-about + .templates-controls {
-  grid-column: 1 / -1;
-  margin-top: 24px;
+/* On phones the files across the page, then the tools, then the
+   controls, each list's tiles two to a row as /how/files has them */
+@media (max-width: 768px) {
+  .template-type-intro + .template-type-list,
+  .template-type-list + .template-type-list {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .template-type-about .templates-controls {
+    grid-row: auto;
+  }
 }
 
-/* Each list's heading in the Colors and Fonts labels' type
-   (.template-customise-heading), then a row for each file or tool: its
-   20px icon and its name */
+/* Its files and its tools, a column each: a heading in the Colors and
+   Fonts labels' type (.template-customise-heading), then the tiles two to
+   a row, each white card as /how/files has them on phones
+   (css/card-grid.css): the 24px icon beside the name, which wraps */
 .wide-page .template-type-list h2 {
   margin: 0;
   padding: 0 0 6px;
@@ -302,8 +338,9 @@ background {
   text-transform: none;
 }
 
-.wide-page .template-type-list ul {
+.wide-page .template-type-tiles {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   max-width: none;
   margin: 0;
@@ -311,29 +348,69 @@ background {
   list-style: none;
 }
 
-.wide-page .template-type-list li {
+.wide-page .template-type-tiles li {
   margin: 0;
 }
 
-.template-type-list a {
+.template-type-tiles a {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-color);
-  font-size: 14px;
-  line-height: 20px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 48px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: #343433;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
   text-decoration: none;
+  transition: box-shadow 150ms ease;
 }
 
-.template-type-list a:hover span {
-  text-decoration: underline;
+.template-type-tiles a:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
 }
 
-.template-type-list img {
+.template-type-tiles a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.template-type-tiles span {
+  min-width: 0;
+}
+
+.template-type-icon {
+  display: block;
   flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+}
+
+img.template-type-icon {
+  border-radius: 5px;
+}
+
+/* The rest of the apps: a narrow tile with three dots, as the template
+   page's Every font (.template-font-more) */
+.template-type-tiles .template-type-more {
+  justify-content: center;
+  width: 54px;
+  padding: 8px 0;
+  color: rgb(51, 51, 51);
+}
+
+.template-type-more svg {
+  display: block;
+  fill: currentColor;
 }
 
 @media (max-width: 768px) {
