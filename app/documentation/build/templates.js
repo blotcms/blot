@@ -538,7 +538,7 @@ const withLoading = (list) =>
   }));
 
 // A paragraph's text as a description of at most 160 characters
-const describe = (paragraph) => {
+const summarize = (paragraph) => {
   if (!paragraph) return undefined;
   const text = paragraph
     .replace(/<[^>]*>/g, "")
@@ -749,7 +749,7 @@ module.exports = async () => {
     // Its title and its description in search results: the intro's text
     templateData.pageMeta = pageMeta({
       title: `${template.name} template`,
-      description: describe(templateData.intro),
+      description: summarize(templateData.intro),
     });
 
     templateData.folder_preview = folderPreviewForTemplate(
