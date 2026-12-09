@@ -13,6 +13,11 @@ Sources (sources/<name>/):
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
+  flickr       Flickr data export zips (JSON and photos), one or several, each up
+               to 5 GB (large uploads, below): photo_<id>.json and albums.json
+               found in any of the zips, and each public photo's file by the
+               id in its name; private, friends and family photos and videos
+               are never read
   instagram    Instagram "Download your information" zips (JSON), one or
                several, each up to 5 GB (large uploads, below): posts_*.json, or
                media.json in the 2020 layout, found in any of the zips, and the

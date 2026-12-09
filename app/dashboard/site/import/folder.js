@@ -16,6 +16,7 @@ const LABELS = {
   arena: "Are.na",
   blogger: "Blogger",
   feed: "Feed",
+  flickr: "Flickr",
   ghost: "Ghost",
   instagram: "Instagram",
   medium: "Medium",
