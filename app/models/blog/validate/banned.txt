@@ -49,6 +49,7 @@ default
 discover
 original
 cdn
+host
 all
 css
 images

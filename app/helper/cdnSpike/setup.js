@@ -5,15 +5,17 @@
 // alone (rules.js), with no script. The site's CDN settings (site.js) are written last
 // and removed first, so the site is never served by half a setup.
 //
-// The hostname must already point at the zone, through a name Blot controls
-// (see README.md, Domains): the certificate is issued over HTTP. A root
-// domain can't, since it can't be a CNAME without the DNS host flattening it,
-// so it is refused.
+// The hostname reaches the zone through a name Blot controls,
+// <label>.host.<host> (dns.js), which setup points at the zone. The customer's
+// domain must already be a CNAME to that name: the certificate is issued
+// over HTTP. A root domain can't be a CNAME without its DNS provider's ALIAS
+// or flattening, so it is refused here.
 const config = require("config");
 const client = require("models/client");
 const flushProxies = require("helper/flushProxies");
 const api = require("./api");
 const site = require("./site");
+const dns = require("./dns");
 const rules = require("./rules");
 const { keys: stagedKeys } = require("./stage");
 const { originHost } = require("./index");
@@ -73,7 +75,16 @@ function validHost(host) {
 
 // Makes every resource, or none: a failure takes down what was made so far.
 // Resolves with the site's settings.
-async function setup({ blogID, handle, name, host, log = console.log }) {
+// With pointDNS false, setup leaves the name Blot controls alone: for a
+// hostname whose DNS points at the zone some other way.
+async function setup({
+  blogID,
+  handle,
+  name,
+  host,
+  pointDNS = true,
+  log = console.log,
+}) {
   if (!config.bunny.secret) throw new Error("no CDN API key");
   if (!blogID || !handle) throw new Error("which site?");
   if (!validName(name)) throw new Error(`bad resource name: ${name}`);
@@ -86,6 +97,14 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     throw new Error("a teardown didn't finish: run it again first");
 
   const made = { name, host, handle };
+  const records = dns.records();
+  const edge = dns.edgeName(host);
+  const target = name + ".b-cdn.net";
+  if (pointDNS) {
+    const found = await records.current(edge);
+    if (found && found.target !== target && found.target !== dns.proxyTarget())
+      throw new Error(`${edge} already points at ${found.target}`);
+  }
 
   try {
     const storage = await api.call("/storagezone", {
@@ -106,6 +125,12 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     });
     made.zoneID = zone.Id;
     log("pull zone", zone.Id, name + ".b-cdn.net");
+
+    if (pointDNS) {
+      await records.point(edge, target);
+      made.edge = edge;
+      log("dns", edge, "->", target);
+    }
 
     // The bypass stays on until the site is switched on from its Flags page,
     // as setEnabled(false) leaves it: until then no change starts a run, so
@@ -134,6 +159,10 @@ async function setup({ blogID, handle, name, host, log = console.log }) {
     return site.get(blogID);
   } catch (err) {
     log("setup failed, taking down what was made:", err.message);
+    if (made.edge)
+      await records
+        .fallback(made.edge)
+        .catch((e) => log("could not repoint", made.edge, e.message));
     const failed = await remove(made, log);
     if (failed.length) log("delete these by hand:", failed.join(", "));
     throw err;
@@ -175,6 +204,12 @@ async function teardown({ blogID, log = console.log }) {
   // Flushes stop purging the origin-only hosts once the settings are gone,
   // so empty them now: a page cached there must not outlive a later change
   if (made.handle) await flushProxies([originHost(made.handle)]);
+
+  // Readers reach the proxy again; the customer's domain still points here
+  if (made.edge) {
+    await dns.records().fallback(made.edge);
+    log("dns", made.edge, "->", dns.proxyTarget());
+  }
 
   const failed = await remove(made, log);
   if (failed.length)
@@ -225,4 +260,19 @@ async function remove(made, log) {
   return failed;
 }
 
-module.exports = { setup, teardown, validHost, validName };
+// Sends readers to the proxy instead of the zone, or back to the zone
+async function fallback({ blogID, log = console.log }) {
+  const made = await site.stored(blogID);
+  if (!made || !made.edge) throw new Error("the site has no DNS name of ours");
+  await dns.records().fallback(made.edge);
+  log("readers now reach the proxy");
+}
+
+async function resume({ blogID, log = console.log }) {
+  const made = await site.stored(blogID);
+  if (!made || !made.edge) throw new Error("the site has no DNS name of ours");
+  await dns.records().point(made.edge, made.name + ".b-cdn.net");
+  log("readers now reach the zone");
+}
+
+module.exports = { setup, teardown, fallback, resume, validHost, validName };
