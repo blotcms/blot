@@ -84,7 +84,8 @@ describe("X importer", function () {
           },
         })
       );
-      expect(html).toContain("Tom &amp; Jerry &lt;3 @ada<br>");
+      // Escaped for Markdown too, so "<3" stays as written
+      expect(html).toContain("Tom &amp; Jerry \\&lt;3 @ada<br>");
       expect(html).toContain(
         'second line <a href="https://example.com/a">https://example.com/a</a></p>'
       );

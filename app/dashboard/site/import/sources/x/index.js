@@ -1,5 +1,6 @@
 const fs = require("fs-extra");
 const readZip = require("dashboard/site/import/helper/read_zip");
+const plainText = require("dashboard/site/import/helper/plain_text");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
 
@@ -128,7 +129,7 @@ function toHTML(tweet) {
   for (const item of media(tweet))
     if (item.url) text = text.split(item.url).join("");
 
-  const html = escape(text.trim())
+  const html = plainText(text.trim())
     .replace(/\uE000(\d+)\uE000/g, (_, index) => {
       const href = escape(links[Number(index)]);
       return `<a href="${href}">${href}</a>`;
