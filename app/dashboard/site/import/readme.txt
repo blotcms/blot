@@ -12,6 +12,10 @@ Sources (sources/<name>/):
   squarespace  Squarespace's WordPress XML export, through the WordPress converter
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
+  dev-to       DEV export zip: articles.json (the comments in the same zip are
+               never read), or articles.json on its own. The Markdown of each
+               article is converted to HTML by pandoc in the sandbox
+               (helper/markdown_html.js) for the stages that follow
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   instagram    Instagram "Download your information" zips (JSON), one or
                several, each up to 5 GB (large uploads, below): posts_*.json, or
@@ -19,17 +23,30 @@ Sources (sources/<name>/):
                images they name, read a few posts at a time and re-encoded in
                the sandbox (helper/local_images.js); stories, reels, messages
                and videos are never read
+  linkedin     LinkedIn "Get a copy of your data" zip: only the articles in
+               Articles/Articles/*.html, read by the sandbox's
+               "linkedin-article" reader (the CSVs in the same zip are never
+               read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
+  movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of
+               entries with BODY, EXTENDED BODY, EXCERPT and tags; comments and
+               pings are never read, and there is no permalink
   x            X (Twitter) archive zips, one or several, each up to 5 GB (large
                uploads, below): data/tweets*.js and data/account.js, and the
                photos in data/tweets_media that the tweets name, read a few
                tweets at a time (helper/archive_images.js) and re-encoded in
                the sandbox; a photo the archive lacks is linked for the import
                to download; videos are linked, never read
+  write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
+               blog's posts, and the posts in no blog as drafts; the Markdown
+               is rendered to HTML by helper/markdown_to_html.js so images are
+               downloaded like any other source's
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
+  goodreads    Goodreads library export (goodreads_library_export.csv): only the
+               books with a review are imported; private notes are never read
   feed         RSS, Atom or JSON Feed, by address or upload, or the feed.json
                in a Micro.blog archive (.bar)
 

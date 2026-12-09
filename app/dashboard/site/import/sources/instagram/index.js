@@ -5,6 +5,8 @@ const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
 const archiveImages = require("dashboard/site/import/helper/archive_images");
 
+const { BATCH_BYTES } = archiveImages;
+
 // An Instagram export (Accounts Centre → Your information and permissions →
 // Download your information, in JSON) is a zip of JSON files and the media
 // they name. Only the posts are read, in one of two layouts:
@@ -182,10 +184,15 @@ function nameOf(caption) {
 // The entry for a post. Its photos are refs to files in the archives, which
 // are read when the entry is written (see main).
 function entry(post, find) {
+  // A post's photos are read together, so past one batch's worth the rest
+  // are left out
   const refs = [];
+  let bytes = 0;
   for (const uri of post.uris) {
     const ref = find(uri);
-    if (ref) refs.push({ ...ref, base: posix.basename(uri) });
+    if (!ref || (refs.length && bytes + ref.size > BATCH_BYTES)) continue;
+    bytes += ref.size;
+    refs.push({ ...ref, base: posix.basename(uri) });
   }
   const html = captionHtml(post.caption);
   if (!html && !refs.length) return null;

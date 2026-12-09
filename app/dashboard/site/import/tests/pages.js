@@ -5,14 +5,19 @@ describe("import pages", function () {
     "wordpress",
     "squarespace",
     "substack",
+    "dev-to",
     "ghost",
     "instagram",
+    "linkedin",
     "medium",
+    "movable-type",
     "tumblr",
     "blogger",
     "arena",
+    "goodreads",
     "feed",
     "x",
+    "write-as",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

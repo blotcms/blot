@@ -16,13 +16,18 @@ const LABELS = {
   arena: "Are.na",
   blogger: "Blogger",
   feed: "Feed",
+  "dev-to": "DEV",
   ghost: "Ghost",
+  goodreads: "Goodreads",
   instagram: "Instagram",
+  linkedin: "LinkedIn",
   medium: "Medium",
+  "movable-type": "Movable Type",
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
   wordpress: "WordPress",
+  "write-as": "Write.as",
   x: "X",
 };
 

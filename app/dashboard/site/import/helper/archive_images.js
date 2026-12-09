@@ -89,4 +89,4 @@ function preparer(archives, entries) {
   };
 }
 
-module.exports = { batched, load, preparer };
+module.exports = { BATCH_BYTES, batched, load, preparer };
