@@ -23,6 +23,9 @@ Sources (sources/<name>/):
                read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
+  movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of
+               entries with BODY, EXTENDED BODY, EXCERPT and tags; comments and
+               pings are never read, and there is no permalink
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key

@@ -21,6 +21,7 @@ const LABELS = {
   instagram: "Instagram",
   linkedin: "LinkedIn",
   medium: "Medium",
+  "movable-type": "Movable Type",
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",

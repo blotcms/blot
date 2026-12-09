@@ -9,6 +9,7 @@ describe("import pages", function () {
     "instagram",
     "linkedin",
     "medium",
+    "movable-type",
     "tumblr",
     "blogger",
     "arena",
