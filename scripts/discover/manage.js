@@ -8,6 +8,7 @@
 //   node scripts/discover/manage.js text <post URL or ID> on|off
 //   node scripts/discover/manage.js title <post URL or ID> on|off
 //   node scripts/discover/manage.js set-text <post URL or ID> "<text>"
+//   node scripts/discover/manage.js set-title <post URL or ID> "<title>"
 //   node scripts/discover/manage.js remove-site <host, handle or blog ID>
 //
 // list prints the posts newest first, with their IDs; --all includes the
@@ -26,6 +27,7 @@ function usage(message) {
       "       node scripts/discover/manage.js text <post URL or ID> on|off\n" +
       "       node scripts/discover/manage.js title <post URL or ID> on|off\n" +
       '       node scripts/discover/manage.js set-text <post URL or ID> "<text>"\n' +
+      '       node scripts/discover/manage.js set-title <post URL or ID> "<title>"\n' +
       "       node scripts/discover/manage.js remove-site <host, handle or blog ID>"
   );
   process.exit(2);
@@ -132,6 +134,17 @@ async function main(argv) {
       throw new Error("Not on Discover: " + args[0]);
     const post = await Discover.setText(id, args[1]);
     console.log(post.text ? "Text set for" : "Text cleared for", id);
+    return;
+  }
+
+  // The card's own title in place of the post's; "" goes back to the post's
+  if (command === "set-title") {
+    if (args.length !== 2) usage();
+    const id = await postID(args[0]);
+    if (!(await Discover.get(id)))
+      throw new Error("Not on Discover: " + args[0]);
+    const post = await Discover.setTitle(id, args[1]);
+    console.log(post.title ? "Title set for" : "Title cleared for", id);
     return;
   }
 

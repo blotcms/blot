@@ -1,0 +1,208 @@
+const fs = require("fs-extra");
+const { posix } = require("path");
+const readZip = require("dashboard/site/import/helper/read_zip");
+const plainText = require("dashboard/site/import/helper/plain_text");
+const importEntries = require("dashboard/site/import/helper/import_entries");
+const lifecycle = require("dashboard/site/import/lifecycle");
+
+// An Instagram export (Accounts Centre → Your information and permissions →
+// Download your information, in JSON) is a zip of JSON files and the media
+// they name. Only the posts are read, in one of two layouts:
+//
+//   posts_1.json, posts_2.json...   (your_instagram_activity/content/ in a
+//     recent export, content/ in an older one) an array of
+//     { title, creation_timestamp, media: [{ uri, title, creation_timestamp }] }
+//     whose strings are UTF-8 bytes written as \u00XX escapes (see repair)
+//
+//   media.json   (the 2020 layout) { photos: [{ caption, taken_at, path }] },
+//     with proper UTF-8. Its stories and profile pictures are never read.
+//
+// Stories, reels, messages, followers and the rest of the archive are never
+// opened. The export has no public URLs and no post addresses: a media file's
+// path in the zip is the only name it has. Videos are not imported: no job in
+// the sandbox checks them, so only JPEG, PNG, GIF and WebP images are kept,
+// each decoded and encoded again in the sandbox (helper/local_images.js).
+
+const POSTS = /(^|\/)posts_(\d+)\.json$/i;
+const LEGACY = /(^|\/)media\.json$/i;
+const IMAGE = /\.(jpe?g|png|gif|webp)$/i;
+
+const NO_POSTS =
+  "This zip has no posts. When you request your export from Instagram, choose JSON as the format, and upload the .zip file without unzipping it.";
+const TOO_BIG =
+  "This export is too large to import. Request a smaller date range from Instagram, with the media quality set to low, and import each export in turn.";
+
+// Instagram writes each UTF-8 byte of a string as one \u00XX escape, so a
+// parsed string holds the bytes as characters. Anything that already holds a
+// character above U+00FF, or isn't valid UTF-8 as bytes, is left as it is.
+function repair(value) {
+  if (typeof value !== "string") return "";
+  for (let i = 0; i < value.length; i++)
+    if (value.charCodeAt(i) > 0xff) return value;
+  const fixed = Buffer.from(value, "latin1").toString("utf8");
+  return fixed.includes("�") ? value : fixed;
+}
+
+// A caption as paragraphs, keeping its line breaks
+function captionHtml(caption) {
+  return caption
+    .replace(/\r\n?/g, "\n")
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map(
+      (paragraph) =>
+        "<p>" + plainText(paragraph).replace(/\n/g, "<br>") + "</p>"
+    )
+    .join("\n");
+}
+
+function hashtags(caption) {
+  const tags = new Set();
+  const pattern = /(^|[^\p{L}\p{N}_&])#([\p{L}\p{N}_]+)/gu;
+  let match;
+  while ((match = pattern.exec(caption))) tags.add(match[2]);
+  return [...tags];
+}
+
+function seconds(value) {
+  return Number.isFinite(value) && value > 0 ? value * 1000 : undefined;
+}
+
+// A posts_*.json file as { caption, time, uris } for each post
+function fromPosts(json) {
+  if (!Array.isArray(json)) return [];
+  return json
+    .filter((post) => post && typeof post === "object")
+    .map((post) => {
+      const media = (Array.isArray(post.media) ? post.media : []).filter(
+        (item) => item && typeof item === "object"
+      );
+      const first = media.find((item) => repair(item.title).trim());
+      return {
+        caption:
+          repair(post.title).trim() || (first ? repair(first.title) : ""),
+        time:
+          seconds(post.creation_timestamp) ||
+          seconds(media[0] && media[0].creation_timestamp),
+        uris: media.map((item) => item.uri).filter((uri) => uri),
+      };
+    });
+}
+
+// The 2020 layout's media.json: its photos, as above
+function fromLegacy(json) {
+  if (!json || !Array.isArray(json.photos)) return [];
+  return json.photos
+    .filter((photo) => photo && typeof photo === "object" && photo.path)
+    .map((photo) => {
+      const time = Date.parse(photo.taken_at);
+      return {
+        caption: typeof photo.caption === "string" ? photo.caption.trim() : "",
+        time: Number.isFinite(time) ? time : undefined,
+        uris: [photo.path],
+      };
+    });
+}
+
+function parse(files, path, convert) {
+  try {
+    return convert(JSON.parse(files.get(path).toString("utf8")));
+  } catch (error) {
+    return [];
+  }
+}
+
+// The file in the archive a path in the export names. Only used as a key: its
+// name never becomes a path, and a name that isn't a plain image file is not
+// looked up.
+function finder(files) {
+  let names;
+  return function find(uri) {
+    if (typeof uri !== "string" || !IMAGE.test(uri)) return null;
+    if (files.has(uri)) return files.get(uri);
+    names = names || [...files.keys()];
+    const found = names.find((name) => name.endsWith("/" + uri));
+    return found ? files.get(found) : null;
+  };
+}
+
+// The post has no title, so the build takes one from its file's name: the
+// caption's first few words, without their # and @, or "Photo". The
+// same post in a later export gets the same name, so its files are the same.
+const NAME_WORDS = 6;
+
+function nameOf(caption) {
+  const words = caption
+    .replace(/https?:\/\/\S+/g, " ")
+    .match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu);
+  return words ? words.slice(0, NAME_WORDS).join(" ") : "Photo";
+}
+
+function entry(post, find) {
+  const images = [];
+  for (const uri of post.uris) {
+    const data = find(uri);
+    if (data) images.push({ name: posix.basename(uri), data });
+  }
+  const html = captionHtml(post.caption);
+  if (!html && !images.length) return null;
+
+  return {
+    title: "",
+    slug: nameOf(post.caption),
+    html,
+    images,
+    page: false,
+    draft: false,
+    tags: hashtags(post.caption),
+    dateStamp: post.time,
+    created: post.time,
+    updated: post.time,
+    metadata: {},
+  };
+}
+
+async function main(sourceFile, outputDirectory, status) {
+  await fs.emptyDir(outputDirectory);
+  status("Reading Instagram export");
+
+  let files;
+  try {
+    files = await readZip(sourceFile);
+  } catch (error) {
+    if (/too (large|many)/.test(error.message))
+      throw new Error(TOO_BIG, { cause: error });
+    throw error;
+  }
+
+  const posts = [];
+  const sorted = (pattern) =>
+    [...files.keys()]
+      .filter((path) => pattern.test(path))
+      .sort((a, b) => {
+        const number = (path) => Number(pattern.exec(path)[2] || 0);
+        return number(a) - number(b) || (a < b ? -1 : 1);
+      });
+  for (const path of sorted(POSTS))
+    for (const post of parse(files, path, fromPosts)) posts.push(post);
+  for (const path of sorted(LEGACY))
+    for (const post of parse(files, path, fromLegacy)) posts.push(post);
+
+  const find = finder(files);
+  const entries = [];
+  for (const post of posts) {
+    lifecycle.check();
+    const made = entry(post, find);
+    if (made) entries.push(made);
+  }
+
+  if (!entries.length) throw new Error(NO_POSTS);
+
+  return importEntries(entries, outputDirectory, status);
+}
+
+module.exports = main;
+module.exports.repair = repair;
+module.exports.hashtags = hashtags;
+module.exports.nameOf = nameOf;

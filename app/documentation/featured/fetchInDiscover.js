@@ -2,18 +2,18 @@
 // (app/blog/routes/verify.js): true, false, or null when it doesn't say (it
 // didn't answer, or a Blot without that route answered). host is a user-set
 // custom domain (blog.domain); fetch it in the sandbox so an internal address
-// can't be reached. See app/sandbox/README.md.
-const sandboxFetch = require("sandbox/fetch");
+// can't be reached, paced by ./limitedFetch. See app/sandbox/README.md.
+const limitedFetch = require("./limitedFetch");
 
 module.exports = async function fetchInDiscover(host) {
   try {
     // A status other than 2xx is an error of the fetch
-    const response = await sandboxFetch.one(
+    const response = await limitedFetch(
       {
         url: "https://" + host + "/verify/discover",
         kind: "text",
         maxBytes: 4096,
-        timeoutMs: 5000,
+        timeoutMs: 15000,
       },
       { label: "featured/fetchInDiscover" }
     );
