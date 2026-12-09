@@ -13,17 +13,16 @@ const VIEW_DIR = path.resolve(__dirname + "/../../views");
 // (such as a checkout inside .claude/worktrees) unless told to allow them
 const ALLOW_DOTFILES = { dotfiles: "allow" };
 
-// A template without an error.html of its own: a plain page, not an error
+// A 404 on a template without an error.html of its own: a plain page, not an
+// error. Other errors keep the bad-render page below, which says the template
+// is at fault.
 function isMissingErrorView(err) {
   return !!err && err.code === "NO_VIEW" && err.view === "error.html";
 }
 
-function sendPlainErrorPage(res, status) {
-  res.status(status);
-  res.sendFile(
-    VIEW_DIR + (status === 404 ? "/error-404.html" : "/error.html"),
-    ALLOW_DOTFILES
-  );
+function sendNotFoundPage(res) {
+  res.status(404);
+  res.sendFile(VIEW_DIR + "/error-404.html", ALLOW_DOTFILES);
 }
 
 module.exports = function register(blog) {
@@ -57,7 +56,7 @@ module.exports = function register(blog) {
 
     res.status(404);
     res.renderView("error.html", function (err) {
-      if (isMissingErrorView(err)) return sendPlainErrorPage(res, 404);
+      if (isMissingErrorView(err)) return sendNotFoundPage(res);
       next(err);
     });
 
@@ -105,13 +104,10 @@ module.exports = function register(blog) {
     // bad-render handler below
     if (err.pageNotFound) return notFound(req, res, () => next());
 
-    // A route that rendered error.html itself (search.js) on a template
-    // without one
-    if (isMissingErrorView(err))
-      return sendPlainErrorPage(
-        res,
-        res.statusCode >= 400 ? res.statusCode : 404
-      );
+    // A route that rendered error.html itself (search.js's 404) on a
+    // template without one
+    if (isMissingErrorView(err) && res.statusCode === 404)
+      return sendNotFoundPage(res);
 
     let status = 400;
 
@@ -139,8 +135,8 @@ module.exports = function register(blog) {
         res.send(output);
       },
       function (renderErr) {
-        if (isMissingErrorView(renderErr))
-          return sendPlainErrorPage(res, status || 400);
+        if (isMissingErrorView(renderErr) && status === 404)
+          return sendNotFoundPage(res);
         next(renderErr);
       }
     );
