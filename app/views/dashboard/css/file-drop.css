@@ -188,3 +188,12 @@ form.dashboard-form .file-drop__empty[hidden] {
   width: 14px;
   height: 14px;
 }
+
+/* The progress of a chunked upload (js/chunked-upload.js), under the drop zone */
+.file-drop__progress[hidden] {
+  display: none;
+}
+
+.file-drop__progress progress {
+  width: 100%;
+}

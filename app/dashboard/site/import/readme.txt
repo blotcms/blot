@@ -12,13 +12,26 @@ Sources (sources/<name>/):
   squarespace  Squarespace's WordPress XML export, through the WordPress converter
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
+  dev-to       DEV export zip: articles.json (the comments in the same zip are
+               never read), or articles.json on its own. The Markdown of each
+               article is converted to HTML by pandoc in the sandbox
+               (helper/markdown_html.js) for the stages that follow
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
-  instagram    Instagram "Download your information" zip (JSON): posts_*.json, or
-               media.json in the 2020 layout, and the images they name, which
-               are re-encoded in the sandbox (helper/local_images.js); stories,
-               reels, messages and videos are never read
+  instagram    Instagram "Download your information" zips (JSON), one or
+               several, each up to 5 GB (large uploads, below): posts_*.json, or
+               media.json in the 2020 layout, found in any of the zips, and the
+               images they name, read a few posts at a time and re-encoded in
+               the sandbox (helper/local_images.js); stories, reels, messages
+               and videos are never read
+  linkedin     LinkedIn "Get a copy of your data" zip: only the articles in
+               Articles/Articles/*.html, read by the sandbox's
+               "linkedin-article" reader (the CSVs in the same zip are never
+               read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
+  movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of
+               entries with BODY, EXTENDED BODY, EXCERPT and tags; comments and
+               pings are never read, and there is no permalink
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
   write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
@@ -30,6 +43,8 @@ Sources (sources/<name>/):
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
+  goodreads    Goodreads library export (goodreads_library_export.csv): only the
+               books with a review are imported; private notes are never read
   feed         RSS, Atom or JSON Feed, by address or upload, or the feed.json
                in a Micro.blog archive (.bar)
 
@@ -39,5 +54,40 @@ HTML to Markdown and writes the files. Uploaded archives are read in the
 sandbox (helper/read_zip.js), and HTML from an export is parsed only in the
 sandbox's parse-html job (helper/html_assets.js), never in Node.
 
-Upload importers share upload_router.js. request.js is the form at the top of
-the Import page that asks the maintainer to import a site by hand.
+Upload importers share upload_router.js. Most take one file of up to 30 MB, the
+most the dashboard parses in one request, and are called with its path:
+run(path, job, options). An importer whose exports are bigger opts in with
+`large: true`:
+
+  uploadRouter({ slug, label, extensions: [".zip"], large: true,
+                 run: (archives, job, options) => promise })
+
+Its form (see views/dashboard/import/instagram.html) uploads one or more zips,
+each of up to 5 GB (imports.IMPORTER_MAX_SIZE) and at most 20 of them
+(imports.IMPORTER_MAX_FILES), a piece at a time into the bucket with the browser
+script app/views/js/chunked-upload.js, which the Blot export's restore page
+uses too (export/imports.js, helper/uploads_router.js), and then posts the form
+once with each upload's ID as uploadID. The form must have `data-chunked-upload`,
+`data-upload-url="{{{uploadURL}}}"` and the other data- attributes that page
+shows, a file input with `multiple`, and the progress element. The limits keep
+the unit's temporary disk in bounds: the import's output and then its ZIP are
+written there.
+
+archives is an array of opened Archive objects (helper/archive.js, which is
+export/restore/archive.js), one for each zip, in the order they were chosen. The
+zips are streamed from the bucket and never held in memory or on disk whole:
+
+  archive.names(prefix)            the names under prefix ("" is every file)
+  archive.has(name)
+  archive.buffer(name, maxBytes)   one small file, whole
+  archive.json(name, fallback)     a small JSON file, parsed
+  archive.each(names, fn)          fn(name, localPath) for each, in batches;
+                                   the temporary file goes after fn
+
+Read the files you want a batch at a time, and call lifecycle.check() between
+them so that cancelling the import works. The upload and its record are deleted
+once the import has finished or failed (the daily sweep in export/imports.js
+removes any that are left).
+
+request.js is the form at the top of the Import page that asks the maintainer to
+import a site by hand.

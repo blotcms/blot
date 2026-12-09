@@ -221,6 +221,7 @@ describe("sandbox parse-html job", function () {
     function markdownAsBefore(input) {
       const Turndown = require("turndown");
       const turndown = new Turndown({
+        headingStyle: "atx",
         bulletListMarker: "-",
         codeBlockStyle: "fenced",
         emDelimiter: "*",
@@ -249,7 +250,7 @@ describe("sandbox parse-html job", function () {
 
       const { outputs } = await markdown(posts[0]);
       expect(outputs[0].toString()).toBe(
-        "Title\n=====\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
+        "# Title\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
       );
     });
 
@@ -610,6 +611,35 @@ describe("sandbox parse-html job", function () {
       expect(meta.fields.published).toBe("");
       expect(meta.fields.canonical).toBe("");
       expect(outputs[0].toString()).toBe("");
+    });
+
+    it("reads a LinkedIn article's fields and its body without the heading and dates", async function () {
+      const page =
+        "<html><head><title>A &amp; B</title><style>p{}</style></head><body>" +
+        '<h1><a href="https://www.linkedin.com/pulse/a-b-1a2b/">A &amp; B</a></h1>' +
+        '<p class="created">Created on 2024-06-22 10:12</p>' +
+        '<p class="published">Published on 2024-06-23 08:00</p>' +
+        "<script>x()</script><p>Hello</p></body></html>";
+
+      const { meta, outputs } = await read("linkedin-article", page);
+
+      expect(meta.fields).toEqual({
+        title: "A & B",
+        canonical: "https://www.linkedin.com/pulse/a-b-1a2b/",
+        created: "2024-06-22 10:12",
+        published: "2024-06-23 08:00",
+      });
+      expect(outputs[0].toString()).toBe("<p>Hello</p>");
+    });
+
+    it("leaves out a LinkedIn date or link that isn't one", async function () {
+      const { meta } = await read(
+        "linkedin-article",
+        '<body><h1><a href="javascript:alert(1)">x</a></h1><p class="created">Created on soon</p><p>Hi</p></body>'
+      );
+      expect(meta.fields.canonical).toBe("");
+      expect(meta.fields.created).toBe("");
+      expect(meta.fields.published).toBe("");
     });
 
     it("takes Substack's widgets out of a post", async function () {

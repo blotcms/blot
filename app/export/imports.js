@@ -22,6 +22,13 @@ const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const PART_SIZE = 16 * 1024 * 1024;
 const MAX_SIZE = 100 * 1024 * 1024 * 1024;
 
+// A zip uploaded for an importer (dashboard/site/import/upload_router.js) is
+// held, with its import's output and the ZIP made from it, on the unit's
+// temporary disk, so each is capped well below a restore's, as are how many
+// one import takes
+const IMPORTER_MAX_SIZE = 5 * 1024 * 1024 * 1024;
+const IMPORTER_MAX_FILES = 20;
+
 class ImportError extends Error {
   constructor(message, status) {
     super(message);
@@ -69,14 +76,24 @@ async function save(uid, record) {
   await multi.exec();
 }
 
-// Starts an upload of a zip of size bytes. Resolves to { id, partSize, parts }.
-async function begin(uid, { name, size }) {
+function gigabytes(bytes) {
+  return Math.round(bytes / (1024 * 1024 * 1024)) + " GB";
+}
+
+// Starts an upload of a zip of size bytes, of at most maxSize. Resolves to
+// { id, partSize, parts }.
+async function begin(uid, { name, size }, { maxSize = MAX_SIZE } = {}) {
   size = Number(size);
 
   if (!Number.isInteger(size) || size < 1)
     throw new ImportError("Please choose a file to upload");
 
-  if (size > MAX_SIZE) throw new ImportError("This file is too large");
+  if (size > maxSize)
+    throw new ImportError(
+      maxSize < MAX_SIZE
+        ? "This file is too large: the most is " + gigabytes(maxSize)
+        : "This file is too large"
+    );
 
   const id = crypto.randomBytes(16).toString("hex");
   const objectName = objectKey(uid, id);
@@ -150,6 +167,22 @@ async function complete(uid, id) {
   await client.del(key.parts(uid, id));
 
   return get(uid, id);
+}
+
+// Deletes an upload of the person's: its zip in the bucket, whatever of the
+// upload is unfinished, and its records. Used once an importer has read it.
+// An export of one of their sites is never deleted, since it isn't theirs to
+// remove. Resolves quietly for an upload that is already gone.
+async function remove(uid, id) {
+  const record = await get(uid, id);
+
+  if (!record || record.from !== "upload") return;
+
+  if (record.state === "uploading" && record.uploadId)
+    await s3.abortMultipart(record.key, record.uploadId).catch(() => {});
+
+  await s3.deleteKeys([record.key]);
+  await client.del([key.record(uid, id), key.parts(uid, id)]);
 }
 
 // An import of an export of one of the person's own sites, which is read
@@ -242,6 +275,8 @@ module.exports = {
   KEEP_MS,
   PART_SIZE,
   MAX_SIZE,
+  IMPORTER_MAX_SIZE,
+  IMPORTER_MAX_FILES,
   ImportError,
   begin,
   complete,
@@ -249,6 +284,7 @@ module.exports = {
   get,
   objectKey,
   part,
+  remove,
   summarize,
   sweep,
   validID,
