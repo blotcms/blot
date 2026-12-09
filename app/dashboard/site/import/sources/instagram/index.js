@@ -3,11 +3,9 @@ const { posix } = require("path");
 const plainText = require("dashboard/site/import/helper/plain_text");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
-const {
-  BATCH_BYTES,
-  batched,
-  load,
-} = require("dashboard/site/import/helper/archive_batches");
+const archiveImages = require("dashboard/site/import/helper/archive_images");
+
+const { BATCH_BYTES } = archiveImages;
 
 // An Instagram export (Accounts Centre → Your information and permissions →
 // Download your information, in JSON) is a zip of JSON files and the media
@@ -43,8 +41,7 @@ const NO_POSTS =
 // The posts' JSON is read whole
 const MAX_JSON_BYTES = 64 * 1024 * 1024;
 
-// A photo bigger than this is left out. The photos of the posts being written
-// are read together (helper/archive_batches.js), so the heap stays small
+// A photo bigger than this is left out
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
 
 // Instagram writes each UTF-8 byte of a string as one \u00XX escape, so a
@@ -255,33 +252,13 @@ async function main(archives, outputDirectory, status) {
 
   if (!entries.length) throw new Error(NO_POSTS);
 
-  // The photos of a group of posts are read when the first of them is
-  // written, and let go when the next group's are
-  const batches = batched(entries);
-  let loaded = { batch: -1, data: new Map() };
-
-  async function prepare(made) {
-    if (loaded.batch !== made.batch) {
-      loaded = { batch: -1, data: new Map() };
-      loaded = {
-        batch: made.batch,
-        data: await load(archives, batches[made.batch]),
-      };
-    }
-
-    for (const ref of made.refs) {
-      const data = loaded.data.get(ref.archive + ":" + ref.name);
-      if (data) made.images.push({ name: ref.base, data });
-    }
-    delete made.refs;
-    return made;
-  }
-
-  return importEntries(entries, outputDirectory, status, { prepare });
+  return importEntries(entries, outputDirectory, status, {
+    prepare: archiveImages.preparer(archives, entries),
+  });
 }
 
 module.exports = main;
 module.exports.repair = repair;
 module.exports.hashtags = hashtags;
 module.exports.nameOf = nameOf;
-module.exports.batched = batched;
+module.exports.batched = archiveImages.batched;

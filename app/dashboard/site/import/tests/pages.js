@@ -6,6 +6,7 @@ describe("import pages", function () {
     "squarespace",
     "substack",
     "dev-to",
+    "hashnode",
     "ghost",
     "flickr",
     "instagram",
@@ -19,8 +20,10 @@ describe("import pages", function () {
     "goodreads",
     "feed",
     "x",
+    "letterboxd",
     "day-one",
     "write-as",
+    "bear-blog",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

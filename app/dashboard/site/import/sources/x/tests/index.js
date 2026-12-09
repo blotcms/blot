@@ -6,6 +6,8 @@ describe("X importer", function () {
   const fakeFetch = require("../../../helper/tests/fake_fetch");
   const { rejection } = fakeFetch;
   const zip = require("../../../helper/tests/zip");
+  const sharp = require("sharp");
+  const { Archive } = require("../../../helper/archive");
 
   const script = (items, name = "tweets") =>
     `window.YTD.${name}.part0 = ${JSON.stringify(items)}`;
@@ -186,6 +188,52 @@ describe("X importer", function () {
     });
   });
 
+  describe("photos", function () {
+    const withPhoto = tweet({
+      id_str: "1049",
+      full_text: "A photo https://t.co/img",
+      entities: { media: [{ url: "https://t.co/img", type: "photo" }] },
+      extended_entities: {
+        media: [
+          {
+            url: "https://t.co/img",
+            type: "photo",
+            media_url_https: "https://pbs.twimg.com/media/Fabc-1.jpg",
+            ext_alt_text: 'A "cat"',
+          },
+        ],
+      },
+    });
+
+    it("uses the archive's file, named tweet id, a dash and the photo's name", function () {
+      const asked = [];
+      const find = (file) => {
+        asked.push(file);
+        return { archive: 0, name: "data/tweets_media/" + file, size: 5 };
+      };
+      const entry = x.toEntry(withPhoto, find);
+      expect(asked).toEqual(["1049-Fabc-1.jpg"]);
+      expect(entry.refs).toEqual([
+        {
+          archive: 0,
+          name: "data/tweets_media/1049-Fabc-1.jpg",
+          size: 5,
+          base: "1049-Fabc-1.jpg",
+          alt: 'A "cat"',
+        },
+      ]);
+      expect(entry.html).not.toContain("pbs.twimg.com");
+    });
+
+    it("keeps the photo's address when the archive has no file for it", function () {
+      const entry = x.toEntry(withPhoto, () => null);
+      expect(entry.refs).toEqual([]);
+      expect(entry.html).toContain(
+        '<img src="https://pbs.twimg.com/media/Fabc-1.jpg" alt="A &quot;cat&quot;">'
+      );
+    });
+  });
+
   describe("import", function () {
     let directory, output;
 
@@ -199,7 +247,34 @@ describe("X importer", function () {
       await fs.remove(directory);
     });
 
-    const items = [
+    const photo = (color) =>
+      sharp({
+        create: { width: 8, height: 6, channels: 3, background: color },
+      })
+        .png()
+        .toBuffer();
+
+    // Runs the importer on zips on disk, as it is given the uploaded ones
+    async function run(...contents) {
+      const archives = [];
+      try {
+        for (const [index, files] of contents.entries()) {
+          const source = path.join(directory, `archive-${index}.zip`);
+          await zip(source, files);
+          archives.push(await Archive.open({ path: source }));
+        }
+        return await x(archives, output, () => {});
+      } finally {
+        archives.forEach((archive) => archive.close());
+      }
+    }
+
+    const written = () =>
+      require("../../../helper/walk")(output)
+        .map((file) => path.relative(output, file))
+        .sort();
+
+    const items = (media) => [
       {
         tweet: tweet({
           id_str: "1049",
@@ -209,79 +284,93 @@ describe("X importer", function () {
             urls: [],
             media: [{ url: "https://t.co/img", type: "photo" }],
           },
-          extended_entities: {
-            media: [
-              {
-                url: "https://t.co/img",
-                type: "photo",
-                media_url_https: "https://pbs.twimg.com/media/a.jpg",
-              },
-            ],
-          },
+          extended_entities: { media },
         }),
       },
       { tweet: tweet({ id_str: "2", full_text: "RT @ada: no" }) },
     ];
 
-    async function written() {
-      return require("../../../helper/walk")(output).map((file) =>
-        path.relative(output, file)
-      );
-    }
+    const photoItem = (name, alt) => ({
+      url: "https://t.co/img",
+      type: "photo",
+      media_url_https: "https://pbs.twimg.com/media/" + name,
+      ext_alt_text: alt,
+    });
 
-    it("imports a tweets.js file on its own", async function () {
-      const source = path.join(directory, "tweets.js");
-      await fs.outputFile(source, script(items));
-
-      const result = await x(source, output, () => {});
+    it("writes a tweet with the archive's own photo, in an archive under one folder", async function () {
+      const result = await run({
+        "twitter-2018/data/tweets.js": script(
+          items([photoItem("Fabc.png", "A red square")])
+        ),
+        "twitter-2018/data/tweets_media/1049-Fabc.png": await photo("#ff0000"),
+        "twitter-2018/data/tweets_media/999-Fother.png": await photo("#0000ff"),
+      });
       expect(result.imported).toBe(1);
 
-      const files = await written();
-      expect(files.length).toBe(1);
-      const post = await fs.readFile(path.join(output, files[0]), "utf8");
-      expect(files[0]).toBe("2018/10-10-A-photo-blot.txt");
+      const files = written();
+      expect(files.length).toBe(2);
+      expect(files).toContain("2018/10-10-A-photo-blot/post.txt");
+      const image = files.find((name) => name.endsWith(".png"));
+      expect(image).toMatch(/_1049-Fabc\.png$/);
+      expect((await sharp(path.join(output, image)).metadata()).format).toBe(
+        "png"
+      );
+
+      const post = await fs.readFile(
+        path.join(output, "2018/10-10-A-photo-blot/post.txt"),
+        "utf8"
+      );
       expect(post).toContain("Date: 2018-10-");
       expect(post).toContain("Tags: blot");
       expect(post).toContain("Link: /status/1049");
+      expect(post).toContain("![A red square](_1049-Fabc.png)");
       expect(post).toContain("A photo #blot");
-      expect(post).toContain("https://pbs.twimg.com/media/a.jpg");
+      expect(post).not.toContain("pbs.twimg.com");
       expect(post).not.toContain("t.co");
       expect(post).not.toContain("\n# ");
     });
 
-    it("reads only the tweets files of a zip, including parts", async function () {
-      const source = path.join(directory, "archive.zip");
-      await zip(source, {
-        "data/account.js":
-          'window.YTD.account.part0 = [{"account":{"accountId":"42"}}]',
-        "data/tweets-part1.js": script([
-          {
-            tweet: tweet({
-              id_str: "10",
-              in_reply_to_user_id_str: "42",
-              in_reply_to_status_id_str: "999",
-            }),
-          },
-        ]),
-        "data/tweets-part2.js": script([{ tweet: tweet({ id_str: "20" }) }]),
-        "data/direct-messages.js": "not read",
-        "tweets_media/1-a.jpg": "not read",
+    it("links a photo the archive has no file for, and never reads a video file it holds", async function () {
+      await run({
+        "data/tweets.js": script(items([photoItem("Fabc.png")])),
+        "data/tweets_media/1049-Fabc.mp4": "video",
       });
+      const post = await fs.readFile(
+        path.join(output, "2018/10-10-A-photo-blot.txt"),
+        "utf8"
+      );
+      expect(post).toContain("https://pbs.twimg.com/media/Fabc.png");
+      expect(written().filter((name) => /mp4$/.test(name))).toEqual([]);
+    });
 
-      const result = await x(source, output, () => {});
+    it("reads the tweets files of every zip, parts included, and nothing else", async function () {
+      const result = await run(
+        {
+          "data/account.js":
+            "window.YTD.account.part0 = [{account:{accountId:'42'}}]",
+          "data/tweets-part2.js": script([{ tweet: tweet({ id_str: "20" }) }]),
+          "data/direct-messages.js": "not read",
+        },
+        {
+          "data/tweets-part1.js": script([
+            {
+              tweet: tweet({
+                id_str: "10",
+                in_reply_to_user_id_str: "42",
+                in_reply_to_status_id_str: "999",
+              }),
+            },
+          ]),
+        }
+      );
       expect(result.imported).toBe(2);
     });
 
-    it("explains a file or zip without tweets", async function () {
-      const source = path.join(directory, "empty.zip");
-      await zip(source, { "data/account.js": "window.YTD.account.part0 = []" });
-      const error = await rejection(x(source, output, () => {}));
-      expect(error.message).toMatch(/Upload the data\/tweets\.js file/);
-
-      const plain = path.join(directory, "nothing.js");
-      await fs.outputFile(plain, "hello");
-      const other = await rejection(x(plain, output, () => {}));
-      expect(other.message).toMatch(/tweets\.js/);
+    it("explains a zip without tweets", async function () {
+      const error = await rejection(
+        run({ "data/account.js": "window.YTD.account.part0 = []" })
+      );
+      expect(error.message).toMatch(/No tweets found/);
     });
   });
 });

@@ -4,7 +4,7 @@ const importEntries = require("dashboard/site/import/helper/import_entries");
 const {
   batched,
   load,
-} = require("dashboard/site/import/helper/archive_batches");
+} = require("dashboard/site/import/helper/archive_images");
 const lifecycle = require("dashboard/site/import/lifecycle");
 
 // A Day One JSON export (File → Export → JSON, in the Mac or iOS app) is a

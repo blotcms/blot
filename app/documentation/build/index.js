@@ -191,7 +191,7 @@ async function rebuildChanged({ changed, removed }) {
       );
       if (path.endsWith(".css")) css = true;
       else js = true;
-    } else if (path.includes("tools/") || path.startsWith("templates/")) {
+    } else if (path.startsWith("how/tools/") || path.startsWith("templates/")) {
       rest.push(path);
     } else {
       results.push(await handler(path));
@@ -200,7 +200,7 @@ async function rebuildChanged({ changed, removed }) {
 
   // The tools' and templates' pages are each rebuilt once, from all their
   // sources
-  if (rest.some((path) => path.includes("tools/")))
+  if (rest.some((path) => path.startsWith("how/tools/")))
     results.push(await handler("how/tools/"));
   if (rest.some((path) => path.startsWith("templates/")))
     results.push(await handler("templates/"));
@@ -524,7 +524,9 @@ const handle =
         return;
       }
 
-      if (path.includes("tools/")) {
+      // The tools' pages and icons, not images/tools, which are copied as
+      // they are below
+      if (path.startsWith("how/tools/")) {
         if (initial) return;
         console.log("Rebuilding tools");
         await tools();
