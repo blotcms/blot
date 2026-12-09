@@ -40,7 +40,14 @@ describe("documentation 'on this page' routes", function () {
   it("flags a page below /how/format/, however deep", async function () {
     expect(await isFlagged("/how/format/markdown")).toBe(true);
     expect(await isFlagged("/how/format/a/b/c")).toBe(true);
-    expect(await isFlagged("/how/format/")).toBe(true);
+  });
+
+  it("redirects /how/format/ before the route sees it", async function () {
+    // A trailing slash 301s to the address without one (index.js)
+    const res = await fetch(origin + "/how/format/", { redirect: "manual" });
+    await res.text();
+    expect(res.status).toBe(301);
+    expect(new URL(res.headers.get("location")).pathname).toBe("/how/format");
   });
 
   it("flags the other paths in the same route", async function () {
