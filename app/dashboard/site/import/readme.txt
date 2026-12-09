@@ -21,8 +21,12 @@ Sources (sources/<name>/):
                and videos are never read
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
-  x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
-               which only data/tweets*.js and data/account.js are read
+  x            X (Twitter) archive zips, one or several, each up to 5 GB (large
+               uploads, below): data/tweets*.js and data/account.js, and the
+               photos in data/tweets_media that the tweets name, read a few
+               tweets at a time (helper/archive_images.js) and re-encoded in
+               the sandbox; a photo the archive lacks is linked for the import
+               to download; videos are linked, never read
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API

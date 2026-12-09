@@ -6,12 +6,12 @@ const lifecycle = require("../lifecycle");
 // Images a source took from an export's archive, not from a URL. An entry may
 // carry
 //
-//   images: [{ name, data }]
+//   images: [{ name, data, alt }]
 //
 // where data is the file's bytes exactly as the archive had them, which are
 // hostile, and name is a hint for the file's name (only its letters, digits,
-// "-" and "_" are used). Each image is decoded and encoded again in the
-// sandbox (the "resize" job, which also applies its rotation and drops its
+// "-" and "_" are used). alt, if given, is the image's description. Each image
+// is decoded and encoded again in the sandbox (the "resize" job, which also applies its rotation and drops its
 // EXIF, as fetched images are), and only what comes out is written, into the
 // entry's asset directory. A JPEG, PNG, GIF or WebP stays; anything else, or
 // an image the sandbox refuses, is left out. The images are put at the top of
@@ -68,7 +68,11 @@ module.exports = async function localImages(entry) {
 
     const directory = await assetDirectory(entry);
     await fs.outputFile(directory + "/" + name, result.data);
-    tags.push(`<p><img src="${name}"></p>`);
+    const alt =
+      typeof image.alt === "string" && image.alt
+        ? ` alt="${image.alt.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`
+        : "";
+    tags.push(`<p><img src="${name}"${alt}></p>`);
   }
 
   entry.html = tags.join("\n") + (entry.html ? "\n" + entry.html : "");
