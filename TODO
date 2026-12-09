@@ -1668,6 +1668,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the end-to-end check that a blog's second visit is cached
+- 9 Dec 2026: `proxy/e2e/run.js` (app-e2e), "second blog hit is a cache HIT", got `Blot-Cache: MISS` on master at e7c08d043 (#3293, which only changes documentation pages). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48378860099/job/148571010560
+- Investigate: whether the first response is still being written to the disk cache when the second request arrives, so the check needs to wait or retry before expecting a HIT.
+
 Fix the overlapping tag feeds spec failing to sync its blog
 - 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
 - Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
