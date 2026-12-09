@@ -221,6 +221,7 @@ describe("sandbox parse-html job", function () {
     function markdownAsBefore(input) {
       const Turndown = require("turndown");
       const turndown = new Turndown({
+        headingStyle: "atx",
         bulletListMarker: "-",
         codeBlockStyle: "fenced",
         emDelimiter: "*",
@@ -249,7 +250,7 @@ describe("sandbox parse-html job", function () {
 
       const { outputs } = await markdown(posts[0]);
       expect(outputs[0].toString()).toBe(
-        "Title\n=====\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
+        "# Title\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
       );
     });
 
