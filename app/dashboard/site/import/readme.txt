@@ -17,6 +17,10 @@ Sources (sources/<name>/):
                media.json in the 2020 layout, and the images they name, which
                are re-encoded in the sandbox (helper/local_images.js); stories,
                reels, messages and videos are never read
+  linkedin     LinkedIn "Get a copy of your data" zip: only the articles in
+               Articles/Articles/*.html, read by the sandbox's
+               "linkedin-article" reader (the CSVs in the same zip are never
+               read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
@@ -26,6 +30,8 @@ Sources (sources/<name>/):
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
+  goodreads    Goodreads library export (goodreads_library_export.csv): only the
+               books with a review are imported; private notes are never read
   feed         RSS, Atom or JSON Feed, by address or upload, or the feed.json
                in a Micro.blog archive (.bar)
 
