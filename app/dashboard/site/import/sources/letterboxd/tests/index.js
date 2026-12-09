@@ -60,7 +60,17 @@ describe("Letterboxd importer", function () {
     it("sets a blockquote apart from the text around it", function () {
       expect(
         letterboxd.reviewHTML("Before\n\n<blockquote>Said</blockquote>After")
-      ).toBe("<p>Before</p>\n<blockquote>Said</blockquote>\n<p>After</p>");
+      ).toBe(
+        "<p>Before</p>\n<blockquote>\n<p>Said</p>\n</blockquote>\n<p>After</p>"
+      );
+    });
+
+    it("keeps the paragraphs and line breaks inside a blockquote", function () {
+      expect(
+        letterboxd.reviewHTML("<blockquote>One\ntwo\n\nThree</blockquote>After")
+      ).toBe(
+        "<blockquote>\n<p>One<br>\ntwo</p>\n<p>Three</p>\n</blockquote>\n<p>After</p>"
+      );
     });
 
     it("keeps Markdown and entities in the text as written", function () {
