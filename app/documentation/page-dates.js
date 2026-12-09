@@ -78,8 +78,14 @@ function lastmod(page) {
     if (tool) return all[tool];
   }
 
+  // Its view, and the YAML some views read their text from
+  // (developers/reference.yml), whichever changed last
   const base = "app/views/" + (p || "index");
-  return all[base + ".html"] || all[base + "/index.html"] || null;
+  const found = [".html", "/index.html", ".yml", "/index.yml"]
+    .map((suffix) => all[base + suffix])
+    .filter(Boolean)
+    .sort();
+  return found.length ? found[found.length - 1] : null;
 }
 
 module.exports = { lastmod, fromGit, OUTPUT };
