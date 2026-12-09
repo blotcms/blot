@@ -51,7 +51,10 @@ A new importer isn't finished until it is documented. Each one needs:
     the source, how to run the importer, and what is imported and left out.
     Its card goes in app/views/how/import_list.html, which every guide lists.
   - a tools page, app/views/how/tools/<category>/<name>.html, that says the
-    importer exists and links to the guide. If the source already has one
+    importer exists and links to the guide, unless the source is a platform
+    people publish a site on instead of Blot (WordPress, Medium, Substack,
+    Ghost, Squarespace, Tumblr, Blogger, Micro.blog): the tools pages are for
+    tools people use alongside their site, never for competitors. If the source already has one
     (X has one for embeds), add an "Import your posts" section to it instead.
     A new page needs its icon in app/views/how/tools/icons/<name>.png (or
     .svg), or the documentation build fetches one from the source's site.
