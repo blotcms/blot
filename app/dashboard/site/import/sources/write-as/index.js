@@ -1,5 +1,6 @@
 const fs = require("fs-extra");
 const importEntries = require("dashboard/site/import/helper/import_entries");
+const htmlAssets = require("dashboard/site/import/helper/html_assets");
 const parse = require("./parse");
 
 async function main(sourceFile, outputDirectory, status) {
@@ -25,7 +26,14 @@ async function main(sourceFile, outputDirectory, status) {
   if (!entries.length)
     throw new Error("No posts found in this Write.as or WriteFreely export.");
 
-  return importEntries(entries, outputDirectory, status);
+  return importEntries(entries, outputDirectory, status, {
+    // A post may link to an image by its path ("/img/a.jpg") on its blog
+    prepare: async (entry) => {
+      if (entry.url)
+        entry.html = await htmlAssets.resolve(entry.html, entry.url);
+      return entry;
+    },
+  });
 }
 
 module.exports = main;
