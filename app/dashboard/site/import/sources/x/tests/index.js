@@ -157,6 +157,33 @@ describe("X importer", function () {
           .sort()
       ).toEqual(["1", "11", "5"]);
     });
+
+    it("keeps a self-reply to a tweet in another part, without account.js", function () {
+      const part = [
+        tweet({ id_str: "20" }),
+        tweet({
+          id_str: "21",
+          in_reply_to_user_id_str: "42",
+          in_reply_to_status_id_str: "20",
+        }),
+        // Its tweet is in another part, but it answers the same account
+        tweet({
+          id_str: "22",
+          in_reply_to_user_id_str: "42",
+          in_reply_to_status_id_str: "5",
+        }),
+        tweet({
+          id_str: "23",
+          in_reply_to_user_id_str: "99",
+          in_reply_to_status_id_str: "6",
+        }),
+      ];
+      expect(x.select(part, null).map((t) => t.id_str)).toEqual([
+        "20",
+        "21",
+        "22",
+      ]);
+    });
   });
 
   describe("import", function () {

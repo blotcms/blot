@@ -235,6 +235,20 @@ function skipReason(tweet, { owner, ids, latest }) {
   return null;
 }
 
+// Without data/account.js (a tweets file uploaded on its own, perhaps one
+// part of a big archive), the owner's id is the account a reply to a tweet in
+// the archive answers, since every tweet in it is the owner's. With it, a
+// self-reply whose tweet is in another part is still kept.
+function ownerFrom(tweets, ids) {
+  for (const tweet of tweets)
+    if (
+      tweet.in_reply_to_user_id_str &&
+      ids.has(String(tweet.in_reply_to_status_id_str))
+    )
+      return String(tweet.in_reply_to_user_id_str);
+  return null;
+}
+
 // The tweets that are the person's own writing, oldest first. skipped, if
 // given, is filled with how many were left out for each reason.
 function select(tweets, owner, skipped = {}) {
@@ -242,9 +256,10 @@ function select(tweets, owner, skipped = {}) {
   for (const tweet of tweets) unique.set(tweet.id_str, tweet);
   const all = [...unique.values()];
 
+  const ids = new Set(unique.keys());
   const context = {
-    owner,
-    ids: new Set(unique.keys()),
+    owner: owner || ownerFrom(all, ids),
+    ids,
     latest: new Map(),
   };
   for (const tweet of all) {
@@ -297,7 +312,10 @@ async function main(sourceFile, outputDirectory, status) {
   const { scripts, account } = await readSource(sourceFile);
   lifecycle.check();
   const tweets = [];
-  for (const script of scripts) tweets.push(...tweetsIn(script));
+  // One at a time: spreading a big file's tweets into push() overflows the
+  // call stack
+  for (const script of scripts)
+    for (const tweet of tweetsIn(script)) tweets.push(tweet);
   if (!tweets.length) throw new Error(NO_TWEETS);
 
   const entries = select(tweets, account).map(toEntry).filter(Boolean);
