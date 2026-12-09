@@ -66,16 +66,38 @@ const SERVICES = {
   codesandbox: (value) => "https://codesandbox.io/s/" + value,
 };
 
+// Tags in code (fenced blocks and `inline` spans) are examples, kept as written
 function liquid(markdown) {
-  return markdown.replace(
-    /\{%-?\s*([a-z_]+)[ \t]+([^\s%]+)[^%]*?-?%\}/gi,
-    (tag, name, value) => {
-      if (/^https?:\/\/\S+$/i.test(value)) return "\n\n" + value + "\n\n";
-      const service = SERVICES[name.toLowerCase()];
-      if (!service || !/^[\w./-]+$/.test(value)) return tag;
-      return "\n\n" + service(value) + "\n\n";
-    }
-  );
+  let fence = null;
+  return markdown
+    .split("\n")
+    .map((line) => {
+      const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (fence) {
+        if (
+          marker &&
+          marker[1][0] === fence[0] &&
+          marker[1].length >= fence.length
+        )
+          fence = null;
+        return line;
+      }
+      if (marker) {
+        fence = marker[1];
+        return line;
+      }
+      return line.replace(
+        /(`[^`]*`)|\{%-?\s*([a-z_]+)[ \t]+([^\s%]+)[^%]*?-?%\}/gi,
+        (tag, code, name, value) => {
+          if (code) return code;
+          if (/^https?:\/\/\S+$/i.test(value)) return "\n\n" + value + "\n\n";
+          const service = SERVICES[name.toLowerCase()];
+          if (!service || !/^[\w./-]+$/.test(value)) return tag;
+          return "\n\n" + service(value) + "\n\n";
+        }
+      );
+    })
+    .join("\n");
 }
 
 function time(value) {
