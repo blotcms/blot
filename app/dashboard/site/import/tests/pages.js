@@ -6,6 +6,7 @@ describe("import pages", function () {
     "squarespace",
     "substack",
     "dev-to",
+    "hashnode",
     "ghost",
     "instagram",
     "medium",

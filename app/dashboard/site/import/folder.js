@@ -17,6 +17,7 @@ const LABELS = {
   blogger: "Blogger",
   feed: "Feed",
   "dev-to": "DEV",
+  hashnode: "Hashnode",
   ghost: "Ghost",
   instagram: "Instagram",
   medium: "Medium",
