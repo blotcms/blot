@@ -38,8 +38,21 @@
 {{#noindex}}
 <meta name="robots" content="noindex, follow" />
 {{/noindex}}
+<!-- The picture a shared link shows, 1200 x 630 (documentation/index.js
+     picks it, scripts/documentation/render-link-cards.js draws it) -->
+{{#linkCard}}
+<meta property="og:image" content="{{#cdn}}/images/link-cards/{{linkCard}}.jpg{{/cdn}}" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="{{linkCardAlt}}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image:alt" content="{{linkCardAlt}}" />
+{{/linkCard}}
+{{^linkCard}}
 <meta property="og:image" content="{{#cdn}}/web-app-manifest-512x512.png{{/cdn}}" />
 <meta name="twitter:card" content="summary" />
+{{/linkCard}}
 <!-- Schema.org markup for search results: the site's name, breadcrumbs,
      questions and answers (documentation/structured-data.js) -->
 {{#structuredData}}

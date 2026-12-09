@@ -106,6 +106,59 @@ documentation.use((req, res, next) => {
   next();
 });
 
+// The picture a shared link shows (og:image, partials/head.html), drawn by
+// scripts/documentation/render-link-cards.js: a template's page shows its
+// screenshot, a sync guide its illustration, and every other page the
+// homepage's video thumbnail
+const SYNC_CLIENTS = {
+  dropbox: "Dropbox",
+  "google-drive": "Google Drive",
+  icloud: "iCloud",
+  git: "Git",
+};
+const linkCardExists = new Map();
+const hasLinkCard = (name) => {
+  if (!linkCardExists.has(name))
+    linkCardExists.set(
+      name,
+      require("fs").existsSync(
+        join(config.views_directory, "images/link-cards", name + ".jpg")
+      )
+    );
+  return linkCardExists.get(name);
+};
+
+documentation.use(async (req, res, next) => {
+  res.locals.linkCard = "blot";
+  res.locals.linkCardAlt =
+    "A folder of files beside the website made from them";
+
+  const sync = req.path.match(/^\/how\/sync\/([a-z-]+)$/);
+  if (sync && SYNC_CLIENTS[sync[1]] && hasLinkCard("sync-" + sync[1])) {
+    res.locals.linkCard = "sync-" + sync[1];
+    res.locals.linkCardAlt = `${SYNC_CLIENTS[sync[1]]} and a folder, kept in sync`;
+    return next();
+  }
+
+  const template = req.path.match(/^\/templates\/([a-z0-9-]+)$/);
+  if (template && template[1] !== "blot" && hasLinkCard(template[1])) {
+    try {
+      const { loadTemplates } = require("./build/templates");
+      const found = (await loadTemplates()).find(
+        ({ slug }) => slug === template[1]
+      );
+      if (found) {
+        res.locals.linkCard = found.slug;
+        res.locals.linkCardAlt = `Screenshot of the ${found.name} template`;
+      }
+    } catch (e) {
+      // The default picture stands
+    }
+  }
+
+  next();
+});
+
 // Pages whose first paragraph doesn't describe them: the lists, and
 // Pricing, whose first paragraph is the refund note
 const DESCRIPTIONS = new Map([
