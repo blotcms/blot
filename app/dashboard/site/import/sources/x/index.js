@@ -1,18 +1,23 @@
+const { posix } = require("path");
 const fs = require("fs-extra");
-const readZip = require("dashboard/site/import/helper/read_zip");
 const plainText = require("dashboard/site/import/helper/plain_text");
 const importEntries = require("dashboard/site/import/helper/import_entries");
+const archiveImages = require("dashboard/site/import/helper/archive_images");
 const lifecycle = require("dashboard/site/import/lifecycle");
 
 // An X (Twitter) archive (Settings → Your account → Download an archive of
 // your data) is a zip with data/tweets.js, or data/tweets-part1.js and so on
-// for a big account, and data/account.js, beside a tweets_media folder that is
-// far too big to upload and is never read. A tweets file is JavaScript, not
-// JSON: `window.YTD.tweets.part0 = [ { "tweet": { ... } }, ... ]` (some
-// archives say `window.YTD.tweet.part0`, and copies kept by tools such as
-// tweetback start `module.exports = [`). A person can upload data/tweets.js
-// on its own when the whole archive is over the upload limit, so the importer
-// takes either that file or the zip.
+// for a big account, and data/account.js, beside a data/tweets_media folder
+// of the photos, videos and GIFs. A tweets file is JavaScript, not JSON:
+// `window.YTD.tweets.part0 = [ { "tweet": { ... } }, ... ]` (some archives
+// say `window.YTD.tweet.part0`, and copies kept by tools such as tweetback
+// start `module.exports = [`). Some archives keep everything under one
+// folder, so the files are found by name, wherever they are.
+//
+// The archive can be several GB because of its videos, so it is uploaded in
+// pieces (large) and read in place: the tweets files and account.js are read
+// whole, and only the photos of the tweets that are imported, a few at a
+// time (helper/archive_images.js).
 //
 // Each tweet of the person's own becomes one short post, with no title. These
 // are left out, because they are not the person's writing:
@@ -20,20 +25,28 @@ const lifecycle = require("dashboard/site/import/lifecycle");
 //   - replies to other accounts. A reply is kept when it is to the archive's
 //     owner (the account id in data/account.js, if the zip has it) or to
 //     another tweet in the archive (the archive holds only the owner's own
-//     tweets, so that is a self-reply, a thread), which also covers a lone
-//     tweets.js upload.
+//     tweets, so that is a self-reply, a thread).
 //   - every version of an edited tweet but the latest (the archive has each
 //     version as a tweet of its own)
-// Photos are linked as images, for the import to download; a video or GIF is
-// linked, not downloaded.
+//
+// A photo is the archive's own file, data/tweets_media/<tweet id>-<the end of
+// the photo's media_url_https>, re-encoded in the sandbox
+// (helper/local_images.js). Only when the archive has no file for it (or it
+// is over MAX_IMAGE_BYTES) is the photo's address on X linked, for the import
+// to download. A video or GIF is linked, never downloaded or read.
 
-const TWEET_FILES = ["data/tweets.js"];
-for (let part = 0; part <= 20; part++)
-  TWEET_FILES.push(`data/tweets-part${part}.js`);
-const ACCOUNT_FILE = "data/account.js";
+const TWEETS = /(^|\/)data\/tweets?(-part(\d+))?\.js$/i;
+const ACCOUNT = /(^|\/)data\/account\.js$/i;
+const MEDIA = /(^|\/)tweets?_media\/([^/]+\.(jpe?g|png|gif|webp))$/i;
 
 const NO_TWEETS =
-  "No tweets found. Upload the data/tweets.js file from your X archive, or the archive's .zip file.";
+  "No tweets found. Upload the zip file X sent you, without unzipping it.";
+
+// A tweets file is read whole
+const MAX_SCRIPT_BYTES = 64 * 1024 * 1024;
+
+// A photo bigger than this is linked, not read from the archive
+const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
 
 // The value of a `window.YTD.name.part0 = [...]` file
 function parseScript(text) {
@@ -49,7 +62,7 @@ function parseScript(text) {
     );
   } catch (e) {
     throw new Error(
-      "This file isn't an X tweets file. Upload the data/tweets.js file from your X archive.",
+      "This zip has a tweets file that isn't an X tweets file. Upload the zip file X sent you.",
       { cause: e }
     );
   }
@@ -65,14 +78,11 @@ function tweetsIn(text) {
     .filter((tweet) => tweet && typeof tweet === "object" && tweet.id_str);
 }
 
+// The account's id. data/account.js is JavaScript that may not be JSON (a
+// copy of it may have been reformatted), so the id is looked for, not parsed.
 function accountID(text) {
-  try {
-    const first = parseScript(text)[0];
-    const account = first && (first.account || first);
-    return account && account.accountId ? String(account.accountId) : null;
-  } catch (e) {
-    return null;
-  }
+  const match = /["']?accountId["']?\s*:\s*["']?(\d+)/.exec(text);
+  return match ? match[1] : null;
 }
 
 function isRetweet(tweet) {
@@ -113,8 +123,18 @@ function isHTTP(url) {
   return typeof url === "string" && /^https?:\/\//i.test(url);
 }
 
-// The tweet's text and media as HTML
-function toHTML(tweet) {
+// The name of a photo's file in data/tweets_media
+function mediaFile(tweet, item) {
+  if (!isHTTP(item.media_url_https)) return null;
+  const base = posix.basename(item.media_url_https.split(/[?#]/)[0]);
+  return base ? tweet.id_str + "-" + base : null;
+}
+
+// The tweet's text and media as HTML. find(file), if given, returns the
+// archive's copy of a photo as a ref (see helper/archive_images.js), or null,
+// and refs is filled with the refs of the photos it found: those are not in
+// the HTML, which keeps the address of only the photos the archive lacks.
+function toHTML(tweet, find, refs = []) {
   let text = unescape(tweet.full_text || "");
   const links = [];
 
@@ -141,6 +161,16 @@ function toHTML(tweet) {
 
   for (const item of media(tweet)) {
     if (item.type === "photo" && isHTTP(item.media_url_https)) {
+      const file = mediaFile(tweet, item);
+      const ref = find && file && find(file);
+      if (ref) {
+        refs.push({
+          ...ref,
+          base: file,
+          alt: item.ext_alt_text || undefined,
+        });
+        continue;
+      }
       const alt = item.ext_alt_text
         ? ` alt="${escape(item.ext_alt_text)}"`
         : "";
@@ -171,9 +201,10 @@ function nameOf(tweet) {
   return words.slice(0, NAME_WORDS).join(" ");
 }
 
-function toEntry(tweet) {
-  const html = toHTML(tweet);
-  if (!html.trim()) return null;
+function toEntry(tweet, find) {
+  const refs = [];
+  const html = toHTML(tweet, find, refs);
+  if (!html.trim() && !refs.length) return null;
   const ms = new Date(tweet.created_at).valueOf();
   const date = Number.isFinite(ms) ? ms : undefined;
   const tags = [
@@ -188,6 +219,8 @@ function toEntry(tweet) {
     title: "",
     slug: nameOf(tweet),
     html,
+    images: [],
+    refs,
     page: false,
     draft: false,
     // The address the post has on the site, which a later import of a
@@ -279,50 +312,83 @@ function select(tweets, owner, skipped = {}) {
     .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 }
 
-async function readSource(sourceFile) {
-  const handle = await fs.open(sourceFile, "r");
-  const head = Buffer.alloc(4);
-  try {
-    await fs.read(handle, head, 0, 4, 0);
-  } finally {
-    await fs.close(handle);
-  }
+// Finds the archive's file for a photo, by its name in data/tweets_media, as
+// { archive, name, size } or null. Only used as a key: a name never becomes a
+// path.
+function finder(archives) {
+  const files = new Map();
 
-  if (head[0] === 0x50 && head[1] === 0x4b) {
-    const files = await readZip(sourceFile, {
-      only: [...TWEET_FILES, ACCOUNT_FILE],
-    });
-    const found = TWEET_FILES.filter((name) => files.has(name));
-    if (!found.length) throw new Error(NO_TWEETS);
-    return {
-      scripts: found.map((name) => files.get(name).toString("utf8")),
-      account: files.has(ACCOUNT_FILE)
-        ? accountID(files.get(ACCOUNT_FILE).toString("utf8"))
-        : null,
-    };
-  }
+  archives.forEach((archive, index) => {
+    for (const name of archive.names("")) {
+      const match = MEDIA.exec(name);
+      if (match && !files.has(match[2]))
+        files.set(match[2], { archive: index, name });
+    }
+  });
 
-  return { scripts: [await fs.readFile(sourceFile, "utf8")], account: null };
+  return function find(file) {
+    const found = files.get(file);
+    if (!found) return null;
+    const size = archives[found.archive].entries.get(
+      found.name
+    ).uncompressedSize;
+    return size > MAX_IMAGE_BYTES ? null : { ...found, size };
+  };
 }
 
-async function main(sourceFile, outputDirectory, status) {
+// The files in the archives that match, in the order of their part numbers
+function filesMatching(archives, pattern) {
+  const number = (name) => Number(pattern.exec(name)[3] || 0);
+  return archives
+    .flatMap((archive, index) =>
+      archive
+        .names("")
+        .filter((name) => pattern.test(name))
+        .map((name) => ({ archive, index, name }))
+    )
+    .sort(
+      (a, b) =>
+        number(a.name) - number(b.name) ||
+        a.index - b.index ||
+        (a.name < b.name ? -1 : 1)
+    );
+}
+
+// archives: an opened Archive (helper/archive.js) for each zip, in the order
+// they were uploaded
+async function main(archives, outputDirectory, status) {
   await fs.emptyDir(outputDirectory);
   status("Reading X archive");
 
-  const { scripts, account } = await readSource(sourceFile);
-  lifecycle.check();
   const tweets = [];
   // One at a time: spreading a big file's tweets into push() overflows the
   // call stack
-  for (const script of scripts)
-    for (const tweet of tweetsIn(script)) tweets.push(tweet);
+  for (const { archive, name } of filesMatching(archives, TWEETS)) {
+    lifecycle.check();
+    const text = (await archive.buffer(name, MAX_SCRIPT_BYTES)).toString(
+      "utf8"
+    );
+    for (const tweet of tweetsIn(text)) tweets.push(tweet);
+  }
   if (!tweets.length) throw new Error(NO_TWEETS);
 
-  const entries = select(tweets, account).map(toEntry).filter(Boolean);
+  let account = null;
+  for (const { archive, name } of filesMatching(archives, ACCOUNT)) {
+    if (account) break;
+    account = accountID((await archive.buffer(name, 1024 * 1024)).toString());
+  }
+
+  lifecycle.check();
+  const find = finder(archives);
+  const entries = select(tweets, account)
+    .map((tweet) => toEntry(tweet, find))
+    .filter(Boolean);
   if (!entries.length)
     throw new Error("No tweets of your own found to import.");
 
-  return importEntries(entries, outputDirectory, status);
+  return importEntries(entries, outputDirectory, status, {
+    prepare: archiveImages.preparer(archives, entries),
+  });
 }
 
 module.exports = main;

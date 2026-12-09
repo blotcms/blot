@@ -5,7 +5,7 @@ const importEntries = require("dashboard/site/import/helper/import_entries");
 const {
   batched,
   load,
-} = require("dashboard/site/import/helper/archive_batches");
+} = require("dashboard/site/import/helper/archive_images");
 const lifecycle = require("dashboard/site/import/lifecycle");
 
 // Tumblr's own export (Settings → the blog → Export) is a zip, or several of

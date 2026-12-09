@@ -39,8 +39,12 @@ Sources (sources/<name>/):
   movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of
                entries with BODY, EXTENDED BODY, EXCERPT and tags; comments and
                pings are never read, and there is no permalink
-  x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
-               which only data/tweets*.js and data/account.js are read
+  x            X (Twitter) archive zips, one or several, each up to 5 GB (large
+               uploads, below): data/tweets*.js and data/account.js, and the
+               photos in data/tweets_media that the tweets name, read a few
+               tweets at a time (helper/archive_images.js) and re-encoded in
+               the sandbox; a photo the archive lacks is linked for the import
+               to download; videos are linked, never read
   letterboxd   Letterboxd export zip, or its reviews.csv: only the films with a
                review are imported (the diary, ratings and watchlist are never read)
   write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
