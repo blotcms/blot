@@ -98,6 +98,21 @@ describe("X importer", function () {
       expect(html).not.toContain("m3u8");
     });
 
+    it("names each post after its first words, or its id", function () {
+      expect(
+        x.nameOf(
+          tweet({
+            full_text:
+              "Reading &amp; writing https://t.co/abc today: it’s a long day, isn't it",
+          })
+        )
+      ).toBe("Reading writing today it’s a long");
+      expect(
+        x.nameOf(tweet({ id_str: "77", full_text: "https://t.co/x" }))
+      ).toBe("77");
+      expect(x.toEntry(tweet({ full_text: "Hi there" })).slug).toBe("Hi there");
+    });
+
     it("leaves out retweets, replies to others and old versions of edits", function () {
       const tweets = [
         tweet({ id_str: "1" }),
@@ -196,7 +211,7 @@ describe("X importer", function () {
       const files = await written();
       expect(files.length).toBe(1);
       const post = await fs.readFile(path.join(output, files[0]), "utf8");
-      expect(files[0]).toContain("1049");
+      expect(files[0]).toBe("2018/10-10-A-photo-blot.txt");
       expect(post).toContain("Date: 2018-10-");
       expect(post).toContain("Tags: blot");
       expect(post).toContain("Link: /status/1049");

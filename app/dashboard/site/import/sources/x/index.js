@@ -156,6 +156,20 @@ function toHTML(tweet) {
   return html.join("\n");
 }
 
+// The post has no title, so the build takes one from its file's name: the
+// tweet's first few words, without links, rather than its id, which would be
+// every post's title otherwise. A tweet with no words (a lone picture) keeps
+// its id.
+const NAME_WORDS = 6;
+
+function nameOf(tweet) {
+  const words = unescape(tweet.full_text || "")
+    .replace(/https?:\/\/\S+/g, " ")
+    .match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu);
+  if (!words) return tweet.id_str;
+  return words.slice(0, NAME_WORDS).join(" ");
+}
+
 function toEntry(tweet) {
   const html = toHTML(tweet);
   if (!html.trim()) return null;
@@ -171,7 +185,7 @@ function toEntry(tweet) {
 
   return {
     title: "",
-    slug: tweet.id_str,
+    slug: nameOf(tweet),
     html,
     page: false,
     draft: false,
@@ -297,4 +311,5 @@ module.exports.parseScript = parseScript;
 module.exports.tweetsIn = tweetsIn;
 module.exports.toHTML = toHTML;
 module.exports.toEntry = toEntry;
+module.exports.nameOf = nameOf;
 module.exports.select = select;
