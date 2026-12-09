@@ -1,23 +1,17 @@
 # CDN in front of a site's pages (prototype, #3259)
 
-A site with CDN settings is served by its own pull zone. The zone keeps pages at the edge until a run purges them, serves the pages and versioned files a run staged from a replicated storage zone, and fetches everything else from Blot. `index.js` describes a run.
+A site with CDN settings is served by its own pull zone, which runs on edge rules alone, with no script. The zone keeps pages at the edge until a run purges them. Behind the edge is the zone's storage cache, a replicated storage zone: a run fills it with the site's pages right after each purge, and it keeps a copy of anything else it fetches from Blot. Versioned files under `/_cdn/` come from the CDN host's edge, which a site's purge never empties, but readers still fetch them from the site's own host. `index.js` describes a run.
 
 ## Files
 
 - `site.js`: a site's CDN settings in Redis (`blog:<id>:cdnSpike:site`): the zone, the hostname readers use, the storage zone, and the IDs of what `setup.js` made. gittest's first zone comes from the `BLOT_CDN_SPIKE_*` environment variables when it has no settings in Redis.
-- `setup.js`: makes and takes down a site's storage zone, pull zone, script and hostname. Run it with `scripts/cdn-spike/site.js` in a unit.
+- `setup.js`: makes and takes down a site's storage zone, pull zone and hostname. Run it with `scripts/cdn-spike/site.js` in a unit.
 - `rules.js`: the zone's edge rules, kept in step with the code that switches them.
-- `edge-script.txt`: the zone's script. When storage has no copy it fetches the page from Blot. `setup.js` fills in the hosts.
-- `stage.js`, `warm.js`: what a run uploads to storage and fetches at every location.
+- `stage.js`, `warm.js`: what a run uploads to the storage cache and fetches at every location. The storage cache keeps each version's files in its own folder, in a layout the CDN doesn't document (`stage.js` describes it). If the layout changes, staged pages are never found and pages come from Blot once per location: slower, never wrong.
 
 ## Hosts
 
-Each site has two origin-only hosts, which render it as if it were on the hostname readers use:
-
-- `cdnorigin-<handle>.<host>`: the zone's origin, and what a run crawls.
-- `cdnfallback-<handle>.<host>`: what the zone's script fetches when storage has no copy. The CDN refuses a script's fetch to the zone's own origin host.
-
-Both are cached by the proxy and purged by `Blog.flushCache`.
+Each site has an origin-only host, `cdnorigin-<handle>.<host>`, which renders it as if it were on the hostname readers use. It is the zone's origin and what a run crawls. The proxy caches it, and `Blog.flushCache` purges it.
 
 ## Domains
 

@@ -2,15 +2,15 @@
 // change with the code that switches them. ensure() adds any that are
 // missing and updates any that differ, matching rules by name; whether a
 // rule is on is left to the run, except for rules that are always on.
+const config = require("config");
 const api = require("./api");
-const storage = require("./storage");
 
 // Action and trigger types, from the CDN API's schema
 const ACTION = {
+  originUrl: 2,
   overrideCacheTime: 3,
   setResponseHeader: 5,
   bypassPermaCache: 15,
-  originStorage: 17,
   browserCacheHeader: 25,
 };
 const URL_TRIGGER = 0;
@@ -28,30 +28,19 @@ const PAGES = {
   TriggerMatchingType: ALL,
 };
 
-// Pages the stored-pages rule may serve: not search, whose results depend
-// on the query string (stage.js never stores it)
-const STORED_PAGES = {
-  Triggers: [
-    ...PAGES.Triggers,
-    {
-      Type: URL_TRIGGER,
-      PatternMatches: ["*/search", "*/search?*", "*/search/*"],
-      PatternMatchingType: NONE,
-    },
-  ],
-  TriggerMatchingType: ALL,
-};
-
 const NAMES = {
   headers: "orgspike pages headers",
   bypass: "orgspike bypass",
-  pages: "orgspike stored pages",
+  dynamic: "orgspike dynamic",
   files: "orgspike files",
 };
 // The pages-headers rule was first made under this name
 const FORMER = { [NAMES.headers]: "orgspike alt svc clear" };
+// Rules of the design with an edge script and a storage origin, removed
+// from a zone that still has them
+const RETIRED = ["orgspike stored pages"];
 
-function wanted(storage) {
+function wanted() {
   return [
     {
       Description: NAMES.headers,
@@ -67,6 +56,7 @@ function wanted(storage) {
       ],
     },
     {
+      // While a site changes, every page comes from us
       Description: NAMES.bypass,
       ...PAGES,
       ActionType: ACTION.overrideCacheTime,
@@ -74,41 +64,46 @@ function wanted(storage) {
       ExtraActions: [{ ActionType: ACTION.bypassPermaCache }],
     },
     {
-      Description: NAMES.pages,
-      ...STORED_PAGES,
-      ActionType: ACTION.originStorage,
-      ActionParameter1: String(storage.id),
-      // The API refuses the action without the zone's name beside its ID
-      ActionParameter2: storage.name,
+      // Search and pages with a query string never enter the storage
+      // cache, which staging fills (stage.js): the edge keeps them until
+      // the next purge, as before
+      Description: NAMES.dynamic,
+      alwaysOn: true,
+      Triggers: [
+        {
+          Type: URL_TRIGGER,
+          PatternMatches: ["*/search", "*/search?*", "*/search/*", "*?*"],
+          PatternMatchingType: ANY,
+        },
+      ],
+      TriggerMatchingType: ANY,
+      ActionType: ACTION.bypassPermaCache,
       ExtraActions: [],
     },
     {
+      // Versioned files come from the CDN host's edge, which a site's
+      // purge never empties, rather than from this zone's storage cache,
+      // which every purge starts afresh. Readers still fetch them from the
+      // site's own host.
       Description: NAMES.files,
       alwaysOn: true,
-      // Not files versioned by their query string, which stage.js never
-      // stores: the zone's script fetches those from the CDN host
       Triggers: [
         {
           Type: URL_TRIGGER,
           PatternMatches: [FILES],
           PatternMatchingType: ANY,
         },
-        {
-          Type: URL_TRIGGER,
-          PatternMatches: [FILES + "?*"],
-          PatternMatchingType: NONE,
-        },
       ],
-      TriggerMatchingType: ALL,
-      ActionType: ACTION.originStorage,
-      ActionParameter1: String(storage.id),
-      ActionParameter2: storage.name,
+      TriggerMatchingType: ANY,
+      ActionType: ACTION.originUrl,
+      ActionParameter1: config.cdn.origin + "/%{Path.1-}",
       // Versioned, so a reload needn't revalidate them, as on the CDN host
       ExtraActions: [
         {
           ActionType: ACTION.browserCacheHeader,
           ActionParameter1: "public, max-age=31536000, immutable",
         },
+        { ActionType: ACTION.bypassPermaCache },
       ],
     },
   ];
@@ -135,27 +130,25 @@ function signature(rule) {
 
 const ensured = new Map();
 
-// Resolves with { bypass, pages } GUIDs. Once per zone and process: rules
-// are only changed by this code and by hand.
-function ensure(zoneID, storageName) {
-  const id = zoneID + ":" + storageName;
-  if (!ensured.has(id))
+// Resolves with { bypass } GUIDs. Once per zone and process: rules are only
+// changed by this code and by hand.
+function ensure(zoneID) {
+  if (!ensured.has(zoneID))
     ensured.set(
-      id,
-      sync(zoneID, storageName).catch((err) => {
-        ensured.delete(id);
+      zoneID,
+      sync(zoneID).catch((err) => {
+        ensured.delete(zoneID);
         throw err;
       })
     );
-  return ensured.get(id);
+  return ensured.get(zoneID);
 }
 
-async function sync(zoneID, storageName) {
-  const zone = await storage.zone(storageName);
+async function sync(zoneID) {
   const existing = await api.rules(zoneID);
   const guids = {};
 
-  for (const rule of wanted(zone)) {
+  for (const rule of wanted()) {
     const { alwaysOn, ...body } = rule;
     const found = existing.find(
       (r) =>
@@ -179,13 +172,16 @@ async function sync(zoneID, storageName) {
     guids[rule.Description] = found ? found.Guid : null;
   }
 
+  for (const r of existing)
+    if (RETIRED.includes(r.Description)) await api.deleteRule(zoneID, r.Guid);
+
   // A new rule's GUID is only known once it exists
   if (Object.values(guids).includes(null)) {
     for (const r of await api.rules(zoneID))
       if (r.Description in guids) guids[r.Description] = r.Guid;
   }
 
-  return { bypass: guids[NAMES.bypass], pages: guids[NAMES.pages] };
+  return { bypass: guids[NAMES.bypass] };
 }
 
 module.exports = { ensure, NAMES };

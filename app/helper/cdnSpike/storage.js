@@ -1,6 +1,6 @@
 // Writes to a site's replicated storage zone (#3259), named in its CDN
-// settings (site.js). The zone's credentials come from the CDN's API, so no
-// other secret is needed.
+// settings (site.js), which the pull zone uses as its storage cache. The
+// zone's credentials come from the CDN's API, so no other secret is needed.
 const api = require("./api");
 
 const TIMEOUT_MS = 30000;
@@ -30,14 +30,16 @@ function url(host, name, path) {
   return `https://${host}/${name}/${encoded}`;
 }
 
-async function send(name, method, path, body) {
+// A path ending in "/" is a folder: listed with GET, deleted whole with
+// DELETE
+async function send(name, method, path, body, type) {
   const { host, password } = await credentials(name);
+  const headers = { AccessKey: password };
+  // The type the storage cache serves the file with
+  if (type) headers["Override-Content-Type"] = type;
   const res = await fetch(url(host, name, path), {
     method,
-    headers: {
-      AccessKey: password,
-      "Content-Type": "application/octet-stream",
-    },
+    headers,
     body,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -49,8 +51,11 @@ async function send(name, method, path, body) {
       `storage ${method} ${path}: ${res.status} ${text}`.slice(0, 300)
     );
   }
+  return method === "GET" ? res.json() : null;
 }
 
 exports.zone = credentials;
-exports.put = (name, path, body) => send(name, "PUT", path, body);
+exports.put = (name, path, body, type) => send(name, "PUT", path, body, type);
 exports.remove = (name, path) => send(name, "DELETE", path);
+// [{ ObjectName, IsDirectory, ... }] in a folder, a path ending in "/"
+exports.list = (name, path) => send(name, "GET", path);
