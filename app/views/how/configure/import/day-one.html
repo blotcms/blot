@@ -1,0 +1,54 @@
+<h1 class="import-method-title">
+  Day One
+</h1>
+
+<p>
+  You can import your Day One journals by exporting them from the app, then using the <a href="/sites/default/import/day-one"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Day One</span></a> tool on the dashboard. Day One is also written about <a href="/how/tools/text-editors/day-one">as a tool</a>.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Day One into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/day-one.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your journals</h2>
+
+<p>
+  In the Day One app on your Mac or iPhone, choose <strong>File</strong>, then <strong>Export</strong>, then <strong>JSON</strong>. Choose the journal to export, or all of them, and include the photos. Day One saves a <code>.zip</code> file. Upload it as it is, without unzipping it. The other formats Day One exports, such as PDF and plain text, can’t be imported.
+</p>
+
+<p>
+  On the import page, choose the <code>.zip</code> file, or several of them if you exported your journals one at a time. Each can be up to 5 GB. The files are uploaded in pieces, so a journal with many photos is fine, and they are deleted as soon as the import has finished.
+</p>
+
+<h2>Run the importer</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/day-one"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Day One</span></a> and upload the ZIP files.
+</p>
+
+<p>
+  Every entry is imported as a post, and posts are published once they are added to your site. A journal is private, so import it to a new folder first, look through the files, and move or delete the ones you don’t want to share. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way, and you may prefer to put the files in a folder that isn’t published yet.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  Each entry becomes one <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a>, written as Day One wrote it. If the entry’s first line is a heading, it is the post’s title. Otherwise the post is named after the entry’s first words. The entry’s <a href="/how/metadata#date">date</a> is the day it was written in the time zone Day One recorded, and its tags are kept as <a href="/how/metadata#tags">tags</a>. Starred entries get a <code>starred</code> tag, and if you exported several journals, each entry is also tagged with the name of its journal.
+</p>
+
+<p>
+  Photos are saved alongside the post, in the place the entry had them. A photo the text doesn’t mention comes at the end. Entries have no web address, so none is kept.
+</p>
+
+<p>
+  Videos, audio recordings and PDFs aren’t imported. Locations, weather, pinned entries and Day One’s own rich text aren’t read. If you import a later export of the same journals, entries you imported before are the same files, so you aren’t left with duplicates when you add them to the same folder.
+</p>
+
+{{> import_after}}
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}

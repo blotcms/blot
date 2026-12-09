@@ -14,6 +14,7 @@ describe("import pages", function () {
     "arena",
     "feed",
     "x",
+    "day-one",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

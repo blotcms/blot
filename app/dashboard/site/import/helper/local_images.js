@@ -60,9 +60,12 @@ function place(entry, marker, name) {
 
   for (const key of ["html", "content"]) {
     if (typeof entry[key] !== "string") continue;
-    if (name === null)
+    if (name === null) {
       entry[key] = entry[key].replace(html, "").replace(markdown, "");
-    else
+      // The blank lines the reference leaves
+      if (key === "content")
+        entry[key] = entry[key].replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+    } else
       entry[key] = entry[key]
         .split(`"${marker}"`)
         .join(`"${name}"`)

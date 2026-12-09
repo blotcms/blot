@@ -123,6 +123,7 @@ Import.use(require("./sources/ghost/router"));
 Import.use(require("./sources/instagram/router"));
 Import.use(require("./sources/medium/router"));
 Import.use(require("./sources/x/router"));
+Import.use(require("./sources/day-one/router"));
 Import.use(require("./sources/tumblr/router"));
 Import.use(require("./sources/tumblr-export/router"));
 Import.use(require("./sources/feed/router"));

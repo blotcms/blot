@@ -23,6 +23,11 @@ Sources (sources/<name>/):
                "medium-post" reader
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
+  day-one      Day One JSON export zip: <journal>.json, one for each journal, and
+               photos/<md5>.<type>; an entry's Markdown is used as it is, its
+               dayone-moment:// photos re-encoded in the sandbox
+               (helper/local_images.js) and put where the text had them; videos,
+               audio, PDFs, locations and weather are never read
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   tumblr-export  Tumblr's own export zips, for a private or deleted blog:
                posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
