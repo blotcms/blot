@@ -12,7 +12,16 @@ Sources (sources/<name>/):
   squarespace  Squarespace's WordPress XML export, through the WordPress converter
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
+  dev-to       DEV export zip: articles.json (the comments in the same zip are
+               never read), or articles.json on its own. The Markdown of each
+               article is converted to HTML by pandoc in the sandbox
+               (helper/markdown_html.js) for the stages that follow
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
+  flickr       Flickr data export zips (JSON and photos), one or several, each up
+               to 5 GB (large uploads, below): photo_<id>.json and albums.json
+               found in any of the zips, and each public photo's file by the
+               id in its name; private, friends and family photos and videos
+               are never read
   instagram    Instagram "Download your information" zips (JSON), one or
                several, each up to 5 GB (large uploads, below): posts_*.json, or
                media.json in the 2020 layout, found in any of the zips, and the
@@ -25,6 +34,9 @@ Sources (sources/<name>/):
                read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
+  movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of
+               entries with BODY, EXTENDED BODY, EXCERPT and tags; comments and
+               pings are never read, and there is no permalink
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
   day-one      Day One JSON export zip: <journal>.json, one for each journal, and
@@ -32,6 +44,10 @@ Sources (sources/<name>/):
                dayone-moment:// photos re-encoded in the sandbox
                (helper/local_images.js) and put where the text had them; videos,
                audio, PDFs, locations and weather are never read
+  write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
+               blog's posts, and the posts in no blog as drafts; the Markdown
+               is rendered to HTML by helper/markdown_to_html.js so images are
+               downloaded like any other source's
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   tumblr-export  Tumblr's own export zips, for a private or deleted blog:
                posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
@@ -40,6 +56,8 @@ Sources (sources/<name>/):
                conversations/ (private messages) is never opened
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
+  goodreads    Goodreads library export (goodreads_library_export.csv): only the
+               books with a review are imported; private notes are never read
   feed         RSS, Atom or JSON Feed, by address or upload, or the feed.json
                in a Micro.blog archive (.bar)
 
