@@ -159,14 +159,33 @@ function parse(text) {
 // Plain text as Movable Type's default filter showed it, as HTML. Nothing is
 // escaped: the author wrote HTML in it.
 function convertBreaks(text) {
+  // Preformatted blocks are kept exactly as written, whatever blank lines
+  // they hold
+  const kept = [];
+  const lower = text.toLowerCase();
+  let rest = "";
+  let from = 0;
+  for (;;) {
+    const start = lower.indexOf("<pre", from);
+    const end = start < 0 ? -1 : lower.indexOf("</pre>", start);
+    if (end < 0) break;
+    kept.push(text.slice(start, end + 6));
+    rest +=
+      text.slice(from, start) + "\n\n\uE000" + (kept.length - 1) + "\uE000\n\n";
+    from = end + 6;
+  }
+  text = rest + text.slice(from);
+
   return text
     .split(/\n[ \t]*\n+/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
     .map((paragraph) =>
-      BLOCK.test(paragraph)
-        ? paragraph
-        : "<p>" + paragraph.replace(/\n/g, "<br>\n") + "</p>"
+      /^\uE000\d+\uE000$/.test(paragraph)
+        ? kept[Number(paragraph.slice(1, -1))]
+        : BLOCK.test(paragraph)
+          ? paragraph
+          : "<p>" + paragraph.replace(/\n/g, "<br>\n") + "</p>"
     )
     .join("\n\n");
 }
@@ -186,7 +205,8 @@ function toHTML(text, setting) {
 const NAME_WORDS = 6;
 function nameOf(html) {
   const words = html
-    .replace(/<[^>]*>/g, " ")
+    // No < inside, so a run of unclosed ones can't make this quadratic
+    .replace(/<[^<>]*>/g, " ")
     .replace(/&[a-z]+;|&#\d+;/gi, " ")
     .match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu);
   return words ? words.slice(0, NAME_WORDS).join(" ") : "";
