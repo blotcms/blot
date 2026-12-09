@@ -208,6 +208,7 @@ module.exports = function attachRenderView(req, res, _next) {
         `The view '${name}' does not exist under templateID=${templateID}`
       );
       err.code = "NO_VIEW";
+      err.view = name;
       throw err;
     }
 

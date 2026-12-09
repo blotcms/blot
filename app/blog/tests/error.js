@@ -44,6 +44,17 @@ describe("errors", function () {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("shows a plain 404 page when the template has no error.html", async function () {
+    await this.template({ "entries.html": "{{#entries}}{{/entries}}" });
+
+    const res = await this.get("/no-such-page");
+    const body = await res.text();
+
+    expect(res.status).toEqual(404);
+    expect(body).toContain("Page not found");
+    expect(body).not.toContain("Error with your template");
+  });
+
   it("lets a redirect take another platform's feed address", async function () {
     await this.template({ "feed.rss": "<rss></rss>" });
     await set(this.blog.id, [{ from: "/feed", to: "/elsewhere.xml" }]);
