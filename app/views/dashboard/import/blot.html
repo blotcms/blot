@@ -13,7 +13,7 @@
   <p><a href="{{{importBase}}}/blot/restore">See the restore into this site</a></p>
   {{/restore}}
 
-  <form method="post" action="{{{importBase}}}/blot/uploads" data-blot-upload data-part-size="{{partSize}}">
+  <form method="post" action="{{{importBase}}}/blot/uploads" data-chunked-upload data-part-size="{{partSize}}">
     <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
     <div class="file-drop" data-file-drop>
@@ -41,13 +41,13 @@
       </div>
     </div>
 
-    <p class="blot-upload-progress" data-blot-upload-progress hidden>
-      <progress max="100" value="0" data-blot-upload-bar></progress>
-      <span data-blot-upload-label>Uploading…</span>
+    <p class="file-drop__progress" data-upload-progress hidden>
+      <progress max="100" value="0" data-upload-bar></progress>
+      <span data-upload-label aria-live="polite">Uploading…</span>
     </p>
 
     <div class="buttons">
-      <button type="submit" data-blot-upload-submit>Upload</button>
+      <button type="submit" data-upload-submit>Upload</button>
       <a href="{{{importBase}}}">Cancel</a>
     </div>
   </form>
@@ -71,10 +71,6 @@
 </div>
 
 <style>
-  .blot-upload-progress progress {
-    width: 100%;
-  }
-
   .blot-exports {
     list-style: none;
     padding: 0;
@@ -92,89 +88,3 @@
     color: var(--light-text-color);
   }
 </style>
-
-<script>
-  // Sends the zip a piece at a time: each piece is one request, which the
-  // dashboard can parse, and becomes one part of the upload in the bucket
-  (function () {
-    var form = document.querySelector("[data-blot-upload]");
-    if (!form || !window.fetch || !window.FormData) return;
-
-    var input = form.querySelector("input[type=file]");
-    var csrf = form.querySelector("input[name=_csrf]").value;
-    var partSize = parseInt(form.getAttribute("data-part-size"), 10);
-    var progress = form.querySelector("[data-blot-upload-progress]");
-    var bar = form.querySelector("[data-blot-upload-bar]");
-    var label = form.querySelector("[data-blot-upload-label]");
-    var submit = form.querySelector("[data-blot-upload-submit]");
-    var action = form.getAttribute("action");
-
-    function post(url, data) {
-      var body = new FormData();
-      body.append("_csrf", csrf);
-      for (var name in data) body.append(name, data[name]);
-
-      return fetch(url, {
-        method: "POST",
-        body: body,
-        credentials: "same-origin",
-      }).then(function (res) {
-        return res.json().then(function (json) {
-          if (!res.ok) throw new Error(json.error || "Upload failed");
-          return json;
-        });
-      });
-    }
-
-    // Each piece is tried a few times before the upload gives up
-    function sendPart(url, blob, attempt) {
-      return post(url, { piece: blob }).catch(function (err) {
-        if (attempt >= 3) throw err;
-        return new Promise(function (resolve) {
-          setTimeout(resolve, 2000 * attempt);
-        }).then(function () {
-          return sendPart(url, blob, attempt + 1);
-        });
-      });
-    }
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-
-      var file = input.files && input.files[0];
-      if (!file) return;
-
-      submit.disabled = true;
-      progress.hidden = false;
-      label.textContent = "Uploading…";
-
-      post(action, { name: file.name, size: file.size })
-        .then(function (upload) {
-          var n = 0;
-
-          function next() {
-            n++;
-            if (n > upload.parts) return post(action + "/" + upload.id + "/complete", {});
-
-            var start = (n - 1) * partSize;
-            var blob = file.slice(start, Math.min(start + partSize, file.size));
-
-            return sendPart(action + "/" + upload.id + "/parts/" + n, blob, 1).then(function () {
-              bar.value = Math.round((n / upload.parts) * 100);
-              return next();
-            });
-          }
-
-          return next();
-        })
-        .then(function (done) {
-          label.textContent = "Reading the export…";
-          window.location = done.url;
-        })
-        .catch(function (err) {
-          submit.disabled = false;
-          label.textContent = err.message + ". Please try again.";
-        });
-    });
-  })();
-</script>

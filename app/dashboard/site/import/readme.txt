@@ -13,10 +13,12 @@ Sources (sources/<name>/):
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
-  instagram    Instagram "Download your information" zip (JSON): posts_*.json, or
-               media.json in the 2020 layout, and the images they name, which
-               are re-encoded in the sandbox (helper/local_images.js); stories,
-               reels, messages and videos are never read
+  instagram    Instagram "Download your information" zips (JSON), one or
+               several, each up to 5 GB (large uploads, below): posts_*.json, or
+               media.json in the 2020 layout, found in any of the zips, and the
+               images they name, read a few posts at a time and re-encoded in
+               the sandbox (helper/local_images.js); stories, reels, messages
+               and videos are never read
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
@@ -33,5 +35,40 @@ HTML to Markdown and writes the files. Uploaded archives are read in the
 sandbox (helper/read_zip.js), and HTML from an export is parsed only in the
 sandbox's parse-html job (helper/html_assets.js), never in Node.
 
-Upload importers share upload_router.js. request.js is the form at the top of
-the Import page that asks the maintainer to import a site by hand.
+Upload importers share upload_router.js. Most take one file of up to 30 MB, the
+most the dashboard parses in one request, and are called with its path:
+run(path, job, options). An importer whose exports are bigger opts in with
+`large: true`:
+
+  uploadRouter({ slug, label, extensions: [".zip"], large: true,
+                 run: (archives, job, options) => promise })
+
+Its form (see views/dashboard/import/instagram.html) uploads one or more zips,
+each of up to 5 GB (imports.IMPORTER_MAX_SIZE) and at most 20 of them
+(imports.IMPORTER_MAX_FILES), a piece at a time into the bucket with the browser
+script app/views/js/chunked-upload.js, which the Blot export's restore page
+uses too (export/imports.js, helper/uploads_router.js), and then posts the form
+once with each upload's ID as uploadID. The form must have `data-chunked-upload`,
+`data-upload-url="{{{uploadURL}}}"` and the other data- attributes that page
+shows, a file input with `multiple`, and the progress element. The limits keep
+the unit's temporary disk in bounds: the import's output and then its ZIP are
+written there.
+
+archives is an array of opened Archive objects (helper/archive.js, which is
+export/restore/archive.js), one for each zip, in the order they were chosen. The
+zips are streamed from the bucket and never held in memory or on disk whole:
+
+  archive.names(prefix)            the names under prefix ("" is every file)
+  archive.has(name)
+  archive.buffer(name, maxBytes)   one small file, whole
+  archive.json(name, fallback)     a small JSON file, parsed
+  archive.each(names, fn)          fn(name, localPath) for each, in batches;
+                                   the temporary file goes after fn
+
+Read the files you want a batch at a time, and call lifecycle.check() between
+them so that cancelling the import works. The upload and its record are deleted
+once the import has finished or failed (the daily sweep in export/imports.js
+removes any that are left).
+
+request.js is the form at the top of the Import page that asks the maintainer to
+import a site by hand.

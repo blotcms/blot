@@ -4,9 +4,10 @@ const imports = require("export/imports");
 const exportJob = require("export/job");
 const restoreJob = require("export/restore/job");
 const { isEmpty } = require("export/restore");
+const uploadsRouter = require("./helper/uploads_router");
 
 // Restoring a Blot export (app/export) into a site, #3034. The zip is
-// uploaded a piece at a time from the page (see the view's script), into the
+// uploaded a piece at a time from the page (js/chunked-upload.js), into the
 // bucket, so it never passes through one request or the app's disk. Then the
 // export is read and summarised, and restored in the background into this
 // site, if it is empty.
@@ -22,11 +23,6 @@ const CLIENT_NAMES = {
 
 function base(req) {
   return req.baseUrl + "/blot";
-}
-
-// Errors from the upload's API go back as JSON for the page's script
-function sendError(res, err) {
-  res.status(err.status || 500).json({ error: err.message || "Error" });
 }
 
 // The finished exports of the person's other sites, which can be restored
@@ -76,46 +72,11 @@ Importer.get("/blot", async function (req, res, next) {
   }
 });
 
-// The upload's API: begin, add each piece, complete
-Importer.post("/blot/uploads", async function (req, res) {
-  try {
-    res.json(
-      await imports.begin(req.user.uid, {
-        name: req.body.name,
-        size: req.body.size,
-      })
-    );
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-Importer.post("/blot/uploads/:uploadID/parts/:n", async function (req, res) {
-  const piece =
-    req.files && Array.isArray(req.files.piece) && req.files.piece[0];
-
-  try {
-    if (!piece) throw new imports.ImportError("No part was sent");
-    await imports.part(
-      req.user.uid,
-      req.params.uploadID,
-      req.params.n,
-      piece.path
-    );
-    res.json({ ok: true });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-Importer.post("/blot/uploads/:uploadID/complete", async function (req, res) {
-  try {
-    const record = await imports.complete(req.user.uid, req.params.uploadID);
-    res.json({ url: base(req) + "/" + record.id });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
+// The upload's API: begin, add each piece, complete (helper/uploads_router)
+Importer.use(
+  "/blot",
+  uploadsRouter({ url: (req, record) => req.baseUrl + "/" + record.id })
+);
 
 // One of the person's own exports, read where it is
 Importer.post("/blot/from-export", async function (req, res, next) {
