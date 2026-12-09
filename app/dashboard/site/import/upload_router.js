@@ -76,6 +76,12 @@ module.exports = function uploadRouter({
           "An upload has expired. Please upload the files again."
         );
 
+      // An upload begun for the restore may be bigger than an importer takes
+      if (Number(record.size) > imports.IMPORTER_MAX_SIZE)
+        throw new Error(
+          `Please upload files of at most ${imports.IMPORTER_MAX_SIZE / 1024 ** 3} GB.`
+        );
+
       if (!extensions.includes(extname(record.name).toLowerCase()))
         throw new Error(
           `Please upload the ${extensions.join(" or ")} file ${label} exported.`
