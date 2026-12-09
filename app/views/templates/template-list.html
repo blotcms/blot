@@ -1,8 +1,8 @@
 <!-- /templates, its type pages and search results, laid out like the
      homepage's Templates row (css/home.css): the title on the left, the
      dashboard's list controls (css/list-controls.css) on the right, then the
-     homepage's cards. A type's page has a breadcrumb for its title and its
-     notes between the title and the cards. -->
+     homepage's cards. A type's page has a breadcrumb for its title, then its
+     notes, then the controls across the page above the cards. -->
 <div class="home wide-page">
   <section class="home-row home-grid" aria-labelledby="templates-heading">
     {{^categoryName}}
@@ -13,6 +13,14 @@
          (templates/fonts.html, css/public-pages.css) -->
     <h1 id="templates-heading" class="font-page-title"><a href="/templates">Templates</a><span class="font-page-title-separator" aria-hidden="true">›</span>{{categoryName}}</h1>
     {{/categoryName}}
+
+    {{#sidebar}}
+    <!-- The type's notes on the cards' four columns (templates/sidebars/,
+         css/blot.css): a paragraph across two, then its files and tools -->
+    <div class="template-type-about">
+      {{{sidebar}}}
+    </div>
+    {{/sidebar}}
 
     <div class="templates-controls">
       {{^category}}
@@ -42,13 +50,6 @@
 
     <p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
 
-    {{#sidebar}}
-    <!-- The type's notes on the cards' four columns (templates/sidebars/,
-         css/blot.css): a paragraph across two, then its files and tools -->
-    <div class="template-type-about">
-      {{{sidebar}}}
-    </div>
-    {{/sidebar}}
 
     <ul class="home-template-grid">
       {{#allTemplates}}{{> template-card}}{{/allTemplates}}

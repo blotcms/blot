@@ -284,6 +284,15 @@ background {
   }
 }
 
+/* Under a type's notes, the types and the search across the page, as the
+   fonts page has them (css/public-pages.css): the types on the left, the
+   search on the right */
+.template-type-about + .templates-controls {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
 /* Each list's heading in the Colors and Fonts labels' type
    (.template-customise-heading), then a row for each file or tool: its
    20px icon and its name */
