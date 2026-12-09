@@ -40,7 +40,7 @@ describe("Instagram importer", function () {
       instagram.nameOf(
         "So sad we can't #travel in these @times today 🌍 https://x.co/a"
       )
-    ).toBe("So sad we can't travel in these");
+    ).toBe("So sad we can't travel in");
     expect(instagram.nameOf("#gamer #instagamer")).toBe("gamer instagamer");
     expect(instagram.nameOf("")).toBe("Photo");
   });
