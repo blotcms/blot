@@ -646,7 +646,11 @@ function tumblrExportPost($) {
     if (!$(el).text().trim()) return void $(el).remove();
     if (title) return;
     title = fieldText($(el).text());
-    $(el).remove();
+    // A link post's heading is its link: keep the link in the body
+    const link = $(el).find("a[href]").first();
+    if (link.length && isHTTP(link.attr("href")))
+      $(el).replaceWith($("<p></p>").append(link));
+    else $(el).remove();
   });
 
   const media = [];

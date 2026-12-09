@@ -666,6 +666,17 @@ describe("sandbox parse-html job", function () {
       );
     });
 
+    it("keeps a Tumblr link post's link when its heading is the title", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><body><h1><a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2F">Example</a></h1></body></html>'
+      );
+      expect(meta.fields.title).toBe("Example");
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://example.com/">Example</a></p>'
+      );
+    });
+
     it("reads srcset URLs that hold commas, as Substack's CDN's do", async function () {
       const cdn = (w) =>
         `https://substackcdn.com/image/fetch/w_${w},c_limit,f_auto/https%3A%2F%2Fs3.example%2Fa.heic`;
