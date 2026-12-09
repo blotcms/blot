@@ -195,7 +195,7 @@ function card(record, blog, entry) {
     entryID: record.entryID,
     added: record.added,
     hidden,
-    title: (entry && entry.title) || record.entryID,
+    title: record.title || (entry && entry.title) || record.entryID,
     url: extended && entry && entry.url ? extended.url + entry.url : "",
     site: site(record, blog, extended),
     date: entry ? formatDate(entry.dateStamp, blog && blog.timeZone) : "",

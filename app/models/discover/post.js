@@ -38,6 +38,8 @@ function deserialize(id, hash) {
     text: hash.text || "",
     // Whether the card leaves out the post's title
     hideTitle: hash.hideTitle === "1",
+    // A title the maintainer wrote for the card, shown in place of the post's
+    title: hash.title || "",
     // The page a screenshot shows and links to, e.g. "/works"; empty for the
     // home page
     path: hash.path || "",
@@ -150,6 +152,18 @@ async function setText(id, text) {
   return get(id);
 }
 
+// Sets the card's own title, shown in place of the post's (for a post titled
+// "Untitled", say). An empty title goes back to the post's. Resolves to the
+// post, or null when it isn't on Discover.
+async function setTitle(id, title) {
+  ensure(id, "string").and(title, "string");
+  if (!(await client.exists(key.post(id)))) return null;
+  title = title.replace(/\s+/g, " ").trim();
+  if (title) await client.hSet(key.post(id), "title", title);
+  else await client.hDel(key.post(id), "title");
+  return get(id);
+}
+
 // Puts a screenshot of a site's home page, or of the page at options.path
 // (e.g. "/works"), on Discover. data is the image
 // (a Buffer), stored resized like a post's photos. A screenshot has no date:
@@ -244,6 +258,7 @@ module.exports = {
   setShowText,
   setShowTitle,
   setText,
+  setTitle,
   addScreenshot,
   scoreBelow,
   remove,
