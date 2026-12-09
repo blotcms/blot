@@ -66,9 +66,37 @@ function cover(post) {
   return /^https?:\/\/\S+$/i.test(url) ? url : "";
 }
 
-// Hashnode's additions to Markdown, written as Markdown pandoc reads
+// Hashnode's additions to Markdown, written as Markdown pandoc reads. Code
+// (fenced blocks and `inline` spans) holds examples, kept as written.
 function tidy(markdown) {
+  let fence = null;
   return markdown
+    .split("\n")
+    .map((line) => {
+      const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (fence) {
+        if (
+          marker &&
+          marker[1][0] === fence[0] &&
+          marker[1].length >= fence.length
+        )
+          fence = null;
+        return line;
+      }
+      if (marker) {
+        fence = marker[1];
+        return line;
+      }
+      return line
+        .split(/(`[^`]*`)/)
+        .map((part, index) => (index % 2 ? part : tidyText(part)))
+        .join("");
+    })
+    .join("\n");
+}
+
+function tidyText(text) {
+  return text
     .replace(/^[ \t]*%\[\s*(https?:\/\/[^\]\s]+)\s*\][ \t]*$/gm, "\n$1\n")
     .replace(/(!\[[^\]]*\]\(\s*(?:<[^>]+>|[^)\s]+))\s+align="[^"]*"/g, "$1")
     .replace(/(!\[[^\]]*\]\(\s*(?:<[^>]+>|[^)\s]+))\s+=\d*x\d*/g, "$1");
