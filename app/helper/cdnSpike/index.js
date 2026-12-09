@@ -233,6 +233,13 @@ async function drive(blogID, runID, reason, attempt) {
 
     t.decided = Date.now();
 
+    // A password-protected site must never be cached: the zone would serve
+    // its pages to every reader. Until the zone can tell readers apart, its
+    // runs purge whatever the zone held from before the password and leave
+    // the bypass on, so every request reaches us and our password check.
+    const blog = await getBlog(blogID);
+    const locked = !!blog.accessVersion;
+
     // Only a full purge, made once the bypass has reached every location so
     // nothing refills an old copy meanwhile, is safe (#3259): purges by URL
     // left some locations stale for good in the spike
@@ -245,17 +252,16 @@ async function drive(blogID, runID, reason, attempt) {
     // pages come from us until the storage cache has fetched them itself.
     let staged = null;
     let zone = null;
-    try {
-      zone = await newVersion(zoneID, before, storage);
-      // Required here: models/blog requires this module (flushCache)
-      const blog = await require("models/blog/get")({ id: blogID });
-      if (!blog) throw new Error("no blog");
-      staged = await stage(originHost(blog.handle), host, zone);
-      t.staged = Date.now();
-      t.stage = staged;
-    } catch (err) {
-      t.stageError = err.message;
-      console.error("[cdn-spike] stage failed", blogID, err.message);
+    if (!locked) {
+      try {
+        zone = await newVersion(zoneID, before, storage);
+        staged = await stage(originHost(blog.handle), host, zone);
+        t.staged = Date.now();
+        t.stage = staged;
+      } catch (err) {
+        t.stageError = err.message;
+        console.error("[cdn-spike] stage failed", blogID, err.message);
+      }
     }
 
     await until(blogID, runID, t, t.purged + SETTLE_MS);
@@ -264,9 +270,12 @@ async function drive(blogID, runID, reason, attempt) {
     // the bypass on for the next run rather than serve what was staged
     const changed = (await lastActivity(blogID)) > t.decided;
 
-    // Switched off meanwhile: the rule stays on (see setEnabled)
+    // Switched off meanwhile: the rule stays on (see setEnabled). A password
+    // set while the run went on keeps it on too.
     if (changed) {
       next = "late change";
+    } else if (locked || (await getBlog(blogID)).accessVersion) {
+      t.error = "password protected: the bypass stays on";
     } else if (await isEnabled(blogID)) {
       await retry(() => api.setRule(zoneID, rule.bypass, false));
       t.ruleOff = Date.now();
@@ -329,6 +338,13 @@ async function newVersion(zoneID, before, storage) {
       throw new Error("the purge didn't change the cache version");
     await wait(500);
   }
+}
+
+// Required here: models/blog requires this module (flushCache)
+async function getBlog(blogID) {
+  const blog = await require("models/blog/get")({ id: blogID });
+  if (!blog) throw new Error("no blog");
+  return blog;
 }
 
 async function retry(fn) {
