@@ -17,6 +17,11 @@ Sources (sources/<name>/):
                article is converted to HTML by pandoc in the sandbox
                (helper/markdown_html.js) for the stages that follow
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
+  flickr       Flickr data export zips (JSON and photos), one or several, each up
+               to 5 GB (large uploads, below): photo_<id>.json and albums.json
+               found in any of the zips, and each public photo's file by the
+               id in its name; private, friends and family photos and videos
+               are never read
   instagram    Instagram "Download your information" zips (JSON), one or
                several, each up to 5 GB (large uploads, below): posts_*.json, or
                media.json in the 2020 layout, found in any of the zips, and the
@@ -44,6 +49,8 @@ Sources (sources/<name>/):
                tweets at a time (helper/archive_images.js) and re-encoded in
                the sandbox; a photo the archive lacks is linked for the import
                to download; videos are linked, never read
+  letterboxd   Letterboxd export zip, or its reviews.csv: only the films with a
+               review are imported (the diary, ratings and watchlist are never read)
   write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are
@@ -99,3 +106,29 @@ removes any that are left).
 
 request.js is the form at the top of the Import page that asks the maintainer to
 import a site by hand.
+
+A source whose text is plain, not HTML (a caption, a tweet), turns it into
+HTML with helper/plain_text.js, so Markdown characters in it stay as written.
+
+Adding an importer
+------------------
+
+A new importer isn't finished until it is documented. Each one needs:
+
+  - sources/<name>/index.js, router.js and tests/index.js, a line in index.js
+    (the router), its label in folder.js and its slug in tests/pages.js
+  - its form, app/views/dashboard/import/<name>.html, and its tile on the
+    Import page (app/views/dashboard/import/index.html)
+  - its logo, app/views/images/configure/<name>.svg
+  - its guide, app/views/how/configure/import/<name>.html: how to export from
+    the source, how to run the importer, and what is imported and left out.
+    Its card goes in app/views/how/import_list.html, which every guide lists.
+  - a tools page, app/views/how/tools/<category>/<name>.html, that says the
+    importer exists and links to the guide, unless the source is a platform
+    people publish a site on instead of Blot (WordPress, Medium, Substack,
+    Ghost, Squarespace, Tumblr, Blogger, Micro.blog): the tools pages are for
+    tools people use alongside their site, never for competitors. If the source already has one
+    (X has one for embeds), add an "Import your posts" section to it instead.
+    A new page needs its icon in app/views/how/tools/icons/<name>.png (or
+    .svg), or the documentation build fetches one from the source's site.
+  - a line in the list above.

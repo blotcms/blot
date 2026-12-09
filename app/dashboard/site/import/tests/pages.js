@@ -7,6 +7,7 @@ describe("import pages", function () {
     "substack",
     "dev-to",
     "ghost",
+    "flickr",
     "instagram",
     "threads",
     "linkedin",
@@ -18,6 +19,7 @@ describe("import pages", function () {
     "goodreads",
     "feed",
     "x",
+    "letterboxd",
     "write-as",
   ];
 
