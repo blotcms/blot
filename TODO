@@ -1668,6 +1668,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the overlapping tag feeds spec failing to sync its blog
+- 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
+- Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
+
 Fix the unicode backlinks spec failing to sync its blog
 - 9 Dec 2026: `app/blog/tests/backlinks.js`, "backlinks edge cases normalizes unicode backlink targets across formats and excludes near-misses", timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`, while writing in `sharedSetup.js`. Failed in test 3 (app/blog shard) on #3291 at 6cabdbf4a, which only changes documentation pages: https://github.com/blotcms/blot/actions/runs/48361460949/job/148509202015
 - Investigate: whether the previous spec's sync still held the blog's lock when this one started (a timed-out write leaving the lock behind), and whether the spec needs a longer timeout for its many formats.
