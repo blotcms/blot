@@ -228,7 +228,7 @@ describe("sandbox parse-html job", function () {
       });
       turndown.use(require("turndown-plugin-gfm").gfm);
       turndown.escape = (text) => text;
-      turndown.keep(["audio", "video", "iframe"]);
+      turndown.keep(["audio", "video", "iframe", "details"]);
       return turndown.turndown(input).trim();
     }
 
@@ -264,6 +264,16 @@ describe("sandbox parse-html job", function () {
       expect(text).toContain('<audio src="a.mp3"></audio>');
       expect(text).toContain(
         '<iframe src="https://example.com/embed"></iframe>'
+      );
+    });
+
+    it("keeps a details block as HTML, its summary apart from its text", async function () {
+      const { outputs } = await markdown(
+        "<p>Before</p><details><summary>More</summary>Raw HTML stays.</details>"
+      );
+
+      expect(outputs[0].toString()).toBe(
+        "Before\n\n<details><summary>More</summary>Raw HTML stays.</details>"
       );
     });
 
