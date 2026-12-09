@@ -13,6 +13,19 @@ const VIEW_DIR = path.resolve(__dirname + "/../../views");
 // (such as a checkout inside .claude/worktrees) unless told to allow them
 const ALLOW_DOTFILES = { dotfiles: "allow" };
 
+// A template without an error.html of its own: a plain page, not an error
+function isMissingErrorView(err) {
+  return !!err && err.code === "NO_VIEW" && err.view === "error.html";
+}
+
+function sendPlainErrorPage(res, status) {
+  res.status(status);
+  res.sendFile(
+    VIEW_DIR + (status === 404 ? "/error-404.html" : "/error.html"),
+    ALLOW_DOTFILES
+  );
+}
+
 module.exports = function register(blog) {
   // Redirects
   blog.use(async function (req, res, next) {
@@ -43,7 +56,10 @@ module.exports = function register(blog) {
     res.locals.error = { ...NOT_FOUND_LOCALS };
 
     res.status(404);
-    res.renderView("error.html", next);
+    res.renderView("error.html", function (err) {
+      if (isMissingErrorView(err)) return sendPlainErrorPage(res, 404);
+      next(err);
+    });
 
     // We expose these to the user. Nothing waits for it and a failure to
     // record the URL is ignored, as it always was
@@ -89,6 +105,14 @@ module.exports = function register(blog) {
     // bad-render handler below
     if (err.pageNotFound) return notFound(req, res, () => next());
 
+    // A route that rendered error.html itself (search.js) on a template
+    // without one
+    if (isMissingErrorView(err))
+      return sendPlainErrorPage(
+        res,
+        res.statusCode >= 400 ? res.statusCode : 404
+      );
+
     let status = 400;
 
     if (err.status && type(err.status, "number")) status = err.status;
@@ -106,13 +130,20 @@ module.exports = function register(blog) {
       status: err.status,
     };
 
-    res.renderViewToString("error.html").then(function (output) {
-      // No template to render the error page with
-      if (output === null) return next();
+    res.renderViewToString("error.html").then(
+      function (output) {
+        // No template to render the error page with
+        if (output === null) return next();
 
-      res.status(status || 400);
-      res.send(output);
-    }, next);
+        res.status(status || 400);
+        res.send(output);
+      },
+      function (renderErr) {
+        if (isMissingErrorView(renderErr))
+          return sendPlainErrorPage(res, status || 400);
+        next(renderErr);
+      }
+    );
   });
 
   // There was an issue with renderView

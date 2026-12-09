@@ -16,7 +16,16 @@ var isReadme = require("./util/isReadme");
 module.exports = async function getFullView(blogID, templateID, viewName) {
   ensure(blogID, "string").and(templateID, "string").and(viewName, "string");
 
-  const view = await getView(templateID, viewName);
+  let view;
+
+  try {
+    view = await getView(templateID, viewName);
+  } catch (err) {
+    // A view the template doesn't have, such as error.html, resolves to null
+    // like a README, so the answer is cached and the caller decides what to do
+    if (err.message && err.message.indexOf("No view:") === 0) return null;
+    throw err;
+  }
 
   // A README is never rendered (util/isReadme). Checked on the view found,
   // since a name without an extension can find readme.html
