@@ -11,6 +11,13 @@ describe("import plain text", function () {
     );
   });
 
+  it("keeps a line from becoming a heading or a list", function () {
+    expect(plainText("# a heading\n- item\n+ two\n2. three\n10) four")).toBe(
+      "\\# a heading\n\\- item\n\\+ two\n2\\. three\n10\\) four"
+    );
+    expect(plainText("#tag a - b 1. c 3.14")).toBe("#tag a - b 1. c 3.14");
+  });
+
   it("leaves underscores inside words alone", function () {
     expect(plainText("@ada_lovelace _hi_ x_")).toBe(
       "@ada_lovelace \\_hi\\_ x\\_"

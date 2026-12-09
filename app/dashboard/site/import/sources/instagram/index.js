@@ -185,9 +185,9 @@ async function main(sourceFile, outputDirectory, status) {
         return number(a) - number(b) || (a < b ? -1 : 1);
       });
   for (const path of sorted(POSTS))
-    posts.push(...parse(files, path, fromPosts));
+    for (const post of parse(files, path, fromPosts)) posts.push(post);
   for (const path of sorted(LEGACY))
-    posts.push(...parse(files, path, fromLegacy));
+    for (const post of parse(files, path, fromLegacy)) posts.push(post);
 
   const find = finder(files);
   const entries = [];
