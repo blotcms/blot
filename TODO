@@ -878,7 +878,6 @@ Improve the importers
 - Improve Are.na importer so it handles descriptions + also other file types (e.g. PDF, text) and tell [Marco](message:%3CCABTvy20gqeHC9zsqjme6BrMkrgjShK_adLGpHaDrPMZTizE3JA@mail.gmail.com%3E)
 - Add micro.blog import to dashboard and tell [Gabriel](message:%3CCAC3_DHF%3D7RQA1FQFE0jSEoOWKK%3DpJ3JBSbT65Qfm1obFaVU0WA@mail.gmail.com%3E]
 - Create importer script for [John's posts from flickr](message:%3CCABTvy216RO1W4C8T5VOrptdkqibTquZNRDzr5KHLrD_YH%3DWrGQ@mail.gmail.com%3E)
-- Create importer script for tumblr text files and tell [Sawyer](message:%3CCABTvy22fCvTJeWp%3DGEtXk31Kdqke64YxxCof7CyeOpLDxzVNpA@mail.gmail.com%3E)
 - Create importer script for Weebly and tell [David](message:%3C13928167-DDC2-4E8D-A6F8-5AF2B3CB918E@crossingthethreshold.net%3E)
 - Map excerpt metadata to summary for Jekyll converter importer
 - Look into how Hexo has written imports for [blogger](https://github.com/hexojs/hexo-migrator-blogger), [joomla](https://github.com/welksonramos/hexo-migrator-joomla), [rss](https://github.com/hexojs/hexo-migrator-rss), [wordpress](https://github.com/hexojs/hexo-migrator-wordpress).
@@ -1667,6 +1666,10 @@ Point the dashboard QA scripts at the current local hosts
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the end-to-end check that a blog's second visit is cached
+- 9 Dec 2026: `proxy/e2e/run.js` (app-e2e), "second blog hit is a cache HIT", got `Blot-Cache: MISS` on master at e7c08d043 (#3293, which only changes documentation pages). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48378860099/job/148571010560
+- Investigate: whether the first response is still being written to the disk cache when the second request arrives, so the check needs to wait or retry before expecting a HIT.
 
 Fix the overlapping tag feeds spec failing to sync its blog
 - 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379

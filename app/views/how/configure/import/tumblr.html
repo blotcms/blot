@@ -17,6 +17,10 @@
   There’s nothing to export because the importer reads your blog’s public posts straight from Tumblr. Your blog needs to be public while the import runs, so if it is password protected or only visible to people who are logged in, open your blog’s settings on Tumblr and make it public first.
 </p>
 
+<p>
+  If your blog is private, or you have deleted it, there is nothing public to read. <a href="#export">Import the export file</a> Tumblr prepares instead.
+</p>
+
 <h2>Run the importer</h2>
 
 <p>
@@ -31,6 +35,24 @@
 
 <p>
   Private posts, drafts and queued posts aren’t public, so they aren’t imported. Blogs with more than 20,000 posts import the latest 20,000: <a href="/sites/default/import">ask us to import your site</a> if yours is bigger.
+</p>
+
+<h2 id="export">Import an export file</h2>
+
+<p>
+  Tumblr can export a blog, including a private one, as a <code>.zip</code> file. On tumblr.com, open your blog’s settings, choose <strong>Export</strong>, and ask for your export. Tumblr emails you a link when it’s ready, sometimes after a day or more. Download the file, or the several files if your blog is large, and upload it as it is, without unzipping it.
+</p>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/tumblr-export"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import a Tumblr export</span></a> and choose all of the files at once. Each can be up to 5 GB. Your files are uploaded in pieces, and are deleted as soon as the import has finished.
+</p>
+
+<p>
+  Each post becomes a <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a>, as above, with its images read from the export and saved alongside it, so nothing is fetched from Tumblr. Its address on Tumblr (<code>/post/123</code>) is kept as its link. A post with no title is named after its first words. Everything Tumblr put in the export is imported, including reblogs, so look through the files before you add them to your site. Posts with no date are imported as drafts.
+</p>
+
+<p>
+  Videos and audio aren’t imported. The messages and the rest of the export aren’t read.
 </p>
 
 {{> import_after}}
