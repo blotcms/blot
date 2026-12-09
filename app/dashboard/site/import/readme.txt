@@ -21,6 +21,8 @@ Sources (sources/<name>/):
                "medium-post" reader
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
+  letterboxd   Letterboxd export zip, or its reviews.csv: only the films with a
+               review are imported (the diary, ratings and watchlist are never read)
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
