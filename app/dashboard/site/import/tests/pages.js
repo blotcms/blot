@@ -14,6 +14,7 @@ describe("import pages", function () {
     "feed",
     "x",
     "write-as",
+    "bear-blog",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

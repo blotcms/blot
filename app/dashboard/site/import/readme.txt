@@ -25,6 +25,8 @@ Sources (sources/<name>/):
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are
                downloaded like any other source's
+  bear-blog    Bear Blog CSV export (one row per post or page, Markdown
+               content), through helper/markdown_to_html.js
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
