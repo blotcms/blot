@@ -19,6 +19,12 @@ Sources (sources/<name>/):
                images they name, read a few posts at a time and re-encoded in
                the sandbox (helper/local_images.js); stories, reels, messages
                and videos are never read
+  threads      Threads export zips (Meta's "Download your information", JSON),
+               one or several, each up to 5 GB (large uploads, below):
+               threads/threads_and_replies.json, found in any of the zips, and
+               the images its posts name, read and re-encoded as Instagram's
+               are (helper/meta_export.js is shared with that importer);
+               replies, likes, followers and videos are never read
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   x            X (Twitter) archive zips, one or several, each up to 5 GB (large
