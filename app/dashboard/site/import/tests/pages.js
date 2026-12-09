@@ -8,6 +8,7 @@ describe("import pages", function () {
     "dev-to",
     "hashnode",
     "ghost",
+    "flickr",
     "instagram",
     "linkedin",
     "medium",
@@ -18,6 +19,7 @@ describe("import pages", function () {
     "goodreads",
     "feed",
     "x",
+    "letterboxd",
     "write-as",
   ];
 
