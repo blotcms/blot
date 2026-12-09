@@ -93,7 +93,12 @@ function parse(text) {
   const finish = () => {
     if (entry) {
       for (const name of Object.keys(entry.sections))
-        entry.sections[name] = entry.sections[name].join("\n").trim();
+        // Blank lines at either end go, but not the indentation of the first
+        // line, which may open a code block
+        entry.sections[name] = entry.sections[name]
+          .join("\n")
+          .replace(/^(?:[ \t]*\n)+/, "")
+          .trimEnd();
       entries.push(entry);
     }
     entry = null;
