@@ -1,0 +1,59 @@
+{{> message}}
+
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Import from X</h1>
+    </div>
+  </header>
+
+  <a class="import-info" href="/how/configure/import/x">
+    <img class="import-info__logo" src="/images/configure/x.svg" alt="">
+    <div class="import-info__body">
+      <p class="import-info__title">How do I export from X?</p>
+      <p class="import-info__text">Go to Settings → Your account → Download an archive of your data. When X has it ready, upload the zip file, or just the data/tweets.js file inside it if the zip is over 30 MB.</p>
+    </div>
+    <span class="import-info__action">View guide</span>
+  </a>
+
+  <form method="POST" enctype="multipart/form-data" action="{{{importBase}}}/x">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+
+    <div class="file-drop" data-file-drop>
+      <input class="file-drop__input" type="file" id="x-export-upload" name="exportUpload" accept=".js,.zip,application/zip,text/javascript" aria-describedby="x-file-instructions x-file-hint" required>
+
+      <label class="file-drop__empty" data-file-drop-empty for="x-export-upload">
+        <svg class="file-drop__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M7 18a4.5 4.5 0 0 1 .3-9 5.5 5.5 0 0 1 10.7 1.5A3.5 3.5 0 0 1 17.5 18H7z" stroke-linejoin="round"/>
+          <path d="M12 15V9M9.5 11.5 12 9l2.5 2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="file-drop__title">Upload X archive (.zip or tweets.js)</span>
+        <span class="file-drop__action" id="x-file-instructions">Drag and drop the file, or <span class="file-drop__choose">choose a file</span>.</span>
+        <span class="file-drop__hints" id="x-file-hint">Maximum file size: 30 MB.</span>
+      </label>
+
+      <div class="file-drop__selected" data-file-drop-selected hidden>
+        <span class="file-drop__selected-label">Selected file</span>
+        <div class="file-drop__chip">
+          <svg class="file-drop__file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/>
+            <path d="M14 2v6h6M8 13h8M8 17h8M8 9h2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="file-drop__name" data-file-drop-name></span>
+          <button type="button" class="file-drop__clear" data-file-drop-clear aria-label="Remove file">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M3 3l8 8M11 3l-8 8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {{> import-destination}}
+
+    <div class="buttons">
+      <button type="submit">Start import</button>
+      <a href="{{{importBase}}}">Cancel</a>
+    </div>
+  </form>
+</div>
