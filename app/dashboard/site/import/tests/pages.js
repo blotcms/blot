@@ -18,6 +18,7 @@ describe("import pages", function () {
     "goodreads",
     "feed",
     "x",
+    "letterboxd",
     "write-as",
   ];
 

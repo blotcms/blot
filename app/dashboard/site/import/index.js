@@ -127,6 +127,7 @@ Import.use(require("./sources/linkedin/router"));
 Import.use(require("./sources/medium/router"));
 Import.use(require("./sources/movable-type/router"));
 Import.use(require("./sources/x/router"));
+Import.use(require("./sources/letterboxd/router"));
 Import.use(require("./sources/write-as/router"));
 Import.use(require("./sources/tumblr/router"));
 Import.use(require("./sources/goodreads/router"));

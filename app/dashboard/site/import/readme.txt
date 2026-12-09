@@ -39,6 +39,8 @@ Sources (sources/<name>/):
                pings are never read, and there is no permalink
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
+  letterboxd   Letterboxd export zip, or its reviews.csv: only the films with a
+               review are imported (the diary, ratings and watchlist are never read)
   write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are
