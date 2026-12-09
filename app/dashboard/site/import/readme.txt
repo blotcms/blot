@@ -94,3 +94,29 @@ removes any that are left).
 
 request.js is the form at the top of the Import page that asks the maintainer to
 import a site by hand.
+
+A source whose text is plain, not HTML (a caption, a tweet), turns it into
+HTML with helper/plain_text.js, so Markdown characters in it stay as written.
+
+Adding an importer
+------------------
+
+A new importer isn't finished until it is documented. Each one needs:
+
+  - sources/<name>/index.js, router.js and tests/index.js, a line in index.js
+    (the router), its label in folder.js and its slug in tests/pages.js
+  - its form, app/views/dashboard/import/<name>.html, and its tile on the
+    Import page (app/views/dashboard/import/index.html)
+  - its logo, app/views/images/configure/<name>.svg
+  - its guide, app/views/how/configure/import/<name>.html: how to export from
+    the source, how to run the importer, and what is imported and left out.
+    Its card goes in app/views/how/import_list.html, which every guide lists.
+  - a tools page, app/views/how/tools/<category>/<name>.html, that says the
+    importer exists and links to the guide, unless the source is a platform
+    people publish a site on instead of Blot (WordPress, Medium, Substack,
+    Ghost, Squarespace, Tumblr, Blogger, Micro.blog): the tools pages are for
+    tools people use alongside their site, never for competitors. If the source already has one
+    (X has one for embeds), add an "Import your posts" section to it instead.
+    A new page needs its icon in app/views/how/tools/icons/<name>.png (or
+    .svg), or the documentation build fetches one from the source's site.
+  - a line in the list above.
