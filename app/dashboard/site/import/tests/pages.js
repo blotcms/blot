@@ -9,6 +9,7 @@ describe("import pages", function () {
     "instagram",
     "medium",
     "tumblr",
+    "tumblr-export",
     "blogger",
     "arena",
     "feed",

@@ -640,6 +640,32 @@ describe("sandbox parse-html job", function () {
       );
     });
 
+    it("reads a post page in a Tumblr export: title, date, tags, media, and no footer", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><head><title>x</title><link rel="canonical" href="https://ada.tumblr.com/post/123/hello"><style>p{}</style></head><body>' +
+          "<h1>  </h1><h1>Hello <br>world</h1><p>Text</p>" +
+          '<figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png">' +
+          '<a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2Fa&amp;t=x">link</a>' +
+          '<video poster="../../media/123_p.jpg"><source src="../../media/123.mp4"></video>' +
+          '<div id="footer"><span id="timestamp">June 3rd, 2012 4:12pm</span> <span class="tag">cats</span><span class="tag">Dogs and cats</span><span class="tag">cats</span></div>' +
+          "</body></html>"
+      );
+
+      expect(meta.fields).toEqual({
+        title: "Hello world",
+        timestamp: "June 3rd, 2012 4:12pm",
+        tags: ["cats", "Dogs and cats"],
+        media: ["../../media/123_1.jpg"],
+        posters: ["../../media/123_p.jpg"],
+        canonical: "https://ada.tumblr.com/post/123/hello",
+        excerpt: "Textlink",
+      });
+      expect(outputs[0].toString()).toBe(
+        '<p>Text</p><figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png"><a href="https://example.com/a">link</a>'
+      );
+    });
+
     it("reads srcset URLs that hold commas, as Substack's CDN's do", async function () {
       const cdn = (w) =>
         `https://substackcdn.com/image/fetch/w_${w},c_limit,f_auto/https%3A%2F%2Fs3.example%2Fa.heic`;

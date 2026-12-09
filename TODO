@@ -878,7 +878,6 @@ Improve the importers
 - Improve Are.na importer so it handles descriptions + also other file types (e.g. PDF, text) and tell [Marco](message:%3CCABTvy20gqeHC9zsqjme6BrMkrgjShK_adLGpHaDrPMZTizE3JA@mail.gmail.com%3E)
 - Add micro.blog import to dashboard and tell [Gabriel](message:%3CCAC3_DHF%3D7RQA1FQFE0jSEoOWKK%3DpJ3JBSbT65Qfm1obFaVU0WA@mail.gmail.com%3E]
 - Create importer script for [John's posts from flickr](message:%3CCABTvy216RO1W4C8T5VOrptdkqibTquZNRDzr5KHLrD_YH%3DWrGQ@mail.gmail.com%3E)
-- Create importer script for tumblr text files and tell [Sawyer](message:%3CCABTvy22fCvTJeWp%3DGEtXk31Kdqke64YxxCof7CyeOpLDxzVNpA@mail.gmail.com%3E)
 - Create importer script for Weebly and tell [David](message:%3C13928167-DDC2-4E8D-A6F8-5AF2B3CB918E@crossingthethreshold.net%3E)
 - Map excerpt metadata to summary for Jekyll converter importer
 - Look into how Hexo has written imports for [blogger](https://github.com/hexojs/hexo-migrator-blogger), [joomla](https://github.com/welksonramos/hexo-migrator-joomla), [rss](https://github.com/hexojs/hexo-migrator-rss), [wordpress](https://github.com/hexojs/hexo-migrator-wordpress).

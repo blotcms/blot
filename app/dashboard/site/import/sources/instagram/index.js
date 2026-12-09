@@ -3,6 +3,10 @@ const { posix } = require("path");
 const plainText = require("dashboard/site/import/helper/plain_text");
 const importEntries = require("dashboard/site/import/helper/import_entries");
 const lifecycle = require("dashboard/site/import/lifecycle");
+const {
+  batched,
+  load,
+} = require("dashboard/site/import/helper/archive_batches");
 
 // An Instagram export (Accounts Centre → Your information and permissions →
 // Download your information, in JSON) is a zip of JSON files and the media
@@ -39,11 +43,8 @@ const NO_POSTS =
 const MAX_JSON_BYTES = 64 * 1024 * 1024;
 
 // A photo bigger than this is left out. The photos of the posts being written
-// are read together, up to BATCH_BYTES of them (uncompressed) and BATCH_FILES,
-// so the heap stays small
+// are read together (helper/archive_batches.js), so the heap stays small
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
-const BATCH_BYTES = 48 * 1024 * 1024;
-const BATCH_FILES = 100;
 
 // Instagram writes each UTF-8 byte of a string as one \u00XX escape, so a
 // parsed string holds the bytes as characters. Anything that already holds a
@@ -207,51 +208,6 @@ function entry(post, find) {
     updated: post.time,
     metadata: {},
   };
-}
-
-// The entries in order, in groups whose photos are read together. Each entry
-// gets the number of its group as batch, and each group is a list of them.
-function batched(entries) {
-  const batches = [];
-  let bytes = 0;
-  let files = 0;
-
-  for (const made of entries) {
-    const size = made.refs.reduce((sum, ref) => sum + ref.size, 0);
-    if (
-      !batches.length ||
-      bytes + size > BATCH_BYTES ||
-      files + made.refs.length > BATCH_FILES
-    ) {
-      batches.push([]);
-      bytes = 0;
-      files = 0;
-    }
-    bytes += size;
-    files += made.refs.length;
-    made.batch = batches.length - 1;
-    batches[made.batch].push(made);
-  }
-
-  return batches;
-}
-
-// Reads the photos of some entries, a zip at a time, into a Map of
-// "<archive>:<name>" to its bytes
-async function load(archives, group) {
-  const wanted = archives.map(() => new Set());
-  for (const made of group)
-    for (const ref of made.refs) wanted[ref.archive].add(ref.name);
-
-  const data = new Map();
-  for (let index = 0; index < archives.length; index++) {
-    lifecycle.check();
-    await archives[index].each([...wanted[index]], async (name, local) => {
-      lifecycle.check();
-      data.set(index + ":" + name, await fs.readFile(local));
-    });
-  }
-  return data;
 }
 
 // archives: an opened Archive (helper/archive.js) for each zip, in the order

@@ -24,6 +24,11 @@ Sources (sources/<name>/):
   x            X (Twitter) archive: data/tweets.js on its own, or the zip, of
                which only data/tweets*.js and data/account.js are read
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
+  tumblr-export  Tumblr's own export zips, for a private or deleted blog:
+               posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
+               reader, and the images in media/, re-encoded in the sandbox
+               (helper/local_images.js) and put where the page had them;
+               conversations/ (private messages) is never opened
   blogger      Blogger Atom backup
   arena        A public Are.na channel, through Are.na's API
   feed         RSS, Atom or JSON Feed, by address or upload, or the feed.json
