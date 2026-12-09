@@ -35,6 +35,16 @@ describe("Instagram importer", function () {
     ]);
   });
 
+  it("names a post after its caption's first words, or Photo", function () {
+    expect(
+      instagram.nameOf(
+        "So sad we can't #travel in these @times today 🌍 https://x.co/a"
+      )
+    ).toBe("So sad we can't travel in these");
+    expect(instagram.nameOf("#gamer #instagamer")).toBe("gamer instagamer");
+    expect(instagram.nameOf("")).toBe("Photo");
+  });
+
   describe("import", function () {
     let directory, source, output, red, blue;
 

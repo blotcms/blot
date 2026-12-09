@@ -1,5 +1,4 @@
 const fs = require("fs-extra");
-const crypto = require("crypto");
 const { posix } = require("path");
 const readZip = require("dashboard/site/import/helper/read_zip");
 const importEntries = require("dashboard/site/import/helper/import_entries");
@@ -134,6 +133,18 @@ function finder(files) {
   };
 }
 
+// The post has no title, so the build takes one from its file's name: the
+// caption's first few words, without their # and @, or "Photo". The
+// same post in a later export gets the same name, so its files are the same.
+const NAME_WORDS = 6;
+
+function nameOf(caption) {
+  const words = caption
+    .replace(/https?:\/\/\S+/g, " ")
+    .match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu);
+  return words ? words.slice(0, NAME_WORDS).join(" ") : "Photo";
+}
+
 function entry(post, find) {
   const images = [];
   for (const uri of post.uris) {
@@ -143,13 +154,9 @@ function entry(post, find) {
   const html = captionHtml(post.caption);
   if (!html && !images.length) return null;
 
-  // The same post in a later export has the same first file, so the same name
-  const key = post.uris[0] || post.caption + "|" + post.time;
-  const slug = crypto.createHash("sha1").update(key).digest("hex").slice(0, 8);
-
   return {
     title: "",
-    slug,
+    slug: nameOf(post.caption),
     html,
     images,
     page: false,
@@ -204,3 +211,4 @@ async function main(sourceFile, outputDirectory, status) {
 module.exports = main;
 module.exports.repair = repair;
 module.exports.hashtags = hashtags;
+module.exports.nameOf = nameOf;
