@@ -483,12 +483,21 @@
         { token: "cz6a", name: "CDN", about: "Images, stylesheets and scripts" },
       ];
 
+      // Gives up after 15 seconds, so a stalled request can't hold the page
       function get(path) {
         var sep = path.indexOf("?") > -1 ? "&" : "?";
-        return fetch(API + path + sep + "api-key=" + KEY).then(function (res) {
+        var request = fetch(API + path + sep + "api-key=" + KEY).then(function (
+          res
+        ) {
           if (!res.ok) throw new Error("updown answered " + res.status);
           return res.json();
         });
+        var timeout = new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            reject(new Error("updown took too long"));
+          }, 15 * 1000);
+        });
+        return Promise.race([request, timeout]);
       }
 
       function startOfDay(date) {
@@ -639,14 +648,22 @@
       }
 
       // Reports written up in the repository (incidents/, built into
-      // incidents.json), newest first
+      // incidents.json), newest first. If they can't be fetched, the last
+      // ones that were stay, so an ongoing incident doesn't disappear.
+      var lastReports = [];
+
       function getReports() {
         return fetch("incidents.json", { cache: "no-cache" })
           .then(function (res) {
-            return res.ok ? res.json() : [];
+            if (!res.ok) throw new Error("incidents.json " + res.status);
+            return res.json();
+          })
+          .then(function (reports) {
+            lastReports = reports;
+            return reports;
           })
           .catch(function () {
-            return [];
+            return lastReports;
           });
       }
 
@@ -800,6 +817,16 @@
             return b.started - a.started;
           })
           .slice(0, 10);
+
+        // A link to an older report still opens it, below the latest ten
+        var linked = location.hash.slice(1);
+        reports.forEach(function (report) {
+          if (report.id !== linked) return;
+          var shown = items.some(function (item) {
+            return item.node.querySelector("#" + CSS.escape(report.id));
+          });
+          if (!shown) items.push({ node: reportItem(report) });
+        });
 
         if (!items.length) {
           list.appendChild(
