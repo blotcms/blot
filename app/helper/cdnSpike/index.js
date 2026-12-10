@@ -234,9 +234,11 @@ async function drive(blogID, runID, reason, attempt) {
     t.decided = Date.now();
 
     // A password-protected site must never be cached: the zone would serve
-    // its pages to every reader. Until the zone can tell readers apart, its
-    // runs purge whatever the zone held from before the password and leave
-    // the bypass on, so every request reaches us and our password check.
+    // its pages to every reader. Its readers reach the proxy instead
+    // (lifecycle.js), but some still reach the zone until the DNS change
+    // spreads, so its runs purge whatever the zone held from before the
+    // password and leave the bypass on, so those requests reach our
+    // password check too.
     const blog = await getBlog(blogID);
     const locked = !!blog.accessVersion;
 
