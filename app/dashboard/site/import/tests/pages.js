@@ -22,6 +22,7 @@ describe("import pages", function () {
     "day-one",
     "write-as",
     "bear-blog",
+    "buttondown",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {
