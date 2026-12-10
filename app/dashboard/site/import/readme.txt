@@ -59,6 +59,12 @@ Sources (sources/<name>/):
                downloaded like any other source's
   bear-blog    Bear Blog CSV export (one row per post or page, Markdown
                content), through helper/markdown_to_html.js
+  buttondown   Buttondown's export from the Emails page: a zip of a CSV of
+               the emails and a Markdown file of each one's body (matched by
+               slug, id or secondary_id), or the CSV or JSON alone, through
+               helper/markdown_to_html.js. Built from the documentation, not a
+               real export, so columns are found by name; an email that isn't
+               public or has no publish date becomes a draft
   tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
   tumblr-export  Tumblr's own export zips, for a private or deleted blog:
                posts/html/<id>.html, read by the sandbox's "tumblr-export-post"

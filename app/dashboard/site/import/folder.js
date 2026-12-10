@@ -15,6 +15,7 @@ const Folder = express.Router();
 const LABELS = {
   arena: "Are.na",
   "bear-blog": "Bear Blog",
+  buttondown: "Buttondown",
   blogger: "Blogger",
   feed: "Feed",
   "dev-to": "DEV",

@@ -132,6 +132,7 @@ Import.use(require("./sources/x/router"));
 Import.use(require("./sources/letterboxd/router"));
 Import.use(require("./sources/write-as/router"));
 Import.use(require("./sources/bear-blog/router"));
+Import.use(require("./sources/buttondown/router"));
 Import.use(require("./sources/tumblr/router"));
 Import.use(require("./sources/tumblr-export/router"));
 Import.use(require("./sources/goodreads/router"));
