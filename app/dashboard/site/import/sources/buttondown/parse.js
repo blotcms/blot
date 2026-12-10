@@ -84,10 +84,17 @@ function untemplate(text) {
     .replace(/\{\{-?[\s\S]*?-?\}\}/g, "");
 }
 
+// Whether an email's body has a {% if %} block (one for premium subscribers
+// alone, say), which a blog can't show to some readers and not others
+function conditional(text) {
+  return /\{%-?\s*(if|unless)\b/.test(String(text || ""));
+}
+
 function entry(row, body) {
   const title = String(row.subject || "").trim();
   const slug = String(row.slug || "").trim();
-  const text = untemplate(body !== undefined ? body : row.body);
+  const raw = body !== undefined ? body : row.body;
+  const text = untemplate(raw);
   const html = markdownToHTML(text);
   if (!title && !html.trim()) return null;
 
@@ -103,8 +110,11 @@ function entry(row, body) {
     title,
     slug: title ? slug || undefined : nameOf(text, slug || "untitled"),
     html,
+    // An email with a conditional block is kept as a draft: stripping the
+    // tags would publish every branch, the subscribers-only ones included
     draft:
       !date ||
+      conditional(raw) ||
       (type !== "" && type !== "public") ||
       (status !== "" && status !== "sent" && status !== "imported"),
     // The address the email has in the newsletter's archive, which a later
@@ -146,14 +156,23 @@ function entries(files) {
     if (/\.(md|markdown|txt|html)$/i.test(path) && !path.endsWith("/"))
       bodies.set(baseName(path), String(files.get(path)));
 
-  return rows
-    .map((row) => {
-      const key = ["slug", "id", "secondary_id"]
-        .map((name) => String(row[name] || "").trim())
-        .find((value) => value && bodies.has(value));
-      return entry(row, key ? bodies.get(key) : undefined);
-    })
-    .filter(Boolean);
+  // An email whose body isn't in the export is left out rather than written
+  // as a title alone, and an export without any bodies (the CSV uploaded on
+  // its own) is refused
+  const found = [];
+  for (const row of rows) {
+    const key = ["slug", "id", "secondary_id"]
+      .map((name) => String(row[name] || "").trim())
+      .find((value) => value && bodies.has(value));
+    const body = key ? bodies.get(key) : row.body;
+    if (typeof body !== "string" || !body.trim()) continue;
+    found.push(entry(row, body));
+  }
+  if (rows.length && !found.length)
+    throw new Error(
+      "This Buttondown export has no email bodies: the CSV lists the emails, and their writing is in the Markdown files beside it. Upload the whole .zip file from the Emails page's Export."
+    );
+  return found.filter(Boolean);
 }
 
 module.exports = { entries, entry, rowsOf, untemplate };

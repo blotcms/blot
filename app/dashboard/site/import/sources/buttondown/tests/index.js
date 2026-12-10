@@ -88,6 +88,30 @@ describe("Buttondown importer", function () {
     expect(email.tags).toEqual(["notes"]);
   });
 
+  it("keeps an email with a conditional block as a draft", function () {
+    const [email] = entries(
+      files({
+        "emails.csv":
+          "subject,publish_date,email_type,slug\nMixed,2024-01-01 10:00:00+00:00,public,mixed",
+        "emails/mixed.md":
+          "For all.\n\n{% if subscriber.subscriber_type == 'premium' %}Private section{% endif %}",
+      })
+    );
+    expect(email.draft).toBe(true);
+  });
+
+  it("refuses a CSV without the email bodies, and skips an email without one", function () {
+    const csv =
+      "subject,publish_date,email_type,slug\nOne,2024-01-01 10:00:00+00:00,public,one\nTwo,2024-01-02 10:00:00+00:00,public,two";
+    expect(() => entries(files({ "emails.csv": csv }))).toThrowError(
+      /no email bodies/
+    );
+    const found = entries(
+      files({ "emails.csv": csv, "emails/one.md": "First." })
+    );
+    expect(found.map((email) => email.title)).toEqual(["One"]);
+  });
+
   it("removes Buttondown's template tags", function () {
     expect(
       untemplate("A {{ subscriber.email }} B {% if x %}C{% endif %}")
