@@ -23,6 +23,7 @@ describe("scheduler", function () {
     "prune-tmp",
     "git-store-maintenance",
     "check-featured-sites",
+    "check-cdn-sites",
     "daily-update",
     "subscription-emails",
     "welcome-email-reconcile",

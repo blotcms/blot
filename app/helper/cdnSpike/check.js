@@ -55,34 +55,20 @@ async function sites() {
   return [...ids];
 }
 
-// The certificate the server at address presents for host: whether it is
-// valid for host, and the days it has left
+// The certificate the server at address presents for host: an error if it
+// is not valid for host (expired, wrong name, untrusted), otherwise the
+// days it has left
 function certificate(address, host) {
   return new Promise((resolve) => {
     const socket = tls.connect(
-      {
-        host: address,
-        port: 443,
-        servername: host,
-        rejectUnauthorized: false,
-        timeout: TIMEOUT_MS,
-      },
+      { host: address, port: 443, servername: host, timeout: TIMEOUT_MS },
       () => {
         const cert = socket.getPeerCertificate();
-        const mismatch =
-          cert && cert.subject
-            ? tls.checkServerIdentity(host, cert)
-            : new Error("no certificate");
-        const error = !socket.authorized
-          ? String(socket.authorizationError)
-          : mismatch
-            ? mismatch.message
-            : null;
         const days = cert.valid_to
           ? Math.floor((Date.parse(cert.valid_to) - Date.now()) / DAY)
           : null;
         socket.end();
-        resolve({ error, days });
+        resolve({ error: null, days });
       }
     );
     socket.on("timeout", () => socket.destroy(new Error("timed out")));

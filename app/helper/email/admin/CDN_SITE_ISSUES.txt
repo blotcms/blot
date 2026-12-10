@@ -1,4 +1,4 @@
-CDN sites: {{count}} with problems
+CDN sites: {{{count}}} with problems
 
 The daily check of the sites the CDN prototype serves (#3259, `app/helper/cdnSpike/check.js`) found:
 
