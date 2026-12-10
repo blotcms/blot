@@ -295,4 +295,12 @@ async function resume({ blogID, log = console.log }) {
   );
 }
 
-module.exports = { setup, teardown, fallback, resume, validHost, validName };
+module.exports = {
+  setup,
+  teardown,
+  fallback,
+  resume,
+  validHost,
+  validName,
+  ZONE,
+};

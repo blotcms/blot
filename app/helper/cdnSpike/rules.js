@@ -10,6 +10,7 @@ const ACTION = {
   originUrl: 2,
   overrideCacheTime: 3,
   setResponseHeader: 5,
+  setRequestHeader: 6,
   bypassPermaCache: 15,
   browserCacheHeader: 25,
 };
@@ -33,7 +34,11 @@ const NAMES = {
   bypass: "orgspike bypass",
   dynamic: "orgspike dynamic",
   files: "orgspike files",
+  challenge: "orgspike challenge",
 };
+// The header naming the site's domain on a certificate challenge, which the
+// proxy reads on the origin-only host (proxy/config/server.conf)
+const CHALLENGE_HEADER = "X-Blot-Challenge-Host";
 // The pages-headers rule was first made under this name
 const FORMER = { [NAMES.headers]: "orgspike alt svc clear" };
 // Rules of the design with an edge script and a storage origin, removed
@@ -103,6 +108,29 @@ function wanted() {
           ActionType: ACTION.browserCacheHeader,
           ActionParameter1: "public, max-age=31536000, immutable",
         },
+        { ActionType: ACTION.bypassPermaCache },
+      ],
+    },
+    {
+      // The proxy keeps a certificate for the site's domain, ready for a
+      // fallback (README), and renews it with an HTTP challenge. While
+      // readers reach the zone, so does the challenge: pass it to the origin
+      // with the domain it is for, and never keep the answer.
+      Description: NAMES.challenge,
+      alwaysOn: true,
+      Triggers: [
+        {
+          Type: URL_TRIGGER,
+          PatternMatches: ["*/.well-known/acme-challenge/*"],
+          PatternMatchingType: ANY,
+        },
+      ],
+      TriggerMatchingType: ANY,
+      ActionType: ACTION.setRequestHeader,
+      ActionParameter1: CHALLENGE_HEADER,
+      ActionParameter2: "%{Url.Hostname}",
+      ExtraActions: [
+        { ActionType: ACTION.overrideCacheTime, ActionParameter1: "0" },
         { ActionType: ACTION.bypassPermaCache },
       ],
     },
@@ -184,4 +212,19 @@ async function sync(zoneID) {
   return { bypass: guids[NAMES.bypass] };
 }
 
-module.exports = { ensure, NAMES };
+// What differs between the zone's rules and the ones wanted, for the daily
+// check: a rule missing or changed by hand, or an always-on rule switched off
+function differences(existing) {
+  const found = [];
+  for (const rule of wanted()) {
+    const r = existing.find((e) => e.Description === rule.Description);
+    if (!r) found.push(`rule "${rule.Description}" is missing`);
+    else if (signature(r) !== signature(rule))
+      found.push(`rule "${rule.Description}" differs`);
+    else if (rule.alwaysOn && !r.Enabled)
+      found.push(`rule "${rule.Description}" is off`);
+  }
+  return found;
+}
+
+module.exports = { ensure, differences, NAMES, CHALLENGE_HEADER };
