@@ -61,6 +61,21 @@ html:has(footer.site-footer) {
   background: #fafaf9;
 }
 
+/* Above the top of the page, white as before: a white layer over the
+   window's top half, behind the page, which hides it until you scroll
+   past the top */
+html:has(footer.site-footer) body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  bottom: 50%;
+  left: 0;
+  background: var(--background-color);
+  pointer-events: none;
+}
+
 footer.site-footer {
   display: block;
   margin-top: 64px;
