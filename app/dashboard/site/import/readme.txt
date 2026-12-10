@@ -53,6 +53,11 @@ Sources (sources/<name>/):
                to download; videos are linked, never read
   letterboxd   Letterboxd export zip, or its reviews.csv: only the films with a
                review are imported (the diary, ratings and watchlist are never read)
+  day-one      Day One JSON export zip: <journal>.json, one for each journal, and
+               photos/<md5>.<type>; an entry's Markdown is used as it is, its
+               dayone-moment:// photos re-encoded in the sandbox
+               (helper/local_images.js) and put where the text had them; videos,
+               audio, PDFs, locations and weather are never read
   write-as     Write.as or WriteFreely JSON export (User + Blogs + Posts): each
                blog's posts, and the posts in no blog as drafts; the Markdown
                is rendered to HTML by helper/markdown_to_html.js so images are

@@ -130,6 +130,7 @@ Import.use(require("./sources/medium/router"));
 Import.use(require("./sources/movable-type/router"));
 Import.use(require("./sources/x/router"));
 Import.use(require("./sources/letterboxd/router"));
+Import.use(require("./sources/day-one/router"));
 Import.use(require("./sources/write-as/router"));
 Import.use(require("./sources/bear-blog/router"));
 Import.use(require("./sources/tumblr/router"));

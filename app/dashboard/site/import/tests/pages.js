@@ -22,6 +22,7 @@ describe("import pages", function () {
     "feed",
     "x",
     "letterboxd",
+    "day-one",
     "write-as",
     "bear-blog",
   ];
