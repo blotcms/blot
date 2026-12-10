@@ -1670,10 +1670,6 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
-Stop the template Redis failure spec failing at random
-- 10 Dec 2026: `app/models/template/tests/setView.js` "forwards Redis url mapping failures to callback" failed with `Failed: redis set failed` in test 3 (app/models) on #3329 at 1f9447deb (CDN lifecycle, no template changes): https://github.com/blotcms/blot/actions/runs/48582231052/job/149278827267
-- The spec makes every `client.set` reject, so anything else in the process that calls set meanwhile (the folder lock, a queued write from an earlier spec) rejects with the same error, likely unhandled. Investigate: spy only on the url key's set, or await the write queue before the spy goes on.
-
 Fix the end-to-end stack failing to start its proxy
 - 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
 - 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
