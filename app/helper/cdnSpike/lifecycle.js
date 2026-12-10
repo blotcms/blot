@@ -6,6 +6,7 @@
 //   from the hostname its zone serves, has its zone taken down (setup.js
 //   teardown). Its record under host.<host> then points at the proxy, as a
 //   site off the CDN. Setting it up again is the setup script's job.
+// - A new handle moves the zone's origin to the new origin-only host.
 // - A password-protected site skips the zone entirely: its record points at
 //   the proxy, which checks the password (the zone strips cookies, so no one
 //   could sign in through it). Removing the password points it at the zone
@@ -41,6 +42,10 @@ function decide(blog, stored, former = {}) {
   if (formerDomain === host && domain !== host)
     return { action: "teardown", reason: "domain changed" };
 
+  // The zone fetches pages from cdnorigin-<handle>, which follows the handle
+  if (blog.handle && stored.handle && blog.handle !== stored.handle)
+    return { action: "origin" };
+
   const locked = stored.locked === "1";
   if (blog.accessVersion && !locked) return { action: "lock" };
   if (!blog.accessVersion && locked) return { action: "unlock" };
@@ -62,6 +67,8 @@ async function check(blogID, former = {}) {
 
     if (decision.action === "teardown")
       return background(blogID, decision.reason);
+
+    if (decision.action === "origin") return await origin(blogID, stored, blog);
 
     await password(blogID, stored, decision.action === "lock");
   } catch (err) {
@@ -87,6 +94,17 @@ async function password(blogID, stored, locked) {
     await client.hDel(site.key(blogID), "locked");
     console.log("[cdn-spike] password removed: readers reach the zone", blogID);
   }
+}
+
+// Points the zone at the origin-only host of the site's new handle. The
+// handle is stored once the zone has it, so a failure is tried again.
+async function origin(blogID, stored, blog) {
+  const { originHost } = require("./index");
+  await require("./api").call(`/pullzone/${stored.zoneID}`, {
+    OriginUrl: "https://" + originHost(blog.handle),
+  });
+  await client.hSet(site.key(blogID), "handle", blog.handle);
+  console.log("[cdn-spike] handle changed: zone fetches from", blog.handle);
 }
 
 function background(blogID, reason) {

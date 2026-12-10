@@ -32,6 +32,14 @@ describe("cdnSpike lifecycle", function () {
     expect(decide({ ...blog, domain: "" }, stored, former)).toBe(null);
   });
 
+  it("moves the zone's origin when the handle changes", function () {
+    const withHandle = { ...stored, handle: "old" };
+    expect(decide({ ...blog, handle: "new" }, withHandle).action).toBe(
+      "origin"
+    );
+    expect(decide({ ...blog, handle: "old" }, withHandle)).toBe(null);
+  });
+
   it("sends a password-protected site to the proxy, and back", function () {
     expect(decide({ ...blog, accessVersion: "abc" }, stored).action).toBe(
       "lock"

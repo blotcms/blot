@@ -1,0 +1,19 @@
+CDN sites: {{count}} with problems
+
+The daily check of the sites the CDN prototype serves (#3259, `app/helper/cdnSpike/check.js`) found:
+
+{{#sites}}
+**{{handle}}** ({{host}})
+
+{{#problems}}
+- {{{.}}}
+{{/problems}}
+
+{{/sites}}
+**What to do**
+
+- Full report without sending email, in a unit: `node app/helper/cdnSpike/check.js`
+- Rules missing, changed or off: the next run puts them back. Start one by switching the site's CDN off and on from its Flags page.
+- The record under host.blot.im points the wrong way: `node scripts/cdn-spike/site.js resume <handle>` or `fallback <handle>`.
+- A proxy certificate problem: look for `auto-ssl` and `cdn challenge` in the proxy's error log for the domain. The proxy issues one when asked for it, so the next day's check tries again.
+- The storage cache rarely has pages: staging's folder layout (`app/helper/cdnSpike/stage.js`) may no longer match the CDN's. Pages still come from Blot, more slowly, until it is fixed.

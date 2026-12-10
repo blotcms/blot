@@ -6,6 +6,7 @@ A site with CDN settings is served by its own pull zone, which runs on edge rule
 
 - `site.js`: a site's CDN settings in Redis (`blog:<id>:cdnSpike:site`): the zone, the hostname readers use, the storage zone, and the IDs of what `setup.js` made. - `setup.js`: makes and takes down a site's storage zone, pull zone and hostname. Run it with `scripts/cdn-spike/site.js` in a unit.
 - `lifecycle.js`: takes a site's zone down when the site is disabled, deleted or unpaid, or its domain changes away from the zone's hostname, and sends a password-protected site's readers to the proxy. `Blog.flushCache` runs it after every change, and blog removal waits for its teardown.
+- `check.js`: the daily check of every site's zone, rules, DNS record, certificates and storage cache, which emails the maintainer about any problem (`CDN_SITE_ISSUES`). Run it by hand in a unit with `node app/helper/cdnSpike/check.js`.
 - `rules.js`: the zone's edge rules, kept in step with the code that switches them.
 - `stage.js`, `warm.js`: what a run uploads to the storage cache and fetches at every location. The storage cache keeps each version's files in its own folder, in a layout the CDN doesn't document (`stage.js` describes it). If the layout changes, staged pages are never found and pages come from Blot once per location: slower, never wrong.
 
@@ -29,6 +30,10 @@ Setup writes Blot's record with the credentials that renew the wildcard certific
 The certificate is issued over HTTP once the hostname reaches the zone, so the customer's record comes first. `setup.js` retries for a couple of minutes while it spreads. The certificate then takes a few more minutes to reach every location.
 
 **Root domains are refused.** `example.com` can't be a CNAME, so it can only reach the zone if the customer's DNS provider offers ALIAS records or CNAME flattening. Blot never hands out an IP for it. `setup.js` refuses a hostname with fewer than three labels; a two-label public suffix such as `example.co.uk` gets through the check, so the person setting it up must look.
+
+## Certificates
+
+The zone has its own certificate for the site's domain, which the CDN issues and renews. The proxy keeps one too, so a fallback serves HTTPS at once. It is issued and renewed over HTTP, and while readers reach the zone so do the certificate authority's requests: the zone's challenge rule passes `/.well-known/acme-challenge/` to the origin-only host uncached, with the domain in `X-Blot-Challenge-Host`, and the proxy answers for that domain (`proxy/config/server.conf`). The proxy issues a certificate when a request asks for it, so the daily check asks for each site's, which is what issues the first one.
 
 ## Fallback
 
