@@ -94,17 +94,16 @@
   object-fit: contain;
 }
 
-/* A template's screenshot in place of an icon (how/template_type_list.html):
-   as wide as the icons' boxes and a little more, cut to the screenshots'
-   1200:883 from the top, with the template cards' corners and, as the
-   mock windows have (app/helper/pane, mac.css --sh-soft), a hairline and
-   a soft shadow fading out around it, at a third of their size */
+/* A template's screenshot (how/template_type_list.html): cut to the
+   screenshots' 1200:883 from the top, with the template cards' corners
+   and, as the mock windows have (app/helper/pane, mac.css --sh-soft), a
+   hairline and a soft shadow fading out around it, at a third of their
+   size */
 .card-grid-screenshot {
   display: block;
   width: 64px;
   height: auto;
   aspect-ratio: 1200 / 883;
-  margin: 0 auto 10px;
   border-radius: 3px;
   box-shadow:
     0 0 0 0.5px rgb(0 0 0 / 25%),
@@ -112,6 +111,33 @@
     0 0.5px 1px rgb(0 0 0 / 8%);
   object-fit: cover;
   object-position: top;
+  background: #fff;
+}
+
+/* A type's three in place of an icon, as wide as the icons' boxes and a
+   little more: the last in front, the first two a little smaller behind
+   it, fanned out to the left and the right */
+.card-grid-stack {
+  position: relative;
+  display: block;
+  width: 64px;
+  aspect-ratio: 1200 / 883;
+  margin: 0 auto 12px;
+}
+
+.card-grid-stack .card-grid-screenshot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.card-grid-stack .card-grid-screenshot:nth-child(1) {
+  transform: translate(-20px, 3px) rotate(-7deg) scale(0.86);
+}
+
+.card-grid-stack .card-grid-screenshot:nth-child(2) {
+  transform: translate(20px, 3px) rotate(7deg) scale(0.86);
 }
 
 .card-grid-name {
@@ -152,11 +178,19 @@
     padding: 0;
   }
 
-  .card-grid-screenshot {
+  /* Only the one in front, beside the name */
+  .card-grid-stack {
     flex: none;
     width: 32px;
     margin: 0;
+  }
+
+  .card-grid-screenshot {
     border-radius: 2px;
+  }
+
+  .card-grid-stack .card-grid-screenshot:nth-child(-n + 2) {
+    display: none;
   }
 
   .card-grid-name {
