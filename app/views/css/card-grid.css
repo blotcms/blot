@@ -116,7 +116,7 @@
 
 /* A type's three in place of an icon, as wide as the icons' boxes and a
    little more: the last in front, the first two a little smaller behind
-   it, fanned out to the left and the right */
+   it, set out to the left and the right */
 .card-grid-stack {
   position: relative;
   display: block;
@@ -133,11 +133,11 @@
 }
 
 .card-grid-stack .card-grid-screenshot:nth-child(1) {
-  transform: translate(-20px, 3px) rotate(-7deg) scale(0.86);
+  transform: translate(-20px, 0) scale(0.86);
 }
 
 .card-grid-stack .card-grid-screenshot:nth-child(2) {
-  transform: translate(20px, 3px) rotate(7deg) scale(0.86);
+  transform: translate(20px, 0) scale(0.86);
 }
 
 .card-grid-name {
