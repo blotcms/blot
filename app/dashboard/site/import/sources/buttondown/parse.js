@@ -98,7 +98,10 @@ function entry(row, body) {
   const html = markdownToHTML(text);
   if (!title && !html.trim()) return null;
 
-  const date = time(row.publish_date) || time(row.creation_date);
+  // Only a publish date says the email was sent; the date it was created
+  // only dates a draft
+  const published = time(row.publish_date);
+  const date = published || time(row.creation_date);
   const type = String(row.email_type || "public")
     .trim()
     .toLowerCase();
@@ -113,7 +116,7 @@ function entry(row, body) {
     // An email with a conditional block is kept as a draft: stripping the
     // tags would publish every branch, the subscribers-only ones included
     draft:
-      !date ||
+      !published ||
       conditional(raw) ||
       (type !== "" && type !== "public") ||
       (status !== "" && status !== "sent" && status !== "imported"),

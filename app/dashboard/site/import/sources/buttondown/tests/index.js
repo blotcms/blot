@@ -88,6 +88,24 @@ describe("Buttondown importer", function () {
     expect(email.tags).toEqual(["notes"]);
   });
 
+  it("keeps an email with a creation date but no publish date as a draft", function () {
+    const [email] = entries(
+      files({
+        "emails.json": JSON.stringify([
+          {
+            subject: "Unsent",
+            body: "Not yet.",
+            publish_date: "",
+            creation_date: "2024-02-02T10:00:00Z",
+            email_type: "public",
+          },
+        ]),
+      })
+    );
+    expect(email.draft).toBe(true);
+    expect(email.dateStamp).toBe(Date.parse("2024-02-02T10:00:00Z"));
+  });
+
   it("keeps an email with a conditional block as a draft", function () {
     const [email] = entries(
       files({
