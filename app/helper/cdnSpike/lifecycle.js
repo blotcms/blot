@@ -70,14 +70,16 @@ async function check(blogID, former = {}) {
 }
 
 // Points the site's record at the proxy while it has a password, and back at
-// its zone once it hasn't. The flag is written before the record moves to
-// the proxy and removed after it moves back, so a failure leaves it on the
-// proxy's side.
+// its zone once it hasn't. The flag changes only once the record has moved,
+// so a failed DNS change is tried again on the next check. A site whose
+// record isn't ours (setup --no-dns) can't be moved: its runs keep the
+// bypass on, so its pages still reach the password check.
 async function password(blogID, stored, locked) {
   const records = dns.records();
   if (locked) {
-    await client.hSet(site.key(blogID), "locked", "1");
     if (stored.edge) await records.fallback(stored.edge);
+    else console.error("[cdn-spike] password set, no record to move", blogID);
+    await client.hSet(site.key(blogID), "locked", "1");
     console.log("[cdn-spike] password set: readers reach the proxy", blogID);
   } else {
     if (stored.edge && stored.fallback !== "1")

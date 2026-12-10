@@ -91,6 +91,13 @@ async function setup({
   host = String(host || "").toLowerCase();
   if (!validHost(host))
     throw new Error(`${host} is a root domain or not a hostname: refused`);
+  // A password-protected site's readers must reach the proxy, which only
+  // works through the record setup makes (lifecycle.js)
+  if (!pointDNS) {
+    const blog = await require("models/blog/get")({ id: blogID });
+    if (blog && blog.accessVersion)
+      throw new Error("the site is password protected: set it up with DNS");
+  }
   if (await site.stored(blogID))
     throw new Error("the site already has CDN settings: take them down first");
   if (await site.retired(blogID))
