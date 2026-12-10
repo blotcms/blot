@@ -1708,6 +1708,7 @@ Fix the multiple-source build specs timing out
 
 Stop app-e2e failing when port 443 is taken on the runner
 - 8 Dec 2026: the proxy-e2e proxy container exited at start with "bind() to 0.0.0.0:443 failed (98: Address in use)", so no test ran. Failed on #3252 at d0f46f18f, which doesn't touch the proxy or CI: https://github.com/blotcms/blot/actions/runs/48046206927/job/147407921962
+- 10 Dec 2026: the same error in `unit-deploy-e2e`, step "blue-green starts both units when none is running" ("blot-blue did not become ready in 40s"). Failed on master at 5fccb93f1 (#3331), which passed the same job on its PR, and so blocked that commit's deploy: https://github.com/blotcms/blot/actions/runs/48623705612
 - Investigate: what else holds :443 on the runner at that point (a leftover container from an earlier compose project, or the runner image itself), and whether the e2e compose file should publish the proxy on a free port instead.
 
 Fix the template image upload spec timing out
