@@ -13,7 +13,7 @@
 //   feed      { op } the input is an RSS, Atom or JSON feed (./feed.js), and
 //             outputs[0] is what it holds as JSON: { title, site, entries }.
 //   read      { op, document } document names a page an export holds for one
-//             post ("medium-post", "linkedin-article"). meta.fields is what it found (plain,
+//             post ("medium-post"). meta.fields is what it found (plain,
 //             capped strings) and outputs[0] the post's body as HTML.
 //
 // Markup that is too large, has too many tags or is nested too deeply is
