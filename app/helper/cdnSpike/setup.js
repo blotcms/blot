@@ -91,12 +91,6 @@ async function setup({
   host = String(host || "").toLowerCase();
   if (!validHost(host))
     throw new Error(`${host} is a root domain or not a hostname: refused`);
-  // The zone would serve a password-protected site's pages to every reader
-  // (index.js keeps such a site on the bypass, but it shouldn't start there)
-  const blog = await require("models/blog/get")({ id: blogID });
-  if (!blog) throw new Error("no such site");
-  if (blog.accessVersion)
-    throw new Error("the site is password protected: refused");
   if (await site.stored(blogID))
     throw new Error("the site already has CDN settings: take them down first");
   if (await site.retired(blogID))
@@ -162,6 +156,9 @@ async function setup({
     // A request to an origin-only host before now got a redirect, since the
     // site had no settings, and the proxy keeps it until a purge
     await flushProxies([originHost(handle)]);
+    // A password-protected site goes straight to the proxy (lifecycle.js):
+    // the certificate needed its domain to reach the zone first
+    await require("./lifecycle").check(blogID);
     return site.get(blogID);
   } catch (err) {
     log("setup failed, taking down what was made:", err.message);
@@ -266,19 +263,29 @@ async function remove(made, log) {
   return failed;
 }
 
-// Sends readers to the proxy instead of the zone, or back to the zone
+// Sends readers to the proxy instead of the zone, or back to the zone. The
+// fallback is noted, so removing a password (lifecycle.js) doesn't send
+// readers back to the zone during an outage.
 async function fallback({ blogID, log = console.log }) {
   const made = await site.stored(blogID);
   if (!made || !made.edge) throw new Error("the site has no DNS name of ours");
+  await client.hSet(site.key(blogID), "fallback", "1");
   await dns.records().fallback(made.edge);
   log("readers now reach the proxy");
 }
 
+// A password-protected site stays on the proxy
 async function resume({ blogID, log = console.log }) {
   const made = await site.stored(blogID);
   if (!made || !made.edge) throw new Error("the site has no DNS name of ours");
-  await dns.records().point(made.edge, made.name + ".b-cdn.net");
-  log("readers now reach the zone");
+  if (made.locked !== "1")
+    await dns.records().point(made.edge, made.name + ".b-cdn.net");
+  await client.hDel(site.key(blogID), "fallback");
+  log(
+    made.locked === "1"
+      ? "the site has a password: readers stay on the proxy"
+      : "readers now reach the zone"
+  );
 }
 
 module.exports = { setup, teardown, fallback, resume, validHost, validName };

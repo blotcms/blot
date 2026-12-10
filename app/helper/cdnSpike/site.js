@@ -1,16 +1,8 @@
 // A site's CDN settings (#3259): the zone that serves it, the host readers
 // use, and the storage zone that holds its pages. setup.js writes them when
-// it makes a site's zone and removes them when it takes it down. gittest's
-// first zone, set up by hand, comes from the environment instead.
+// it makes a site's zone and removes them when it takes it down.
 const config = require("config");
 const client = require("models/client");
-
-const ENV = {
-  blogID: process.env.BLOT_CDN_SPIKE_BLOG_ID || "",
-  host: process.env.BLOT_CDN_SPIKE_HOST || "",
-  zoneID: process.env.BLOT_CDN_SPIKE_ZONE_ID || "",
-  storage: process.env.BLOT_CDN_SPIKE_STORAGE || "org-spike-storage",
-};
 
 const key = (blogID) => `blog:${blogID}:cdnSpike:site`;
 // What a teardown still has to delete, kept until it has
@@ -22,8 +14,6 @@ async function get(blogID) {
   const site = await client.hGetAll(key(blogID));
   if (site && site.zoneID && site.host && site.storage)
     return { zoneID: site.zoneID, host: site.host, storage: site.storage };
-  if (ENV.blogID && ENV.host && ENV.zoneID && blogID === ENV.blogID)
-    return { zoneID: ENV.zoneID, host: ENV.host, storage: ENV.storage };
   return null;
 }
 
