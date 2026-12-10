@@ -17,6 +17,7 @@ const LABELS = {
   "bear-blog": "Bear Blog",
   buttondown: "Buttondown",
   blogger: "Blogger",
+  "day-one": "Day One",
   feed: "Feed",
   "dev-to": "DEV",
   flickr: "Flickr",

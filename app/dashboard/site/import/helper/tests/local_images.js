@@ -70,7 +70,7 @@ describe("import local images", function () {
     expect(entry.html).toBe(
       '<p><img src="_top.png"></p>\n<p>A <img src="_1_1.png"> B</p><p></p>'
     );
-    expect(entry.content).toBe("Before ![a photo](_AB-12.png) after\n");
+    expect(entry.content).toBe("Before ![a photo](_AB-12.png) after");
     expect((await fs.readdir(entry.asset_directory)).sort()).toEqual([
       "_1_1.png",
       "_AB-12.png",
