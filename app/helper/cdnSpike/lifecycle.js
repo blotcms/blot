@@ -117,6 +117,7 @@ async function teardown(blogID, reason) {
 // waiting for a teardown already under way. Rejects if it can't, so the
 // removal stops and is resumed later.
 async function removed(blogID) {
+  if (!(await site.stored(blogID)) && !(await site.retired(blogID))) return;
   const started = Date.now();
   for (;;) {
     if (await teardown(blogID, "site deleted")) return;
