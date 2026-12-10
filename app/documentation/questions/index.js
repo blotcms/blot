@@ -498,7 +498,8 @@ function qaPage(topic, title, replies, id) {
       "@type": "Answer",
       text: text(reply.body),
       dateCreated: date(reply.created_at),
-      url,
+      // Each answer its own address, its anchor on the page
+      url: url + "#answer-" + reply.id,
       author,
     }));
 
