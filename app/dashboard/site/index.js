@@ -276,6 +276,7 @@ site.get(
   require("./folder"),
   require("./load/posts"),
   require("./load/live-template"),
+  require("./load/folder-url"),
   loadClient,
   renderDashboard
 );
@@ -320,6 +321,7 @@ site.get(
   setView("posts"),
   require("./load/posts"),
   require("./load/live-template"),
+  require("./load/folder-url"),
   loadClient,
   renderDashboard
 );

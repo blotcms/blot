@@ -14,14 +14,26 @@ const Folder = express.Router();
 // The importers whose form has the choice, and the folder each suggests
 const LABELS = {
   arena: "Are.na",
+  "bear-blog": "Bear Blog",
+  buttondown: "Buttondown",
   blogger: "Blogger",
+  "day-one": "Day One",
   feed: "Feed",
+  flickr: "Flickr",
   ghost: "Ghost",
+  goodreads: "Goodreads",
+  instagram: "Instagram",
+  threads: "Threads",
+  letterboxd: "Letterboxd",
   medium: "Medium",
+  "movable-type": "Movable Type",
   squarespace: "Squarespace",
   substack: "Substack",
   tumblr: "Tumblr",
+  "tumblr-export": "Tumblr export",
   wordpress: "WordPress",
+  "write-as": "Write.as",
+  x: "X",
 };
 
 // The first level of the site's folder, for the picker's suggestions

@@ -221,13 +221,14 @@ describe("sandbox parse-html job", function () {
     function markdownAsBefore(input) {
       const Turndown = require("turndown");
       const turndown = new Turndown({
+        headingStyle: "atx",
         bulletListMarker: "-",
         codeBlockStyle: "fenced",
         emDelimiter: "*",
       });
       turndown.use(require("turndown-plugin-gfm").gfm);
       turndown.escape = (text) => text;
-      turndown.keep(["audio", "video", "iframe"]);
+      turndown.keep(["audio", "video", "iframe", "details"]);
       return turndown.turndown(input).trim();
     }
 
@@ -249,7 +250,7 @@ describe("sandbox parse-html job", function () {
 
       const { outputs } = await markdown(posts[0]);
       expect(outputs[0].toString()).toBe(
-        "Title\n=====\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
+        "# Title\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
       );
     });
 
@@ -263,6 +264,16 @@ describe("sandbox parse-html job", function () {
       expect(text).toContain('<audio src="a.mp3"></audio>');
       expect(text).toContain(
         '<iframe src="https://example.com/embed"></iframe>'
+      );
+    });
+
+    it("keeps a details block as HTML, its summary apart from its text", async function () {
+      const { outputs } = await markdown(
+        "<p>Before</p><details><summary>More</summary>Raw HTML stays.</details>"
+      );
+
+      expect(outputs[0].toString()).toBe(
+        "Before\n\n<details><summary>More</summary>Raw HTML stays.</details>"
       );
     });
 
@@ -637,6 +648,43 @@ describe("sandbox parse-html job", function () {
       );
       expect(outputs[0].toString()).toBe(
         '<figure><img src="https://64.media.tumblr.com/s1280/a.jpg"></figure><img src="https://example.com/b.png">'
+      );
+    });
+
+    it("reads a post page in a Tumblr export: title, date, tags, media, and no footer", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><head><title>x</title><link rel="canonical" href="https://ada.tumblr.com/post/123/hello"><style>p{}</style></head><body>' +
+          "<h1>  </h1><h1>Hello <br>world</h1><p>Text</p>" +
+          '<figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png">' +
+          '<a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2Fa&amp;t=x">link</a>' +
+          '<video poster="../../media/123_p.jpg"><source src="../../media/123.mp4"></video>' +
+          '<div id="footer"><span id="timestamp">June 3rd, 2012 4:12pm</span> <span class="tag">cats</span><span class="tag">Dogs and cats</span><span class="tag">cats</span></div>' +
+          "</body></html>"
+      );
+
+      expect(meta.fields).toEqual({
+        title: "Hello world",
+        timestamp: "June 3rd, 2012 4:12pm",
+        tags: ["cats", "Dogs and cats"],
+        media: ["../../media/123_1.jpg"],
+        posters: ["../../media/123_p.jpg"],
+        canonical: "https://ada.tumblr.com/post/123/hello",
+        excerpt: "Textlink",
+      });
+      expect(outputs[0].toString()).toBe(
+        '<p>Text</p><figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png"><a href="https://example.com/a">link</a>'
+      );
+    });
+
+    it("keeps a Tumblr link post's link when its heading is the title", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><body><h1><a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2F">Example</a></h1></body></html>'
+      );
+      expect(meta.fields.title).toBe("Example");
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://example.com/">Example</a></p>'
       );
     });
 

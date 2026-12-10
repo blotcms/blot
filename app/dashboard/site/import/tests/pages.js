@@ -6,11 +6,23 @@ describe("import pages", function () {
     "squarespace",
     "substack",
     "ghost",
+    "flickr",
+    "instagram",
+    "threads",
     "medium",
+    "movable-type",
     "tumblr",
+    "tumblr-export",
     "blogger",
     "arena",
+    "goodreads",
     "feed",
+    "x",
+    "letterboxd",
+    "day-one",
+    "write-as",
+    "bear-blog",
+    "buttondown",
   ];
 
   it("lists every importer, each with a page and an icon", async function () {

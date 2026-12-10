@@ -1,0 +1,42 @@
+<h1 class="import-method-title">
+  Buttondown
+</h1>
+
+<p>
+  You can turn the emails you sent with Buttondown into posts by downloading an export of your newsletter, then using Blot’s <a href="/sites/default/import/buttondown"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Buttondown</span></a> tool on the dashboard.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Buttondown into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/buttondown.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your newsletter</h2>
+
+<p>
+  On Buttondown, open the <strong>Emails</strong> page and choose <strong>Export</strong> without selecting any emails, so every email is exported. Buttondown downloads a zip with a CSV file of your emails and a Markdown file of each one, or emails it to you when the export takes a while.
+</p>
+
+<h2>Run the importer</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/buttondown"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Buttondown</span></a> and upload the zip file as it was downloaded. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  Each email becomes a post with its subject as the title and the date it was sent as its <a href="/how/metadata#date">publication date</a>. Emails that were never sent or went only to some subscribers (premium or private emails) are added to the <a href="/how/sub-folders/drafts">Drafts</a> folder, as are emails with a section only some subscribers saw, so nothing written for subscribers alone is published. Posts keep their address in your newsletter’s archive (<code>/your-email</code>) as their <a href="/how/metadata#link">link</a>, so importing a newer export later skips the posts that are already there. The importer downloads the <a href="/how/files/images">images</a> in each email and stores them alongside the post.
+</p>
+
+<p>
+  Subscribers and Buttondown’s own template tags, such as the subscribe form, are not imported.
+</p>
+
+{{> import_after}}
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}

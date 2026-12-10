@@ -46,11 +46,8 @@ module.exports = async function flushCache(blogID, former = {}) {
     : null;
   if (spike) {
     affectedHosts.push(cdnSpike.originHost(blog.handle));
-    affectedHosts.push(cdnSpike.fallbackHost(blog.handle));
-    if (former.handle && former.handle !== blog.handle) {
+    if (former.handle && former.handle !== blog.handle)
       affectedHosts.push(cdnSpike.originHost(former.handle));
-      affectedHosts.push(cdnSpike.fallbackHost(former.handle));
-    }
     cdnSpike.pulse(blogID, "change");
   }
 

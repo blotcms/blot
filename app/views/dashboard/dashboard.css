@@ -354,28 +354,24 @@ a.dashboard-support__option:focus-visible {
   text-overflow: ellipsis;
 }
 
-.sites-table__health {
+/* A client health issue (dashboard/util/get-blog-health.js) in place of the
+   last sync's time, beside the error icon: red text, a link to the sync
+   page above the row's cover link */
+.sites-sync__issue {
   position: relative;
   z-index: 2;
-  flex: 0 0 auto;
-  max-width: 55%;
+  min-width: 0;
   overflow: hidden;
-  padding: var(--space-0) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--error-background-color);
   color: var(--danger-color);
-  font-size: var(--text-md);
-  line-height: 1.4;
   text-overflow: ellipsis;
   text-decoration: none;
-  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.sites-table__health:hover {
+.sites-sync__issue:hover {
   text-decoration: underline;
 }
 
-.sites-table__health:active {
+.sites-sync__issue:active {
   color: var(--danger-hover-color);
 }
 

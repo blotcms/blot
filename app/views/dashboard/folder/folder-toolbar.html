@@ -1,7 +1,13 @@
 <!-- The folder box's top row: "Folder", like the summary card's labels
-     above, then the filters and search on the right -->
-<div class="folder-toolbar">
+     above, then a link to the folder on the client's website where it has
+     one (Dropbox, Google Drive, iCloud; load/folder-url.js), or Finder for
+     a Local site in development, then the
+     filters and search on the right -->
+{{#openFolder}}<div class="folder-toolbar folder-toolbar--open">{{/openFolder}}{{^openFolder}}<div class="folder-toolbar">{{/openFolder}}
   <span class="folder-toolbar__label">Folder</span>
-  {{> folder-filters}}
-  {{> site-dashboard-views}}
+  {{#openFolder}}{{#local}}<a class="visit-site-pill folder-toolbar__open" href="{{url}}"><span class="visit-site-pill__text">Open in {{name}}</span><span class="visit-site-pill__icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>{{/local}}{{^local}}<a class="visit-site-pill folder-toolbar__open" href="{{url}}" target="_blank" rel="noopener"><span class="visit-site-pill__text">Open in {{name}}</span><span class="visit-site-pill__icon" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="visually-hidden"> (opens in a new tab)</span></a>{{/local}}{{/openFolder}}
+  <div class="folder-toolbar__tools">
+    {{> folder-filters}}
+    {{> site-dashboard-views}}
+  </div>
 </div>

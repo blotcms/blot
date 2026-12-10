@@ -38,7 +38,7 @@
   <thead><tr><th>Opened</th><th>Reason</th><th>Rule on</th><th>Purged</th><th>Stored</th><th>Rule off</th><th>Warmed</th><th>Error</th></tr></thead>
   <tbody>
     {{#history}}
-    <tr><td>{{opened}}</td><td>{{reason}}</td><td>{{ruleOn}}</td><td>{{purged}}</td><td>{{staged}}{{#stage}} ({{uploaded}} of {{pages}} pages, {{deleted}} deleted, {{assets}} files){{/stage}}</td><td>{{ruleOff}}</td><td>{{warmed}}{{#warm}} ({{ok}} of {{requests}} at {{locations}} locations{{#stale.length}}; old home page at {{stale}}{{/stale.length}}){{/warm}}</td><td>{{error}}</td></tr>
+    <tr><td>{{opened}}</td><td>{{reason}}</td><td>{{ruleOn}}</td><td>{{purged}}</td><td>{{staged}}{{#stage}} ({{uploaded}} of {{pages}} pages){{/stage}}</td><td>{{ruleOff}}</td><td>{{warmed}}{{#warm}} ({{ok}} of {{requests}} at {{locations}} locations{{#stale.length}}; old home page at {{stale}}{{/stale.length}}){{/warm}}</td><td>{{error}}</td></tr>
     {{/history}}
   </tbody>
 </table>

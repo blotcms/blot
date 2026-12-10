@@ -8,6 +8,7 @@
 
   .card-grid-icon   a 48px icon: the file types' are inline SVG
   .card-grid-logo   a client's logo, in a 48px box
+  .card-grid-screenshot  a template's screenshot, 64px wide
 */
 
 .card-grid {
@@ -93,6 +94,21 @@
   object-fit: contain;
 }
 
+/* A template's screenshot in place of an icon (how/template_type_list.html):
+   as wide as the icons' boxes and a little more, cut to the screenshots'
+   1200:883 from the top, with the template cards' corners and a hairline */
+.card-grid-screenshot {
+  display: block;
+  width: 64px;
+  height: auto;
+  aspect-ratio: 1200 / 883;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%);
+  object-fit: cover;
+  object-position: top;
+}
+
 .card-grid-name {
   display: block;
   font-size: 13px;
@@ -129,6 +145,13 @@
 
   .card-grid-logo {
     padding: 0;
+  }
+
+  .card-grid-screenshot {
+    flex: none;
+    width: 32px;
+    margin: 0;
+    border-radius: 2px;
   }
 
   .card-grid-name {

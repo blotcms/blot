@@ -1,0 +1,73 @@
+name: status-page
+
+# Builds the status page (config/status-page) and, on master, uploads it to
+# the Bunny storage zone behind status.blot.im. Pull requests only build it,
+# which checks the incident reports can be read. See config/status-page/README.md.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/status-page.yml"
+      - "config/status-page/**"
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/status-page.yml"
+      - "config/status-page/**"
+  workflow_dispatch:
+
+concurrency:
+  group: status-page-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install marked
+        run: |
+          version=$(node -p 'require("./package.json").dependencies.marked')
+          npm install --prefix "$RUNNER_TEMP/deps" --no-save --no-package-lock "marked@$version"
+
+      - name: Build
+        env:
+          NODE_PATH: ${{ runner.temp }}/deps/node_modules
+          UPDOWN_READONLY_KEY: ${{ vars.UPDOWN_READONLY_KEY }}
+          STATUS_PAGE_NOINDEX: ${{ vars.STATUS_PAGE_NOINDEX }}
+        run: node config/status-page/build.js "$RUNNER_TEMP/status-page"
+
+      - name: Upload to Bunny
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          STORAGE_HOST: ${{ vars.BUNNY_STATUS_STORAGE_HOST }}
+          STORAGE_ZONE: ${{ vars.BUNNY_STATUS_STORAGE_ZONE }}
+          STORAGE_PASSWORD: ${{ secrets.BUNNY_STATUS_STORAGE_PASSWORD }}
+        run: |
+          if [ -z "$STORAGE_ZONE" ] || [ -z "$STORAGE_PASSWORD" ]; then
+            echo "::notice::The Bunny storage zone isn't set up yet, so nothing was uploaded"
+            exit 0
+          fi
+          host=${STORAGE_HOST:-storage.bunnycdn.com}
+          cd "$RUNNER_TEMP/status-page"
+          for file in incidents.json index.html; do
+            curl --fail --silent --show-error --retry 3 \
+              --request PUT \
+              --header "AccessKey: $STORAGE_PASSWORD" \
+              --header "Content-Type: application/octet-stream" \
+              --data-binary "@$file" \
+              "https://$host/$STORAGE_ZONE/$file"
+            echo "Uploaded $file"
+          done

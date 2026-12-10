@@ -61,7 +61,9 @@ function isValidCNAMETarget(cnameHost, ourHost) {
 
   return (
     normalizedCNAMEHost.endsWith(`.organization.${normalizedOurHost}`) ||
-    normalizedCNAMEHost.endsWith(`.organizations.${normalizedOurHost}`)
+    normalizedCNAMEHost.endsWith(`.organizations.${normalizedOurHost}`) ||
+    // A site served by its own CDN zone (#3259, helper/cdnSpike/dns.js)
+    normalizedCNAMEHost.endsWith(`.host.${normalizedOurHost}`)
   );
 }
 

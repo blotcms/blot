@@ -283,6 +283,11 @@ if (config.environment === "development") {
         throw new Error("Request failed");
       }
 
+      // The folder box's "Open in Finder" link comes back to the overview
+      if (req.query.back === "overview") {
+        return res.redirect(res.locals.dashboardBase);
+      }
+
       res.redirect(
         res.locals.dashboardBase +
           "/sync" +

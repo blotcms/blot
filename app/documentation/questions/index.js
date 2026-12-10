@@ -364,13 +364,16 @@ Questions.route("/:id").get(async (req, res, next) => {
     topic.body = render(topic.body).body;
     topic.reply_count = topic.replies.length;
 
-    res.locals.breadcrumbs[res.locals.breadcrumbs.length - 1].label =
-      topic.title;
+    // A question saved without a title is named by its opening words, so
+    // its page title, breadcrumb and search result aren't empty
+    const title = topic.title || opening(topic.body);
+
+    res.locals.breadcrumbs[res.locals.breadcrumbs.length - 1].label = title;
     topic.tags = topic.tags.map((tag) => {
       return { tag, slug: tag };
     });
 
-    res.locals.title = topic.title;
+    res.locals.title = title;
     res.locals.topics = topic.replies
       .filter((reply) => !!reply.body)
       .map((reply) => {
@@ -385,7 +388,7 @@ Questions.route("/:id").get(async (req, res, next) => {
     // log-in page, which search engines found once per question. These
     // pages aren't cached by the proxy (proxy/config/blot-site.conf).
     res.locals.canEdit = !!(req.session && req.session.uid);
-    res.locals.schema = qaPage(topic, res.locals.topics, req.params.id);
+    res.locals.schema = qaPage(topic, title, res.locals.topics, req.params.id);
     res.render("questions/topic");
   } catch (err) {
     next(err);
@@ -457,14 +460,23 @@ Questions.get(
   }
 );
 
+// The text of some HTML, on one line
+const text = (html) =>
+  require("cheerio")
+    .load(html || "", null, false)
+    .text()
+    .replace(/\s+/g, " ")
+    .trim();
+
+// The first words of a question's HTML, cut at a word under 60 characters
+function opening(html) {
+  const words = text(html);
+  if (words.length <= 60) return words || "Untitled question";
+  return words.slice(0, 60).replace(/\s+\S*$/, "") + "…";
+}
+
 // The question and its answers as schema.org's QAPage, for search results
-function qaPage(topic, replies, id) {
-  const text = (html) =>
-    require("cheerio")
-      .load(html || "", null, false)
-      .text()
-      .replace(/\s+/g, " ")
-      .trim();
+function qaPage(topic, title, replies, id) {
   const url = config.protocol + config.host + "/questions/" + id;
   const date = (time) => {
     const parsed = new Date(parseInt(time, 10));
@@ -474,8 +486,8 @@ function qaPage(topic, replies, id) {
 
   const question = {
     "@type": "Question",
-    name: topic.title,
-    text: text(topic.body) || topic.title,
+    name: title,
+    text: text(topic.body) || title,
     answerCount: replies.length,
     dateCreated: date(topic.created_at),
     author,
@@ -486,7 +498,8 @@ function qaPage(topic, replies, id) {
       "@type": "Answer",
       text: text(reply.body),
       dateCreated: date(reply.created_at),
-      url,
+      // Each answer its own address, its anchor on the page
+      url: url + "#answer-" + reply.id,
       author,
     }));
 

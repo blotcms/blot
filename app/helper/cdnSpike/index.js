@@ -7,15 +7,16 @@
 // cdnorigin-<handle>.<host>, which renders the site as if it lived on the
 // host readers use. When the site changes, a run switches the zone's
 // bypass rule (cache time 0; the zone's rules are in rules.js) on, so the
-// change is live in seconds. Once nothing has changed for a moment, it puts
-// the site's pages and the versioned files they use into a replicated
-// storage zone (stage.js) while the rule spreads. It then purges the whole
-// zone, waits for the purge to settle and the uploads to reach every storage
-// region, switches the stored-pages rule on and the bypass off, and fetches
-// the busiest pages at every location (warm.js). A location the rule or the
-// purge hasn't reached keeps serving the old page until it does, so no reader
-// sees an old page after a new one. Pages link to versioned files on the
-// site's own host under /_cdn/, so a page needs one connection, not two.
+// change is live in seconds. Once nothing has changed for a moment and the
+// rule has spread, it purges the whole zone, which also starts the zone's
+// storage cache afresh, and puts the site's pages into that new storage
+// cache (stage.js). Once the purge has settled it switches the bypass off,
+// fetches the busiest pages and the files they use at every location
+// (warm.js), and deletes the storage cache's old folders. A location the rule
+// or the purge hasn't reached keeps serving the old page until it does, so
+// no reader sees an old page after a new one. Pages link to versioned files
+// on the site's own host under /_cdn/, so a page needs one connection, not
+// two; the zone fetches those from the CDN host (rules.js).
 //
 // Syncs hold the run open from the moment they take the folder lock until
 // they release it (hold, release). Everything else that changes the site
@@ -23,7 +24,7 @@
 const config = require("config");
 const client = require("models/client");
 const api = require("./api");
-const { stage, PREFIX } = require("./stage");
+const { stage, prune, PREFIX } = require("./stage");
 const { warm } = require("./warm");
 const rules = require("./rules");
 const site = require("./site");
@@ -49,9 +50,8 @@ const HEARTBEAT_MS = 5 * 1000;
 const RETRY_MS = 10 * 1000;
 const RETRIES = 5;
 const HISTORY = 20;
-// After uploading, before storage may serve pages: an overwrite reached
-// every storage region within 17 s in the spike
-const REPLICATE_MS = 20 * 1000;
+// How long the purge may take to give the zone a new cache version
+const VERSION_WAIT_MS = 10 * 1000;
 // After the rules change, before warming
 const RULES_SPREAD_MS = 8 * 1000;
 
@@ -67,19 +67,11 @@ function originHost(handle) {
   return "cdnorigin-" + handle + "." + config.host;
 }
 
-// The same, for the zone script's fetches when storage has no copy: the CDN
-// refuses a script's fetch to the zone's own origin host
-function fallbackHost(handle) {
-  return "cdnfallback-" + handle + "." + config.host;
-}
-
 // The site's CDN settings when a request on this host is its zone fetching
 // a page, otherwise null. Other hosts cost no lookup.
 async function originSite(host, blog) {
   if (!blog || typeof host !== "string") return null;
-  const lower = host.toLowerCase();
-  if (lower !== originHost(blog.handle) && lower !== fallbackHost(blog.handle))
-    return null;
+  if (host.toLowerCase() !== originHost(blog.handle)) return null;
   return site.get(blog.id);
 }
 
@@ -95,7 +87,7 @@ function isCdnHref(tag) {
 }
 
 // Pages link to the CDN's versioned files on the site's own host instead,
-// where the zone serves them from storage. A preconnect or dns-prefetch
+// where the zone fetches them from the CDN host. A preconnect or dns-prefetch
 // hint for the CDN host goes, since it would open a connection nothing uses.
 function sameHostAssets(html) {
   const cdnHost = config.cdn.origin.replace(/^https?:/, "");
@@ -124,10 +116,8 @@ async function setEnabled(blogID, enabled) {
     await touch(blogID, "switched on");
   } else {
     await client.del(keys.enabled(blogID));
-    const { zoneID, storage } = settings;
-    const rule = await rules.ensure(zoneID, storage);
-    await api.setRule(zoneID, rule.bypass, true);
-    await api.setRule(zoneID, rule.pages, false);
+    const rule = await rules.ensure(settings.zoneID);
+    await api.setRule(settings.zoneID, rule.bypass, true);
   }
 }
 
@@ -210,7 +200,7 @@ async function drive(blogID, runID, reason, attempt) {
   const t = { reason, opened: Date.now() };
   let next = null;
 
-  // Staging, the replication wait and warming outlast the run key's expiry,
+  // Staging and warming outlast the run key's expiry,
   // so keep it alive until the run ends: a second run must not start
   // meanwhile and switch the rules under this one
   const heartbeat = setInterval(() => {
@@ -228,14 +218,11 @@ async function drive(blogID, runID, reason, attempt) {
       throw new Error(t.error);
     }
     const { zoneID, host, storage } = settings;
-    const rule = await rules.ensure(zoneID, storage);
-    // Storage holds the old pages until this run has uploaded the new ones
-    await api.setRule(zoneID, rule.pages, false);
+    const rule = await rules.ensure(zoneID);
     await api.setRule(zoneID, rule.bypass, true);
     t.ruleOn = Date.now();
 
-    // Wait for the site to go quiet, then stage at once: staging overlaps
-    // the bypass spreading, and replication overlaps the purge settling
+    // Wait for the site to go quiet
     for (;;) {
       await tick(blogID, runID, t);
       const now = Date.now();
@@ -246,43 +233,50 @@ async function drive(blogID, runID, reason, attempt) {
 
     t.decided = Date.now();
 
-    // A failed upload leaves storage out of use: misses come from us
-    let staged = null;
-    try {
-      // Required here: models/blog requires this module (flushCache)
-      const blog = await require("models/blog/get")({ id: blogID });
-      if (!blog) throw new Error("no blog");
-      staged = await stage(blogID, originHost(blog.handle), host, storage);
-      t.staged = Date.now();
-      t.stage = staged;
-    } catch (err) {
-      t.stageError = err.message;
-      console.error("[cdn-spike] stage failed", blogID, err.message);
-    }
+    // A password-protected site must never be cached: the zone would serve
+    // its pages to every reader. Until the zone can tell readers apart, its
+    // runs purge whatever the zone held from before the password and leave
+    // the bypass on, so every request reaches us and our password check.
+    const blog = await getBlog(blogID);
+    const locked = !!blog.accessVersion;
 
     // Only a full purge, made once the bypass has reached every location so
     // nothing refills an old copy meanwhile, is safe (#3259): purges by URL
     // left some locations stale for good in the spike
+    const before = (await api.zone(zoneID)).CacheVersion;
     await until(blogID, runID, t, t.ruleOn + SPREAD_MS);
     await api.purge(zoneID);
     t.purged = Date.now();
 
-    // The purge settles, and the uploads reach every storage region
-    const replicated =
-      staged && (staged.uploaded || staged.deleted)
-        ? t.staged + REPLICATE_MS
-        : 0;
-    await until(blogID, runID, t, Math.max(t.purged + SETTLE_MS, replicated));
+    // Staging overlaps the purge settling. A failed upload only means
+    // pages come from us until the storage cache has fetched them itself.
+    let staged = null;
+    let zone = null;
+    if (!locked) {
+      try {
+        zone = await newVersion(zoneID, before, storage);
+        staged = await stage(originHost(blog.handle), host, zone);
+        t.staged = Date.now();
+        t.stage = staged;
+      } catch (err) {
+        t.stageError = err.message;
+        console.error("[cdn-spike] stage failed", blogID, err.message);
+      }
+    }
 
-    // A change that landed while staging isn't in storage: leave the bypass
-    // on for the next run rather than serve what was staged
+    await until(blogID, runID, t, t.purged + SETTLE_MS);
+
+    // A change that landed while staging isn't in the storage cache: leave
+    // the bypass on for the next run rather than serve what was staged
     const changed = (await lastActivity(blogID)) > t.decided;
 
-    // Switched off meanwhile: the rule stays on (see setEnabled)
+    // Switched off meanwhile: the rule stays on (see setEnabled). A password
+    // set while the run went on keeps it on too.
     if (changed) {
       next = "late change";
+    } else if (locked || (await getBlog(blogID)).accessVersion) {
+      t.error = "password protected: the bypass stays on";
     } else if (await isEnabled(blogID)) {
-      if (staged) await retry(() => api.setRule(zoneID, rule.pages, true));
       await retry(() => api.setRule(zoneID, rule.bypass, false));
       t.ruleOff = Date.now();
 
@@ -293,6 +287,15 @@ async function drive(blogID, runID, reason, attempt) {
           t.warmed = Date.now();
         } catch (err) {
           t.warmError = err.message;
+        }
+      }
+
+      // Nothing reads the old folders once the bypass is off
+      if (zone) {
+        try {
+          t.pruned = await prune(zone);
+        } catch (err) {
+          console.error("[cdn-spike] prune", blogID, err.message);
         }
       }
     }
@@ -321,6 +324,27 @@ async function drive(blogID, runID, reason, attempt) {
   } catch (err) {
     console.error("[cdn-spike] run end", blogID, err.message);
   }
+}
+
+// The zone's name and cache version once a purge has changed the version
+// from before's, with the storage zone behind its storage cache
+async function newVersion(zoneID, before, storage) {
+  const started = Date.now();
+  for (;;) {
+    const zone = await api.zone(zoneID);
+    if (zone.CacheVersion !== before)
+      return { name: zone.Name, version: zone.CacheVersion, storage };
+    if (Date.now() - started > VERSION_WAIT_MS)
+      throw new Error("the purge didn't change the cache version");
+    await wait(500);
+  }
+}
+
+// Required here: models/blog requires this module (flushCache)
+async function getBlog(blogID) {
+  const blog = await require("models/blog/get")({ id: blogID });
+  if (!blog) throw new Error("no blog");
+  return blog;
 }
 
 async function retry(fn) {
@@ -352,11 +376,10 @@ async function record(blogID, t) {
       ? {
           pages: t.stage.pages,
           uploaded: t.stage.uploaded,
-          deleted: t.stage.deleted,
-          assets: t.stage.assets,
           seconds: t.stage.seconds,
         }
       : null,
+    pruned: t.pruned ?? null,
     warm: t.warm || null,
     error: t.error || t.stageError || t.warmError || null,
   };
@@ -395,7 +418,6 @@ module.exports = {
   sameHostAssets,
   site: site.get,
   originHost,
-  fallbackHost,
   originSite,
   isEnabled,
   setEnabled,

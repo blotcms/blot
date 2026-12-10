@@ -590,10 +590,100 @@ function tumblrPost($) {
   return { fields: {}, html: $("body").html() || "" };
 }
 
+// A post page in a Tumblr export (posts/html/<id>.html): the body, then a
+// footer (#footer) with the date it was posted (#timestamp, as "June 3rd,
+// 2012 4:12pm") and its tags (.tag). The post's title is its first non-empty
+// h1. Its images, and the posters of its videos, are files in the export's
+// media folder, written as "../../media/<file>": they are listed (media, in
+// order, and posters) for the importer to read from the archive and are left
+// in the HTML for it to point at the copies it writes. A video or audio file
+// of the export is dropped from the HTML, as it is not imported.
+const MAX_MEDIA = 500;
+
+function tumblrExportPost($) {
+  const canonical = $('link[rel="canonical"]').first().attr("href");
+  $("script, style, link, noscript").remove();
+
+  const footer = $("#footer").first();
+  const timestamp = fieldText($("#timestamp").first().text() || footer.text());
+  const tags = [];
+  $(".tag").each((i, el) => {
+    const tag = fieldText($(el).text());
+    if (tag && tags.length < 100 && !tags.includes(tag)) tags.push(tag);
+  });
+  footer.remove();
+
+  const local = (src) =>
+    typeof src === "string" &&
+    src &&
+    !isHTTP(src) &&
+    /(^|\/)media\/[^/]+$/.test(src);
+
+  const posters = [];
+  $("video, audio").each((i, el) => {
+    const poster = $(el).attr("poster");
+    if (local(poster) && posters.length < MAX_MEDIA) posters.push(poster);
+    const sources = $(el)
+      .find("source")
+      .toArray()
+      .map((source) => $(source).attr("src"))
+      .concat($(el).attr("src"));
+    if (sources.some(local) || local(poster)) $(el).remove();
+  });
+
+  // Tumblr sends a link through t.umblr.com/redirect?z=<the real address>
+  $("a[href]").each((i, el) => {
+    const href = $(el).attr("href");
+    if (!isHTTP(href)) return;
+    const url = new URL(href);
+    const target = url.searchParams.get("z");
+    if (url.hostname === "t.umblr.com" && isHTTP(target))
+      $(el).attr("href", target);
+  });
+
+  let title = "";
+  $("h1").each((i, el) => {
+    if (!$(el).text().trim()) return void $(el).remove();
+    if (title) return;
+    title = fieldText($(el).text());
+    // A link post's heading is its link: keep the link in the body
+    const link = $(el).find("a[href]").first();
+    if (link.length && isHTTP(link.attr("href")))
+      $(el).replaceWith($("<p></p>").append(link));
+    else $(el).remove();
+  });
+
+  const media = [];
+  $("img").each((i, el) => {
+    const src = $(el).attr("src");
+    if (local(src) && !media.includes(src) && media.length < MAX_MEDIA)
+      media.push(src);
+  });
+
+  const body = $("body").first();
+  return {
+    fields: {
+      title,
+      timestamp,
+      tags,
+      media,
+      posters,
+      canonical: isHTTP(canonical) ? canonical : "",
+      // The start of its text, to name an untitled post after
+      excerpt: fieldText(body.text()).slice(0, 200),
+    },
+    html:
+      body.text().trim() || body.find("img, iframe").length
+        ? body.html() || ""
+        : "",
+  };
+}
+
 const DOCUMENTS = {
   "medium-post": mediumPost,
   "substack-post": substackPost,
   "tumblr-post": tumblrPost,
+  "tumblr-export-post": tumblrExportPost,
 };
 
 // The fields and body HTML a named document reader finds; throws a MarkupError
@@ -617,6 +707,7 @@ function markdownService() {
   const { gfm } = require("turndown-plugin-gfm");
 
   turndown = new Turndown({
+    headingStyle: "atx", // "# Heading", not the default underline
     bulletListMarker: "-", // defaults to *
     codeBlockStyle: "fenced", // defaults to indented
     emDelimiter: "*", // defaults to _
@@ -627,7 +718,9 @@ function markdownService() {
   // By default Turndown escapes it (_Hey_ becomes \_Hey\_) since it assumes the
   // input is pure HTML; the importer wants the Markdown, so nothing is escaped.
   turndown.escape = (text) => text;
-  turndown.keep(["audio", "video", "iframe"]);
+  // A details block has no Markdown form: kept as HTML, its summary stays
+  // its summary rather than running into the text after it
+  turndown.keep(["audio", "video", "iframe", "details"]);
   return turndown;
 }
 
