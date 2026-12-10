@@ -118,6 +118,9 @@ Keep post addresses and dates the same when restoring an export
 Fix missing logos in the list of past imports
 - Seen 10 Dec 2026 in the access log: the Import page asks for `/images/configure/day%20one.svg`, `tumblr%20export.svg` and `bear%20blog.svg`, which 404. `app/dashboard/site/import/list.js` builds the logo path from the importer's display name lowercased, so names of more than one word get a space where the file has a hyphen (`day-one.svg`). Build it from the importer's identifier instead, as the importer pages do.
 
+Tidy the Markdown that importers write
+- Seen 10 Dec 2026 testing the new importers (#3292) on dbtest. (1) Underscores in imported writing come out escaped (`\_word\_`) from the HTML-to-Markdown step, which renders correctly but reads badly in the file; seen on X. (2) A Day One entry made only of photos or videos that aren't imported becomes a post with an empty body; skip it, or keep it as a draft. (3) Day One entries keep a run of blank lines where `dayone-moment` placeholders were removed (`helper/local_images.js`); collapse them.
+
 Make the importers handle larger and less common exports
 - Importers (#3039) follow-ups (1 Dec 2026): (1) Medium reads its whole export zip in one reply (no `only`), so an export over 56 MiB or 10,000 files is refused; give the unzip job a names-under-a-prefix mode and read `posts/` with it. (2) The Micro.blog `.bar` layout is a guess (`feed.json` or `feed.xml` at the root) and its own `uploads/` are ignored, so images come from the live site; check against a real archive. (3) Atom `type="xhtml"` content falls back to the summary. (4) The Blogger, Are.na and WordPress import specs hard-code dates in UTC and fail in far time zones (`TZ=Pacific/Pago_Pago`, Kiritimati for WordPress); use the `dated()` helper in `import/helper/tests/fake_fetch.js`. (5) CodeQL alerts on the import routes (rate limiting, upload paths, tag stripping) were left as they are, as asked; dismiss them on GitHub.
 
