@@ -315,45 +315,6 @@ describe("sandbox unzip job", function () {
       });
     });
 
-    it("returns the files in a folder, at the top or one folder down, and no others", async function () {
-      const archive = zip([
-        { name: "Connections.csv", data: "secret" },
-        { name: "Articles/Articles/a.html", data: "a" },
-        { name: "Articles/Articles/b.html", data: "b" },
-        { name: "Export/Articles/Articles/c.html", data: "c" },
-        { name: "MyArticles/x.html", data: "x" },
-      ]);
-      const { meta } = await unzip(archive, { under: "Articles/" });
-      expect(meta).toEqual({
-        error: null,
-        files: [
-          "Articles/Articles/a.html",
-          "Articles/Articles/b.html",
-          "Export/Articles/Articles/c.html",
-        ],
-      });
-
-      const rest = await unzip(archive, {
-        under: "Articles/",
-        except: ["Articles/Articles/a.html", "Articles/Articles/b.html"],
-      });
-      expect(rest.meta.files).toEqual(["Export/Articles/Articles/c.html"]);
-    });
-
-    it("refuses an under or an except that isn't well formed", async function () {
-      for (const args of [
-        { under: "Articles" },
-        { under: 1 },
-        { under: ["Articles/"] },
-        { except: "a" },
-        { except: [1] },
-      ]) {
-        expect(await message(unzip(zip(files), args))).toMatch(
-          /^invalid (under|except)$/
-        );
-      }
-    });
-
     it("refuses an only that isn't a list of names", async function () {
       for (const only of ["a", [1], null, [{}]]) {
         expect(await message(unzip(zip(files), { only }))).toEqual(

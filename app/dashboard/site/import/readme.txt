@@ -12,12 +12,6 @@ Sources (sources/<name>/):
   squarespace  Squarespace's WordPress XML export, through the WordPress converter
   substack     Substack export zip: posts.csv and posts/<id>.html (the subscriber
                list in the same zip is never read)
-  dev-to       DEV export zip: articles.json (the comments in the same zip are
-               never read), or articles.json on its own. The Markdown of each
-               article is converted to HTML by pandoc in the sandbox
-               (helper/markdown_html.js) for the stages that follow
-  hashnode     Hashnode export (JSON, { posts: [...] }); contentMarkdown is
-               converted like DEV's (helper/markdown_html.js)
   ghost        Ghost JSON export, with the site's address for __GHOST_URL__
   flickr       Flickr data export zips (JSON and photos), one or several, each up
                to 5 GB (large uploads, below): photo_<id>.json and albums.json
@@ -36,10 +30,6 @@ Sources (sources/<name>/):
                the images its posts name, read and re-encoded as Instagram's
                are (helper/meta_export.js is shared with that importer);
                replies, likes, followers and videos are never read
-  linkedin     LinkedIn "Get a copy of your data" zip: only the articles in
-               Articles/Articles/*.html, read by the sandbox's
-               "linkedin-article" reader (the CSVs in the same zip are never
-               read)
   medium       Medium export zip: posts/*.html, read by the sandbox's
                "medium-post" reader
   movable-type Movable Type or Typepad export: one .txt file (or a zip of it) of

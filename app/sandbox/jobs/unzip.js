@@ -2,7 +2,7 @@
 // The archive is hostile, and so are the args, which come from a process we
 // treat as less trusted than this one, so they are checked here too:
 //
-//   { maxEntries, maxBytes, maxRatio, only, under, except }
+//   { maxEntries, maxBytes, maxRatio, only }
 //
 // maxEntries is how many records (directories included) may be walked,
 // maxBytes how many uncompressed bytes the files may add up to, and maxRatio
@@ -14,12 +14,6 @@
 // build/converters/pandoc.js). Only those are read, and a file that would take
 // the batch past maxBytes ends it rather than failing it, unless it is the
 // first: meta.files says which came back, and the caller asks again for the rest.
-//
-// under (optional) is a folder's name ending in "/" ("Articles/"), for an
-// archive whose wanted files can't be named without listing it: the files in
-// that folder, at the top of the archive or inside one folder of it, are read
-// and nothing else is. except (optional) is a list of files not to read again,
-// the ones an earlier reply held, so the caller asks for the rest of a folder.
 //
 // The outputs are the files' contents, in archive order, and meta is
 //
@@ -151,20 +145,7 @@ function next(zipfile) {
   });
 }
 
-async function extract(
-  input,
-  { maxEntries, maxBytes, maxRatio, only, under, except }
-) {
-  const selective = Boolean(only || under);
-  // Whether a file is one of those asked for: in only, or in the folder
-  // under names (at the top of the archive or inside one folder of it), and
-  // not one the caller has already read
-  const wanted = (name) => {
-    if (except && except.has(name)) return false;
-    if (only && only.has(name)) return true;
-    if (!under) return !only;
-    return name.startsWith(under) || name.includes("/" + under);
-  };
+async function extract(input, { maxEntries, maxBytes, maxRatio, only }) {
   const zipfile = await open(input);
   const files = [];
   const outputs = [];
@@ -185,18 +166,18 @@ async function extract(
     for (let entry = await next(zipfile); entry; entry = await next(zipfile)) {
       // Every record counts, not only files: a tree of empty directories
       // costs almost nothing to store but still has to be walked
-      if (++scanned > (selective ? maxEntries * ONLY_WALK : maxEntries))
+      if (++scanned > (only ? maxEntries * ONLY_WALK : maxEntries))
         throw new Refusal("count");
 
       checkPath(entry.fileName);
       if (entry.fileName.endsWith("/")) continue;
       if (isSymlink(entry)) throw new Refusal("symlink", entry.fileName);
 
-      if (!wanted(entry.fileName)) continue;
+      if (only && !only.has(entry.fileName)) continue;
 
       declared += entry.uncompressedSize || 0;
       if (declared > maxBytes) {
-        if (selective && files.length) break;
+        if (only && files.length) break;
         throw new Refusal("size", entry.fileName);
       }
 
@@ -219,29 +200,7 @@ async function run(args, input) {
     maxBytes: limit(args.maxBytes, HARD.maxBytes),
     maxRatio: limit(args.maxRatio, HARD.maxRatio),
     only: null,
-    under: null,
-    except: null,
   };
-  if (args.under !== undefined) {
-    if (
-      typeof args.under !== "string" ||
-      !args.under.endsWith("/") ||
-      args.under.length > 4096
-    )
-      throw new Error("invalid under");
-    limits.under = args.under;
-  }
-  if (args.except !== undefined) {
-    if (
-      !Array.isArray(args.except) ||
-      args.except.length > MAX_ONLY ||
-      !args.except.every(
-        (name) => typeof name === "string" && name.length <= 4096
-      )
-    )
-      throw new Error("invalid except");
-    limits.except = new Set(args.except);
-  }
   if (args.only !== undefined) {
     if (
       !Array.isArray(args.only) ||
