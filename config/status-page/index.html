@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- robots -->
+    <title>Blot status</title>
+    <meta
+      name="description"
+      content="Whether blogs, the dashboard and the CDN are working, checked every minute from around the world."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -7.3 88 88'%3E%3Cpath fill='%237dcef2' d='M0 6.3A6 6 0 0 1 6 .3H26C31 .3 33 7.3 40 7.3H82A6 6 0 0 1 88 13.3V67.4A6 6 0 0 1 82 73.4H6A6 6 0 0 1 0 67.4Z'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --background-color: #fff;
+        --card-background-color: #fff;
+        --text-color: #000;
+        --medium-text-color: #5f6470;
+        --light-text-color: #6b7280;
+        --accent-color: #0066de;
+        --border-color: #eeeeec;
+        --card-ring: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+        --card-drop: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+        --up-color: #038600;
+        --up-bar-color: #5cb85c;
+        --minor-bar-color: #f0ad4e;
+        --down-color: #c72503;
+        --down-bar-color: #d9534f;
+        --empty-bar-color: #e5e7eb;
+        --down-background-color: #fdf1ed;
+        --up-background-color: #f0ffe8;
+        --incident-color: #a55600;
+        --incident-background-color: #fff6e5;
+
+        --font-family: ui-sans-serif, system-ui, -apple-system,
+          BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          "Noto Sans", sans-serif;
+        --border-radius: 5px;
+        --large-border-radius: 10px;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background-color: #111214;
+          --card-background-color: #1a1b1e;
+          --text-color: #f2f2f2;
+          --medium-text-color: #a8adb7;
+          --light-text-color: #9298a3;
+          --accent-color: #5aa2ff;
+          --border-color: #2a2c31;
+          --card-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+          --card-drop: 0 1px 3px rgba(0, 0, 0, 0.4);
+          --up-color: #5fd35b;
+          --down-color: #ff7a5c;
+          --empty-bar-color: #2f3238;
+          --down-background-color: #3a1d16;
+          --up-background-color: #15291a;
+          --incident-color: #f0b35c;
+          --incident-background-color: #33260f;
+        }
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--background-color);
+        color: var(--text-color);
+        font: 16px/1.5 var(--font-family);
+        -webkit-font-smoothing: antialiased;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      a {
+        color: var(--accent-color);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--accent-color);
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 48px 16px 64px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 32px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text-color);
+        font-weight: 600;
+        font-size: 18px;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .brand svg {
+        width: 26px;
+        height: 22px;
+        fill: currentColor;
+        stroke: currentColor;
+      }
+
+      .brand span {
+        font-weight: 400;
+        color: var(--medium-text-color);
+      }
+
+      .summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px;
+        border-radius: var(--large-border-radius);
+        background: var(--up-background-color);
+        color: var(--up-color);
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0 0 32px;
+      }
+
+      .summary.down {
+        background: var(--down-background-color);
+        color: var(--down-color);
+      }
+
+      .summary.incident {
+        background: var(--incident-background-color);
+        color: var(--incident-color);
+      }
+
+      .summary.unknown {
+        background: var(--card-background-color);
+        box-shadow: var(--card-ring), var(--card-drop);
+        color: var(--medium-text-color);
+      }
+
+      .summary .dot {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .summary small {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--medium-text-color);
+      }
+
+      .card {
+        background: var(--card-background-color);
+        border-radius: var(--large-border-radius);
+        box-shadow: var(--card-ring), var(--card-drop);
+      }
+
+      .service {
+        padding: 20px;
+      }
+
+      .service + .service {
+        border-top: 1px solid var(--border-color);
+      }
+
+      .service-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .service h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      .service p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--medium-text-color);
+      }
+
+      .state {
+        flex: none;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--up-color);
+      }
+
+      .state.down {
+        color: var(--down-color);
+      }
+
+      .bars {
+        display: flex;
+        gap: 2px;
+        height: 32px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .bars li {
+        flex: 1 1 0;
+        min-width: 0;
+        border-radius: 2px;
+        background: var(--up-bar-color);
+      }
+
+      .bars li.minor {
+        background: var(--minor-bar-color);
+      }
+
+      .bars li.major {
+        background: var(--down-bar-color);
+      }
+
+      .bars li.empty {
+        background: var(--empty-bar-color);
+      }
+
+      .bars li:hover {
+        opacity: 0.7;
+      }
+
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--light-text-color);
+      }
+
+      .scale strong {
+        font-weight: 400;
+        color: var(--medium-text-color);
+      }
+
+      .short {
+        display: none;
+      }
+
+      /* Show the last 45 days on narrow screens */
+      @media (max-width: 560px) {
+        .bars li:nth-child(-n + 45) {
+          display: none;
+        }
+
+        .long {
+          display: none;
+        }
+
+        .short {
+          display: inline;
+        }
+      }
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 48px 0 12px;
+      }
+
+      .incidents {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .incidents li {
+        font-size: 14px;
+      }
+
+      .incidents li + li {
+        border-top: 1px solid var(--border-color);
+      }
+
+      .incidents .row {
+        display: grid;
+        grid-template-columns: 9em 1fr auto;
+        gap: 12px;
+        padding: 12px 20px;
+      }
+
+      .incidents summary {
+        cursor: pointer;
+        list-style: none;
+      }
+
+      .incidents summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .incidents summary:hover .title {
+        text-decoration: underline;
+      }
+
+      .incidents summary:focus-visible {
+        outline: 2px solid var(--accent-color);
+        outline-offset: -2px;
+        border-radius: var(--large-border-radius);
+      }
+
+      .incidents .title {
+        color: var(--accent-color);
+        font-weight: 600;
+      }
+
+      .incidents .write-up {
+        padding: 0 20px 16px;
+      }
+
+      .incidents .write-up > :first-child,
+      .open-report .write-up > :first-child {
+        margin-top: 0;
+      }
+
+      .incidents .write-up > :last-child,
+      .open-report .write-up > :last-child {
+        margin-bottom: 0;
+      }
+
+      .open-report {
+        padding: 20px;
+        margin: 0 0 32px;
+        font-size: 15px;
+      }
+
+      .open-report h2 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+
+      .open-report .meta {
+        margin: 0 0 12px;
+        font-size: 14px;
+        color: var(--medium-text-color);
+      }
+
+      .incidents time {
+        color: var(--medium-text-color);
+      }
+
+      .incidents .error {
+        color: var(--medium-text-color);
+      }
+
+      .incidents .duration {
+        color: var(--medium-text-color);
+        text-align: right;
+      }
+
+      .incidents .none {
+        display: block;
+        color: var(--medium-text-color);
+      }
+
+      @media (max-width: 560px) {
+        .incidents .row {
+          grid-template-columns: 1fr auto;
+        }
+
+        .incidents time {
+          grid-column: 1 / -1;
+        }
+      }
+
+      footer {
+        margin-top: 48px;
+        font-size: 14px;
+        color: var(--light-text-color);
+      }
+
+      footer p {
+        margin: 4px 0;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="https://blot.im">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 36 30"
+          >
+            <path
+              d="M35.1 13.3s-2.3-2.4-6.7-2.4H7.6c-4.4 0-6.7 2.4-6.7 2.4"
+              fill="none"
+              stroke-width="1.75"
+              stroke-miterlimit="10"
+            />
+            <path
+              stroke-width="0"
+              d="M15.1 2.8l2.1 1.6.5.4H33c.7 0 1.2.6 1.2 1.2v21c0 .7-.6 1.2-1.2 1.2H3c-.7 0-1.2-.6-1.2-1.2V4c0-.7.6-1.2 1.2-1.2h12.1m.7-1.8H3a3.01 3.01 0 0 0-3 3v23a3.01 3.01 0 0 0 3 3h30a3.01 3.01 0 0 0 3-3V6a3.01 3.01 0 0 0-3-3H18.3l-2.5-2z"
+            />
+          </svg>
+          Blot <span>status</span>
+        </a>
+        <a href="mailto:contact@blot.im">contact@blot.im</a>
+      </header>
+
+      <div id="summary" class="summary unknown" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <div>Checking…</div>
+      </div>
+
+      <div id="open"></div>
+
+      <section id="services" class="card" aria-label="Services"></section>
+
+      <h3>Recent incidents</h3>
+      <ul id="incidents" class="incidents card">
+        <li><span class="none">Loading…</span></li>
+      </ul>
+
+      <footer>
+        <p>
+          Checked from several places around the world by
+          <a href="https://updown.io">updown.io</a>.
+          <span id="updated"></span>
+        </p>
+        <p>
+          If something looks wrong, email
+          <a href="mailto:contact@blot.im">contact@blot.im</a>.
+        </p>
+      </footer>
+    </main>
+
+    <script>
+      // A read-only updown.io key: it can list checks and downtimes, not
+      // change them. Substituted when the page is published.
+      var KEY = "__UPDOWN_READONLY_KEY__";
+      var API = "https://updown.io/api/checks";
+      var DAYS = 90;
+      var MINOR = 10 * 60; // seconds down in a day before a bar turns red
+
+      // The checks, in order, with the names people know them by
+      var SERVICES = [
+        { token: "wplo", name: "Sites", about: "Sites published with Blot" },
+        { token: "e9bf", name: "Dashboard", about: "Signing in and managing your sites" },
+        { token: "cz6a", name: "CDN", about: "Images, stylesheets and scripts" },
+      ];
+
+      // Gives up after 15 seconds, so a stalled request can't hold the page
+      function get(path) {
+        var sep = path.indexOf("?") > -1 ? "&" : "?";
+        var request = fetch(API + path + sep + "api-key=" + KEY).then(function (
+          res
+        ) {
+          if (!res.ok) throw new Error("updown answered " + res.status);
+          return res.json();
+        });
+        var timeout = new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            reject(new Error("updown took too long"));
+          }, 15 * 1000);
+        });
+        return Promise.race([request, timeout]);
+      }
+
+      function startOfDay(date) {
+        var d = new Date(date);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function addDays(date, n) {
+        var d = new Date(date);
+        d.setDate(d.getDate() + n);
+        return d;
+      }
+
+      function duration(seconds) {
+        if (seconds < 60) return seconds + " sec";
+        var minutes = Math.round(seconds / 60);
+        if (minutes < 60) return minutes + " min";
+        var hours = Math.floor(minutes / 60);
+        var rest = minutes % 60;
+        return hours + " hr" + (rest ? " " + rest + " min" : "");
+      }
+
+      var dayFormat = new Intl.DateTimeFormat(undefined, {
+        day: "numeric",
+        month: "short",
+      });
+
+      var timeFormat = new Intl.DateTimeFormat(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+
+      function el(tag, attrs, children) {
+        var node = document.createElement(tag);
+        for (var key in attrs || {}) {
+          if (key === "text") node.textContent = attrs[key];
+          else node.setAttribute(key, attrs[key]);
+        }
+        (children || []).forEach(function (child) {
+          if (child) node.appendChild(child);
+        });
+        return node;
+      }
+
+      // Seconds of downtime per day, newest day last
+      function daily(downtimes, created, now) {
+        var today = startOfDay(now);
+        var first = addDays(today, -(DAYS - 1));
+        var days = [];
+
+        for (var i = 0; i < DAYS; i++) {
+          var start = addDays(first, i);
+          var end = addDays(start, 1);
+          var day = { start: start, down: 0, partial: false, empty: end <= created };
+
+          downtimes.forEach(function (d) {
+            var from = new Date(d.started_at);
+            var to = d.ended_at ? new Date(d.ended_at) : now;
+            var overlap =
+              Math.min(to, end, now) - Math.max(from, start);
+            if (overlap <= 0) return;
+            if (d.partial) day.partial = true;
+            else day.down += overlap / 1000;
+          });
+
+          days.push(day);
+        }
+
+        return days;
+      }
+
+      function uptime(downtimes, created, now) {
+        var from = Math.max(addDays(startOfDay(now), -(DAYS - 1)), created);
+        var total = (now - from) / 1000;
+        var down = 0;
+
+        downtimes.forEach(function (d) {
+          if (d.partial) return;
+          var start = Math.max(new Date(d.started_at), from);
+          var end = d.ended_at ? new Date(d.ended_at) : now;
+          if (end > start) down += (end - start) / 1000;
+        });
+
+        var percent = total > 0 ? 100 * (1 - down / total) : 100;
+        return percent === 100 ? "100%" : percent.toFixed(2) + "%";
+      }
+
+      function renderService(service, check, downtimes, now) {
+        var created = new Date(check.created_at);
+        var days = daily(downtimes, created, now);
+        var bars = el("ol", { class: "bars", "aria-hidden": "true" });
+
+        days.forEach(function (day) {
+          var label = dayFormat.format(day.start) + ": ";
+          var className = "";
+
+          if (day.empty) {
+            className = "empty";
+            label += "not checked yet";
+          } else if (day.down >= MINOR) {
+            className = "major";
+            label += duration(Math.round(day.down)) + " down";
+          } else if (day.down > 0 || day.partial) {
+            className = "minor";
+            label += day.down
+              ? duration(Math.round(day.down)) + " down"
+              : "slow from some places";
+          } else {
+            label += "no problems";
+          }
+
+          bars.appendChild(el("li", { class: className, title: label }));
+        });
+
+        var percent = uptime(downtimes, created, now);
+        var state = check.down
+          ? "Not responding since " + timeFormat.format(new Date(check.down_since))
+          : "Normal";
+
+        return el("article", { class: "service" }, [
+          el("div", { class: "service-head" }, [
+            el("div", {}, [
+              el("h2", { text: service.name }),
+              el("p", { text: service.about }),
+            ]),
+            el("span", {
+              class: "state" + (check.down ? " down" : ""),
+              text: state,
+            }),
+          ]),
+          bars,
+          el("div", { class: "scale" }, [
+            el("span", {}, [
+              el("span", { class: "long", text: DAYS + " days ago" }),
+              el("span", { class: "short", text: "45 days ago" }),
+            ]),
+            el("strong", { text: percent + " uptime" }),
+            el("span", { text: "Today" }),
+          ]),
+          el("p", {
+            class: "visually-hidden",
+            text: service.name + ": " + percent + " uptime over " + DAYS + " days.",
+          }),
+        ]);
+      }
+
+      // Reports written up in the repository (incidents/, built into
+      // incidents.json), newest first. If they can't be fetched, the last
+      // ones that were stay, so an ongoing incident doesn't disappear.
+      var lastReports = [];
+
+      function getReports() {
+        return fetch("incidents.json", { cache: "no-cache" })
+          .then(function (res) {
+            if (!res.ok) throw new Error("incidents.json " + res.status);
+            return res.json();
+          })
+          .then(function (reports) {
+            lastReports = reports;
+            return reports;
+          })
+          .catch(function () {
+            return lastReports;
+          });
+      }
+
+      function isOpen(report) {
+        return !report.ended;
+      }
+
+      function servicesOf(report) {
+        return report.services.length ? report.services.join(", ") : "";
+      }
+
+      function writeUp(report) {
+        var body = el("div", { class: "write-up" });
+        body.innerHTML = report.html;
+        return body;
+      }
+
+      function renderSummary(checks, reports) {
+        var summary = document.getElementById("summary");
+        var down = SERVICES.filter(function (service) {
+          return checks && checks[service.token] && checks[service.token].down;
+        });
+        var open = reports.filter(isOpen);
+
+        if (down.length) {
+          summary.className = "summary down";
+          summary.lastElementChild.textContent =
+            down
+              .map(function (s) {
+                return s.name;
+              })
+              .join(" and ") +
+            (down.length > 1 ? " aren’t" : " isn’t") +
+            " responding";
+        } else if (open.length) {
+          summary.className = "summary incident";
+          summary.lastElementChild.textContent =
+            open.length > 1 ? open.length + " ongoing incidents" : "Ongoing incident";
+        } else if (!checks) {
+          summary.className = "summary unknown";
+          summary.lastElementChild.textContent =
+            "Couldn’t reach the monitor. Trying again in a minute.";
+        } else {
+          summary.className = "summary";
+          summary.lastElementChild.textContent = "All systems normal";
+        }
+      }
+
+      function renderOpen(reports) {
+        var container = document.getElementById("open");
+        container.textContent = "";
+
+        reports.filter(isOpen).forEach(function (report) {
+          var meta = "Since " + timeFormat.format(new Date(report.started));
+          if (report.services.length) meta = servicesOf(report) + " · " + meta;
+
+          container.appendChild(
+            el("article", { class: "open-report card", id: report.id }, [
+              el("h2", { text: report.title }),
+              el("p", { class: "meta", text: meta }),
+              writeUp(report),
+            ])
+          );
+        });
+      }
+
+      // A downtime that a report already covers: it overlaps the report's
+      // time, give or take a few minutes, and the report names its service
+      // or names none
+      function covered(downtime, reports) {
+        var margin = 10 * 60 * 1000;
+        var from = new Date(downtime.started_at);
+        var to = downtime.ended_at ? new Date(downtime.ended_at) : new Date();
+
+        return reports.some(function (report) {
+          var start = new Date(report.started) - margin;
+          var end = (report.ended ? +new Date(report.ended) : Date.now()) + margin;
+          var service =
+            !report.services.length ||
+            report.services.indexOf(downtime.service) > -1;
+          return service && from < end && to > start;
+        });
+      }
+
+      function reportItem(report) {
+        var seconds = report.ended
+          ? (new Date(report.ended) - new Date(report.started)) / 1000
+          : 0;
+
+        return el("li", {}, [
+          el("details", { id: report.id }, [
+            el("summary", { class: "row" }, [
+              el("time", {
+                datetime: report.started,
+                text: timeFormat.format(new Date(report.started)),
+              }),
+              el("span", {}, [
+                el("span", { class: "title", text: report.title }),
+                report.services.length
+                  ? el("span", {
+                      class: "error",
+                      text: " " + servicesOf(report),
+                    })
+                  : null,
+              ]),
+              el("span", {
+                class: "duration",
+                text: report.ended ? duration(Math.round(seconds)) : "ongoing",
+              }),
+            ]),
+            writeUp(report),
+          ]),
+        ]);
+      }
+
+      function downtimeItem(d) {
+        return el("li", { class: "row" }, [
+          el("time", {
+            datetime: d.started_at,
+            text: timeFormat.format(new Date(d.started_at)),
+          }),
+          el("span", {}, [
+            el("strong", { text: d.service + " " }),
+            el("span", { class: "error", text: d.error || "" }),
+          ]),
+          el("span", {
+            class: "duration",
+            text: d.ended_at ? duration(d.duration) : "ongoing",
+          }),
+        ]);
+      }
+
+      function renderIncidents(downtimes, reports) {
+        var list = document.getElementById("incidents");
+        list.textContent = "";
+
+        var items = reports
+          .map(function (report) {
+            return { started: new Date(report.started), node: reportItem(report) };
+          })
+          .concat(
+            downtimes
+              .filter(function (d) {
+                return !d.partial && !covered(d, reports);
+              })
+              .map(function (d) {
+                return { started: new Date(d.started_at), node: downtimeItem(d) };
+              })
+          )
+          .sort(function (a, b) {
+            return b.started - a.started;
+          })
+          .slice(0, 10);
+
+        // A link to an older report still opens it, below the latest ten
+        var linked = location.hash.slice(1);
+        reports.forEach(function (report) {
+          if (report.id !== linked) return;
+          var shown = items.some(function (item) {
+            return item.node.querySelector("#" + CSS.escape(report.id));
+          });
+          if (!shown) items.push({ node: reportItem(report) });
+        });
+
+        if (!items.length) {
+          list.appendChild(
+            el("li", { class: "row" }, [
+              el("span", {
+                class: "none",
+                text: "No incidents recorded.",
+              }),
+            ])
+          );
+          return;
+        }
+
+        items.forEach(function (item) {
+          list.appendChild(item.node);
+        });
+
+        // Open the report a link points to, such as #2026-12-10-dashboard
+        var target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target && target.tagName === "DETAILS") target.open = true;
+      }
+
+      // The checks and all their downtimes, or null when updown can't be
+      // reached. The bars and uptime only count the last DAYS days, but the
+      // list of incidents goes further back.
+      function getChecks() {
+        return get("")
+          .then(function (list) {
+            var checks = {};
+            list.forEach(function (check) {
+              checks[check.token] = check;
+            });
+
+            return Promise.all(
+              SERVICES.map(function (service) {
+                if (!checks[service.token]) return [];
+                return get("/" + service.token + "/downtimes");
+              })
+            ).then(function (downtimes) {
+              return { checks: checks, downtimes: downtimes };
+            });
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      // Keep the details a reader opened across refreshes
+      function openDetails() {
+        return Array.prototype.map.call(
+          document.querySelectorAll("#incidents details[open]"),
+          function (node) {
+            return node.id;
+          }
+        );
+      }
+
+      // The last downtimes updown returned, kept for when it can't be reached
+      var lastDowntimes = [];
+
+      function load() {
+        var now = new Date();
+
+        return Promise.all([getChecks(), getReports()]).then(function (
+          results
+        ) {
+          var data = results[0];
+          var reports = results[1];
+          var opened = openDetails();
+          var downtimes = [];
+
+          renderSummary(data && data.checks, reports);
+          renderOpen(reports);
+
+          if (data) {
+            var services = document.getElementById("services");
+            services.textContent = "";
+
+            SERVICES.forEach(function (service, i) {
+              var check = data.checks[service.token];
+              if (!check) return;
+              services.appendChild(
+                renderService(service, check, data.downtimes[i], now)
+              );
+              data.downtimes[i].forEach(function (d) {
+                downtimes.push(Object.assign({ service: service.name }, d));
+              });
+            });
+
+            document.getElementById("updated").textContent =
+              "Updated " +
+              now.toLocaleTimeString(undefined, {
+                hour: "numeric",
+                minute: "2-digit",
+              }) +
+              ".";
+          }
+
+          if (data) lastDowntimes = downtimes;
+          renderIncidents(lastDowntimes, reports);
+
+          opened.forEach(function (id) {
+            var node = document.getElementById(id);
+            if (node) node.open = true;
+          });
+        });
+      }
+
+      load();
+      setInterval(load, 60 * 1000);
+    </script>
+  </body>
+</html>
