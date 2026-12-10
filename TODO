@@ -1673,6 +1673,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the screenshot memory watchdog spec missing its reading
+- 10 Dec 2026: `app/sandbox/tests/screenshot-memory.js`, "sandbox screenshot memory watchdog watch skips a reading that fails", expected `[150]` but saw `[]`. Failed in test 3 (app/sandbox shard) on #3330 at 5628e864a (status page logo, no sandbox changes): https://github.com/blotcms/blot/actions/runs/48586062366/job/149292719578
+- Investigate: the spec polls every 1 ms and checks after a fixed 60 ms wait, so a busy runner may not reach the third poll in time. Wait until a reading arrives (or for a longer bound) instead of a fixed delay.
+
 Fix the end-to-end stack failing to start its proxy
 - 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
 - 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
