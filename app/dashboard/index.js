@@ -187,8 +187,9 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
 
       const datestamp = lastPublishedStatus && lastPublishedStatus.datestamp;
       if (!blog.client) {
-        // No folder to sync: the column says so, as the site's own status
-        // does, and the site sorts with those never synced
+        // No folder to sync: the column shows "--", as the folder's Size
+        // column does for folders, and says so to screen readers; the site
+        // sorts with those never synced
         blog.lastPublished = "No folder connected";
         blog.lastPublishedDatetime = "";
         blog.lastPublishedTimestamp = null;
@@ -198,7 +199,7 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
         blog.lastPublishedDatetime = publishedAt.toISOString();
         blog.lastPublishedTimestamp = datestamp;
       } else {
-        blog.lastPublished = "—";
+        blog.lastPublished = "Never synced";
         blog.lastPublishedDatetime = "";
         blog.lastPublishedTimestamp = null;
       }

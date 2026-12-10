@@ -32,6 +32,29 @@
   font-size: var(--text-sm);
 }
 
+/* Open in Dropbox (Google Drive, iCloud), the Visit site pill
+   (css/global-sync.css) at the start of the summary card's value column:
+   its rows put space-4 between label and value, this row space-3. It takes
+   over pushing the filters right. */
+.folder-toolbar--open .folder-toolbar__label {
+  margin-right: 0;
+}
+
+.folder-toolbar__open {
+  margin-left: calc(var(--space-4) - var(--space-3));
+  margin-right: auto;
+}
+
+/* The filters and search, together on the right */
+.folder-toolbar__tools {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  margin-left: auto;
+}
+
 /* (The overview's own search pushes itself right too, which would split
    the space with the label) */
 .site-dashboard .folder-toolbar .site-dashboard-search {
@@ -41,6 +64,19 @@
 @media (max-width: 600px) {
   .folder-toolbar__label {
     display: none;
+  }
+
+  .folder-toolbar__open {
+    margin-left: 0;
+  }
+
+  .folder-toolbar__tools {
+    flex: 1 1 100%;
+  }
+
+  .site-dashboard .folder-toolbar .folder-toolbar__tools .site-dashboard-search {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 
@@ -121,6 +157,12 @@
   .folder-filters {
     flex-wrap: nowrap;
     flex-shrink: 0;
+  }
+
+  /* With Open in Dropbox the row can be too wide for one line: the filters
+     and search then go to a second, kept on the right */
+  .folder-toolbar--open {
+    flex-wrap: wrap;
   }
 
   /* The same on the overview and the filter pages, so the pills don't move
