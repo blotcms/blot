@@ -9,9 +9,14 @@ const Email = require("helper/email");
 const { errorHandler } = require("dashboard/util/message");
 const paymentHistory = require("./util/paymentHistory");
 const deletionDates = require("models/user/deletionDates");
+const User = require("models/user");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
+  "two-factor": "Two-factor authentication",
+  enable: "Turn on",
+  disable: "Turn off",
+  "backup-codes": "New backup codes",
 };
 
 Account.use(function (req, res, next) {
@@ -71,13 +76,18 @@ Account.get(
 
 Account.route("/").get(
   loadSubscriptionBalance({ cached: true }),
-  function (req, res) {
-    res.locals.title = "Account";
-    res.locals.isAccountView = true;
-    res.render("dashboard/account/index", {
-      monthly: req.user.isMonthly,
-      hasPaymentHistory: paymentHistory.hasPaymentHistory(req.user),
-    });
+  async function (req, res, next) {
+    try {
+      res.locals.title = "Account";
+      res.locals.isAccountView = true;
+      res.render("dashboard/account/index", {
+        monthly: req.user.isMonthly,
+        hasPaymentHistory: paymentHistory.hasPaymentHistory(req.user),
+        totpEnabled: await User.totp.isEnabled(req.user.uid),
+      });
+    } catch (err) {
+      next(err);
+    }
   }
 );
 
@@ -134,6 +144,7 @@ Account.get(
 );
 
 Account.use("/password", require("./password"));
+Account.use("/two-factor", require("./two-factor"));
 Account.use("/email", require("./email"));
 Account.use("/create-site", require("./create-site"));
 Account.use("/subscription", require("./subscription"));

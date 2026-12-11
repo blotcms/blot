@@ -6,6 +6,9 @@ var checkToken = require("./checkToken");
 var checkReset = require("./checkReset");
 var checkEmail = require("./checkEmail");
 var checkPassword = require("./checkPassword");
+var checkTotp = require("./checkTotp");
+var rateLimitTotp = require("./rateLimitTotp");
+var pendingTotp = require("./pendingTotp");
 var errorHandler = require("./errorHandler");
 var { redisUnavailableHandler } = require("helper/redisUnavailable");
 var redirect = require("./redirect");
@@ -61,6 +64,29 @@ form
 
   .post(function (err, req, res, next) {
     res.render("dashboard/log-in/reset");
+  });
+
+form
+  .route("/two-factor")
+
+  .all(function (req, res, next) {
+    if (!pendingTotp.get(req)) return res.redirect("/sites/log-in");
+    res.locals.title = "Two-factor authentication";
+    next();
+  })
+
+  .get(function (req, res) {
+    res.render("dashboard/log-in/two-factor");
+  })
+
+  .post(rateLimitTotp, checkTotp)
+
+  .all(errorHandler)
+
+  .all(redisUnavailableHandler)
+
+  .all(function (err, req, res, next) {
+    res.render("dashboard/log-in/two-factor");
   });
 
 form

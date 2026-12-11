@@ -1,0 +1,17 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
+<form class="dashboard-form" method="post">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+
+  {{> message}}
+
+  <p>After you turn it off, you log in with your password alone. Your backup codes stop working.</p>
+
+  <label>Enter your password:
+    <input type="password" name="password" autocomplete="current-password" maxlength="{{maxPasswordLength}}" autofocus />
+  </label>
+
+  <div class="buttons">
+    <button type="submit" class="red">Turn off two-factor authentication</button>
+    <a href="/sites/account/two-factor">Keep it on</a>
+  </div>
+</form>

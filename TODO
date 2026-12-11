@@ -46,6 +46,9 @@ Close three small security gaps found in the code scanning review
 - Dashboard forms redirect to `req.body.redirect` unchecked (`app/dashboard/util/message.js` and the template save routes). CSRF protection keeps another site from posting it, but run it through `app/dashboard/log-in/safeThen.js` so it can only be a same-site path.
 - The scheduled entries list renders `{{{path}}}` unescaped (`app/views/dashboard/site/index.html`). Only the blog owner sees it, so it is self-XSS; switch to `{{path}}` unless the markup is needed.
 
+Sign out other sessions when two-factor authentication is turned on
+- Found reviewing #3333 (11 Dec 2026): turning it on (`app/dashboard/account/two-factor.js`) leaves every other dashboard session signed in for up to 30 days, and those are often why someone turns it on. Either end the account's other sessions in Redis, or store when it was turned on and have `dashboard/util/load-user.js` sign out sessions older than that.
+
 Check the sync method when switching it
 - Fix this: Weak input validation. The blog schema only type-checks client as string. In app/dashboard/site/client.js, POST /switch disconnects the current client, then saves req.body.client without checking it names a real client. Later, clients[req.blog.client].disconnect hits undefined. It’s minor, but it’s the kind of thing a reviewer finds in five minutes and generalises from.
 
@@ -936,9 +939,6 @@ Secure deploys from GitHub
 Deploy the proxy from GitHub
 
 ---
-
-Add two-factor authentication
-- Add support for 2FA (Two factor authentication) then tell [Luke](message:%3CCAGHEMbEx_O%3DKDcBDMn1LKN5%2BwCoAOGXNnDf8_-Tf5ekOsFs-BA@mail.gmail.com%3E), [Max](message:%3C4D2D2E2F-9BA2-4393-9274-71D4B3628763@lippincott.com%3E), [Chaz](message:%3CCABTvy23E8cuna1GiohHeTkkOsYXni96siubXDKv%2Bo85ujtjwKQ@mail.gmail.com%3E), [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E) and [Tom](message:%3CCABTvy22u0r00Nu0-ZCNXGY889pEeq%3DR%2B8TAoGe0N5OTyu_2J4w@mail.gmail.com%3E).
 
 Add single sign-on
 - Add support for SSO then tell [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E)

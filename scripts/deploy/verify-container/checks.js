@@ -34,6 +34,8 @@ const CANARY_TEMPLATE = "wireframe";
 // Environment variables the app can't do its job without.
 const REQUIRED_ENV = [
   "BLOT_SESSION_SECRET",
+  // two-factor authentication fails without it
+  "BLOT_TOTP_ENCRYPTION_SECRET",
   "BLOT_STRIPE_SECRET",
   "BLOT_STRIPE_WEBHOOK_SECRET",
   // the sandbox: production has no other browser or way to fetch a URL

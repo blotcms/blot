@@ -1,0 +1,31 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
+<div class="dashboard-form">
+
+  {{> message}}
+
+  {{#user.totpEnabled}}
+  <p>Two-factor authentication is on. After your password, you enter a code from your authenticator app each time you log in.</p>
+
+  <p>You have {{backupCodes}} unused backup code{{^oneBackupCode}}s{{/oneBackupCode}}. Each one lets you log in once without your app.</p>
+
+  <div class="buttons">
+    <a class="button" href="/sites/account/two-factor/backup-codes">Get new backup codes</a>
+    <a href="/sites/account/two-factor/disable">Turn off</a>
+  </div>
+  {{/user.totpEnabled}}
+
+  {{^user.totpEnabled}}
+  <p>Two-factor authentication is off. Turn it on to also enter a code from an authenticator app, such as Google Authenticator or Authy, each time you log in.</p>
+
+  {{#user.hasPassword}}
+  <div class="buttons">
+    <a class="button" href="/sites/account/two-factor/enable">Turn on</a>
+    <a href="/sites/account">Cancel</a>
+  </div>
+  {{/user.hasPassword}}
+  {{^user.hasPassword}}
+  <p>To turn on two-factor authentication, <a href="/sites/account/password/set">set a password</a> first.</p>
+  {{/user.hasPassword}}
+  {{/user.totpEnabled}}
+
+</div>

@@ -1,0 +1,48 @@
+/* The QR code and the list of backup codes on the two-factor pages */
+
+.two-factor-qr {
+  width: 192px;
+  height: 192px;
+  margin-bottom: var(--space-5);
+  padding: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  /* QR codes need a light background to scan, in dark mode too */
+  background: #fff;
+  color: #000;
+}
+
+.two-factor-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.two-factor-codes {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+/* One selection copies a whole code */
+.two-factor-codes code,
+.two-factor-key {
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.two-factor-codes code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-md);
+}
+
+.two-factor-key {
+  overflow-wrap: anywhere;
+}

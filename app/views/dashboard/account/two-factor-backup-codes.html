@@ -1,0 +1,18 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
+<div class="dashboard-form">
+
+  {{> message}}
+
+  <p>Save these backup codes now, in your password manager or somewhere else safe. You won't see them again after this page.</p>
+
+  <p>If you lose your phone, enter one when you log in instead of a code from the app. Each code works once.</p>
+
+  <ul class="two-factor-codes" aria-label="Backup codes">
+    {{#codes}}<li><code>{{.}}</code></li>{{/codes}}
+  </ul>
+
+  <div class="btn-row">
+    <a class="btn btn-primary" href="/sites/account/two-factor">I've saved my codes</a>
+  </div>
+
+</div>
