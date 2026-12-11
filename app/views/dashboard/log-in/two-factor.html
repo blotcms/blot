@@ -20,7 +20,12 @@
 
     <p>
       <label for="code">Code from your authenticator app or a backup code</label>
-      <input id="code" name="code" required="" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" autofocus{{#error}} aria-invalid="true" aria-describedby="code-error"{{/error}} />
+      {{#error}}
+      <input id="code" name="code" required="" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" autofocus aria-invalid="true" aria-describedby="code-error" />
+      {{/error}}
+      {{^error}}
+      <input id="code" name="code" required="" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" autofocus />
+      {{/error}}
     </p>
     <input type="submit" value="Log in" style="margin-bottom: 8px" />
     <p>Lost your phone and your backup codes? Please <a href="/contact">contact us</a>. Or <a href="/sites/log-in">start again</a>.</p>
