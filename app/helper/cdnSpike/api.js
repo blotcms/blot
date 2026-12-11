@@ -46,10 +46,6 @@ exports.rules = async (zoneID) =>
 exports.saveRule = (zoneID, rule) =>
   call(`/pullzone/${zoneID}/edgerules/addOrUpdate`, rule);
 
-// Deletes one of the zone's edge rules, by GUID
-exports.deleteRule = (zoneID, ruleID) =>
-  call(`/pullzone/${zoneID}/edgerules/${ruleID}`, undefined, "DELETE");
-
 // The zone: { Name, CacheVersion, EdgeRules, ... }
 exports.zone = (zoneID) => call(`/pullzone/${zoneID}`, undefined, "GET");
 

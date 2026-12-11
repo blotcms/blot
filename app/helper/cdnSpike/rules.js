@@ -39,11 +39,6 @@ const NAMES = {
 // The header naming the site's domain on a certificate challenge, which the
 // proxy reads on the origin-only host (proxy/config/server.conf)
 const CHALLENGE_HEADER = "X-Blot-Challenge-Host";
-// The pages-headers rule was first made under this name
-const FORMER = { [NAMES.headers]: "orgspike alt svc clear" };
-// Rules of the design with an edge script and a storage origin, removed
-// from a zone that still has them
-const RETIRED = ["orgspike stored pages"];
 
 function wanted() {
   return [
@@ -178,15 +173,10 @@ async function sync(zoneID) {
 
   for (const rule of wanted()) {
     const { alwaysOn, ...body } = rule;
-    const found = existing.find(
-      (r) =>
-        r.Description === rule.Description ||
-        r.Description === FORMER[rule.Description]
-    );
+    const found = existing.find((r) => r.Description === rule.Description);
     const enabled = alwaysOn ? true : found ? !!found.Enabled : false;
     const changed =
       !found ||
-      found.Description !== rule.Description ||
       !!found.Enabled !== enabled ||
       signature(found) !== signature(rule);
 
@@ -199,9 +189,6 @@ async function sync(zoneID) {
     }
     guids[rule.Description] = found ? found.Guid : null;
   }
-
-  for (const r of existing)
-    if (RETIRED.includes(r.Description)) await api.deleteRule(zoneID, r.Guid);
 
   // A new rule's GUID is only known once it exists
   if (Object.values(guids).includes(null)) {
