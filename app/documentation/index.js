@@ -371,6 +371,16 @@ const isSafeViewPath = (view) =>
   !view.includes("\\") &&
   view.split("/").every((part) => part !== ".." && part !== ".");
 
+// Views that are only ever rendered by a route, never pages of their own:
+// the dashboard's (the redirector sends /dashboard/... to /sites/...),
+// partials and the error pages. Served as pages they were blank or
+// half-rendered, and search engines listed /dashboard/log-in.
+const isPageView = (view) =>
+  !view.startsWith("dashboard/") &&
+  view !== "dashboard" &&
+  !view.split("/").includes("partials") &&
+  !/^error(-|$)/.test(view);
+
 documentation.get("/templates/for-:type", (req, res, next) => {
   if (!SAFE_VIEW_NAME.test(req.params.type)) return next();
   res.locals.hidebreadcrumbs = true;
@@ -470,7 +480,11 @@ documentation.use(function (req, res, next) {
 documentation.use(function (req, res, next) {
   const view = trimLeadingAndTrailingSlash(req.path) || "index";
 
-  if (require("path").extname(view) || !isSafeViewPath(view)) {
+  if (
+    require("path").extname(view) ||
+    !isSafeViewPath(view) ||
+    !isPageView(view)
+  ) {
     return next();
   }
 
