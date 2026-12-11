@@ -47,13 +47,14 @@ TwoFactor.route("/enable")
     });
   })
 
+  // Wrong codes count towards the same limit as wrong passwords
   .post(
+    passwordLimit,
     function (req, res, next) {
       // The form under the QR code sends a code, the one before it a password
       if (req.body.code !== undefined) return confirmSetup(req, res, next);
       next();
     },
-    passwordLimit,
     checkPassword,
     beginSetup
   );
@@ -187,6 +188,9 @@ async function confirmSetup(req, res, next) {
     ) {
       return next(new Error("That code was not right. Please try again."));
     }
+
+    // A right code is not counted by passwordLimit
+    req.passwordMatched = true;
 
     var codes = await User.totp.enable(req.user.uid, secret);
 
