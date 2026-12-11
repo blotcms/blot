@@ -29,7 +29,7 @@
     {{/user.hasPassword}}
     <a class="line" href="/sites/account/two-factor">
       <span class="label">Two-factor authentication</span>
-      <span class="center">{{#user.totpEnabled}}On{{/user.totpEnabled}}{{^user.totpEnabled}}Off{{/user.totpEnabled}}</span>
+      <span class="center">{{#totpEnabled}}On{{/totpEnabled}}{{^totpEnabled}}Off{{/totpEnabled}}</span>
       <span class="right">Edit</span>
     </a>
     {{> account-subscription}}

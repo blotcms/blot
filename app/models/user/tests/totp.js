@@ -26,20 +26,21 @@ describe("user two-factor authentication", function () {
     expect(otp.verify(RFC_SECRET, "12345", now)).toBe(false);
   });
 
-  it("stores the secret encrypted and hides it from views", async function () {
+  it("stores the secret encrypted, outside the user record", async function () {
     var secret = User.totp.generateSecret();
+
+    expect(await User.totp.isEnabled(this.user.uid)).toBe(false);
+
     var codes = await User.totp.enable(this.user.uid, secret);
 
     expect(codes.length).toBe(10);
+    expect(await User.totp.isEnabled(this.user.uid)).toBe(true);
 
-    var user = await User.getById(this.user.uid);
+    var stored = await client.get(key.totpSecret(this.user.uid));
 
-    expect(user.totpEnabled).toBe(true);
-    expect(user.totpSecret).not.toContain(secret);
-    expect(User.totp.decryptSecret(user.totpSecret)).toBe(secret);
-
-    User.extend(user);
-    expect(user.totpSecret).toBeUndefined();
+    expect(stored).not.toContain(secret);
+    expect(User.totp.decryptSecret(stored)).toBe(secret);
+    expect(await client.get(key.user(this.user.uid))).not.toContain(stored);
   });
 
   it("accepts a code from the app once", async function () {
@@ -87,27 +88,11 @@ describe("user two-factor authentication", function () {
 
     await User.totp.disable(this.user.uid);
 
-    var user = await User.getById(this.user.uid);
-
-    expect(user.totpEnabled).toBe(false);
-    expect(user.totpSecret).toBe("");
+    expect(await User.totp.isEnabled(this.user.uid)).toBe(false);
     expect(await client.exists(key.totpBackupCodes(this.user.uid))).toBe(0);
     expect(await User.totp.check(this.user.uid, codes[0])).toBe(false);
     expect(await User.totp.check(this.user.uid, otp.generate(secret))).toBe(
       false
     );
-  });
-
-  it("gives older records two-factor authentication off on their next save", async function () {
-    var record = JSON.parse(await client.get(key.user(this.user.uid)));
-    delete record.totpEnabled;
-    delete record.totpSecret;
-    await client.set(key.user(this.user.uid), JSON.stringify(record));
-
-    await User.set(this.user.uid, { lastSession: "x" });
-
-    var user = await User.getById(this.user.uid);
-    expect(user.totpEnabled).toBe(false);
-    expect(user.totpSecret).toBe("");
   });
 });

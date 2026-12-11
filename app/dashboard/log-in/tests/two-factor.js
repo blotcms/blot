@@ -26,10 +26,14 @@ function run(middleware, req) {
 }
 
 describe("log in with two-factor authentication", function () {
-  const user = { uid: "user_2fa", totpEnabled: true, isDisabled: false };
+  const user = { uid: "user_2fa", isDisabled: false, blogs: [] };
+
+  beforeEach(function () {
+    spyOn(User.totp, "isEnabled").and.returnValue(Promise.resolve(true));
+  });
 
   it("asks for a code after the right password", async function () {
-    spyOn(User, "checkPassword").and.resolveTo(true);
+    spyOn(User, "checkPassword").and.returnValue(Promise.resolve(true));
 
     const result = await run(checkPassword, {
       user: user,
@@ -44,8 +48,10 @@ describe("log in with two-factor authentication", function () {
   });
 
   it("asks for a code after a one-time link", async function () {
-    spyOn(User, "checkAccessToken").and.resolveTo(user.uid);
-    spyOn(User, "getById").and.resolveTo(Object.assign({}, user));
+    spyOn(User, "checkAccessToken").and.returnValue(Promise.resolve(user.uid));
+    spyOn(User, "getById").and.returnValue(
+      Promise.resolve(Object.assign({}, user))
+    );
 
     const result = await run(checkToken, {
       query: { token: "token", then: "/sites/account/password/set" },
@@ -58,8 +64,10 @@ describe("log in with two-factor authentication", function () {
   });
 
   it("logs in with the right code", async function () {
-    spyOn(User.totp, "check").and.resolveTo("app");
-    spyOn(User, "getById").and.resolveTo(Object.assign({}, user));
+    spyOn(User.totp, "check").and.returnValue(Promise.resolve("app"));
+    spyOn(User, "getById").and.returnValue(
+      Promise.resolve(Object.assign({}, user))
+    );
 
     const result = await run(checkTotp, {
       body: { code: "123456" },
@@ -74,7 +82,7 @@ describe("log in with two-factor authentication", function () {
   });
 
   it("does not log in with a wrong code", async function () {
-    spyOn(User.totp, "check").and.resolveTo(false);
+    spyOn(User.totp, "check").and.returnValue(Promise.resolve(false));
 
     const result = await run(checkTotp, {
       body: { code: "000000" },
@@ -88,7 +96,7 @@ describe("log in with two-factor authentication", function () {
   });
 
   it("starts again after ten minutes", async function () {
-    spyOn(User.totp, "check").and.resolveTo("app");
+    spyOn(User.totp, "check").and.returnValue(Promise.resolve("app"));
 
     const result = await run(checkTotp, {
       body: { code: "123456" },

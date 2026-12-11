@@ -18,6 +18,16 @@ function noStore(req, res, next) {
 
 TwoFactor.use(noStore);
 
+// Whether it is on, for the routes and views below
+TwoFactor.use(async function (req, res, next) {
+  try {
+    req.user.totpEnabled = await User.totp.isEnabled(req.user.uid);
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 TwoFactor.route("/").get(async function (req, res, next) {
   try {
     var backupCodes = req.user.totpEnabled

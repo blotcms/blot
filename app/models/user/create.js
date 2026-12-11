@@ -33,8 +33,6 @@ module.exports = async function create(
         paymentMethods: [],
         paymentMethodsSyncedAt: 0,
         passwordHash: passwordHash,
-        totpEnabled: false,
-        totpSecret: "",
       };
 
       user = (await validate({ uid: uid }, user)).user;

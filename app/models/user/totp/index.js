@@ -2,16 +2,13 @@ var crypto = require("crypto");
 var ensure = require("helper/ensure");
 var client = require("models/client");
 var key = require("../key");
-var getById = require("../getById");
-var set = require("../set");
 var otp = require("./otp");
 var secret = require("./secret");
 
-// Two-factor authentication with an authenticator app. The user record
-// holds whether it is on (totpEnabled) and the encrypted secret
-// (totpSecret). Unused backup codes are a Redis set of their hashes beside
-// it, so using one is a single SREM, and codes already used are remembered
-// with SET NX until they expire.
+// Two-factor authentication with an authenticator app. It is on while the
+// account has an encrypted secret (key.totpSecret). Unused backup codes are
+// a Redis set of their hashes beside it, so using one is a single SREM, and
+// codes already used are remembered with SET NX until they expire.
 
 var BACKUP_CODE_COUNT = 10;
 
@@ -28,7 +25,7 @@ function canonical(code) {
     .toLowerCase();
 }
 
-async function writeBackupCodes(uid) {
+function newBackupCodes(uid) {
   var codes = [];
   for (var i = 0; i < BACKUP_CODE_COUNT; i++) codes.push(newBackupCode());
 
@@ -36,13 +33,12 @@ async function writeBackupCodes(uid) {
     return secret.hashBackupCode(uid, canonical(code));
   });
 
-  await client
-    .multi()
-    .del(key.totpBackupCodes(uid))
-    .sAdd(key.totpBackupCodes(uid), hashes)
-    .exec();
+  return { codes: codes, hashes: hashes };
+}
 
-  return codes;
+async function isEnabled(uid) {
+  ensure(uid, "string");
+  return (await client.exists(key.totpSecret(uid))) === 1;
 }
 
 // Records that a code from the app was used, so it can't be used again
@@ -61,27 +57,36 @@ async function claimCode(uid, code) {
 async function enable(uid, plainSecret) {
   ensure(uid, "string").and(plainSecret, "string");
 
-  var codes = await writeBackupCodes(uid);
+  var backup = newBackupCodes(uid);
 
-  await set(uid, {
-    totpEnabled: true,
-    totpSecret: secret.encrypt(plainSecret),
-  });
+  await client
+    .multi()
+    .del(key.totpBackupCodes(uid))
+    .sAdd(key.totpBackupCodes(uid), backup.hashes)
+    .set(key.totpSecret(uid), secret.encrypt(plainSecret))
+    .exec();
 
-  return codes;
+  return backup.codes;
 }
 
 async function disable(uid) {
   ensure(uid, "string");
-
-  await set(uid, { totpEnabled: false, totpSecret: "" });
-  await client.del(key.totpBackupCodes(uid));
+  await client.del([key.totpSecret(uid), key.totpBackupCodes(uid)]);
 }
 
 // Replaces any unused backup codes with new ones
 async function regenerateBackupCodes(uid) {
   ensure(uid, "string");
-  return writeBackupCodes(uid);
+
+  var backup = newBackupCodes(uid);
+
+  await client
+    .multi()
+    .del(key.totpBackupCodes(uid))
+    .sAdd(key.totpBackupCodes(uid), backup.hashes)
+    .exec();
+
+  return backup.codes;
 }
 
 async function countBackupCodes(uid) {
@@ -98,14 +103,14 @@ async function check(uid, code) {
 
   if (!code) return false;
 
-  var user = await getById(uid);
+  var stored = await client.get(key.totpSecret(uid));
 
-  if (!user || !user.totpEnabled) return false;
+  if (!stored) return false;
 
   var plainSecret = null;
 
   try {
-    plainSecret = secret.decrypt(user.totpSecret);
+    plainSecret = secret.decrypt(stored);
   } catch (err) {
     // The app stops working, but backup codes still do. Logged so the
     // maintainer notices a wrong BLOT_TOTP_ENCRYPTION_SECRET before
@@ -133,6 +138,7 @@ module.exports = {
   encryptSecret: secret.encrypt,
   decryptSecret: secret.decrypt,
   claimCode: claimCode,
+  isEnabled: isEnabled,
   enable: enable,
   disable: disable,
   regenerateBackupCodes: regenerateBackupCodes,

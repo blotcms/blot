@@ -46,6 +46,9 @@ Close three small security gaps found in the code scanning review
 - Dashboard forms redirect to `req.body.redirect` unchecked (`app/dashboard/util/message.js` and the template save routes). CSRF protection keeps another site from posting it, but run it through `app/dashboard/log-in/safeThen.js` so it can only be a same-site path.
 - The scheduled entries list renders `{{{path}}}` unescaped (`app/views/dashboard/site/index.html`). Only the blog owner sees it, so it is self-XSS; switch to `{{path}}` unless the markup is needed.
 
+Sign out other sessions when two-factor authentication is turned on
+- Found reviewing #3333 (11 Dec 2026): turning it on (`app/dashboard/account/two-factor.js`) leaves every other dashboard session signed in for up to 30 days, and those are often why someone turns it on. Either end the account's other sessions in Redis, or store when it was turned on and have `dashboard/util/load-user.js` sign out sessions older than that.
+
 Check the sync method when switching it
 - Fix this: Weak input validation. The blog schema only type-checks client as string. In app/dashboard/site/client.js, POST /switch disconnects the current client, then saves req.body.client without checking it names a real client. Later, clients[req.blog.client].disconnect hits undefined. It’s minor, but it’s the kind of thing a reviewer finds in five minutes and generalises from.
 

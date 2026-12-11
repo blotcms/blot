@@ -16,6 +16,13 @@ module.exports = {
     return "email:" + email;
   },
 
+  // The encrypted authenticator secret, set while two-factor
+  // authentication is on (models/user/totp). Kept out of the user record,
+  // whose validation would drop it in an older release after a rollback.
+  totpSecret: function (uid) {
+    return "user:" + uid + ":totp_secret";
+  },
+
   // Hashes of the unused two-factor backup codes (models/user/totp)
   totpBackupCodes: function (uid) {
     return "user:" + uid + ":totp_backup_codes";
