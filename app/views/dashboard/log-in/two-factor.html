@@ -5,24 +5,24 @@
   <h1 class="authenticate-title" style="margin-bottom: 2em;">Two-factor authentication</h1>
 
   {{#NOTOTPCODE}}
-  <p class="error" role="alert">Please enter a code.</p>
+  <p class="error" role="alert" id="code-error">Please enter your code.</p>
   {{/NOTOTPCODE}}
 
   {{#BADTOTPCODE}}
-  <p class="error" role="alert">That code was not right.</p>
+  <p class="error" role="alert" id="code-error">That code was not right.</p>
   {{/BADTOTPCODE}}
 
   {{#TOOMANYTOTP}}
-  <p class="error" role="alert">Too many codes tried. Please wait a few minutes and try again.</p>
+  <p class="error" role="alert" id="code-error">You have tried too many codes. Please wait a few minutes and try again.</p>
   {{/TOOMANYTOTP}}
 
     <input type="hidden" name="_csrf" value="{{csrftoken}}" />
 
     <p>
-      <label for="code">Code from your authenticator app</label>
-      <input id="code" name="code" required="" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20" autofocus />
+      <label for="code">Code from your authenticator app or a backup code</label>
+      <input id="code" name="code" required="" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" autofocus{{#error}} aria-invalid="true" aria-describedby="code-error"{{/error}} />
     </p>
     <input type="submit" value="Log in" style="margin-bottom: 8px" />
-    <p>Lost your phone? Enter one of your backup codes instead.</p>
+    <p>Lost your phone and your backup codes? Please <a href="/contact">contact us</a>. Or <a href="/sites/log-in">start again</a>.</p>
   </form>
 </section>

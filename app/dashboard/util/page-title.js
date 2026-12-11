@@ -11,19 +11,21 @@ module.exports = function (req, res, next) {
     const opts = typeof options === "object" && options ? options : null;
     let parts = (res.locals.breadcrumbs || []).map((crumb) => crumb.label);
 
+    // The title the page renders with, for its <h1>
+    const heading = (opts && opts.title) || res.locals.title;
+
     if (parts.length > 1 && parts[0] === "Sites") parts = parts.slice(1);
 
-    if (!parts.length) {
-      const own = (opts && opts.title) || res.locals.title;
-      if (own) parts = [own];
-    }
+    if (!parts.length && heading) parts = [heading];
 
     const title = parts.reverse().concat("Blot").join(SEPARATOR);
 
     res.locals.title = title;
+    res.locals.heading = heading;
     res.locals.hide_title_suffix = true;
     if (opts) {
       opts.title = title;
+      opts.heading = heading;
       opts.hide_title_suffix = true;
     }
 

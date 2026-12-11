@@ -13,6 +13,9 @@ const deletionDates = require("models/user/deletionDates");
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
   "two-factor": "Two-factor authentication",
+  enable: "Turn on",
+  disable: "Turn off",
+  "backup-codes": "New backup codes",
 };
 
 Account.use(function (req, res, next) {

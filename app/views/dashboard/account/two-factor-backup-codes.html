@@ -1,18 +1,18 @@
-<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
 <div class="dashboard-form">
 
-  {{#justEnabled}}
-  <p role="status" class="success">Two-factor authentication is on.</p>
-  {{/justEnabled}}
+  {{> message}}
 
-  <p>Keep these backup codes somewhere safe, such as your password manager. If you lose your phone, each one lets you log in once instead of a code from the app. They won't be shown again.</p>
+  <p>Save these backup codes now, in your password manager or somewhere else safe. You won't see them again after this page.</p>
 
-  <ul class="two-factor-codes">
+  <p>If you lose your phone, enter one when you log in instead of a code from the app. Each code works once.</p>
+
+  <ul class="two-factor-codes" aria-label="Backup codes">
     {{#codes}}<li><code>{{.}}</code></li>{{/codes}}
   </ul>
 
-  <div class="buttons">
-    <a class="button" href="/sites/account/two-factor">Done</a>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="/sites/account/two-factor">I've saved my codes</a>
   </div>
 
 </div>

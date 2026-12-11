@@ -1,4 +1,4 @@
-<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{heading}}</h1></div></header>
 <form class="dashboard-form" method="post">
   <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
@@ -6,16 +6,18 @@
 
   <p>Scan this QR code with your authenticator app.</p>
 
-  <div class="two-factor-qr" role="img" aria-label="QR code to add Blot to your authenticator app">{{{qrCode}}}</div>
+  <div class="two-factor-qr" role="img" aria-label="QR code for your authenticator app">{{{qrCode}}}</div>
 
-  <p>Or enter this key in the app: <code>{{secret}}</code></p>
+  <p>Or enter this key in your app instead: <code class="two-factor-key">{{secret}}</code></p>
 
-  <label>Enter the 6-digit code the app shows:
-    <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20" autofocus />
+  <p>On this phone? <a href="{{keyUri}}">Add it to your authenticator app</a>.</p>
+
+  <label>Then enter the 6-digit code your app shows:
+    <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus />
   </label>
 
   <div class="buttons">
-    <button type="submit">Turn on two-factor authentication</button>
+    <button type="submit">Turn on</button>
     <a href="/sites/account/two-factor">Cancel</a>
   </div>
 </form>

@@ -71,7 +71,7 @@ TwoFactor.route("/disable")
   .post(passwordLimit, checkPassword, async function (req, res, next) {
     try {
       await User.totp.disable(req.user.uid);
-      res.message(req.baseUrl, "Turned off two-factor authentication");
+      res.message(req.baseUrl, "Two-factor authentication is now off.");
     } catch (err) {
       next(err);
     }
@@ -149,13 +149,18 @@ function renderSetup(req, res, next) {
     var secret = pendingSecret(req);
     var qr = qrcode(0, "M");
 
-    qr.addData(User.totp.keyUri(req.user.email, secret));
+    var keyUri = User.totp.keyUri(req.user.email, secret);
+
+    qr.addData(keyUri);
     qr.make();
 
     res.render("dashboard/account/two-factor-setup", {
       title: "Turn on two-factor authentication",
       // Groups of four, as most apps show it, and easier to copy by hand
       secret: secret.match(/.{1,4}/g).join(" "),
+      // Opens the authenticator app on a phone, which can't scan its own
+      // screen
+      keyUri: keyUri,
       qrCode: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }),
     });
   } catch (err) {
@@ -167,7 +172,10 @@ async function confirmSetup(req, res, next) {
   try {
     var secret = pendingSecret(req);
 
-    if (!secret) return res.redirect(req.baseUrl + "/enable");
+    if (!secret)
+      return next(
+        new Error("That took more than ten minutes. Please start again.")
+      );
 
     var code = User.totp.canonical(req.body.code);
 
@@ -187,7 +195,7 @@ async function confirmSetup(req, res, next) {
     res.render("dashboard/account/two-factor-backup-codes", {
       title: "Your backup codes",
       codes: codes,
-      justEnabled: true,
+      message: { text: "Two-factor authentication is on." },
     });
   } catch (err) {
     next(err);
