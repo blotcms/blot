@@ -1,0 +1,197 @@
+var Express = require("express");
+var TwoFactor = new Express.Router();
+var qrcode = require("qrcode-generator");
+var User = require("models/user");
+var checkPassword = require("./util/checkPassword");
+var passwordLimit = require("./util/passwordLimit");
+
+// A secret waiting to be confirmed with a code is kept in the session,
+// encrypted, for ten minutes
+var SETUP_TTL_MS = 10 * 60 * 1000;
+
+// These pages show a secret or backup codes, which must not be kept in
+// the browser's cache
+function noStore(req, res, next) {
+  res.set("Cache-Control", "no-store");
+  next();
+}
+
+TwoFactor.use(noStore);
+
+TwoFactor.route("/").get(async function (req, res, next) {
+  try {
+    var backupCodes = req.user.totpEnabled
+      ? await User.totp.countBackupCodes(req.user.uid)
+      : 0;
+
+    res.render("dashboard/account/two-factor", {
+      title: "Two-factor authentication",
+      backupCodes: backupCodes,
+      oneBackupCode: backupCodes === 1,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+TwoFactor.route("/enable")
+
+  .all(requirePassword, requireDisabled)
+
+  .get(function (req, res, next) {
+    // Asks for the password once, then shows the QR code until it expires
+    if (pendingSecret(req)) return renderSetup(req, res, next);
+
+    res.render("dashboard/account/two-factor-enable", {
+      title: "Turn on two-factor authentication",
+    });
+  })
+
+  .post(
+    function (req, res, next) {
+      // The form under the QR code sends a code, the one before it a password
+      if (req.body.code !== undefined) return confirmSetup(req, res, next);
+      next();
+    },
+    passwordLimit,
+    checkPassword,
+    beginSetup
+  );
+
+TwoFactor.route("/disable")
+
+  .all(requireEnabled)
+
+  .get(function (req, res) {
+    res.render("dashboard/account/two-factor-disable", {
+      title: "Turn off two-factor authentication",
+    });
+  })
+
+  .post(passwordLimit, checkPassword, async function (req, res, next) {
+    try {
+      await User.totp.disable(req.user.uid);
+      res.message(req.baseUrl, "Turned off two-factor authentication");
+    } catch (err) {
+      next(err);
+    }
+  });
+
+TwoFactor.route("/backup-codes")
+
+  .all(requireEnabled)
+
+  .get(function (req, res) {
+    res.render("dashboard/account/two-factor-backup-codes-form", {
+      title: "New backup codes",
+    });
+  })
+
+  .post(passwordLimit, checkPassword, async function (req, res, next) {
+    try {
+      var codes = await User.totp.regenerateBackupCodes(req.user.uid);
+
+      res.render("dashboard/account/two-factor-backup-codes", {
+        title: "Your new backup codes",
+        codes: codes,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+// Turning it on and off asks for the password, so an account without one
+// sets one first
+function requirePassword(req, res, next) {
+  if (!req.user.hasPassword) return res.redirect("/sites/account/password/set");
+  next();
+}
+
+function requireEnabled(req, res, next) {
+  if (!req.user.totpEnabled) return res.redirect(req.baseUrl);
+  next();
+}
+
+function requireDisabled(req, res, next) {
+  if (req.user.totpEnabled) return res.redirect(req.baseUrl);
+  next();
+}
+
+function pendingSecret(req) {
+  var pending = req.session.pendingTotpSetup;
+
+  if (!pending) return null;
+
+  if (Date.now() - pending.createdAt > SETUP_TTL_MS) {
+    delete req.session.pendingTotpSetup;
+    return null;
+  }
+
+  try {
+    return User.totp.decryptSecret(pending.secret);
+  } catch (err) {
+    delete req.session.pendingTotpSetup;
+    return null;
+  }
+}
+
+function beginSetup(req, res, next) {
+  req.session.pendingTotpSetup = {
+    secret: User.totp.encryptSecret(User.totp.generateSecret()),
+    createdAt: Date.now(),
+  };
+
+  renderSetup(req, res, next);
+}
+
+function renderSetup(req, res, next) {
+  try {
+    var secret = pendingSecret(req);
+    var qr = qrcode(0, "M");
+
+    qr.addData(User.totp.keyUri(req.user.email, secret));
+    qr.make();
+
+    res.render("dashboard/account/two-factor-setup", {
+      title: "Turn on two-factor authentication",
+      // Groups of four, as most apps show it, and easier to copy by hand
+      secret: secret.match(/.{1,4}/g).join(" "),
+      qrCode: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function confirmSetup(req, res, next) {
+  try {
+    var secret = pendingSecret(req);
+
+    if (!secret) return res.redirect(req.baseUrl + "/enable");
+
+    var code = User.totp.canonical(req.body.code);
+
+    // The code is claimed as well as checked, so it can't then be used
+    // again to log in while it is still valid
+    if (
+      !User.totp.verify(secret, code) ||
+      !(await User.totp.claimCode(req.user.uid, code))
+    ) {
+      return next(new Error("That code was not right. Please try again."));
+    }
+
+    var codes = await User.totp.enable(req.user.uid, secret);
+
+    delete req.session.pendingTotpSetup;
+
+    res.render("dashboard/account/two-factor-backup-codes", {
+      title: "Your backup codes",
+      codes: codes,
+      justEnabled: true,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = TwoFactor;

@@ -1,6 +1,7 @@
 var User = require("models/user");
 var LogInError = require("./logInError");
 var authenticate = require("./authenticate");
+var pendingTotp = require("./pendingTotp");
 var { passwordIsTooLong } = require("models/user/auth-limits");
 var safeThen = require("./safeThen");
 
@@ -25,6 +26,13 @@ module.exports = async function checkPassword(req, res, next) {
     const match = await User.checkPassword(user.uid, password);
 
     if (!match) return next(new LogInError("BADPASSWORD"));
+
+    // The right password is only the first step for an account with
+    // two-factor authentication on
+    if (user.totpEnabled) {
+      pendingTotp.set(req, user.uid, then);
+      return res.redirect("/sites/log-in/two-factor");
+    }
 
     authenticate(req, res, user);
 

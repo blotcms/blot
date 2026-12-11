@@ -1,5 +1,6 @@
 var User = require("models/user");
-var authenticate = require("./authenticate");
+var completeLogin = require("./completeLogin");
+var pendingTotp = require("./pendingTotp");
 var closedAccount = require("dashboard/util/closed-account");
 var LogInError = require("./logInError");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
@@ -70,24 +71,18 @@ module.exports = async function checkToken(req, res, next) {
     if (isDisabled && !canPayToReactivate && !isClosed)
       return res.redirect("/sites/disabled");
 
-    // Store the valid user'd ID in the session.
-    authenticate(req, res, user);
+    // A one-time link leads to the dashboard, unless it came from a
+    // password reset email
+    if (then !== "/sites/account/password/set") then = "/sites";
 
-    // If the user does not need to be redirected to another page
-    // send them to the dashboard's homepage. Users will be redirected
-    // elsewhere when they attempt to visit private pages, or when they
-    // request a link to reset their password.
-    if (then !== "/sites/account/password/set") {
-      return res.redirect("/sites");
+    // A link from an email proves access to the inbox, not to the
+    // authenticator app, so it can't stand in for the second step
+    if (user.totpEnabled) {
+      pendingTotp.set(req, user.uid, then);
+      return res.redirect("/sites/log-in/two-factor");
     }
 
-    const passwordSetToken = await User.generateAccessToken({ uid });
-
-    // This token is used to authenticate a password change
-    // without an existing password. It's stored in the user's
-    // session instead of a query string to keep the URLs tidy.
-    req.session.passwordSetToken = passwordSetToken;
-    res.redirect(then);
+    res.redirect(await completeLogin(req, res, user, then));
   } catch (err) {
     next(err);
   }

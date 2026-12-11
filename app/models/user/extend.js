@@ -15,6 +15,7 @@ module.exports = function extend(user) {
   delete user.passwordHash;
   delete user.created;
   delete user.welcomeEmailSent;
+  delete user.totpSecret;
 
   user.pretty = {};
 

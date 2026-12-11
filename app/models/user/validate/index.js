@@ -49,6 +49,8 @@ module.exports = async function validate(user, updates) {
   // their next save, rather than through a backfill
   if (user.paymentMethodsSyncedAt === undefined)
     user.paymentMethodsSyncedAt = 0;
+  if (user.totpEnabled === undefined) user.totpEnabled = false;
+  if (user.totpSecret === undefined) user.totpSecret = "";
 
   // Check user properties are correct type
   ensure(user, MODEL, true);

@@ -1,0 +1,28 @@
+<section class="authenticate-container">
+
+  <form method="POST">
+
+  <h1 class="authenticate-title" style="margin-bottom: 2em;">Two-factor authentication</h1>
+
+  {{#NOTOTPCODE}}
+  <p class="error" role="alert">Please enter a code.</p>
+  {{/NOTOTPCODE}}
+
+  {{#BADTOTPCODE}}
+  <p class="error" role="alert">That code was not right.</p>
+  {{/BADTOTPCODE}}
+
+  {{#TOOMANYTOTP}}
+  <p class="error" role="alert">Too many codes tried. Please wait a few minutes and try again.</p>
+  {{/TOOMANYTOTP}}
+
+    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+
+    <p>
+      <label for="code">Code from your authenticator app</label>
+      <input id="code" name="code" required="" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20" autofocus />
+    </p>
+    <input type="submit" value="Log in" style="margin-bottom: 8px" />
+    <p>Lost your phone? Enter one of your backup codes instead.</p>
+  </form>
+</section>

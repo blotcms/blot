@@ -1,0 +1,18 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+<div class="dashboard-form">
+
+  {{#justEnabled}}
+  <p role="status" class="success">Two-factor authentication is on.</p>
+  {{/justEnabled}}
+
+  <p>Keep these backup codes somewhere safe, such as your password manager. If you lose your phone, each one lets you log in once instead of a code from the app. They won't be shown again.</p>
+
+  <ul class="two-factor-codes">
+    {{#codes}}<li><code>{{.}}</code></li>{{/codes}}
+  </ul>
+
+  <div class="buttons">
+    <a class="button" href="/sites/account/two-factor">Done</a>
+  </div>
+
+</div>

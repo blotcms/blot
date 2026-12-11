@@ -16,6 +16,17 @@ module.exports = {
     return "email:" + email;
   },
 
+  // Hashes of the unused two-factor backup codes (models/user/totp)
+  totpBackupCodes: function (uid) {
+    return "user:" + uid + ":totp_backup_codes";
+  },
+
+  // Claimed when a code from the authenticator app is used, so it can't be
+  // used again while it is still valid
+  totpUsedCode: function (uid, code) {
+    return "user:" + uid + ":totp_used:" + code;
+  },
+
   customer: function (customer) {
     return "customer:" + customer;
   },
