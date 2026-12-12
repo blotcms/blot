@@ -608,6 +608,8 @@
     if (!table) return;
     var rows = table.querySelectorAll("tbody tr.directory-row");
     table.classList.toggle("empty", rows.length === 0);
+    // The ways to fill an empty folder (folder-start.html) go with it
+    table.classList.toggle("is-start", !!table.querySelector(".folder-start"));
   }
 
   function applySortIndicators() {
@@ -1217,6 +1219,26 @@
           }
         });
       });
+  }
+
+  // The empty folder's Upload files tile (folder-start.html) goes through
+  // the same preview as a drop. Its row is replaced once files arrive, so
+  // the listener sits on the box.
+  if (folderBox) {
+    folderBox.addEventListener("change", function (event) {
+      var input = event.target;
+      if (!input.classList || !input.classList.contains("folder-start__input"))
+        return;
+
+      var files = Array.from(input.files || []).map(function (file) {
+        return { file: file, relativePath: file.name };
+      });
+      input.value = "";
+
+      uploadDroppedFiles(files).catch(function (error) {
+        console.error(error);
+      });
+    });
   }
 
   var dragDepth = 0;
