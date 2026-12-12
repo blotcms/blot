@@ -253,51 +253,161 @@ background {
   display: none;
 }
 
-/* A type page's notes, between the title and the cards: the heading, then
-   the notes side by side in the cards' three columns */
-.template-category-sidebar {
+/* A type's page's notes, between the title and the cards
+   (templates/sidebars/), on the cards' four columns: a paragraph across
+   the first two in the type of the fonts page's (css/public-pages.css,
+   .font-page-about), then under it its files in the first column, its
+   tools in the second and the types and search across the last two, at
+   the bottom on the right, where /templates has them. Narrower, two
+   columns: the files and tools side by side, the controls under them */
+.template-type-about {
   grid-column: 1 / -1;
-  margin: 24px 0 16px;
-  font-size: 15px;
-  color: var(--medium-text-color);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px var(--home-gap);
+  margin-top: 16px;
 }
 
-.wide-page .template-category-sidebar h2 {
-  margin: 0 0 12px;
-  color: var(--text-color);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.45;
+.template-type-intro {
+  grid-column: 1 / span 2;
+}
+
+.template-type-intro p {
+  margin: 0;
+}
+
+/* Placed, so the files and tools go under the paragraph rather than
+   into the columns beside it */
+.template-type-intro + .template-type-list {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.template-type-list + .template-type-list {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+.template-type-about .templates-controls {
+  grid-row: 2;
+  grid-column: 3 / span 2;
+  align-self: end;
+}
+
+@media (max-width: 1080px) {
+  .template-type-about {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .template-type-intro {
+    grid-column: 1 / -1;
+  }
+
+  .template-type-about .templates-controls {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+}
+
+/* On phones the files across the page, then the tools, then the
+   controls, each list's tiles two to a row as /how/files has them */
+@media (max-width: 768px) {
+  .template-type-intro + .template-type-list,
+  .template-type-list + .template-type-list {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .template-type-about .templates-controls {
+    grid-row: auto;
+  }
+}
+
+/* Its files and its tools, a column each, each list under a heading in
+   the Colors and Fonts labels' type (.template-customise-heading) */
+.wide-page .template-type-list h2 {
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--light-text-color);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
   letter-spacing: normal;
   text-transform: none;
 }
 
-.wide-page .template-category-sidebar ul {
+/* The files, a white card each as /how/files has them on phones
+   (css/card-grid.css), one to a row: the 24px icon beside the name */
+.wide-page .template-type-files {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--home-gap);
-  row-gap: 12px;
+  gap: 8px;
   max-width: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.wide-page .template-category-sidebar li {
+.wide-page .template-type-files li {
   margin: 0;
-  line-height: 1.5;
 }
 
-/* A note's link follows its sentence after the space in the markup, and
-   starts flush on the text's left edge when it wraps */
-.wide-page .template-category-sidebar li a {
-  white-space: nowrap;
+.template-type-files a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: #343433;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+  transition: box-shadow 150ms ease;
 }
 
-@media (max-width: 768px) {
-  .wide-page .template-category-sidebar ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.template-type-files a:hover {
+  box-shadow:
+    var(--card-ring-hover),
+    var(--card-drop);
+}
+
+.template-type-files a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.template-type-files svg {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+/* The tools in cells as the homepage's Tools (css/home.css, .tool-cells),
+   two to a row, their faint lines fading to white. Room above the first
+   row for its lines, which reach 8px past it */
+.template-type-list > .tool-cells {
+  margin-top: 10px;
+}
+
+/* The rest of the apps: three dots where an app's icon would be */
+.template-type-list .template-type-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(51, 51, 51);
+}
+
+.template-type-list .template-type-more svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 @media (max-width: 768px) {

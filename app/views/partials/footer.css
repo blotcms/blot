@@ -53,6 +53,29 @@ footer a:hover {
 /* The band is painted past the footer's box with a box-shadow and
    clip-path, so it reaches the window's edges without widening the page,
    while the footer's contents stay on the page's margins */
+/* Past the end of the page, where iOS shows what lies behind it when you
+   scroll beyond the footer, the band goes on rather than stopping at
+   white: a layer of the band's grey over the window's bottom half, behind
+   the page, which the white page hides until you scroll past its end.
+   The window's background is set white so the page paints its own white
+   (body, css/base.css) over the layer, rather than handing it to the
+   window under it. Browsers without :has() keep white */
+html:has(footer.site-footer) {
+  background: var(--background-color);
+}
+
+html:has(footer.site-footer) body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 50%;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #fafaf9;
+  pointer-events: none;
+}
+
 footer.site-footer {
   display: block;
   margin-top: 64px;
