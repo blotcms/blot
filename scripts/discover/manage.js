@@ -9,6 +9,7 @@
 //   node scripts/discover/manage.js title <post URL or ID> on|off
 //   node scripts/discover/manage.js set-text <post URL or ID> "<text>"
 //   node scripts/discover/manage.js set-title <post URL or ID> "<title>"
+//   node scripts/discover/manage.js merge <post URL or ID> <post URL or ID> [...]
 //   node scripts/discover/manage.js remove-site <host, handle or blog ID>
 //
 // list prints the posts newest first, with their IDs; --all includes the
@@ -28,6 +29,7 @@ function usage(message) {
       "       node scripts/discover/manage.js title <post URL or ID> on|off\n" +
       '       node scripts/discover/manage.js set-text <post URL or ID> "<text>"\n' +
       '       node scripts/discover/manage.js set-title <post URL or ID> "<title>"\n' +
+      "       node scripts/discover/manage.js merge <post URL or ID> <post URL or ID> [...]\n" +
       "       node scripts/discover/manage.js remove-site <host, handle or blog ID>"
   );
   process.exit(2);
@@ -145,6 +147,18 @@ async function main(argv) {
       throw new Error("Not on Discover: " + args[0]);
     const post = await Discover.setTitle(id, args[1]);
     console.log(post.title ? "Title set for" : "Title cleared for", id);
+    return;
+  }
+
+  // One card for several posts of a site: the first keeps its title, date
+  // and place, and the others' photos are stacked under its own
+  if (command === "merge") {
+    if (args.length < 2) usage();
+    const ids = [];
+    for (const ref of args) ids.push(await postID(ref));
+    const post = await Discover.merge(ids[0], ids.slice(1));
+    if (!post) throw new Error("Not all of those are posts on Discover");
+    console.log("Merged", ids.slice(1).join(", "), "into", ids[0]);
     return;
   }
 

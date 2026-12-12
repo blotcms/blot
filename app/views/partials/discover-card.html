@@ -52,7 +52,9 @@
   {{/text.length}}
   <!-- The photos in one row across the column, all the same height and
        each as wide as its shape needs, so none is cropped or scrolled to -->
-  <div class="discover-photos discover-photos-{{photos.length}}">
+  <!-- A card merged from several posts stacks its photos down the card
+       (discover-photos-stacked), each linking to its own post -->
+  <div class="discover-photos discover-photos-{{photos.length}}{{#stacked}} discover-photos-stacked{{/stacked}}">
     {{#photos}}
     <a href="{{{url}}}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" style="flex-grow: {{grow}}"><img src="{{{src}}}" srcset="{{{srcset}}}" sizes="{{sizes}}" width="{{width}}" height="{{height}}" alt="" loading="lazy" decoding="async" /></a>
     {{/photos}}

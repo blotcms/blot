@@ -176,18 +176,27 @@ function screenshotCard(record, blog) {
   return item;
 }
 
-// The card for a post, with the live title and URL
-function card(record, blog, entry) {
+// The card for a post, with the live title and URL. A photo merged in from
+// another post (post.js, merge) is shown while it is still in that post,
+// found in merged by its entryID, and links to it.
+function card(record, blog, entry, merged = new Map()) {
   if (record.type === "screenshot") return screenshotCard(record, blog);
 
+  const from = (photo) => (photo.entryID ? merged.get(photo.entryID) : entry);
+  const published = (other) =>
+    other && !other.deleted && !other.draft && !other.scheduled && other.url;
   const shown = entry
-    ? record.photos.filter((photo) =>
-        photos.stillInEntry(record.blogID, entry, photo.source)
+    ? record.photos.filter(
+        (photo) =>
+          (!photo.entryID || published(from(photo))) &&
+          photos.stillInEntry(record.blogID, from(photo), photo.source)
       )
     : [];
 
   const hidden = hiddenBecause(record, blog, entry, shown);
   const extended = blog ? Blog.extend(blog) : null;
+  const link = (other) =>
+    extended && other && other.url ? extended.url + other.url : "";
 
   return {
     id: record.id,
@@ -207,7 +216,10 @@ function card(record, blog, entry) {
       width: photo.width,
       height: photo.height,
       first: index === 0,
+      // A merged photo's own post; the others use the card's URL
+      ...(photo.entryID ? { url: link(from(photo)) } : {}),
     })),
+    stacked: record.stacked,
     excerpt: shown.length
       ? ""
       : (record.text || "").replace(/\n\n/g, " ") ||
@@ -276,10 +288,19 @@ async function cards(records) {
         ? await Entry.get(record.blogID, record.entryID)
         : null;
 
+    // The posts whose photos were merged into this one's card
+    const merged = new Map();
+    for (const photo of entry ? record.photos : [])
+      if (photo.entryID && !merged.has(photo.entryID))
+        merged.set(
+          photo.entryID,
+          await Entry.get(record.blogID, photo.entryID)
+        );
+
     if (!tenures.has(record.blogID))
       tenures.set(record.blogID, await tenure(blog));
 
-    const item = card(record, blog, entry);
+    const item = card(record, blog, entry, merged);
     item.site.tenure = tenures.get(record.blogID);
     applyProfile(item.site, profiles.get(record.blogID));
     result.push(item);
