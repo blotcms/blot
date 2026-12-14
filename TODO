@@ -24,6 +24,11 @@ Check a Dropbox site finished its first transfer
 - Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
 - One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
 
+Check which Google Drive change sources ever see a change first
+- From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
+- On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
+- The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
 
@@ -180,6 +185,15 @@ Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
 ---
+
+Make Google Drive syncs cheaper once the change sources are measured
+- Open next steps from #2847 (closed 14 Dec 2026), each needing the maintainer's decision, after the source check in the first group.
+- The `changes.watch` webhook still makes every blog on the service account run a detection walk (outside the lock, so it costs Drive calls, not latency). It could prompt `changes.list` instead, keeping one detection walk per blog as a backstop.
+- Drop the Drive Activity poller if the source check shows it never wins; it was slower than `changes.list` in every trial.
+- A slow sweep of every connected blog, each about daily (plan step 8), if fewer blogs come to get a `lastSync` and so miss the hourly check.
+- Trial the Drive Events API (Workspace Events, Pub/Sub push, `includeDescendants`) as another push source (plan step 9, parked by the maintainer). Needs a Pub/Sub topic and the API enabled in the Google Cloud project.
+- The full walk under the folder lock (hourly check, resyncs) makes three Redis round trips per file for the folder mapping, about 2s of 3.4s on a 3,035-item folder; detection already reads them in one request per directory.
+- Listing a changed directory before the lock and reusing it under the lock would save up to about 1s, but the apply must then clear only dirty marks older than the listing. Needs a design.
 
 Invalidate caches by version alone
 - Research then implement this if sound: Make the version the only invalidation. Put cacheID in the proxy cache key, and drop the purge RPCs, the pending-purge queue, the per-file purges during sync, and most of the LRUs. Old entries age out by eviction. This is cheap and removes a whole failure class. Full pre-rendering is the logical end point, but don’t go all the way: search, arbitrary query strings and very large catalogs make it a lazy-render-into-versioned-store design, not an SSG.
