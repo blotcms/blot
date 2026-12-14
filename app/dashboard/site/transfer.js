@@ -13,7 +13,16 @@ const client = require("models/client");
 // a week, to accept it (dashboard/account/transfer.js). The owner sees the
 // offer here and can cancel it. Nothing moves until it is accepted.
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// One @, something before it, and a domain with a dot inside it. Checked by
+// splitting rather than a regular expression, which can backtrack badly
+function looksLikeEmail(email) {
+  if (!email || email.length > 254 || /\s/.test(email)) return false;
+  const parts = email.split("@");
+  if (parts.length !== 2 || !parts[0]) return false;
+  const domain = parts[1];
+  const dot = domain.indexOf(".");
+  return dot > 0 && !domain.endsWith(".");
+}
 
 // Each offer emails an address the owner types, so an account sends at most
 // this many a day, counted in Redis so every container agrees
@@ -69,7 +78,7 @@ Transfer.post(
         ? req.body.email.trim().toLowerCase()
         : "";
 
-    if (!EMAIL.test(email) || email.length > 254)
+    if (!looksLikeEmail(email))
       return next(new Error("Please enter the email address to send it to"));
 
     if (email === String(req.user.email).toLowerCase())
