@@ -10,6 +10,21 @@ const toolsDirectory = rootDirectory + "/views/how/tools";
 const outputDirectory = config.views_directory + "/how/tools";
 const html = require("./html");
 const pageMeta = require("../page-title").comment;
+
+// Each category's page title for a tool, worded the way people search for
+// it
+const TITLES = {
+  "text-editors": (name) => `Publish a website from ${name}`,
+  analytics: (name) => `Add ${name} to your website`,
+  audio: (name) => `Embed ${name} on your website`,
+  video: (name) => `Embed ${name} videos on your website`,
+  comments: (name) => `Add ${name} comments to your website`,
+  newsletters: (name) => `Email new posts to subscribers with ${name}`,
+  images: (name) => `Publish photos from ${name}`,
+  automation: (name) => `Publish posts automatically with ${name}`,
+  social: (name) => `Bring your ${name} posts to your website`,
+};
+
 // Returns mustache code that will be replaced with a CDN URL
 const cdn = () => (text, render) => "{{#cdn}}" + render(text) + "{{/cdn}}";
 
@@ -250,13 +265,12 @@ const main = async () => {
       {
         ...tool,
         cdn,
-        // A text editor's page is found by people looking to publish from
-        // it: "Publish from iA Writer", unless its front matter names the
-        // search it answers instead ("Page title: …")
+        // Titled for the search that finds it, "Publish a website from iA
+        // Writer", unless its front matter names one ("Page title: …")
         pageMeta:
-          tool.category === "text-editors"
+          TITLES[tool.category] || tool["page title"]
             ? pageMeta({
-                title: tool["page title"] || "Publish from " + tool.title,
+                title: tool["page title"] || TITLES[tool.category](tool.title),
               })
             : "",
         category: result.categories.find(
