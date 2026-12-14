@@ -197,6 +197,18 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
     firstError: null,
   };
 
+  // Records a directory as changed and queues a follow-up sync, which runs
+  // once this sync has let go of the folder lock (clients/util/followUpSync).
+  // Required here: sync/followUps.js leads back to this file.
+  const followUp = async (dirId) => {
+    try {
+      await database.dirty.add(blogID, [dirId], "changed-during-download");
+      await require("./followUps").run(blogID);
+    } catch (err) {
+      console.error("Google Drive Sync:", blogID, "follow-up failed", err);
+    }
+  };
+
   const account = await database.blog.get(blogID);
   const { folderId, folderName, serviceAccountId } = account;
 
@@ -783,6 +795,9 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
             try {
               if (outcome.error) throw outcome.error;
               const result = outcome.result;
+              // A download that met a newer revision than the listing's
+              // publishes it, and records its time
+              const appliedTime = result?.modifiedTime || modifiedTime;
 
               if (result?.skippedReason === "exportSizeLimitExceeded") {
                 publish("Skipping", statusPath(path), "(too large)");
@@ -795,7 +810,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               // change, even though it still triggers a rebuild below.
               if (result?.updated) {
                 summary.downloaded += 1;
-                if (modifiedSince(modifiedTime, startedAt)) {
+                if (modifiedSince(appliedTime, startedAt)) {
                   summary.modifiedDuringWalk += 1;
                 }
               }
@@ -808,7 +823,7 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
                 // downloaded, so the log shows where that time went
                 const sighting = seenDirs.get(dirId);
                 await queue(path, {
-                  modified: modifiedTime,
+                  modified: appliedTime,
                   since: "drive-modified",
                   seenAt: sighting?.at,
                   seenBy: sighting?.source,
@@ -831,18 +846,33 @@ module.exports = async function sync(blogID, publish, queue, options = {}) {
               // this must not run in the catch below. A verified download
               // already knows the file's SHA-1; anything else is read afresh.
               await setApplied(id, {
-                modifiedTime,
+                modifiedTime: appliedTime,
                 ...(verified
                   ? { sha1: verified.sha1 }
                   : await localState.stateOf(blogID, path)),
               });
               if (forced.has(id)) await options.dirty.unforce(id);
             } catch (err) {
-              publish("Couldn't download", statusPath(path));
-              console.error("Download failed for", path, err);
-              summary.failed += 1;
-              if (!summary.firstError)
-                summary.firstError = path + ": " + err.message;
+              // Saved again during both downloads, or trashed meanwhile
+              // (util/download.js): not a failure, and
+              // not applied (no setApplied, and a forced file stays forced).
+              // Its directory is recorded and a follow-up queued, so the
+              // newer revision is synced once this sync lets go of the lock.
+              if (err?.code && err.code === download.CHANGED_DURING_DOWNLOAD) {
+                console.log(
+                  "Google Drive Sync:",
+                  blogID,
+                  "changed during download, leaving it to a follow-up",
+                  path
+                );
+                await followUp(dirId);
+              } else {
+                publish("Couldn't download", statusPath(path));
+                console.error("Download failed for", path, err);
+                summary.failed += 1;
+                if (!summary.firstError)
+                  summary.firstError = path + ": " + err.message;
+              }
             }
           } else {
             progress.publishThrottled("Syncing", path);
