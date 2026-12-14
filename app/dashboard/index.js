@@ -69,6 +69,13 @@ function authenticatePage(req, res, next) {
   res.locals.authenticatePage = true;
   res.locals.bodyClass = "authenticate-page";
   res.locals.closeURL = closeURL(req);
+  // Links to dashboard pages send signed-out visitors here with ?then=…,
+  // so search engines find many copies of these pages. Each names its
+  // plain address as the one to index (partials/head.html)
+  res.locals.canonicalURL =
+    config.protocol +
+    config.host +
+    req.originalUrl.split("?")[0].replace(/(.)\/+$/, "$1");
   next();
 }
 
