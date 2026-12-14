@@ -34,7 +34,7 @@ module.exports = async function checkPassword(req, res, next) {
       return res.redirect("/sites/log-in/two-factor");
     }
 
-    authenticate(req, res, user);
+    await authenticate(req, res, user);
 
     return res.redirect(then);
   } catch (err) {

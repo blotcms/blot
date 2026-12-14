@@ -1,4 +1,6 @@
-module.exports = function authenticate(req, res, user) {
+var User = require("models/user");
+
+module.exports = async function authenticate(req, res, user) {
   // if you change this also change sign-up
   res.cookie("signed_into_blot", "true", {
     domain: "",
@@ -10,4 +12,7 @@ module.exports = function authenticate(req, res, user) {
   });
 
   req.session.uid = user.uid;
+
+  // So a password change can sign this session out (models/user/sessions)
+  await User.addSession(user.uid, req.sessionID);
 };

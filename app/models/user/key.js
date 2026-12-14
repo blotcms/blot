@@ -8,6 +8,11 @@ module.exports = {
     return "user:" + uid + ":info";
   },
 
+  // IDs of the person's dashboard sessions (models/user/sessions)
+  sessions: function (uid) {
+    return "user:" + uid + ":sessions";
+  },
+
   accessToken: function (token) {
     return "token:" + token;
   },

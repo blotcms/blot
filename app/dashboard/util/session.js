@@ -21,6 +21,8 @@ const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 // cookie it goes with.
 const store = new RedisStore({
   client,
+  // models/user/sessions deletes these keys to sign a session out
+  prefix: require("models/user/sessions").SESSION_PREFIX,
   disableTouch: true,
   ttl: () => MAX_AGE_MS / 1000,
 });

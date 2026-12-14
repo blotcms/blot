@@ -446,6 +446,7 @@ passwordForm.post(async function (req, res, next) {
     });
 
     req.session.uid = user.uid;
+    await User.addSession(user.uid, req.sessionID);
     res.redirect("/sites/account/create-site");
   } catch (err) {
     next(err);
