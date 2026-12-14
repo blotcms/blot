@@ -1,0 +1,6 @@
+The EC2 reserved instance expires in {{{daysLeft}}} day{{#plural}}s{{/plural}}
+
+The 3-year reserved instance for the production host ({{instance}}, us-west-2) expires on {{expires}}. After that the host is billed at the on-demand rate.
+
+- Check the host still runs on {{instance}}, then buy a new reservation in the [AWS console](https://us-west-2.console.aws.amazon.com/ec2/home?region=us-west-2#ReservedInstances:) or with `aws ec2 purchase-reserved-instances-offering`.
+- Then update `EXPIRES` in `app/scheduler/check-reserved-instance.js` to the new reservation's end date, so these reminders follow it.
