@@ -1,0 +1,49 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+
+{{> message}}
+
+<p>{{owner}} is transferring {{siteName}} to your account, {{user.email}}. Its posts, templates, settings and domain come with it. If it syncs with Dropbox, Google Drive or iCloud, you'll connect your own folder afterwards.</p>
+
+{{#paypal}}
+  <!-- PayPal charges for an added site from the next bill (describeCost in
+       dashboard/account/create-site.js), and revises the subscription
+       itself, so the site is accepted once PayPal shows it paid for -->
+  {{#cost}}
+  <p>{{#change}}Your bill will go from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), from your next bill{{#date}} on {{date}}{{/date}}. Nothing is charged today. {{/change}}To accept the site, approve the change on PayPal.</p>
+  {{/cost}}
+
+  <div
+    id="create-site-paypal"
+    data-paypal-subscription-id="{{user.paypal.id}}"
+    data-paypal-plan-id="{{user.paypal.plan_id}}"
+    data-paypal-new-quantity="{{new_quantity}}"
+    data-paypal-redirect-url="{{redirect}}"
+  >
+    <div id="paypal-button-container"></div>
+  </div>
+
+  <script src="https://www.paypal.com/sdk/js?client-id={{client_id}}&vault=true&intent=subscription&disable-funding=card&currency={{currency}}"></script>
+{{/paypal}}
+
+{{^paypal}}
+<form method="POST" class="dashboard-form">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <!-- The bill this page states (costOf in dashboard/account/create-site.js):
+       the site is accepted only for this one -->
+  <input type="hidden" name="quote" value="{{cost.quote}}">
+
+  {{#cost}}
+  {{#covered}}
+  <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Accepting this site restarts it at {{current}} a {{interval}}, renewing on {{date}}. Nothing is charged today.{{/restart}}{{^restart}}Your subscription already pays for this site, so your bill won't change.{{/restart}}</p>
+  {{/covered}}
+  {{#change}}
+  <p class="create-site-cost">{{#restart}}Your subscription is cancelled and ends on {{date}}. Accepting this site restarts it, and your bill goes from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), renewing on {{date}}.{{/restart}}{{^restart}}Your bill will go from {{current}} to {{total}} a {{interval}} ({{sites}} sites × {{price}}), from {{date}}.{{/restart}}{{#today}} Today you pay {{today}} for the rest of this {{interval}}.{{/today}}</p>
+  {{/change}}
+  {{/cost}}
+
+  <div class="buttons">
+    <button type="submit">{{#cost.today}}Accept and pay {{cost.today}}{{/cost.today}}{{^cost.today}}Accept site{{/cost.today}}</button>
+    <a href="/sites/account/transfer/{{token}}/later">Not now</a>
+  </div>
+</form>
+{{/paypal}}

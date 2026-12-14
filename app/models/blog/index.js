@@ -16,5 +16,6 @@ module.exports = {
   set: require("./set"),
   setStatus: require("./setStatus"),
   transfer: require("./transfer"),
+  transferInvite: require("./transferInvite"),
   validate: require("./validate"),
 };

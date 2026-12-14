@@ -147,6 +147,7 @@ Account.use("/password", require("./password"));
 Account.use("/two-factor", require("./two-factor"));
 Account.use("/email", require("./email"));
 Account.use("/create-site", require("./create-site"));
+Account.use("/transfer", require("./transfer"));
 Account.use("/subscription", require("./subscription"));
 Account.use("/pay-subscription", require("./pay-subscription"));
 Account.use("/payments", require("./payments"));

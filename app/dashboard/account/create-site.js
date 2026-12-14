@@ -143,6 +143,15 @@ CreateBlog.route("/")
 
   .get(describeCost)
 
+  // Someone who signed up from a transfer link accepts that site instead of
+  // creating a first one: the site they paid for covers it
+  .get(function (req, res, next) {
+    const token = req.session && req.session.transferToken;
+    if (req.user.blogs.length === 0 && token)
+      return res.redirect("/sites/account/transfer/" + token);
+    next();
+  })
+
   .get(async function (req, res, next) {
     const first_site = req.user.blogs.length === 0;
     let signupTemplate =
@@ -733,3 +742,14 @@ function keptForm(body) {
 }
 
 module.exports = CreateBlog;
+
+// Accepting a site someone transfers (dashboard/account/transfer.js) adds a
+// site to the bill as creating one does, so it takes the same steps
+module.exports.billing = {
+  costOf,
+  paypalSeatNeeded,
+  restoreForm,
+  validateSubscription,
+  confirmSubscription,
+  updateSubscription,
+};
