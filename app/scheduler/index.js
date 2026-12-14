@@ -24,6 +24,7 @@ const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
 const checkReservedInstance = require("./check-reserved-instance");
 const checkUnitMemory = require("./check-unit-memory");
+const checkSignUp = require("./check-sign-up");
 const readHostMemory = require("./host-memory");
 const sweepGit = require("./sweep-git");
 const sweep = require("storage/sweep");
@@ -440,6 +441,27 @@ module.exports = function () {
       }
     }
   );
+
+  // The live sign-up page, from outside, every hour (#3341). Production
+  // only: elsewhere the page and its keys are not the ones customers use
+  if (config.environment === "production") {
+    console.log(clfdate(), "Scheduled hourly check of the sign-up page");
+    lock.cron("check-sign-up", "17 * * * *", async function () {
+      try {
+        const { problems, sent } = await checkSignUp({
+          sendEmail: (view) => email.SIGN_UP_CHECK(null, view),
+        });
+        console.log(
+          clfdate(),
+          "Checked the sign-up page:",
+          problems.length ? problems.join("; ") : "no problems",
+          sent ? "(emailed)" : ""
+        );
+      } catch (err) {
+        console.log(clfdate(), "Error: Checking the sign-up page", err);
+      }
+    });
+  }
 
   // The CDN prototype's sites (#3259): zones, rules, DNS, certificates and
   // the storage cache. Asking the proxy for each site's certificate is also

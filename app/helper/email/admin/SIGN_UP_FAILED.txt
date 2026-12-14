@@ -1,0 +1,15 @@
+Sign-up failed at the {{step}} step
+
+{{{message}}}{{#type}} ({{type}}){{/type}}
+
+{{#customer}}
+The person signing up: {{customer}}
+
+{{/customer}}
+At {{date}}. Failures in the hour after this one are counted, but not emailed: the daily email shows the totals.
+
+**What to do**
+
+- Find the error with its stack: `scripts/prod/read.sh errors app-log --since 1h`, or `scripts/prod/read.sh app-log --since 1h | grep "Sign up failed"`.
+- A Stripe error: check the Stripe dashboard's logs for the request, and that the Prices exist (`scripts/billing/stripe.js`). A PayPal error: check the client id and secret, and the plan ids in `config/billing/prices.js`.
+- If they were charged but have no account, write to them with a sign-up link (`scripts/user/create.js`), or refund them.

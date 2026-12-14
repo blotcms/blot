@@ -4,6 +4,10 @@ Sites: {{total_active_blogs}}, {{total_customers}} customers, {{sites_per_custom
 
 Revenue: {{annual_recurring_revenue}}, {{paypal_percentage}} PayPal, {{annual_percentage}} annually
 
+{{#sign_ups}}
+{{sign_ups}}
+
+{{/sign_ups}}
 Response time: {{render_time}}
 
 {{{redis}}}

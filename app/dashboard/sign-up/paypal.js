@@ -3,23 +3,40 @@ const paypalAPI = require("helper/paypal");
 const fetch = require("node-fetch");
 const User = require("models/user");
 const plans = require("models/plans");
+const events = require("./events");
 const express = require("express");
 const paypal = new express.Router();
 
-// Shown on the payment form (sign-up/index.js sends PayPal's errors there)
-function paypalError(message) {
-  return new Error(
-    message || "PayPal could not confirm your subscription. Please try again."
+// Shown on the payment form (sign-up/index.js sends PayPal's errors there).
+// One with a cause is a failure on Blot's or PayPal's side, which the error
+// handler counts and emails (./events); the rest are the customer's to put
+// right, and count as declined
+function paypalError(message, cause) {
+  const err = new Error(
+    message || "PayPal could not confirm your subscription. Please try again.",
+    cause ? { cause } : undefined
   );
+  if (!cause) {
+    err.expected = true;
+    events.declined();
+  }
+  return err;
 }
 
 paypal.get("/", async (req, res, next) => {
   try {
     const { subscriptionID } = req.query;
 
+    // Nothing was paid, so nothing is counted
     if (!subscriptionID) {
-      return next(paypalError());
+      const err = new Error(
+        "PayPal could not confirm your subscription. Please try again."
+      );
+      err.expected = true;
+      return next(err);
     }
+
+    events.tried();
 
     const user = await User.getByPayPalSubscriptionId(subscriptionID);
 
@@ -41,8 +58,19 @@ paypal.get("/", async (req, res, next) => {
       }
     );
 
+    // A subscription PayPal doesn't know is the customer's; PayPal refusing
+    // Blot's credentials, or failing, is a failure
     if (!response.ok) {
-      return next(paypalError());
+      return next(
+        [400, 404, 422].includes(response.status)
+          ? paypalError()
+          : paypalError(
+              null,
+              new Error(
+                "PayPal answered " + response.status + " for the subscription"
+              )
+            )
+      );
     }
 
     const json = await response.json();
@@ -51,15 +79,24 @@ paypal.get("/", async (req, res, next) => {
     // cancelled, suspended or legacy-plan subscription id must not create an
     // account.
     const configuredPlans = plans.paypalPlanIdsForSignUp();
-    if (
-      !["ACTIVE", "APPROVED"].includes(json.status) ||
-      (configuredPlans.length && !configuredPlans.includes(json.plan_id))
-    ) {
+    if (!["ACTIVE", "APPROVED"].includes(json.status)) {
       return next(paypalError());
     }
 
+    // The form only offers Blot's own plans, so another one is worth a look
+    if (configuredPlans.length && !configuredPlans.includes(json.plan_id)) {
+      return next(
+        paypalError(
+          null,
+          new Error("PayPal subscription on another plan: " + json.plan_id)
+        )
+      );
+    }
+
     if (!json.subscriber || !json.subscriber.email_address) {
-      return next(paypalError());
+      return next(
+        paypalError(null, new Error("PayPal subscription has no email address"))
+      );
     }
 
     req.session.paypal = json;

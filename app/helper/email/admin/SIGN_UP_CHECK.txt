@@ -1,0 +1,22 @@
+{{#fixed}}Sign-up check: fixed{{/fixed}}{{^fixed}}Sign-up check: {{count}} problem(s) with the sign-up page{{/fixed}}
+
+{{#fixed}}
+The hourly check of {{{url}}} found nothing wrong this time.
+{{/fixed}}
+{{^fixed}}
+The hourly check of {{{url}}} found these, twice a minute apart:
+
+{{#problems}}
+- {{{.}}}
+{{/problems}}
+
+You'll get another email when they change or clear, and a reminder each day until then.
+
+**What to do**
+
+- See it as a visitor would: open the page in a private window, with the browser's console open.
+- The page or a script not answering 200: `scripts/prod/read.sh errors app-log --since 1h` and `scripts/prod/read.sh access --tail 200`.
+- Stripe's key or Prices: check `BLOT_STRIPE_KEY` and `BLOT_STRIPE_SECRET` belong to the same account and mode, and run `scripts/billing/stripe.js` to compare the Prices with `config/billing/prices.js`.
+- PayPal: check `BLOT_PAYPAL_CLIENT_ID` and `BLOT_PAYPAL_SECRET` in the PayPal developer dashboard.
+- Run the check by hand, without email: `NODE_PATH=app node app/scheduler/check-sign-up.js` in a unit.
+{{/fixed}}

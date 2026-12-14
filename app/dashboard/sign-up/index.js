@@ -14,6 +14,15 @@ var ERRORS = {
   noCurrency: "Blot is not available in that currency. Please choose another.",
 };
 
+// An error the customer can put right (a refused card, an email in use),
+// shown on the form. Any other error that reaches the error handler is a
+// failure: counted, logged and emailed to the maintainer (./events)
+function customerError(message) {
+  var err = new Error(message);
+  err.expected = true;
+  return err;
+}
+
 var Express = require("express");
 var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
@@ -24,6 +33,7 @@ var signupSteps = require("./steps");
 var plans = require("models/plans");
 var stripe = require("helper/stripe");
 var currency = require("./currency");
+var events = require("./events");
 var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
 var signup = Express.Router();
 
@@ -135,7 +145,7 @@ alreadyPaid.post(validateEmail, async function (req, res, next) {
       if (isRedisUnavailableError(err)) return next(err);
 
       return next(
-        new Error("Your sign up link is not valid. Please ask for another.")
+        customerError("Your sign up link is not valid. Please ask for another.")
       );
     }
 
@@ -152,11 +162,11 @@ async function validateEmail(req, res, next) {
     var email = req.body && req.body.email;
 
     if (typeof email !== "string" || !email.trim()) {
-      return next(new Error(ERRORS.noEmail));
+      return next(customerError(ERRORS.noEmail));
     }
 
     if (emailIsTooLong(email.trim())) {
-      return next(new Error(ERRORS.emailTooLong));
+      return next(customerError(ERRORS.emailTooLong));
     }
 
     // Normalize the email here before storing it
@@ -165,7 +175,7 @@ async function validateEmail(req, res, next) {
 
     const existingUser = await User.getByEmail(email);
 
-    if (existingUser) return next(new Error(ERRORS.inUse));
+    if (existingUser) return next(customerError(ERRORS.inUse));
 
     req.email = email;
   } catch (err) {
@@ -189,7 +199,7 @@ function renderPaymentForm(req, res, method) {
     return res.redirect(req.baseUrl + passwordForm.path);
 
   if (!config.stripe.key) {
-    console.error("Warning: Stripe key is not set");
+    events.failed(new Error("Stripe key is not set"), { step: "payment form" });
     return res.redirect("/");
   }
 
@@ -266,7 +276,7 @@ paymentForm.post(validateEmail, async function (req, res, next) {
   try {
     paymentMethod = cardPayment.paymentMethodFrom(req.body);
   } catch (err) {
-    return next(new Error(ERRORS.charge));
+    return next(customerError(ERRORS.charge));
   }
 
   const email = req.email;
@@ -275,7 +285,9 @@ paymentForm.post(validateEmail, async function (req, res, next) {
   // than charged in another currency than the one shown.
   const chosen = String((req.body && req.body.currency) || "usd").toLowerCase();
 
-  if (!plans.isOffered(chosen)) return next(new Error(ERRORS.noCurrency));
+  if (!plans.isOffered(chosen)) return next(customerError(ERRORS.noCurrency));
+
+  events.tried();
 
   const plan = plans.current("month", chosen);
   let price;
@@ -327,17 +339,21 @@ paymentForm.post(validateEmail, async function (req, res, next) {
 
 // Stripe's words for a card it refused are written for the person paying
 // ("Your card has insufficient funds."), so they are shown as they are.
-// Anything else is logged and summed up
+// Anything else is summed up, and the error handler counts it as a failure,
+// with the original as its cause
 function paymentError(err) {
+  var declined = null;
+
   // The library puts the request's id before Stripe's own message
   if (err && err.type === "StripeCardError")
-    return new Error((err.raw && err.raw.message) || err.message);
+    declined = customerError((err.raw && err.raw.message) || err.message);
+  else if (err && err.paymentFailed) declined = customerError(err.message);
+  else if (err && err.userMessage) declined = customerError(err.message);
 
-  if (err && err.paymentFailed) return new Error(err.message);
-
-  if (err && err.userMessage) return err;
-
-  console.error("Sign up payment failed", err);
+  if (declined) {
+    events.declined();
+    return declined;
+  }
 
   if (
     err &&
@@ -347,9 +363,9 @@ function paymentError(err) {
       "StripeIdempotencyError",
     ].indexOf(err.type) > -1
   )
-    return new Error(ERRORS.unconfirmed);
+    return new Error(ERRORS.unconfirmed, { cause: err });
 
-  return new Error(ERRORS.charge);
+  return new Error(ERRORS.charge, { cause: err });
 }
 
 // Store the user's email and subscription so that when
@@ -393,22 +409,33 @@ passwordForm.post(async function (req, res, next) {
     var password = req.body && req.body.password;
 
     if (typeof email !== "string" || !email.trim()) {
-      return next(new Error("Please choose an email address"));
+      return next(customerError("Please choose an email address"));
     }
 
-    if (!password) return next(new Error("Please choose a password"));
+    if (!password) return next(customerError("Please choose a password"));
 
     if (emailIsTooLong(email.trim())) {
-      return next(new Error("Email address is too long"));
+      return next(customerError("Email address is too long"));
     }
 
     if (passwordIsTooLong(password)) {
-      return next(new Error("Password is too long"));
+      return next(customerError("Password is too long"));
     }
 
     const passwordHash = await User.hashPassword(password);
 
-    const user = await User.create(email, passwordHash, subscription, paypal);
+    let user;
+
+    try {
+      user = await User.create(email, passwordHash, subscription, paypal);
+    } catch (err) {
+      // The email they typed can't be used (models/user/validate/email.js)
+      if (err.code === "EINVALID" || err.code === "EEXISTS")
+        err.expected = true;
+      throw err;
+    }
+
+    events.created();
 
     // The user has changed their email since signing up
     // TODO: add logging
@@ -461,6 +488,15 @@ signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
 // goes back to PayPal. What was typed as the email is kept for the form
 // to fill in again.
 signup.use(function (err, req, res, next) {
+  if (err && !err.expected) {
+    events.failed(err.cause || err, {
+      step: stepOf(req.path),
+      email:
+        (req.body && typeof req.body.email === "string" && req.body.email) ||
+        (req.session && req.session.email),
+    });
+  }
+
   if (!err || !err.message || !req.session) return next(err);
 
   var path = req.path === "/" ? "" : req.path;
@@ -472,5 +508,14 @@ signup.use(function (err, req, res, next) {
 
   res.redirect(req.baseUrl + path + "?error");
 });
+
+// The step a failure happened at, for its email
+function stepOf(path) {
+  if (path === "/") return "payment";
+  if (path.indexOf("/paypal") === 0) return "PayPal";
+  if (path.indexOf("/paid/") === 0) return "sign-up link";
+  if (path === "/create-account") return "account";
+  return path;
+}
 
 module.exports = signup;

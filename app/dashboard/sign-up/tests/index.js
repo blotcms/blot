@@ -114,6 +114,63 @@ describe("sign up", function () {
     expect(req.session.signUpEmail).toEqual("a@example.com");
   });
 
+  it("counts a refused card as declined, and a Stripe outage as a failure", async function () {
+    const events = require("dashboard/sign-up/events");
+    spyOn(events, "declined");
+    spyOn(events, "failed");
+
+    const refused = new Error("Your card was declined.");
+    refused.type = "StripeCardError";
+    cardPayment.createCustomer.and.callFake(async () => {
+      throw refused;
+    });
+
+    await run({
+      method: "POST",
+      body: { email: "a@example.com", paymentMethod: "pm_1" },
+    });
+
+    expect(events.declined).toHaveBeenCalledTimes(1);
+    expect(events.failed).not.toHaveBeenCalled();
+
+    const outage = new Error("Stripe is down");
+    outage.type = "StripeAPIError";
+    cardPayment.createCustomer.and.callFake(async () => {
+      throw outage;
+    });
+
+    const { req } = await run({
+      method: "POST",
+      body: { email: "a@example.com", paymentMethod: "pm_2" },
+    });
+
+    expect(events.declined).toHaveBeenCalledTimes(1);
+    expect(events.failed).toHaveBeenCalledWith(outage, {
+      step: "payment",
+      email: "a@example.com",
+    });
+    expect(req.session.signUpError).toMatch(/won't be charged twice/);
+  });
+
+  it("emails the maintainer about the first failure in an hour, and counts every one", async function () {
+    const events = require("dashboard/sign-up/events");
+    const client = require("models/client");
+    const email = require("helper/email");
+    spyOn(email, "SIGN_UP_FAILED").and.returnValue(Promise.resolve());
+
+    await client.del([events.ALERTED_KEY, events.hourKey(Date.now())]);
+    const before = await events.totals(1);
+
+    await events.failed(new Error("first"), { step: "payment" });
+    await events.failed(new Error("second"), { step: "payment" });
+
+    expect(email.SIGN_UP_FAILED).toHaveBeenCalledTimes(1);
+    expect(email.SIGN_UP_FAILED.calls.argsFor(0)[1].message).toEqual("first");
+    expect((await events.totals(1)).failed).toEqual(before.failed + 2);
+
+    await client.del([events.ALERTED_KEY, events.hourKey(Date.now())]);
+  });
+
   it("sends PayPal's errors to the form with PayPal chosen, not back to PayPal", async function () {
     // A subscription that already has an account, so nothing asks PayPal
     spyOn(User, "getByPayPalSubscriptionId").and.returnValue(

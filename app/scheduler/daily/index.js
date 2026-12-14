@@ -23,6 +23,8 @@ async function main() {
     require("./newsletter-subscribers"),
     log("Checking for new customers"),
     require("./new-customers"),
+    log("Counting sign-up attempts"),
+    require("./sign-ups"),
     log("Checking render time percentiles"),
     require("./render-time"),
     log("Checking the Redis server"),
