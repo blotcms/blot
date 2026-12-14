@@ -15,5 +15,6 @@ module.exports = {
   serial: require("./serial"),
   set: require("./set"),
   setStatus: require("./setStatus"),
+  transfer: require("./transfer"),
   validate: require("./validate"),
 };
