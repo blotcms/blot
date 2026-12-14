@@ -138,9 +138,15 @@ describe("Blog.transfer", function () {
   });
 
   it("refuses a user who doesn't exist", async function () {
-    await expectAsync(
-      Blog.transfer(this.blog.id, "nobody")
-    ).toBeRejectedWithError(/No user/);
+    var error;
+
+    try {
+      await Blog.transfer(this.blog.id, "nobody");
+    } catch (err) {
+      error = err;
+    }
+
+    expect(error && error.message).toMatch(/No user/);
     expect((await Blog.get({ id: this.blog.id })).owner).toBe(this.user.uid);
   });
 });
