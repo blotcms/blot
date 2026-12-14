@@ -1,68 +1,63 @@
-var blogID = process.argv[2];
-var addToUserID = process.argv[3];
+// Moves a site to another account (models/blog/transfer): its owner, both
+// accounts' lists of sites, its Git access, and a Dropbox, Google Drive or
+// iCloud connection, which is disconnected. The former owner's Stripe
+// subscription is reduced as when a site is deleted. The new owner is not
+// charged: adjust their bill if they now have more sites than they pay for.
+//
+// node scripts/user/change-ownership-of-blog.js <site> <new owner>
+//
+// Safe to run again with the same arguments: it finishes a transfer that was
+// cut off.
 
+var Blog = require("models/blog");
 var User = require("models/user");
 
 var getUser = require("../get/user");
 var getBlog = require("../get/blog");
 
-if (!blogID) throw new Error("Please pass blog identifier as first argument");
-if (!addToUserID)
-  throw new Error(
-    "Please pass user identifer to move the blog to as second argument"
-  );
-
-async function findBlog(identifier) {
-  const { user, blog, url } = await getBlog(identifier);
-
-  if (!user || !blog) throw new Error("No blog with identifer " + identifier);
-
-  return { user: user, blog: blog, url: url };
-}
-
-async function setBlogs(uid, blogs) {
-  await User.set(uid, { blogs: blogs });
-}
+var blogIdentifier = process.argv[2];
+var userIdentifier = process.argv[3];
 
 async function main() {
-  var found = await findBlog(blogID);
-  var user = found.user;
-  var blog = found.blog;
-  var url = found.url;
+  if (!blogIdentifier || !userIdentifier)
+    throw new Error(
+      "Usage: change-ownership-of-blog.js <site> <user to move it to>"
+    );
 
-  var newOwner = await getUser(addToUserID);
+  var { blog } = await getBlog(blogIdentifier);
+  if (!blog) throw new Error("No blog with identifier " + blogIdentifier);
 
-  if (!user) throw new Error("No user with identifer " + addToUserID);
+  var { user: newOwner } = await getUser(userIdentifier);
+  if (!newOwner) throw new Error("No user with identifier " + userIdentifier);
 
-  var newOwnerUser = newOwner.user;
-  var newOwnerURL = newOwner.url;
+  var result = await Blog.transfer(blog.id, newOwner.uid);
 
-  if (user.blogs.indexOf(blog.id) === -1)
-    throw new Error("User does not own this blog");
+  if (result.from === result.to) {
+    console.log(blog.id, "already belongs to", newOwner.email);
+    return;
+  }
 
-  if (newOwnerUser.blogs.indexOf(blog.id) !== -1)
-    throw new Error("New user already owns this blog");
+  var from = await User.getById(result.from);
+  var to = await User.getById(result.to);
 
-  // Remove blog from list of blogs controlled by existing owner
-  user.blogs = user.blogs.filter(function (otherBlogID) {
-    return otherBlogID !== blog.id;
-  });
+  console.log("Moved", blog.id, "from", from && from.email, "to", to.email);
 
-  // Add blog to list of blogs controlled by new owner
-  newOwnerUser.blogs.push(blog.id);
+  if (blog.client && blog.client !== "git")
+    console.log("Its", blog.client, "folder was disconnected.");
 
-  await setBlogs(user.uid, user.blogs);
-  await setBlogs(newOwnerUser.uid, newOwnerUser.blogs);
+  var paidFor = to.subscription.status
+    ? parseInt(to.subscription.quantity, 10) || 0
+    : parseInt(to.paypal.quantity, 10) || 0;
 
-  console.log("Migration complete!");
-  console.log("Dashboard for:", user.email, url);
-  console.log("Dashboard for:", newOwnerUser.email, newOwnerURL);
-  console.log("");
-  console.log("Warning!");
-  console.log("This did not affect the user's subscription settings");
-  console.log("Make sure to adjust their bill");
-
-  process.exit();
+  if (paidFor < to.blogs.length)
+    console.log(
+      "Warning:",
+      to.email,
+      "pays for",
+      paidFor,
+      "sites and now has",
+      to.blogs.length + ". Adjust their bill."
+    );
 }
 
 main().then(

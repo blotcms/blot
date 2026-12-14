@@ -6,11 +6,12 @@ var repo = require("./repo");
 
 // The git token is account-wide: every site the owner has connected to
 // git shares it, so it can only be flushed with the owner's last git site.
-async function flushTokenIfUnused(blog) {
-  var user = await User.getById(blog.owner);
+// exceptBlogID, the site being disconnected, doesn't count.
+async function flushTokenIfUnused(uid, exceptBlogID) {
+  var user = await User.getById(uid);
 
   var otherBlogIDs = ((user && user.blogs) || []).filter(function (id) {
-    return id !== blog.id;
+    return id !== exceptBlogID;
   });
 
   for (var id of otherBlogIDs) {
@@ -18,7 +19,7 @@ async function flushTokenIfUnused(blog) {
     if (otherBlog && otherBlog.client === "git") return;
   }
 
-  await database.flush(blog.owner);
+  await database.flush(uid);
 }
 
 // Called when the user disconnects the client, and when the blog is deleted.
@@ -73,7 +74,8 @@ async function removeLiveClone(blog) {
   await database.removeApplied(blog.id);
 
   // Last, so a failed lookup leaves an unused token, not a repo
-  await flushTokenIfUnused(blog);
+  await flushTokenIfUnused(blog.owner, blog.id);
 }
 
 module.exports = disconnect;
+module.exports.flushTokenIfUnused = flushTokenIfUnused;
