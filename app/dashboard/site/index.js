@@ -447,6 +447,7 @@ const settingsTabs = [
   ["visibility", "Visibility"],
   ["services", "Services"],
   ["export", "Export"],
+  ["transfer", "Transfer site"],
   ["delete", "Delete site"],
 ];
 
@@ -463,6 +464,7 @@ const settingsTab = (tab) => (req, res, next) => {
 // that container's temp files
 site.use("/import", require("./import"));
 site.use("/settings/export", settingsTab("export"), require("./export"));
+site.use("/settings/transfer", settingsTab("transfer"), require("./transfer"));
 site.use("/settings/delete", settingsTab("delete"), require("./delete"));
 
 const settingsRedirect = (to) => (req, res) => {

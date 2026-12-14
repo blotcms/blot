@@ -1,0 +1,5 @@
+You transferred {{{siteName}}}
+
+{{recipient}} accepted {{siteName}}, and it now belongs to their account.{{#paypal}} You pay through PayPal, so [change your subscription]({{{site}}}/sites/account/delete-blog-paypal) to the sites you have left.{{/paypal}}{{^paypal}} If you paid for it, your bill goes down, and the unused part of what you paid comes off your next bill.{{/paypal}}
+
+Please reply to this email if you did not make this change, or if you have any questions.

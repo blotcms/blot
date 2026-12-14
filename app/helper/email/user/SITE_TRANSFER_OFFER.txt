@@ -1,0 +1,11 @@
+{{{owner}}} wants to give you a site on Blot
+
+{{owner}} is transferring {{siteName}} to you. To accept it, open this link and log in, or sign up if you don't have a Blot account yet. You'll see what it costs before anything changes.
+
+[Accept the site]({{{url}}})
+
+Or copy and paste this link into your browser:
+
+{{{url}}}
+
+The link works for a week. If you weren't expecting this, you can ignore this email.

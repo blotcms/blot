@@ -95,6 +95,13 @@ function closeURL(req) {
 dashboard.use("/sign-up", authenticatePage, require("./sign-up"));
 dashboard.use("/log-in", authenticatePage, require("./log-in"));
 
+// The link in a site transfer's email works signed out (account/transfer.js)
+dashboard.use(
+  "/transfer",
+  authenticatePage,
+  require("./account/transfer").offer
+);
+
 // The one-time "Add to Discover" links in the maintainer's daily email
 dashboard.use("/discover/add", require("./discover").add);
 
