@@ -1,6 +1,6 @@
 Sign-up failed at the {{step}} step
 
-{{{message}}}{{#type}} ({{type}}){{/type}}
+{{message}}{{#type}} ({{type}}){{/type}}
 
 {{#customer}}
 The person signing up: {{customer}}

@@ -7,7 +7,7 @@ The hourly check of {{{url}}} found nothing wrong this time.
 The hourly check of {{{url}}} found these, twice a minute apart:
 
 {{#problems}}
-- {{{.}}}
+- {{.}}
 {{/problems}}
 
 You'll get another email when they change or clear, and a reminder each day until then.

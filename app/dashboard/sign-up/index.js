@@ -349,6 +349,15 @@ function paymentError(err) {
     declined = customerError((err.raw && err.raw.message) || err.message);
   else if (err && err.paymentFailed) declined = customerError(err.message);
   else if (err && err.userMessage) declined = customerError(err.message);
+  // A PaymentMethod Stripe doesn't know: posted by something other than
+  // the form's script, which only sends one Stripe has just made
+  else if (
+    err &&
+    err.type === "StripeInvalidRequestError" &&
+    err.code === "resource_missing" &&
+    /payment_method/.test(err.param || "")
+  )
+    declined = customerError(ERRORS.charge);
 
   if (declined) {
     events.declined();
