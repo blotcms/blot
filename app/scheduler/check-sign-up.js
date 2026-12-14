@@ -142,14 +142,33 @@ async function checkOnce({ fetch: fetchImpl = fetch } = {}) {
     }
   }
 
+  // The Price must charge in the currency, as its own or as one of its
+  // currency_options: priceFor finds a Price by its lookup key alone
   for (const currency of plans.offeredCurrencies()) {
     await attempt(`Stripe's monthly Price in ${currency}`, async () => {
-      await stripe.priceFor(plans.current("month", currency));
+      const id = await stripe.priceFor(plans.current("month", currency));
+      const price = await stripe
+        .client()
+        .prices.retrieve(id, { expand: ["currency_options"] });
+      if (
+        price.currency !== currency &&
+        !(price.currency_options && price.currency_options[currency])
+      )
+        throw new Error(`${id} has no amount in ${currency}`);
     });
   }
 
-  if (config.paypal.client_id && config.paypal.secret) {
+  // PayPal is offered wherever a plan has a PayPal plan id, and confirming
+  // a subscription needs the client id and secret
+  const paypalOffered = plans
+    .offeredCurrencies()
+    .some((currency) => plans.current("month", currency).paypal.length);
+
+  if (paypalOffered) {
     await attempt("PayPal's client id and secret", async () => {
+      if (!config.paypal.client_id || !config.paypal.secret)
+        throw new Error("are not both set, but PayPal is offered");
+
       const res = await get(config.paypal.api_base + "/v1/oauth2/token", {
         method: "POST",
         headers: {
