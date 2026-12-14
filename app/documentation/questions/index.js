@@ -24,7 +24,18 @@ Questions.use(
   require("dashboard/util/session"),
   require("dashboard/util/parse"),
   cookieParser(),
-  require("dashboard/util/csrf")
+  require("dashboard/util/csrf"),
+  // These routes trust session.uid without loading the user, so a session
+  // ended by a password change or the like is signed out here too
+  async function (req, res, next) {
+    try {
+      if (await require("models/user").sessionEnded(req.session))
+        req.session.uid = null;
+    } catch (err) {
+      return next(err);
+    }
+    next();
+  }
 );
 
 Questions.get("/search", async (req, res, next) => {
