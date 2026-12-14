@@ -3,6 +3,19 @@ const moment = require("moment");
 const prettySize = require("helper/prettySize");
 const tempDir = require("helper/tempDir")();
 const { join } = require("path");
+const { LABELS } = require("./folder");
+
+// An import's ID starts with its importer's label ("Day One-<time>"), so the
+// row's logo is found from the label: the importer's identifier names the
+// file, except where its page uses another one. A label no importer has any
+// more (LinkedIn, DEV, Hashnode) gets no logo rather than a broken image.
+const LOGO_FILES = { arena: "are.na", "tumblr-export": "tumblr" };
+const LOGOS = new Map();
+for (const [slug, label] of Object.entries(LABELS)) {
+  const logo = "/images/configure/" + (LOGO_FILES[slug] || slug) + ".svg";
+  LOGOS.set(label.toLowerCase(), logo);
+  LOGOS.set(slug, logo);
+}
 
 // What place.js wrote about adding the import's files to the folder, for
 // the row: one flag per state, and stopped for a run whose lease lapsed (a
@@ -120,9 +133,7 @@ module.exports = async function (req, res, next) {
         return {
           id: i,
           name,
-          icon: name
-            ? "/images/configure/" + name.toLowerCase() + ".svg"
-            : undefined,
+          icon: name ? LOGOS.get(name.toLowerCase()) : undefined,
           identifier,
           cancelled,
           size,

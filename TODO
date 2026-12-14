@@ -123,9 +123,6 @@ Refresh templates' CDN stylesheets when a plugin's CSS changes
 Keep post addresses and dates the same when restoring an export
 - Restore edge cases (30 Nov 2026, from Codex on #3040): (1) posts whose permalinks collide (`/hello`, `/hello-2`) are rebuilt in the export's folder order, so two such posts can swap URLs on restore; carry each entry's current URL and assign it first. (2) A `+` folder post is built after each of its files is written, so its first build has no matching content hash and its original `updated` time is lost; defer aggregate builds until the folder's files are all restored.
 
-Fix missing logos in the list of past imports
-- Seen 10 Dec 2026 in the access log: the Import page asks for `/images/configure/day%20one.svg`, `tumblr%20export.svg` and `bear%20blog.svg`, which 404. `app/dashboard/site/import/list.js` builds the logo path from the importer's display name lowercased, so names of more than one word get a space where the file has a hyphen (`day-one.svg`). Build it from the importer's identifier instead, as the importer pages do.
-
 Tidy the Markdown that importers write
 - Seen 10 Dec 2026 testing the new importers (#3292) on dbtest. (1) Underscores in imported writing come out escaped (`\_word\_`) from the HTML-to-Markdown step, which renders correctly but reads badly in the file; seen on X. (2) A Day One entry made only of photos or videos that aren't imported becomes a post with an empty body; skip it, or keep it as a draft. (3) Day One entries keep a run of blank lines where `dayone-moment` placeholders were removed (`helper/local_images.js`); collapse them.
 
