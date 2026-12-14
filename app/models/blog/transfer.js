@@ -13,12 +13,12 @@ var CLOUD_CLIENTS = ["dropbox", "google-drive", "icloud"];
 // Moves a site to another account: blog.owner, both accounts' lists of
 // sites, its folder connection and Git access. The former owner's Stripe
 // subscription is reduced as when a site is deleted. The new owner's bill is
-// the caller's business: the dashboard charges for the site before calling
-// this, and the script leaves it to the maintainer.
+// the caller's business: the dashboard's transfer flow charges for the site
+// before calling this, and the script leaves it to the maintainer.
 //
 // The former owner is recorded (models/blog/removalBilling) before anything
-// moves, then the site is added to the new owner's list and given to them,
-// and only then taken off the former owner's list. A transfer cut off by a
+// moves, then the site is given to the new owner, added to their list, and
+// only then taken off the former owner's list. A transfer cut off by a
 // deploy is finished by calling it again with the same arguments, or by the
 // scheduler (scheduler/resume-blog-removal), which calls finish for a
 // recorded site that has a new owner, then reduces the former owner's bill.
@@ -41,11 +41,6 @@ async function transfer(blogID, toUid) {
   if (fromUid !== toUid) {
     await disconnectCloudClient(blog);
     await removalBilling.record(blogID, fromUid);
-
-    if ((to.blogs || []).indexOf(blogID) === -1) {
-      await User.set(toUid, { blogs: (to.blogs || []).concat(blogID) });
-    }
-
     await client.hSet(key.info(blogID), "owner", toUid);
   } else {
     // Called again after the owner changed: finish what is left, if a
@@ -68,12 +63,21 @@ async function transfer(blogID, toUid) {
   return { from: fromUid, to: toUid };
 }
 
-// The steps after the site has its new owner: it comes off the former
-// owner's list, and the Git token moves. Each can be run again.
+// The steps after the site has its new owner: it goes on their list and
+// comes off the former owner's, and the Git token moves. Each can be run
+// again. The owner changes first, so a transfer cut off at any point has
+// either moved nothing (the scheduler drops its record) or has its new
+// owner, from which this finishes it.
 async function finish(blogID, fromUid) {
+  var User = require("models/user");
   var blog = await get({ id: blogID });
 
   if (!blog || blog.owner === fromUid) return;
+
+  var to = await User.getById(blog.owner);
+
+  if (to && (to.blogs || []).indexOf(blogID) === -1)
+    await User.set(blog.owner, { blogs: (to.blogs || []).concat(blogID) });
 
   await takeOff(fromUid, blogID);
 

@@ -43,11 +43,17 @@ async function main() {
   console.log("Moved", blog.id, "from", from && from.email, "to", to.email);
 
   if (blog.client && blog.client !== "git")
-    console.log("Its", blog.client, "folder was disconnected.");
+    console.log(
+      "Its",
+      blog.client,
+      "folder was disconnected, and posts from files Blot could not download went with it."
+    );
 
-  var paidFor = to.subscription.status
-    ? parseInt(to.subscription.quantity, 10) || 0
-    : parseInt(to.paypal.quantity, 10) || 0;
+  var subscription = to.subscription || {};
+  var paypal = to.paypal || {};
+  var paidFor = subscription.status
+    ? parseInt(subscription.quantity, 10) || 0
+    : parseInt(paypal.quantity, 10) || 0;
 
   if (paidFor < to.blogs.length)
     console.log(

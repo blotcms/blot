@@ -9,10 +9,12 @@ describe("Blog.transfer", function () {
   global.test.user();
 
   beforeEach(async function () {
-    this.blog = await Blog.create(this.user.uid, { handle: "transferblog" });
+    this.blog = await Blog.create(this.user.uid, {
+      handle: "transferblog" + Date.now(),
+    });
     var hash = await User.hashPassword("recipient-password");
     this.recipient = await User.create(
-      "transfer-recipient@example.com",
+      "transfer-recipient-" + Date.now() + "@example.com",
       hash,
       {},
       {}
@@ -58,12 +60,14 @@ describe("Blog.transfer", function () {
   it("finishes a transfer that was cut off after the owner changed", async function () {
     // The state a kill leaves after the owner changed
     await removalBilling.record(this.blog.id, this.user.uid);
-    await User.set(this.recipient.uid, { blogs: [this.blog.id] });
     await client.hSet(Blog.key.info(this.blog.id), "owner", this.recipient.uid);
 
     var result = await Blog.transfer(this.blog.id, this.recipient.uid);
 
     expect(result).toEqual({ from: this.user.uid, to: this.recipient.uid });
+    expect((await User.getById(this.recipient.uid)).blogs).toEqual([
+      this.blog.id,
+    ]);
     expect((await User.getById(this.user.uid)).blogs).not.toContain(
       this.blog.id
     );
@@ -73,7 +77,6 @@ describe("Blog.transfer", function () {
   it("lets the scheduler finish a transfer that was cut off", async function () {
     spyOn(console, "log");
     await removalBilling.record(this.blog.id, this.user.uid, 0);
-    await User.set(this.recipient.uid, { blogs: [this.blog.id] });
     await client.hSet(Blog.key.info(this.blog.id), "owner", this.recipient.uid);
 
     await resume();
@@ -81,6 +84,9 @@ describe("Blog.transfer", function () {
     expect((await User.getById(this.user.uid)).blogs).not.toContain(
       this.blog.id
     );
+    expect((await User.getById(this.recipient.uid)).blogs).toEqual([
+      this.blog.id,
+    ]);
     expect(await removalBilling.pending()).toEqual([]);
     expect(await Blog.get({ id: this.blog.id })).toBeDefined();
   });
@@ -110,7 +116,9 @@ describe("Blog.transfer", function () {
   });
 
   it("keeps the former owner's Git token while they have another Git site", async function () {
-    var other = await Blog.create(this.user.uid, { handle: "transferother" });
+    var other = await Blog.create(this.user.uid, {
+      handle: "transferother" + Date.now(),
+    });
 
     try {
       await Blog.set(this.blog.id, { client: "git" });
