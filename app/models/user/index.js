@@ -1,9 +1,8 @@
 var sessions = require("./sessions");
 
 module.exports = {
-  addSession: sessions.addSession,
-  removeSession: sessions.removeSession,
   endSessions: sessions.endSessions,
+  sessionEnded: sessions.sessionEnded,
   checkAccessToken: require("./checkAccessToken"),
   checkPassword: require("./checkPassword"),
   create: require("./create"),

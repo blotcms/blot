@@ -68,7 +68,7 @@ async function save(req, res, next) {
     await User.set(req.user.uid, { passwordHash: passwordHash });
 
     // Whoever knew the old password is signed out everywhere else
-    await User.endSessions(req.user.uid, { except: req.sessionID });
+    await User.endSessions(req.user.uid, { req: req });
 
     res.message("/sites", "Saved your new password");
   } catch (err) {

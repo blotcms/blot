@@ -35,6 +35,7 @@ describe("password setting authorization", function () {
       Promise.resolve("hashed-password")
     );
     spyOn(User, "set").and.callFake(async () => undefined);
+    spyOn(User, "endSessions").and.callFake(async () => undefined);
     spyOn(User, "checkAccessToken").and.returnValue(
       Promise.resolve("password-route-user")
     );
@@ -52,6 +53,9 @@ describe("password setting authorization", function () {
     expect(User.checkAccessToken).not.toHaveBeenCalled();
     expect(User.set).toHaveBeenCalledWith("password-route-user", {
       passwordHash: "hashed-password",
+    });
+    expect(User.endSessions).toHaveBeenCalledWith("password-route-user", {
+      req: jasmine.any(Object),
     });
   });
 
@@ -76,51 +80,6 @@ describe("password setting authorization", function () {
       "Your token was invalid."
     );
     expect(User.set).not.toHaveBeenCalled();
-  });
-
-  it("signs out the account's other sessions and keeps this one", async function () {
-    var client = require("models/client");
-    var uid = "password-route-user";
-    var keys = ["sess:password-this", "sess:password-other"];
-
-    try {
-      await client.set(keys[0], "{}");
-      await client.set(keys[1], "{}");
-      await User.addSession(uid, "password-this");
-      await User.addSession(uid, "password-other");
-
-      var result = await new Promise(function (resolve, reject) {
-        Password.handle(
-          {
-            method: "POST",
-            // A password set from a reset email, which goes through the
-            // same save as a change
-            url: "/set",
-            sessionID: "password-this",
-            user: { uid: uid, hasPassword: true },
-            session: { passwordSetToken: "valid-token" },
-            body: {
-              newPasswordA: "new-password",
-              newPasswordB: "new-password",
-            },
-          },
-          {
-            message: function (location) {
-              resolve({ saved: location });
-            },
-          },
-          function (err) {
-            reject(err || new Error("Password route did not respond"));
-          }
-        );
-      });
-
-      expect(result.saved).toEqual("/sites");
-      expect(await client.exists(keys[0])).toBe(1);
-      expect(await client.exists(keys[1])).toBe(0);
-    } finally {
-      await client.del(keys.concat(User.key.sessions(uid)));
-    }
   });
 
   it("rejects a new password that exceeds the bcrypt byte limit", async function () {

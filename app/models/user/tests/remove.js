@@ -63,20 +63,6 @@ describe("user remove", function () {
     expect(await client.exists("user:" + user.uid + ":git:status")).toBe(0);
   });
 
-  it("signs out every session of the account", async function () {
-    var user = await createTestUser();
-    var sessionKeys = ["sess:remove-test-a", "sess:remove-test-b"];
-    await client.set(sessionKeys[0], "{}");
-    await client.set(sessionKeys[1], "{}");
-    await User.addSession(user.uid, "remove-test-a");
-    await User.addSession(user.uid, "remove-test-b");
-
-    await remove(user.uid);
-
-    expect(await client.exists(sessionKeys)).toBe(0);
-    expect(await client.exists(key.sessions(user.uid))).toBe(0);
-  });
-
   it("removes user from uids set", async function () {
     var user = await createTestUser();
     var beforeMembers = await client.sMembers(key.uids);

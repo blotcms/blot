@@ -13,12 +13,18 @@ module.exports = async function (req, res, next) {
 
     var uid = req.session.uid;
 
-    const user = await User.getById(uid);
+    // A session which signed in before a password change or the like ended
+    // the account's sessions is signed out (models/user/sessions)
+    const [user, ended] = await Promise.all([
+      User.getById(uid),
+      User.sessionEnded(req.session),
+    ]);
 
-    if (!user) {
+    if (!user || ended) {
       req.user = null;
       req.session.uid = null;
-      return next();
+      // To the log-in page, as for a request without a session
+      return next(new Error("NOUSER"));
     }
 
     // Read the persisted flag before extend() overwrites it with a

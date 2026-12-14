@@ -8,9 +8,12 @@ module.exports = {
     return "user:" + uid + ":info";
   },
 
-  // IDs of the person's dashboard sessions (models/user/sessions)
-  sessions: function (uid) {
-    return "user:" + uid + ":sessions";
+  // When the account last ended its dashboard sessions, in ms: a session
+  // which signed in before then is signed out (models/user/sessions). Kept
+  // out of the user record, whose validation would drop it in an older
+  // release after a rollback.
+  sessionsAfter: function (uid) {
+    return "user:" + uid + ":sessions_after";
   },
 
   accessToken: function (token) {

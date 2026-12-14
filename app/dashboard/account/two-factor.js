@@ -82,7 +82,7 @@ TwoFactor.route("/disable")
   .post(passwordLimit, checkPassword, async function (req, res, next) {
     try {
       await User.totp.disable(req.user.uid);
-      await User.endSessions(req.user.uid, { except: req.sessionID });
+      await User.endSessions(req.user.uid, { req: req });
       res.message(req.baseUrl, "Two-factor authentication is now off.");
     } catch (err) {
       next(err);
@@ -104,7 +104,7 @@ TwoFactor.route("/backup-codes")
       var codes = await User.totp.regenerateBackupCodes(req.user.uid);
 
       // Someone else may have the old codes, and a session of theirs
-      await User.endSessions(req.user.uid, { except: req.sessionID });
+      await User.endSessions(req.user.uid, { req: req });
 
       res.render("dashboard/account/two-factor-backup-codes", {
         title: "Your new backup codes",
@@ -210,7 +210,7 @@ async function confirmSetup(req, res, next) {
 
     // Ends the sessions signed in without a code, often the reason it was
     // turned on
-    await User.endSessions(req.user.uid, { except: req.sessionID });
+    await User.endSessions(req.user.uid, { req: req });
 
     delete req.session.pendingTotpSetup;
 
