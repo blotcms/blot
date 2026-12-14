@@ -1,4 +1,4 @@
-Sign-up failed at the {{step}} step
+Sign-up failed at the {{{step}}} step
 
 {{message}}{{#type}} ({{type}}){{/type}}
 

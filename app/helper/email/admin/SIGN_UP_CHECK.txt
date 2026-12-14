@@ -1,4 +1,4 @@
-{{#fixed}}Sign-up check: fixed{{/fixed}}{{^fixed}}Sign-up check: {{count}} problem(s) with the sign-up page{{/fixed}}
+{{#fixed}}Sign-up check: fixed{{/fixed}}{{^fixed}}Sign-up check: {{{count}}} problem(s) with the sign-up page{{/fixed}}
 
 {{#fixed}}
 The hourly check of {{{url}}} found nothing wrong this time.
