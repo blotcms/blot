@@ -13,7 +13,16 @@ function harness(files) {
     downloads: [],
     updates: [],
     downloadResult: { updated: true },
+    applied: [],
+    dirtied: [],
+    followUps: [],
   };
+  const download = async (blog, drive, path, remote) => {
+    state.downloads.push(remote.id);
+    if (state.downloadError) throw state.downloadError;
+    return state.downloadResult;
+  };
+  download.CHANGED_DURING_DOWNLOAD = "CHANGED_DURING_DOWNLOAD";
 
   const stubs = {
     "storage/folder": {
@@ -34,19 +43,21 @@ function harness(files) {
         set: async () => {},
         remove: async () => {},
         getApplied: async () => null,
-        setApplied: async () => {},
+        setApplied: async (id, applied) => state.applied.push(applied),
       }),
+      dirty: {
+        add: async (blogID, ids, source) => state.dirtied.push({ ids, source }),
+      },
+    },
+    "./followUps": {
+      run: async (blogID) => state.followUps.push(blogID),
     },
     "../util/localState": {
       stamp: require("../util/localState").stamp,
       unchanged: async () => null,
       stateOf: async () => ({ size: 1, modified: 1000, sha1: "sha1" }),
     },
-    "../util/download": async (blog, drive, path, remote) => {
-      state.downloads.push(remote.id);
-      if (state.downloadError) throw state.downloadError;
-      return state.downloadResult;
-    },
+    "../util/download": download,
     "../serviceAccount/createDriveClient": async () => ({
       files: {
         get: async () => ({ data: { name: "folder" } }),
@@ -155,5 +166,35 @@ describe("google-drive sync() resync summary", function () {
 
     expect(h.updates.length).toBe(1);
     expect(summary.downloaded).toBe(0);
+  });
+
+  it("leaves a file that kept changing while it downloaded to a follow-up, without counting a failure", async function () {
+    const h = harness([file({ parents: ["folder"] })]);
+    h.downloadError = Object.assign(new Error("Changed in Drive"), {
+      code: "CHANGED_DURING_DOWNLOAD",
+    });
+
+    const summary = await h.run();
+
+    expect(summary.failed).toBe(0);
+    expect(summary.firstError).toBeNull();
+    expect(summary.downloaded).toBe(0);
+    expect(h.applied).toEqual([]);
+    expect(h.dirtied).toEqual([
+      { ids: ["folder"], source: "changed-during-download" },
+    ]);
+    expect(h.followUps).toEqual(["blog"]);
+  });
+
+  it("records the newer revision's time when the download met one", async function () {
+    const h = harness([file({ modifiedTime: ago(60 * 60 * 1000) })]);
+    const newer = ago(1000);
+    h.downloadResult = { updated: true, modifiedTime: newer };
+
+    const summary = await h.run();
+
+    expect(summary.downloaded).toBe(1);
+    expect(summary.modifiedDuringWalk).toBe(1);
+    expect(h.applied[0].modifiedTime).toBe(newer);
   });
 });

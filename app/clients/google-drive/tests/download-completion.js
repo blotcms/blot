@@ -26,17 +26,9 @@ function load(stubs) {
   return module.exports;
 }
 describe("Drive download completion", function () {
-  let moved,
-    removed,
-    source,
-    writer,
-    finishWrite,
-    download,
-    mismatchTemp,
-    failAfterPublish;
+  let moved, removed, source, writer, finishWrite, download, failAfterPublish;
   beforeEach(function () {
     finishWrite = undefined;
-    mismatchTemp = false;
     failAfterPublish = false;
     moved = false;
     removed = false;
@@ -79,12 +71,10 @@ describe("Drive download completion", function () {
       "helper/guid": () => "download",
       "./verifyContent": async (filename) => {
         if (filename.startsWith("/test-temp"))
-          return mismatchTemp
-            ? null
-            : {
-                checksum: "new",
-                sha1: "sha",
-              };
+          return {
+            checksum: "new",
+            sha1: "sha",
+          };
         throw Error(
           "the published file is checked by its SHA-1, not read again"
         );
@@ -138,16 +128,6 @@ describe("Drive download completion", function () {
       },
     });
     expect(moved).toBe(true);
-  });
-  it("does not publish media whose bytes disagree with the listed checksum", async function () {
-    mismatchTemp = true;
-    const pending = start();
-    const rejected = assert.rejects(pending, /does not match/);
-    await writing();
-    finishWrite();
-    await rejected;
-    expect(moved).toBe(false);
-    expect(removed).toBe(true);
   });
   it("still requests a rebuild when post-publication verification fails", async function () {
     failAfterPublish = true;
@@ -328,5 +308,136 @@ describe("Drive download of a prefetched file", function () {
         sha1: "sha",
       },
     });
+  });
+});
+
+// A file saved again while it downloads: the bytes no longer match the
+// checksum the listing gave
+describe("Drive download of a file that changes while downloading", function () {
+  let fetches, published, removed, current, revisions, download;
+
+  beforeEach(function () {
+    fetches = [];
+    published = [];
+    removed = 0;
+    // What Drive's metadata says now
+    current = { md5Checksum: "listed", modifiedTime: "2026-01-01T00:00:00Z" };
+    // The md5 of the bytes each media download gets, in turn
+    revisions = [];
+    let onDisk = null;
+    download = load({
+      "fs-extra": {
+        createWriteStream: () =>
+          new Writable({
+            write(chunk, encoding, callback) {
+              onDisk = String(chunk);
+              callback();
+            },
+          }),
+        remove: async () => {
+          removed += 1;
+        },
+      },
+      "storage/folder": {
+        writeFrom: async () => published.push(onDisk),
+        stat: async (blogID, path, options) => {
+          if (!published.length)
+            throw Object.assign(new Error("missing"), { code: "ENOENT" });
+          return { isDirectory: false, size: 1, sha1: "sha-" + onDisk };
+        },
+      },
+      "./localFile": async () => null,
+      "colors/safe": { green: (x) => x },
+      debug: () => () => {},
+      "helper/tempDir": () => "/test-temp",
+      "helper/guid": () => "download",
+      "./verifyContent": async (filename, expected) =>
+        onDisk === expected
+          ? { checksum: expected, sha1: "sha-" + onDisk }
+          : null,
+      config: {},
+      "helper/hash": () => {},
+      cheerio: {},
+      "../serviceAccount/hotDocPoller": {},
+      "../database": {},
+    });
+  });
+
+  function start() {
+    return download(
+      "blog",
+      {
+        files: {
+          get: async (params) => {
+            if (params.fields) {
+              fetches.push("metadata");
+              if (current === "unreachable") throw new Error("socket hang up");
+              return { data: current };
+            }
+            fetches.push("media");
+            return { data: Readable.from([Buffer.from(revisions.shift())]) };
+          },
+        },
+      },
+      "/file.txt",
+      {
+        id: "file",
+        mimeType: "text/plain",
+        md5Checksum: "listed",
+        modifiedTime: "2026-01-01T00:00:00Z",
+      }
+    );
+  }
+
+  it("downloads the newer revision once more and publishes it with its time", async function () {
+    revisions = ["newer", "newer"];
+    current = { md5Checksum: "newer", modifiedTime: "2026-01-01T00:00:05Z" };
+    expect(await start()).toEqual({
+      updated: true,
+      verifiedContent: { checksum: "newer", sha1: "sha-newer" },
+      modifiedTime: "2026-01-01T00:00:05Z",
+    });
+    expect(fetches).toEqual(["media", "metadata", "media"]);
+    expect(published).toEqual(["newer"]);
+  });
+
+  it("leaves a file that changes again during the second download", async function () {
+    revisions = ["newer", "newest"];
+    current = { md5Checksum: "newer", modifiedTime: "2026-01-01T00:00:05Z" };
+    await assert.rejects(start(), { code: "CHANGED_DURING_DOWNLOAD" });
+    expect(published).toEqual([]);
+    expect(removed).toBe(1);
+  });
+
+  it("leaves a file trashed while it downloaded, without a second download", async function () {
+    revisions = ["newer"];
+    current = { md5Checksum: "newer", trashed: true };
+    await assert.rejects(start(), { code: "CHANGED_DURING_DOWNLOAD" });
+    expect(fetches).toEqual(["media", "metadata"]);
+    expect(published).toEqual([]);
+  });
+
+  it("retries once when Drive's checksum hasn't moved, publishing a good second download", async function () {
+    revisions = ["garbled", "listed"];
+    expect((await start()).verifiedContent).toEqual({
+      checksum: "listed",
+      sha1: "sha-listed",
+    });
+    expect(published).toEqual(["listed"]);
+  });
+
+  it("fails as before when the bytes still disagree with an unchanged checksum", async function () {
+    revisions = ["garbled", "garbled"];
+    await assert.rejects(start(), /does not match the listed Drive checksum/);
+    expect(fetches).toEqual(["media", "metadata", "media"]);
+    expect(published).toEqual([]);
+    expect(removed).toBe(1);
+  });
+
+  it("fails as before when the metadata can't be read", async function () {
+    revisions = ["garbled"];
+    current = "unreachable";
+    await assert.rejects(start(), /does not match the listed Drive checksum/);
+    expect(published).toEqual([]);
   });
 });
