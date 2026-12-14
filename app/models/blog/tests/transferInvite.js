@@ -52,6 +52,33 @@ describe("Blog.transferInvite", function () {
     expect(await transferInvite.pending(blogID)).toBeNull();
   });
 
+  it("is held by one account while it pays", async function () {
+    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    var offer = await transferInvite.get(token);
+
+    expect(await transferInvite.beingAccepted(blogID)).toBe(false);
+    expect(await transferInvite.reserve(offer, "uid_b")).toBe(true);
+    // The bank's return to the same account
+    expect(await transferInvite.reserve(offer, "uid_b")).toBe(true);
+    expect(await transferInvite.reserve(offer, "uid_c")).toBe(false);
+    expect(await transferInvite.beingAccepted(blogID)).toBe(true);
+
+    expect(await transferInvite.claim(offer)).toBe(true);
+    expect(await transferInvite.beingAccepted(blogID)).toBe(false);
+  });
+
+  it("can't be claimed once its site's pointer is gone", async function () {
+    var client = require("models/client");
+    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    var offer = await transferInvite.get(token);
+
+    // As Blog.remove deletes blog:<id>:*
+    await client.del("blog:" + blogID + ":transfer");
+
+    expect(await transferInvite.claim(offer)).toBe(false);
+    await client.del("transfer:" + token);
+  });
+
   it("ignores tokens that aren't its own shape", async function () {
     expect(await transferInvite.get("../../etc")).toBeNull();
     expect(await transferInvite.get(undefined)).toBeNull();

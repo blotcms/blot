@@ -2,7 +2,7 @@
 
 {{> message}}
 
-<p>{{owner}} is transferring {{siteName}} to your account. Its posts, templates, settings and domain come with it. If it syncs with Dropbox, Google Drive or iCloud, you'll connect your own folder afterwards.</p>
+<p>{{owner}} is transferring {{siteName}} to your account, {{user.email}}. Its posts, templates, settings and domain come with it. If it syncs with Dropbox, Google Drive or iCloud, you'll connect your own folder afterwards.</p>
 
 {{#paypal}}
   <!-- PayPal charges for an added site from the next bill (describeCost in
@@ -43,7 +43,7 @@
 
   <div class="buttons">
     <button type="submit">{{#cost.today}}Accept and pay {{cost.today}}{{/cost.today}}{{^cost.today}}Accept site{{/cost.today}}</button>
-    <a href="/sites">Not now</a>
+    <a href="/sites/account/transfer/{{token}}/later">Not now</a>
   </div>
 </form>
 {{/paypal}}

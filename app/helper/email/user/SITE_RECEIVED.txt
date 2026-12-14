@@ -1,6 +1,6 @@
-{{{siteName}}} is yours
+{{{siteTitle}}} is yours
 
-{{owner}} transferred {{siteName}} to your account.
+{{{owner}}} transferred {{{siteName}}} to your account.
 
 [Open the site's dashboard]({{{url}}})
 
