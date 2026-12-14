@@ -251,10 +251,13 @@ const main = async () => {
         ...tool,
         cdn,
         // A text editor's page is found by people looking to publish from
-        // it: "Publish from iA Writer"
+        // it: "Publish from iA Writer", unless its front matter names the
+        // search it answers instead ("Page title: …")
         pageMeta:
           tool.category === "text-editors"
-            ? pageMeta({ title: "Publish from " + tool.title })
+            ? pageMeta({
+                title: tool["page title"] || "Publish from " + tool.title,
+              })
             : "",
         category: result.categories.find(
           (c) => c.slug === "all-" + tool.category

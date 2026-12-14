@@ -16,7 +16,8 @@ const STRIP_LEAD = 1;
 module.exports = async function home(req, res) {
   const templates = await loadTemplates();
 
-  res.locals.title = "Blot";
+  // "blot" alone is a common word, so the title says what Blot does
+  res.locals.title = "Blot - Turn a folder into a website";
   // Search results cut this off at about 155 characters, after "fonts and"
   res.locals.description =
     "Turns a folder into a website. Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks.";
