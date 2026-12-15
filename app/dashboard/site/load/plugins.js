@@ -55,6 +55,13 @@ function loadCategories(blog) {
       options: defaultList[i]?.options || {},
     };
 
+    // A setting that has moved elsewhere shows only while it is on, so a
+    // blog that relies on it can still turn it off
+    if (plugins[i].hiddenWhenOff && !pluginState.enabled) {
+      delete plugins[i];
+      continue;
+    }
+
     let formHTML = plugins[i].formHTML;
     let options = pluginState.options;
 

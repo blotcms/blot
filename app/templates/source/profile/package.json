@@ -2,6 +2,7 @@
   "name": "Profile",
   "popularity": 38,
   "locals": {
+    "image_zoom": true,
     "author": "",
     "description": "",
     "email": "",

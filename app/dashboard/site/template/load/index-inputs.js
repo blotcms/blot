@@ -38,6 +38,13 @@ module.exports = function (req, res, next) {
   // templatePlugins.js)
   res.locals.post_image_zoom = determine_input("image_zoom", locals, MAP);
 
+  // A bundled template follows the blog's Zoomer setting until the blog has
+  // its own copy, which starts from that setting (models/template/clone.js)
+  if (res.locals.post_image_zoom && req.template.owner === "SITE") {
+    const zoom = req.blog.plugins && req.blog.plugins.zoom;
+    res.locals.post_image_zoom.value = !!(zoom && zoom.enabled);
+  }
+
   res.locals.index_page = Object.keys(locals)
 
     // `_image` is a declaration even when its initial value is `{}`. Never

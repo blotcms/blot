@@ -604,7 +604,7 @@
     - name: plugin
       type: object
       description: |
-        Provides access to public CSS/JS payloads for specific plugins, so you can load only what you need. The helper respects your blog's plugin settings and returns nothing for missing, disabled, or asset-less plugins.
+        Provides access to public CSS/JS payloads for specific plugins, so you can load only what you need. The helper respects your blog's plugin settings and returns nothing for missing, disabled, or asset-less plugins. For `zoom`, a template's own `image_zoom` local decides when the template declares one.
       properties:
         - name: <pluginKey>.css
           type: string

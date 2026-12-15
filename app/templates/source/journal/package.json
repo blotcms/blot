@@ -2,6 +2,7 @@
   "name": "Journal",
   "popularity": 75,
   "locals": {
+    "image_zoom": true,
     "page_size": 40,
     "background_color": "#FFFFFF",
     "text_color": "#111111",
