@@ -814,10 +814,6 @@ Let people build a site for free and pay to publish it
 
 ---
 
-Let people sync a site with a GitHub repository
-- Plan issue #3354 (15 Dec 2026), replacing the draft #1891: a GitHub App, a folder inside a repository as the site's folder, several sites per repository, Blot's writes committed back, default branch only.
-- Tell John and reg once it ships (they asked for GitHub sync; the original entries were dropped from this file in the 21 Nov rewrite).
-
 Finish the drag-and-drop template upload
 - Move the folder browser (views/dashboard/folder/directory.html) onto the shared views/js/collect-dropped-files.js instead of its inline copy of the same traversal
 - Surface template metadata.errors in the dashboard editor, not only on the preview subdomain, so a template with a broken view says so where it is edited
