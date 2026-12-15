@@ -218,6 +218,11 @@ CSS
   sleep 2
   XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=x11 gjs "$DING/ding.js" -P "$DING" -D "0:0:1280:560:1:0:0:0:0:0" >>"$OUT/ding.log" 2>&1 &
   sleep 10
+  dpkg -s gnome-shell-extension-desktop-icons-ng 2>/dev/null | grep ^Version >>"$OUT/ding.log"
+  for w in $(xdotool search --pid "$(pgrep -x gjs | head -1)" 2>/dev/null); do
+    echo "gjs window $w: $(xdotool getwindowname "$w") $(xdotool getwindowgeometry "$w" | tr '\n' ' ')" >>"$OUT/ding.log"
+  done
+  import -window root "$OUT/debug-ding.png"
   # under GNOME Shell DING is the desktop; here the window manager treats it as a normal
   # window, so mark it as the desktop and put it at the origin
   for w in $(xdotool search --name "DING"); do
