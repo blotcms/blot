@@ -58,6 +58,18 @@ function stripePeriodEndAtMs(subscription) {
 function paypalPeriodEndAtMs(paypal) {
   if (!paypal) return null;
 
+  // A subscription that hasn't started yet (one that restarted a cancelled
+  // one, dashboard/account/restart-paypal) is paid up to its start by the
+  // one it replaced, even once cancelled
+  var startMs = toMs(paypal.start_time);
+  var endMs = paypalBilledUntilMs(paypal);
+  if (startMs && startMs > Date.now() && !(endMs && endMs > startMs))
+    return startMs;
+
+  return endMs;
+}
+
+function paypalBilledUntilMs(paypal) {
   var nextBilling = toMs(
     paypal.billing_info && paypal.billing_info.next_billing_time
   );
@@ -286,7 +298,8 @@ function isFirstPeriod(user, now) {
     toMs(user && user.subscription && user.subscription.created) ||
     toMs(user && user.subscription && user.subscription.current_period_start);
 
-  return Boolean(startMs && now - startMs <= ONE_MONTH_MS);
+  // Not one that hasn't started: it restarted an older subscription
+  return Boolean(startMs && startMs <= now && now - startMs <= ONE_MONTH_MS);
 }
 
 function deletionDue(user, now, graceMs) {

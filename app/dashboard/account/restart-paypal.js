@@ -55,6 +55,11 @@ function planFor(user) {
   return null;
 }
 
+// How many sites the new subscription pays for: every site on the account
+function quantityFor(user) {
+  return Math.max(1, (user.blogs || []).length);
+}
+
 // When the new subscription starts: the end of the old one's paid period,
 // or null to start now
 function startFor(user, now) {
@@ -62,17 +67,14 @@ function startFor(user, now) {
   return end && end > now + MIN_DELAY_MS ? end : null;
 }
 
-RestartPaypal.use(function (req, res, next) {
-  if (!canRestart(req.user)) return res.redirect("/sites/account");
-  next();
-});
-
 RestartPaypal.get("/", function (req, res, next) {
+  if (!canRestart(req.user)) return res.redirect("/sites/account");
+
   const planID = planFor(req.user);
   if (!planID) return next(new Error("PayPal isn't available right now"));
 
   const plan = plans.fromPaypal(planID);
-  const quantity = Math.max(1, req.user.blogs.length);
+  const quantity = quantityFor(req.user);
   const start = startFor(req.user, Date.now());
 
   res.render("dashboard/account/restart-paypal", {
@@ -82,7 +84,11 @@ RestartPaypal.get("/", function (req, res, next) {
     paypal_currency: plan.currency.toUpperCase(),
     paypal_plan_id: planID,
     paypal_quantity: quantity,
-    paypal_start_time: start ? new Date(start).toISOString() : "",
+    // PayPal's examples give whole seconds
+    paypal_start_time: start
+      ? new Date(start).toISOString().replace(/\.\d{3}Z$/, "Z")
+      : "",
+    paypal_custom_id: req.user.uid,
     price: plans.format(plan.amount * quantity, plan.currency),
     interval: plan.interval,
     starts: start ? prettyDate(start) : "",
@@ -107,10 +113,13 @@ RestartPaypal.get("/approved", async function (req, res, next) {
     return next(err);
   }
 
-  // Only a live subscription on a plan Blot sells, as at sign-up
+  // Only a live subscription on a plan Blot sells, as at sign-up, and one
+  // this account's restart page created (custom_id), so a link can't attach
+  // someone else's
   if (
     !paypal ||
     paypal.id !== id ||
+    paypal.custom_id !== req.user.uid ||
     !["ACTIVE", "APPROVED"].includes(paypal.status) ||
     !plans.paypalPlanIdsForSignUp().includes(paypal.plan_id)
   ) {
@@ -120,16 +129,55 @@ RestartPaypal.get("/approved", async function (req, res, next) {
     );
   }
 
+  // Already linked: this page loaded again
+  if (req.user.paypal && req.user.paypal.id === id)
+    return res.message("/sites/account", "Restarted your subscription");
+
+  // For fewer sites than the account has (the page's quantity edited):
+  // cancel it rather than let it bill the wrong amount
+  if (!(parseInt(paypal.quantity, 10) >= quantityFor(req.user))) {
+    try {
+      await cancel(id);
+    } catch (err) {
+      return next(err);
+    }
+    return res.message(
+      PAGE,
+      new Error("PayPal could not confirm your subscription. Please try again.")
+    );
+  }
+
+  // A second subscription approved after the first was linked (two tabs, or
+  // the back button): cancel it, or PayPal bills it with no account to show
+  if (!canRestart(req.user)) {
+    try {
+      await cancel(id);
+    } catch (err) {
+      return next(err);
+    }
+    return res.message(
+      "/sites/account",
+      new Error(
+        "You had already restarted your subscription, so PayPal cancelled the second one"
+      )
+    );
+  }
+
   try {
     // Replaces the old subscription and its lookup key (models/user/set),
     // and refuses one another account already has
     await User.set(req.user.uid, { paypal });
   } catch (err) {
-    if (err.code === "EEXISTS")
-      return res.message(
-        PAGE,
-        new Error("That PayPal subscription belongs to another account.")
+    // Not saved, so don't leave it billing: the customer can try again
+    try {
+      await cancel(id);
+    } catch (cancelErr) {
+      console.error(
+        "Could not cancel unsaved PayPal subscription",
+        id,
+        cancelErr
       );
+    }
     return next(err);
   }
 
@@ -144,6 +192,17 @@ RestartPaypal.get("/approved", async function (req, res, next) {
 
   res.message("/sites/account", "Restarted your subscription");
 });
+
+// Cancels a new subscription this page created that the account can't use
+async function cancel(id) {
+  const response = await paypalAPI.request(
+    "POST",
+    paypalAPI.subscriptionPath(id, "cancel"),
+    { reason: "Created twice when restarting" }
+  );
+  if (response.status !== 204)
+    throw new Error("PayPal would not cancel subscription " + id);
+}
 
 module.exports = RestartPaypal;
 module.exports.canRestart = canRestart;
