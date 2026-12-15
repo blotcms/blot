@@ -116,12 +116,14 @@
 
 /* A type's three in place of an icon, as wide as the icons' boxes and a
    little more: the last in front, the first two a little smaller behind
-   it, set out to the left and the right */
+   it, set out to the left and the right. Its height is set rather than
+   left to aspect-ratio, since the screenshots are out of the flow and
+   older browsers would give it none */
 .card-grid-stack {
   position: relative;
   display: block;
   width: 64px;
-  aspect-ratio: 1200 / 883;
+  height: 47px;
   margin: 0 auto 12px;
 }
 
@@ -182,6 +184,7 @@
   .card-grid-stack {
     flex: none;
     width: 32px;
+    height: 23.5px;
     margin: 0;
   }
 
