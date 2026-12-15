@@ -149,7 +149,10 @@ describe("github setup: what to copy and the transfer", function () {
     });
 
     it("saves SETUP_FAILED when it fails", async function () {
-      transfer.steps.pull.and.returnValue(Promise.reject(new Error("boom")));
+      // Rejected only when called, not unhandled while the transfer starts
+      transfer.steps.pull.and.callFake(async function () {
+        throw new Error("boom");
+      });
 
       await transfer(this.blog.id, "github");
 

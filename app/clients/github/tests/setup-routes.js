@@ -1,6 +1,12 @@
 describe("github setup routes", function () {
   const express = require("express");
   const fetch = require("node-fetch");
+
+  // node-fetch makes a redirect's location absolute: compare its path
+  function where(res) {
+    const location = new URL(res.headers.get("location"), "http://x");
+    return location.pathname + location.search;
+  }
   const api = require("clients/github/api");
   const database = require("clients/github/database");
   const dashboard = require("clients/github/routes/dashboard");
@@ -41,7 +47,7 @@ describe("github setup routes", function () {
       );
 
       expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe(
+      expect(where(res)).toBe(
         "/sites/my-site/sync/github/authenticate?code=abc&state=s%26t&installation_id=7&setup_action=install"
       );
       expect(res.headers.get("set-cookie")).toMatch(/blogToAuthenticate=;/);
@@ -51,7 +57,7 @@ describe("github setup routes", function () {
       const res = await get("?code=abc");
 
       expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe("/sites");
+      expect(where(res)).toBe("/sites");
     });
   });
 
@@ -149,7 +155,7 @@ describe("github setup routes", function () {
     it("sends a site that isn't connected to the connect page", async function () {
       const res = await get("/");
       expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe("/base/connect");
+      expect(where(res)).toBe("/base/connect");
     });
 
     describe("GET /authenticate", function () {
@@ -171,7 +177,7 @@ describe("github setup routes", function () {
         const res = await get("/authenticate?code=abc&state=good-state");
 
         expect(res.status).toBe(302);
-        expect(res.headers.get("location")).toBe("/base/choose");
+        expect(where(res)).toBe("/base/choose");
         expect(api.exchangeCode.calls.mostRecent().args[0]).toBe("abc");
         expect(session.github.user_token).toBe("u");
         expect(session.github.github_login).toBe("octocat");
@@ -181,7 +187,7 @@ describe("github setup routes", function () {
       it("refuses another state", async function () {
         const res = await get("/authenticate?code=abc&state=other");
 
-        expect(res.headers.get("location")).toBe("/base/connect");
+        expect(where(res)).toBe("/base/connect");
         expect(api.exchangeCode).not.toHaveBeenCalled();
         expect(session.github.user_token).toBeUndefined();
         expect(session.githubMessage).toBeDefined();
@@ -190,7 +196,7 @@ describe("github setup routes", function () {
       it("accepts a return from GitHub's install screen without a state", async function () {
         const res = await get("/authenticate?code=abc&installation_id=5");
 
-        expect(res.headers.get("location")).toBe("/base/choose");
+        expect(where(res)).toBe("/base/choose");
         expect(api.exchangeCode).toHaveBeenCalled();
       });
 
@@ -200,8 +206,8 @@ describe("github setup routes", function () {
         delete session.github;
         const none = await get("/authenticate?code=abc&state=good-state");
 
-        expect(late.headers.get("location")).toBe("/base/connect");
-        expect(none.headers.get("location")).toBe("/base/connect");
+        expect(where(late)).toBe("/base/connect");
+        expect(where(none)).toBe("/base/connect");
         expect(api.exchangeCode).not.toHaveBeenCalled();
       });
 
@@ -210,7 +216,7 @@ describe("github setup routes", function () {
           "/authenticate?error=access_denied&state=good-state"
         );
 
-        expect(res.headers.get("location")).toBe("/base/connect");
+        expect(where(res)).toBe("/base/connect");
         expect(api.exchangeCode).not.toHaveBeenCalled();
       });
     });
@@ -221,7 +227,7 @@ describe("github setup routes", function () {
         const res = await get("/redirect");
 
         expect(res.status).toBe(302);
-        const location = new URL(res.headers.get("location"));
+        const location = new URL(where(res));
         expect(location.origin + location.pathname).toBe(
           "https://github.com/login/oauth/authorize"
         );
@@ -276,7 +282,7 @@ describe("github setup routes", function () {
         });
 
         expect(res.status).toBe(302);
-        expect(res.headers.get("location")).toBe("/base");
+        expect(where(res)).toBe("/base");
 
         const record = await database.get(this.blog.id);
         expect(record.repo_id).toBe(repoId);
@@ -311,7 +317,7 @@ describe("github setup routes", function () {
           path: "",
         });
 
-        expect(res.headers.get("location")).toBe("/base/transfer");
+        expect(where(res)).toBe("/base/transfer");
         expect(transfer.start).not.toHaveBeenCalled();
         const record = await database.get(this.blog.id);
         expect(record.choosing).toBeGreaterThan(0);
@@ -336,7 +342,7 @@ describe("github setup routes", function () {
       it("starts the chosen direction", async function () {
         const res = await post("/transfer", { direction: "blot" });
 
-        expect(res.headers.get("location")).toBe("/base");
+        expect(where(res)).toBe("/base");
         expect(transfer.start).toHaveBeenCalledWith(this.blog.id, "blot");
         expect((await database.get(this.blog.id)).choosing).toBe(0);
       });
@@ -344,7 +350,7 @@ describe("github setup routes", function () {
       it("refuses a direction it doesn't know", async function () {
         const res = await post("/transfer", { direction: "merge" });
 
-        expect(res.headers.get("location")).toBe("/base/transfer");
+        expect(where(res)).toBe("/base/transfer");
         expect(transfer.start).not.toHaveBeenCalled();
       });
 
@@ -353,7 +359,7 @@ describe("github setup routes", function () {
 
         const res = await post("/transfer", { direction: "github" });
 
-        expect(res.headers.get("location")).toBe("/base");
+        expect(where(res)).toBe("/base");
         expect(transfer.start).not.toHaveBeenCalled();
       });
     });
