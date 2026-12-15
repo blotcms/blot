@@ -1735,6 +1735,7 @@ Stop app-e2e failing when port 443 is taken on the runner
 - 14 Dec 2026: `unit-image`'s smoke test (`proxy/unit/smoke.sh`, host network) failed twice on master, at 8f3ff52e0 (#3347) and at 37cf5424d (a TODO edit), with OpenResty's "still could not bind()" and then "the proxy's health socket answers" timing out. Both re-runs passed, and each failure stopped a deploy at "Wait for CI": https://github.com/blotcms/blot/actions/runs/49328007317/job/151789078372 and https://github.com/blotcms/blot/actions/runs/49345897510
 - 15 Dec 2026: the same in `unit-swap-load-e2e` (step "Deploy under load, back, again, again onto itself, and a deploy that fails") on #3357 at df2efc185, which doesn't touch the proxy or CI: https://github.com/blotcms/blot/actions/runs/49598615963/job/152735400117
 - 15 Dec 2026: the same in `unit-deploy-e2e` (step "blue-green starts both units when none is running") on #3357 at 55df7275b, a resync-only change: https://github.com/blotcms/blot/actions/runs/49600325774/job/152741538753
+- 15 Dec 2026: again in `unit-deploy-e2e` (same step) on #3357 at 5996ec3d9, a change to the GitHub client only: https://github.com/blotcms/blot/actions/runs/49624908472/job/152829926183
 - Investigate: what else holds :443 on the runner at that point (a leftover container from an earlier compose project, or the runner image itself), and whether the e2e compose file should publish the proxy on a free port instead.
 
 Fix the restore spec timing out when run again from any step
