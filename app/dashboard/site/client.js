@@ -344,6 +344,7 @@ client_routes.use("/:client", function (req, res, next) {
       "/set-up-folder",
       "/redirect",
       "/authenticate",
+      "/choose",
       "/create",
       "/disconnect",
     ]);

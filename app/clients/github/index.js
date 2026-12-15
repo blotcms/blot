@@ -7,6 +7,7 @@ module.exports = {
   remove: require("./remove"),
   write: require("./write"),
   writeMany: require("./writeMany"),
+  getFolderUrl: require("./getFolderUrl"),
   init: require("./init"),
   resync: require("./resync"),
   site_routes: require("./routes").site,

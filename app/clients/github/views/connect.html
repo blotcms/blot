@@ -1,0 +1,21 @@
+<p>
+  Sync folder with <strong>GitHub</strong>
+</p>
+<ul>
+  <li>Blot will ask you to sign in to GitHub and choose a repository, or a folder inside one.</li>
+  <li>Blot will only see the repositories you choose.</li>
+  <li>You can switch from GitHub to another sync method at any time.</li>
+</ul>
+
+<div aria-live="polite">
+  {{#message}}<p class="error">{{message}}</p>{{/message}}
+</div>
+
+<form class="dashboard-form" action="{{{base}}}/disconnect" method="post">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <div class="buttons">
+    <a href="{{{base}}}/redirect">Connect to GitHub</a>
+    {{^blog.client}}<a href="{{{dashboardBase}}}/sync">Cancel</a>{{/blog.client}}
+    {{#blog.client}}<button type="submit">Cancel</button>{{/blog.client}}
+  </div>
+</form>

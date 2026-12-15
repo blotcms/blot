@@ -41,7 +41,11 @@ init.js         The hourly check. resync.js: Resync on the Folder page.
 util/           hashes.js (blob SHAs by file SHA-1) and blobSha.js.
 routes/         site.js: the public webhook, which checks the signature,
                 answers GitHub and hands the event to events/.
-                dashboard.js: the setup pages, to come.
+                dashboard.js: the setup pages (see "Setup" below).
+setup/          What setup does once a repository is chosen: state.js,
+                repositories.js, files.js, direction.js, begin.js and
+                transfer.js. views/ holds its pages.
+getFolderUrl.js The folder on GitHub, for "Open on GitHub".
 
 
 Blot's writes
@@ -82,6 +86,50 @@ repository that is the whole tree, made without a base tree.
 commit.js leaves last_commit_sha alone: it is the sync's cursor and this
 commit's parent may hold pushes not yet pulled. The next pull sees the commit
 too and finds its files in place by their recorded hashes.
+
+
+Setup
+-----
+
+The pages are at /sites/<handle>/sync/github (routes/dashboard.js):
+
+  /connect       what connecting does; a link to /redirect
+  /redirect      keeps { state, blogID, started } in req.session.github, sets
+                 the blogToAuthenticate cookie (as Dropbox does) and sends the
+                 person to GitHub's OAuth page
+  /authenticate  where the public GET /clients/github/authenticate
+                 (routes/site.js) lands, from sign in or from installing the
+                 App. Checks the state (an install may come back without it:
+                 then a sign in this session began in the last 15 minutes
+                 will do), trades the code for the person's user token and
+                 keeps it in the session. It is a GET, so the serving node
+                 answers it: it takes no folder lock and starts nothing.
+  /choose        GET: the repositories of the person's installations, then
+                 (?repo=<id>) the folders in one; POST: connects the site
+  /transfer      GET and POST, when both sides have files: keep GitHub's or
+                 Blot's, or choose another repository (disconnect)
+  /transfer/retry  POST: Try again after a failed setup
+
+The user token lives in the session until a repository is chosen, then goes
+into the record with preparing (the ms the first transfer began) and, while
+the person is asked which side to keep, choosing. POST /choose looks the
+repository up again among the person's installations, claims the folder
+(GITHUB_FOLDER_TAKEN shows the folders again), sets the client and starts the
+transfer, in the background, without waiting for it.
+
+What to copy (setup/direction.js): "none" when neither Blot's folder nor the
+repository's has a file, "blot" or "github" when only one does, and "ask" when
+both do. Files the clients ignore and draft previews don't count on Blot's
+side.
+
+setup/transfer.js takes the folder lock (trying again for about half a
+minute if a sync holds it) and, under it: "github" is a full pull; "blot" is
+one commit that replaces the repository's folder with Blot's files, each read
+as it is uploaded, with the progress shown as "(i/N) Uploading /path", then a
+full pull, which finds every file in place by its hash; "none" records the
+branch's tip. It ends with preparing and error cleared, or with error
+SETUP_FAILED for Try again. A restart doesn't resume it: a preparing older
+than two hours shows as failed.
 
 
 Saved state

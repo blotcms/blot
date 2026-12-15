@@ -15,7 +15,10 @@ const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 //   commitChanges(blogID, changes, { message, signal, replace })
 //
 // changes is [{ path, contents }] (a Buffer or string), [{ path, sourcePath }]
-// (a file on disk, read one at a time) or [{ path, remove: true }]; paths are
+// (a file on disk, read one at a time), [{ path, read }] (read is an async
+// function resolving to the bytes, called only when the file's blob is
+// uploaded, so a whole folder is never held in memory) or
+// [{ path, remove: true }]; paths are
 // in the site's folder and the site's folder's own path in the repository is
 // put in front of them. Later changes to a path win. Removing a folder
 // removes every file under it, and removing a path the repository doesn't
@@ -25,6 +28,8 @@ const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 // replace makes the site's folder in the repository exactly the given files:
 // everything else in it goes, everything outside it stays (for a site on the
 // whole repository, that is the whole tree).
+//
+// options.progress(done, total, path) is called after each file is uploaded.
 //
 // Every path is checked before the first request, and the whole batch is
 // refused if one is bad. Files over GitHub's 100 MB limit are refused too.
@@ -92,6 +97,8 @@ async function prepare(changes) {
     let size;
 
     if (change.sourcePath) size = (await fs.stat(change.sourcePath)).size;
+    else if (typeof change.read === "function")
+      size = 0; // checked when read
     else if (change.contents !== undefined && change.contents !== null) {
       size = Buffer.byteLength(change.contents);
     } else throw fail("GITHUB_BAD_PATH", "No contents for " + path);
@@ -104,6 +111,7 @@ async function prepare(changes) {
       path,
       contents: change.contents,
       sourcePath: change.sourcePath,
+      read: change.read,
     });
   }
 
@@ -111,7 +119,7 @@ async function prepare(changes) {
 }
 
 async function commitChanges(blogID, changes, options = {}) {
-  const { signal, replace = false } = options;
+  const { signal, replace = false, progress } = options;
   const prepared = await prepare(changes);
 
   if (!prepared.length && !replace) return { sha: null };
@@ -140,8 +148,21 @@ async function commitChanges(blogID, changes, options = {}) {
   // doesn't upload it again
   const blobs = new Map();
 
+  let uploaded = 0;
+  const total = prepared.filter((change) => !change.remove).length;
+  const uploadedFile = (change) => {
+    if (progress) progress(++uploaded, total, change.path);
+  };
+
   async function readBytes(change) {
     if (change.sourcePath) return fs.readFile(change.sourcePath);
+    if (change.read) {
+      const bytes = Buffer.from(await change.read());
+      if (bytes.length > MAX_FILE_BYTES) {
+        throw fail("GITHUB_FILE_TOO_LARGE", change.path + " is over 100 MB");
+      }
+      return bytes;
+    }
     return Buffer.isBuffer(change.contents)
       ? change.contents
       : Buffer.from(change.contents);
@@ -158,6 +179,7 @@ async function commitChanges(blogID, changes, options = {}) {
       sha1: crypto.createHash("sha1").update(bytes).digest("hex"),
     };
     blobs.set(change, blob);
+    uploadedFile(change);
     return blob;
   }
 
@@ -280,6 +302,7 @@ async function commitChanges(blogID, changes, options = {}) {
     );
 
     sha = created.commit.sha;
+    uploadedFile(first);
     blobs.set(first, {
       sha: blobSha(bytes),
       sha1: crypto.createHash("sha1").update(bytes).digest("hex"),

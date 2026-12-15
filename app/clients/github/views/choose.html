@@ -1,0 +1,98 @@
+<div class="line github-setup-line">
+  <span class="label">Folder on GitHub</span>
+  <div class="center">
+    <div class="steps steps-progress">
+      <ol>
+
+        <li data-step="sign-in" class="done">
+          <span class="step-title">Sign in to GitHub</span>
+          <span class="step-text">{{login}}</span>
+        </li>
+
+        <li data-step="repository">
+          <span class="step-title">Choose a repository</span>
+
+          <div aria-live="polite">
+            {{#message}}<span class="step-problem">{{message}}</span>{{/message}}
+          </div>
+
+          {{#noRepositories}}
+          <span class="step-text">Blot can’t see any of your repositories yet. Choose the ones to share with Blot on GitHub, then come back here.</span>
+          <div class="buttons">
+            <a href="{{{installUrl}}}">Add repositories on GitHub</a>
+          </div>
+          {{/noRepositories}}
+
+          {{^noRepositories}}
+          <form class="dashboard-form" action="{{{base}}}/choose" method="get">
+            {{#groups}}
+            <fieldset>
+              <legend>{{account}}</legend>
+              {{#repositories}}
+              <div class="github-option">
+                <input type="radio" id="repository-{{id}}" name="repo" value="{{id}}" required>
+                <label for="repository-{{id}}">{{full_name}}{{#private}} (private){{/private}}</label>
+              </div>
+              {{/repositories}}
+            </fieldset>
+            {{/groups}}
+            <div class="buttons">
+              <button type="submit">Choose repository</button>
+              <a href="{{{installUrl}}}">Add repositories on GitHub</a>
+            </div>
+          </form>
+          {{/noRepositories}}
+        </li>
+
+        <li data-step="folder" class="todo">
+          <span class="step-title">Choose a folder</span>
+        </li>
+
+        <li data-step="copy" class="todo">
+          <span class="step-title">Copy files</span>
+        </li>
+
+      </ol>
+    </div>
+  </div>
+</div>
+
+<style>
+.github-setup-line .label {
+  flex-basis: 30%;
+}
+
+.github-setup-line .center {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .github-setup-line .label,
+  .github-setup-line .center {
+    flex-basis: 100%;
+  }
+}
+
+.github-setup-line fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.github-setup-line legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.github-setup-line .github-option {
+  margin: 6px 0;
+}
+
+.github-setup-line form.dashboard-form {
+  width: 100%;
+  min-width: 0;
+  max-width: 520px;
+}
+</style>

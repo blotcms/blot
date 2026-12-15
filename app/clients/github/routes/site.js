@@ -2,6 +2,7 @@ const express = require("express");
 const crypto = require("crypto");
 const config = require("config");
 const clfdate = require("helper/clfdate");
+const cookieParser = require("cookie-parser");
 const events = require("clients/github/events");
 
 // The public routes, mounted at /clients/github.
@@ -18,8 +19,36 @@ const events = require("clients/github/events");
 // before it has synced them doesn't lose the push. The syncs themselves are
 // not waited for.
 //
-// The OAuth callback (GET /authenticate) arrives in step 1 of #3354.
+// GET /authenticate is where GitHub sends people back after they sign in or
+// install the App. It is public and has no session, so it finds the site
+// from the blogToAuthenticate cookie that the dashboard's /redirect set (as
+// Dropbox's does) and sends the browser on to that site's dashboard page,
+// which checks the OAuth state against its session. The same path serves
+// both: with "Request user authorization during installation" on, GitHub
+// sends people here after installing the App too.
 const site = express.Router();
+
+const PASSED_ON = ["code", "state", "installation_id", "setup_action", "error"];
+
+site.get("/authenticate", cookieParser(), function (req, res) {
+  const handle = req.cookies && req.cookies.blogToAuthenticate;
+
+  // Opened by hand, or more than 15 minutes after the sign in began
+  if (!handle || typeof handle !== "string") return res.redirect("/sites");
+
+  const query = PASSED_ON.filter(
+    (name) => typeof req.query[name] === "string" && req.query[name]
+  ).map((name) => name + "=" + encodeURIComponent(req.query[name]));
+
+  res.clearCookie("blogToAuthenticate");
+  // A same-origin path with everything from the request percent-encoded
+  res.redirect(
+    "/sites/" +
+      encodeURIComponent(handle) +
+      "/sync/github/authenticate" +
+      (query.length ? "?" + query.join("&") : "")
+  );
+});
 
 // Exported so specs can lower the limit
 const settings = { maxBodyBytes: 25 * 1024 * 1024 };

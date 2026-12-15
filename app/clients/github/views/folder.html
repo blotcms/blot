@@ -1,0 +1,102 @@
+<div class="line github-setup-line">
+  <span class="label">Folder on GitHub</span>
+  <div class="center">
+    <div class="steps steps-progress">
+      <ol>
+
+        <li data-step="sign-in" class="done">
+          <span class="step-title">Sign in to GitHub</span>
+          <span class="step-text">{{login}}</span>
+        </li>
+
+        <li data-step="repository" class="done">
+          <span class="step-title">Choose a repository</span>
+          <span class="step-text">{{repository.full_name}} · <a href="{{{base}}}/choose">Change</a></span>
+        </li>
+
+        <li data-step="folder">
+          <span class="step-title">Choose a folder</span>
+
+          <div aria-live="polite">
+            {{#message}}<span class="step-problem">{{message}}</span>{{/message}}
+          </div>
+
+          <span class="step-text">The folder in {{repository.full_name}} that holds your site’s files.</span>
+
+          <form class="dashboard-form" action="{{{base}}}/choose" method="post">
+            <input type="hidden" name="_csrf" value="{{csrftoken}}">
+            <input type="hidden" name="repo_id" value="{{repository.id}}">
+
+            <fieldset>
+              <legend>Folder</legend>
+              <div class="github-option">
+                <input type="radio" id="folder-whole" name="path" value=""{{#wholeChecked}} checked{{/wholeChecked}}{{#wholeTaken}} disabled{{/wholeTaken}}>
+                <label for="folder-whole">The whole repository{{#wholeTaken}} (used by another site){{/wholeTaken}}</label>
+              </div>
+              {{#folders}}
+              <div class="github-option">
+                <input type="radio" id="folder-{{n}}" name="path" value="{{path}}"{{#taken}} disabled{{/taken}}>
+                <label for="folder-{{n}}">{{path}}{{#taken}} (used by another site){{/taken}}</label>
+              </div>
+              {{/folders}}
+            </fieldset>
+
+            <label for="new-folder">A new folder</label>
+            <input type="text" id="new-folder" name="new_folder" autocomplete="off" spellcheck="false" aria-describedby="new-folder-hint">
+            <span class="step-text" id="new-folder-hint">Used instead of the choice above. GitHub makes the folder when the first file is saved in it.</span>
+
+            <div class="buttons">
+              <button type="submit">Use this folder</button>
+              <a href="{{{base}}}/choose">Choose another repository</a>
+            </div>
+          </form>
+        </li>
+
+        <li data-step="copy" class="todo">
+          <span class="step-title">Copy files</span>
+        </li>
+
+      </ol>
+    </div>
+  </div>
+</div>
+
+<style>
+.github-setup-line .label {
+  flex-basis: 30%;
+}
+
+.github-setup-line .center {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .github-setup-line .label,
+  .github-setup-line .center {
+    flex-basis: 100%;
+  }
+}
+
+.github-setup-line fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.github-setup-line legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.github-setup-line .github-option {
+  margin: 6px 0;
+}
+
+.github-setup-line form.dashboard-form {
+  width: 100%;
+  min-width: 0;
+  max-width: 520px;
+}
+</style>
