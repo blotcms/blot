@@ -113,7 +113,21 @@ for (const t of SITE)
         await img.evaluate((e) => e.scrollIntoView({ block: "center" }));
         await sleep(400);
         await img.click();
-        await sleep(1000);
+        // Wait for the zoom to settle: the script waits for the full image to
+        // load, then animates for 300ms. Stop when its size holds still.
+        let last = "";
+        for (let i = 0; i < 40; i++) {
+          await sleep(250);
+          const size = await page.evaluate(() => {
+            const z = document.querySelector(".zoom-img");
+            if (!z || !document.body.classList.contains("zoom-overlay-open"))
+              return "";
+            const r = z.getBoundingClientRect();
+            return Math.round(r.width) + "x" + Math.round(r.left);
+          });
+          if (size && size === last) break;
+          last = size;
+        }
         row.zoom = await page.evaluate(() => {
           const wrap = document.querySelector(".zoom-img-wrap");
           const z = document.querySelector(".zoom-img");
