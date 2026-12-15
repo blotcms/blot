@@ -183,7 +183,7 @@ describe("github pull", function () {
 
       await run.call(this, { expect: expect_ });
 
-      expect(expect_).toHaveBeenCalledOnceWith(2);
+      expect(expect_.calls.allArgs()).toEqual([[2]]);
     });
 
     it("does not download files whose bytes are unchanged", async function () {

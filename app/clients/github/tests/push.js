@@ -45,13 +45,18 @@ describe("github push webhook", function () {
     await redis.del(database.keys.repo(repoId));
   });
 
+  // A commit as GitHub lists it, with all three file lists
+  function commit(files) {
+    return Object.assign({ added: [], modified: [], removed: [] }, files);
+  }
+
   function payload(extra) {
     return Object.assign(
       {
         ref: "refs/heads/main",
         after: "c2",
         repository: { id: repoId, default_branch: "main" },
-        commits: [{ added: [], modified: ["docs/a.md"], removed: [] }],
+        commits: [commit({ modified: ["docs/a.md"] })],
       },
       extra
     );
@@ -71,15 +76,15 @@ describe("github push webhook", function () {
 
   it("matches a folder by whole path segments", async function () {
     const changed = await handle({
-      commits: [{ added: ["docs-old/a.md", "blogging/b.md"] }],
+      commits: [commit({ added: ["docs-old/a.md", "blogging/b.md"] })],
     });
     expect(changed).toEqual([]);
   });
 
   it("counts removed and added files too", async function () {
-    expect(await handle({ commits: [{ removed: ["blog/old.md"] }] })).toEqual([
-      blog,
-    ]);
+    expect(
+      await handle({ commits: [commit({ removed: ["blog/old.md"] })] })
+    ).toEqual([blog]);
   });
 
   it("syncs every site when the push was forced", async function () {
@@ -89,7 +94,7 @@ describe("github push webhook", function () {
   });
 
   it("syncs every site when GitHub left commits out", async function () {
-    const commits = [{ modified: ["README.md"] }];
+    const commits = [commit({ modified: ["README.md"] })];
     expect((await handle({ commits, size: 25 })).sort()).toEqual(
       [blog, docs].sort()
     );
@@ -97,7 +102,7 @@ describe("github push webhook", function () {
 
   it("syncs every site when the commit list is full or empty", async function () {
     const full = [];
-    for (let i = 0; i < 20; i++) full.push({ modified: ["README.md"] });
+    for (let i = 0; i < 20; i++) full.push(commit({ modified: ["README.md"] }));
     expect((await handle({ commits: full })).length).toBe(2);
 
     run.calls.reset();
@@ -141,7 +146,9 @@ describe("github push webhook", function () {
 
   it("still syncs a site it couldn't arm", async function () {
     spyOn(console, "error");
-    arm.and.returnValue(Promise.reject(new Error("redis down")));
+    arm.and.callFake(async function () {
+      throw new Error("redis down");
+    });
 
     expect(await handle()).toEqual([docs]);
     expect(run).toHaveBeenCalledWith(docs, undefined);
