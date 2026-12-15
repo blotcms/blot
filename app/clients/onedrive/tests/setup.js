@@ -60,6 +60,7 @@ describe("onedrive setup", function () {
     };
     require.cache[paths.database] = {
       exports: {
+        get: async () => null,
         set: async (_id, changes) => {
           events.push("database " + JSON.stringify(changes.transfer_pending));
           if (stubs.afterSet) stubs.afterSet();

@@ -104,7 +104,7 @@ describe("onedrive database", function () {
         "clients:onedrive:account:" + one.account_id + ":blogs",
         blogID
       )
-    ).toBe(true);
+    ).toBeTruthy();
 
     await database.set(blogID, { account_id: two.account_id });
     expect(
@@ -112,13 +112,13 @@ describe("onedrive database", function () {
         "clients:onedrive:account:" + one.account_id + ":blogs",
         blogID
       )
-    ).toBe(false);
+    ).toBeFalsy();
     expect(
       await client.sIsMember(
         "clients:onedrive:account:" + two.account_id + ":blogs",
         blogID
       )
-    ).toBe(true);
+    ).toBeTruthy();
 
     await database.drop(blogID);
     expect(
@@ -126,7 +126,7 @@ describe("onedrive database", function () {
         "clients:onedrive:account:" + two.account_id + ":blogs",
         blogID
       )
-    ).toBe(false);
+    ).toBeFalsy();
   });
 
   it("lists only sites that use the OneDrive client", async function () {

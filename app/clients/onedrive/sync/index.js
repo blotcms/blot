@@ -68,9 +68,15 @@ function shallowestFirst(a, b) {
   return depth(a) - depth(b) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
-// quickXorHash is base64; clients/util/remoteHashes stores hex
+// What clients/util/remoteHashes stores for a quickXorHash. It keeps only
+// the first 12 bytes of a remote hash, and quickXorHash spreads an edit
+// across all 20 rather than mixing them, so two files can share a prefix.
+// Storing a SHA-1 of the whole quickXorHash makes any prefix of it safe.
 function hexOf(hash) {
-  return Buffer.from(String(hash || ""), "base64").toString("hex");
+  return crypto
+    .createHash("sha1")
+    .update(String(hash || ""))
+    .digest("hex");
 }
 
 // Runs functions at most max at a time, in the order given
