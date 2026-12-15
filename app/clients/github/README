@@ -1,0 +1,84 @@
+GitHub
+------
+
+Syncs a site with a repository on GitHub, or with a folder inside one,
+through a GitHub App. People install the App on the repositories they choose
+and sign in with GitHub while setting up; Blot publishes what they push to
+the repository's default branch, and commits its own writes (draft previews,
+template files, uploads and imports) back to it.
+
+This is separate from the Git client (app/clients/git), which hosts a
+repository on Blot that people push to as a second remote.
+
+The plan is #3354. This folder holds the foundation: the GitHub API, the
+saved state and the webhook. Setup, the first transfer, push sync, Blot's
+writes, changes on GitHub and the hourly check arrive in later steps of it.
+Until then write, remove and disconnect throw "Not implemented yet".
+
+
+Modules
+-------
+
+api/            The only code that talks to GitHub.
+  request.js    HTTP to api.github.com and the OAuth endpoint: retries,
+                rate limits, error codes (GITHUB_NOT_FOUND and so on),
+                AbortSignal, pagination.
+  jwt.js        The App's JWT, which mints installation tokens.
+  tokens.js     Installation tokens (minted, cached in memory for their
+                hour, never stored) and the OAuth user token exchange and
+                refresh.
+  index.js      One helper per endpoint the client uses.
+database.js     The saved state in Redis: each site's record, the indexes
+                by repository, installation and GitHub user, and folder
+                claims, which refuse two sites overlapping folders in one
+                repository.
+events/         One handler per webhook event (push, installation,
+                installation_repositories, repository,
+                github_app_authorization). For now they only log.
+routes/         site.js: the public webhook, which checks the signature,
+                answers GitHub and hands the event to events/.
+                dashboard.js: the setup pages, to come.
+
+
+Saved state
+-----------
+
+blog:<id>:github                        hash, the site's record (see MODEL
+                                        in database.js)
+clients:github:repo:<repo_id>           hash, blogID -> folder in the repository
+clients:github:installation:<id>        set of blogIDs
+clients:github:user:<github_user_id>    set of blogIDs
+clients:github:repo:<repo_id>:lock      short lock while a folder is claimed
+
+The record holds the person's user and refresh tokens, used only while
+setting up. They are never logged. Installation tokens are never stored.
+
+
+The GitHub App
+--------------
+
+Two Apps under the blotcms organization: "Blot sync" (blot-sync) for
+production, installable on any account, and "Blot sync test"
+(blot-sync-test) for development. Each has its own credentials, set in
+/etc/blot/secrets.env or the local .env (see config/secrets.env.example):
+
+  BLOT_GITHUB_APP_ID, BLOT_GITHUB_APP_SLUG, BLOT_GITHUB_CLIENT_ID,
+  BLOT_GITHUB_CLIENT_SECRET, BLOT_GITHUB_PRIVATE_KEY (the PEM, base64 on one
+  line), BLOT_GITHUB_WEBHOOK_SECRET
+
+The client is registered (app/clients/index.js) only when all six are set.
+
+Settings each App expects on GitHub:
+
+- Callback URL: https://blot.im/clients/github/authenticate, and for
+  development https://blot.localhost/clients/github/authenticate (a browser
+  redirect, so it reaches the local stack directly).
+- "Request user authorization (OAuth) during installation" on, so
+  installing and signing in are one trip to GitHub.
+- Webhook URL: https://blot.im/clients/github/webhook, and for development
+  https://webhooks.blot.im/clients/github/webhook, which the relay
+  (app/clients/webhooks.js) forwards to the local stack. A secret is set.
+- Repository permissions: Contents read and write, Metadata read. Nothing
+  else.
+- Events: Push and Repository. Installation events arrive whatever is
+  picked.

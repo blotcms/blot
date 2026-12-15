@@ -99,6 +99,7 @@ module.exports = [
       "app/clients/dropbox/util/createClient.js",
       "app/clients/dropbox/util/loadClient.js",
       "app/clients/git/create.js",
+      "app/clients/github/**/*.js",
       "app/clients/git/store/objectStore/**/*.js",
       "app/clients/git/sync.js",
       "app/clients/google-drive/serviceAccount/**/*.js",

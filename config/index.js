@@ -404,6 +404,24 @@ module.exports = {
     })(),
   },
 
+  // The GitHub App the GitHub client (app/clients/github) syncs through. The
+  // private key is the App's PEM, base64-encoded on one line so it fits in an
+  // env file; it is decoded here, and left empty when unset.
+  github: {
+    app_id: process.env.BLOT_GITHUB_APP_ID || "",
+    app_slug: process.env.BLOT_GITHUB_APP_SLUG || "",
+    client_id: process.env.BLOT_GITHUB_CLIENT_ID || "",
+    client_secret: process.env.BLOT_GITHUB_CLIENT_SECRET || "",
+    private_key: (() => {
+      const encoded = (process.env.BLOT_GITHUB_PRIVATE_KEY || "").trim();
+      if (!encoded) return "";
+      // A PEM pasted as it is works too
+      if (encoded.startsWith("-----BEGIN")) return encoded;
+      return Buffer.from(encoded, "base64").toString("utf8");
+    })(),
+    webhook_secret: process.env.BLOT_GITHUB_WEBHOOK_SECRET || "",
+  },
+
   icloud: {
     secret: process.env.BLOT_ICLOUD_SERVER_SECRET,
     server_address: process.env.BLOT_ICLOUD_SERVER_ADDRESS,

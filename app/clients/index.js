@@ -29,6 +29,18 @@ if (config.icloud.server_address) {
   clients["icloud"] = require("./icloud");
 }
 
+// If the GitHub App's credentials are all set
+if (
+  config.github.app_id &&
+  config.github.app_slug &&
+  config.github.client_id &&
+  config.github.client_secret &&
+  config.github.private_key &&
+  config.github.webhook_secret
+) {
+  clients.github = require("./github");
+}
+
 // Demo local client
 if (config.environment === "development") {
   clients.local = require("./local");
