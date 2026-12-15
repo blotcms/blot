@@ -17,6 +17,7 @@ const fileFlags = require("models/file/flags");
 const RESYNC_REFUSALS = [
   "DROPBOX_TRANSFER_INCOMPLETE",
   "GITHUB_NOT_CONNECTED",
+  "GITHUB_SETUP_INCOMPLETE",
   "GOOGLE_DRIVE_FOLDER_MISSING",
   "ICLOUD_FOLDER_MISSING",
   "ICLOUD_SETUP_INCOMPLETE",
@@ -206,7 +207,9 @@ client_routes.post("/reset/resync", load.client, function (req, res, next) {
       // folder was trashed, deleted or unshared
       // (clients/google-drive/sync/resetFromDrive.js), iCloud when its folder
       // was deleted or its initial transfer hasn't finished
-      // (clients/icloud/resync.js). Surface that refusal
+      // (clients/icloud/resync.js), GitHub before a repository is chosen or
+      // while its setup is unfinished or failed (clients/github/resync.js).
+      // Surface that refusal
       // instead of falling through to Fix() and "Finished site rebuild"
       // below, which would make the refusal look like a successful resync.
       if (err && RESYNC_REFUSALS.includes(err.code)) {

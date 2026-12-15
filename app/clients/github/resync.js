@@ -9,7 +9,10 @@ const pull = require("./sync/pull");
 // summary, which the dashboard checks for changes (a missed push).
 //
 // A site with no repository yet has nothing to resync: it is refused with
-// GITHUB_NOT_CONNECTED, which the dashboard shows as the status.
+// GITHUB_NOT_CONNECTED, which the dashboard shows as the status. So is a site
+// whose setup hasn't finished or has failed: pull refuses it with
+// GITHUB_SETUP_INCOMPLETE, since a full pull would remove the files Blot's
+// folder has and GitHub hasn't been given yet.
 module.exports = async function resync(blogID, publish, update, signal) {
   const record = await database.get(blogID);
 

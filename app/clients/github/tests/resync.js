@@ -36,6 +36,45 @@ describe("github resync", function () {
     expect(error.code).toBe("GITHUB_NOT_CONNECTED");
   });
 
+  it("refuses a site whose setup is unfinished or failed", async function () {
+    const storage = require("storage/folder");
+    await storage.write(this.blog.id, "/a.md", "a");
+    spyOn(api, "installationToken").and.returnValue(Promise.resolve("t"));
+
+    for (const changes of [
+      { preparing: Date.now(), choosing: Date.now() },
+      { preparing: Date.now() },
+      { preparing: 0, error: "SETUP_FAILED" },
+    ]) {
+      await database.set(this.blog.id, {
+        installation_id: 1,
+        owner: "o",
+        repo: "r",
+        repo_id: 1e6 + Math.floor(Math.random() * 1e9),
+        branch: "main",
+        choosing: 0,
+        error: "",
+        ...changes,
+      });
+
+      let error;
+      try {
+        await resync(
+          this.blog.id,
+          () => {},
+          async () => {}
+        );
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error.code).toBe("GITHUB_SETUP_INCOMPLETE");
+      expect(await storage.exists(this.blog.id, "/a.md")).toBe(true);
+    }
+
+    expect(api.installationToken).not.toHaveBeenCalled();
+  });
+
   it("compares every file even when the tip is the last commit synced", async function () {
     const repoId = 1e6 + Math.floor(Math.random() * 1e9);
     spyOn(api, "installationToken").and.returnValue(Promise.resolve("t"));

@@ -171,8 +171,11 @@ const validateAllBlogs = async () => {
           checkedBlogs -= 1;
           continue;
         }
-        // Disabled since the sweep started
-        if (/^Cannot sync blog/.test(err.message)) {
+        // Disabled since the sweep started, or setup began meanwhile
+        if (
+          /^Cannot sync blog/.test(err.message) ||
+          err.code === "GITHUB_SETUP_INCOMPLETE"
+        ) {
           checkedBlogs -= 1;
           continue;
         }

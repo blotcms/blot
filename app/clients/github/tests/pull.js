@@ -572,6 +572,62 @@ describe("github pull", function () {
       expect((await database.get(this.blog.id)).error).toBe("SOURCE_MISSING");
     });
 
+    it("takes a missing folder for empty when Blot's folder has no files", async function () {
+      await connect.call(this, { path: "docs", error: "SOURCE_MISSING" });
+      await storage.write(this.blog.id, "/.DS_Store", "x");
+
+      tip("c1", "t1");
+      level("t1", [file("README.md", "readme")]);
+
+      const summary = await run.call(this);
+
+      expect(summary.removed).toBe(0);
+      const record = await database.get(this.blog.id);
+      expect(record.error).toBe("");
+      expect(record.last_commit_sha).toBe("c1");
+    });
+
+    it("refuses while setup's first copy hasn't finished", async function () {
+      await connect.call(this, { preparing: Date.now() });
+      await storage.write(this.blog.id, "/a.md", "a");
+
+      let error;
+      try {
+        await run.call(this);
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error.code).toBe("GITHUB_SETUP_INCOMPLETE");
+      expect(await storage.exists(this.blog.id, "/a.md")).toBe(true);
+    });
+
+    it("refuses after setup failed", async function () {
+      await connect.call(this, { error: "SETUP_FAILED" });
+      await storage.write(this.blog.id, "/a.md", "a");
+
+      let error;
+      try {
+        await run.call(this);
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error.code).toBe("GITHUB_SETUP_INCOMPLETE");
+      expect(await storage.exists(this.blog.id, "/a.md")).toBe(true);
+      expect((await database.get(this.blog.id)).error).toBe("SETUP_FAILED");
+    });
+
+    it("runs for setup's own copy", async function () {
+      await connect.call(this, { preparing: Date.now() });
+      tip("c1", "t1");
+      listing("t1", []);
+
+      await run.call(this, { full: true, setup: true });
+
+      expect((await database.get(this.blog.id)).last_commit_sha).toBe("c1");
+    });
+
     it("keeps the time a problem began", async function () {
       await connect.call(this, { error: "SOURCE_MISSING", error_since: 1234 });
       nock(API).get("/repos/o/r/branches/main").reply(404, {});

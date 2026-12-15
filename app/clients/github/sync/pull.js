@@ -39,7 +39,11 @@ const { Limiter, Serial } = require("./limit");
 // branch, repository or folder, or revoked access, saves an error on the
 // record (SOURCE_MISSING, REAUTH_REQUIRED) for the health issues to show and
 // leaves the folder alone. An empty repository is not missing: it has no
-// files.
+// files. Nor is a folder missing from the repository while Blot's folder has
+// no files: there is nothing to remove, so it is taken for an empty folder.
+//
+// Nothing is pulled while setup is unfinished (preparing, or SETUP_FAILED):
+// it refuses with GITHUB_SETUP_INCOMPLETE, except for setup's own copy.
 //
 // last_commit_sha is saved only once every change is in the folder and
 // queued to build (folder.queue), so a sync that is killed or can't reach
@@ -95,6 +99,9 @@ module.exports = async function pull(blogID, options = {}) {
     // The hourly check passes false: last_sync marks a site as recently
     // synced by a push, which its own walk must not refresh
     stampLastSync = true,
+    // Only setup's first copy (setup/transfer.js) passes true: it is the one
+    // pull allowed while the setup is unfinished
+    setup = false,
   } = options;
 
   const summary = {
@@ -114,6 +121,17 @@ module.exports = async function pull(blogID, options = {}) {
     throw coded(
       "GITHUB_NOT_CONNECTED",
       "This site isn't connected to a repository on GitHub yet"
+    );
+  }
+
+  // Until setup's first copy has finished, Blot's folder may hold the files
+  // the person chose to keep, and a pull would remove those GitHub lacks.
+  // Checked here, under the folder lock, so every caller is covered: Resync
+  // shows the message, the webhook's sync and the hourly check skip the site.
+  if (!setup && (record.preparing || record.error === "SETUP_FAILED")) {
+    throw coded(
+      "GITHUB_SETUP_INCOMPLETE",
+      "Finish setting up GitHub before syncing this site"
     );
   }
 
@@ -192,9 +210,15 @@ module.exports = async function pull(blogID, options = {}) {
       remote = await readFolder(token, owner, repo, tip.tree_sha, folderPath, {
         signal,
       });
-      // The repository is there but not the folder: leave the site alone
-      if (!remote)
-        throw new SourceMissing("The folder is not in the repository");
+      // The repository is there but not the folder. With files in Blot's
+      // folder, the folder was deleted or renamed on GitHub: leave the site
+      // alone. With none, there is nothing to lose: it is an empty folder,
+      // as for a site set up with a folder nobody has pushed to yet.
+      if (!remote) {
+        if (await hasLocalFiles())
+          throw new SourceMissing("The folder is not in the repository");
+        remote = new Map();
+      }
     }
 
     check();
@@ -355,6 +379,14 @@ module.exports = async function pull(blogID, options = {}) {
     if (!record.path) return name;
     const prefix = record.path + "/";
     return name.startsWith(prefix) ? name.slice(prefix.length) : null;
+  }
+
+  // Whether Blot's folder has a file a full comparison would look at
+  async function hasLocalFiles() {
+    for await (const path of localFiles()) {
+      if (!shouldIgnoreFile(path.replace(/^\/+/, ""))) return true;
+    }
+    return false;
   }
 
   async function* localFiles() {
