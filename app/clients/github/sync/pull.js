@@ -43,9 +43,11 @@ const { Limiter, Serial } = require("./limit");
 //
 // last_commit_sha is saved only once every change is in the folder and
 // queued to build (folder.queue), so a sync that is killed or can't reach
-// Redis is repeated by the next. It is also left where it was when a file
-// failed to download, so the next sync tries the range again (files already
-// in place are skipped by their hash).
+// Redis is repeated by the next. A file that failed to download doesn't hold
+// it back: keeping the old commit would make every later push compare from
+// further back, and one file that always fails would push every sync onto a
+// full comparison. The failure is in the summary, and the hourly full walk
+// (init.js), which a recently synced site always gets, tries the file again.
 
 // GitHub's limit for a blob in the API, and the size Blot syncs
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -252,11 +254,8 @@ module.exports = async function pull(blogID, options = {}) {
 
       check();
 
-      const changes = { error: "" };
-      if (!summary.failed) {
-        changes.last_commit_sha = tip ? tip.sha : "";
-        if (stampLastSync) changes.last_sync = Date.now();
-      }
+      const changes = { error: "", last_commit_sha: tip ? tip.sha : "" };
+      if (stampLastSync) changes.last_sync = Date.now();
       await database.set(blogID, changes);
 
       complete = !candidates && !summary.failed;

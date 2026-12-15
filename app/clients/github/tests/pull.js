@@ -560,9 +560,9 @@ describe("github pull", function () {
       expect(statuses).toContain("Couldn't download /bad.md");
       expect(queued).toEqual(["/good.md"]);
 
-      // The next sync tries the range again
+      // The commit is saved anyway: the hourly full walk retries the file
       const record = await database.get(this.blog.id);
-      expect(record.last_commit_sha).toBe("");
+      expect(record.last_commit_sha).toBe("c1");
     });
 
     it("does not save the commit when Redis can't take a queue write", async function () {
