@@ -12,8 +12,8 @@ repository on Blot that people push to as a second remote.
 
 The plan is #3354. This folder holds the foundation: the GitHub API, the
 saved state and the webhook. Setup, the first transfer, push sync, Blot's
-writes, changes on GitHub and the hourly check arrive in later steps of it.
-Blot's writes (below) are in place; disconnect throws "Not implemented yet".
+writes, changes on GitHub (below), disconnect and the hourly check arrive in
+later steps of it.
 
 
 Modules
@@ -208,6 +208,41 @@ may be incomplete. Each site gets a follow-up in Redis before GitHub is
 answered (routes/site.js waits for that, at most about three seconds), and
 the syncs run without being waited for. sync/index.js owns the follow-up,
 and so coalesces pushes that arrive during a sync.
+
+Changes on GitHub
+-----------------
+
+GitHub tells the webhook (events/) when the App or a repository changes. Each
+handler finds the sites by the IDs it was sent (installation, repository or
+GitHub user, through the indexes in database.js) and saves what it found on
+the site's record, for getHealth.js to show. getHealth never calls GitHub.
+
+installation deleted, suspend   every site on it gets REAUTH_REQUIRED and the
+                                installation token is forgotten
+installation unsuspend          that error is cleared and each site syncs
+installation_repositories       removed: sites on those repositories get
+                                SOURCE_MISSING; added: sites with that error
+                                are cleared and synced
+repository renamed/transferred  owner and repo saved (the ID finds the site)
+repository deleted              SOURCE_MISSING
+repository edited               a new default branch is saved, the last
+                                commit forgotten so the next pull compares
+                                every file, and the site syncs
+repository archived             logged only: writes fail and show as errors
+github_app_authorization        revoked: the person's user and refresh tokens
+                                are removed. Syncs use installation tokens,
+                                so the sites keep syncing and show no error
+
+Syncs go through the follow-up (sync/index.js), so a held lock leaves a
+follow-up. An error set here or by pull.js is cleared by the next successful
+pull, which writes error: "" (also when there are no new commits), so a
+site heals itself once access is back. getHealth also reports SETUP_FAILED
+as a sync problem and a record with preparing set as syncing.
+
+disconnect.js takes the folder lock from any sync (sync/seize.js), clears
+the site's client, drops the record, its claim and index entries and the
+hashes, then removes placeholders. It doesn't uninstall the App or touch the
+repository, and works with no record or a half-made one.
 
 The hourly check (init.js, 15 minutes past) pulls each site under its lock:
 every file for a site synced in the last hour, otherwise from its last
