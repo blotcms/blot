@@ -348,8 +348,12 @@ dashboard.use(function (err, req, res, next) {
     } catch (e) {}
 
     res.clearCookie("signed_into_blot", { domain: "", path: "/" });
+    // Encoded, or a query string in the URL (an OAuth return's code and
+    // state) would be split into the log-in page's own parameters
     return res.redirect(
-      "/log-in?then=" + req.originalUrl + (from ? "&from=" + from : "")
+      "/log-in?then=" +
+        encodeURIComponent(req.originalUrl) +
+        (from ? "&from=" + encodeURIComponent(from) : "")
     );
   }
 
