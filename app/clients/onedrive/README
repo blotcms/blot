@@ -1,0 +1,154 @@
+# OneDrive client
+
+Syncs a site's folder with a folder in the person's OneDrive, through Microsoft Graph. Plan and grant: blotcms/blot#3361.
+
+- Personal Microsoft accounts only (the `consumers` authority). Work and school accounts need publisher verification, which needs a registered business.
+- Delegated scopes `Files.ReadWrite.AppFolder offline_access User.Read`. Blot sees only its app folder, `/Apps/Blot` in production and `/Apps/Blot Dev` in development, and each site gets a folder inside it.
+- Shaped like the Dropbox client: OAuth, a token per site, a webhook that says "something changed", a delta that says what. Like Google Drive, Graph identifies items by ID, so the client keeps an ID map to know paths.
+
+## What Graph does (checked against a real account, 15 Dec 2026)
+
+- `GET /me` needs `User.Read`. `GET /me/drive` is refused (403) with the app folder scope, so the client never asks for drive or quota details.
+- `GET /me/drive/special/approot` returns the app folder (and creates it the first time). Create folders inside it by ID: `POST /me/drive/items/{approotId}/children`. The same POST to `/me/drive/special/approot/children` fails with 400.
+- `PUT /me/drive/items/{folderId}:/a/b/c.txt:/content` creates the missing folders `a` and `b`. Simple PUT takes up to 250 MB, more than Blot's largest file.
+- Delta works on any folder with the app folder scope: `GET /me/drive/items/{folderId}/delta`. The first call lists the folder itself and everything in it. Later calls, from the stored `@odata.deltaLink`, list what changed. `?token=latest` returns no items and a delta link for "now".
+- A renamed or moved folder appears alone: its descendants don't. A deleted item has its `id`, `parentReference.id` and the `deleted` facet, but no `name`. Track items by ID, never by path.
+- Personal accounts give only `file.hashes.quickXorHash` (no SHA-1). `util/quickXorHash.js` computes it and matches Graph byte for byte.
+- `GET /me/drive/items/{id}/content` answers 302 to a short-lived pre-authenticated URL. Follow it without the Authorization header.
+- Change notifications: a subscription on a folder ID is refused ("resource is not supported"). One on `/me/drive/special/approot` is accepted, so there is one subscription per Microsoft account, covering every site on it. Graph validates the notification URL by POSTing `?validationToken=...` and expects it echoed as `text/plain` within 10 seconds. Notifications carry no detail, so each one means "run delta for the sites on this account". Driveitem subscriptions last at most 42,300 minutes and are renewed with `PATCH /subscriptions/{id}`.
+- Names OneDrive refuses: `" * : < > ? / \ |`, leading or trailing spaces, `_vti_`, and device names such as `con`. Uploads of such names fail with 400 or 403.
+- Throttling is 429 or 503 with `Retry-After` in seconds.
+
+## Layout
+
+```
+index.js                 client export
+database.js              Redis: the site's account row, the account's sites, subscriptions
+items.js                 Redis: the site's item map (ID -> name, parent, kind, hash)
+getHealth.js             health from the account row
+getFolderUrl.js          the folder's webUrl
+disconnect.js            seize the lock, drop everything, delete the subscription if last site
+write.js, remove.js      OneDrive first, then Blot's folder
+init.js                  scheduled jobs: renew subscriptions, hourly catch-up, startup resume
+sync/index.js            one sync: delta -> item map -> changes -> Blot's folder
+sync/resolve.js          pure: item map -> path listing, and the diff between two listings
+sync/reset-from-blot.js  first transfer: upload Blot's folder to OneDrive
+sync/reset-to-blot.js    full resync: re-enumerate OneDrive and make Blot's folder match (the resync export)
+subscriptions.js         create, renew and delete the account's subscription
+routes/dashboard.js      setup steps, settings page, disconnect
+routes/site.js           OAuth callback, webhook
+routes/setup.js          the setup sequence run after sign-in
+util/graph.js            Graph requests: auth, retries, throttling, download, upload
+util/oauth.js            authorize URL, code exchange, refresh
+util/getAccessToken.js   cached access token, refreshed and rotated as needed
+util/classifyError.js    which errors need the person, as health codes
+util/persistError.js     store a classified error on the account row
+util/constants.js        scopes, limits, names
+util/quickXorHash.js     OneDrive's content hash
+util/titleToFolder.js    a site's title as a folder name
+util/validName.js        whether OneDrive accepts a path
+views/                   dashboard pages
+tests/                   specs
+```
+
+## Redis
+
+All per-site keys start with `blog:<blogID>:onedrive:` so removing a site removes them.
+
+- `blog:<blogID>:onedrive:account`, hash. Fields, all stored as strings and typed on read:
+  - `account_id` (Graph user id), `email`, `name`
+  - `refresh_token`, `access_token`, `access_token_expires` (ms)
+  - `approot_id`, `folder_id`, `folder` (the folder's name inside the app folder), `folder_url` (its `webUrl`)
+  - `delta_link`
+  - `transfer_pending` (boolean, true until the first transfer has finished)
+  - `error_code` (number: 401 for sign-in, 404 for a missing folder, 507 for a full OneDrive, 0 for none), `error_source` (`auth`, `delta`, `apply`), `error_since` (ms)
+  - `last_sync` (ms)
+- `blog:<blogID>:onedrive:items`, hash, item ID -> JSON `{"n": name, "p": parent ID, "d": 1 for a folder, "h": quickXorHash, "s": size}`. The site's folder itself is not in the map: its ID is `folder_id`.
+- `clients:onedrive:account:<accountID>:blogs`, set of site IDs on that Microsoft account.
+- `clients:onedrive:account:<accountID>:subscription`, hash `{id, expires, blog}`: the account's subscription, and the site whose token renews it.
+- `clients:onedrive:subscription:<subscriptionID>`, string: the account ID, for the webhook.
+
+## Interfaces
+
+Every function is async and throws on error; none takes a callback.
+
+`database.js`
+- `get(blogID)` -> account object (typed, with defaults) or null
+- `set(blogID, changes)` -> merges `changes` into the row; adds the site to its account's set; `error_code: 0` clears `error_source` and `error_since`
+- `setError(blogID, classification)` -> stores `error_code`/`error_source`, keeping `error_since` if the same error repeats
+- `drop(blogID)` -> deletes the row and the item map, removes the site from its account's set
+- `listBlogs(accountID)` -> site IDs whose `blog.client` is `onedrive`
+- `getSubscription(accountID)`, `setSubscription(accountID, {id, expires, blog})`, `dropSubscription(accountID)`, `accountForSubscription(subscriptionID)`, `listSubscriptions()` -> `[{accountID, id, expires, blog}]`
+
+`items.js`
+- `load(blogID)` -> `Map(id -> {n, p, d, h, s})`
+- `save(blogID, changed: Map, removed: id[])` -> HSET and HDEL in one MULTI
+- `replace(blogID, map)` -> the whole map at once (after a full enumeration)
+- `drop(blogID)`
+
+`util/graph.js`, built per site: `const graph = await Graph(blogID, { signal })`
+- `graph.request(method, path, { body, headers, query })` -> parsed JSON (or null for 204). `path` is relative to `https://graph.microsoft.com/v1.0` or a full URL (next and delta links). Retries 429 and 5xx honouring `Retry-After` (at most 5 attempts), refreshes the token once on 401, aborts with `signal`. Throws an Error with `.status`, `.code` (Graph's `error.code`) and, for 410, `.location`.
+- `graph.download(itemID)` -> a readable stream of the file's bytes (follows the 302 without Authorization)
+- `graph.upload(parentID, relativePath, bodyBufferOrStream, size)` -> the created or replaced driveItem
+- `graph.delete(itemID)` -> resolves; a 404 counts as done
+- `graph.account` -> the account row it was built from
+
+`util/oauth.js`
+- `authorizeUrl({ redirectUri, state })`, `exchangeCode({ code, redirectUri })` -> `{access_token, refresh_token, expires_in}`, `refresh(refreshToken)` -> the same shape (Microsoft rotates refresh tokens: always store the new one)
+- `redirectUri()` -> `https://<config.host or relay host in development>/clients/onedrive/authenticate`
+
+`util/getAccessToken.js`
+- `getAccessToken(blogID, { signal })` -> a valid access token, refreshing when it expires within 5 minutes and saving the rotated refresh token. A rejected refresh (`invalid_grant`) persists `error_code: 401` and throws with `.status = 401`.
+
+`util/classifyError.js`
+- `SOURCES = { AUTH, DELTA, APPLY }`
+- `classify(err, source)` -> `{ persist, healthCode, status, source }`: 401 or `invalid_grant` -> REAUTH_REQUIRED; 404 on the site's folder (source DELTA) -> SOURCE_MISSING; 507 or `quotaLimitReached`/`insufficientStorage` -> QUOTA_EXCEEDED; anything else is transient
+- `issueFromAccount(account)` -> a health issue or null
+
+`subscriptions.js`
+- `ensure(blogID)` -> makes sure the site's Microsoft account has a live subscription on `/me/drive/special/approot`, creating one with the site's token if there is none or it has expired. The notification URL is `https://<config.host, or config.webhooks.relay_host in development>/clients/onedrive/webhook` and `clientState` is `config.onedrive.webhook_secret`.
+- `renewAll()` -> renews every subscription expiring within 3 days to 42,000 minutes from now (`PATCH`), recreating it if Graph answers 404, and moving it to another site on the account if its renewing site has gone
+- `release(blogID, accountID)` -> called by disconnect after the site has left the account's set: deletes the subscription if no site is left on the account, otherwise hands renewal to one that is
+
+`sync/index.js`
+- `syncBlog(blogID, { full = false, publish, signal })` runs inside the caller's lock and resolves to `{ downloaded, removed, moved, createdDirs, skipped, failed }`. Exported as `sync(blogID)` that takes the lock itself (via `require("sync")`), for the webhook and the hourly catch-up.
+
+`index.js`
+
+```js
+module.exports = {
+  display_name: "OneDrive",
+  description: "A file storage and synchronization service from Microsoft",
+  hidden: !config.onedrive.enabled, // left out of the dashboard's list of clients until launch
+  init: require("./init"),
+  disconnect: require("./disconnect"),
+  resync: require("./sync/reset-to-blot"), // (blogID, publish, update, signal) -> summary, under the caller's lock
+  remove: require("./remove"),
+  write: require("./write"),
+  site_routes: require("./routes/site"),
+  dashboard_routes: require("./routes/dashboard"),
+  getHealth: require("./getHealth"),
+  getFolderUrl: require("./getFolderUrl"),
+};
+```
+
+`sync/reset-from-blot.js`
+- `resetFromBlot(blogID, folder, { signal })` -> under the caller's lock: uploads every file in Blot's folder to the site's OneDrive folder (skipping placeholders, ignored names and names OneDrive refuses, with a status line for each), then runs a full enumeration so the item map and `delta_link` match what is there, then sets `transfer_pending: false`. A file that fails leaves `transfer_pending` true and throws an error with `code: "ONEDRIVE_TRANSFER_INCOMPLETE"`.
+
+## How a sync works
+
+1. Load the account. Skip if `transfer_pending`.
+2. Page through delta from `delta_link` (or from the folder's first delta when there is none, or `full` is set). Keep the last occurrence of each item. A 410 restarts from its `Location` as a full enumeration.
+3. If the site's folder itself is deleted, persist SOURCE_MISSING and stop.
+4. Apply the changes to a copy of the stored item map (a full enumeration starts from an empty map).
+5. `resolve` both maps to `path -> {id, dir, hash, size}` listings, dropping items whose parents don't lead to the folder, and diff them:
+   - an ID present in both at different paths is a move: `storage.move`, no download, both paths queued
+   - paths only in the old listing are removed (deepest first)
+   - folders only in the new listing are created
+   - files new or with a different hash are downloaded
+   In a full enumeration the old listing is Blot's folder as it stands, and a file whose content already matches (`clients/util/remoteHashes`, keyed on the local SHA-1) is not downloaded.
+6. Ignored names (`clients/util/shouldIgnoreFile`) are left out. Files over the size limit get a `SYNC_TOO_LARGE` placeholder.
+7. Each changed path goes to `folder.queue`, with `folder.expect` for the count; downloads run four at a time and write through `storage/folder`.
+8. Only then save the item map, `delta_link`, `last_sync`, and clear the error.
+
+`write` uploads first, records the returned item in the map, then writes Blot's folder, so the delta that echoes Blot's own upload finds nothing to do. `remove` deletes in OneDrive first, then in Blot's folder.
