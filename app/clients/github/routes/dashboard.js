@@ -124,13 +124,14 @@ dashboard.get("/", async function (req, res, next) {
 });
 
 // A connected site GitHub has cut off (the App uninstalled or suspended, the
-// repository or folder gone) connects again through the same steps:
-// /connect, then /choose, whose POST claims the folder afresh
+// repository or folder gone, or the person who connected it can no longer
+// push to it) connects again through the same steps: /connect, then
+// /choose, whose POST claims the folder afresh and saves the new person and
+// a cleared error
+const RECONNECT_CODES = ["REAUTH_REQUIRED", "SOURCE_MISSING", "ACCESS_LOST"];
+
 function needsReconnect(record) {
-  return (
-    !!record &&
-    (record.error === "REAUTH_REQUIRED" || record.error === "SOURCE_MISSING")
-  );
+  return !!record && RECONNECT_CODES.includes(record.error);
 }
 
 dashboard.get("/connect", function (req, res) {

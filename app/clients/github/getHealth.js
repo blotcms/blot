@@ -17,6 +17,27 @@ module.exports = async function getHealth(blogID) {
 
   if (!record) return health.ok();
 
+  // The person who connected the site can no longer push to the repository
+  // (access.js). Shown as Reconnect required: reconnecting with an account
+  // that can push clears it.
+  if (record.error === "ACCESS_LOST") {
+    const who = record.github_login ? ", " + record.github_login + "," : "";
+    return health.error([
+      {
+        code: health.CODES.REAUTH_REQUIRED,
+        message:
+          "The GitHub account that connected this site" +
+          who +
+          " can no longer push to " +
+          record.owner +
+          "/" +
+          record.repo +
+          ". Reconnect with an account that can.",
+        since: record.error_since || undefined,
+      },
+    ]);
+  }
+
   if (record.error === "REAUTH_REQUIRED" || record.error === "SOURCE_MISSING") {
     return health.error([
       {
