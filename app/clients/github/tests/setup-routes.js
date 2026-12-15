@@ -227,7 +227,7 @@ describe("github setup routes", function () {
         const res = await get("/redirect");
 
         expect(res.status).toBe(302);
-        const location = new URL(where(res));
+        const location = new URL(res.headers.get("location"));
         expect(location.origin + location.pathname).toBe(
           "https://github.com/login/oauth/authorize"
         );
