@@ -186,6 +186,8 @@ Fix sitemap addresses in the bundled templates
 Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
+Explain what to do when a sign-in to Microsoft or Dropbox takes too long
+- Found 15 Dec 2026 while testing OneDrive (#3366). The cookie naming the site to connect lasts 15 minutes, so someone who takes longer on Microsoft's or Dropbox's sign-in page comes back to a bare 500 "No blog to authenticate" (`routes/site.js` in both clients). Send them to their sites with a note to start the connection again instead.
 ---
 
 Make Google Drive syncs cheaper once the change sources are measured
@@ -1587,19 +1589,6 @@ Turn more file types into posts
 Add more ways to sync a site
 - Write new clients to sync blog folders 
 - Add a generic 'use your ai agent' client which lets you copy paste a prompt that configures a site with the git client behind the scenes
-- Add [OneDrive](https://onedrive.com) client
-  - Tell [Nenad](message:%3CAS2PR10MB6709557725D0F1E7F9ED1D7DFF2F2@AS2PR10MB6709.EURPRD10.PROD.OUTLOOK.COM%3E)
-  - Tell [John](message:%3CCABTvy23Q4Mpj-c4Fr%2BT6M2-h93bERFx%3Dvvt%2BEnHFfSZ5%2B5KAHQ@mail.gmail.com%3E) 
-  - Tell [Shantesh](message:%3CBN6PR03MB29646839483EBDEB73EB75B1F9C40@BN6PR03MB2964.namprd03.prod.outlook.com%3E)
-  - Tell [Nathan](message:%3Cfc2f94bc-5b84-4149-99b4-5adf924d0bdb@getmailbird.com%3E)
-  - Tell [ekskog](message:%3CRwdymfJ-bsxs-Mt5B5se52ifqLA8xnyKCh6uAXgcVAXF8sJ6oWbbIB8hi9mbXO6PxVPX8abm7HbebnTuuMK12Q%3D%3D@protonmail.ch%3E)  
-  - Tell [John](https://twitter.com/seismonerd/status/1096862510404128768)  
-  - Tell [Simon](message:%3CCABTvy22VByjfNLj0%3DmxoqpMygzyDu%2B7UTC7X-wqh7oKxV81ktQ@mail.gmail.com%3E)  
-  - Tell [Andrew](message:%3CCABTvy22poXMeUH3Sv_sSnDrL0J5fqDo-TF6v3xFDAOdNtWs8vA@mail.gmail.com%3E)  
-  - Tell [Naveen](message:%3CCABTvy20zOkdq47PuXZD1ONJbi4jrzVeeeFAnVFv8QFi9G4ROYA@mail.gmail.com%3E)  
-  - Tell [Emad](message:%3CCABTvy23jTK%3Djs2M0J_89LUyxmUamQG7nHpT3%2BgpdG6zVFNc5%2Bg@mail.gmail.com%3E)  
-  - Tell [John](message:%3CCABTvy21HOcTH1%3DMxmz5rFAh_63%2B4WTX_f6HaNcw9naZuEMixuQ@mail.gmail.com%3E)
-  - If OneDrive for Business is supported tell [Josh](message:%3CCABTvy21NjTtFO74TM5%3DTyWJWNuWfCm8dKcSK1%2BigL2%3DPwxUj8A@mail.gmail.com%3E)
 - Add Apple Notes client
   - Tell [Håvard](message:%3CCABTvy21kiz4yWJov1C%2BfGsKqHS3qDXMYcnVJ9_bfRhX5PczH-Q@mail.gmail.com%3E)
 - [rsync]()
