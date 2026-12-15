@@ -150,7 +150,7 @@ async function convert(blog, path, contents, extra = {}) {
 
     if (!plugin.render) continue;
 
-    if (plugin.optional && !plugin.alwaysRender && !enabled[id]) {
+    if (plugin.optional && !plugin.setByTemplate && !enabled[id]) {
       continue;
     }
 
@@ -310,7 +310,10 @@ function loadPlugins(plugins) {
     _list[name] = plugin;
 
     // Push this plugin to the list of
-    // default plugins for each user
+    // default plugins for each user. Templates turn a setByTemplate plugin
+    // on or off, so blogs store nothing for it
+    if (plugin.setByTemplate) return;
+
     defaultPlugins[name] = {
       enabled: plugin.isDefault,
       options: _.cloneDeep(plugin.options || {}),

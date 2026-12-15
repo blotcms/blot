@@ -1,4 +1,5 @@
-// Gives blogs' copies of bundled templates their image zoom switch (#3351).
+// Gives blogs' templates an explicit image_zoom, before the Zoomer site
+// setting is removed and only templates decide (#3351).
 //
 // Bundled templates now declare image_zoom, which their settings page shows
 // as a "Zoom images" switch, and a blog's new copy starts from the blog's old
@@ -7,10 +8,21 @@
 // writes the blog's setting into each such copy, so the switch appears and
 // the site looks exactly as it did.
 //
-// Only copies stored in Redis: a template in the blog's folder (localEditing)
-// is the customer's file, and keeps following the blog's setting. Copies of
-// bundled templates that don't declare image_zoom (Keynote, Gallery, Album)
-// and templates not copied from a bundled one are left alone too.
+// Once the site setting goes, a template without image_zoom has no zoom. So
+// for a blog with Zoomer on, every template it owns that lacks image_zoom
+// gets image_zoom: true too: copies of retired bundled templates and of
+// Keynote, Gallery and Album, and templates not copied from a bundled one.
+// For a blog with Zoomer off they are left alone: no image_zoom already
+// means no zoom.
+//
+// Only templates stored in Redis. A template in the blog's folder
+// (localEditing) is the customer's file and is never written: those sites
+// lose zoom when the site setting goes, as the maintainer chose.
+//
+// A blog with Zoomer on that runs a bundled template directly can't be given
+// a value (the bundled template is shared, and defaults to no zoom), so it is
+// listed: give it its own copy with image_zoom: true before the site setting
+// goes.
 //
 // The value written is the one the template already resolves to, so pages
 // don't change: no manifest rebuild. The blog's cacheID is still bumped when
@@ -21,6 +33,7 @@
 // Dry run by default. Pass --apply to write.
 // Usage: node scripts/template/backfill-image-zoom.js [--apply]
 
+const eachBlog = require("../each/blog");
 const eachTemplate = require("../each/template");
 const Template = require("models/template");
 
@@ -34,6 +47,7 @@ const totals = {
   folder: 0,
   notBundled: 0,
   noSwitch: 0,
+  bundledInstalled: 0,
   hasValue: 0,
   toWrite: 0,
   on: 0,
@@ -72,6 +86,17 @@ async function valueFor(blog, template) {
     return;
   }
 
+  const locals = template.locals || {};
+
+  if (typeof locals.image_zoom === "boolean") {
+    totals.hasValue++;
+    return;
+  }
+
+  const zoom = blog.plugins && blog.plugins.zoom;
+
+  if (zoom && zoom.enabled) return true;
+
   const source = template.cloneFrom;
 
   if (typeof source !== "string" || !source.startsWith("SITE:")) {
@@ -84,16 +109,25 @@ async function valueFor(blog, template) {
     return;
   }
 
-  const locals = template.locals || {};
+  return false;
+}
 
-  if (typeof locals.image_zoom === "boolean") {
-    totals.hasValue++;
-    return;
-  }
-
+// Every blog, including those that own no templates
+function checkInstalled(blog) {
   const zoom = blog.plugins && blog.plugins.zoom;
+  const installed = blog.template;
 
-  return !!(zoom && zoom.enabled);
+  if (
+    zoom &&
+    zoom.enabled &&
+    typeof installed === "string" &&
+    installed.startsWith("SITE:")
+  ) {
+    totals.bundledInstalled++;
+    console.log(
+      `Zoomer on, running ${installed} directly: ${blog.id} (needs its own copy)`
+    );
+  }
 }
 
 async function processTemplate(blog, listed) {
@@ -137,12 +171,14 @@ async function main() {
   );
 
   await eachTemplate((user, blog, template) => processTemplate(blog, template));
+  await eachBlog((user, blog) => checkInstalled(blog));
 
   console.log(
     `Templates seen: ${totals.seen}.`,
     `In folders: ${totals.folder}.`,
     `Not copied from a bundled template: ${totals.notBundled}.`,
     `Copies of templates without the switch: ${totals.noSwitch}.`,
+    `Zoomer on and running a bundled template directly: ${totals.bundledInstalled}.`,
     `Already set: ${totals.hasValue}.`,
     `To set: ${totals.toWrite} (${totals.on} on).`,
     apply ? `Written: ${totals.written}. Failed: ${totals.failed}.` : ""

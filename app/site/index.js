@@ -53,6 +53,7 @@ site.use(
     allow: [
       startsWith("/dropbox/webhook"),
       startsWith("/github/webhook"),
+      startsWith("/onedrive/webhook"),
       startsWith("/google-drive/webhook/"),
       (req) =>
         req.path.startsWith("/git/") && req.path.endsWith("/git-upload-pack"),

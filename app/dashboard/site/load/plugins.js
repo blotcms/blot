@@ -55,9 +55,8 @@ function loadCategories(blog) {
       options: defaultList[i]?.options || {},
     };
 
-    // A setting that has moved elsewhere shows only while it is on, so a
-    // blog that relies on it can still turn it off
-    if (plugins[i].hiddenWhenOff && !pluginState.enabled) {
+    // Templates turn this one on or off, not the site settings
+    if (plugins[i].setByTemplate) {
       delete plugins[i];
       continue;
     }

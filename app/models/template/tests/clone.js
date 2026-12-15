@@ -21,30 +21,19 @@ describe("template", function () {
     expect(meta.locals.favicon).toEqual(favicon);
   });
 
-  it("starts a copy of a bundled template with zoom as the blog has it", async function () {
-    const name = "zoomsource" + Date.now();
-    const source = await create("SITE", name, {
-      locals: { image_zoom: true },
+  it("copies image_zoom from the template, whatever the blog's old setting", async function () {
+    const source = await create("SITE", "zoomsource" + Date.now(), {
+      locals: { image_zoom: false },
     });
-
-    const off = await create(this.blog.id, "zoomoff", { cloneFrom: source.id });
-    expect((await getMetadataAsync(off.id)).locals.image_zoom).toBe(false);
 
     await this.blog.update({
       plugins: { ...this.blog.plugins, zoom: { enabled: true, options: {} } },
     });
 
-    const on = await create(this.blog.id, "zoomon", { cloneFrom: source.id });
-    expect((await getMetadataAsync(on.id)).locals.image_zoom).toBe(true);
-
-    // A copy of the blog's own copy keeps that copy's value
-    await require("../setMetadata")(off.id, {
-      locals: { image_zoom: false },
+    const copy = await create(this.blog.id, "zoomcopy", {
+      cloneFrom: source.id,
     });
-    const again = await create(this.blog.id, "zoomagain", {
-      cloneFrom: off.id,
-    });
-    expect((await getMetadataAsync(again.id)).locals.image_zoom).toBe(false);
+    expect((await getMetadataAsync(copy.id)).locals.image_zoom).toBe(false);
   });
 
   it("generates different CDN hashes for cloned templates", async function () {

@@ -4,10 +4,15 @@ describe("templatePlugins", function () {
   const on = { zoom: { enabled: true, options: {} }, katex: { enabled: true } };
   const off = { zoom: { enabled: false, options: {} } };
 
-  it("uses the blog's setting when the template has no image_zoom", function () {
-    expect(templatePlugins({ plugins: on }, { locals: {} })).toBe(on);
+  it("has no zoom when the template has no image_zoom, whatever the blog's old setting", function () {
+    expect(templatePlugins({ plugins: on }, { locals: {} }).zoom.enabled).toBe(
+      false
+    );
     expect(templatePlugins({ plugins: off }, { locals: {} })).toBe(off);
-    expect(templatePlugins({ plugins: on }, undefined)).toBe(on);
+    expect(templatePlugins({ plugins: on }, undefined).zoom.enabled).toBe(
+      false
+    );
+    expect(on.zoom.enabled).toBe(true);
   });
 
   it("turns zoom on when the template's image_zoom is true", function () {
@@ -26,7 +31,21 @@ describe("templatePlugins", function () {
     );
     expect(result.zoom.enabled).toBe(false);
     expect(result.katex).toBe(on.katex);
-    expect(on.zoom.enabled).toBe(true);
+  });
+
+  it("follows a bundled template's own value too", function () {
+    expect(
+      templatePlugins(
+        { plugins: off },
+        { id: "SITE:blog", locals: { image_zoom: true } }
+      ).zoom.enabled
+    ).toBe(true);
+    expect(
+      templatePlugins(
+        { plugins: on },
+        { id: "SITE:blog", locals: { image_zoom: false } }
+      ).zoom.enabled
+    ).toBe(false);
   });
 
   it("works for a blog with no zoom setting at all", function () {
@@ -37,27 +56,12 @@ describe("templatePlugins", function () {
     expect(result.zoom.enabled).toBe(true);
   });
 
-  it("uses the blog's setting for a bundled template used directly", function () {
-    expect(
-      templatePlugins(
-        { plugins: off },
-        { id: "SITE:blog", locals: { image_zoom: true } }
-      )
-    ).toBe(off);
+  it("treats an image_zoom that isn't true as off", function () {
     expect(
       templatePlugins(
         { plugins: on },
-        { id: "SITE:blog", locals: { image_zoom: false } }
-      )
-    ).toBe(on);
-  });
-
-  it("ignores an image_zoom that isn't a boolean", function () {
-    expect(
-      templatePlugins(
-        { plugins: off },
         { id: "blog_x:blog", locals: { image_zoom: "yes" } }
-      )
-    ).toBe(off);
+      ).zoom.enabled
+    ).toBe(false);
   });
 });

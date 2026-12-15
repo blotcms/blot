@@ -13,6 +13,7 @@ var TITLES = {
   "google-docs": "Google Docs",
   icloud: "iCloud",
   github: "GitHub",
+  onedrive: "OneDrive",
   cv: "CV",
   discover: "Discover",
   markdown: "Markdown",

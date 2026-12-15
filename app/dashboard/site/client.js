@@ -22,6 +22,8 @@ const RESYNC_REFUSALS = [
   "GOOGLE_DRIVE_FOLDER_MISSING",
   "ICLOUD_FOLDER_MISSING",
   "ICLOUD_SETUP_INCOMPLETE",
+  "ONEDRIVE_TRANSFER_INCOMPLETE",
+  "ONEDRIVE_LISTING_REFUSED",
 ];
 
 // A connected folder's sync pages: Resync sits beside the status, for the
@@ -209,8 +211,9 @@ client_routes.post("/reset/resync", load.client, function (req, res, next) {
       // (clients/google-drive/sync/resetFromDrive.js), iCloud when its folder
       // was deleted or its initial transfer hasn't finished
       // (clients/icloud/resync.js), GitHub before a repository is chosen or
-      // while its setup is unfinished or failed (clients/github/resync.js).
-      // Surface that refusal
+      // while its setup is unfinished or failed (clients/github/resync.js),
+      // OneDrive while its initial transfer hasn't finished
+      // (clients/onedrive/sync/reset-to-blot.js). Surface that refusal
       // instead of falling through to Fix() and "Finished site rebuild"
       // below, which would make the refusal look like a successful resync.
       if (err && RESYNC_REFUSALS.includes(err.code)) {

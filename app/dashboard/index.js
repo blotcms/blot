@@ -348,8 +348,10 @@ dashboard.use(function (err, req, res, next) {
     } catch (e) {}
 
     res.clearCookie("signed_into_blot", { domain: "", path: "/" });
-    // Encoded, or a query string in the URL (an OAuth return's code and
-    // state) would be split into the log-in page's own parameters
+    // Encoded, so a page with several query parameters comes back whole.
+    // The session cookie is SameSite=Strict, so it is missing on the
+    // redirect back from a sign-in elsewhere (Microsoft's, for OneDrive),
+    // and the code and state must survive the trip through /log-in.
     return res.redirect(
       "/log-in?then=" +
         encodeURIComponent(req.originalUrl) +

@@ -70,12 +70,11 @@ function publicJS() {
 module.exports = {
   render,
   zoomable,
-  // Runs when the blog's Zoomer setting is off too (see render)
-  alwaysRender: true,
-  // Templates have their own Zoom images switch now (#3351). This setting
-  // applies only to templates without one, and to bundled templates a blog
-  // uses without a copy, so it shows only while it is on.
-  hiddenWhenOff: true,
+  // Templates turn zoom on or off with their image_zoom local, not the site
+  // settings (#3351): every post is marked when it is built, and the page
+  // loads Zoomer only if its template says so (blog/render/retrieve/helpers/
+  // templatePlugins.js)
+  setByTemplate: true,
   publicJS: publicJS(),
   isDefault: false,
   category: "images",
