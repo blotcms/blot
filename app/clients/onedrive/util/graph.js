@@ -1,0 +1,238 @@
+const database = require("../database");
+const getAccessToken = require("./getAccessToken");
+const fetch = require("./fetch");
+const { GRAPH } = require("./constants");
+
+const MAX_ATTEMPTS = 5;
+const MAX_WAIT_MS = 60 * 1000;
+
+function abortError(signal) {
+  if (signal && signal.reason) return signal.reason;
+  const err = new Error("Aborted");
+  err.name = "AbortError";
+  return err;
+}
+
+function isAbort(err, signal) {
+  return (
+    (signal && signal.aborted) ||
+    (!!err && (err.name === "AbortError" || err.code === "ECANCELED"))
+  );
+}
+
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) return reject(abortError(signal));
+
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError(signal));
+    };
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+// Seconds from Retry-After, or null
+function retryAfterSeconds(res) {
+  const value = parseFloat(res.headers.get("retry-after"));
+  return isFinite(value) && value >= 0 ? value : null;
+}
+
+function backoffMs(attempt) {
+  return Math.min(MAX_WAIT_MS, 500 * 2 ** (attempt - 1));
+}
+
+async function toError(res, method) {
+  let body = null;
+
+  try {
+    body = JSON.parse(await res.text());
+  } catch (e) {
+    // Not JSON
+  }
+
+  const detail = (body && body.error) || {};
+  const err = new Error(
+    "Graph " +
+      method +
+      " " +
+      res.status +
+      (detail.code ? " " + detail.code : "")
+  );
+
+  err.status = res.status;
+  err.code = detail.code || "";
+  err.graphMessage = detail.message || "";
+
+  const retryAfter = retryAfterSeconds(res);
+  if (retryAfter !== null) err.retryAfter = retryAfter;
+  if (res.status === 410) err.location = res.headers.get("location") || "";
+
+  return err;
+}
+
+function isStream(body) {
+  return !!body && typeof body.pipe === "function";
+}
+
+function absolute(path, query) {
+  let url = /^https?:\/\//i.test(path)
+    ? path
+    : GRAPH + (path.startsWith("/") ? "" : "/") + path;
+
+  if (query && Object.keys(query).length) {
+    url +=
+      (url.includes("?") ? "&" : "?") + new URLSearchParams(query).toString();
+  }
+
+  return url;
+}
+
+async function Graph(blogID, { signal } = {}) {
+  const account = await database.get(blogID);
+
+  if (!account) {
+    const err = new Error("No OneDrive account");
+    err.code = "ONEDRIVE_NO_ACCOUNT";
+    throw err;
+  }
+
+  let token = await getAccessToken(blogID, { signal });
+
+  // Sends one request, with retries. Resolves to a response that is ok or a
+  // redirect (redirects aren't followed); throws an error for the rest.
+  async function send(method, url, options = {}) {
+    const { headers = {}, body, auth = true } = options;
+
+    // A stream can't be sent twice
+    const attempts = isStream(body) ? 1 : MAX_ATTEMPTS;
+    let refreshed = false;
+
+    for (let attempt = 1; ; attempt++) {
+      if (signal && signal.aborted) throw abortError(signal);
+
+      const init = { method, headers: { ...headers }, redirect: "manual" };
+      if (auth) init.headers.Authorization = "Bearer " + token;
+      if (body !== undefined) init.body = body;
+      if (signal) init.signal = signal;
+
+      let res;
+
+      try {
+        res = await fetch(url, init);
+      } catch (err) {
+        if (isAbort(err, signal)) throw err;
+        if (attempt >= attempts) throw err;
+        await sleep(backoffMs(attempt), signal);
+        continue;
+      }
+
+      if (res.ok || (res.status >= 300 && res.status < 400)) return res;
+
+      if (res.status === 401 && auth && !refreshed && !isStream(body)) {
+        refreshed = true;
+        await res.text().catch(() => {});
+        token = await getAccessToken(blogID, { signal, force: true });
+        continue;
+      }
+
+      const err = await toError(res, method);
+      const transient = res.status === 429 || res.status >= 500;
+
+      if (!transient || attempt >= attempts) throw err;
+
+      const wait =
+        err.retryAfter !== undefined
+          ? Math.min(MAX_WAIT_MS, err.retryAfter * 1000)
+          : backoffMs(attempt);
+
+      await sleep(wait, signal);
+    }
+  }
+
+  async function request(method, path, options = {}) {
+    const { body, headers = {}, query } = options;
+    const init = { headers: { ...headers } };
+
+    if (body !== undefined && body !== null) {
+      const raw = Buffer.isBuffer(body) || typeof body === "string";
+      init.body = raw ? body : JSON.stringify(body);
+      if (!raw && !init.headers["Content-Type"]) {
+        init.headers["Content-Type"] = "application/json";
+      }
+    }
+
+    const res = await send(method, absolute(path, query), init);
+
+    if (res.status === 204) return null;
+
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  // A readable stream of the file's bytes. Graph answers 302 with a short-lived
+  // URL that carries its own authorisation: follow it without ours.
+  async function download(itemID) {
+    let res = await send(
+      "GET",
+      absolute("/me/drive/items/" + encodeURIComponent(itemID) + "/content")
+    );
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) throw new Error("Graph download had no location");
+      res = await send("GET", location, { auth: false });
+    }
+
+    return res.body;
+  }
+
+  // Simple PUT: creates the folders on the way and replaces a file there
+  async function upload(parentID, relativePath, body, size) {
+    const encoded = String(relativePath)
+      .split("/")
+      .filter((segment) => segment !== "")
+      .map(encodeURIComponent)
+      .join("/");
+
+    const url =
+      absolute(
+        "/me/drive/items/" +
+          encodeURIComponent(parentID) +
+          ":/" +
+          encoded +
+          ":/content"
+      ) + "?@microsoft.graph.conflictBehavior=replace";
+
+    const headers = { "Content-Type": "application/octet-stream" };
+    if (size !== undefined && size !== null)
+      headers["Content-Length"] = String(size);
+
+    const res = await send("PUT", url, { headers, body });
+    const text = await res.text();
+
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function remove(itemID) {
+    try {
+      const res = await send(
+        "DELETE",
+        absolute("/me/drive/items/" + encodeURIComponent(itemID))
+      );
+      await res.text().catch(() => {});
+    } catch (err) {
+      if (err && err.status === 404) return;
+      throw err;
+    }
+  }
+
+  return { request, download, upload, delete: remove, account };
+}
+
+module.exports = Graph;

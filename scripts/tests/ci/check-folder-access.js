@@ -75,6 +75,7 @@ const MUTATION_ALLOWED_PREFIXES = [
   "app/clients/icloud/",
   "app/clients/git/",
   "app/clients/local/",
+  "app/clients/onedrive/",
   // Shared by the Dropbox and iCloud initial transfers, which call it on the
   // blog's folder while they hold its sync lock.
   "app/clients/util/resolveCaseConflicts.js",

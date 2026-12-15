@@ -35,6 +35,10 @@ Dismiss three code scanning alerts already checked
 Upgrade OpenResty once a release includes nginx 1.31.10
 - OpenResty with nginx 1.31.10 or later (CVE-2026-132779, TLS 1.3 early-data CPU use; #3013, closed 30 Nov 2026): 1.31.9.1 bundles the vulnerable nginx 1.31.9. Not reachable while `ssl_early_data` stays off (nothing in `proxy/` or `config/` sets it). When OpenResty ships a release bundling nginx 1.31.10+ (`check-advisories.js` reports the newest), bump `OPENRESTY_VERSION`, `OPENRESTY_SHA256` and `NGINX_VERSION` in `config/versions.env` and deploy the proxy.
 
+Rotate the OneDrive app secrets
+- Due 15 Dec 2028 (added 15 Dec 2026, #3361). The client secrets of the "Blot" and "Blot Dev" apps in the Microsoft Entra admin centre both expire that day. The admin email (`app/scheduler/check-onedrive-secret.js`) starts 30 days before, then at 7 and 1.
+- Add a new client secret to each app, put the production one in `/etc/blot/secrets.env` as `BLOT_ONEDRIVE_CLIENT_SECRET` and the dev one in the local `.env`, deploy a new commit, update `EXPIRES` in `check-onedrive-secret.js`, then delete the old secrets.
+
 ---
 
 Regenerate the session when someone logs in

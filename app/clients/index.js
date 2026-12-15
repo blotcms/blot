@@ -18,6 +18,17 @@ if (
   clients.dropbox = require("./dropbox");
 }
 
+// OneDrive needs its app's credentials and is hidden until the launch switch
+// (BLOT_ONEDRIVE_ENABLED) is on, except in development
+if (
+  config.onedrive &&
+  config.onedrive.client_id &&
+  config.onedrive.client_secret &&
+  (config.onedrive.enabled || config.environment === "development")
+) {
+  clients.onedrive = require("./onedrive");
+}
+
 // If we have the require creds to run
 // the google drive app
 if (config.google_drive.service_accounts.length) {

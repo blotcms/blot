@@ -51,6 +51,25 @@ server.get("/clients/dropbox/authenticate", (req, res) => {
   res.redirect(url);
 });
 
+server.get("/clients/onedrive/authenticate", (req, res) => {
+  const url =
+    config.protocol +
+    config.webhooks.development_host +
+    "/clients/onedrive/authenticate?" +
+    querystring.stringify(req.query);
+  res.redirect(url);
+});
+
+// Graph checks a new subscription's URL by posting a validation token and
+// expecting it back as plain text within ten seconds, so the relay answers
+// it itself. Notifications have no token and fall through to the relay.
+server.post("/clients/onedrive/webhook", (req, res, next) => {
+  if (!req.query || !req.query.validationToken) return next();
+  res.set("Content-Type", "text/plain");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.send(String(req.query.validationToken));
+});
+
 server.get("/clients/google-drive/authenticate", (req, res) => {
   const url =
     config.protocol +

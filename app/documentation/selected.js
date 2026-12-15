@@ -12,6 +12,7 @@ var TITLES = {
   "sub-folders": "Subfolders",
   "google-docs": "Google Docs",
   icloud: "iCloud",
+  onedrive: "OneDrive",
   cv: "CV",
   discover: "Discover",
   markdown: "Markdown",

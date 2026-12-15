@@ -1,0 +1,14 @@
+{{> status-line}}
+
+<div class="line onedrive-setup-line">
+  <span class="label">Folder on OneDrive</span>
+  <div class="center">
+    {{> onedrive-steps}}
+  </div>
+</div>
+
+{{#blog.client}}
+<form action="{{{base}}}/disconnect" method="post" id="onedrive-cancel-form">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+</form>
+{{/blog.client}}

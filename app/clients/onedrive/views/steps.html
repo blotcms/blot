@@ -1,0 +1,64 @@
+<div class="steps steps-progress onedrive-steps" data-steps-key="onedrive-setup:{{blog.handle}}">
+  <ol>
+
+    {{#setup.steps.signIn}}
+    <li data-step="sign-in" class="{{className}}">
+      {{#active}}<span class="step-icon"><span class="steps-spinner" aria-hidden="true"></span></span>{{/active}}
+      {{#problem}}<span class="step-icon problem"><span class="icon-small-alert"></span></span>{{/problem}}
+      <span class="step-title">Sign in to Microsoft</span>
+      {{#problem}}<span class="step-problem">{{problem}}</span>{{/problem}}
+      {{#done}}<span class="step-text">{{setup.email}}</span>{{/done}}
+      {{^setup.running}}
+      {{^problem}}<span class="step-text">Blot gets a folder of its own in Apps › Blot, and can’t open anything else in your OneDrive.</span>{{/problem}}
+      <div class="buttons">
+        <a href="{{{base}}}/redirect">Sign in with Microsoft</a>
+        {{^blog.client}}<a href="{{{dashboardBase}}}/sync">Cancel</a>{{/blog.client}}
+        {{#blog.client}}<button type="submit" form="onedrive-cancel-form">Cancel</button>{{/blog.client}}
+      </div>
+      {{/setup.running}}
+    </li>
+    {{/setup.steps.signIn}}
+
+    {{#setup.steps.folder}}
+    <li data-step="folder" class="{{className}}">
+      {{#active}}<span class="step-icon"><span class="steps-spinner" aria-hidden="true"></span></span>{{/active}}
+      <span class="step-title">{{#done}}Your site’s folder{{/done}}{{^done}}Creating your site’s folder{{/done}}</span>
+      {{#done}}<span class="step-text">{{#onedriveBreadcrumbs}}{{name}}{{^last}} › {{/last}}{{/onedriveBreadcrumbs}}</span>{{/done}}
+    </li>
+    {{/setup.steps.folder}}
+
+    {{#setup.steps.copy}}
+    <li data-step="copy" class="{{className}}">
+      {{#active}}<span class="step-icon"><span class="steps-spinner" aria-hidden="true"></span></span>{{/active}}
+      <span class="step-title">Copying your site’s files</span>
+    </li>
+    {{/setup.steps.copy}}
+
+  </ol>
+</div>
+
+<style>
+/* Beside its label like every other line, and above it on a phone */
+.onedrive-setup-line .center {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .onedrive-setup-line .center {
+    flex-basis: 100%;
+  }
+}
+
+.onedrive-steps .buttons {
+  margin: 12px 0 0;
+  max-width: 520px;
+}
+
+/* Sign in at its natural width, with Cancel beside it */
+.onedrive-steps .buttons > * {
+  flex-grow: 0;
+  white-space: nowrap;
+}
+</style>

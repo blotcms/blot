@@ -971,6 +971,7 @@ function corpus() {
     "/sites/example/templates",
     "/sites/example/import",
     "/sites/example/client/dropbox/authenticate?code=1",
+    "/sites/example/client/onedrive/authenticate?code=1",
     "/dashboard",
     "/dashboard/x",
     "/clients/dropbox/webhook?challenge=abc",

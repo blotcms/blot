@@ -93,6 +93,7 @@ module.exports = [
       "app/build/prepare/**/*.js",
       "app/build/thumbnail/**/*.js",
       "app/cdn/**/*.js",
+      "app/clients/onedrive/**",
       "app/clients/dropbox/disconnect.js",
       "app/clients/dropbox/routes/setup/**/*.js",
       "app/clients/dropbox/sync/index.js",
