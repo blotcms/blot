@@ -218,7 +218,8 @@ CSS
   sleep 2
   XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=x11 gjs "$DING/ding.js" -P "$DING" -D "0:0:1280:560:1:0:0:0:0:0" >>"$OUT/ding.log" 2>&1 &
   sleep 10
-  dpkg -s gnome-shell-extension-desktop-icons-ng 2>/dev/null | grep ^Version >>"$OUT/ding.log"
+  dpkg -S "$DING/ding.js" >>"$OUT/ding.log" 2>&1
+  grep -n "width\|size_divisor\|zoom\|-D" "$DING/ding.js" "$DING/desktopGrid.js" >"$OUT/ding-source.log" 2>&1
   for w in $(xdotool search --pid "$(pgrep -x gjs | head -1)" 2>/dev/null); do
     echo "gjs window $w: $(xdotool getwindowname "$w") $(xdotool getwindowgeometry "$w" | tr '\n' ' ')" >>"$OUT/ding.log"
   done
