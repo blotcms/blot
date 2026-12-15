@@ -4,6 +4,7 @@ const flush = require("helper/flushProxies");
 const debug = require("debug")("blot:blog:flushCache");
 const get = require("./get");
 const cdnSpike = require("helper/cdnSpike");
+const cdnLifecycle = require("helper/cdnSpike/lifecycle");
 
 // This empties the cache for a blog by emptying the cache
 // for its Blot subdomain and its custom domain, if one is set.
@@ -50,6 +51,10 @@ module.exports = async function flushCache(blogID, former = {}) {
       affectedHosts.push(cdnSpike.originHost(former.handle));
     cdnSpike.pulse(blogID, "change");
   }
+
+  // A site the CDN serves leaves it when it is disabled or its domain
+  // changes, and skips it while it has a password
+  await cdnLifecycle.check(blogID, former);
 
   // We make sure to empty cache directories when deleting a blog
   // This can be done in the background since it's not critical

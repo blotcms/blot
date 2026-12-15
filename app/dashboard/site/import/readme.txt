@@ -60,7 +60,9 @@ Sources (sources/<name>/):
                helper/markdown_to_html.js. Built from the documentation, not a
                real export, so columns are found by name; an email that isn't
                public or has no publish date becomes a draft
-  tumblr       Tumblr's public v1 API (<blog>/api/read/json), which needs no key
+  tumblr       Tumblr's v2 API with the consumer key (BLOT_TUMBLR_KEY), else
+               the keyless v1 API (<blog>/api/read/json), which answers 429
+               to requests from AWS
   tumblr-export  Tumblr's own export zips, for a private or deleted blog:
                posts/html/<id>.html, read by the sandbox's "tumblr-export-post"
                reader, and the images in media/, re-encoded in the sandbox

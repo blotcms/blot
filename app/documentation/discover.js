@@ -95,7 +95,12 @@ function decorate(posts, featuredSites) {
     // window above that (css/discover.css). A screenshot is 70% of its card
     const total = (post.photos || []).reduce((sum, p) => sum + p.grow, 0);
     for (const photo of post.photos || []) {
-      const share = post.screenshot ? 0.7 : total ? photo.grow / total : 1;
+      // A stacked card's photos are each the column's width
+      const share = post.screenshot
+        ? 0.7
+        : post.stacked || !total
+          ? 1
+          : photo.grow / total;
       photo.sizes =
         `(max-width: 768px) calc((100vw - 40px) * ${share.toFixed(2)}), ` +
         `${Math.ceil(share * 50)}vw`;

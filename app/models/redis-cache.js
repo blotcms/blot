@@ -14,6 +14,7 @@ const CLASSES = [
   ["session", /^sess:/],
   ["readonly", /^blot:read-only$/],
   ["user", /^user:[^:]+:info$/],
+  ["sessionsAfter", /^user:[^:]+:sessions_after$/],
   ["url", /^blog:[^:]+:url:/],
   ["entry", /^blog:[^:]+:entry:/],
   ["tags", /^blog:[^:]+:tags:/],
@@ -43,6 +44,7 @@ const ALLOWED = new Set([
   "views",
   "session",
   "user",
+  "sessionsAfter",
   "readonly",
 ]);
 
@@ -65,6 +67,10 @@ const CLASS_CAPS = {
   views: 500,
   session: 500,
   user: 500,
+  // When an account last ended its sessions (models/user/sessions): read
+  // beside the user on every signed-in dashboard request, missing for most
+  // accounts, and written only when one ends its sessions
+  sessionsAfter: 500,
 };
 
 // Rough value bytes (approxBytes) a capped class may hold before it evicts

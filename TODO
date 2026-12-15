@@ -24,6 +24,11 @@ Check a Dropbox site finished its first transfer
 - Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
 - One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
 
+Check which Google Drive change sources ever see a change first
+- From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
+- On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
+- The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
 
@@ -31,6 +36,10 @@ Upgrade OpenResty once a release includes nginx 1.31.10
 - OpenResty with nginx 1.31.10 or later (CVE-2026-132779, TLS 1.3 early-data CPU use; #3013, closed 30 Nov 2026): 1.31.9.1 bundles the vulnerable nginx 1.31.9. Not reachable while `ssl_early_data` stays off (nothing in `proxy/` or `config/` sets it). When OpenResty ships a release bundling nginx 1.31.10+ (`check-advisories.js` reports the newest), bump `OPENRESTY_VERSION`, `OPENRESTY_SHA256` and `NGINX_VERSION` in `config/versions.env` and deploy the proxy.
 
 ---
+
+Regenerate the session when someone logs in
+- Found reviewing #3345 (14 Dec 2026): nothing calls `req.session.regenerate`, so a session keeps its ID across log-in. A blog subdomain can set a `connect.sid` cookie scoped to `Domain=blot.im; Path=/sites`, so a fixated session survives log-in, and a password change keeps it signed in, since the session making the change stays valid (`endSessions` with `req`).
+- Fix by regenerating the session in `app/dashboard/log-in/authenticate.js` and sign-up, carrying over the fields set before log-in (`then`, the pending two-factor step, a transfer token), and consider a `__Host-` cookie name.
 
 Escape tag names in tag page titles
 - Unescaped tag in tag-page titles: when `/tagged/<tag>` matches no entries, `app/blog/render/listingViews.js` sets `res.locals.tag` to the raw `req.params.tag`, and 18 of the 21 templates put it into the title and description partials with `{{{tag}}}` (in `package.json`), which their heads render inside `<title>` and `content="..."` attributes. So a crafted link to any blog runs a stranger's script on that blog's domain. Not urgent: blog pages set no cookies and the dashboard session cookie is host-only on blot.im, so it reaches no account; it amounts to phishing or defacement on someone else's domain. Fix: escape the tag (or don't fall back to the raw param) in `listingViews.js`, switch the partials to `{{tag}}`, and add a spec for a tag URL containing markup.
@@ -115,8 +124,8 @@ Refresh templates' CDN stylesheets when a plugin's CSS changes
 Keep post addresses and dates the same when restoring an export
 - Restore edge cases (30 Nov 2026, from Codex on #3040): (1) posts whose permalinks collide (`/hello`, `/hello-2`) are rebuilt in the export's folder order, so two such posts can swap URLs on restore; carry each entry's current URL and assign it first. (2) A `+` folder post is built after each of its files is written, so its first build has no matching content hash and its original `updated` time is lost; defer aggregate builds until the folder's files are all restored.
 
-Fix missing logos in the list of past imports
-- Seen 10 Dec 2026 in the access log: the Import page asks for `/images/configure/day%20one.svg`, `tumblr%20export.svg` and `bear%20blog.svg`, which 404. `app/dashboard/site/import/list.js` builds the logo path from the importer's display name lowercased, so names of more than one word get a space where the file has a hyphen (`day-one.svg`). Build it from the importer's identifier instead, as the importer pages do.
+Tidy the Markdown that importers write
+- Seen 10 Dec 2026 testing the new importers (#3292) on dbtest. (1) Underscores in imported writing come out escaped (`\_word\_`) from the HTML-to-Markdown step, which renders correctly but reads badly in the file; seen on X. (2) A Day One entry made only of photos or videos that aren't imported becomes a post with an empty body; skip it, or keep it as a draft. (3) Day One entries keep a run of blank lines where `dayone-moment` placeholders were removed (`helper/local_images.js`); collapse them.
 
 Make the importers handle larger and less common exports
 - Importers (#3039) follow-ups (1 Dec 2026): (1) Medium reads its whole export zip in one reply (no `only`), so an export over 56 MiB or 10,000 files is refused; give the unzip job a names-under-a-prefix mode and read `posts/` with it. (2) The Micro.blog `.bar` layout is a guess (`feed.json` or `feed.xml` at the root) and its own `uploads/` are ignored, so images come from the live site; check against a real archive. (3) Atom `type="xhtml"` content falls back to the summary. (4) The Blogger, Are.na and WordPress import specs hard-code dates in UTC and fail in far time zones (`TZ=Pacific/Pago_Pago`, Kiritimati for WordPress); use the `dated()` helper in `import/helper/tests/fake_fetch.js`. (5) CodeQL alerts on the import routes (rate limiting, upload paths, tag stripping) were left as they are, as asked; dismiss them on GitHub.
@@ -174,6 +183,15 @@ Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
 ---
+
+Make Google Drive syncs cheaper once the change sources are measured
+- Open next steps from #2847 (closed 14 Dec 2026), each needing the maintainer's decision, after the source check in the first group.
+- The `changes.watch` webhook still makes every blog on the service account run a detection walk (outside the lock, so it costs Drive calls, not latency). It could prompt `changes.list` instead, keeping one detection walk per blog as a backstop.
+- Drop the Drive Activity poller if the source check shows it never wins; it was slower than `changes.list` in every trial.
+- A slow sweep of every connected blog, each about daily (plan step 8), if fewer blogs come to get a `lastSync` and so miss the hourly check.
+- Trial the Drive Events API (Workspace Events, Pub/Sub push, `includeDescendants`) as another push source (plan step 9, parked by the maintainer). Needs a Pub/Sub topic and the API enabled in the Google Cloud project.
+- The full walk under the folder lock (hourly check, resyncs) makes three Redis round trips per file for the folder mapping, about 2s of 3.4s on a 3,035-item folder; detection already reads them in one request per directory.
+- Listing a changed directory before the lock and reusing it under the lock would save up to about 1s, but the apply must then clear only dirty marks older than the listing. Needs a design.
 
 Invalidate caches by version alone
 - Research then implement this if sound: Make the version the only invalidation. Put cacheID in the proxy cache key, and drop the purge RPCs, the pending-purge queue, the per-file purges during sync, and most of the LRUs. Old entries age out by eviction. This is cheap and removes a whole failure class. Full pre-rendering is the logical end point, but don’t go all the way: search, arbitrary query strings and very large catalogs make it a lazy-render-into-versioned-store design, not an SSG.
@@ -934,9 +952,6 @@ Deploy the proxy from GitHub
 
 ---
 
-Add two-factor authentication
-- Add support for 2FA (Two factor authentication) then tell [Luke](message:%3CCAGHEMbEx_O%3DKDcBDMn1LKN5%2BwCoAOGXNnDf8_-Tf5ekOsFs-BA@mail.gmail.com%3E), [Max](message:%3C4D2D2E2F-9BA2-4393-9274-71D4B3628763@lippincott.com%3E), [Chaz](message:%3CCABTvy23E8cuna1GiohHeTkkOsYXni96siubXDKv%2Bo85ujtjwKQ@mail.gmail.com%3E), [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E) and [Tom](message:%3CCABTvy22u0r00Nu0-ZCNXGY889pEeq%3DR%2B8TAoGe0N5OTyu_2J4w@mail.gmail.com%3E).
-
 Add single sign-on
 - Add support for SSO then tell [Prathamesh](message:%3CCABTvy220BbBjYXhSpmvwWGQROL76aJMdiHj0R0g49JQ0vBdsMA@mail.gmail.com%3E)
 
@@ -1670,6 +1685,14 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the special MIME types spec failing to sync its blog
+- 14 Dec 2026: `app/blog/tests/assets.js`, "asset middleware handles files with special MIME types correctly", timed out after 5000 ms, then saw `text/html` instead of `video/mp4` and failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 4 (app/blog shard) on #3347 at cbfd67c7a (site transfer, no asset changes); the re-run passed: https://github.com/blotcms/blot/actions/runs/49324563634/job/151777364002
+- Investigate: the same lock-left-behind pattern as the overlapping tag feeds and unicode backlinks entries below.
+
+Fix the screenshot memory watchdog spec missing its reading
+- 10 Dec 2026: `app/sandbox/tests/screenshot-memory.js`, "sandbox screenshot memory watchdog watch skips a reading that fails", expected `[150]` but saw `[]`. Failed in test 3 (app/sandbox shard) on #3330 at 5628e864a (status page logo, no sandbox changes): https://github.com/blotcms/blot/actions/runs/48586062366/job/149292719578
+- Investigate: the spec polls every 1 ms and checks after a fixed 60 ms wait, so a busy runner may not reach the third poll in time. Wait until a reading arrives (or for a longer bound) instead of a fixed delay.
+
 Fix the end-to-end stack failing to start its proxy
 - 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
 - 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
@@ -1701,7 +1724,14 @@ Fix the multiple-source build specs timing out
 
 Stop app-e2e failing when port 443 is taken on the runner
 - 8 Dec 2026: the proxy-e2e proxy container exited at start with "bind() to 0.0.0.0:443 failed (98: Address in use)", so no test ran. Failed on #3252 at d0f46f18f, which doesn't touch the proxy or CI: https://github.com/blotcms/blot/actions/runs/48046206927/job/147407921962
+- 10 Dec 2026: the same error in `unit-deploy-e2e`, step "blue-green starts both units when none is running" ("blot-blue did not become ready in 40s"). Failed on master at 5fccb93f1 (#3331), which passed the same job on its PR, and so blocked that commit's deploy: https://github.com/blotcms/blot/actions/runs/48623705612
+- 14 Dec 2026: the same error in app-e2e on #3345 at its PR head (sign out everywhere, no proxy changes); the re-run passed: https://github.com/blotcms/blot/actions/runs/49321738440/job/151766624695
+- 14 Dec 2026: `unit-image`'s smoke test (`proxy/unit/smoke.sh`, host network) failed twice on master, at 8f3ff52e0 (#3347) and at 37cf5424d (a TODO edit), with OpenResty's "still could not bind()" and then "the proxy's health socket answers" timing out. Both re-runs passed, and each failure stopped a deploy at "Wait for CI": https://github.com/blotcms/blot/actions/runs/49328007317/job/151789078372 and https://github.com/blotcms/blot/actions/runs/49345897510
 - Investigate: what else holds :443 on the runner at that point (a leftover container from an earlier compose project, or the runner image itself), and whether the e2e compose file should publish the proxy on a free port instead.
+
+Fix the restore spec timing out when run again from any step
+- 11 Dec 2026: `app/export/tests/restore.js`, "restore can run again from any step without harm", timed out after 15000 ms ("Async callback was not invoked"). Failed in test 1 on master at 84f3b5d74 (#3334, which only removes CDN rule migrations): https://github.com/blotcms/blot/actions/runs/48772798947/job/149940980265
+- Investigate: which step of the restore hangs when it is repeated, and whether the spec does more restores than fit in 15 s on a busy runner.
 
 Fix the template image upload spec timing out
 - 7 Dec 2026: `app/dashboard/site/template/tests/upload-image.js`, "upload template image keeps the existing value when no file is submitted and rejects undeclared keys", timed out after 5000 ms ("Async callback was not invoked"). Failed in test 3 on #3241 at 2c705364b, which doesn't touch template uploads: https://github.com/blotcms/blot/actions/runs/47815626833/job/146616962599

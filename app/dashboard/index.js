@@ -69,6 +69,13 @@ function authenticatePage(req, res, next) {
   res.locals.authenticatePage = true;
   res.locals.bodyClass = "authenticate-page";
   res.locals.closeURL = closeURL(req);
+  // Links to dashboard pages send signed-out visitors here with ?then=…,
+  // so search engines find many copies of these pages. Each names its
+  // plain address as the one to index (partials/head.html)
+  res.locals.canonicalURL =
+    config.protocol +
+    config.host +
+    req.originalUrl.split("?")[0].replace(/(.)\/+$/, "$1");
   next();
 }
 
@@ -87,6 +94,13 @@ function closeURL(req) {
 
 dashboard.use("/sign-up", authenticatePage, require("./sign-up"));
 dashboard.use("/log-in", authenticatePage, require("./log-in"));
+
+// The link in a site transfer's email works signed out (account/transfer.js)
+dashboard.use(
+  "/transfer",
+  authenticatePage,
+  require("./account/transfer").offer
+);
 
 // The one-time "Add to Discover" links in the maintainer's daily email
 dashboard.use("/discover/add", require("./discover").add);

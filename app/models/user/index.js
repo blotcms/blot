@@ -1,4 +1,8 @@
+var sessions = require("./sessions");
+
 module.exports = {
+  endSessions: sessions.endSessions,
+  sessionEnded: sessions.sessionEnded,
   checkAccessToken: require("./checkAccessToken"),
   checkPassword: require("./checkPassword"),
   create: require("./create"),
@@ -21,5 +25,6 @@ module.exports = {
   enable: require("./enable"),
   subscriptionTenure: require("./subscriptionTenure"),
   syncPaymentMethods: require("./syncPaymentMethods"),
+  totp: require("./totp"),
   validate: require("./validate"),
 };

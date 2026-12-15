@@ -115,11 +115,18 @@ async function reduceSubscriptions(now) {
       // Still being removed: wait for it
       if ((await client.zScore(Blog.key.removing, blogID)) !== null) continue;
 
-      // The removal never started, so there is nothing to reduce for
-      if (await Blog.get({ id: blogID })) {
+      // The removal never started, so there is nothing to reduce for. A
+      // site transferred to another account (Blog.transfer) still exists,
+      // under its new owner, and its former owner's bill is reduced.
+      const blog = await Blog.get({ id: blogID });
+      if (blog && blog.owner === uid) {
         await removalBilling.clear(blogID);
         continue;
       }
+
+      // A transfer cut off before it took the site off the former owner's
+      // list, which the reduction counts
+      if (blog && uid) await Blog.transfer.finish(blogID, uid);
 
       const outcome = uid ? await decreaseSubscription(uid) : {};
 

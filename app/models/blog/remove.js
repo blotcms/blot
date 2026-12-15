@@ -79,6 +79,8 @@ var remove = async function remove(blogID) {
   await dropFromDiscover(blog);
   await wipeFolders(blog);
   await dropTemplates(blog);
+  // Before deleteKeys, which deletes its record of what to take down
+  await require("helper/cdnSpike/lifecycle").removed(blogID);
   await deleteKeys(blog);
   await deleteLookups(blogID);
   await purgeQueue.blog(blog.id);

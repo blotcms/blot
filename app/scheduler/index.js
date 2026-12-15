@@ -22,6 +22,7 @@ const geoip = require("helper/geoip");
 const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
+const checkReservedInstance = require("./check-reserved-instance");
 const checkUnitMemory = require("./check-unit-memory");
 const readHostMemory = require("./host-memory");
 const sweepGit = require("./sweep-git");
@@ -399,6 +400,23 @@ module.exports = function () {
     }
   });
 
+  // Emails at 30, 7 and 1 days before the host's reserved instance expires
+  console.log(clfdate(), "Scheduled daily check of the reserved instance");
+  lock.cron(
+    "check-reserved-instance",
+    { hour: 12, minute: 30 },
+    async function () {
+      try {
+        const sent = await checkReservedInstance({
+          sendEmail: (view) => email.RESERVED_INSTANCE_EXPIRING(null, view),
+        });
+        if (sent) console.log(clfdate(), "Sent reserved instance reminder");
+      } catch (err) {
+        console.log(clfdate(), "Error: Checking the reserved instance", err);
+      }
+    }
+  );
+
   console.log(clfdate(), "Scheduled daily check of SSL certificates");
   lock.cron(
     "check-ssl-certificates",
@@ -422,6 +440,26 @@ module.exports = function () {
       }
     }
   );
+
+  // The CDN prototype's sites (#3259): zones, rules, DNS, certificates and
+  // the storage cache. Asking the proxy for each site's certificate is also
+  // what makes it issue one, ready for a fallback.
+  console.log(clfdate(), "Scheduled daily check of CDN sites");
+  lock.cron("check-cdn-sites", { hour: 13, minute: 30 }, async function () {
+    try {
+      const { report, sent } = await require("helper/cdnSpike/check")({
+        sendEmail: (view) => email.CDN_SITE_ISSUES(null, view),
+      });
+      console.log(
+        clfdate(),
+        sent
+          ? `Sent CDN site issues email (${report.sites.length} sites)`
+          : "No CDN site issues"
+      );
+    } catch (err) {
+      console.log(clfdate(), "Error: Checking CDN sites", err);
+    }
+  });
 
   // Two minutes after each of the Redis host's 5-minute samples. During a
   // Redis outage this only logs: /redis-health reports the outage itself.

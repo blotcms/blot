@@ -8,12 +8,38 @@ module.exports = {
     return "user:" + uid + ":info";
   },
 
+  // When the account last ended its dashboard sessions, in ms: a session
+  // which signed in before then is signed out (models/user/sessions). Kept
+  // out of the user record, whose validation would drop it in an older
+  // release after a rollback.
+  sessionsAfter: function (uid) {
+    return "user:" + uid + ":sessions_after";
+  },
+
   accessToken: function (token) {
     return "token:" + token;
   },
 
   email: function (email) {
     return "email:" + email;
+  },
+
+  // The encrypted authenticator secret, set while two-factor
+  // authentication is on (models/user/totp). Kept out of the user record,
+  // whose validation would drop it in an older release after a rollback.
+  totpSecret: function (uid) {
+    return "user:" + uid + ":totp_secret";
+  },
+
+  // Hashes of the unused two-factor backup codes (models/user/totp)
+  totpBackupCodes: function (uid) {
+    return "user:" + uid + ":totp_backup_codes";
+  },
+
+  // Claimed when a code from the authenticator app is used, so it can't be
+  // used again while it is still valid
+  totpUsedCode: function (uid, code) {
+    return "user:" + uid + ":totp_used:" + code;
   },
 
   customer: function (customer) {

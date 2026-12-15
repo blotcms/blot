@@ -385,6 +385,21 @@
   max-height: 420px;
 }
 
+/* A card merged from several posts: its photos one under another, each
+   the column's width at its own shape */
+.discover-photos-stacked {
+  flex-direction: column;
+}
+
+.discover-photos-stacked a {
+  flex: 0 0 auto !important;
+}
+
+.discover-photos-stacked img {
+  width: 100%;
+  max-height: none;
+}
+
 /* A post without photos: a box with the title, the excerpt, and the site's
    address and date under a rule */
 .discover-link-card {

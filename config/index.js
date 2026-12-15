@@ -254,6 +254,13 @@ module.exports = {
     secret: process.env.BLOT_SESSION_SECRET,
   },
 
+  security: {
+    // Encrypts two-factor secrets and hashes backup codes
+    // (models/user/totp/secret.js). Must stay the same across processes and
+    // restarts: changing it stops every authenticator app working.
+    totp_secret: process.env.BLOT_TOTP_ENCRYPTION_SECRET,
+  },
+
   youtube: {
     secret: process.env.BLOT_YOUTUBE_SECRET,
   },

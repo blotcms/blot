@@ -2486,6 +2486,37 @@ section("17 rate limit page", async () => {
   );
 });
 
+// The CDN prototype's origin-only hosts (#3259) serve the site like any blot
+// subdomain, and answer certificate challenges for the domain the zone names
+// in X-Blot-Challenge-Host. The challenge is looked up in auto-ssl's Redis,
+// which this proxy has none of, so only the refusals are checked here.
+section("18 CDN origin-only hosts", async () => {
+  const host = "cdnorigin-s18.localhost";
+  const page = await req(A, host, "/post/origin");
+  check(
+    "a page on an origin-only host reaches Node, as on a blot subdomain",
+    page.status === 200 && asked(A, "/post/origin") === 1,
+    String(page.status)
+  );
+  const p = "/.well-known/acme-challenge/token18";
+  const bare = await req(A, host, p);
+  const odd = await req(A, host, p, {
+    headers: { "X-Blot-Challenge-Host": "bad host!" },
+  });
+  const nested = await req(A, host, p + "/x", {
+    headers: { "X-Blot-Challenge-Host": "www.example.com" },
+  });
+  check(
+    "a challenge without a valid domain header or token: 404, not cached, Node never asked",
+    [bare, odd, nested].every(
+      (r) => r.status === 404 && r.headers["cache-control"] === "no-store"
+    ) &&
+      asked(A, p) === 0 &&
+      asked(A, p + "/x") === 0,
+    [bare, odd, nested].map((r) => r.status).join(",")
+  );
+});
+
 // ---- main ---------------------------------------------------------------
 
 async function main() {

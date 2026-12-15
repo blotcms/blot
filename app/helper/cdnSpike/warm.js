@@ -41,6 +41,7 @@ function request(ip, host, path, encoding) {
             status: res.statusCode,
             server: res.headers.server || "",
             cache: res.headers["cdn-cache"] || "",
+            storage: res.headers["perma-cache"] || "",
             body: Buffer.concat(chunks),
             ms: Date.now() - started,
           })
@@ -96,6 +97,11 @@ async function warm(host, paths, homeHash) {
     for (const path of paths) jobs.push({ pop, ip, path });
 
   let ok = 0;
+  // How often an edge miss found the page in the storage cache, which
+  // staging filled just before. Most should: the daily check (check.js)
+  // alerts when they don't, as when the storage cache's undocumented layout
+  // changes (stage.js).
+  const storage = { hit: 0, miss: 0 };
   const stale = new Set();
   const failed = new Set();
   await pool(jobs, async ({ pop, ip, path }) => {
@@ -103,6 +109,10 @@ async function warm(host, paths, homeHash) {
     const reply = await request(ip, host, path, "br, gzip");
     if (reply.status === 200) ok++;
     else failed.add(pop);
+    if (reply.status === 200 && reply.cache !== "HIT") {
+      if (reply.storage === "HIT") storage.hit++;
+      else if (reply.storage) storage.miss++;
+    }
     if (path !== "/" || !homeHash) return;
     const plain = await request(ip, host, path, "identity");
     const hash = crypto
@@ -118,6 +128,7 @@ async function warm(host, paths, homeHash) {
     ok,
     failed: [...failed].sort(),
     stale: [...stale].sort(),
+    storage,
     seconds: +((Date.now() - started) / 1000).toFixed(1),
   };
 }

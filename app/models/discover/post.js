@@ -40,6 +40,9 @@ function deserialize(id, hash) {
     hideTitle: hash.hideTitle === "1",
     // A title the maintainer wrote for the card, shown in place of the post's
     title: hash.title || "",
+    // The photos are stacked down the card, one under another, rather than
+    // in a row: a card merged from several posts (merge, below)
+    stacked: hash.stacked === "1",
     // The page a screenshot shows and links to, e.g. "/works"; empty for the
     // home page
     path: hash.path || "",
@@ -236,6 +239,51 @@ async function remove(id) {
   return true;
 }
 
+// Merges other posts of the same site into the post with this ID: their
+// photos go under its own, stacked down one card, each still linking to its
+// own post and shown only while it is in that post (list.js), and the other
+// posts leave Discover. The card keeps the first post's title, date and
+// place. Resolves to the merged post, or null when a post isn't on Discover.
+async function merge(id, otherIDs) {
+  ensure(id, "string").and(otherIDs, "array");
+
+  const first = await get(id);
+  if (!first || first.type !== "post") return null;
+
+  const others = [];
+  for (const otherID of otherIDs) {
+    const other = await get(otherID);
+    if (!other || other.type !== "post" || otherID === id) return null;
+    if (other.blogID !== first.blogID)
+      throw new Error("Posts from different sites can't be merged");
+    others.push(other);
+  }
+
+  const merged = first.photos.concat(
+    ...others.map((other) =>
+      other.photos.map((photo) => ({
+        ...photo,
+        entryID: photo.entryID || other.entryID,
+      }))
+    )
+  );
+
+  const multi = client
+    .multi()
+    .hSet(key.post(id), { photos: JSON.stringify(merged), stacked: "1" });
+
+  // The other posts' photos now belong to this one, so they are kept
+  for (const other of others)
+    multi
+      .zRem(key.posts(), other.id)
+      .del(key.post(other.id))
+      .sRem(key.blog(first.blogID), other.id);
+
+  await multi.exec();
+
+  return get(id);
+}
+
 // Removes every post of a blog. Resolves to how many there were.
 async function removeBlog(blogID) {
   ensure(blogID, "string");
@@ -259,6 +307,7 @@ module.exports = {
   setShowTitle,
   setText,
   setTitle,
+  merge,
   addScreenshot,
   scoreBelow,
   remove,

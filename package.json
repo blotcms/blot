@@ -85,6 +85,7 @@
     "parse5-htmlparser2-tree-adapter": "7.1.0",
     "path-to-regexp": "8.4.2",
     "puppeteer": "25.15.0",
+    "qrcode-generator": "2.0.4",
     "rate-limit-redis": "4.3.1",
     "re2": "1.26.1",
     "redis": "6.1.0",

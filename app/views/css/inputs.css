@@ -46,7 +46,8 @@ form label {
 
 
 input[name="email"],
-input[name="password"] {
+input[name="password"],
+input[name="code"] {
   width: 100%;
   display: block;
 }

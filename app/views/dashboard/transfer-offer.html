@@ -1,0 +1,20 @@
+<section class="authenticate-container">
+  {{#offer}}
+  <h1 class="authenticate-title">{{siteName}} is being transferred to you</h1>
+
+  <p>Log in to the Blot account that should own it, then accept. You'll see what it costs before anything changes.</p>
+
+  <div class="buttons">
+    <a class="btn btn-primary" href="{{{logIn}}}">Log in</a>
+    <a class="btn" href="/sites/sign-up">Sign up</a>
+  </div>
+
+  <p class="setting-note">New to Blot? Sign up as usual: the site you pay for while signing up will be this one.</p>
+  {{/offer}}
+
+  {{^offer}}
+  <h1 class="authenticate-title">This link no longer works</h1>
+
+  <p>The transfer has expired, was cancelled or was already accepted. Ask the site's owner to send a new link.</p>
+  {{/offer}}
+</section>
