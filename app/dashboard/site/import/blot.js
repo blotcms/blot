@@ -18,6 +18,7 @@ const CLIENT_NAMES = {
   dropbox: "Dropbox",
   "google-drive": "Google Drive",
   icloud: "iCloud",
+  onedrive: "OneDrive",
   git: "Git",
 };
 

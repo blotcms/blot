@@ -23,6 +23,7 @@ const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
 const checkReservedInstance = require("./check-reserved-instance");
+const checkOneDriveSecret = require("./check-onedrive-secret");
 const checkUnitMemory = require("./check-unit-memory");
 const readHostMemory = require("./host-memory");
 const sweepGit = require("./sweep-git");
@@ -416,6 +417,25 @@ module.exports = function () {
       }
     }
   );
+
+  // Emails at 30, 7 and 1 days before the OneDrive app secrets expire
+  if (config.onedrive && config.onedrive.client_id) {
+    console.log(clfdate(), "Scheduled daily check of the OneDrive secret");
+    lock.cron(
+      "check-onedrive-secret",
+      { hour: 12, minute: 40 },
+      async function () {
+        try {
+          const sent = await checkOneDriveSecret({
+            sendEmail: (view) => email.ONEDRIVE_SECRET_EXPIRING(null, view),
+          });
+          if (sent) console.log(clfdate(), "Sent OneDrive secret reminder");
+        } catch (err) {
+          console.log(clfdate(), "Error: Checking the OneDrive secret", err);
+        }
+      }
+    );
+  }
 
   console.log(clfdate(), "Scheduled daily check of SSL certificates");
   lock.cron(

@@ -1,0 +1,59 @@
+{{> status-line}}
+
+{{#account}}
+
+<div class="live-updates" data-throttle="300">
+
+  {{! While setup runs, the checklist, with the status line under it }}
+  {{#setup.running}}
+  <div class="line onedrive-setup-line">
+    <span class="label">Folder on OneDrive</span>
+    <div class="center">
+      {{> onedrive-steps}}
+    </div>
+  </div>
+
+  <a class="line sync-status-line" href="{{{dashboardBase}}}/activity">
+    <span class="label">Status</span>
+    <span class="center sync-status-center">
+      {{> sync-status}}
+    </span>
+  </a>
+
+  <a class="line" href="{{{base}}}/disconnect">
+    <span class="label">Disconnect</span>
+    <span class="link">Disconnect OneDrive</span>
+  </a>
+  {{/setup.running}}
+
+  {{^setup.running}}
+  {{#onedriveBreadcrumbs.length}}
+  <div class="line">
+    <div class="label">Folder on OneDrive</div>
+    <div class="center">
+
+<span style="margin-top:0em;display:inline-block;">
+  {{#onedriveBreadcrumbs}}
+   <span style="color:var(--text-color)">{{name}} {{^last}}<span class="icon-small-chevron-right" aria-hidden="true" style="opacity: 0.5;position:relative;top:-3px;font-size: 12px;color:var(--light-text-color)"></span>{{/last}}</span>
+  {{/onedriveBreadcrumbs}}
+  <a class="btn btn-sm btn-soft folder-sync-open" href="{{onedriveUrl}}" target="_blank" rel="noopener">Open in OneDrive <svg aria-hidden="true" style="fill:currentColor;transform:rotate(-45deg);position:relative;top:3px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06Z"></path></svg></a>
+
+  <span class="folder-sync-note">You can rename this folder, but not move it out of Apps › Blot.</span>
+   </div>
+  </div>
+  {{/onedriveBreadcrumbs.length}}
+
+  {{#email}}
+  <a class="line" href="{{{base}}}/redirect">
+    <span class="label">Account on Microsoft</span>
+    <span class="center">{{email}}</span>
+    <span class="right">Sign in again</span>
+  </a>
+  {{/email}}
+
+  {{> disconnect-line}}
+  {{/setup.running}}
+
+</div>
+
+{{/account}}

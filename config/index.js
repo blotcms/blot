@@ -154,6 +154,13 @@ module.exports = {
     },
   },
 
+  onedrive: {
+    client_id: process.env.BLOT_ONEDRIVE_CLIENT_ID,
+    client_secret: process.env.BLOT_ONEDRIVE_CLIENT_SECRET,
+    webhook_secret: process.env.BLOT_ONEDRIVE_WEBHOOK_SECRET,
+    enabled: process.env.BLOT_ONEDRIVE_ENABLED === "true",
+  },
+
   // Tumblr's v2 API (the Tumblr importer), which answers requests from our
   // servers where the keyless v1 API refuses them (429). Only the consumer
   // key: public posts need no OAuth.

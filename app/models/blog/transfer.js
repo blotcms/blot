@@ -8,7 +8,7 @@ var removalBilling = require("./removalBilling");
 // disconnects them, so the former owner can no longer write to the site's
 // folder through it; the new owner connects their own. Git stays: a push
 // checks the site's owner and the pusher's own token.
-var CLOUD_CLIENTS = ["dropbox", "google-drive", "icloud"];
+var CLOUD_CLIENTS = ["dropbox", "google-drive", "icloud", "onedrive"];
 
 // Moves a site to another account: blog.owner, both accounts' lists of
 // sites, its folder connection and Git access. The former owner's Stripe
