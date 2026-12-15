@@ -19,6 +19,10 @@ Syncs a site's folder with a folder in the person's OneDrive, through Microsoft 
 - Names OneDrive refuses: `" * : < > ? / \ |`, leading or trailing spaces, `_vti_`, and device names such as `con`. Uploads of such names fail with 400 or 403.
 - Throttling is 429 or 503 with `Retry-After` in seconds.
 
+## Launch switch
+
+`app/clients/index.js` registers the client only when `config.onedrive.client_id` and `client_secret` are set and either `config.onedrive.enabled` (`BLOT_ONEDRIVE_ENABLED=true`) or `config.environment === "development"`. Production has the credentials but not the switch, so nobody sees OneDrive until the maintainer turns it on.
+
 ## Layout
 
 ```
@@ -119,7 +123,6 @@ Every function is async and throws on error; none takes a callback.
 module.exports = {
   display_name: "OneDrive",
   description: "A file storage and synchronization service from Microsoft",
-  hidden: !config.onedrive.enabled, // left out of the dashboard's list of clients until launch
   init: require("./init"),
   disconnect: require("./disconnect"),
   resync: require("./sync/reset-to-blot"), // (blogID, publish, update, signal) -> summary, under the caller's lock
