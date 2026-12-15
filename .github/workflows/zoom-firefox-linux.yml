@@ -1,0 +1,48 @@
+# Throwaway: checks photo zoom in stock Firefox on Linux, on a customer's blog
+# and on the zoom-vanilla.js demo page. Runs only on PRs that touch it.
+name: zoom-firefox-linux
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/zoom-firefox-linux.yml
+      - scripts/development/zoom-firefox-linux/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firefox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the latest Firefox from Mozilla, Xvfb and xdotool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool
+          curl -sSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o firefox.tar.xz
+          mkdir -p "$RUNNER_TEMP/ff"
+          tar -xf firefox.tar.xz -C "$RUNNER_TEMP/ff"
+          echo "FIREFOX_BIN=$RUNNER_TEMP/ff/firefox/firefox" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/ff/firefox/firefox" --version
+
+      - name: Install puppeteer-core
+        working-directory: scripts/development/zoom-firefox-linux
+        run: npm install --no-save --no-package-lock puppeteer-core@25.15.0
+
+      - name: Run the zoom check in a visible window
+        working-directory: scripts/development/zoom-firefox-linux
+        run: xvfb-run -a -s "-screen 0 1280x1000x24" node check.js "$RUNNER_TEMP/zoom-results"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zoom-results
+          path: ${{ runner.temp }}/zoom-results
