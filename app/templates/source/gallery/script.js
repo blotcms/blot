@@ -129,6 +129,11 @@
   function entryHTML(link) {
     const template = document.createElement("template");
     template.innerHTML = link.dataset.html || "";
+    // The viewer has its own zoom. Zoomer would lift a photo out of it to zoom
+    // the photo underneath the viewer, so take its photos out of Zoomer's reach.
+    for (const img of template.content.querySelectorAll('img[data-action="zoom"]')) {
+      img.removeAttribute("data-action");
+    }
     return template.content;
   }
 
