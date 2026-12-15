@@ -10,6 +10,8 @@ const scheduleExclusive = require("clients/util/scheduleExclusive");
 const { measure: measureEventLoop } = require("helper/eventLoopMonitor");
 const database = require("./database");
 const pull = require("./sync/pull");
+const access = require("./access");
+const sites = require("./events/sites");
 
 // The hourly check, at 15 minutes past: for each site on GitHub it compares
 // the folder with the branch and reports what it had to change, since a
@@ -60,6 +62,42 @@ const fixBlog = async (blog) => {
     console.error(clfdate(), "GitHub: Fix error for blog", blog.id, error);
     return { error, report: error.report };
   }
+};
+
+// Whether the person who connected the site can still push to its
+// repository (access.js). Resolves to true when they can't, so the site's
+// pull is skipped: the record is marked ACCESS_LOST (keeping since when),
+// and cleared again once they can. A site in setup, or with another error,
+// is left alone, as is any site when GitHub couldn't say. Runs before the
+// user-side check below, which would otherwise skip an ACCESS_LOST site
+// for ever.
+const lostAccess = async (blogID) => {
+  const record = await database.get(blogID);
+
+  if (
+    !record ||
+    !record.repo_id ||
+    record.preparing ||
+    (record.error && record.error !== "ACCESS_LOST")
+  )
+    return false;
+
+  const result = await access.check(blogID, record);
+
+  if (result === "lost") {
+    if (record.error !== "ACCESS_LOST")
+      console.log(clfdate(), "GitHub: access lost", blogID);
+    await sites.mark(blogID, "ACCESS_LOST");
+    return true;
+  }
+
+  if (result === "granted" && record.error === "ACCESS_LOST") {
+    console.log(clfdate(), "GitHub: access back", blogID);
+    await sites.clear(blogID, "ACCESS_LOST");
+    return false;
+  }
+
+  return record.error === "ACCESS_LOST";
 };
 
 const hasRecentSync = (record) =>
@@ -126,6 +164,9 @@ const validateAllBlogs = async () => {
       blog = await getBlog({ id: blogID });
       if (!blog || blog.isDisabled || blog.client !== "github") continue;
 
+      // The person who connected it can no longer push to the repository
+      if (await lostAccess(blogID)) continue;
+
       // Revoked access or a missing repository is the person's doing
       if (await syncReport.hasUserSideIssue(blogID, getHealth)) {
         continue;
@@ -171,10 +212,12 @@ const validateAllBlogs = async () => {
           checkedBlogs -= 1;
           continue;
         }
-        // Disabled since the sweep started, or setup began meanwhile
+        // Disabled since the sweep started, setup began meanwhile, or the
+        // site lost access
         if (
           /^Cannot sync blog/.test(err.message) ||
-          err.code === "GITHUB_SETUP_INCOMPLETE"
+          err.code === "GITHUB_SETUP_INCOMPLETE" ||
+          err.code === "GITHUB_ACCESS_LOST"
         ) {
           checkedBlogs -= 1;
           continue;

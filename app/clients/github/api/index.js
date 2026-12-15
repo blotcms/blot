@@ -63,6 +63,32 @@ async function listInstallationRepositories(
   );
 }
 
+// Any GitHub account by its ID, which survives a change of login:
+// { id, login, ... }
+async function getUserById(token, id, { signal } = {}) {
+  return request("GET", "/user/" + encodeURIComponent(id), { token, signal });
+}
+
+// What a person may do in a repository: { permission, role_name, user:
+// { permissions: { push, ... } } }. permission is the legacy role (admin,
+// write, read or none). The App's Metadata read permission is enough.
+async function getCollaboratorPermission(
+  token,
+  owner,
+  repo,
+  username,
+  { signal } = {}
+) {
+  return request(
+    "GET",
+    repoPath(owner, repo) +
+      "/collaborators/" +
+      encodeURIComponent(username) +
+      "/permission",
+    { token, signal }
+  );
+}
+
 async function getRepository(token, owner, repo, { signal } = {}) {
   return request("GET", repoPath(owner, repo), { token, signal });
 }
@@ -287,6 +313,8 @@ module.exports = {
   getAuthenticatedUser,
   listUserInstallations,
   listInstallationRepositories,
+  getUserById,
+  getCollaboratorPermission,
   getRepository,
   getRepositoryById,
   getBranch,
