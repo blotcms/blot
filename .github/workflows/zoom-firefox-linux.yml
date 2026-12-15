@@ -39,7 +39,13 @@ jobs:
 
       - name: Install puppeteer-core
         working-directory: scripts/development/zoom-firefox-linux
-        run: npm install --no-save --no-package-lock puppeteer-core@25.15.0
+        run: npm install --no-save --no-package-lock puppeteer-core@25.15.0 zoom-vanilla.js@2.0.6
+
+      - name: Point the template check at the zoom plugin
+        run: |
+          echo "ZOOM_JS=$GITHUB_WORKSPACE/scripts/development/zoom-firefox-linux/node_modules/zoom-vanilla.js/dist/zoom-vanilla.min.js" >> "$GITHUB_ENV"
+          echo "ZOOM_CSS=$GITHUB_WORKSPACE/app/build/plugins/zoom/public.css" >> "$GITHUB_ENV"
+          echo "SITE_TEMPLATES=$(ls app/templates/source | paste -sd, -)" >> "$GITHUB_ENV"
 
       - name: Run the zoom check in a visible window on X11
         if: matrix.display == 'x11'
@@ -47,6 +53,7 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 3600x1200x24" node check.js "$RUNNER_TEMP/zoom-results"
           xvfb-run -a -s "-screen 0 3600x1200x24" node wide.js "$RUNNER_TEMP/zoom-results"
+          xvfb-run -a -s "-screen 0 3600x1200x24" node templates.js "$RUNNER_TEMP/zoom-results"
 
       # No DISPLAY and no Xwayland, so Firefox can only open on Wayland.
       - name: Run the zoom check in a visible window on Wayland
@@ -64,6 +71,7 @@ jobs:
           export WAYLAND_DISPLAY=wayland-1 MOZ_ENABLE_WAYLAND=1
           node check.js "$RUNNER_TEMP/zoom-results" || { cat "$RUNNER_TEMP/weston.log"; exit 1; }
           node wide.js "$RUNNER_TEMP/zoom-results" || { cat "$RUNNER_TEMP/weston.log"; exit 1; }
+          node templates.js "$RUNNER_TEMP/zoom-results" || { cat "$RUNNER_TEMP/weston.log"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()
