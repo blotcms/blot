@@ -1,5 +1,5 @@
 const cheerio = require("cheerio");
-const { render, zoomable, alwaysRender } = require("./index.js");
+const { render, zoomable, setByTemplate } = require("./index.js");
 
 const runTest = async (html) => {
   const $ = cheerio.load(html);
@@ -74,8 +74,8 @@ describe("zoom plugin", function () {
     expect(output).not.toContain("data-action");
   });
 
-  it("runs whatever the blog's setting, since templates decide", () => {
-    expect(alwaysRender).toBe(true);
+  it("is set by templates, not the site settings", () => {
+    expect(setByTemplate).toBe(true);
   });
 
   it("exposes the same rule for one image", () => {

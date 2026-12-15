@@ -2,7 +2,7 @@
   "name": "Organization",
   "popularity": 25,
   "locals": {
-    "image_zoom": true,
+    "image_zoom": false,
     "page_size": 12,
     "hide_dates": false,
     "date_display": "MMMM D, Y",
