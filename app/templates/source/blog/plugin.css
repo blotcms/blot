@@ -138,7 +138,7 @@ p, div, section {position: relative;overflow: visible;}
   {{/sticky_navigation}}
 
   {{^is.navigation_location.top}}
-  body {padding: 0 2em;margin: 2em auto;width: auto;}
+  body {--layout-padding-left: 2em;--layout-padding-right: 2em;padding: 0 2em;margin: 2em auto;width: auto;}
   {{/is.navigation_location.top}}
   {{#is.navigation_location.top}}
   body {padding: 0 2em;margin: 2.5em auto;width: auto;}
