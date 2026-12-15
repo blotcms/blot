@@ -148,6 +148,11 @@ async function main() {
     `--memory-swap=${memory}`,
     "--oom-score-adj 1000",
     "--cpus=1",
+    // The image's healthcheck probes OpenResty, which a script container
+    // doesn't run, so it would go unhealthy and the host's
+    // check_docker_health.sh would restart it, and the script from the start,
+    // every three minutes
+    "--no-healthcheck",
     "--entrypoint /sbin/tini",
     image,
     "--",
