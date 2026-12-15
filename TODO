@@ -1702,6 +1702,7 @@ Fix the end-to-end check that a blog's second visit is cached
 
 Fix the overlapping tag feeds spec failing to sync its blog
 - 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
+- 15 Dec 2026: six "tags work on sites" specs in `app/blog/tests/tagged.js` (page sizes, filtering, case, untagged feeds) timed out the same way, with "Cannot sync blog" from `sharedSetup.js` template(), and `app/models/entry` "entry.get rejects with the error if any batch fails" timed out in the same job. Failed in test 3 on #3357 at 98f4ba776 (a Google Drive spec fix only): https://github.com/blotcms/blot/actions/runs/49647734499
 - Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
 
 Fix the unicode backlinks spec failing to sync its blog
