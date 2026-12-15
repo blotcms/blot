@@ -149,6 +149,9 @@
 	{{#post_adjacent_posts}}
 	{{> boolean}}
 	{{/post_adjacent_posts}}
+	{{#post_image_zoom}}
+	{{> boolean}}
+	{{/post_image_zoom}}
 
 {{#syntax_themes}}
 	<a class="line syntax-highlighter-summary" href="{{{base}}}/syntax-highlighter">
@@ -157,6 +160,15 @@
 	</a>
 	{{/syntax_themes}}
 	</div>
+	{{/post_sorting}}
+
+	{{^post_sorting}}
+	{{#post_image_zoom}}
+	<div class="settings-group">
+	<h2 class="template-heading">Posts</h2>
+	{{> boolean}}
+	</div>
+	{{/post_image_zoom}}
 	{{/post_sorting}}
 </div>
 

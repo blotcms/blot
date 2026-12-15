@@ -4,6 +4,9 @@ const MAP = {
   show_adjacent_posts: {
     label: "Show adjacent",
   },
+  image_zoom: {
+    label: "Zoom images",
+  },
   page_size: {
     label: "Posts per page",
     min: 1,
@@ -31,6 +34,9 @@ module.exports = function (req, res, next) {
     locals,
     MAP
   );
+  // Whether the template loads Zoomer (blog/render/retrieve/helpers/
+  // templatePlugins.js)
+  res.locals.post_image_zoom = determine_input("image_zoom", locals, MAP);
 
   res.locals.index_page = Object.keys(locals)
 
@@ -54,6 +60,7 @@ module.exports = function (req, res, next) {
 
     .filter((key) => !SORT_INPUT_KEYS[key])
     .filter((key) => key !== "show_adjacent_posts")
+    .filter((key) => key !== "image_zoom")
 
     .filter(
       (key) =>
