@@ -194,8 +194,12 @@ A file is downloaded only when its bytes differ: the blob SHA GitHub gives
 is compared with the folder's copy through util/hashes.js, or, when nothing
 is remembered and the sizes match, with the blob SHA computed from the
 bytes. Files over 100 MB become placeholders; symbolic links and submodules
-are skipped. Each changed path is queued to build (folder.queue) once its
-file is in place, and last_commit_sha is saved only after all of them are.
+are skipped. Each changed path is queued to build (folder.queue) just
+before its file is written or removed, since a later pull finds bytes
+already in place unchanged and would never queue them; builds need the
+folder lock this sync holds, so none starts early. A folder in the way of a
+file of the same name is removed first. last_commit_sha is saved only once
+every path is queued.
 A file that failed doesn't hold it back: the hourly full walk tries it again.
 
 A deleted branch, repository or folder saves error SOURCE_MISSING, and

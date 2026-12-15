@@ -27,24 +27,12 @@ const pull = require("./sync/pull");
 // recently synced by a push: refreshing it would keep every site eligible
 // for the file by file comparison forever.
 
+const getHealth = require("./getHealth");
 const ONE_HOUR_IN_MS = 60 * 60 * 1000;
 
 const getBlog = (by) => Blog.get(by);
 // getAllTotal, not getTotal: Fix()'s entry-ghosts scans every entry
 const getEntryTotal = (blogID) => Entries.getAllTotal(blogID);
-
-// getHealth arrives in a later step of #3354. Until it does, there is no
-// user-side issue to skip a site for.
-function loadGetHealth() {
-  try {
-    return require("./getHealth");
-  } catch (err) {
-    if (err.code === "MODULE_NOT_FOUND" && /getHealth/.test(err.message)) {
-      return null;
-    }
-    throw err;
-  }
-}
 
 const logLag = (
   blogID,
@@ -121,7 +109,6 @@ const validateAllBlogs = async () => {
     return;
   }
 
-  const getHealth = loadGetHealth();
   const report = syncReport.create();
   let checkedBlogs = 0;
 
@@ -140,7 +127,7 @@ const validateAllBlogs = async () => {
       if (!blog || blog.isDisabled || blog.client !== "github") continue;
 
       // Revoked access or a missing repository is the person's doing
-      if (getHealth && (await syncReport.hasUserSideIssue(blogID, getHealth))) {
+      if (await syncReport.hasUserSideIssue(blogID, getHealth)) {
         continue;
       }
 
@@ -151,8 +138,15 @@ const validateAllBlogs = async () => {
       const record = await database.get(blogID);
 
       // Not set up yet, no repository chosen, or setup's first copy hasn't
-      // finished (setup/transfer.js decides which side's files win)
-      if (!record || !record.repo_id || record.preparing) continue;
+      // finished or failed (setup/transfer.js decides which side's files
+      // win, and Try again runs it again)
+      if (
+        !record ||
+        !record.repo_id ||
+        record.preparing ||
+        record.error === "SETUP_FAILED"
+      )
+        continue;
 
       checkedBlogs += 1;
 
@@ -228,7 +222,7 @@ const validateAllBlogs = async () => {
     report,
     email.GITHUB_SYNC_ISSUE,
     "GitHub:",
-    { client: "github", getHealth: getHealth || undefined }
+    { client: "github", getHealth }
   );
 
   console.log(

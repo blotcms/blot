@@ -155,6 +155,40 @@ describe("github pull", function () {
       expect(statuses).not.toContain("Downloading /same.md");
     });
 
+    it("replaces a folder with a file of the same name", async function () {
+      await connect.call(this);
+      await storage.write(this.blog.id, "/a/old.md", "old");
+
+      tip("c1", "t1");
+      listing("t1", [file("a", "now a file")]);
+      blob("now a file");
+
+      const summary = await run.call(this);
+
+      expect(summary.failed).toBe(0);
+      expect(await text.call(this, "/a")).toBe("now a file");
+      expect(queued.sort()).toEqual(["/a", "/a/old.md"]);
+    });
+
+    it("queues a path before its file is written", async function () {
+      await connect.call(this);
+      const blogID = this.blog.id;
+      const existedAtQueue = [];
+      queue.and.callFake(async function (path) {
+        queued.push(path);
+        existedAtQueue.push(await storage.exists(blogID, path));
+      });
+
+      tip("c1", "t1");
+      listing("t1", [file("a.md", "a")]);
+      blob("a");
+
+      await run.call(this);
+
+      expect(queued).toEqual(["/a.md"]);
+      expect(existedAtQueue).toEqual([false]);
+    });
+
     it("saves the commit only after every path is queued", async function () {
       await connect.call(this);
       tip("c1", "t1");

@@ -355,7 +355,8 @@ module.exports = async function pull(blogID, options = {}) {
   }
 
   // The files whose bytes on GitHub differ from the folder's, each
-  // { rel, entry, large }, in order
+  // { rel, entry, large, directory }, in order. directory: a folder of that
+  // name is in the way, to remove before the file is written
   async function changedFiles(wanted, known) {
     const limit = Limiter(MAX_CONCURRENT_DOWNLOADS);
     const items = [...wanted];
@@ -369,11 +370,13 @@ module.exports = async function pull(blogID, options = {}) {
     );
 
     return items
-      .filter((item, i) => answers[i])
-      .map(([rel, entry]) => ({
+      .map((item, i) => [item, answers[i]])
+      .filter(([, answer]) => answer)
+      .map(([[rel, entry], answer]) => ({
         rel,
         entry,
         large: entry.size > MAX_FILE_SIZE,
+        directory: answer === "directory",
       }));
   }
 
@@ -388,7 +391,7 @@ module.exports = async function pull(blogID, options = {}) {
       throw err;
     }
 
-    if (stat.isDirectory) return true;
+    if (stat.isDirectory) return "directory";
 
     // Too large to sync: a placeholder already there is as it should be
     if (entry.size > MAX_FILE_SIZE) return !stat.placeholder;
@@ -406,13 +409,19 @@ module.exports = async function pull(blogID, options = {}) {
     return sha !== entry.sha;
   }
 
-  // Removes, then downloads (up to four at once, written one at a time),
-  // queueing each path once its change is in the folder, in order
+  // Removes, then downloads (up to four at once, written one at a time).
+  // Each path is queued to build just before its change is made in the
+  // folder, not after: once the bytes are in place a later pull finds them
+  // unchanged and would never queue them, so a queue write that failed
+  // after the change would leave it unbuilt for good. Queueing first is
+  // safe because builds need the folder lock, which this sync holds.
   async function apply(token, removals, toWrite, known) {
     for (const rel of removals) {
       check();
       const path = statusPath(rel);
       status("Removing " + path);
+
+      await queueChange(path);
 
       try {
         await storage.remove(blogID, path);
@@ -421,10 +430,7 @@ module.exports = async function pull(blogID, options = {}) {
         if (isFatal(err, signal)) throw err;
         failed(err);
         status("Couldn't remove " + path);
-        continue;
       }
-
-      await queueChange(path);
     }
 
     const limit = Limiter(MAX_CONCURRENT_DOWNLOADS);
@@ -454,13 +460,8 @@ module.exports = async function pull(blogID, options = {}) {
           if (isFatal(outcome.error, signal)) throw outcome.error;
           failed(outcome.error);
           status("Couldn't download " + path);
-          continue;
         }
-
-        if (outcome.cancelled) continue;
-        if (outcome.result === "skipped") continue;
-
-        await queueChange(path);
+        // Otherwise queued as it was written (write)
       }
     } finally {
       stopped = true;
@@ -471,7 +472,7 @@ module.exports = async function pull(blogID, options = {}) {
   // Resolves to "written", or "skipped" for a file left out (a placeholder
   // is written for one that is too large)
   async function write(token, item, known, publish) {
-    const { rel, entry, large } = item;
+    const { rel, entry, large, directory } = item;
     const path = statusPath(rel);
 
     check();
@@ -485,13 +486,14 @@ module.exports = async function pull(blogID, options = {}) {
     if (large) {
       summary.skipped++;
       status("Skipping " + path + " (too large)");
-      await publish(() =>
-        storage.writePlaceholder(blogID, path, {
+      await publish(async function () {
+        await replace(path, directory);
+        await storage.writePlaceholder(blogID, path, {
           code: "SYNC_TOO_LARGE",
           size: entry.size,
           limit: MAX_FILE_SIZE,
-        })
-      );
+        });
+      });
       return "placeholder";
     }
 
@@ -506,13 +508,21 @@ module.exports = async function pull(blogID, options = {}) {
     );
 
     await publish(async function () {
-      check();
+      await replace(path, directory);
       await storage.write(blogID, path, bytes);
     });
 
     known.set(sha1(bytes), entry.sha);
     summary.downloaded++;
     return "written";
+  }
+
+  // Queues a path about to be written, first removing a folder in its way:
+  // the folder refuses a write over a directory (EISDIR)
+  async function replace(path, directory) {
+    check();
+    await queueChange(path);
+    if (directory) await storage.remove(blogID, path);
   }
 
   async function queueChange(path) {

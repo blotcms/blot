@@ -53,7 +53,9 @@ function signedOut() {
 
 // [{ installation_id, account, repositories: [{ id, name, owner,
 // full_name, private, default_branch }] }], an account being the person or
-// organization that installed the App
+// organization that installed the App. Only repositories the person can
+// push to: Blot writes with the App's own token, so a read-only
+// collaborator choosing one could change files they can't change on GitHub.
 async function listRepositories(userToken) {
   const installations = await api.listUserInstallations(userToken);
   const groups = [];
@@ -68,6 +70,10 @@ async function listRepositories(userToken) {
       installation_id: installation.id,
       account: installation.account ? installation.account.login : "",
       repositories: repositories
+        .filter(
+          (repository) =>
+            repository.permissions && repository.permissions.push === true
+        )
         .map((repository) => ({
           id: repository.id,
           name: repository.name,

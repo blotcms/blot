@@ -71,6 +71,7 @@ describe("github setup routes", function () {
       owner: { login: "octocat" },
       private: false,
       default_branch: "main",
+      permissions: { push: true },
     };
 
     beforeEach(function (done) {
@@ -193,16 +194,26 @@ describe("github setup routes", function () {
         expect(session.githubMessage).toBeDefined();
       });
 
-      it("accepts a return from GitHub's install screen without a state", async function () {
+      it("refuses a code that comes back without the state", async function () {
         const res = await get("/authenticate?code=abc&installation_id=5");
 
+        expect(where(res)).toBe("/base/connect");
+        expect(api.exchangeCode).not.toHaveBeenCalled();
+      });
+
+      it("goes on to the repositories after an install that returns no state or code", async function () {
+        session.github.user_token = "ut";
+        const res = await get(
+          "/authenticate?installation_id=5&setup_action=install"
+        );
+
         expect(where(res)).toBe("/base/choose");
-        expect(api.exchangeCode).toHaveBeenCalled();
+        expect(api.exchangeCode).not.toHaveBeenCalled();
       });
 
       it("refuses a sign in that wasn't started, or started too long ago", async function () {
         session.github.started = Date.now() - 16 * 60 * 1000;
-        const late = await get("/authenticate?code=abc");
+        const late = await get("/authenticate?code=abc&state=good-state");
         delete session.github;
         const none = await get("/authenticate?code=abc&state=good-state");
 
@@ -248,6 +259,23 @@ describe("github setup routes", function () {
         expect(res.status).toBe(400);
         expect(await database.get(this.blog.id)).toBe(null);
         expect(session.github).toBeDefined();
+      });
+
+      it("refuses a repository the person can only read", async function () {
+        signedIn();
+        api.listInstallationRepositories.and.returnValue(
+          Promise.resolve([
+            Object.assign({}, REPOSITORY, { permissions: { push: false } }),
+          ])
+        );
+
+        const res = await post("/choose", {
+          repo_id: String(repoId),
+          path: "",
+        });
+
+        expect(res.status).toBe(400);
+        expect(await database.get(this.blog.id)).toBe(null);
       });
 
       it("shows the folders again when another site has the folder", async function () {

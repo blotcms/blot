@@ -96,6 +96,16 @@ dashboard.get("/", async function (req, res, next) {
 
     const record = req.github;
 
+    // The health line's action: the shared partial otherwise links to a
+    // /setup page this client doesn't have. Reconnect and Recreate folder
+    // connect again; a failed setup's Retry is the Try again on this page.
+    const issue = res.locals.blog && res.locals.blog.healthIssue;
+    if (issue) {
+      issue.actionUrl = needsReconnect({ error: issue.code })
+        ? res.locals.base + "/connect"
+        : res.locals.base;
+    }
+
     res.locals.setup = setup;
     res.locals.github = {
       owner: record.owner,
@@ -113,8 +123,19 @@ dashboard.get("/", async function (req, res, next) {
   }
 });
 
+// A connected site GitHub has cut off (the App uninstalled or suspended, the
+// repository or folder gone) connects again through the same steps:
+// /connect, then /choose, whose POST claims the folder afresh
+function needsReconnect(record) {
+  return (
+    !!record &&
+    (record.error === "REAUTH_REQUIRED" || record.error === "SOURCE_MISSING")
+  );
+}
+
 dashboard.get("/connect", function (req, res) {
-  if (setupState(req.github).complete) return res.redirect(res.locals.base);
+  if (setupState(req.github).complete && !needsReconnect(req.github))
+    return res.redirect(res.locals.base);
 
   res.locals.message = takeMessage(req);
   res.render(VIEWS + "connect");
@@ -159,9 +180,15 @@ dashboard.get("/authenticate", async function (req, res, next) {
     const { code, state, error } = req.query;
     const pending = pendingFor(req);
 
-    // Only what we sent them out with, or, from GitHub's install screen,
-    // which may not return it, a sign in this browser began a moment ago
-    if (!pending || (typeof state === "string" && state !== pending.state)) {
+    // A code is traded only with the state we sent them out with: without
+    // it, anyone could send this browser back with a code for their own
+    // GitHub account (login CSRF). A return from GitHub's install screen
+    // without a state and without a code only goes on to the repositories,
+    // for a person already signed in by this browser a moment ago.
+    const stateMatches =
+      typeof state === "string" && pending && state === pending.state;
+    const bareReturn = state === undefined && !code;
+    if (!pending || !(stateMatches || bareReturn)) {
       return await sendTo(
         req,
         res,
@@ -281,7 +308,8 @@ async function renderFolders(req, res, repository, extra = {}) {
 
 dashboard.get("/choose", async function (req, res, next) {
   try {
-    if (setupState(req.github).complete) return res.redirect(res.locals.base);
+    if (setupState(req.github).complete && !needsReconnect(req.github))
+      return res.redirect(res.locals.base);
 
     const loaded = await loadGroups(req, res);
     if (!loaded) return;

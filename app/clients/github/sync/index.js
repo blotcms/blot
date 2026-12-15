@@ -9,17 +9,18 @@ const database = require("../database");
 // when another sync holds the lock, which is what followUpSync waits for.
 // full compares every file instead of only what changed since the last sync.
 // Does nothing for a site that isn't on GitHub, has no repository yet, or is
-// still in setup.
+// still in setup or its setup failed.
 async function syncBlog(blogID, { full = false } = {}) {
   const blog = await Blog.get({ id: blogID });
 
   if (!blog || blog.client !== "github") return;
 
   // Setup's first copy decides which side's files win (setup/transfer.js),
-  // so a push before it finishes must not pull GitHub's over Blot's. The
-  // copy itself ends at the branch's tip.
+  // so a push before it has finished, or after it failed and is waiting for
+  // Try again, must not pull GitHub's over Blot's. The copy itself ends at
+  // the branch's tip.
   const record = await database.get(blogID);
-  if (record && record.preparing) return;
+  if (record && (record.preparing || record.error === "SETUP_FAILED")) return;
 
   try {
     await Sync(blogID, (folder) =>
