@@ -12,13 +12,22 @@ describe("onedrive sync", function () {
   const databasePath = require.resolve("../database");
   const itemsPath = require.resolve("../items");
   const graphPath = require.resolve("../util/graph");
-  const paths = [syncPath, lockPath, databasePath, itemsPath, graphPath];
+  const retryPath = require.resolve("../sync/retry");
+  const paths = [
+    syncPath,
+    lockPath,
+    databasePath,
+    itemsPath,
+    graphPath,
+    retryPath,
+  ];
   const originals = {};
 
   const BLOG = "blog_onedrivesync";
   const ROOT = "root";
 
   let files, calls, queued, saved, controller, downloads, deltaPages, account;
+  let pending, retryUpdates, giveUp, requests;
 
   // Blot's folder: path -> Buffer, or null for a folder
   function seed() {
@@ -95,6 +104,31 @@ describe("onedrive sync", function () {
       calls.push(["placeholder", path]);
       files.set(path, Buffer.alloc(0));
     });
+    spyOn(storage, "listAll").and.callFake(async (blogID, dir) =>
+      [...files.keys()]
+        .filter(
+          (path) =>
+            path !== dir && path.slice(0, path.lastIndexOf("/") || 1) === dir
+        )
+        .map((path) => ({
+          name: path.slice(path.lastIndexOf("/") + 1),
+          isDirectory: files.get(path) === null,
+          size: files.get(path) ? files.get(path).length : 0,
+        }))
+    );
+    // Hashing a local file reads it
+    spyOn(storage, "withLocal").and.callFake(async (blogID, path, fn) => {
+      const tmp = require("path").join(
+        require("helper/tempDir")(),
+        "onedrive-spec-" + Date.now()
+      );
+      await fs.outputFile(tmp, files.get(path));
+      try {
+        return await fn(tmp, { size: files.get(path).length });
+      } finally {
+        await fs.remove(tmp);
+      }
+    });
   }
 
   beforeEach(function () {
@@ -164,10 +198,24 @@ describe("onedrive sync", function () {
           saved.items.push({ replaced: [...map.keys()] }),
       },
     };
+    pending = new Map();
+    retryUpdates = [];
+    giveUp = [];
+    requests = [];
+    require.cache[retryPath] = {
+      exports: {
+        load: async () => new Map(pending),
+        update: async (blogID, update) => {
+          retryUpdates.push(update);
+          return giveUp;
+        },
+      },
+    };
     require.cache[graphPath] = {
       exports: async () => ({
         account,
         request: async (method, url) => {
+          requests.push(url);
           if (!deltaPages[url]) throw new Error("Unexpected request " + url);
           return deltaPages[url];
         },
@@ -258,9 +306,88 @@ describe("onedrive sync", function () {
     expect(files.get("/two.txt").toString()).toBe("old");
     expect(queued).not.toContain("/two.txt");
     expect(summary.failed).toBe(1);
-    // The same changes are fetched again by the next sync
-    expect(saved.database).toEqual([]);
-    expect(saved.items).toEqual([]);
+  });
+
+  it("saves everything else after a failure, and keeps the failed item's old entry to retry", async function () {
+    downloads.two = () => Buffer.from("tampered");
+    const sync = require("../sync");
+    await sync(BLOG);
+
+    // The rename and the delete are not applied again by the next sync
+    expect(saved.items).toEqual([{ changed: ["posts"], removed: ["three"] }]);
+    expect(saved.database[0].delta_link).toBe("link2");
+    expect(retryUpdates).toEqual([{ failed: ["two"], succeeded: [] }]);
+  });
+
+  it("fetches a failed item by ID on the next sync and retries it", async function () {
+    pending.set("two", 1);
+    deltaPages.link1 = { value: [], "@odata.deltaLink": "link2" };
+    deltaPages["/me/drive/items/two"] = {
+      id: "two",
+      name: "two.txt",
+      parentReference: { id: ROOT },
+      file: { hashes: { quickXorHash: ofBuffer(Buffer.from("new!")) } },
+      size: 4,
+    };
+    const sync = require("../sync");
+    await sync(BLOG);
+
+    expect(calls).toEqual([["write", "/two.txt", "new!"]]);
+    expect(queued).toEqual(["/two.txt"]);
+    expect(saved.items).toEqual([{ changed: ["two"], removed: [] }]);
+    expect(retryUpdates).toEqual([{ failed: [], succeeded: ["two"] }]);
+  });
+
+  it("saves an item given up on as OneDrive has it, for the daily resync", async function () {
+    downloads.two = () => Buffer.from("tampered");
+    giveUp = ["two"];
+    const sync = require("../sync");
+    await sync(BLOG);
+
+    expect(saved.items).toEqual([
+      { changed: ["posts", "two"], removed: ["three"] },
+    ]);
+  });
+
+  it("lists a folder moved in from outside, which arrives without its files", async function () {
+    deltaPages.link1 = {
+      value: [
+        {
+          id: "moved",
+          name: "Moved",
+          parentReference: { id: ROOT },
+          folder: { childCount: 1 },
+        },
+      ],
+      "@odata.deltaLink": "link2",
+    };
+    deltaPages["/me/drive/items/moved/delta"] = {
+      value: [
+        {
+          id: "moved",
+          name: "Moved",
+          parentReference: { id: ROOT },
+          folder: { childCount: 1 },
+        },
+        {
+          id: "inside",
+          name: "inside.txt",
+          parentReference: { id: "moved" },
+          file: { hashes: { quickXorHash: ofBuffer(Buffer.from("in")) } },
+          size: 2,
+        },
+      ],
+      "@odata.deltaLink": "ignored",
+    };
+    downloads.inside = () => Buffer.from("in");
+    const sync = require("../sync");
+    await sync(BLOG);
+
+    expect(calls).toEqual([
+      ["mkdir", "/Moved"],
+      ["write", "/Moved/inside.txt", "in"],
+    ]);
+    expect(saved.database[0].delta_link).toBe("link2");
   });
 
   it("starts again from a full listing when the delta link has expired", async function () {
@@ -299,32 +426,6 @@ describe("onedrive sync", function () {
         throw new Error("Nothing should be downloaded");
       },
     });
-    spyOn(storage, "listAll").and.callFake(async (blogID, dir) =>
-      [...files.keys()]
-        .filter(
-          (path) =>
-            path !== dir && path.slice(0, path.lastIndexOf("/") || 1) === dir
-        )
-        .map((path) => ({
-          name: path.slice(path.lastIndexOf("/") + 1),
-          isDirectory: files.get(path) === null,
-          size: files.get(path) ? files.get(path).length : 0,
-        }))
-    );
-    // Hashing a local file reads it
-    spyOn(storage, "withLocal").and.callFake(async (blogID, path, fn) => {
-      const tmp = require("path").join(
-        require("helper/tempDir")(),
-        "onedrive-spec-" + Date.now()
-      );
-      await fs.outputFile(tmp, files.get(path));
-      try {
-        return await fn(tmp, { size: files.get(path).length });
-      } finally {
-        await fs.remove(tmp);
-      }
-    });
-
     const sync = require("../sync");
     await sync(BLOG);
 
@@ -335,6 +436,89 @@ describe("onedrive sync", function () {
     expect(saved.items).toEqual([{ replaced: ["posts", "one"] }]);
     expect(saved.database[0].delta_link).toBe("fresh");
     expect(saved.database[0].folder).toBe("Site");
+  });
+
+  describe("a full walk", function () {
+    const listed = (...value) => ({
+      value,
+      "@odata.deltaLink": "fresh",
+    });
+    const rootItem = { id: ROOT, name: "Site", folder: {} };
+    const oneItem = {
+      id: "one",
+      name: "one.txt",
+      parentReference: { id: "posts" },
+      file: { hashes: { quickXorHash: ofBuffer(Buffer.from("one")) } },
+      size: 3,
+    };
+    const postsItem = {
+      id: "posts",
+      name: "Posts",
+      parentReference: { id: ROOT },
+      folder: {},
+    };
+
+    beforeEach(function () {
+      account.delta_link = "";
+    });
+
+    it("keeps files whose names OneDrive refuses", async function () {
+      files.set("/a:b.txt", Buffer.from("kept"));
+      files.set("/Old", null);
+      files.set("/Old/what?.txt", Buffer.from("kept"));
+      files.set("/Old/plain.txt", Buffer.from("gone"));
+      deltaPages["/me/drive/items/root/delta"] = listed(
+        rootItem,
+        postsItem,
+        oneItem
+      );
+      const sync = require("../sync");
+      await sync(BLOG);
+
+      expect(calls).toEqual([
+        ["remove", "/Old/plain.txt"],
+        ["remove", "/three.txt"],
+        ["remove", "/two.txt"],
+      ]);
+      expect(files.has("/a:b.txt")).toBe(true);
+      expect(files.has("/Old/what?.txt")).toBe(true);
+    });
+
+    it("removes nothing when the listing lacks the site's folder", async function () {
+      deltaPages["/me/drive/items/root/delta"] = listed(postsItem, oneItem);
+      const sync = require("../sync");
+      const summary = await sync(BLOG);
+
+      expect(calls).toEqual([]);
+      expect(summary.failed).toBe(1);
+      expect(saved.database).toEqual([]);
+      expect(saved.items).toEqual([]);
+    });
+
+    it("removes nothing when the listing has no files but Blot's folder does", async function () {
+      deltaPages["/me/drive/items/root/delta"] = listed(rootItem, postsItem);
+      const sync = require("../sync");
+      const summary = await sync(BLOG);
+
+      expect(calls).toEqual([]);
+      expect(summary.failed).toBe(1);
+      expect(saved.database).toEqual([]);
+    });
+
+    it("matches children whose parent ID differs in case from the folder's", async function () {
+      deltaPages["/me/drive/items/root/delta"] = listed(
+        rootItem,
+        { ...postsItem, parentReference: { id: "ROOT" } },
+        { ...oneItem, parentReference: { id: "POSTS" } }
+      );
+      const sync = require("../sync");
+      await sync(BLOG);
+
+      expect(calls).toEqual([
+        ["remove", "/three.txt"],
+        ["remove", "/two.txt"],
+      ]);
+    });
   });
 
   it("skips a site whose transfer to OneDrive hasn't finished", async function () {

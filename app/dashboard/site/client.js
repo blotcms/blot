@@ -20,6 +20,7 @@ const RESYNC_REFUSALS = [
   "ICLOUD_FOLDER_MISSING",
   "ICLOUD_SETUP_INCOMPLETE",
   "ONEDRIVE_TRANSFER_INCOMPLETE",
+  "ONEDRIVE_LISTING_REFUSED",
 ];
 
 // A connected folder's sync pages: Resync sits beside the status, for the

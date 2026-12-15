@@ -24,8 +24,10 @@ const {
   keepsErrorAfterDownload,
 } = require("../util/classifyError");
 const persistError = require("../util/persistError");
+const validName = require("../util/validName");
 const items = require("../items");
 const resolve = require("./resolve");
+const retry = require("./retry");
 
 // Required when used: ../database and ../util/graph load models which can
 // load this module first
@@ -301,13 +303,26 @@ async function fetchFile(graph, entry, signal) {
   }
 }
 
+// An error which stops a full comparison before it removes anything. It
+// isn't stored on the account: the next sync tries again.
+function refuse(message) {
+  const err = new Error(message);
+  err.code = "ONEDRIVE_LISTING_REFUSED";
+  err.source = SOURCES.DELTA;
+  return err;
+}
+
 // One pass: fetch the delta, apply it to the item map, diff the listings and
 // make Blot's folder match. Resolves to a summary. Rejects, with err.source
 // set to a classifyError SOURCE, if OneDrive can't be read or a download
 // fails in a way the person must fix; the item map and delta link are then
-// left as they were. They are also left when a single path failed (the
-// summary's failed), so the next sync tries the same changes again: files
-// already in place hash-match and aren't fetched again.
+// left as they were.
+//
+// A path that fails (the summary's failed) doesn't hold back the rest: the
+// item map and delta link are saved for everything else, the failed item
+// keeps its old entry in the map, and its ID goes in ./retry.js, so the next
+// sync fetches it by ID and tries again (until retry.MAX_ATTEMPTS, after
+// which the daily full resync is left to put it right).
 //
 // ctx:
 //   graph, account   from util/graph and database.get
@@ -344,7 +359,65 @@ async function run(blogID, ctx) {
 
   const full = !!(ctx.full || delta.full);
   const stored = full ? new Map() : await items.load(blogID);
-  const applied = resolve.applyDelta(stored, delta.items, folderID);
+  const pending = await retry.load(blogID);
+  let deltaItems = delta.items;
+
+  // Items an earlier sync couldn't apply, as they are now. A full listing
+  // has them already.
+  if (!full) {
+    for (const id of pending.keys()) {
+      if (signal) signal.throwIfAborted();
+      try {
+        deltaItems = deltaItems.concat(
+          await graph.request(
+            "GET",
+            "/me/drive/items/" + encodeURIComponent(id)
+          )
+        );
+      } catch (err) {
+        if (cancelled(err, signal)) throw err;
+        if (err && err.status === 404)
+          deltaItems = deltaItems.concat({ id, deleted: {} });
+        else log("Couldn't fetch item", id, "to retry it", err);
+      }
+    }
+  }
+
+  let applied = resolve.applyDelta(stored, deltaItems, folderID);
+
+  // A folder moved in from outside the site's folder arrives alone, without
+  // what is inside it, so a new folder with nothing known inside it is
+  // listed in full
+  if (!full) {
+    const storedKeys = new Set([...stored.keys()].map(resolve.keyOf));
+    const parents = new Set(
+      [...applied.items.values()].map((entry) => resolve.keyOf(entry.p))
+    );
+    const arrivals = [...resolve.listing(applied.items, folderID).values()]
+      .filter(
+        (entry) =>
+          entry.dir &&
+          !storedKeys.has(resolve.keyOf(entry.id)) &&
+          !parents.has(resolve.keyOf(entry.id))
+      )
+      .map((entry) => entry.id);
+
+    for (const id of arrivals) {
+      try {
+        const inside = await enumerate(graph, id, null, signal);
+        deltaItems = deltaItems.concat(inside.items);
+      } catch (err) {
+        if (cancelled(err, signal)) throw err;
+        // Gone again since the delta: the next delta says so
+        if (err && err.status === 404) continue;
+        err.source = err.source || SOURCES.DELTA;
+        throw err;
+      }
+    }
+
+    if (arrivals.length)
+      applied = resolve.applyDelta(stored, deltaItems, folderID);
+  }
 
   if (applied.rootDeleted) {
     const err = new Error("The site's folder was deleted from OneDrive");
@@ -354,9 +427,17 @@ async function run(blogID, ctx) {
     throw err;
   }
 
+  // A full comparison removes whatever OneDrive's listing lacks, so the
+  // listing must be the site's folder: Graph lists the folder itself first
+  if (full && !ctx.keepLocal && !applied.rootSeen) {
+    throw refuse(
+      "OneDrive's listing didn't include the site's folder, so nothing was changed"
+    );
+  }
+
   // When each item was last modified, for the build's lag log
   const modified = new Map();
-  for (const item of delta.items) {
+  for (const item of deltaItems) {
     if (item && item.id && item.lastModifiedDateTime)
       modified.set(item.id, item.lastModifiedDateTime);
   }
@@ -365,11 +446,27 @@ async function run(blogID, ctx) {
   const oldListing = full
     ? await localListing(blogID, signal)
     : resolve.listing(stored, folderID);
+  if (full && !ctx.keepLocal) {
+    const hasFiles = (listed) =>
+      [...listed.values()].some((entry) => !entry.dir);
+    if (!hasFiles(newListing) && hasFiles(oldListing)) {
+      throw refuse(
+        "OneDrive's listing of the site's folder has no files, so nothing was removed from Blot's folder"
+      );
+    }
+  }
+
   const plan = resolve.diff(oldListing, newListing);
 
   if (ctx.keepLocal) {
     plan.removes = [];
     plan.cleanup = [];
+  } else if (full) {
+    // A name OneDrive refuses can't be there, so its absence there means
+    // nothing: keep it in Blot's folder
+    const refused = (path) => !validName(path);
+    plan.removes = resolve.spare(plan.removes, oldListing, refused);
+    plan.cleanup = resolve.spare(plan.cleanup, oldListing, refused);
   }
 
   log(
@@ -393,8 +490,12 @@ async function run(blogID, ctx) {
   };
   const note = (text) => (progress ? progress.note(text) : ctx.status(text));
 
-  const fail = (verb, path, err) => {
+  // The IDs of items which failed, to retry
+  const failedIDs = new Set();
+
+  const fail = (verb, path, err, id) => {
     summary.failed++;
+    if (id) failedIDs.add(id);
     if (!summary.firstError)
       summary.firstError = path + ": " + (err && err.message);
     log(path, "Couldn't " + verb, err);
@@ -420,7 +521,7 @@ async function run(blogID, ctx) {
     if (expected) await ctx.expect(expected);
   }
 
-  const remove = async (path) => {
+  const remove = async (path, id) => {
     if (signal) signal.throwIfAborted();
     let descendants;
     try {
@@ -430,14 +531,17 @@ async function run(blogID, ctx) {
       await storage.remove(blogID, path);
     } catch (err) {
       if (cancelled(err, signal)) throw err;
-      return fail("remove", path, err);
+      return fail("remove", path, err, id);
     }
     summary.removed++;
     await mark(path);
     for (const descendant of descendants) await mark(descendant);
   };
 
-  for (const path of plan.removes) await remove(path);
+  for (const path of plan.removes) {
+    const old = oldListing.get(path);
+    await remove(path, old && old.id);
+  }
 
   // Where a move can't be made, the item is downloaded afresh at its new
   // path, and whatever is left at the old one goes
@@ -503,7 +607,7 @@ async function run(blogID, ctx) {
       await storage.mkdir(blogID, path);
     } catch (err) {
       if (cancelled(err, signal)) throw err;
-      fail("create folder", path, err);
+      fail("create folder", path, err, newListing.get(path).id);
       continue;
     }
 
@@ -544,7 +648,7 @@ async function run(blogID, ctx) {
         );
       } catch (err) {
         if (cancelled(err, signal)) throw err;
-        fail("create placeholder", path, err);
+        fail("create placeholder", path, err, entry.id);
         return false;
       }
       return true;
@@ -593,7 +697,7 @@ async function run(blogID, ctx) {
         summary.skipped++;
         tick("Skipping", path, "name too long");
       } else {
-        fail("download", path, lastError);
+        fail("download", path, lastError, entry.id);
       }
       return false;
     }
@@ -633,16 +737,37 @@ async function run(blogID, ctx) {
     await loaded.save({ complete: full && !ctx.keepLocal && !summary.failed });
   }
 
-  // A path that failed is tried again by the next sync, from the same link
-  if (summary.failed) {
-    log(`${summary.failed} paths failed: keeping the delta link`);
-    if (progress) progress.finish("Finished processing folder");
-    return summary;
-  }
-
   // Not once a disconnect has dropped the account, which this would bring
   // back
   if (signal) signal.throwIfAborted();
+
+  // Failed items are retried by the next sync, and keep their old entries
+  // in the map until then, so the next diff sees their change again. One
+  // given up on is saved as it is in OneDrive, for the daily resync.
+  const failedKeys = new Set([...failedIDs].map(resolve.keyOf));
+  const givenUp = new Set(
+    await retry.update(blogID, {
+      failed: [...failedIDs],
+      succeeded: [...pending.keys()].filter(
+        (id) => !failedKeys.has(resolve.keyOf(id))
+      ),
+    })
+  );
+
+  for (const id of failedIDs) {
+    if (givenUp.has(id)) {
+      log("Giving up on item", id, "until the next full resync");
+      continue;
+    }
+    if (full) {
+      applied.items.delete(id);
+    } else {
+      applied.changed.delete(id);
+      applied.removed.delete(id);
+    }
+  }
+
+  if (summary.failed) log(`${summary.failed} paths failed: they are retried`);
 
   // The item map first: should the process die between the two, the next
   // sync applies the same delta to it again, which changes nothing

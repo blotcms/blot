@@ -45,6 +45,11 @@ async function remove(blogID) {
 
   debug("dropping blog from database");
   await database.drop(blogID);
+  await require("./sync/retry")
+    .drop(blogID)
+    .catch((failure) =>
+      console.log("OneDrive: dropping retries failed", failure.message)
+    );
   await require("clients/util/remoteHashes")("onedrive")
     .drop(blogID)
     .catch((failure) =>

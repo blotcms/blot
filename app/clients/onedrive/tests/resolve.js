@@ -3,7 +3,13 @@
 // overwrites files in Blot's folder, so each case a delta can bring is
 // covered.
 describe("onedrive resolve", function () {
-  const { listing, applyDelta, diff, entryOf } = require("../sync/resolve");
+  const {
+    listing,
+    applyDelta,
+    diff,
+    entryOf,
+    spare,
+  } = require("../sync/resolve");
 
   const ROOT = "root";
 
@@ -424,6 +430,90 @@ describe("onedrive resolve", function () {
         expect(plan.removes).toEqual(["/TOP.txt"]);
         expect(plan.downloads).toEqual(["/top.txt"]);
       });
+    });
+  });
+
+  describe("IDs in another case", function () {
+    it("lists children whose parent IDs differ in case", function () {
+      const items = map({
+        POSTS: { n: "Posts", p: "ROOT", d: 1 },
+        one: { n: "one.txt", p: "posts", h: "h1" },
+      });
+      expect([...listing(items, ROOT).keys()]).toEqual([
+        "/Posts",
+        "/Posts/one.txt",
+      ]);
+    });
+
+    it("replaces an item given again in another case rather than doubling it", function () {
+      const { items, changed, removed } = applyDelta(
+        stored(),
+        [fileItem("TOP", "top.txt", "ROOT", "ht")],
+        ROOT
+      );
+      expect(items.has("top")).toBe(false);
+      expect(items.get("TOP").n).toBe("top.txt");
+      expect([...changed.keys()]).toEqual(["TOP"]);
+      expect([...removed]).toEqual(["top"]);
+    });
+
+    it("changes nothing in Blot's folder when only the case of IDs changes", function () {
+      const { plan } = sync(stored(), [
+        folderItem("POSTS", "Posts", "ROOT"),
+        fileItem("ONE", "one.txt", "POSTS", "h1"),
+        fileItem("TOP", "top.txt", "ROOT", "ht"),
+      ]);
+      expect(plan).toEqual({
+        removes: [],
+        moves: [],
+        cleanup: [],
+        mkdirs: [],
+        downloads: [],
+      });
+    });
+
+    it("moves an item renamed and given in another case", function () {
+      const { plan } = sync(stored(), [
+        fileItem("TOP", "renamed.txt", ROOT, "ht"),
+      ]);
+      expect(plan.moves).toEqual([
+        { from: "/top.txt", to: "/renamed.txt", id: "TOP" },
+      ]);
+      expect(plan.removes).toEqual([]);
+    });
+
+    it("notes that the delta listed the folder itself", function () {
+      expect(
+        applyDelta(new Map(), [folderItem("ROOT", "Site", "app")], ROOT)
+          .rootSeen
+      ).toBe(true);
+      expect(applyDelta(new Map(), [], ROOT).rootSeen).toBe(false);
+    });
+  });
+
+  describe("spare", function () {
+    const local = new Map(
+      [
+        "/Old",
+        "/Old/a.txt",
+        "/Old/b?.txt",
+        "/Old/Sub",
+        "/Old/Sub/c.txt",
+        "/gone.txt",
+      ].map((path) => [path, {}])
+    );
+    const refused = (path) => path.includes("?");
+
+    it("removes a folder's other contents rather than the folder holding a kept path", function () {
+      expect(spare(["/Old", "/gone.txt"], local, refused)).toEqual([
+        "/Old/Sub",
+        "/Old/a.txt",
+        "/gone.txt",
+      ]);
+    });
+
+    it("never removes a kept path itself", function () {
+      expect(spare(["/Old/b?.txt"], local, refused)).toEqual([]);
     });
   });
 });

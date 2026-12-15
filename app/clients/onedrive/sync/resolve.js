@@ -30,28 +30,43 @@ function entryOf(item) {
   return entry;
 }
 
+// Personal OneDrive doesn't always give an item's ID in the same case (and
+// Microsoft is moving accounts to a new ID format), so IDs are compared by
+// this key. The map keeps each ID as Graph last gave it, for requests.
+function keyOf(id) {
+  return typeof id === "string" ? id.toLowerCase() : id;
+}
+
 function sameEntry(a, b) {
   return (
     !!a &&
     !!b &&
     a.n === b.n &&
-    a.p === b.p &&
+    keyOf(a.p) === keyOf(b.p) &&
     (a.d || 0) === (b.d || 0) &&
     a.h === b.h &&
     a.s === b.s
   );
 }
 
+// The map indexed by ID key: key -> [id, entry]
+function indexOf(items) {
+  const index = new Map();
+  for (const [id, entry] of items) index.set(keyOf(id), [id, entry]);
+  return index;
+}
+
 // IDs of everything in the map whose parents lead to one of the given IDs
 // (not the IDs themselves). Parent cycles end the walk.
 function descendantsOf(items, ids) {
-  const targets = ids instanceof Set ? ids : new Set(ids);
+  const targets = new Set([...ids].map(keyOf));
+  const index = indexOf(items);
   const memo = new Map();
 
-  function inside(id) {
+  function inside(key) {
     const seen = new Set();
     const chain = [];
-    let current = id;
+    let current = key;
     let result = false;
 
     for (;;) {
@@ -62,24 +77,25 @@ function descendantsOf(items, ids) {
       if (seen.has(current)) break;
       seen.add(current);
       chain.push(current);
-      const entry = items.get(current);
-      if (!entry || entry.p === undefined) break;
-      if (targets.has(entry.p)) {
+      const found = index.get(current);
+      if (!found || found[1].p === undefined) break;
+      const parent = keyOf(found[1].p);
+      if (targets.has(parent)) {
         result = true;
         break;
       }
-      current = entry.p;
+      current = parent;
     }
 
     for (const each of chain) memo.set(each, result);
     return result;
   }
 
-  const found = [];
-  for (const id of items.keys()) {
-    if (!targets.has(id) && inside(id)) found.push(id);
+  const result = [];
+  for (const [key, [id]] of index) {
+    if (!targets.has(key) && inside(key)) result.push(id);
   }
-  return found;
+  return result;
 }
 
 // Map(path -> { id, dir, hash, size }) of every item whose parents lead to
@@ -87,19 +103,21 @@ function descendantsOf(items, ids) {
 // a parent cycle and anything with an ignored name in its path are left out.
 // Should two items come out at the same path, the first in the map wins.
 function listing(items, rootID) {
+  const root = keyOf(rootID);
+  const index = indexOf(items);
   const paths = new Map();
   const NONE = null;
 
-  function pathOf(id) {
-    if (paths.has(id)) return paths.get(id);
+  function pathOf(key) {
+    if (paths.has(key)) return paths.get(key);
 
     const chain = [];
     const seen = new Set();
-    let current = id;
+    let current = key;
     let base = NONE;
 
     for (;;) {
-      if (current === rootID) {
+      if (current === root) {
         base = "";
         break;
       }
@@ -108,30 +126,31 @@ function listing(items, rootID) {
         break;
       }
       // A cycle, or a parent that isn't in the map
-      if (seen.has(current) || !items.has(current)) break;
+      if (seen.has(current) || !index.has(current)) break;
       seen.add(current);
       chain.push(current);
-      current = items.get(current).p;
-      if (current === undefined) break;
+      const parent = index.get(current)[1].p;
+      if (parent === undefined) break;
+      current = keyOf(parent);
     }
 
     // Resolve the chain from the top down
     for (let i = chain.length - 1; i >= 0; i--) {
-      const entry = items.get(chain[i]);
+      const entry = index.get(chain[i])[1];
       const name = typeof entry.n === "string" ? entry.n.normalize() : "";
       if (base === NONE || !name || name.includes("/")) base = NONE;
       else base = base + "/" + name;
       paths.set(chain[i], base);
     }
 
-    return paths.has(id) ? paths.get(id) : NONE;
+    return paths.has(key) ? paths.get(key) : NONE;
   }
 
   const result = new Map();
 
-  for (const [id, entry] of items) {
-    if (id === rootID) continue;
-    const path = pathOf(id);
+  for (const [key, [id, entry]] of index) {
+    if (key === root) continue;
+    const path = pathOf(key);
     if (path === NONE || !path || result.has(path)) continue;
     if (shouldIgnoreFile(path)) continue;
     result.set(path, {
@@ -148,47 +167,59 @@ function listing(items, rootID) {
 // Applies one delta (every page of it, in order) to a copy of the item map.
 // The last occurrence of an item wins. A deleted folder takes everything
 // inside it out of the map too, since Graph may not list them. The folder
-// itself (rootID) is not in the map: rootDeleted says it was deleted, and
-// rootName gives its name if the delta has it. An item whose parent is not
-// known yet is kept: its parent may come later, and listing() leaves it out
-// until then.
+// itself (rootID) is not in the map: rootSeen says the delta listed it,
+// rootDeleted that it was deleted, and rootName gives its name. An item
+// whose parent is not known yet is kept: its parent may come later, and
+// listing() leaves it out until then.
 //
 // Resolves to { items, changed: Map(id -> entry), removed: Set(id) }, where
 // changed and removed are what items.save needs to bring the stored map up
 // to date.
 function applyDelta(items, deltaItems, rootID) {
+  const root = keyOf(rootID);
   const next = new Map(items);
+  // key -> the ID next holds it under
+  const held = new Map();
+  for (const id of next.keys()) held.set(keyOf(id), id);
+
   const latest = new Map();
+  let rootSeen = false;
   let rootDeleted = false;
   let rootName = null;
 
   for (const item of deltaItems || []) {
     if (!item || !item.id) continue;
+    const key = keyOf(item.id);
     // Moved to the end, so that the order is that of last occurrences
-    latest.delete(item.id);
-    latest.set(item.id, item);
+    latest.delete(key);
+    latest.set(key, item);
   }
 
   const deleted = new Set();
   const touched = new Set();
 
-  for (const [id, item] of latest) {
-    if (id === rootID) {
+  for (const [key, item] of latest) {
+    if (key === root) {
+      rootSeen = true;
       if (item.deleted || item["@removed"]) rootDeleted = true;
       else if (item.name) rootName = item.name;
       continue;
     }
 
+    const before = held.get(key);
+    if (before !== undefined) next.delete(before);
+
     const entry = entryOf(item);
 
     if (!entry) {
-      deleted.add(id);
-      next.delete(id);
+      deleted.add(item.id);
+      held.delete(key);
       continue;
     }
 
-    next.set(id, entry);
-    touched.add(id);
+    next.set(item.id, entry);
+    held.set(key, item.id);
+    touched.add(item.id);
   }
 
   // Whatever is still inside a deleted folder is gone with it. An item
@@ -197,7 +228,6 @@ function applyDelta(items, deltaItems, rootID) {
     for (const id of descendantsOf(next, deleted)) {
       next.delete(id);
       touched.delete(id);
-      deleted.add(id);
     }
   }
 
@@ -207,10 +237,12 @@ function applyDelta(items, deltaItems, rootID) {
     if (!sameEntry(entry, items.get(id))) changed.set(id, entry);
   }
 
+  // Stored under an ID no longer in the map: deleted, or now spelled in
+  // another case
   const removed = new Set();
-  for (const id of deleted) if (items.has(id)) removed.add(id);
+  for (const id of items.keys()) if (!next.has(id)) removed.add(id);
 
-  return { items: next, changed, removed, rootDeleted, rootName };
+  return { items: next, changed, removed, rootSeen, rootDeleted, rootName };
 }
 
 function depth(path) {
@@ -274,17 +306,17 @@ function diff(oldListing, newListing) {
   const newByID = new Map();
 
   for (const [path, entry] of oldListing) {
-    if (entry.id) oldByID.set(entry.id, path);
+    if (entry.id) oldByID.set(keyOf(entry.id), path);
   }
   for (const [path, entry] of newListing) {
-    if (entry.id) newByID.set(entry.id, path);
+    if (entry.id) newByID.set(keyOf(entry.id), path);
   }
 
   // Whether the item at this old path is still in OneDrive as the same kind
   const persists = (path) => {
     const entry = oldListing.get(path);
-    if (!entry.id || !newByID.has(entry.id)) return false;
-    return newListing.get(newByID.get(entry.id)).dir === entry.dir;
+    if (!entry.id || !newByID.has(keyOf(entry.id))) return false;
+    return newListing.get(newByID.get(keyOf(entry.id))).dir === entry.dir;
   };
 
   // Removes: what is gone from OneDrive. A path OneDrive has again, as a
@@ -295,16 +327,16 @@ function diff(oldListing, newListing) {
     const entry = oldListing.get(path);
     const now = newListing.get(path);
     const reused =
-      now && now.dir === entry.dir && !(now.id && oldByID.has(now.id));
+      now && now.dir === entry.dir && !(now.id && oldByID.has(keyOf(now.id)));
     if (!reused) initialRemoves.push(path);
   }
 
   // Candidate moves: an ID at another path, of the same kind
   const candidates = [];
-  for (const [id, from] of oldByID) {
-    const to = newByID.get(id);
+  for (const [key, from] of oldByID) {
+    const to = newByID.get(key);
     if (!to || to === from || !persists(from)) continue;
-    candidates.push({ id, from, to });
+    candidates.push({ id: newListing.get(to).id, key, from, to });
   }
 
   // A move that only follows its folder's move is not a move of its own
@@ -332,7 +364,8 @@ function diff(oldListing, newListing) {
     }
 
     const where = new Map();
-    for (const [path, entry] of state) if (entry.id) where.set(entry.id, path);
+    for (const [path, entry] of state)
+      if (entry.id) where.set(keyOf(entry.id), path);
 
     moves = [];
     let pending = explicit;
@@ -344,7 +377,7 @@ function diff(oldListing, newListing) {
       const waiting = [];
 
       for (const move of pending) {
-        const current = where.get(move.id);
+        const current = where.get(move.key);
 
         // Gone with a removed folder: it is downloaded below instead
         if (current === undefined || current === move.to) continue;
@@ -369,7 +402,7 @@ function diff(oldListing, newListing) {
         for (const [path, entry] of shifted) {
           const target = move.to + path.slice(current.length);
           state.set(target, entry);
-          if (entry.id) where.set(entry.id, target);
+          if (entry.id) where.set(keyOf(entry.id), target);
         }
 
         moves.push({ from: current, to: move.to, id: move.id });
@@ -422,7 +455,36 @@ function diff(oldListing, newListing) {
   };
 }
 
+// The removals in paths (deepest first, a folder standing for everything
+// inside it), rewritten so that none takes a path of listing for which
+// keep(path) is true: a folder holding such a path is not removed, and its
+// other contents are removed one by one instead.
+function spare(paths, listing, keep) {
+  const kept = [...listing.keys()].filter(keep);
+  const children = new Map();
+  for (const path of listing.keys()) {
+    const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(path);
+  }
+
+  const result = [];
+  const visit = (path) => {
+    if (keep(path)) return;
+    if (!kept.some((each) => each.startsWith(path + "/"))) {
+      result.push(path);
+      return;
+    }
+    for (const child of children.get(path) || []) visit(child);
+  };
+
+  for (const path of paths) visit(path);
+  return result.sort(deepestFirst);
+}
+
 module.exports = {
+  keyOf,
+  spare,
   entryOf,
   listing,
   applyDelta,
