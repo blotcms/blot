@@ -17,10 +17,16 @@ function load(stubs) {
       exports: module.exports,
       Buffer,
       console,
+      // A relative module it doesn't stub comes from util/, beside the
+      // downloader, not from tests/: "./fetchDoc" here is a spec file
       require: (name) =>
         Object.prototype.hasOwnProperty.call(stubs, name)
           ? stubs[name]
-          : require(name),
+          : require(
+              name.startsWith("./")
+                ? require("path").join(__dirname, "../util", name)
+                : name
+            ),
     }
   );
   return module.exports;
