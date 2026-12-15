@@ -6,7 +6,7 @@ const api = require("../api");
 const database = require("../database");
 const commitChanges = require("../commit");
 const pull = require("../sync/pull");
-const { blotFiles } = require("./files");
+const { blotFiles, MAX_FILE_BYTES } = require("./files");
 
 // The first copy between a site's folder and its folder in the repository,
 // started when the person has chosen the repository and, if both sides
@@ -143,11 +143,19 @@ async function copy(blogID, direction, folder) {
 }
 
 // One commit makes the repository's folder exactly Blot's files, each read
-// as it is uploaded
+// as it is uploaded. A file too large for GitHub stops the setup before
+// anything changes: the full pull after the commit would delete it from
+// Blot's folder, since GitHub would never have it.
 async function upload(blogID, folder) {
   const changes = [];
 
   for await (const path of blotFiles(blogID)) {
+    if ((await storage.stat(blogID, path)).size > MAX_FILE_BYTES) {
+      folder.status(`Can’t copy ${statusPath(path)} to GitHub: over 100 MB`);
+      const err = new Error("Too large for GitHub: " + path);
+      err.code = "GITHUB_FILE_TOO_LARGE";
+      throw err;
+    }
     changes.push({ path, read: () => storage.read(blogID, path) });
   }
 

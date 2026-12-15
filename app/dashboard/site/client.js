@@ -345,6 +345,7 @@ client_routes.use("/:client", function (req, res, next) {
       "/redirect",
       "/authenticate",
       "/choose",
+      "/install",
       "/create",
       "/disconnect",
     ]);

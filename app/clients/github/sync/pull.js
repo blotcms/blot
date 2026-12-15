@@ -43,11 +43,10 @@ const { Limiter, Serial } = require("./limit");
 //
 // last_commit_sha is saved only once every change is in the folder and
 // queued to build (folder.queue), so a sync that is killed or can't reach
-// Redis is repeated by the next. A file that failed to download doesn't hold
-// it back: keeping the old commit would make every later push compare from
-// further back, and one file that always fails would push every sync onto a
-// full comparison. The failure is in the summary, and the hourly full walk
-// (init.js), which a recently synced site always gets, tries the file again.
+// Redis is repeated by the next. When a file failed it is saved empty
+// instead: with no commit to compare from, every later pull, the hourly
+// check's included, compares every file until the file is in place, and the
+// failure is in each summary for the hourly email.
 
 // GitHub's limit for a blob in the API, and the size Blot syncs
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -223,11 +222,18 @@ module.exports = async function pull(blogID, options = {}) {
         if (await storage.exists(blogID, statusPath(rel))) removals.push(rel);
       }
     } else {
+      // Compared in Unicode NFC, as the folder stores paths
+      // (helper/pathNormalizer): a name GitHub has decomposed would
+      // otherwise look missing and its file be removed
+      const regular = new Set();
+      for (const [rel, entry] of remote) {
+        if (isRegular(entry)) regular.add(rel.normalize());
+      }
+
       for await (const path of localFiles()) {
         const rel = path.replace(/^\/+/, "");
         if (shouldIgnoreFile(rel)) continue;
-        const entry = remote.get(rel);
-        if (!entry || !isRegular(entry)) removals.push(rel);
+        if (!regular.has(rel.normalize())) removals.push(rel);
       }
     }
 
@@ -254,7 +260,13 @@ module.exports = async function pull(blogID, options = {}) {
 
       check();
 
-      const changes = { error: "", last_commit_sha: tip ? tip.sha : "" };
+      // A file that failed leaves no commit saved, so every later pull, the
+      // hourly check's included, compares every file until it succeeds
+      // (see the top of this file)
+      const changes = {
+        error: "",
+        last_commit_sha: tip && !summary.failed ? tip.sha : "",
+      };
       if (stampLastSync) changes.last_sync = Date.now();
       await database.set(blogID, changes);
 

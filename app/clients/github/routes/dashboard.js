@@ -141,6 +141,43 @@ dashboard.get("/connect", function (req, res) {
   res.render(VIEWS + "connect");
 });
 
+// The same cookie as Dropbox's, naming the site GitHub's redirect to the
+// public callback returns to. sameSite is Lax so it comes back with it. The
+// callback clears it, so each trip to GitHub sets it again.
+function setReturnCookie(req, res) {
+  res.cookie("blogToAuthenticate", req.blog.handle, {
+    domain: "",
+    path: "/",
+    secure: true,
+    httpOnly: true,
+    maxAge: SIGN_IN_MS,
+    sameSite: "Lax",
+  });
+}
+
+// Add repositories on GitHub, from the repository picker: installs the App
+// on more repositories, then comes back through /authenticate with the
+// session's state
+dashboard.get("/install", async function (req, res, next) {
+  try {
+    const pending = pendingFor(req);
+    if (!pending) return await sendTo(req, res, "/connect");
+
+    pending.started = Date.now();
+    await saveSession(req);
+    setReturnCookie(req, res);
+
+    res.redirect(
+      "https://github.com/apps/" +
+        encodeURIComponent(config.github.app_slug) +
+        "/installations/new?" +
+        new URLSearchParams({ state: pending.state })
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
 dashboard.get("/redirect", async function (req, res, next) {
   try {
     const state = crypto.randomBytes(16).toString("hex");
@@ -148,16 +185,7 @@ dashboard.get("/redirect", async function (req, res, next) {
     req.session.github = { state, blogID: req.blog.id, started: Date.now() };
     await saveSession(req);
 
-    // The same cookie as Dropbox's. sameSite is Lax so it comes back with
-    // GitHub's redirect to the public callback.
-    res.cookie("blogToAuthenticate", req.blog.handle, {
-      domain: "",
-      path: "/",
-      secure: true,
-      httpOnly: true,
-      maxAge: SIGN_IN_MS,
-      sameSite: "Lax",
-    });
+    setReturnCookie(req, res);
 
     res.redirect(
       "https://github.com/login/oauth/authorize?" +
@@ -281,11 +309,7 @@ async function loadGroups(req, res) {
 function chooseLocals(req, res, groups, pending) {
   res.locals.message = takeMessage(req);
   res.locals.login = pending.github_login;
-  res.locals.installUrl =
-    "https://github.com/apps/" +
-    encodeURIComponent(config.github.app_slug) +
-    "/installations/new?" +
-    new URLSearchParams({ state: pending.state });
+  res.locals.installUrl = res.locals.base + "/install";
   res.locals.groups = groups.filter((group) => group.repositories.length);
   res.locals.noRepositories = !res.locals.groups.length;
 }

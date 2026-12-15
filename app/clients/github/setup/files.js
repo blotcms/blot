@@ -10,14 +10,15 @@ const api = require("../api");
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 // The paths ("/a/b.txt") of the files in Blot's folder worth copying: not
-// the files every client ignores, draft previews (Blot makes those, and
-// makes them again) or files GitHub would refuse
+// the files every client ignores or draft previews (Blot makes those, and
+// makes them again). Files too large for GitHub are included, so a site
+// with one counts as having files and the upload can refuse it rather than
+// a full pull deleting it.
 async function* blotFiles(blogID) {
   try {
     for await (const path of storage.walk(blogID, "/")) {
       if (shouldIgnoreFile(path)) continue;
       if (await drafts.isPreview(blogID, path)) continue;
-      if ((await storage.stat(blogID, path)).size > MAX_FILE_BYTES) continue;
 
       yield path;
     }

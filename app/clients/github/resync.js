@@ -4,7 +4,7 @@ const pull = require("./sync/pull");
 // Resync from the site's Folder page: compares every file in the repository
 // with the folder, downloads what differs and removes what GitHub no longer
 // has. Called with the folder lock held (app/dashboard/site/client.js). publish
-// is the sync's status, update builds each changed path straight away, and
+// is the sync's status, update builds a changed path straight away, and
 // signal stops it when the site is disconnected. Resolves to the walk's
 // summary, which the dashboard checks for changes (a missed push).
 //
@@ -21,10 +21,23 @@ module.exports = async function resync(blogID, publish, update, signal) {
     throw err;
   }
 
-  return pull(blogID, {
+  // pull queues each path just before it changes the file, and update
+  // builds straight away, so the paths are kept and built once every file
+  // is in place: built at queue time they'd be built from the old bytes
+  const changed = [];
+  const summary = await pull(blogID, {
     status: publish,
     signal,
-    queue: update,
+    queue: async (path) => {
+      changed.push(path);
+    },
     full: true,
   });
+
+  for (const path of changed) {
+    if (signal) signal.throwIfAborted();
+    await update(path);
+  }
+
+  return summary;
 };

@@ -69,4 +69,57 @@ describe("github resync", function () {
     expect(summary.failed).toBe(0);
     await database.drop(this.blog.id);
   });
+  it("builds each changed file once it is in the folder", async function () {
+    const storage = require("storage/folder");
+    const blobSha = require("clients/github/util/blobSha");
+    const repoId = 1e6 + Math.floor(Math.random() * 1e9);
+    const blogID = this.blog.id;
+    spyOn(api, "installationToken").and.returnValue(Promise.resolve("t"));
+    await database.set(blogID, {
+      installation_id: 1,
+      owner: "o",
+      repo: "r",
+      repo_id: repoId,
+      branch: "main",
+    });
+    nock(API)
+      .get("/repos/o/r/branches/main")
+      .reply(200, {
+        name: "main",
+        commit: { sha: "c1", commit: { tree: { sha: "t1" } } },
+      });
+    nock(API)
+      .get("/repos/o/r/git/trees/t1")
+      .query({ recursive: 1 })
+      .reply(200, {
+        sha: "t1",
+        truncated: false,
+        tree: [
+          {
+            path: "post.md",
+            mode: "100644",
+            type: "blob",
+            sha: blobSha("hello"),
+            size: 5,
+          },
+        ],
+      });
+    nock(API)
+      .get("/repos/o/r/git/blobs/" + blobSha("hello"))
+      .reply(200, Buffer.from("hello"), {
+        "Content-Type": "application/vnd.github.raw",
+      });
+
+    const built = [];
+    await resync(
+      blogID,
+      () => {},
+      async (path) => {
+        built.push([path, (await storage.read(blogID, path)).toString()]);
+      }
+    );
+
+    expect(built).toEqual([["/post.md", "hello"]]);
+    await database.drop(blogID);
+  });
 });

@@ -250,6 +250,20 @@ describe("github setup routes", function () {
       });
     });
 
+    describe("GET /install", function () {
+      it("sets the cookie again and keeps the session's state", async function () {
+        const res = await get("/install");
+
+        expect(res.status).toBe(302);
+        const location = new URL(res.headers.get("location"));
+        expect(location.pathname).toMatch(/\/installations\/new$/);
+        expect(location.searchParams.get("state")).toBe("good-state");
+        expect(res.headers.get("set-cookie")).toMatch(
+          new RegExp("blogToAuthenticate=" + this.blog.handle)
+        );
+      });
+    });
+
     describe("POST /choose", function () {
       it("refuses a repository the person can't see", async function () {
         signedIn();

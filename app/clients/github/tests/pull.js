@@ -155,6 +155,22 @@ describe("github pull", function () {
       expect(statuses).not.toContain("Downloading /same.md");
     });
 
+    it("keeps a file whose name GitHub has in decomposed Unicode", async function () {
+      await connect.call(this);
+      const name = "cafe\u0301.md";
+      tip("c1", "t1");
+      listing("t1", [file(name, "hi")]);
+      blob("hi");
+      await run.call(this);
+
+      tip("c1", "t1");
+      listing("t1", [file(name, "hi")]);
+      const summary = await run.call(this, { full: true });
+
+      expect(summary.removed).toBe(0);
+      expect(await text.call(this, "/" + name.normalize())).toBe("hi");
+    });
+
     it("replaces a folder with a file of the same name", async function () {
       await connect.call(this);
       await storage.write(this.blog.id, "/a/old.md", "old");
@@ -594,9 +610,9 @@ describe("github pull", function () {
       expect(statuses).toContain("Couldn't download /bad.md");
       expect(queued).toEqual(["/good.md"]);
 
-      // The commit is saved anyway: the hourly full walk retries the file
+      // No commit saved: the next pull compares every file again
       const record = await database.get(this.blog.id);
-      expect(record.last_commit_sha).toBe("c1");
+      expect(record.last_commit_sha).toBe("");
     });
 
     it("does not save the commit when Redis can't take a queue write", async function () {

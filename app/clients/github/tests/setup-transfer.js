@@ -137,6 +137,28 @@ describe("github setup: what to copy and the transfer", function () {
       expect((await database.get(this.blog.id)).preparing).toBe(0);
     });
 
+    it("stops before changing anything when a file is too large for GitHub", async function () {
+      const storage = require("storage/folder");
+      await global.test.folder.writeFiles(this.blog.id, {
+        "/a.txt": "a",
+        "/video.mov": "big",
+      });
+      const stat = storage.stat;
+      spyOn(storage, "stat").and.callFake(async function (blogID, path, o) {
+        const result = await stat.call(storage, blogID, path, o);
+        if (path === "/video.mov") result.size = 101 * 1024 * 1024;
+        return result;
+      });
+      spyOn(transfer.steps, "commit");
+
+      await transfer(this.blog.id, "blot");
+
+      expect(transfer.steps.commit).not.toHaveBeenCalled();
+      expect(transfer.steps.pull).not.toHaveBeenCalled();
+      expect(await storage.exists(this.blog.id, "/video.mov")).toBe(true);
+      expect((await database.get(this.blog.id)).error).toBe("SETUP_FAILED");
+    });
+
     it("records the tip and nothing else when both sides are empty", async function () {
       repository([]);
 

@@ -200,7 +200,8 @@ already in place unchanged and would never queue them; builds need the
 folder lock this sync holds, so none starts early. A folder in the way of a
 file of the same name is removed first. last_commit_sha is saved only once
 every path is queued.
-A file that failed doesn't hold it back: the hourly full walk tries it again.
+When a file failed it is saved empty, so later pulls compare every file
+until it succeeds.
 
 A deleted branch, repository or folder saves error SOURCE_MISSING, and
 revoked access REAUTH_REQUIRED, on the site's record and changes nothing in
