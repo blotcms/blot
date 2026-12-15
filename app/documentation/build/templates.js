@@ -701,6 +701,7 @@ module.exports = async () => {
     partials
   );
 
+  const types = fileTypes();
   for (const category of categories) {
     await renderView(
       "index.html",
@@ -708,7 +709,7 @@ module.exports = async () => {
         category: category.slug,
         categoryName: category.name,
         categoryFiles: category.files.map((slug) => {
-          const type = fileTypes()[slug];
+          const type = types[slug];
           if (!type) throw new Error(`No file type ${slug} on /how/files`);
           return type;
         }),
