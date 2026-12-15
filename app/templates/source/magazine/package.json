@@ -2,7 +2,7 @@
   "name": "Magazine",
   "popularity": 50,
   "locals": {
-    "image_zoom": true,
+    "image_zoom": false,
     "background_color": "#fff",
     "text_color": "#000",
     "link_color": "#0078D9",

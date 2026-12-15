@@ -150,7 +150,7 @@ async function convert(blog, path, contents, extra = {}) {
 
     if (!plugin.render) continue;
 
-    if (plugin.optional && !plugin.alwaysRender && !enabled[id]) {
+    if (plugin.optional && !plugin.setByTemplate && !enabled[id]) {
       continue;
     }
 

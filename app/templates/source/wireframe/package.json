@@ -2,7 +2,7 @@
   "name": "Wireframe",
   "popularity": 8,
   "locals": {
-    "image_zoom": true,
+    "image_zoom": false,
     "page_size": 12,
     "background_color": "#ffffff",
     "text_color": "#111111",

@@ -2,7 +2,7 @@
   "name": "Fieldnotes",
   "popularity": 40,
   "locals": {
-    "image_zoom": true,
+    "image_zoom": false,
     "lang": "en-US",
     "page_size": 10,
     "hide_dates": false,
