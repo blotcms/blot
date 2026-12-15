@@ -16,6 +16,7 @@ const fileFlags = require("models/file/flags");
 
 const RESYNC_REFUSALS = [
   "DROPBOX_TRANSFER_INCOMPLETE",
+  "GITHUB_NOT_CONNECTED",
   "GOOGLE_DRIVE_FOLDER_MISSING",
   "ICLOUD_FOLDER_MISSING",
   "ICLOUD_SETUP_INCOMPLETE",
@@ -343,6 +344,7 @@ client_routes.use("/:client", function (req, res, next) {
       "/set-up-folder",
       "/redirect",
       "/authenticate",
+      "/choose",
       "/create",
       "/disconnect",
     ]);

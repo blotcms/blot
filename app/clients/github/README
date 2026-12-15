@@ -12,8 +12,8 @@ repository on Blot that people push to as a second remote.
 
 The plan is #3354. This folder holds the foundation: the GitHub API, the
 saved state and the webhook. Setup, the first transfer, push sync, Blot's
-writes, changes on GitHub and the hourly check arrive in later steps of it.
-Until then write, remove and disconnect throw "Not implemented yet".
+writes, changes on GitHub (below), disconnect and the hourly check arrive in
+later steps of it.
 
 
 Modules
@@ -34,10 +34,102 @@ database.js     The saved state in Redis: each site's record, the indexes
                 repository.
 events/         One handler per webhook event (push, installation,
                 installation_repositories, repository,
-                github_app_authorization). For now they only log.
+                github_app_authorization). Only push does anything yet.
+sync/           Reading the repository into the site's folder: see
+                "Syncing" below.
+init.js         The hourly check. resync.js: Resync on the Folder page.
+util/           hashes.js (blob SHAs by file SHA-1) and blobSha.js.
 routes/         site.js: the public webhook, which checks the signature,
                 answers GitHub and hands the event to events/.
-                dashboard.js: the setup pages, to come.
+                dashboard.js: the setup pages (see "Setup" below).
+setup/          What setup does once a repository is chosen: state.js,
+                repositories.js, files.js, direction.js, begin.js and
+                transfer.js. views/ holds its pages.
+getFolderUrl.js The folder on GitHub, for "Open on GitHub".
+
+
+Blot's writes
+-------------
+
+commit.js       commitChanges(blogID, changes, { message, signal, replace }):
+                one commit for many files, made with the Git Database API
+                (blobs, a tree on the tip's tree, a commit, a ref update
+                that never forces) and resolving to { sha }, or { sha: null }
+                when the repository already had exactly that.
+write.js        write(blogID, path, contents): commit, then write the folder.
+remove.js       remove(blogID, path): commit, then remove from the folder. A
+                folder takes every file under it, in one commit.
+writeMany.js    writeMany(blogID, files): files [{ path, sourcePath }] as one
+                commit, then copied into the folder.
+util/hashes.js  Blob SHAs by the SHA-1 of a file's bytes (remoteHashes).
+util/blobSha.js The git blob SHA of bytes.
+
+GitHub first, then Blot's folder, as Dropbox does: a process killed between
+the two leaves a file only GitHub has, which the next pull downloads, not one
+only Blot has, which the next full pull would delete.
+
+Every path is checked before the first request and a bad one (a ".." segment,
+an ignored file, a file over 100 MB) refuses the whole batch. Paths are in
+the site's folder; the folder's own path in the repository is put in front.
+Blot's commits are authored by the App's bot (the installation token).
+
+A lost race (the branch moved: 422, not a fast-forward) rebuilds the tree
+and commit on the new tip and tries again, reusing the blobs, up to 5
+attempts in all, then throws GITHUB_BRANCH_BUSY. An empty repository has no
+branch and refuses the Git Database API, so its first file is put with the
+Contents API and the rest are committed on top of it.
+
+replace (setup's "use the files on Blot") makes the site's folder exactly the
+given files, keeping everything outside it; for a site on the whole
+repository that is the whole tree, made without a base tree.
+
+commit.js leaves last_commit_sha alone: it is the sync's cursor and this
+commit's parent may hold pushes not yet pulled. The next pull sees the commit
+too and finds its files in place by their recorded hashes.
+
+
+Setup
+-----
+
+The pages are at /sites/<handle>/sync/github (routes/dashboard.js):
+
+  /connect       what connecting does; a link to /redirect
+  /redirect      keeps { state, blogID, started } in req.session.github, sets
+                 the blogToAuthenticate cookie (as Dropbox does) and sends the
+                 person to GitHub's OAuth page
+  /authenticate  where the public GET /clients/github/authenticate
+                 (routes/site.js) lands, from sign in or from installing the
+                 App. Checks the state (an install may come back without it:
+                 then a sign in this session began in the last 15 minutes
+                 will do), trades the code for the person's user token and
+                 keeps it in the session. It is a GET, so the serving node
+                 answers it: it takes no folder lock and starts nothing.
+  /choose        GET: the repositories of the person's installations, then
+                 (?repo=<id>) the folders in one; POST: connects the site
+  /transfer      GET and POST, when both sides have files: keep GitHub's or
+                 Blot's, or choose another repository (disconnect)
+  /transfer/retry  POST: Try again after a failed setup
+
+The user token lives in the session until a repository is chosen, then goes
+into the record with preparing (the ms the first transfer began) and, while
+the person is asked which side to keep, choosing. POST /choose looks the
+repository up again among the person's installations, claims the folder
+(GITHUB_FOLDER_TAKEN shows the folders again), sets the client and starts the
+transfer, in the background, without waiting for it.
+
+What to copy (setup/direction.js): "none" when neither Blot's folder nor the
+repository's has a file, "blot" or "github" when only one does, and "ask" when
+both do. Files the clients ignore and draft previews don't count on Blot's
+side.
+
+setup/transfer.js takes the folder lock (trying again for about half a
+minute if a sync holds it) and, under it: "github" is a full pull; "blot" is
+one commit that replaces the repository's folder with Blot's files, each read
+as it is uploaded, with the progress shown as "(i/N) Uploading /path", then a
+full pull, which finds every file in place by its hash; "none" records the
+branch's tip. It ends with preparing and error cleared, or with error
+SETUP_FAILED for Try again. A restart doesn't resume it: a preparing older
+than two hours shows as failed.
 
 
 Saved state
@@ -82,3 +174,77 @@ Settings each App expects on GitHub:
   else.
 - Events: Push and Repository. Installation events arrive whatever is
   picked.
+
+
+Syncing
+-------
+
+sync/pull.js brings a site's folder to the tip of its branch. Every way in
+(a push, the hourly check, Resync) calls it with the folder lock held.
+
+It is incremental when the site has a last_commit_sha, the tip is a
+descendant of it and GitHub listed every changed file (compare says
+"ahead", fewer than 300 files). The comparison names the paths; the tree at
+the tip says what each is now, so renames, links and submodules need no
+special case. Otherwise, and for Resync, it compares every file at the tip
+with every file in the folder. A force push, a commit GitHub has forgotten
+and a cut off file list all fall back to the full comparison.
+
+A file is downloaded only when its bytes differ: the blob SHA GitHub gives
+is compared with the folder's copy through util/hashes.js, or, when nothing
+is remembered and the sizes match, with the blob SHA computed from the
+bytes. Files over 100 MB become placeholders; symbolic links and submodules
+are skipped. Each changed path is queued to build (folder.queue) once its
+file is in place, and last_commit_sha is saved only after all of them are.
+A file that failed doesn't hold it back: the hourly full walk tries it again.
+
+A deleted branch, repository or folder saves error SOURCE_MISSING, and
+revoked access REAUTH_REQUIRED, on the site's record and changes nothing in
+the folder. An empty repository is not missing: it has no files.
+
+A push (events/push.js) syncs the sites whose folder a commit touches, or
+every site on the repository when the push was forced or its commit list
+may be incomplete. Each site gets a follow-up in Redis before GitHub is
+answered (routes/site.js waits for that, at most about three seconds), and
+the syncs run without being waited for. sync/index.js owns the follow-up,
+and so coalesces pushes that arrive during a sync.
+
+Changes on GitHub
+-----------------
+
+GitHub tells the webhook (events/) when the App or a repository changes. Each
+handler finds the sites by the IDs it was sent (installation, repository or
+GitHub user, through the indexes in database.js) and saves what it found on
+the site's record, for getHealth.js to show. getHealth never calls GitHub.
+
+installation deleted, suspend   every site on it gets REAUTH_REQUIRED and the
+                                installation token is forgotten
+installation unsuspend          that error is cleared and each site syncs
+installation_repositories       removed: sites on those repositories get
+                                SOURCE_MISSING; added: sites with that error
+                                are cleared and synced
+repository renamed/transferred  owner and repo saved (the ID finds the site)
+repository deleted              SOURCE_MISSING
+repository edited               a new default branch is saved, the last
+                                commit forgotten so the next pull compares
+                                every file, and the site syncs
+repository archived             logged only: writes fail and show as errors
+github_app_authorization        revoked: the person's user and refresh tokens
+                                are removed. Syncs use installation tokens,
+                                so the sites keep syncing and show no error
+
+Syncs go through the follow-up (sync/index.js), so a held lock leaves a
+follow-up. An error set here or by pull.js is cleared by the next successful
+pull, which writes error: "" (also when there are no new commits), so a
+site heals itself once access is back. getHealth also reports SETUP_FAILED
+as a sync problem and a record with preparing set as syncing.
+
+disconnect.js takes the folder lock from any sync (sync/seize.js), clears
+the site's client, drops the record, its claim and index entries and the
+hashes, then removes placeholders. It doesn't uninstall the App or touch the
+repository, and works with no record or a half-made one.
+
+The hourly check (init.js, 15 minutes past) pulls each site under its lock:
+every file for a site synced in the last hour, otherwise from its last
+commit. What it finds is reported in the GITHUB_SYNC_ISSUE email as a
+missed webhook, and Fix() runs after the full walk.

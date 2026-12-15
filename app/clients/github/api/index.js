@@ -13,6 +13,7 @@ const tokens = require("./tokens");
 
 // GitHub's most changed files in one comparison
 const COMPARE_FILES_LIMIT = 300;
+const COMPARE_PAGE_SIZE = 100;
 
 function repoPath(owner, repo) {
   return "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo);
@@ -123,16 +124,34 @@ async function getBlob(token, owner, repo, sha, { signal } = {}) {
 // GITHUB_NOT_FOUND.
 async function compareCommits(token, owner, repo, base, head, options = {}) {
   const { signal } = options;
-  const data = await request(
-    "GET",
+  const url =
     repoPath(owner, repo) +
-      "/compare/" +
-      encodeURIComponent(base) +
-      "..." +
-      encodeURIComponent(head),
-    { token, signal, query: { per_page: 100 } }
-  );
-  const files = (data.files || []).map((file) => ({
+    "/compare/" +
+    encodeURIComponent(base) +
+    "..." +
+    encodeURIComponent(head);
+  let data;
+  let found = [];
+
+  // The file list is paged, 100 to a page, up to GitHub's 300
+  for (let page = 1; page <= COMPARE_FILES_LIMIT / COMPARE_PAGE_SIZE; page++) {
+    const result = await request("GET", url, {
+      token,
+      signal,
+      query: { per_page: COMPARE_PAGE_SIZE, page },
+    });
+    if (!data) data = result;
+    const batch = result.files || [];
+    found = found.concat(batch);
+    if (
+      batch.length < COMPARE_PAGE_SIZE ||
+      found.length >= COMPARE_FILES_LIMIT
+    ) {
+      break;
+    }
+  }
+
+  const files = found.map((file) => ({
     filename: file.filename,
     status: file.status,
     previous_filename: file.previous_filename,

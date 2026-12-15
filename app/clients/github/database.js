@@ -52,6 +52,14 @@ const MODEL = {
   // ms epoch of the last successful sync
   last_sync: "number",
 
+  // ms epoch at which the first transfer began, 0 when the site isn't being
+  // set up (setup/transfer.js)
+  preparing: "number",
+
+  // ms epoch at which the person was asked whether to keep the files on
+  // GitHub or on Blot, because both sides have some; 0 when not waiting
+  choosing: "number",
+
   // What is wrong, for getHealth, and since when (ms epoch). Empty and 0
   // when healthy.
   error: "string",

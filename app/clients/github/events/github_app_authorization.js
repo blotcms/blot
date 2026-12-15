@@ -1,7 +1,9 @@
 const clfdate = require("helper/clfdate");
+const database = require("../database");
 
-// Someone revoked their authorization of the App, so their user token no
-// longer works. Step 5 of #3354 forgets it.
+// Someone revoked their authorization of the App, so their user and refresh
+// tokens no longer work. Forget them. Syncs run on installation tokens, so
+// the sites keep syncing and there is no error to show.
 module.exports = async function githubAppAuthorization(payload, { delivery }) {
   const sender = payload.sender || {};
   console.log(
@@ -13,4 +15,15 @@ module.exports = async function githubAppAuthorization(payload, { delivery }) {
     "delivery",
     delivery
   );
+
+  if (payload.action !== "revoked" || !sender.id) return;
+
+  for (const blogID of await database.listBlogsByUser(sender.id)) {
+    await database.set(blogID, {
+      user_token: "",
+      user_token_expires_at: 0,
+      refresh_token: "",
+      refresh_token_expires_at: 0,
+    });
+  }
 };

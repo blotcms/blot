@@ -7,7 +7,9 @@ const clfdate = require("helper/clfdate");
 // pushes and react to changes on GitHub.
 //
 // dispatch() never rejects: a handler's error is logged, so it can't crash
-// the process or reach GitHub.
+// the process or reach GitHub. It resolves to what the handler returns: for
+// a push, { synced }, which resolves once the syncs the push started have
+// finished.
 
 const handlers = {
   push: require("./push"),
@@ -27,7 +29,7 @@ async function dispatch({ event, delivery, payload }) {
     const handler = handlers[event];
     if (!handler) return;
 
-    await handler(payload || {}, { delivery });
+    return await handler(payload || {}, { delivery });
   } catch (err) {
     console.error(
       clfdate(),
