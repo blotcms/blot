@@ -1,6 +1,7 @@
 const clfdate = require("helper/clfdate");
 const database = require("../database");
-const { forgetInstallationToken } = require("../api");
+// Through the module, so specs can spy on it
+const api = require("../api");
 const { mark, clear, resync } = require("./sites");
 
 // The App was installed, uninstalled, suspended or unsuspended, or its
@@ -24,12 +25,12 @@ module.exports = async function installation(payload, { delivery }) {
   if (!id) return;
 
   if (payload.action === "deleted" || payload.action === "suspend") {
-    forgetInstallationToken(id);
+    api.forgetInstallationToken(id);
     for (const blogID of await database.listBlogsByInstallation(id)) {
       await mark(blogID, "REAUTH_REQUIRED");
     }
   } else if (payload.action === "unsuspend") {
-    forgetInstallationToken(id);
+    api.forgetInstallationToken(id);
     for (const blogID of await database.listBlogsByInstallation(id)) {
       await clear(blogID, "REAUTH_REQUIRED");
       await resync(blogID);
