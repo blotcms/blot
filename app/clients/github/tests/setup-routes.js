@@ -340,6 +340,37 @@ describe("github setup routes", function () {
         expect(transfer.start).toHaveBeenCalledWith(this.blog.id, "none");
       });
 
+      it("reconnects a site whose account lost access as the new person", async function () {
+        await database.claim(this.blog.id, repoId, "");
+        await database.set(this.blog.id, {
+          installation_id: 5,
+          owner: "octocat",
+          repo: "blog",
+          repo_id: repoId,
+          branch: "main",
+          github_user_id: 3,
+          github_login: "former",
+          error: "ACCESS_LOST",
+          error_since: 1234,
+        });
+
+        let res = await get("/connect");
+        expect(res.status).toBe(200);
+        expect(rendered).toEqual(["connect"]);
+
+        signedIn();
+        res = await post("/choose", { repo_id: String(repoId), path: "" });
+        expect(res.status).toBe(302);
+
+        const record = await database.get(this.blog.id);
+        expect(record.error).toBe("");
+        expect(record.error_since).toBe(0);
+        expect(record.github_user_id).toBe(9);
+        expect(record.github_login).toBe("octocat");
+        expect(await database.listBlogsByUser(3)).toEqual([]);
+        expect(await database.listBlogsByUser(9)).toEqual([this.blog.id]);
+      });
+
       it("asks which files to keep when both sides have some", async function () {
         signedIn();
         await global.test.folder.writeFiles(this.blog.id, { "/a.txt": "a" });

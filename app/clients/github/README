@@ -38,6 +38,7 @@ events/         One handler per webhook event (push, installation,
 sync/           Reading the repository into the site's folder: see
                 "Syncing" below.
 init.js         The hourly check. resync.js: Resync on the Folder page.
+access.js       Whether the person who connected a site can still push.
 util/           hashes.js (blob SHAs by file SHA-1) and blobSha.js.
 routes/         site.js: the public webhook, which checks the signature,
                 answers GitHub and hands the event to events/.
@@ -264,6 +265,17 @@ disconnect.js takes the folder lock from any sync (sync/seize.js), clears
 the site's client, drops the record, its claim and index entries and the
 hashes, then removes placeholders. It doesn't uninstall the App or touch the
 repository, and works with no record or a half-made one.
+
+Losing push access sends no webhook the App receives, so the hourly check
+asks (access.js): the person who connected the site, by github_user_id (a
+new login is saved), and their permission on the repository, two requests
+with the installation token (Metadata read). Without push access the site
+is marked ACCESS_LOST and its pull skipped; pull.js refuses it with
+GITHUB_ACCESS_LOST (Resync shows that), commit.js refuses Blot's writes
+the same way, and nothing in the folder is removed. Only the hourly check
+clears it, once the person can push again, or reconnecting, whose POST
+/choose saves the new person and a cleared error. A failed check changes
+nothing.
 
 The hourly check (init.js, 15 minutes past) pulls each site under its lock:
 every file for a site synced in the last hour, otherwise from its last
