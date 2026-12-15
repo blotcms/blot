@@ -1,5 +1,5 @@
-** Message: 10:53:17.441: Connecting to org.freedesktop.Tracker3.Miner.Files
+** Message: 10:57:30.801: Connecting to org.freedesktop.Tracker3.Miner.Files
 MESA-EGL: warning: DRI3 error: Could not get DRI3 device
 MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
 
-(org.gnome.Nautilus:7482): Gtk-WARNING **: 10:53:17.561: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+(org.gnome.Nautilus:7381): Gtk-WARNING **: 10:57:30.931: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
