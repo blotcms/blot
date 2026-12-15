@@ -150,8 +150,9 @@ const validateAllBlogs = async () => {
 
       const record = await database.get(blogID);
 
-      // Not set up yet, or no repository chosen
-      if (!record || !record.repo_id) continue;
+      // Not set up yet, no repository chosen, or setup's first copy hasn't
+      // finished (setup/transfer.js decides which side's files win)
+      if (!record || !record.repo_id || record.preparing) continue;
 
       checkedBlogs += 1;
 
