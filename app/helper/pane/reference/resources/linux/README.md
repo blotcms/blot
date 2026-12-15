@@ -1,7 +1,7 @@
 # Linux (GNOME Files / Nautilus) capture notes
 
-Runner `ubuntu-24.04` (pinned; see `screenshots/UPDATING-OS.md`; `ubuntu-26.04` exists): Ubuntu 24.04, GNOME Files (Nautilus) 46.4, libadwaita 1.5. That
-is one release behind the newest GNOME; use a newer runner image when one appears.
+Runner `ubuntu-26.04` (pinned; see `screenshots/UPDATING-OS.md`): Ubuntu 26.04, GNOME Files (Nautilus) 50.2, libadwaita 1.9,
+GNOME Web (Epiphany) 50. Moved from 24.04 (Nautilus 46) in December 2026.
 Script: `screenshots/linux.sh`.
 
 ## Environment
@@ -30,7 +30,7 @@ which is wrong.
 `GDK_SCALE=2` under Xvfb. All coordinates for `xdotool` are physical pixels.
 
 ## Window
-- Nautilus 46 has no setting or working shortcut to hide the sidebar (F9 does nothing;
+- Nautilus 46 and 50 have no setting or working shortcut to hide the sidebar (F9 does nothing;
   the `toggle-sidebar` D-Bus action only affects the collapsed overlay). libadwaita
   collapses it when the window is narrower than about 500px, so the default 490px
   window has no sidebar. `-sidebar` captures use an 890px window with the sidebar.
@@ -59,7 +59,7 @@ between runs; spellcheck is switched off. `pkill -f gnome-text-editor` kills the
 script itself (its command line contains the string), use `pkill -x gnome-text-edit`.
 
 ## Browser window (`-browser`)
-GNOME Web (Epiphany 46, `epiphany-browser`, a deb: Firefox and Chromium are snaps on this image) on the study's page
+GNOME Web (Epiphany 50, `epiphany-browser`, a deb: Firefox and Chromium are snaps on this image) on the study's page
 (`fixture-assets/browser-page`), 720x400 logical px, loaded as `https://preview-of-cv-on-clara.blot.im/` so the address bar
 shows a padlock. The host is an `/etc/hosts` entry for 127.0.0.1 and `browser-server.py` (the macOS capture's server) serves the
 page on 443 as root. The certificate is self-signed with that name and `CA:TRUE`, copied to

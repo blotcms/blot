@@ -21,7 +21,7 @@ nobody looked at.
 | where | what |
 |---|---|
 | `os-versions.json` | the versions the references were captured on (only what can change the UI: macOS major.minor, Windows build number, Ubuntu release + Nautilus major + libadwaita major.minor) and the pinned runner label for each OS |
-| `.github/workflows/pane-screenshots.yml` | `runs-on: macos-26`, `windows-2025`, `ubuntu-24.04` (never `-latest`) |
+| `.github/workflows/pane-screenshots.yml` | `runs-on: macos-26`, `windows-2025`, `ubuntu-26.04` (never `-latest`) |
 | `.github/workflows/pane-qa.yml` | the same three labels for the `render` matrix (rendering must happen on the OS the reference came from, or fonts differ) |
 | `check-os.js` | first real step of every capture job: compares the runner with `os-versions.json`, fails with an annotation and a step summary pointing at this file. The pane-qa render job runs it with `--basic` (release/build only). The failed job commits nothing, so the old references stay. |
 | `check-runner-images.js` + `pane-os-watch.yml` | weekly (default branch only): opens an issue "pane: update the <os> reference screenshots to <label>" when GitHub offers a newer runner image than the pinned one. |
@@ -53,10 +53,11 @@ any job log shows the exact image version used.
   exists but is stuck on the first-run setup screen. A "Test Mode / Windows Server 2025"
   watermark sits at the bottom right of the screen. So a Windows update is usually a new
   Server build, not a new Windows generation; expect small Explorer changes.
-- **Linux:** `ubuntu-24.04` = Ubuntu 24.04, GNOME Files (Nautilus) 46.4, libadwaita 1.5.
-  `ubuntu-26.04` is **already available** (GNOME is newer, and Nautilus/libadwaita
-  differ visibly); `ubuntu-latest` still points at 24.04. It is the first real update to
-  do. There is no compositor under Xvfb, so no shadow or rounded window corners in the
+- **Linux:** `ubuntu-26.04` = Ubuntu 26.04, GNOME Files (Nautilus) 50.2, libadwaita 1.9, GNOME Web
+  (Epiphany) 50 (on 2026-12-15). `ubuntu-latest` may still point at 24.04. The 24.04 to 26.04 move (December 2026)
+  changed the date column to relative dates, added image thumbnails, chevrons, blue-tinted dark greys and a new
+  GNOME Web bar, and Ubuntu's Desktop Icons NG needed a scaleFactor its own command line doesn't set (see
+  `linux.sh`). There is no compositor under Xvfb, so no shadow or rounded window corners in the
   capture (the script rounds corners; no shadow is deliberate).
 
 ## Procedure
