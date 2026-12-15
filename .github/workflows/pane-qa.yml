@@ -45,7 +45,7 @@ jobs:
           # checked below); to move to a new OS see screenshots/UPDATING-OS.md
           - { os: macos, runner: macos-26 }
           - { os: windows, runner: windows-2025 }
-          - { os: linux, runner: ubuntu-24.04 }
+          - { os: linux, runner: ubuntu-26.04 }
     steps:
       - uses: actions/setup-node@v4
         with:
