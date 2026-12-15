@@ -137,6 +137,9 @@ Make the importers handle larger and less common exports
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
 
+Keep past PayPal payments listed after a PayPal subscription restarts
+- From Codex on #3370 (15 Dec 2026). Restarting a cancelled PayPal subscription (`dashboard/account/restart-paypal`) replaces `user.paypal` with the new subscription, and the Payments page (`dashboard/account/util/paymentHistory.js`, `loadPayPal`) only fetches transactions for the current `paypal.id`, so payments made on the old subscription no longer show. Keep the replaced subscription ids on the account and load their transactions too.
+
 Fix pages that wrongly show “not found” past a list's last page
 - Listing 404s past the last page (30 Nov 2026, from the tagged no-tag fix after #2734): (1) the template parser records a top-level `tagged` retrieve for `{{#tagged.x}}` inside an entry loop (`{{#entries}}`/`{{#posts}}`), where `tagged` is always the entry's own map, so every such view fetches a tag list it never shows. Stop recording it there (stored retrieves then need a re-parse). (2) Only a view's main listing should 404 past its last page: a sidebar `{{#posts}}` on a custom `:page` view, or a template `tag` local with a different `tagged_page_size`, can still 404 a page that exists. (3) tagged.js fills `res.locals.pagination` from an empty-tag list on views with no `posts`.
 

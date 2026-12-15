@@ -58,6 +58,19 @@ function stripePeriodEndAtMs(subscription) {
 function paypalPeriodEndAtMs(paypal) {
   if (!paypal) return null;
 
+  // A subscription that restarted a cancelled one starts when the old one's
+  // paid period ends (dashboard/account/restart-paypal), so until it has
+  // taken a payment it is paid up to its start, even cancelled before then
+  // and after that date has passed
+  var startMs = toMs(paypal.start_time);
+  var endMs = paypalBilledUntilMs(paypal);
+  var paid = paypal.billing_info && paypal.billing_info.last_payment;
+  if (startMs && !paid && !(endMs && endMs > startMs)) return startMs;
+
+  return endMs;
+}
+
+function paypalBilledUntilMs(paypal) {
   var nextBilling = toMs(
     paypal.billing_info && paypal.billing_info.next_billing_time
   );
@@ -286,7 +299,8 @@ function isFirstPeriod(user, now) {
     toMs(user && user.subscription && user.subscription.created) ||
     toMs(user && user.subscription && user.subscription.current_period_start);
 
-  return Boolean(startMs && now - startMs <= ONE_MONTH_MS);
+  // Not one that hasn't started: it restarted an older subscription
+  return Boolean(startMs && startMs <= now && now - startMs <= ONE_MONTH_MS);
 }
 
 function deletionDue(user, now, graceMs) {

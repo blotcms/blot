@@ -63,6 +63,15 @@
     {{/user.subscription.customer}}
     {{/user.willCancel}}
 
+    {{#user.paypalCanRestart}}
+    <a class="line" href="/sites/account/subscription/restart/paypal"
+      ><span class="label">Restart</span
+      ><span class="center"
+        ><span class="link">Restart your subscription</span></span
+      ></a
+    >
+    {{/user.paypalCanRestart}}
+
     {{#user.isSubscribed}}
 
     <div class="clear"></div>
