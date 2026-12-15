@@ -212,6 +212,42 @@ describe("template", function () {
     expect(updatedStat.modified).toEqual(originalStat.modified);
   });
 
+  it("hands a client that writes many files at once the whole template as one change", async function () {
+    var blogFolder = require("clients/folder");
+    var fs = require("fs-extra");
+    var test = this;
+    var calls = [];
+
+    await setView(this.template.id, { name: "a.html", content: "<p>A</p>" });
+    await setView(this.template.id, { name: "b.html", content: "<p>B</p>" });
+
+    spyOn(blogFolder, "writesAtOnce").and.returnValue(true);
+    spyOn(blogFolder, "write").and.callThrough();
+    spyOn(blogFolder, "writeMany").and.callFake(
+      async function (blog, files, options) {
+        calls.push({ paths: files.map((file) => file.path), options: options });
+        for (var file of files)
+          await folder.write(
+            test.blog.id,
+            file.path,
+            await fs.readFile(file.sourcePath)
+          );
+      }
+    );
+
+    await writeToFolder(test.blog.id, test.template.id);
+
+    expect(calls.length).toEqual(1);
+    expect(blogFolder.write).not.toHaveBeenCalled();
+    expect(calls[0].paths.map((path) => path.split("/").pop()).sort()).toEqual(
+      jasmine.arrayContaining(["a.html", "b.html", "package.json"])
+    );
+    expect(calls[0].options.message).toContain(test.template.slug);
+    expect(await readText(test, await getTemplatePath(test, "b.html"))).toEqual(
+      "<p>B</p>"
+    );
+  });
+
   it("removes orphaned files left in the template directory", async function () {
     var test = this;
     var view = {
