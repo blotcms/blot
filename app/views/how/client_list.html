@@ -33,4 +33,12 @@
     </a>
   </li>
   {{/selected.git}}
+  {{^selected.github}}
+  <li>
+    <a href="/how/sync/github">
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/github.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">GitHub</span>
+    </a>
+  </li>
+  {{/selected.github}}
 </ul>

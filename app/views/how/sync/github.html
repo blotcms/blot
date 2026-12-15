@@ -1,0 +1,73 @@
+<!--page-meta {"title": "Host a website from GitHub", "description": "Host a website from a repository on GitHub, or a folder inside one. Each file you add becomes a post or a page, and changes appear on your site when you push them."}-->
+<h1 class="sync-method-title">
+  GitHub
+</h1>
+
+<p>
+  You can connect your site’s folder to a repository on
+  <a href="https://github.com">GitHub</a>. You can switch your site to
+  another sync method at any time.
+</p>
+
+{{> sync-illustration}}
+
+<h2>Setting it up</h2>
+
+<p>
+  Open your site’s Folder settings, choose GitHub and select Connect to
+  GitHub. GitHub asks you to install the Blot App on the repositories you
+  choose. Then you pick the repository for your site and, if you like, a
+  folder inside it, such as <code>blog</code>.
+</p>
+
+<p>
+  If both your site and the repository already have files, you choose which to
+  keep. Blot does not merge them.
+</p>
+
+<h2>What can Blot access?</h2>
+
+<p>
+  Only the repositories you choose when you install the App. It has read and
+  write access to their files and nothing else. You can change the repositories
+  or uninstall the App in your GitHub settings at any time.
+</p>
+
+<h2>Which branch?</h2>
+
+<p>
+  Your site follows the default branch of the repository, whatever it is
+  called. Pushes to other branches do not change your site. Changes appear on
+  your site within seconds of a push to the default branch.
+</p>
+
+<h2>Changes Blot makes</h2>
+
+<p>
+  Draft previews and template files appear in your repository as commits from
+  the App, so pull before you push if you have been using them.
+</p>
+
+<h2>Several sites in one repository</h2>
+
+<p>
+  You can host more than one site from a repository if each site has its own
+  folder in it. Folders can’t overlap, and a site that uses the whole
+  repository has it to itself.
+</p>
+
+<h2>Limits</h2>
+
+<p>
+  Files over 100 MB are not synced. Files stored with Git LFS sync as the small
+  pointer files in your repository, not the large files they stand for.
+  Submodules and symbolic links are skipped.
+</p>
+
+{{> not-synced}}
+
+<h2>Switching sync method</h2>
+
+<p>You can switch from GitHub to another sync method at any time:</p>
+
+{{> client_list}}

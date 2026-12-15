@@ -116,6 +116,7 @@ const SYNC_CLIENTS = {
   "google-drive": "Google Drive",
   icloud: "iCloud",
   git: "Git",
+  github: "GitHub",
 };
 const linkCardExists = new Map();
 const hasLinkCard = (name) => {
