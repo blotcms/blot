@@ -382,9 +382,12 @@ function diff(oldListing, newListing) {
         // Gone with a removed folder: it is downloaded below instead
         if (current === undefined || current === move.to) continue;
 
+        // A destination is also taken when an earlier move put something
+        // inside it, making it a folder the state lists only by its contents
         const taken =
           state.has(move.to) ||
           within(move.to, current) ||
+          [...state.keys()].some((path) => within(path, move.to)) ||
           ancestorsOf(move.to).some(
             (dir) => state.has(dir) && !state.get(dir).dir
           );

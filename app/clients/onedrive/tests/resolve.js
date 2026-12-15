@@ -202,6 +202,33 @@ describe("onedrive resolve", function () {
   });
 
   describe("diff", function () {
+    it("never moves onto a folder an earlier move filled", function () {
+      const file = { id: "f", dir: false, hash: "h", size: 1 };
+      const folder = { id: "c", dir: true };
+      const before = new Map([
+        ["/b", { id: "b", dir: true }],
+        ["/b/a", file],
+        ["/c", { id: "cc", dir: true }],
+        ["/c/c", folder],
+      ]);
+      const after = new Map([
+        ["/b", { id: "b", dir: true }],
+        ["/c", { id: "cc", dir: true }],
+        ["/d", { id: "d", dir: true }],
+        ["/d/c", folder],
+        ["/d/c/d", file],
+      ]);
+      const plan = diff(before, after);
+
+      // Replaying the plan must leave the file in place
+      const moved = plan.moves.map((m) => m.to);
+      const fileArrives =
+        moved.includes("/d/c/d") || plan.downloads.includes("/d/c/d");
+      expect(fileArrives).toBe(true);
+      const index = moved.indexOf("/d/c/d");
+      if (index !== -1) expect(moved.slice(index + 1)).not.toContain("/d/c");
+    });
+
     it("moves a renamed folder once, its files with it", function () {
       const { plan } = sync(stored(), [folderItem("posts", "Essays", ROOT)]);
       expect(plan).toEqual({

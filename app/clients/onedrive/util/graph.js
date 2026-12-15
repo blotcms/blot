@@ -214,22 +214,29 @@ async function Graph(blogID, { signal } = {}) {
         continue;
       }
 
+      // The timer keeps running while the body is read, so a body that
+      // stalls times out too: res.finish() stops it once the body is in
       if (stall && res.ok) {
         res.stall = { activity, done };
-      } else {
-        done();
       }
+      res.finish = done;
 
       if (res.ok || (res.status >= 300 && res.status < 400)) return res;
 
       if (res.status === 401 && auth && !refreshed && !isStream(body)) {
         refreshed = true;
         await res.text().catch(() => {});
+        done();
         await getAccessToken(blogID, { signal, force: true });
         continue;
       }
 
-      const err = await toError(res, method);
+      let err;
+      try {
+        err = await toError(res, method);
+      } finally {
+        done();
+      }
       const transient = res.status === 429 || res.status >= 500;
 
       if (!transient || attempt >= attempts) throw err;
@@ -257,10 +264,13 @@ async function Graph(blogID, { signal } = {}) {
 
     const res = await send(method, absolute(path, query), init);
 
-    if (res.status === 204) return null;
-
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
+    try {
+      if (res.status === 204) return null;
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    } finally {
+      res.finish();
+    }
   }
 
   // A readable stream of the file's bytes. Graph answers 302 with a short-lived
@@ -273,6 +283,7 @@ async function Graph(blogID, { signal } = {}) {
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
+      res.finish();
       if (!location) throw new Error("Graph download had no location");
       res = await send("GET", location, { auth: false, stall: true });
     }
@@ -309,10 +320,12 @@ async function Graph(blogID, { signal } = {}) {
       headers["Content-Length"] = String(size);
 
     const res = await send("PUT", url, { headers, body, stall: true });
-    if (res.stall) res.stall.done();
-    const text = await res.text();
-
-    return text ? JSON.parse(text) : null;
+    try {
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    } finally {
+      res.finish();
+    }
   }
 
   async function remove(itemID) {
@@ -322,6 +335,7 @@ async function Graph(blogID, { signal } = {}) {
         absolute("/me/drive/items/" + encodeURIComponent(itemID))
       );
       await res.text().catch(() => {});
+      res.finish();
     } catch (err) {
       if (err && err.status === 404) return;
       throw err;

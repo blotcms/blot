@@ -65,7 +65,9 @@ dashboard.get("/", async function (req, res, next) {
   }
 
   // Ask the person to sign in with Microsoft if they have not yet
-  if (!req.account && !req.session.onedrive) {
+  // An account without a folder is a setup that never finished
+  const connected = req.account && req.account.folder_id;
+  if (!connected && !req.session.onedrive) {
     const query = req.query.setup ? "?setup=true" : "";
     return res.redirect(req.baseUrl + "/setup" + query);
   }
@@ -163,8 +165,10 @@ dashboard.get("/redirect", async function (req, res, next) {
 
     // Clear the error now so a successful reconnect doesn't show it for a
     // few seconds. /authenticate puts it back if the sign-in doesn't work.
+    // Only an existing account: a first sign-in must not leave a row behind
+    // if the person never finishes it.
     try {
-      await Database.set(req.blog.id, { error_code: 0 });
+      if (account) await Database.set(req.blog.id, { error_code: 0 });
     } catch (err) {
       // Redirect to Microsoft regardless
     }
