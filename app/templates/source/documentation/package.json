@@ -2,6 +2,7 @@
 	"name": "Documentation",
 	"popularity": 32,
 	"locals": {
+		"image_zoom": true,
 		"page_size": 100,
 		"page_size_range": [1, 100],
 		"sort_by": "id",

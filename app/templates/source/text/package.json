@@ -2,6 +2,7 @@
   "name": "Text",
   "popularity": 55,
   "locals": {
+    "image_zoom": true,
     "max_width": 700,
     "max_width_range": [400, 1200],
     "page_size": 6,

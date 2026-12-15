@@ -72,9 +72,14 @@ module.exports = {
   zoomable,
   // Runs when the blog's Zoomer setting is off too (see render)
   alwaysRender: true,
+  // Templates have their own Zoom images switch now (#3351). This setting
+  // applies only to templates without one, and to bundled templates a blog
+  // uses without a copy, so it shows only while it is on.
+  hiddenWhenOff: true,
   publicJS: publicJS(),
   isDefault: false,
   category: "images",
   title: "Zoomer",
-  description: "Enable zoom on large images",
+  description:
+    "Enable zoom on large images in templates without their own Zoom images setting",
 };

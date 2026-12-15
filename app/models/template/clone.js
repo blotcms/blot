@@ -68,6 +68,26 @@ module.exports = async function clone(fromID, toID, metadata) {
     });
   }
 
+  // A blog's copy of a bundled template starts with image zoom as the blog
+  // had it: the bundled template follows the blog's Zoomer setting
+  // (blog/render/retrieve/helpers/templatePlugins.js), so the copy looks the
+  // same as what it was copied from (#3351).
+  if (
+    existingMetadata.owner === "SITE" &&
+    metadata.owner &&
+    metadata.owner !== "SITE" &&
+    metadata.locals &&
+    typeof metadata.locals.image_zoom === "boolean"
+  ) {
+    const Blog = require("models/blog");
+    const blog = await Blog.get({ id: metadata.owner });
+    const zoom = blog && blog.plugins && blog.plugins.zoom;
+
+    metadata.locals = Object.assign({}, metadata.locals, {
+      image_zoom: !!(zoom && zoom.enabled),
+    });
+  }
+
   // Don't copy the CDN manifest - it will be regenerated with new hashes
   // based on the new template ID to ensure hashes reflect the new template
   // and files are stored on disk with the correct hash

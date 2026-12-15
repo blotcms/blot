@@ -2,6 +2,7 @@
   "name": "Hypertext",
   "popularity": 15,
   "locals": {
+    "image_zoom": true,
     "index_layout": "title_and_summary",
     "index_layout_options": [
       "titles",

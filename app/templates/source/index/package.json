@@ -2,6 +2,7 @@
   "name": "Index",
   "popularity": 30,
   "locals": {
+    "image_zoom": true,
     "page_size": 20,
     "page_size_range": [5, 40],
     "hide_dates": false,
