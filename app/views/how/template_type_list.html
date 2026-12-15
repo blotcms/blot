@@ -1,23 +1,36 @@
-<!-- The template types as cards (css/card-grid.css), each with a small
-     screenshot of one of its templates in place of an icon, and a link to
-     its page. The screenshots are the 480px ones the templates index uses
+<!-- The template types as cards (css/card-grid.css), each with a stack
+     of three small screenshots of its templates in place of an icon, two
+     fanned out behind the one in front, and a link to its page. The
+     screenshots are the 480px ones the templates index uses
      (documentation/build/index.js), so they cost no new image -->
 <ul class="card-grid" role="list">
   <li>
     <a href="/templates/for-writing">
-      <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/blog/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      <span class="card-grid-stack">
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/magazine/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/journal/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/blog/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      </span>
       <span class="card-grid-name">Writing</span>
     </a>
   </li>
   <li>
     <a href="/templates/for-images">
-      <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/portfolio/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      <span class="card-grid-stack">
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/gallery/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/album/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/portfolio/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      </span>
       <span class="card-grid-name">Images</span>
     </a>
   </li>
   <li>
     <a href="/templates/for-research">
-      <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/documentation/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      <span class="card-grid-stack">
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/fieldnotes/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/hypertext/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+        <img class="card-grid-screenshot" src="{{#cdn}}/images/examples/documentation/0-480.webp{{/cdn}}" width="480" height="353" alt="" loading="lazy" decoding="async" />
+      </span>
       <span class="card-grid-name">Research</span>
     </a>
   </li>

@@ -1,10 +1,44 @@
 <!-- /templates, its type pages and search results, laid out like the
      homepage's Templates row (css/home.css): the title on the left, the
      dashboard's list controls (css/list-controls.css) on the right, then the
-     homepage's cards. A type page's notes sit between the title and the cards. -->
+     homepage's cards. A type's page has a breadcrumb for its title, then its
+     notes with the controls beside its files and tools. -->
 {{{pageMeta}}}<div class="home wide-page">
   <section class="home-row home-grid" aria-labelledby="templates-heading">
-    <h1 id="templates-heading">{{#categoryTitle}}{{categoryTitle}}{{/categoryTitle}}{{^categoryTitle}}Templates{{/categoryTitle}}</h1>
+    {{^categoryName}}
+    <h1 id="templates-heading">Templates</h1>
+    {{/categoryName}}
+    {{#categoryName}}
+    <!-- A type's page: a breadcrumb under Templates, as the fonts page's
+         (templates/fonts.html, css/public-pages.css) -->
+    <h1 id="templates-heading" class="font-page-title"><a href="/templates">Templates</a><span class="font-page-title-separator" aria-hidden="true">›</span>{{categoryName}}</h1>
+    {{/categoryName}}
+
+    {{#sidebar}}
+    <!-- The type's notes on the cards' four columns (templates/sidebars/,
+         css/blot.css): a paragraph across two, then its files, its tools
+         and, across the last two, the types and search, which close the
+         block below -->
+    <div class="template-type-about">
+      {{{sidebar}}}
+      <!-- The files it publishes, each a white card as /how/files has them
+           on phones (css/blot.css), one to a row; then apps to make them in
+           cells as the homepage's Tools (index.html, css/home.css
+           .tool-cells), two to a row, ending in a link to the rest -->
+      <div class="template-type-list">
+        <h2>Files</h2>
+        <ul class="template-type-files" role="list">
+          {{#categoryFiles}}<li><a href="{{href}}">{{{icon}}}<span>{{name}}</span></a></li>{{/categoryFiles}}
+        </ul>
+      </div>
+      <div class="template-type-list">
+        <h2>Tools</h2>
+        <ul class="tool-cells" role="list">
+          {{#categoryTools}}<li><a href="{{href}}"><span class="tool-cells-icon"><img src="{{#cdn}}{{icon}}{{/cdn}}" width="32" height="32" alt=""></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>{{/categoryTools}}
+          {{#moreTools}}<li><a href="{{href}}" aria-label="{{label}}"><span class="tool-cells-icon template-type-more"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span></a></li>{{/moreTools}}
+        </ul>
+      </div>
+    {{/sidebar}}
 
     <div class="templates-controls">
       {{^category}}
@@ -31,14 +65,12 @@
         />
       </div>
     </div>
+    {{#sidebar}}
+    </div>
+    {{/sidebar}}
 
     <p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
 
-    {{#sidebar}}
-    <aside class="template-category-sidebar">
-      {{{sidebar}}}
-    </aside>
-    {{/sidebar}}
 
     <ul class="home-template-grid">
       {{#allTemplates}}{{> template-card}}{{/allTemplates}}
