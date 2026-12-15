@@ -131,6 +131,15 @@ branch's tip. It ends with preparing and error cleared, or with error
 SETUP_FAILED for Try again. A restart doesn't resume it: a preparing older
 than two hours shows as failed.
 
+Until it has finished, nothing else pulls: Blot's folder may hold the files
+the person chose to keep, which a full pull would remove. pull.js refuses a
+record with preparing set or error SETUP_FAILED with GITHUB_SETUP_INCOMPLETE
+(only the transfer's own pull passes setup: true), so Resync shows "Finish
+setting up GitHub before syncing this site" and the push sync and the hourly
+check skip the site. A push while the copy runs isn't synced then, and the
+copy read the tip as it began, so once it has succeeded the transfer syncs
+the site once more, through the follow-up.
+
 
 Saved state
 -----------
@@ -205,7 +214,11 @@ until it succeeds.
 
 A deleted branch, repository or folder saves error SOURCE_MISSING, and
 revoked access REAUTH_REQUIRED, on the site's record and changes nothing in
-the folder. An empty repository is not missing: it has no files.
+the folder. An empty repository is not missing: it has no files. Nor is a
+folder missing from the repository while Blot's folder has no files (a site
+set up on a folder nobody has pushed to yet): there is nothing to remove, so
+it is an empty folder. With files in Blot's folder, a missing folder was
+deleted or renamed on GitHub, and stays SOURCE_MISSING.
 
 A push (events/push.js) syncs the sites whose folder a commit touches, or
 every site on the repository when the push was forced or its commit list
@@ -242,7 +255,10 @@ Syncs go through the follow-up (sync/index.js), so a held lock leaves a
 follow-up. An error set here or by pull.js is cleared by the next successful
 pull, which writes error: "" (also when there are no new commits), so a
 site heals itself once access is back. getHealth also reports SETUP_FAILED
-as a sync problem and a record with preparing set as syncing.
+as a sync problem and a record with preparing set as syncing. The handlers
+leave a site in setup (preparing, or SETUP_FAILED) alone and don't sync it:
+its error stays SETUP_FAILED, and setup's copy fails by itself if it can't
+read the repository.
 
 disconnect.js takes the folder lock from any sync (sync/seize.js), clears
 the site's client, drops the record, its claim and index entries and the
