@@ -78,6 +78,11 @@ describe("zoom plugin", function () {
     expect(setByTemplate).toBe(true);
   });
 
+  it("gives new blogs no zoom setting of their own", () => {
+    const { defaultList } = require("build/plugins");
+    expect(defaultList.zoom).toBeUndefined();
+  });
+
   it("exposes the same rule for one image", () => {
     const $ = cheerio.load(
       '<img id="a" src="a.jpg" width="500"><a href="/"><img id="b" src="b.jpg" width="500"></a>'
