@@ -189,8 +189,9 @@ generates missing columns.
 | bytes < 1 unit | `6 bytes`, `1 byte` | same | same |
 | size ≥ 1 unit | 1000-based, whole KB (`3 KB`), MB with one decimal | 1024-based, ceil to whole KB with thousands separator (`2 KB`) | 1000-based, one decimal (`2.7 kB`) |
 | folder size | `--` | blank | `N items` |
-| date, today | `7:11 PM` | `9/20/2026 7:11 PM` | `Today 15:38` |
-| date, yesterday | `Yesterday` | absolute | `Yesterday 15:38` (widens the Modified column by 22px: class `pane-yd`) |
+| date, today | `7:11 PM` | `9/20/2026 7:11 PM` | `Today, 15:38` |
+| date, yesterday | `Yesterday` | absolute | `Yesterday, 15:38` (widens the Modified column to 108px: class `pane-yd`) |
+| date, older | `9/16/26` | absolute | how long ago, rounded down: `5 days ago`, `Last week`, `3 weeks ago`, `Last month`, `4 months ago`, `Last year`, `3 years ago` (Nautilus 50: weeks from 7 days, months of 30.4 days from 31, years from 365) |
 | date, other | `8/14/26` | `8/14/2026 3:25 PM` | `14 Aug 2026` |
 | extensions | shown | hidden for known types (`About`) | shown |
 | Type text | not shown | `File folder`, `Text Document`, `GIF File`, `JPG File`, `MD File`, `DOC File`, `Microsoft Edge HTML Document`, unknown: `XYZ File` | `Folder`, `Text`, `Image`, `HTML`, unknown: `Unknown` (not emitted) |
@@ -384,7 +385,7 @@ of the references. The rendering must not depend on the desktop behind it:
   scrollbars by default, so the QA renderer launches a second browser with them shown for Windows cases.
 - Below 481px the search box, More and Details go; below 440px the navigation row and command bar go (the tab strip
   and window buttons stay) and the Type and Size columns drop; below 300px the Date column drops (§6).
-- GNOME Files skin (`css/linux.css`, `icons/linux/`): Nautilus 46 in its narrow layout (490px, sidebar
+- GNOME Files skin (`css/linux.css`, `icons/linux/`): Nautilus 50 (libadwaita 1.9) in its narrow layout (490px, sidebar
   collapsed), so the view and back/forward buttons are in a bottom bar, drawn by `.pane::before`
   (line, scroll shade, divider) and `.pane::after` (a mask sprite with a two-tone background: the
   disabled back/forward chevrons, then the view and options glyphs). Header glyphs are one mask sprite
@@ -714,20 +715,20 @@ and the default skin takes them, exactly as with the icons view; an `os` pin for
   `data-secure=false` a warning glyph and "Not secure" before it. Tokens are `--br-strip`, `--br-tool`, `--br-field` and so on
   (`win-browser.css`); dark has a black strip, `#333` toolbar and tab, `#242424` field. Below 520px the toolbar's right group
   goes, below 420px the caption buttons, below 340px back and reload.
-- **Linux (GNOME Web, Epiphany 46, libadwaita)** measures to the 2x capture (`css/linux-browser.css`): window 720x400 with the
+- **Linux (GNOME Web, Epiphany 50, libadwaita 1.9)** measures to the 2x capture (`css/linux-browser.css`): window 720x400 with the
   folder window's frame (border, 3px ring, 1px inner line, 12px radius, no shadow: the capture has no compositor), one 46px header
   bar. GNOME Web shows no tab strip with one tab, so `.pane-tab` stays hidden. The bar draws its glyphs as two mask sprites
-  (`icons/linux/br-l.svg` back, forward, reload, new tab, left-anchored; `br-r.svg` apps, library, main menu and the window
+  (`icons/linux/br-l.svg` back, forward, new tab, left-anchored; `br-r.svg` apps, library, main menu and the window
   buttons, right-anchored) over the three window-button discs (as in the folder skin); back and forward are `--off`. The address
-  field is `.pane-url`, 224x34, radius 6, centred between the two glyph groups; its padlock (from `data-secure`) and bookmark star
-  are background images (`br-lock-*`, `br-star-*`, one per theme: coloured files, because a mask would be clipped with the text),
-  and the text is clipped 32px from the right by a transparent border, with no ellipsis, as the capture is. The scheme, `www.` and
-  the path and the subdomain (`.pane-u-b`) are dim (50%), the rest of the host is not: GNOME Web dims every part but the
-  registered domain, so the capture's visible text, all subdomain, is dim. Under 620px the apps and library buttons go, under 440px the
-  forward, reload, new tab and main menu buttons too (GNOME Web itself moves its toolbar to the bottom below 600px). The capture
+  field is `.pane-url`, 264x34, radius 6, after the new tab button; its page-info icon and reload button are background images
+  (`br-info-*`, `br-reload-*`, one per theme: coloured files, because a mask would be clipped with the text), and the text ends
+  52px from the right at a transparent border, with an ellipsis, as the capture does. The scheme is hidden (Epiphany 50 shows none,
+  and no padlock for a trusted page); `www.`, the path and the subdomain (`.pane-u-b`) are dim (50%), the rest of the host is not:
+  GNOME Web dims every part but the registered domain, so the capture's visible text, all subdomain, is dim. Under 620px the apps and library buttons go, under 440px the
+  forward, new tab and main menu buttons too (GNOME Web itself moves its toolbar to the bottom below 600px). The capture
   (`screenshots/linux.sh`) loads the study's page over HTTPS from `browser-server.py` at `https://preview-of-cv-on-clara.blot.im/`
   (an `/etc/hosts` entry; a self-signed CA:TRUE certificate added with `update-ca-certificates`, which GNOME Web's TLS backend, GnuTLS,
-  reads), so the field shows the padlock.
+  reads); Epiphany 46 showed a padlock for it, Epiphany 50 shows none.
 - **QA.** Cases `macos-{light,dark}-browser` (region `titlebar` is the top 52px), `windows-{light,dark}-browser` (Edge) and
   `linux-{light,dark}-browser` (GNOME Web). `qa/pane-adapter.js` renders every OS's case with the capture's page
   (`screenshots/fixture-assets/browser-page`, images inlined) at the reference's window size. All three captures load that page,

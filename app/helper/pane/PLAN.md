@@ -187,8 +187,8 @@ Scripts are in `screenshots/`. Findings from the first runs:
 - **macOS: works.** `macos-latest` was macOS 26.6.2 (Tahoe) at the first runs, 26.7.2 since the 2026-11-27 update; `screencapture` and
   Finder AppleScript both work. Light/dark toggles via System Events. 1024x768,
   1x by default; Retina comes from a HiDPI virtual display (see below).
-- **Linux: works.** `ubuntu-latest` is Ubuntu 24.04 (GNOME Files 46,
-  libadwaita 1.5), so one release behind the newest GNOME. Needs `librsvg2-common`
+- **Linux: works.** First captured on Ubuntu 24.04 (GNOME Files 46,
+  libadwaita 1.5); moved to the pinned `ubuntu-26.04` (GNOME Files 50, libadwaita 1.9) in December 2026. Needs `librsvg2-common`
   and `adwaita-icon-theme-full` for icons, and `ADW_DEBUG_COLOR_SCHEME` for real
   libadwaita dark mode. No compositor, so no window shadow or rounded outer
   corners. Check if a newer Ubuntu runner image appears.
@@ -254,7 +254,7 @@ time without any runtime work: every visitor sees the same static HTML until the
   and yesterday), `lib/markup.js`, `pane.transform($, { now })`, `tests/dates.js`.
 - **Fixture:** `make-fixture.sh` and `windows.ps1` now date files today, yesterday, 5 days back, then
   further, so the references show each OS's forms. **Verified against the recapture:** Finder shows
-  "Yesterday", then `9/16/26`; GNOME shows `Yesterday 11:35`, then `16 Sep 2026` (no weekday names).
+  "Yesterday", then `9/16/26`; GNOME 46 showed `Yesterday 11:35`, then `16 Sep 2026` (no weekday names); GNOME 50 shows `Yesterday, 11:35`, then how long ago (`5 days ago`, `Last month`).
   GNOME also widens the Modified column by 22px (Name narrower, Size shifted left) when a row says
   Yesterday: `folder()` adds the class `pane-yd` and `linux.css` applies the measured widths. The date
   columns are still masked in QA, so the masks (`qa/lib/cases.js`) must cover the widest new text.

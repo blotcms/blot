@@ -33,9 +33,11 @@ describe("pane format", function () {
     expect(formatDate("2026-09-20T13:07:00", "win", now)).toBe(
       "9/20/2026 1:07 PM"
     );
-    expect(formatDate("2026-09-20T09:05:00", "linux", now)).toBe("Today 9:05");
+    expect(formatDate("2026-09-20T09:05:00", "linux", now)).toBe(
+      "Today, 09:05"
+    );
     expect(formatDate("2025-02-05T14:46:00", "mac", now)).toBe("2/5/25");
-    expect(formatDate("2025-02-05T14:46:00", "linux", now)).toBe("5 Feb 2025");
+    expect(formatDate("2025-02-05T14:46:00", "linux", now)).toBe("Last year");
   });
 
   it("invents stable values that do not depend on the clock", function () {

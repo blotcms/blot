@@ -29,7 +29,7 @@ logical size, padding, **masks** and **regions**.
 
 - **Masks** are excluded from every metric. The date column is masked in every view that
   has one, because the OS prints time-dependent text ("Today at 3:38 PM", `9/20/2026
-  3:37 PM`, "Today 15:38"), which also covers the "today"-relative rows. Override per
+  3:37 PM`, "Today, 15:38"), which also covers the "today"-relative rows. Override per
   case in `qa/masks.json` (`{ "<id>": [{ "name", "x", "y", "w", "h" }] }`, CSS px from the
   window's top-left; `right`/`bottom` measure from the other edges, `w`/`h` `null` run to
   the edge).
@@ -193,7 +193,7 @@ the module too (`pane-adapter.js`, from a tree of the items Finder's hand-placed
 `masks.json` masks the cut fifth column and the tiny-text previews there (masks of kind `time` are
 the ones `tests/masks.js` checks for text). It also passes the **sample data** in `sample.json` (true
 byte sizes and frozen modified times of the "Your site" folder) as `files`, with `now`.
-Per-OS formatting ("6 bytes" / "2.7 kB", "3:38 PM" / "Today 15:38" / `9/20/2026 3:38 PM`)
+Per-OS formatting ("6 bytes" / "2.7 kB", "3:38 PM" / "Today, 15:38" / `9/20/2026 3:38 PM`)
 is module logic, tested in `../tests/index.js`.
 
 ## Checks

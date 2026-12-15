@@ -53,10 +53,10 @@ describe("pane GNOME Files skin", function () {
     const out = css.skin("linux", SOURCE);
     expect(out).toMatch(/--bg:#fff;[^}]*color-scheme:light\}/);
     expect(out).toMatch(
-      /prefers-color-scheme:dark\)\{[^]*:not\(\[data-theme=light\]\)\{--bg:#1e1e1e;[^}]*color-scheme:dark\}/
+      /prefers-color-scheme:dark\)\{[^]*:not\(\[data-theme=light\]\)\{--bg:#1d1d20;[^}]*color-scheme:dark\}/
     );
     expect(out).toMatch(
-      /\[data-theme=dark\]\{--bg:#1e1e1e;[^}]*color-scheme:dark\}/
+      /\[data-theme=dark\]\{--bg:#1d1d20;[^}]*color-scheme:dark\}/
     );
   });
 
@@ -86,10 +86,10 @@ describe("pane GNOME Files skin", function () {
       expect(cells($, rows[3], "pane-s")).toBe("1 item");
     });
 
-    it("writes Today 9:12 and 14 Aug 2026 dates", function () {
-      expect(cells($, rows[0], "pane-d")).toBe("Today 9:12");
-      expect(cells($, rows[1], "pane-d")).toBe("14 Aug 2026");
-      expect(cells($, rows[2], "pane-d")).toBe("25 Apr 2026");
+    it("writes Today, 09:12 and how long ago", function () {
+      expect(cells($, rows[0], "pane-d")).toBe("Today, 09:12");
+      expect(cells($, rows[1], "pane-d")).toBe("Last month");
+      expect(cells($, rows[2], "pane-d")).toBe("4 months ago");
     });
 
     it("keeps Windows' hidden extensions out of a pinned window", function () {

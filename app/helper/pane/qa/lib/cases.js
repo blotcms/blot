@@ -39,7 +39,7 @@ function pngSize(file) {
 }
 
 // Views that show a date column. Its text is time-dependent ("Today at 3:38 PM",
-// "9/20/2026 3:37 PM", "Today 15:38"), so the whole column is masked, which
+// "9/20/2026 3:37 PM", "Today, 15:38"), so the whole column is masked, which
 // also covers every "today"-relative row. Columns are measured on the 490px
 // captures; Linux columns are measured from the right edge so the wider
 // -sidebar capture lines up too. Tune here or in masks.json.

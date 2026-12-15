@@ -77,7 +77,7 @@ describe("pane", function () {
       now: sample.now,
     });
     expect(html).toContain('<span data-os="mac">6 bytes</span>');
-    expect(html).toContain('<span data-os="linux">Today 15:38</span>');
+    expect(html).toContain('<span data-os="linux">Today, 15:38</span>');
     expect(html).toContain('<span data-os="mac">3:38 PM</span>');
     expect(html).toContain('<span data-os="win">9/20/2026 3:38 PM</span>');
   });
@@ -127,7 +127,7 @@ describe("pane", function () {
         "12:00 AM"
       );
       expect(pane.formatDate("2026-09-20T00:00:00", "linux", now)).toBe(
-        "Today 0:00"
+        "Today, 00:00"
       );
       expect(pane.formatDate("2026-09-20T15:38:00", "win", now)).toBe(
         "9/20/2026 3:38 PM"
@@ -138,7 +138,7 @@ describe("pane", function () {
         "8/14/26"
       );
       expect(pane.formatDate("2026-08-14T15:25:00", "linux", now)).toBe(
-        "14 Aug 2026"
+        "Last month"
       );
       expect(pane.formatDate("2026-08-14T15:25:00", "win", now)).toBe(
         "8/14/2026 3:25 PM"

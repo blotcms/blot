@@ -79,7 +79,7 @@
 // Text is shown exactly as given (whitespace and line breaks kept, everything escaped, never
 // interpreted). The text editor wraps long lines; the code editor scrolls sideways.
 //
-// Values that differ per OS ("6 bytes"/"2.7 kB", "Today 15:38"/"5:29 PM") are rendered
+// Values that differ per OS ("6 bytes"/"2.7 kB", "Today, 15:38"/"5:29 PM") are rendered
 // once per OS and shown by the same data-os CSS that skins the window.
 
 const { folder: renderFolder, OS_KEYS } = require("./lib/markup");

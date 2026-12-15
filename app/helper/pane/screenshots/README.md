@@ -9,7 +9,7 @@ this file is about running and changing the pipeline.
 |---|---|---|
 | `macos.sh` (+ `hidpi.m`) | `macos-26` | `reference/macos/` |
 | `windows.ps1` | `windows-2025` | `reference/windows/` |
-| `linux.sh` | `ubuntu-24.04` | `reference/linux/` |
+| `linux.sh` | `ubuntu-26.04` | `reference/linux/` |
 | `make-fixture.sh`, `fixture-assets/` | all (Windows builds the same fixture in PowerShell) | the "Your site" sample folder |
 
 Workflow: `.github/workflows/pane-screenshots.yml`. It captures light and dark at 2x,
@@ -18,7 +18,7 @@ then a `commit` job pushes the PNGs and `capture-logs/` (logs, kept in
 (`debug-*.png`) are dropped from that commit; they stay in the run's Actions artifacts.
 
 ## OS versions are pinned
-The runner labels are pinned (`macos-26`, `windows-2025`, `ubuntu-24.04`, not `-latest`) and
+The runner labels are pinned (`macos-26`, `windows-2025`, `ubuntu-26.04`, not `-latest`) and
 the versions the references were captured on are recorded in `os-versions.json`.
 `check-os.js` is the first step of every capture (and, release/build only, of every pane-qa
 render) and fails the job if the OS changed, so a runner image update can't silently alter
@@ -69,7 +69,7 @@ temporarily move the window 20px and see whether anything shows behind it.
   line contains the string): use `pkill -x gnome-text-edit`. There is no compositor under
   Xvfb (picom crashed), so no shadow and no rounded corners; the capture rounds corners
   and deliberately adds no shadow.
-- **Runner images move.** macOS 26.x, Ubuntu 24.04 (Nautilus 46, one GNOME release behind)
+- **Runner images move.** macOS 26.x, Ubuntu 26.04 (Nautilus 50)
   and Windows Server 2025 drift; a recapture after an image update can change pixels
   without any change here (the bot commits will show binary churn). Explorer's default
   window width changed by 10px between two captures for no reason we found.

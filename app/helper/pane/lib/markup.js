@@ -115,7 +115,7 @@ function folder(tree, options = {}) {
         : formatDate(meta.modified, os, now);
   };
   const allNodes = (ns) => ns.flatMap((x) => [x, ...allNodes(x.children)]);
-  // GNOME Files widens the Modified column to fit "Yesterday 11:35" and moves Size left; the
+  // GNOME Files widens the Modified column to fit "Yesterday, 11:35" and moves Size left; the
   // skin needs to know (class pane-yd), because CSS can't measure the column's widest text
   const widerDates =
     view === "list" &&
