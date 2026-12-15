@@ -1,7 +1,8 @@
 /* global window, document */
 // Throwaway check for a report that photo zoom fails in Firefox on Linux.
-// Opens each page in stock Firefox with a visible window (under Xvfb), clicks
-// photos with both WebDriver input and real X11 input (xdotool), and records
+// Opens each page in stock Firefox with a visible window (Xvfb or a headless
+// Wayland compositor), clicks photos with WebDriver input and, on X11, real
+// input (xdotool), and records
 // whether the zoom opens and stays open. Writes results.json and screenshots
 // to the output directory given as the first argument.
 
@@ -19,6 +20,31 @@ const PAGES = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const xdotool = (...args) => execFileSync("xdotool", args.map(String));
+
+// DISPLAY_SERVER=wayland runs without X: xdotool can't reach the window, so the
+// "real input" steps fall back to WebDriver mouse and wheel actions.
+const WAYLAND = process.env.DISPLAY_SERVER === "wayland";
+const INPUT = WAYLAND ? "webdriver" : "x11";
+
+async function realClick(page, t) {
+  if (WAYLAND) return page.mouse.click(t.x, t.y);
+  xdotool("mousemove", t.screenX, t.screenY);
+  await sleep(100);
+  xdotool("click", 1);
+}
+
+async function realWheel(page, t) {
+  if (WAYLAND) {
+    await page.mouse.move(t.x, t.y);
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.wheel({ deltaY: 100 });
+      await sleep(30);
+    }
+    return;
+  }
+  xdotool("mousemove", t.screenX, t.screenY);
+  xdotool("click", "--repeat", 3, "--delay", 30, 5);
+}
 
 async function zoomState(page) {
   return page.evaluate(() => {
@@ -116,16 +142,14 @@ async function checkPage(browser, { name, url }) {
     await close(page);
   }
 
-  // 2. Real X11 click (xdotool) on a fresh page.
+  // 2. Real input click (xdotool on X11) on a fresh page.
   await load();
-  await step("x11 click on photo 1 (fresh page)", async () => {
+  await step(`${INPUT} click on photo 1 (fresh page)`, async () => {
     const t = await target(page, 1);
     if (!t) return { skipped: "no such photo" };
     await sleep(400);
     await zoomState(page);
-    xdotool("mousemove", t.screenX, t.screenY);
-    await sleep(100);
-    xdotool("click", 1);
+    await realClick(page, t);
     await sleep(800);
     return { src: t.src, screenX: t.screenX, screenY: t.screenY };
   });
@@ -135,19 +159,17 @@ async function checkPage(browser, { name, url }) {
   for (const delay of [0, 100, 300, 1000]) {
     await load();
     await step(
-      `x11 wheel then click after ${delay}ms (fresh page)`,
+      `${INPUT} wheel then click after ${delay}ms (fresh page)`,
       async () => {
         const t = await target(page, 1);
         if (!t) return { skipped: "no such photo" };
         await page.evaluate(() => window.scrollBy(0, -300));
         await sleep(400);
         await zoomState(page);
-        xdotool("mousemove", t.screenX, t.screenY);
-        xdotool("click", "--repeat", 3, "--delay", 30, 5);
+        await realWheel(page, t);
         await sleep(delay);
         const t2 = await target(page, 1); // re-centre so the click lands on it
-        xdotool("mousemove", t2.screenX, t2.screenY);
-        xdotool("click", 1);
+        await realClick(page, t2);
         await sleep(800);
         return { src: t2.src };
       }
@@ -201,7 +223,10 @@ async function checkPage(browser, { name, url }) {
     JSON.stringify(results, null, 2)
   );
 
-  const lines = [`## Zoom in ${results.firefox} on Linux (Xvfb, X11)`, ""];
+  const lines = [
+    `## Zoom in ${results.firefox} on Linux (${WAYLAND ? "Wayland, headless Weston" : "Xvfb, X11"})`,
+    "",
+  ];
   for (const p of results.pages) {
     lines.push(`### ${p.name}: ${p.url}`, "");
     lines.push(`Zoomable photos: ${p.zoomable}`);

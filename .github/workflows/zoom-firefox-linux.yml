@@ -14,6 +14,10 @@ permissions:
 
 jobs:
   firefox:
+    strategy:
+      fail-fast: false
+      matrix:
+        display: [x11, wayland]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -26,7 +30,7 @@ jobs:
       - name: Install the latest Firefox from Mozilla, Xvfb and xdotool
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xdotool
+          sudo apt-get install -y xvfb xdotool weston
           curl -sSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o firefox.tar.xz
           mkdir -p "$RUNNER_TEMP/ff"
           tar -xf firefox.tar.xz -C "$RUNNER_TEMP/ff"
@@ -37,12 +41,29 @@ jobs:
         working-directory: scripts/development/zoom-firefox-linux
         run: npm install --no-save --no-package-lock puppeteer-core@25.15.0
 
-      - name: Run the zoom check in a visible window
+      - name: Run the zoom check in a visible window on X11
+        if: matrix.display == 'x11'
         working-directory: scripts/development/zoom-firefox-linux
         run: xvfb-run -a -s "-screen 0 1280x1000x24" node check.js "$RUNNER_TEMP/zoom-results"
+
+      # No DISPLAY and no Xwayland, so Firefox can only open on Wayland.
+      - name: Run the zoom check in a visible window on Wayland
+        if: matrix.display == 'wayland'
+        working-directory: scripts/development/zoom-firefox-linux
+        env:
+          DISPLAY_SERVER: wayland
+        run: |
+          unset DISPLAY
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          weston --version
+          weston --backend=headless --socket=wayland-1 --width=1280 --height=1000 > "$RUNNER_TEMP/weston.log" 2>&1 &
+          for i in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.2; done
+          export WAYLAND_DISPLAY=wayland-1 MOZ_ENABLE_WAYLAND=1
+          node check.js "$RUNNER_TEMP/zoom-results" || { cat "$RUNNER_TEMP/weston.log"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: zoom-results
+          name: zoom-results-${{ matrix.display }}
           path: ${{ runner.temp }}/zoom-results
