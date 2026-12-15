@@ -33,6 +33,7 @@
 // Dry run by default. Pass --apply to write.
 // Usage: node scripts/template/backfill-image-zoom.js [--apply]
 
+const eachBlog = require("../each/blog");
 const eachTemplate = require("../each/template");
 const Template = require("models/template");
 
@@ -111,12 +112,8 @@ async function valueFor(blog, template) {
   return false;
 }
 
-const checkedBlogs = new Set();
-
+// Every blog, including those that own no templates
 function checkInstalled(blog) {
-  if (checkedBlogs.has(blog.id)) return;
-  checkedBlogs.add(blog.id);
-
   const zoom = blog.plugins && blog.plugins.zoom;
   const installed = blog.template;
 
@@ -135,7 +132,6 @@ function checkInstalled(blog) {
 
 async function processTemplate(blog, listed) {
   totals.seen++;
-  checkInstalled(blog);
 
   // The list can be out of date by the time a slow run reaches it
   const template = await Template.getMetadata(listed.id);
@@ -175,6 +171,7 @@ async function main() {
   );
 
   await eachTemplate((user, blog, template) => processTemplate(blog, template));
+  await eachBlog((user, blog) => checkInstalled(blog));
 
   console.log(
     `Templates seen: ${totals.seen}.`,
