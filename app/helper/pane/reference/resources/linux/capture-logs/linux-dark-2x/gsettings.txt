@@ -12,7 +12,6 @@ org.gnome.nautilus.preferences default-folder-viewer 'icon-view'
 org.gnome.nautilus.preferences default-sort-in-reverse-order false
 org.gnome.nautilus.preferences default-sort-order 'name'
 org.gnome.nautilus.preferences fts-enabled true
-org.gnome.nautilus.preferences install-mime-activation true
 org.gnome.nautilus.preferences migrated-gtk-settings false
 org.gnome.nautilus.preferences mouse-back-button uint32 8
 org.gnome.nautilus.preferences mouse-forward-button uint32 9
@@ -27,4 +26,5 @@ org.gnome.nautilus.preferences show-hidden-files false
 org.gnome.nautilus.preferences show-image-thumbnails 'local-only'
 org.gnome.nautilus.preferences thumbnail-limit uint64 50
 org.gnome.nautilus.window-state initial-size (890, 550)
+org.gnome.nautilus.window-state initial-size-file-chooser (890, 550)
 org.gnome.nautilus.window-state maximized false
