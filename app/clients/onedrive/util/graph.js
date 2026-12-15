@@ -5,6 +5,55 @@ const { GRAPH } = require("./constants");
 
 const MAX_ATTEMPTS = 5;
 const MAX_WAIT_MS = 60 * 1000;
+// An API call that takes longer than this is abandoned and retried
+const API_TIMEOUT_MS = 2 * 60 * 1000;
+// An upload or download that moves no bytes for this long is abandoned
+const STALL_TIMEOUT_MS = 2 * 60 * 1000;
+
+const { Transform } = require("stream");
+
+function timeoutError(ms) {
+  const err = new Error("Graph request timed out after " + ms + " ms");
+  err.name = "TimeoutError";
+  err.code = "ETIMEDOUT";
+  return err;
+}
+
+function anySignal(signals) {
+  const list = signals.filter(Boolean);
+  if (list.length === 1) return list[0];
+  if (typeof AbortSignal.any === "function") return AbortSignal.any(list);
+
+  const controller = new AbortController();
+  for (const s of list) {
+    if (s.aborted) {
+      controller.abort(s.reason);
+      break;
+    }
+    s.addEventListener("abort", () => controller.abort(s.reason), {
+      once: true,
+    });
+  }
+  return controller.signal;
+}
+
+// Passes a stream's bytes through, calling activity() on each chunk
+function watch(stream, activity) {
+  const out = new Transform({
+    transform(chunk, encoding, done) {
+      activity();
+      done(null, chunk);
+    },
+  });
+  stream.on("error", (err) => out.destroy(err));
+  out.on("close", () => {
+    if (!stream.destroyed && typeof stream.destroy === "function") {
+      stream.destroy();
+    }
+  });
+  stream.pipe(out);
+  return out;
+}
 
 function abortError(signal) {
   if (signal && signal.reason) return signal.reason;
@@ -102,12 +151,18 @@ async function Graph(blogID, { signal } = {}) {
     throw err;
   }
 
-  let token = await getAccessToken(blogID, { signal });
+  // Fail early if the account can't get a token
+  await getAccessToken(blogID, { signal });
 
   // Sends one request, with retries. Resolves to a response that is ok or a
   // redirect (redirects aren't followed); throws an error for the rest.
+  // With { stall }, the request is abandoned after STALL_TIMEOUT_MS without
+  // bytes moving (a streamed upload) instead of API_TIMEOUT_MS in total; the
+  // response carries res.stall = { activity, done } for the caller to keep
+  // the timer going while it reads the body.
   async function send(method, url, options = {}) {
-    const { headers = {}, body, auth = true } = options;
+    const { headers = {}, auth = true, stall = false } = options;
+    let { body } = options;
 
     // A stream can't be sent twice
     const attempts = isStream(body) ? 1 : MAX_ATTEMPTS;
@@ -116,20 +171,53 @@ async function Graph(blogID, { signal } = {}) {
     for (let attempt = 1; ; attempt++) {
       if (signal && signal.aborted) throw abortError(signal);
 
+      // Called each attempt: returns the cached token, or refreshes it when it
+      // is close to expiring, so a long transfer never sends a stale one
+      const token = auth ? await getAccessToken(blogID, { signal }) : null;
+
+      const ms = stall ? STALL_TIMEOUT_MS : API_TIMEOUT_MS;
+      const controller = new AbortController();
+      let timedOut = false;
+      let timer;
+      const activity = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          timedOut = true;
+          controller.abort(timeoutError(ms));
+        }, ms);
+      };
+      const done = () => clearTimeout(timer);
+      activity();
+
       const init = { method, headers: { ...headers }, redirect: "manual" };
       if (auth) init.headers.Authorization = "Bearer " + token;
-      if (body !== undefined) init.body = body;
-      if (signal) init.signal = signal;
+      if (body !== undefined) {
+        init.body = stall && isStream(body) ? watch(body, activity) : body;
+      }
+      init.signal = anySignal([signal, controller.signal]);
 
       let res;
 
       try {
         res = await fetch(url, init);
       } catch (err) {
-        if (isAbort(err, signal)) throw err;
-        if (attempt >= attempts) throw err;
+        done();
+        // The caller's own abort is never retried
+        if (signal && signal.aborted) throw err;
+        if (timedOut) {
+          if (attempt >= attempts) throw timeoutError(ms);
+        } else {
+          if (isAbort(err, signal)) throw err;
+          if (attempt >= attempts) throw err;
+        }
         await sleep(backoffMs(attempt), signal);
         continue;
+      }
+
+      if (stall && res.ok) {
+        res.stall = { activity, done };
+      } else {
+        done();
       }
 
       if (res.ok || (res.status >= 300 && res.status < 400)) return res;
@@ -137,7 +225,7 @@ async function Graph(blogID, { signal } = {}) {
       if (res.status === 401 && auth && !refreshed && !isStream(body)) {
         refreshed = true;
         await res.text().catch(() => {});
-        token = await getAccessToken(blogID, { signal, force: true });
+        await getAccessToken(blogID, { signal, force: true });
         continue;
       }
 
@@ -186,10 +274,17 @@ async function Graph(blogID, { signal } = {}) {
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       if (!location) throw new Error("Graph download had no location");
-      res = await send("GET", location, { auth: false });
+      res = await send("GET", location, { auth: false, stall: true });
     }
 
-    return res.body;
+    if (!res.stall) return res.body;
+
+    // The timer keeps running while the caller reads: it stops when the
+    // bytes stop
+    const { activity, done } = res.stall;
+    const out = watch(res.body, activity);
+    out.on("close", done);
+    return out;
   }
 
   // Simple PUT: creates the folders on the way and replaces a file there
@@ -213,7 +308,8 @@ async function Graph(blogID, { signal } = {}) {
     if (size !== undefined && size !== null)
       headers["Content-Length"] = String(size);
 
-    const res = await send("PUT", url, { headers, body });
+    const res = await send("PUT", url, { headers, body, stall: true });
+    if (res.stall) res.stall.done();
     const text = await res.text();
 
     return text ? JSON.parse(text) : null;

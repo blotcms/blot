@@ -233,6 +233,23 @@ describe("onedrive subscriptions", function () {
       expect(stored["account-1"].blog).toBe("blog_2");
     });
 
+    it("ignores the leaving site when it is still listed on the account", async function () {
+      stored["account-1"] = {
+        accountID: "account-1",
+        id: "sub-1",
+        expires: Date.now() + 10 * DAY,
+        blog: "blog_1",
+      };
+      blogs["account-1"] = ["blog_1"];
+
+      await subscriptions.release("blog_1", "account-1");
+
+      expect(requests.map((r) => r.method + " " + r.path)).toEqual([
+        "DELETE /subscriptions/sub-1",
+      ]);
+      expect(stored["account-1"]).toBeUndefined();
+    });
+
     it("still drops the record when Graph refuses the delete", async function () {
       spyOn(console, "log");
       stored["account-1"] = {

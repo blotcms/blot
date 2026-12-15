@@ -2,6 +2,7 @@ const sync = require("sync");
 const fetch = require("node-fetch");
 const database = require("../database");
 const oauth = require("../util/oauth");
+const Graph = require("../util/graph");
 const titleToFolder = require("../util/titleToFolder");
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -46,6 +47,58 @@ async function getAccount(account, signal) {
     refresh_token: tokens.refresh_token,
     access_token_expires: Date.now() + (tokens.expires_in || 3600) * 1000,
   });
+}
+
+// Copies what the checklist shows onto the session's own object, never the
+// tokens, and saves the session
+function show(account, session) {
+  const pending = session.onedrive;
+
+  if (pending) {
+    if (account.email) pending.email = account.email;
+    if (typeof account.folder === "string") pending.folder = account.folder;
+  }
+
+  session.save();
+}
+
+// Whether the site's folder from a previous sign-in with the same Microsoft
+// account is still there: then the person's edits in it are kept. Saves the
+// new tokens first, since the Graph client reads them from the account.
+async function keepFolder(account, signal) {
+  const existing = await database.get(account.blog.id);
+
+  if (
+    !existing ||
+    !existing.folder_id ||
+    existing.account_id !== account.account_id
+  ) {
+    return null;
+  }
+
+  await database.set(account.blog.id, {
+    email: account.email,
+    name: account.name,
+    access_token: account.access_token,
+    access_token_expires: account.access_token_expires,
+    refresh_token: account.refresh_token,
+  });
+
+  try {
+    const item = await (
+      await Graph(account.blog.id, { signal })
+    ).request(
+      "GET",
+      "/me/drive/items/" + encodeURIComponent(existing.folder_id)
+    );
+
+    if (!item || item.deleted || !item.folder) return null;
+  } catch (err) {
+    if (err && err.status === 404) return null;
+    throw err;
+  }
+
+  return existing;
 }
 
 // Makes the site's folder inside the app folder. A name that is taken gets
@@ -107,12 +160,47 @@ function setup(account, session) {
       folder.status("Loading Microsoft account");
       account = await getAccount(account, signal);
       check();
-      session.save();
+      show(account, session);
+
+      // Signing in again to reconnect: keep the folder and the edits in it
+      const kept = await keepFolder(account, signal);
+      check();
+
+      if (kept) {
+        account = Object.assign({}, account, { folder: kept.folder });
+        show(account, session);
+
+        await database.set(account.blog.id, {
+          error_code: 0,
+          last_sync: Date.now(),
+        });
+
+        if (kept.transfer_pending) {
+          folder.status("Copying your site’s files to OneDrive");
+          await require("../sync/reset-from-blot")(account.blog.id, folder, {
+            signal,
+          });
+        } else {
+          await require("../sync").syncBlog(account.blog.id, folder, {
+            full: true,
+          });
+        }
+        check();
+
+        try {
+          await require("../subscriptions").ensure(account.blog.id);
+        } catch (err) {
+          console.log("OneDrive subscription failed:", err.message);
+        }
+
+        cleanup();
+        return;
+      }
 
       folder.status("Creating folder in OneDrive");
       account = await createFolder(account, signal);
       check();
-      session.save();
+      show(account, session);
 
       await database.set(account.blog.id, {
         account_id: account.account_id,

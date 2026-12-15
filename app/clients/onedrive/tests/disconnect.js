@@ -52,9 +52,9 @@ describe("onedrive disconnect", function () {
     return require(names.disconnect);
   }
 
-  it("drops the account, releases the subscription, then removes placeholders", async function () {
+  it("releases the subscription, drops the account, then removes placeholders", async function () {
     await load()("blog_1");
-    expect(events).toEqual(["client=", "drop", "release acc", "placeholders"]);
+    expect(events).toEqual(["release acc", "client=", "drop", "placeholders"]);
   });
 
   it("still disconnects when releasing the subscription fails", async function () {

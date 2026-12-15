@@ -65,6 +65,24 @@ describe("onedrive database", function () {
     await database.drop(blogID);
   });
 
+  it("writes only the fields it is given", async function () {
+    const blogID = this.blog.id;
+    await database.set(blogID, account());
+
+    // Another writer moves the delta link on after this one read the row
+    await client.hSet("blog:" + blogID + ":onedrive:account", {
+      delta_link: "newer",
+      transfer_pending: "false",
+    });
+    await database.set(blogID, { access_token: "fresh" });
+
+    const row = await database.get(blogID);
+    expect(row.access_token).toBe("fresh");
+    expect(row.delta_link).toBe("newer");
+    expect(row.transfer_pending).toBe(false);
+    await database.drop(blogID);
+  });
+
   it("rejects fields of the wrong type", async function () {
     let error;
     try {

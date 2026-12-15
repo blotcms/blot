@@ -29,6 +29,17 @@ async function remove(blogID) {
     debug("loading account", err);
   }
 
+  // Before the account is dropped: deleting the subscription needs its token,
+  // and release leaves this site out when it counts the sites still on the
+  // account. Best effort: the hourly job renews or recreates subscriptions.
+  if (account && account.account_id) {
+    try {
+      await subscriptions.release(blogID, account.account_id);
+    } catch (err) {
+      debug("releasing subscription", err);
+    }
+  }
+
   debug("resetting client setting");
   await Blog.set(blogID, { client: "" });
 
@@ -39,13 +50,4 @@ async function remove(blogID) {
     .catch((failure) =>
       console.log("OneDrive: dropping hashes failed", failure.message)
     );
-
-  if (!account || !account.account_id) return;
-
-  // Best effort: the hourly job renews or recreates subscriptions anyway
-  try {
-    await subscriptions.release(blogID, account.account_id);
-  } catch (err) {
-    debug("releasing subscription", err);
-  }
 }

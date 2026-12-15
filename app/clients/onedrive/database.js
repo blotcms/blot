@@ -79,8 +79,11 @@ async function get(blogID) {
   return typed(row);
 }
 
+// Writes only the fields in changes, so a writer outside the folder lock (the
+// subscription job refreshing a token, a persisted error) can't put back a
+// stale delta_link, transfer_pending or refresh_token it read earlier.
 async function set(blogID, changes) {
-  const account = (await get(blogID)) || typed({});
+  const written = {};
 
   for (const field in changes) {
     if (!FIELDS[field]) throw new Error("Unknown OneDrive field: " + field);
@@ -92,28 +95,31 @@ async function set(blogID, changes) {
       throw new Error("OneDrive field " + field + " should be a " + type);
     }
 
-    account[field] = value;
+    written[field] = String(value);
   }
 
   // A successful sync clears the error that came before it
   if (changes.error_code === 0) {
-    account.error_source = "";
-    account.error_since = 0;
+    written.error_source = "";
+    written.error_since = "0";
   }
+
+  if (!Object.keys(written).length) return;
 
   const multi = redis.multi();
-  const previous = await redis.hGet(accountKey(blogID), "account_id");
 
-  // The site signed in with another Microsoft account
-  if (previous && previous !== account.account_id) {
-    multi.sRem(blogsKey(previous), blogID);
+  if (changes.account_id) {
+    const previous = await redis.hGet(accountKey(blogID), "account_id");
+
+    // The site signed in with another Microsoft account
+    if (previous && previous !== changes.account_id) {
+      multi.sRem(blogsKey(previous), blogID);
+    }
+
+    multi.sAdd(blogsKey(changes.account_id), blogID);
   }
 
-  const serialized = {};
-  for (const field in account) serialized[field] = String(account[field]);
-
-  if (account.account_id) multi.sAdd(blogsKey(account.account_id), blogID);
-  multi.hSet(accountKey(blogID), serialized);
+  multi.hSet(accountKey(blogID), written);
 
   await multi.exec();
 }
