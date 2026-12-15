@@ -1,10 +1,10 @@
 MESA-EGL: warning: DRI3 error: Could not get DRI3 device
 MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
 
-(epiphany:8755): Adwaita-WARNING **: 10:46:47.907: The resource style-dark.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+(epiphany:8607): Adwaita-WARNING **: 10:53:56.645: The resource style-dark.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
 
-(epiphany:8755): Adwaita-WARNING **: 10:46:47.907: The resource style-hc.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+(epiphany:8607): Adwaita-WARNING **: 10:53:56.645: The resource style-hc.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
 
-(epiphany:8755): Gtk-WARNING **: 10:46:47.914: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+(epiphany:8607): Gtk-WARNING **: 10:53:56.652: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
 
-(epiphany:8755): epiphany-WARNING **: 10:46:47.997: Failed to search secret storage (is the secret service or secrets portal broken?): The name org.freedesktop.secrets was not provided by any .service files
+(epiphany:8607): epiphany-WARNING **: 10:53:56.758: Failed to search secret storage (is the secret service or secrets portal broken?): The name org.freedesktop.secrets was not provided by any .service files
