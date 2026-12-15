@@ -2,13 +2,10 @@ const config = require("config");
 const fetch = require("./fetch");
 const { AUTHORITY, SCOPES, GRAPH } = require("./constants");
 
+// Microsoft accepts https://blot.localhost as a redirect, so development
+// signs in directly rather than through the webhook relay
 function redirectUri() {
-  const host =
-    config.environment === "development"
-      ? config.webhooks.relay_host
-      : config.host;
-
-  return "https://" + host + "/clients/onedrive/authenticate";
+  return "https://" + config.host + "/clients/onedrive/authenticate";
 }
 
 function authorizeUrl({ redirectUri, state }) {
