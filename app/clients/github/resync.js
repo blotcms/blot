@@ -24,20 +24,25 @@ module.exports = async function resync(blogID, publish, update, signal) {
   // pull queues each path just before it changes the file, and update
   // builds straight away, so the paths are kept and built once every file
   // is in place: built at queue time they'd be built from the old bytes
+  // If the pull stops partway (a rate limit, say), the files it already
+  // changed are built anyway: a later pull finds their bytes in place and
+  // wouldn't build them. A path queued but never written is built from the
+  // bytes it still has, which changes nothing. A disconnect (signal) stops
+  // the builds too.
   const changed = [];
-  const summary = await pull(blogID, {
-    status: publish,
-    signal,
-    queue: async (path) => {
-      changed.push(path);
-    },
-    full: true,
-  });
-
-  for (const path of changed) {
-    if (signal) signal.throwIfAborted();
-    await update(path);
+  try {
+    return await pull(blogID, {
+      status: publish,
+      signal,
+      queue: async (path) => {
+        changed.push(path);
+      },
+      full: true,
+    });
+  } finally {
+    for (const path of changed) {
+      if (signal && signal.aborted) break;
+      await update(path);
+    }
   }
-
-  return summary;
 };
