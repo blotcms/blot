@@ -101,6 +101,11 @@ module.exports = function extend(user) {
       user.cancel_at_period_end = true;
     }
 
+    // PayPal can't reactivate a stopped subscription, so it restarts as a
+    // new one (dashboard/account/restart-paypal)
+    if (user.paypal.id && ["CANCELLED", "EXPIRED"].includes(user.paypal.status))
+      user.paypalCanRestart = true;
+
     if (subscriptionLifecycle.shouldDisableFromPaypalSubscription(user.paypal))
       user.isDisabled = true;
 

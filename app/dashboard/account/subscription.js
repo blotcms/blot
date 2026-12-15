@@ -11,6 +11,7 @@ var prettyDate = require("helper/prettyDate");
 var checkStripeSubscription = require("./util/stripeSubscription");
 var cardPayment = require("./util/cardPayment");
 const plans = require("models/plans");
+const restartPaypal = require("./restart-paypal");
 
 Subscription.route("/").get(function (req, res) {
   res.redirect("/sites/account");
@@ -189,6 +190,9 @@ Subscription.route("/create")
     res.message(req.baseUrl, "You created a subscription");
   });
 
+// A cancelled PayPal subscription restarts as a new one, on PayPal
+Subscription.use("/restart/paypal", restartPaypal);
+
 Subscription.route("/restart")
 
   .all(retrieveSubscription)
@@ -271,7 +275,10 @@ async function requireCancelledSubscription(req, res, next) {
   // Only a cancelled Stripe subscription can be restarted: PayPal can't
   // reactivate a cancelled subscription. Historical PayPal data on a user
   // with a Stripe subscription doesn't matter.
-  // A closed PayPal account reopens with a new subscription, paid by card.
+  // A PayPal one restarts as a new PayPal subscription (./restart-paypal).
+  if (restartPaypal.canRestart(req.user))
+    return res.redirect("/sites/account/subscription/restart/paypal");
+
   if (!req.user.subscription || !req.user.subscription.customer) {
     if (req.user.isDisabled && !req.user.isSubscribed)
       return res.redirect("/sites/account/subscription/create");

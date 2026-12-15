@@ -1,0 +1,25 @@
+{{> message}}
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
+
+<div class="account">
+  {{#starts}}
+  <p>PayPal can’t restart a cancelled subscription, so approve a new one on PayPal. It costs <b>{{price}}</b> a {{interval}} and nothing is charged until <b>{{starts}}</b>, when your current subscription ends.</p>
+  {{/starts}}
+  {{^starts}}
+  <p>PayPal can’t restart a cancelled subscription, so approve a new one on PayPal. It costs <b>{{price}}</b> a {{interval}}, charged today{{#closedAccount}}, and your account reopens as it was{{/closedAccount}}.</p>
+  {{/starts}}
+
+  <div
+    id="restart-paypal"
+    data-paypal-plan-id="{{paypal_plan_id}}"
+    data-paypal-quantity="{{paypal_quantity}}"
+    data-paypal-start-time="{{paypal_start_time}}"
+    data-paypal-redirect-url="/sites/account/subscription/restart/paypal/approved"
+  >
+    <div id="restart-paypal-button"></div>
+  </div>
+
+  <p><a href="/sites/account">Do not restart</a></p>
+
+  <script src="https://www.paypal.com/sdk/js?client-id={{paypal_client_id}}&vault=true&intent=subscription&disable-funding=card&currency={{paypal_currency}}"></script>
+</div>
