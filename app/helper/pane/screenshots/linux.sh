@@ -213,17 +213,23 @@ CSS
   printf "window, window.background, .background { background-color: #808080; background-image: none; }\n" > "$HOME/.config/gtk-3.0/gtk.css"
   DING=/usr/share/gnome-shell/extensions/ding@rastersoft.com/app
   ls "$DING" > "$OUT/ding.log" 2>&1
+  dpkg -S "$DING/ding.js" >>"$OUT/ding.log" 2>&1
+  # Ubuntu 26.04's DING sizes its window by the desktop's scaleFactor, which only GNOME Shell
+  # passes: the -D option sets zoom alone, so run on its own the window is 0px wide. Run a copy
+  # whose -D also sets scaleFactor (the same number); nothing else changes.
+  if grep -q "_desktopDescription.scaleFactor" "$DING/desktopGrid.js" && ! grep -q "scaleFactor" "$DING/ding.js"; then
+    rm -rf "$HOME/ding-app"; cp -a "$DING" "$HOME/ding-app"; DING="$HOME/ding-app"
+    sed -i 's/zoom: parseFloat(data\[4\]),/zoom: parseFloat(data[4]), scaleFactor: parseFloat(data[4]),/' "$DING/ding.js"
+    grep -c "scaleFactor" "$DING/ding.js" | sed 's/^/scaleFactor patched: /' >>"$OUT/ding.log"
+  fi
   # DING's window is transparent, which needs a compositing manager to show the grey desktop
   xcompmgr >"$OUT/xcompmgr.log" 2>&1 &
   sleep 2
   XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE=x11 gjs "$DING/ding.js" -P "$DING" -D "0:0:1280:560:1:0:0:0:0:0" >>"$OUT/ding.log" 2>&1 &
   sleep 10
-  dpkg -S "$DING/ding.js" >>"$OUT/ding.log" 2>&1
-  grep -n "width\|size_divisor\|zoom\|-D" "$DING/ding.js" "$DING/desktopGrid.js" >"$OUT/ding-source.log" 2>&1
   for w in $(xdotool search --pid "$(pgrep -x gjs | head -1)" 2>/dev/null); do
     echo "gjs window $w: $(xdotool getwindowname "$w") $(xdotool getwindowgeometry "$w" | tr '\n' ' ')" >>"$OUT/ding.log"
   done
-  import -window root "$OUT/debug-ding.png"
   # under GNOME Shell DING is the desktop; here the window manager treats it as a normal
   # window, so mark it as the desktop and put it at the origin
   for w in $(xdotool search --name "DING"); do
