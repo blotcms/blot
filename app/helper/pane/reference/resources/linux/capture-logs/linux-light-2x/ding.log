@@ -23,16 +23,17 @@ stylesheet.css
 templatesScriptsManager.js
 thumbnails.js
 
-(gjs:8780): dbind-WARNING **: 10:59:02.786: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+(gjs:8839): dbind-WARNING **: 11:03:22.649: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
 Detected async api for thumbnails
 
-(gjs:8780): Gtk-CRITICAL **: 10:59:03.031: gtk_window_resize: assertion 'width > 0' failed
+(gjs:8839): Gtk-CRITICAL **: 11:03:22.900: gtk_window_resize: assertion 'width > 0' failed
 
-(gjs:8780): Gtk-CRITICAL **: 10:59:03.033: gtk_window_resize: assertion 'width > 0' failed
-** Message: 10:59:03.064: Connecting to org.freedesktop.Tracker3.Miner.Files
+(gjs:8839): Gtk-CRITICAL **: 11:03:22.902: gtk_window_resize: assertion 'width > 0' failed
+** Message: 11:03:22.941: Connecting to org.freedesktop.Tracker3.Miner.Files
 GNOME nautilus 50.2.2
+DBus interface for Gvfs daemon (org.gtk.vfs.Metadata) is now available.
 DBus interface for Nautilus (org.gnome.Nautilus.FileOperations2) is now available.
 DBus interface for Nautilus (org.freedesktop.FileManager1) is now available.
-DBus interface for Gvfs daemon (org.gtk.vfs.Metadata) is now available.
+gnome-shell-ubuntu-extensions: /usr/share/gnome-shell/extensions/ding@rastersoft.com/app/ding.js
 gjs window 6291457: gjs Window 6291457   Position: 20,20 (screen: 0)   Geometry: 20x20 
 gjs window 6291460: DING 1 Window 6291460   Position: 1280,1228 (screen: 0)   Geometry: 2x2 

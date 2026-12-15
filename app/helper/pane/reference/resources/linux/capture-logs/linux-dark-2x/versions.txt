@@ -1,4 +1,4 @@
-** Message: 10:59:22.682: Connecting to org.freedesktop.Tracker3.Miner.Files
+** Message: 11:03:45.847: Connecting to org.freedesktop.Tracker3.Miner.Files
 MESA-EGL: warning: DRI3 error: Could not get DRI3 device
 MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
 nautilus: GNOME nautilus 50.2.2
