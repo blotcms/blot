@@ -1,8 +1,8 @@
 /* GNOME Files (Nautilus 50, libadwaita 1.9, stock Adwaita), list view in the narrow layout
    (sidebar collapsed, so the view and navigation buttons sit in a bottom bar). Every rule is
    rooted at .pane; the build wraps it. Measured from the 2x references, in CSS px. */
-@light{--bg:#fff;--fg:rgba(0,0,0,.8);--dim:rgba(0,0,0,.44);--head:rgba(0,0,0,.32);--sort:rgba(0,0,0,.13);--btn:#ebebeb;--ring:#fff;--o1:#e0e0e1;--o2:#e0e0e1;--line:#e7e7e7;--shade:rgba(0,0,0,.035);--vsep:#c2c2c2;--off:rgba(0,0,0,.12);--star:rgba(0,0,0,.15);--thumb:#f5f5f5}
-@dark{--bg:#1d1d20;--fg:#fff;--dim:rgba(255,255,255,.55);--head:rgba(255,255,255,.4);--sort:rgba(255,255,255,.16);--btn:#343437;--ring:#2e2e32;--o1:#4d4d51;--o2:#3f3f41;--line:#141414;--shade:rgba(0,0,0,.13);--vsep:#626262;--off:rgba(255,255,255,.15);--star:rgba(255,255,255,.19);--thumb:#29292c}
+@light{--bg:#fff;--fg:rgba(0,0,0,.8);--dim:rgba(0,0,0,.44);--head:rgba(0,0,0,.32);--sort:rgba(0,0,0,.13);--btn:#ebebeb;--ring:#fff;--o1:#e0e0e1;--o2:#e0e0e1;--line:#e7e7e7;--shade:rgba(0,0,0,.035);--vsep:#c2c2c2;--off:rgba(0,0,0,.24);--star:rgba(0,0,0,.15);--thumb:#f5f5f5}
+@dark{--bg:#1d1d20;--fg:#fff;--dim:rgba(255,255,255,.55);--head:rgba(255,255,255,.4);--sort:rgba(255,255,255,.16);--btn:#343437;--ring:#2e2e32;--o1:#4d4d51;--o2:#3f3f41;--line:#141414;--shade:rgba(0,0,0,.13);--vsep:#626262;--off:rgba(255,255,255,.3);--star:rgba(255,255,255,.19);--thumb:#29292c}
 .pane{--step:20px;--pane-max:520px;--g-chev:url(icon:linux/chev);--g-star:url(icon:linux/star);--i-text:url(icon:linux/text);--i-md:url(icon:linux/md);--i-html:url(icon:linux/html);
 padding:4px;border:1px solid var(--o1);border-radius:12px;color:var(--fg);
 /* outer edge, 3px ring, 1px inner line, then the content: all inner edges are square */

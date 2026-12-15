@@ -15,9 +15,9 @@ background:radial-gradient(circle 12px at calc(100% - 97px) 23px,var(--br-btn) 1
 .pane.pane-br .pane-bar::before,.pane.pane-br .pane-bar::after{content:"";position:absolute;top:0;bottom:0;height:auto;padding:0;border-radius:0;z-index:auto;line-height:0}
 .pane.pane-br .pane-bar::before{left:0;right:auto;width:120px;background:linear-gradient(90deg,var(--off) 80px,var(--fg) 80px);-webkit-mask:url(icon:linux/br-l) left top no-repeat;mask:url(icon:linux/br-l) left top no-repeat}
 .pane.pane-br .pane-bar::after{left:auto;right:0;width:230px;background:var(--fg);-webkit-mask:url(icon:linux/br-r) right top no-repeat;mask:url(icon:linux/br-r) right top no-repeat}
-/* the field: its fill, page-info icon and reload button are backgrounds, so the text can end 54px from the right (a border, outside
+/* the field: its fill, page-info icon and reload button are backgrounds, so the text can end 52px from the right (a border, outside
    the padding box that overflow clips at) without clipping them; GNOME Web ends a long address there with an ellipsis */
-.pane.pane-br .pane-url{z-index:1;left:calc(50% - 189px);top:10px;width:264px;height:34px;padding:0 0 0 52px;border-right:54px solid transparent;border-radius:6px;background:var(--br-info) left 11px top 12px/12px 10px no-repeat,var(--br-reload) right 9px top 10px/16px 16px no-repeat,var(--br-btn);background-origin:border-box;color:var(--fg);text-overflow:ellipsis;font:14.67px/34px Cantarell,"Adwaita Sans",system-ui,sans-serif}
+.pane.pane-br .pane-url{z-index:1;left:calc(50% - 189px);top:10px;width:264px;height:34px;padding:0 0 0 51px;border-right:52px solid transparent;border-radius:6px;background:var(--br-info) left 11px top 12px/12px 10px no-repeat,var(--br-reload) right 9px top 10px/16px 16px no-repeat,var(--br-btn);background-origin:border-box;color:var(--fg);text-overflow:ellipsis;font:14.67px/34px Cantarell,"Adwaita Sans",system-ui,sans-serif}
 .pane.pane-br .pane-u-s{display:none}
 .pane.pane-br .pane-u-w,.pane.pane-br .pane-u-b,.pane.pane-br .pane-u-p{color:var(--br-dim)}
 .pane.pane-br .pane-page{background:#fff}
