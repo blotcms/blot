@@ -1,20 +1,5 @@
 // Per-OS text for the list columns. Pure and deterministic: nothing reads the clock.
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 function parseDate(iso) {
   const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(iso);
   return { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
@@ -25,10 +10,31 @@ const clock12 = (t) =>
   `${t.h % 12 || 12}:${two(t.mi)} ${t.h < 12 ? "AM" : "PM"}`;
 const dayNumber = (t) => Math.floor(Date.UTC(t.y, t.mo - 1, t.d) / 86400000);
 
+// GNOME Files 50 says how long ago, by calendar days back (nautilus-date-utilities.c,
+// get_relative_day_month_year): days under 7, then weeks under 31, months (days / 30.4) under
+// 365, then years (days / 365.25), each rounded down, in ICU's English wording. Today and
+// yesterday add the 24-hour time ("Today, 10:45").
+function gnomeRelative(back) {
+  const [n, unit] =
+    back < 7
+      ? [back, "day"]
+      : back < 31
+        ? [Math.floor(back / 7), "week"]
+        : back < 365
+          ? [Math.floor(back / 30.4), "month"]
+          : [Math.floor(back / 365.25), "year"];
+  if (unit === "day" && n === 0) return "Today";
+  if (unit === "day" && n === 1) return "Yesterday";
+  // exactly 365 days is 0.999 years, which ICU calls "this year"
+  if (n === 0) return `This ${unit}`;
+  return n === 1 ? `Last ${unit}` : `${n} ${unit}s ago`;
+}
+
 // Date column text as each OS shows it in its list view (Finder and GNOME checked against
 // captures with files dated today, yesterday and five days back). Calendar days back from
-// `nowIso`: 0 is today, 1 yesterday; older dates are plain dates on every OS (Finder
-// "9/16/26", GNOME "16 Sep 2026"; no weekday names). Explorer always shows the absolute date.
+// `nowIso`: 0 is today, 1 yesterday; older dates are plain dates on Finder ("9/16/26", no
+// weekday names) and relative on GNOME ("5 days ago", "Last month"). Explorer always shows
+// the absolute date.
 function formatDate(iso, os, nowIso) {
   const t = parseDate(iso);
   const back = dayNumber(parseDate(nowIso)) - dayNumber(t);
@@ -39,10 +45,8 @@ function formatDate(iso, os, nowIso) {
         ? "Yesterday"
         : `${t.mo}/${t.d}/${String(t.y).slice(2)}`;
   if (os === "win") return `${t.mo}/${t.d}/${t.y} ${clock12(t)}`;
-  const clock = `${t.h}:${two(t.mi)}`;
-  if (back === 0) return `Today ${clock}`;
-  if (back === 1) return `Yesterday ${clock}`;
-  return `${t.d} ${MONTHS[t.mo - 1]} ${t.y}`;
+  const day = gnomeRelative(Math.max(back, 0));
+  return back < 2 ? `${day}, ${two(t.h)}:${two(t.mi)}` : day;
 }
 
 // Size column text. Finder: 1000-based, whole KB. Explorer details: 1024-based,

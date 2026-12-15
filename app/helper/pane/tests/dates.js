@@ -133,8 +133,8 @@ describe("pane ages written in the source", function () {
       "Mar 3, 2024",
     ]);
     expect(dates("linux")).toEqual([
-      "Yesterday 12:00",
-      "18 Sep 2026",
+      "Yesterday, 12:00",
+      "3 days ago",
       "Mar 3, 2024",
     ]);
     const later = cheerio.load(
@@ -145,15 +145,25 @@ describe("pane ages written in the source", function () {
 });
 
 describe("pane date formats close to now", function () {
-  it("says Today and Yesterday like each OS, and plain dates after that (checked against captures)", function () {
+  it("says Today and Yesterday like each OS, then plain dates (Finder) or how long ago (GNOME), checked against captures", function () {
     const at = (day, time) => `2026-09-${day}T${time}:00`;
     expect(formatDate(at(21, "09:05"), "mac", NOW)).toBe("9:05 AM");
     expect(formatDate(at(20, "23:59"), "mac", NOW)).toBe("Yesterday");
     expect(formatDate(at(19, "10:00"), "mac", NOW)).toBe("9/19/26");
-    expect(formatDate(at(21, "09:05"), "linux", NOW)).toBe("Today 9:05");
-    expect(formatDate(at(20, "23:59"), "linux", NOW)).toBe("Yesterday 23:59");
-    expect(formatDate(at(19, "10:00"), "linux", NOW)).toBe("19 Sep 2026"); // no weekday names
-    expect(formatDate(at(15, "10:00"), "linux", NOW)).toBe("15 Sep 2026");
+    expect(formatDate(at(21, "09:05"), "linux", NOW)).toBe("Today, 09:05");
+    expect(formatDate(at(20, "23:59"), "linux", NOW)).toBe("Yesterday, 23:59");
+    expect(formatDate(at(19, "10:00"), "linux", NOW)).toBe("2 days ago");
+    expect(formatDate(at(15, "10:00"), "linux", NOW)).toBe("6 days ago");
+    // weeks under 31 days, months (/30.4) under a year, then years, rounded down
+    expect(formatDate(at(14, "10:00"), "linux", NOW)).toBe("Last week");
+    expect(formatDate("2026-08-23T10:00:00", "linux", NOW)).toBe("4 weeks ago");
+    expect(formatDate("2026-08-21T10:00:00", "linux", NOW)).toBe("Last month");
+    expect(formatDate("2026-04-26T10:00:00", "linux", NOW)).toBe(
+      "4 months ago"
+    );
+    expect(formatDate("2025-09-21T10:00:00", "linux", NOW)).toBe("This year");
+    expect(formatDate("2025-09-20T10:00:00", "linux", NOW)).toBe("Last year");
+    expect(formatDate("2023-09-20T10:00:00", "linux", NOW)).toBe("3 years ago");
     expect(formatDate(at(20, "23:59"), "win", NOW)).toBe("9/20/2026 11:59 PM");
   });
 

@@ -44,21 +44,21 @@ describe("pane runner OS guard", function () {
   it("reports every field that changed, and says where to go", function () {
     const diffs = compare(expected, {
       os: "linux",
-      release: "26.04",
-      nautilus: "50",
-      libadwaita: "1.5",
+      release: "28.04",
+      nautilus: "52",
+      libadwaita: "1.9",
     });
     expect(diffs.map((d) => d.field)).toEqual(["release", "nautilus"]);
     expect(message("linux", diffs)).toContain("UPDATING-OS.md");
-    expect(message("linux", diffs)).toContain("Nautilus 46 expected, 50");
+    expect(message("linux", diffs)).toContain("Nautilus 50 expected, 52");
   });
 
   it("checks only the release/build in basic mode, and treats a missing tool as a mismatch otherwise", function () {
-    expect(compare(expected, { os: "linux", release: "24.04" }, true)).toEqual(
+    expect(compare(expected, { os: "linux", release: "26.04" }, true)).toEqual(
       []
     );
     expect(
-      compare(expected, { os: "linux", release: "24.04" }).map((d) => d.actual)
+      compare(expected, { os: "linux", release: "26.04" }).map((d) => d.actual)
     ).toEqual(["not found", "not found"]);
   });
 });
@@ -76,14 +76,13 @@ describe("pane new runner image check", function () {
   it("finds only newer base-image labels", function () {
     expect(newerLabels(readme, expected)).toEqual([
       { family: "macos", pinned: "macos-26", newest: "macos-27" },
-      { family: "linux", pinned: "ubuntu-24.04", newest: "ubuntu-26.04" },
     ]);
   });
 
   it("finds nothing when we are on the newest", function () {
     expect(
       newerLabels(
-        "`macos-26` `windows-2025` `ubuntu-24.04` `ubuntu-24.04-arm`",
+        "`macos-26` `windows-2025` `ubuntu-26.04` `ubuntu-24.04`",
         expected
       )
     ).toEqual([]);
