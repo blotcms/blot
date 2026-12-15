@@ -13,7 +13,7 @@ repository on Blot that people push to as a second remote.
 The plan is #3354. This folder holds the foundation: the GitHub API, the
 saved state and the webhook. Setup, the first transfer, push sync, Blot's
 writes, changes on GitHub and the hourly check arrive in later steps of it.
-Until then write, remove and disconnect throw "Not implemented yet".
+Blot's writes (below) are in place; disconnect throws "Not implemented yet".
 
 
 Modules
@@ -38,6 +38,46 @@ events/         One handler per webhook event (push, installation,
 routes/         site.js: the public webhook, which checks the signature,
                 answers GitHub and hands the event to events/.
                 dashboard.js: the setup pages, to come.
+
+
+Blot's writes
+-------------
+
+commit.js       commitChanges(blogID, changes, { message, signal, replace }):
+                one commit for many files, made with the Git Database API
+                (blobs, a tree on the tip's tree, a commit, a ref update
+                that never forces) and resolving to { sha }, or { sha: null }
+                when the repository already had exactly that.
+write.js        write(blogID, path, contents): commit, then write the folder.
+remove.js       remove(blogID, path): commit, then remove from the folder. A
+                folder takes every file under it, in one commit.
+writeMany.js    writeMany(blogID, files): files [{ path, sourcePath }] as one
+                commit, then copied into the folder.
+util/hashes.js  Blob SHAs by the SHA-1 of a file's bytes (remoteHashes).
+util/blobSha.js The git blob SHA of bytes.
+
+GitHub first, then Blot's folder, as Dropbox does: a process killed between
+the two leaves a file only GitHub has, which the next pull downloads, not one
+only Blot has, which the next full pull would delete.
+
+Every path is checked before the first request and a bad one (a ".." segment,
+an ignored file, a file over 100 MB) refuses the whole batch. Paths are in
+the site's folder; the folder's own path in the repository is put in front.
+Blot's commits are authored by the App's bot (the installation token).
+
+A lost race (the branch moved: 422, not a fast-forward) rebuilds the tree
+and commit on the new tip and tries again, reusing the blobs, up to 5
+attempts in all, then throws GITHUB_BRANCH_BUSY. An empty repository has no
+branch and refuses the Git Database API, so its first file is put with the
+Contents API and the rest are committed on top of it.
+
+replace (setup's "use the files on Blot") makes the site's folder exactly the
+given files, keeping everything outside it; for a site on the whole
+repository that is the whole tree, made without a base tree.
+
+commit.js leaves last_commit_sha alone: it is the sync's cursor and this
+commit's parent may hold pushes not yet pulled. The next pull sees the commit
+too and finds its files in place by their recorded hashes.
 
 
 Saved state
