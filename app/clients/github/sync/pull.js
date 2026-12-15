@@ -43,7 +43,8 @@ const { Limiter, Serial } = require("./limit");
 // no files: there is nothing to remove, so it is taken for an empty folder.
 //
 // Nothing is pulled while setup is unfinished (preparing, or SETUP_FAILED):
-// it refuses with GITHUB_SETUP_INCOMPLETE, except for setup's own copy.
+// it refuses with GITHUB_SETUP_INCOMPLETE, except for setup's own copy. Nor
+// while the record is ACCESS_LOST (access.js): GITHUB_ACCESS_LOST.
 //
 // last_commit_sha is saved only once every change is in the folder and
 // queued to build (folder.queue), so a sync that is killed or can't reach
@@ -132,6 +133,16 @@ module.exports = async function pull(blogID, options = {}) {
     throw coded(
       "GITHUB_SETUP_INCOMPLETE",
       "Finish setting up GitHub before syncing this site"
+    );
+  }
+
+  // The person who connected the site can no longer push to the repository
+  // (access.js): nothing syncs until it is reconnected, and the error stays
+  // until then, so the folder is left as it is
+  if (record.error === "ACCESS_LOST") {
+    throw coded(
+      "GITHUB_ACCESS_LOST",
+      "The GitHub account that connected this site can no longer push to its repository. Reconnect to sync it."
     );
   }
 

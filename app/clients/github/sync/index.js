@@ -35,10 +35,15 @@ async function syncBlog(blogID, { full = false } = {}) {
     );
   } catch (err) {
     // Setup began while this sync waited for the lock: its copy ends at the
-    // tip, and then syncs again (setup/transfer.js)
+    // tip, and then syncs again (setup/transfer.js). Or the site lost access
+    // (access.js) and waits to be reconnected.
     if (
       err &&
-      ["GITHUB_NOT_CONNECTED", "GITHUB_SETUP_INCOMPLETE"].includes(err.code)
+      [
+        "GITHUB_NOT_CONNECTED",
+        "GITHUB_SETUP_INCOMPLETE",
+        "GITHUB_ACCESS_LOST",
+      ].includes(err.code)
     )
       return;
     throw err;

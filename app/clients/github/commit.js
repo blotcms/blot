@@ -129,6 +129,15 @@ async function commitChanges(blogID, changes, options = {}) {
     throw fail("GITHUB_NOT_CONNECTED", "No GitHub repository for " + blogID);
   }
 
+  // The person who connected the site can no longer push to the repository
+  // (access.js): Blot commits nothing for it until it is reconnected
+  if (record.error === "ACCESS_LOST") {
+    throw fail(
+      "GITHUB_ACCESS_LOST",
+      "The GitHub account that connected this site can no longer push to its repository"
+    );
+  }
+
   const { owner, repo, branch, installation_id } = record;
   const prefix = String(record.path || "")
     .split("/")
