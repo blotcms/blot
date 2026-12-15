@@ -49,11 +49,11 @@ pre code.hljs.hljs * {
 
 body {
   word-wrap: break-word; /* for long words & urls */
-  position: relative;
   {{#is.navigation_location.top}}
   margin: 2.5em auto;
   width: min(var(--content-width), 100vw - 4em);
-  padding: 0 2em;
+  --layout-padding-left: 2em;
+  --layout-padding-right: 2em;
   {{/is.navigation_location.top}}
   {{^is.navigation_location.top}}
   /* Width is the reading column; padding reserves the sidebar and gutters. */
@@ -62,27 +62,40 @@ body {
     100vw - var(--sidebar-width) - var(--sidebar-gap) - var(--gutter-padding)
   );
   margin: var(--spacing) auto;
-  padding: 0 var(--gutter-padding) 0 calc(var(--sidebar-width) + var(--sidebar-gap));
+  --layout-padding-left: calc(var(--sidebar-width) + var(--sidebar-gap));
+  --layout-padding-right: var(--gutter-padding);
   {{#is.navigation_location.right}}
-  padding: 0 calc(var(--sidebar-width) + var(--sidebar-gap)) 0 var(--gutter-padding);
+  --layout-padding-left: var(--gutter-padding);
+  --layout-padding-right: calc(var(--sidebar-width) + var(--sidebar-gap));
   {{/is.navigation_location.right}}
   {{/is.navigation_location.top}}
   {{#sticky_navigation}}
   {{^is.navigation_location.top}}
   width: auto;
   margin: 0;
-  padding: 0;
+  --layout-padding-left: 0px;
+  --layout-padding-right: 0px;
   {{/is.navigation_location.top}}
   {{/sticky_navigation}}
+  padding: 0 var(--layout-padding-right) 0 var(--layout-padding-left);
   color: var(--text-color);
   background-color: var(--background-color);
 }
 
-.page-layout {position: static;}
+/* The layout, not the body, anchors the sidebar and margin notes: it covers
+   the body's padding too, so they sit where they would against the body, and
+   the body stays static for scripts that place elements in page coordinates,
+   such as image zoom. */
+.page-layout {
+  position: relative;
+  margin: 0 calc(-1 * var(--layout-padding-right)) 0 calc(-1 * var(--layout-padding-left));
+  padding: 0 var(--layout-padding-right) 0 var(--layout-padding-left);
+}
 
 {{#sticky_navigation}}
 {{^is.navigation_location.top}}
 .page-layout {
+  position: static;
   box-sizing: content-box;
   --reading-width: min(
     var(--content-width),
