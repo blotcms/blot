@@ -1,3 +1,7 @@
+// Marks this process and its children as tests, before anything creates a
+// Redis client: models/redis gives test clients a longer connect timeout.
+process.env.BLOT_TESTS = "1";
+
 var Jasmine = require("jasmine");
 var jasmine = new Jasmine();
 var colors = require("colors");

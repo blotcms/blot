@@ -1,0 +1,7 @@
+Blot has deleted your account
+
+Your Blot account was closed after your subscription was cancelled or its payment failed. The account has now passed its grace period, so Blot has deleted it along with your sites. You will not be charged again.
+
+If you’d like to use Blot again, you’re welcome to [sign up]({{{site}}}/sites/sign-up) at any time.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.

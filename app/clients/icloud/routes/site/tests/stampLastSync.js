@@ -85,10 +85,9 @@ describe("icloud routes stamp lastSync", function () {
     stub("lock", async () => ({
       folder: {
         status: () => {},
-        update: async () => {},
+        queue: async () => {},
         signal: new AbortController().signal,
         run: (fn) => fn(),
-        drainDependents: async () => {},
       },
       done: async () => {},
     }));

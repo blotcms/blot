@@ -18,8 +18,13 @@
 //  3. A local search then evens the lanes out: it moves a file from a lane to
 //     another, or swaps two files between lanes, whenever that makes both
 //     lanes shorter than the longer of the two was, until nothing helps.
-//  4. The lanes are dealt out to the jobs longest first, snaking, so jobs
-//     end at about the same time.
+//  4. The lanes are dealt out to the jobs by CPU load: a lane's seconds of
+//     each suite times that suite's CPU_WEIGHT (about how many cores it keeps
+//     busy). Heaviest lane first, each to the job with the least load that
+//     still has room, then swaps between jobs while they lower the busier
+//     one's load. The lanes are about the same length, so the jobs still end
+//     together, and the heavy suites (pandoc, sharp, Chromium) land on
+//     different runners instead of starving each other on one.
 //
 // Usage (TEST_SUITES in the environment):
 //   node scripts/tests/ci/plan.js --runners=10 --lanes=2 --runner=3
@@ -28,7 +33,7 @@
 //     prints the whole plan, for reading
 //   node scripts/tests/ci/plan.js --runners=10 --lanes=2 --check
 //     checks every spec file is planned exactly once (exit 1 if not), and
-//     prints the spread of the estimated lane times
+//     prints the spread of the estimated lane times and of the jobs' CPU load
 //   node scripts/tests/ci/plan.js --suites
 //     prints the distinct suite paths (JSON), for node.yml's check that every
 //     spec file is run
@@ -42,6 +47,20 @@ const timings = require("./timings.json");
 
 const DEFAULT_FILE = 5;
 const PROCESS_OVERHEAD = 6;
+
+// Roughly how many cores a suite keeps busy while it runs, for the suites
+// that use more than one: app/build converts with pandoc, resizes with sharp
+// and screenshots with Chromium, app/sandbox runs Chromium, and app/blog and
+// app/clients build many entries. Every other suite counts as 1. Two of these
+// on one runner starved each other (processes slow to start, Redis connect
+// timeouts, specs past their timeouts), so the jobs are dealt lanes by load.
+const CPU_WEIGHT = {
+  "app/build": 3,
+  "app/sandbox": 3,
+  "app/blog": 2,
+  "app/clients": 2,
+};
+const cpuWeight = (suite) => CPU_WEIGHT[suite] || 1;
 
 function parseArgs(argv) {
   const flags = {};
@@ -238,6 +257,7 @@ function plan(suites, runners, lanesPerRunner) {
   }
 
   balance(lanes);
+  const seconds = new Map(files.map((f) => [f.file, f.seconds]));
 
   // Label each suite's processes "i/n" across all lanes, for the logs
   const partCount = {};
@@ -263,16 +283,58 @@ function plan(suites, runners, lanesPerRunner) {
         }),
     }));
 
-  // Deal the lanes out longest first, snaking across the jobs, so jobs end
-  // at about the same time
+  // Deal the lanes out to the jobs by CPU load, so the heavy suites don't
+  // pile up on one runner and starve each other: heaviest lane first, each to
+  // the job with the least load so far that still has room for a lane. Lanes
+  // are already about the same length, so the jobs still end together.
+  for (const lane of planned)
+    lane.load = lane.items.reduce(
+      (sum, item) =>
+        sum +
+        item.files.reduce((s, file) => s + seconds.get(file), 0) *
+          cpuWeight(item.suite),
+      0
+    );
   const byRunner = Array.from({ length: runners }, () => []);
+  const runnerLoad = new Array(runners).fill(0);
   planned
-    .sort((a, b) => b.seconds - a.seconds)
-    .forEach((lane, i) => {
-      const round = Math.floor(i / runners);
-      const r = round % 2 === 0 ? i % runners : runners - 1 - (i % runners);
-      byRunner[r].push(lane);
+    .map((lane, i) => ({ lane, i }))
+    .sort(
+      (a, b) =>
+        b.lane.load - a.lane.load ||
+        b.lane.seconds - a.lane.seconds ||
+        a.i - b.i
+    )
+    .forEach(({ lane }) => {
+      let best = -1;
+      for (let r = 0; r < runners; r++) {
+        if (byRunner[r].length >= lanesPerRunner) continue;
+        if (best < 0 || runnerLoad[r] < runnerLoad[best] - 1e-9) best = r;
+      }
+      byRunner[best].push(lane);
+      runnerLoad[best] += lane.load;
     });
+  // Then swap lanes between two jobs whenever that lowers the busier one's
+  // load, until no swap helps (each swap lowers the sorted loads, so it ends)
+  for (let improved = true; improved;) {
+    improved = false;
+    for (let a = 0; a < runners && !improved; a++)
+      for (let b = 0; b < runners && !improved; b++) {
+        if (runnerLoad[a] <= runnerLoad[b]) continue;
+        for (let i = 0; i < byRunner[a].length && !improved; i++)
+          for (let j = 0; j < byRunner[b].length && !improved; j++) {
+            const delta = byRunner[a][i].load - byRunner[b][j].load;
+            if (delta <= 1e-9 || runnerLoad[b] + delta >= runnerLoad[a] - 1e-9)
+              continue;
+            [byRunner[a][i], byRunner[b][j]] = [byRunner[b][j], byRunner[a][i]];
+            runnerLoad[a] -= delta;
+            runnerLoad[b] += delta;
+            improved = true;
+          }
+      }
+  }
+  for (const runnerLanes of byRunner)
+    runnerLanes.sort((a, b) => b.seconds - a.seconds);
   return byRunner;
 }
 
@@ -323,9 +385,13 @@ if (require.main === module) {
       process.exit(1);
     }
     const avg = times.reduce((a, b) => a + b, 0) / times.length;
+    const loads = byRunner.map((runnerLanes) =>
+      runnerLanes.reduce((sum, lane) => sum + lane.load, 0)
+    );
     console.log(
       `${seen.size} spec files each planned once; ${times.length} lanes, ` +
-        `longest ~${Math.round(Math.max(...times))}s, average ~${Math.round(avg)}s`
+        `longest ~${Math.round(Math.max(...times))}s, average ~${Math.round(avg)}s; ` +
+        `CPU load per job ~${Math.round(Math.min(...loads))}-${Math.round(Math.max(...loads))}`
     );
     process.exit(0);
   }
@@ -342,7 +408,10 @@ if (require.main === module) {
   } else {
     byRunner.forEach((runnerLanes, r) => {
       const longest = Math.max(0, ...runnerLanes.map((l) => l.seconds));
-      console.log(`runner ${r + 1} (~${Math.round(longest)}s):`);
+      const load = runnerLanes.reduce((sum, lane) => sum + lane.load, 0);
+      console.log(
+        `runner ${r + 1} (~${Math.round(longest)}s, load ~${Math.round(load)}):`
+      );
       runnerLanes.forEach((lane, i) =>
         console.log(
           `  lane ${i + 1} (~${Math.round(lane.seconds)}s): ` +

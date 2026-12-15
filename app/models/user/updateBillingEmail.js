@@ -1,5 +1,4 @@
-var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 
 // This function is reponsible for updating the billing email
 // address of the customer at the payment processor. Right
@@ -7,7 +6,7 @@ var stripe = require("stripe")(config.stripe.secret);
 module.exports = async function updateBillingEmail(user) {
   if (!user.subscription || !user.subscription.customer) return;
 
-  return await stripe.customers.update(user.subscription.customer, {
+  return await stripe.client().customers.update(user.subscription.customer, {
     email: user.email,
   });
 };

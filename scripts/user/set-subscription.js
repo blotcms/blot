@@ -1,8 +1,7 @@
 var from = process.argv[2];
 var newSubscriptionID = process.argv[4];
 var newCustomerID = process.argv[3];
-var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 
 var User = require("models/user");
 
@@ -21,7 +20,7 @@ async function main() {
 
   console.log("Previous subscription is ", user.subscription);
 
-  var subscription = await stripe.customers.retrieveSubscription(
+  var subscription = await stripe.retrieveSubscription(
     newCustomerID,
     newSubscriptionID
   );

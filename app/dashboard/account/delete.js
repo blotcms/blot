@@ -3,24 +3,19 @@ var Delete = new Express.Router();
 var User = require("models/user");
 var Email = require("helper/email");
 var checkPassword = require("./util/checkPassword");
+var passwordLimit = require("./util/passwordLimit");
 var logout = require("./util/logout");
 
 var Blog = require("models/blog");
 var config = require("config");
 var prettyPrice = require("helper/prettyPrice");
 
-var Stripe = require("stripe");
+var stripe = require("helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-let stripeClient = null;
-
 function getStripeClient() {
-  if (!stripeClient) {
-    stripeClient = Stripe(config.stripe.secret);
-  }
-
-  return stripeClient;
+  return stripe.client();
 }
 
 Delete.route("/")
@@ -33,6 +28,7 @@ Delete.route("/")
   })
 
   .post(
+    passwordLimit,
     checkPassword,
     issueDeletionRefund,
     deleteSubscription,
@@ -61,6 +57,16 @@ async function clearRemovalBilling(req, res, next) {
 }
 
 async function emailUser(req, res, next) {
+  // The pricing page and the terms promise a refund in the first 30 days, so
+  // a refund that failed, wholly or for some invoices, must reach a person.
+  // Not awaited: the account is gone either way, and a failed send is logged.
+  if (req.refund && (req.refund.error || req.refund.failedInvoices?.length)) {
+    Email.REFUND_FAILED(
+      "",
+      Object.assign({}, req.user, { refund: req.refund })
+    );
+  }
+
   try {
     if (req.refund?.issued) {
       await Email.DELETED_FIRST_PERIOD(
@@ -139,17 +145,32 @@ async function deleteSubscription(req, res, next) {
           }
         );
 
-        if (response.status !== 204) {
-          throw await paypalError(response, "PayPal API error");
-        }
+        if (response.status === 422) {
+          // PayPal refuses to cancel a subscription that is already
+          // cancelled or expired, which happens when the webhook that would
+          // have told us was missed. Nothing is left to cancel.
+          const body = await response.json().catch(() => null);
 
-        console.log("PayPal subscription canceled");
+          if (body?.details?.[0]?.issue !== "SUBSCRIPTION_STATUS_INVALID") {
+            throw await paypalError(response, "PayPal API error", body);
+          }
+
+          console.log("PayPal subscription was already cancelled");
+        } else if (response.status !== 204) {
+          throw await paypalError(response, "PayPal API error");
+        } else {
+          console.log("PayPal subscription canceled");
+        }
       } else {
         console.log(
           `Skipping PayPal cancellation: subscription is already non-cancellable (status: ${paypalStatus || "MISSING"})`
         );
       }
-    } else if (req.user.subscription?.customer) {
+    }
+
+    // Both, not one or the other: an account that moved from PayPal to Stripe
+    // (or back) can still have a live subscription with the other provider
+    if (req.user.subscription?.customer) {
       const client = getStripeClient();
 
       if (!client?.customers?.del) {
@@ -271,10 +292,16 @@ async function issueStripeRefund(req, now) {
   const invoicesResponse = await client.invoices.list({
     customer: req.user.subscription.customer,
     limit: 100,
+    expand: ["data.payments"],
   });
 
   const eligibleInvoices = (invoicesResponse?.data || [])
-    .filter((invoice) => invoice && invoice.paid && invoice.charge)
+    .filter(
+      (invoice) =>
+        invoice &&
+        !stripe.invoiceUnpaid(invoice) &&
+        stripe.invoiceRefundTarget(invoice)
+    )
     .map((invoice) => ({ invoice, createdMs: toMs(invoice.created) }))
     .filter(
       ({ createdMs }) =>
@@ -283,32 +310,59 @@ async function issueStripeRefund(req, now) {
 
   if (!eligibleInvoices.length) return false;
 
-  const { invoice: targetInvoice, createdMs: invoiceCreatedMs } =
-    eligibleInvoices.reduce((latest, current) => {
-      if (!latest) return current;
+  // Every payment in the first month is refunded, newest first: the sign-up
+  // and any site added since, which is charged on its own invoice
+  // (create-site.js). The record names the newest and adds up the amounts.
+  eligibleInvoices.sort((a, b) => b.createdMs - a.createdMs);
 
-      return current.createdMs >= latest.createdMs ? current : latest;
-    }, null);
+  let first = null;
+  let amount = 0;
+  const refunds = [];
+  const invoices = [];
+  const failedInvoices = [];
 
-  if (!invoiceCreatedMs) return false;
+  for (const { invoice } of eligibleInvoices) {
+    const target = stripe.invoiceRefundTarget(invoice);
 
-  const refund = await client.refunds.create({
-    charge: targetInvoice.charge,
-    reason: "requested_by_customer",
-  });
+    let refund;
 
-  if (!refund) return false;
+    try {
+      refund = await client.refunds.create({
+        ...target,
+        reason: "requested_by_customer",
+      });
+    } catch (error) {
+      // Once one is refunded, the rest are logged and the email still goes
+      if (!first) throw error;
+      console.error("Stripe refund failed:", invoice.id, error);
+      failedInvoices.push(invoice.id);
+      continue;
+    }
 
-  const currency = refund.currency ? refund.currency.toUpperCase() : undefined;
-  const amount = refund.amount;
+    if (!refund) continue;
+
+    if (!first) first = { invoice, target, refund };
+    amount += refund.amount || 0;
+    refunds.push(refund.id);
+    invoices.push(invoice.id);
+  }
+
+  if (!first) return false;
+
+  const currency = first.refund.currency
+    ? first.refund.currency.toUpperCase()
+    : undefined;
 
   req.refund = {
     issued: true,
     provider: "stripe",
     providerPretty: "Stripe",
-    id: refund.id,
-    invoice: targetInvoice.id,
-    charge: targetInvoice.charge,
+    id: first.refund.id,
+    invoice: first.invoice.id,
+    ...first.target,
+    refunds,
+    invoices,
+    failedInvoices,
     amount,
     currency,
     amountPretty: formatAmount(amount, currency),
@@ -386,7 +440,7 @@ async function issuePaypalRefund(req, now, startMs) {
     amountInfo?.amount ??
     amountInfo?.gross;
 
-  const amountCents = toCents(amountValue);
+  const amountCents = toCents(amountValue, currency);
 
   req.refund = {
     issued: true,
@@ -428,19 +482,20 @@ function formatAmount(amount, currency) {
   const upperCurrency = currency ? currency.toUpperCase() : currency;
 
   if (typeof amount === "number" && Number.isFinite(amount)) {
-    if (!upperCurrency || upperCurrency === "USD") {
-      return prettyPrice(amount);
+    try {
+      return prettyPrice(amount, upperCurrency);
+    } catch (err) {
+      // A currency code Intl doesn't know
+      const value = (amount / 100).toFixed(2);
+      return `${value} ${upperCurrency}`.trim();
     }
-
-    const value = (amount / 100).toFixed(2);
-    return `${value} ${upperCurrency}`.trim();
   }
 
   if (typeof amount === "string" && amount !== "") {
     const numeric = Number(amount);
 
     if (Number.isFinite(numeric)) {
-      return formatAmount(Math.round(numeric * 100), upperCurrency);
+      return formatAmount(toCents(numeric, upperCurrency), upperCurrency);
     }
 
     return upperCurrency ? `${amount} ${upperCurrency}` : amount;
@@ -469,15 +524,19 @@ function toMs(timestamp) {
   return null;
 }
 
-function toCents(value) {
+// PayPal gives amounts in major units ("6.00", or "1100" for yen): this is
+// the same amount in the currency's minor units, as Stripe counts them
+function toCents(value, currency) {
+  const factor = Math.pow(10, prettyPrice.decimals(currency));
+
   if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.round(value * 100);
+    return Math.round(value * factor);
   }
 
   if (typeof value === "string" && value !== "") {
     const numeric = Number(value);
 
-    return Number.isFinite(numeric) ? Math.round(numeric * 100) : null;
+    return Number.isFinite(numeric) ? Math.round(numeric * factor) : null;
   }
 
   return null;
@@ -606,17 +665,19 @@ Delete.exports = {
   blogs: deleteBlogs,
   user: deleteUser,
   subscription: deleteSubscription,
+  clearRemovalBilling: clearRemovalBilling,
   refund: issueDeletionRefund,
   email: emailUser,
   ensureRefund: ensureIssueDeletionRefund,
 };
 
+// For specs, which can also use helper/stripe's _set directly
 Delete._setStripeClient = function (client) {
-  stripeClient = client;
+  stripe._set({ client: client });
 };
 
 Delete._resetStripeClient = function () {
-  stripeClient = null;
+  stripe._set({ client: null });
 };
 
 module.exports = Delete;

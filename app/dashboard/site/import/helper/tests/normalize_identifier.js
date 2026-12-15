@@ -72,4 +72,18 @@ describe("import identifier normalization", function () {
       "notes.txt"
     );
   });
+
+  it("trims dots and spaces from both ends", function () {
+    expect(normalizeIdentifier(" . .my site. . ")).toBe("my site");
+    expect(normalizeIdentifier("a.b.c")).toBe("a.b.c");
+  });
+
+  it("handles a long run of dots and spaces quickly", function () {
+    const started = Date.now();
+    expect(normalizeIdentifier("a" + ". ".repeat(100000) + "x")).toBe(
+      ("a" + ". ".repeat(100000)).slice(0, normalizeIdentifier.MAX_CHARACTERS)
+    );
+    expect(normalizeIdentifier(".".repeat(200000) + "x")).toBe("x");
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });

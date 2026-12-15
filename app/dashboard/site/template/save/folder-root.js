@@ -1,4 +1,4 @@
-const folderRoot = require("../load/util/folder-root");
+const folderRoot = require("dashboard/util/folder-path");
 const { isAjaxRequest } = require("./ajax-response");
 
 // Saves `folder_root` as a normalised path ("Posts/" becomes "/Posts") and

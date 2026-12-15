@@ -36,6 +36,19 @@ function failedKey(blogID) {
   return "blog:" + blogID + ":git:failed";
 }
 
+// When the owner first fetched the blog's repository (a clone or a pull) and
+// first pushed to it, for the dashboard's setup steps. Once there has been a
+// push the page shows just the details for connecting another computer.
+// Under blog:<id>: so deleting the blog removes them, and disconnecting
+// removes them too.
+function clonedKey(blogID) {
+  return "blog:" + blogID + ":git:cloned";
+}
+
+function pushedKey(blogID) {
+  return "blog:" + blogID + ":git:pushed";
+}
+
 var CREATING_TTL_SECONDS = 2 * 60;
 var FAILED_TTL_SECONDS = 60 * 60;
 var CREATING_REFRESH_MS = 30 * 1000;
@@ -169,6 +182,30 @@ async function removeApplied(blogID) {
   await client.del(appliedKey(blogID));
 }
 
+// Resolves to true the first time it is called for the blog
+async function markCloned(blogID) {
+  return !!(await client.setNX(clonedKey(blogID), String(Date.now())));
+}
+
+async function markPushed(blogID) {
+  return !!(await client.setNX(pushedKey(blogID), String(Date.now())));
+}
+
+// Resolves to { cloned, pushed }. A push counts as a clone: the owner may have
+// pushed from a repository they made themselves.
+async function getProgress(blogID) {
+  var [cloned, pushed] = await client.mGet([
+    clonedKey(blogID),
+    pushedKey(blogID),
+  ]);
+
+  return { cloned: !!(cloned || pushed), pushed: !!pushed };
+}
+
+async function clearProgress(blogID) {
+  await client.del([clonedKey(blogID), pushedKey(blogID)]);
+}
+
 database.createToken = createToken;
 database.checkToken = checkToken;
 database.getToken = getToken;
@@ -191,6 +228,12 @@ database.getFailed = getFailed;
 database.clearFailed = clearFailed;
 database.failedKey = failedKey;
 database.FAILED_TTL_SECONDS = FAILED_TTL_SECONDS;
+
+database.markCloned = markCloned;
+database.markPushed = markPushed;
+database.getProgress = getProgress;
+database.clearProgress = clearProgress;
+database.pushedKey = pushedKey;
 
 database.getApplied = getApplied;
 database.setApplied = setApplied;

@@ -30,7 +30,13 @@ module.exports = async function view(req, res, next) {
     // on the previous mapping of req.query.q to res.locals.query
     res.locals.request = { query: req.query, params: req.params };
 
-    return res.renderView(viewName, next);
+    // A folder view ({{#folder}}) whose path isn't a folder to show passes
+    // the request on, so posts, folder files and the 404 page still answer
+    // URLs its pattern also matches
+    return res.renderView(viewName, function (err) {
+      if (err && err.passOn) return next();
+      return next(err);
+    });
   } catch (err) {
     return next(err);
   }

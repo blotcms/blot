@@ -1,0 +1,9 @@
+Your export of {{{title}}} is ready
+
+The export of {{title}} you asked for is ready to download:
+
+[Download your export]({{{url}}})
+
+You need to be logged in to Blot to download it. It will be available for 7 days.
+
+Please reply to this email if you have any questions, thoughts or feedback about Blot.

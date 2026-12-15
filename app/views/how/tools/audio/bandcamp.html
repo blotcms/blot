@@ -1,8 +1,30 @@
 ---
 Link: https://bandcamp.com/
-Platform: Web
+Platforms: Web
+Files: Markdown, Word Documents, Google Docs, HTML
 ---
 
 <h1>Bandcamp</h1>
 
-<h2>Embed music on your site</h2>
+<p>You can use Bandcamp to add music to your posts. Put a link to a track or album on a line of its own and it becomes Bandcamp’s player on your site.</p>
+
+<!-- The post, then the post on a site, side by side on muted cards as a
+     template's card shows its page (css/public-pages.css, .result-pair) -->
+<div class="result-pair">
+  <div class="result-card">
+    <pre class="text with-chrome" title="Listening lately.txt"><code># Listening lately
+
+On repeat this week:
+
+https://c418.bandcamp.com/album/minecraft-volume-alpha</code></pre>
+  </div>
+  <figure class="result-card">
+    <img src="{{#cdn}}/images/tools/bandcamp-embed.webp{{/cdn}}" width="480" height="370" loading="lazy" decoding="async" alt="The post on a site: its title, the line On repeat this week and Bandcamp’s player for the album below it.">
+  </figure>
+</div>
+
+<p>The player waits for your readers to press play.</p>
+
+<p>This works in <a class="file-type" href="/how/files/markdown">Markdown</a>, <a class="file-type" href="/how/files/word-documents">Word documents</a>, <a class="file-type" href="/how/files/google-docs">Google Docs</a> and <a class="file-type" href="/how/files/html">HTML</a>, wherever the link’s text is the address itself. A link with its own words, or to an artist’s page, stays a link.</p>
+
+<p>You can also embed <a href="/how/files/markdown#embedding">videos and posts</a>.</p>

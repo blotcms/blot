@@ -1,5 +1,7 @@
 You cancelled your Blot subscription
 
-Your account will close automatically on {{pretty.expiry}}.
+Your account will close on {{pretty.closes}}{{#blogs.length}} and your site{{s}} will go offline{{/blogs.length}}. Blot will then delete your account{{#blogs.length}} and its site{{s}}{{/blogs.length}} on {{pretty.deletion}}.
+
+Until then you can [restart your subscription]({{{site}}}/sites/log-in?then=/sites/account/subscription/restart) to carry on as you were, or [export your site{{s}}]({{{site}}}/sites/log-in?then=/sites/account/export) to keep a copy.
 
 Please reply to this email if you did not make this change, or if you have any questions, thoughts or feedback about Blot.

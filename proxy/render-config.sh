@@ -80,3 +80,8 @@ if [[ "${PROXY_FETCH_CDN_IPS:-true}" != "false" ]]; then
     echo "render-config: could not fetch the Bunny edge list, using the baked-in list" >&2
   fi
 fi
+
+# The same edges may pass on a visitor's address (cdn-real-ip.conf includes
+# this file). Bunny replaces any X-Forwarded-For the visitor sent with their
+# real address, so trusting it from these peers can't be spoofed.
+sed -n 's/^\([0-9a-fA-F:./]*\) 1;$/set_real_ip_from \1;/p' "$CDN_IPS" > "$ETC_DIR/cdn-real-ip-from.conf"

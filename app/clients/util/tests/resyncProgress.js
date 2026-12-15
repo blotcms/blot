@@ -27,6 +27,25 @@ describe("resync progress", function () {
     ]);
   });
 
+  it("sends plain messages when not counted, as a regular sync does", function () {
+    const messages = [];
+    const progress = createProgress(0, (message) => messages.push(message), {
+      counted: false,
+    });
+
+    progress.publish("Checking", "/one.txt");
+    progress.publishThrottled("Syncing", "/two.txt");
+    progress.note("Creating folder", "/Drafts");
+    progress.finish("Finished processing folder");
+
+    expect(messages).toEqual([
+      "Checking /one.txt",
+      "Syncing",
+      "Creating folder /Drafts",
+      "Finished processing folder",
+    ]);
+  });
+
   it("does not publish the same path twice", function () {
     const messages = [];
     const progress = createProgress(2, (message) => messages.push(message));
@@ -78,11 +97,11 @@ describe("resync progress", function () {
     const progress = createProgress(2, (message) => messages.push(message));
 
     progress.publish("Checking", "/one.txt");
-    progress.note("Creating directory", "/Drafts");
+    progress.note("Creating folder", "/Drafts");
 
     expect(messages).toEqual([
       "(1/2) Checking /one.txt",
-      "(1/2) Creating directory /Drafts",
+      "(1/2) Creating folder /Drafts",
     ]);
     expect(progress.current).toBe(1);
   });
@@ -93,11 +112,11 @@ describe("resync progress", function () {
 
     // All three calls land within the same throttle window, so only the
     // first is actually emitted - but current still advances for each one.
-    progress.publishThrottled("Checking", "/one.txt", false, 1, 100000);
-    progress.publishThrottled("Checking", "/two.txt", false, 1, 100000);
-    progress.publishThrottled("Checking", "/three.txt", false, 1, 100000);
+    progress.publishThrottled("Syncing", "/one.txt", false, 1, 100000);
+    progress.publishThrottled("Syncing", "/two.txt", false, 1, 100000);
+    progress.publishThrottled("Syncing", "/three.txt", false, 1, 100000);
 
-    expect(messages).toEqual(["(1/3) Checking /one.txt"]);
+    expect(messages).toEqual(["(1/3) Syncing"]);
     expect(progress.current).toBe(3);
   });
 });

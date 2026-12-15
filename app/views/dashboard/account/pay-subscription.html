@@ -1,22 +1,17 @@
+<header class="page-header"><div class="page-header__text"><h1 class="page-header__title">{{title}}</h1></div></header>
 
 <style type="text/css">
-a {color: rgb(54, 88, 153);text-decoration: none;}
-a:hover {text-decoration: underline;}
+a {color: var(--accent-color);text-decoration: none;}
+a:hover {color: var(--accent-hover-color);text-decoration: underline;}
+a:active {color: var(--accent-active-color);}
 </style>
 
-<a href="" class="mess error" style="display:none">
-         {{text}}
-         <span class="link">Dismiss</span>
-        </a>
+{{> message}}
 
 
+<div style="max-width: 600px;padding:11px 20px;border:1px solid var(--border-color);border-radius: var(--border-radius);">
 
-<form id="payment-form" data-stripe-key="{{stripe_key}}" method="POST" style="max-width: 600px;padding:11px 20px;border:1px solid var(--border-color);border-radius: var(--border-radius);" id="payment-form">
-
-  <p style="max-width:600px;margin-bottom:0">The subscription for <b>{{user.email}}</b> couldn’t be renewed. Please update your payment method to restore access to your account.</p>
-
-  <input type="hidden" name="_csrf" value="{{csrftoken}}">
-
+  <p style="max-width:600px;margin-bottom:0">The subscription for <b>{{user.email}}</b> couldn’t be renewed. {{#savedCard}}Pay with your card on file or a new card to restore access to your account.{{/savedCard}}{{^savedCard}}Please update your payment method to restore access to your account.{{/savedCard}}</p>
 
   <div class="clear"></div>
 <div class="line" style="margin: 20px 0 10px;padding-left: 0;padding-bottom: 10px; ">
@@ -24,6 +19,23 @@ a:hover {text-decoration: underline;}
 <span class="center">{{amountDue}}</span>
 </div>
 
+{{#savedCard}}
+<!-- Pays with the card Stripe already has. If the bank wants to confirm
+     the payment, 3D Secure runs on the next page (confirm-payment.html) -->
+<form method="POST">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <input type="hidden" name="card" value="saved">
+  <div class="buttons">
+    <button type="submit">Pay with the card ending {{last4}}</button>
+  </div>
+</form>
+
+<p style="margin-top: 20px">Or pay with a new card:</p>
+{{/savedCard}}
+
+<form id="payment-form" data-stripe-key="{{stripe_key}}" method="POST">
+
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
 
   {{> card-form}}
 
@@ -35,14 +47,15 @@ a:hover {text-decoration: underline;}
   <br>
 
 </form>
+</div>
 
 <br><br>
 
-    <p><a href="/support" style="text-decoration:none;padding:0 11px;color:var(--light-text-color)">Contact support</a></p>
+    <p><a href="/contact" style="text-decoration:none;padding:0 11px;color:var(--light-text-color)">Contact support</a></p>
     <p><a href="/sites/account/subscription/delete" style="text-decoration:none;padding:0 11px;color:var(--light-text-color)">Delete your account</a></p>
     <form class="foot" action="/sites/account/log-out" method="post" style="background:none;padding:0 0 0;margin:0;font-size: 14px;color: var(--border-color);">
 			<input type="hidden" name="_csrf" value="{{csrftoken}}">
-			<button type="submit" class="logout">
+			<button type="submit" class="btn btn-quiet btn-sm">
 				Log out 
 			</button>
 		</form>

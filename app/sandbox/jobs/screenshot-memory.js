@@ -10,12 +10,14 @@ const fs = require("fs/promises");
 const MiB = 1024 * 1024;
 
 // A page is given up on at this share of the cgroup's limit, which leaves the
-// rest for Chromium's own growth between two polls and for re-encoding the PNG
+// rest for Chromium's own growth between two polls and for re-encoding the PNG,
+// and for what the cgroup is charged that the meter doesn't count (page
+// tables, kernel stacks, socket buffers). If the browser cgroup is OOM-killed
+// without a page reported too heavy first, lower this.
 const THRESHOLD_SHARE = 0.85;
 // Where the cgroup's limit isn't known
 const FALLBACK_THRESHOLD = 430 * MiB;
 const POLL_MS = 250;
-const PAGE_SIZE = 4096;
 
 // Inside the jail, /proc/<pid>/cgroup is relative to the jail's cgroup
 // namespace, whose root is the browser cgroup (the job joins it before nsjail
@@ -48,11 +50,26 @@ async function jailPids(io) {
   return pids;
 }
 
-// Bytes of memory of those processes, and of which kind: "pss" (proportional
-// set size, from smaps_rollup, which divides a shared page between the
-// processes that map it, so the sum is close to what the cgroup is charged) or,
-// where a process's smaps_rollup can't be read, "rss" (which counts a shared
-// page for each process, and so errs high).
+// Bytes of memory of those processes that the cgroup can't reclaim: anonymous
+// memory and shared memory (Chromium's shared buffers, and /tmp, where
+// --disable-dev-shm-usage puts them), which is what its OOM kill is about.
+// Pages of files, mostly Chromium's binary and libraries, are left out: the
+// kernel drops them before it kills, and every process maps the same ones, so
+// RSS counts them once per process (measured 1 Dec 2026: 1408 MiB of RSS for
+// 621 MiB of anon and shmem, on a page the job gave up on as too heavy).
+//
+// Of which kind: "pss" (Pss_Anon and Pss_Shmem from smaps_rollup, which divide
+// a shared page between the processes that map it, so the sum is what the
+// cgroup is charged) or, where a process's smaps_rollup can't be read (Chromium
+// makes its processes non-dumpable, and in production it can't), "rss"
+// (RssAnon and RssShmem from status, which anyone can read, and which counts a
+// shared page once per process: within 8% of the cgroup in the same test).
+const field = (text, name) => {
+  const match = new RegExp(`^${name}:\\s+(\\d+) kB`, "m").exec(text);
+  if (!match) throw new Error("no " + name);
+  return Number(match[1]) * 1024;
+};
+
 async function processBytes(io) {
   const pids = await jailPids(io);
   if (!pids.length) return null;
@@ -61,15 +78,13 @@ async function processBytes(io) {
   for (const pid of pids) {
     try {
       const rollup = await io.readFile(`/proc/${pid}/smaps_rollup`, "utf8");
-      const match = /^Pss:\s+(\d+) kB/m.exec(rollup);
-      if (!match) throw new Error("no Pss");
-      total += Number(match[1]) * 1024;
+      total += field(rollup, "Pss_Anon") + field(rollup, "Pss_Shmem");
     } catch (e) {
       try {
-        const statm = await io.readFile(`/proc/${pid}/statm`, "utf8");
-        total += Number(statm.split(" ")[1]) * PAGE_SIZE;
+        const status = await io.readFile(`/proc/${pid}/status`, "utf8");
+        total += field(status, "RssAnon") + field(status, "RssShmem");
         source = "rss";
-      } catch (e2) {} // gone
+      } catch (e2) {} // gone, or a kernel thread, which has no memory of its own
     }
   }
   return { bytes: total, source };

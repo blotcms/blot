@@ -21,7 +21,12 @@ document.querySelectorAll("[data-file-drop]").forEach(function (root) {
     if (file) {
       empty.hidden = true;
       selected.hidden = false;
-      nameNode.textContent = file.name;
+      // An input that takes several files lists them all
+      nameNode.textContent = Array.prototype.map
+        .call(input.files, function (each) {
+          return each.name;
+        })
+        .join(", ");
     } else {
       empty.hidden = false;
       selected.hidden = true;
@@ -42,7 +47,8 @@ document.querySelectorAll("[data-file-drop]").forEach(function (root) {
     let assigned = false;
     try {
       const transfer = new DataTransfer();
-      transfer.items.add(fileList[0]);
+      const chosen = input.multiple ? fileList.length : 1;
+      for (let i = 0; i < chosen; i++) transfer.items.add(fileList[i]);
       input.files = transfer.files;
       assigned = true;
     } catch (e) {

@@ -36,7 +36,11 @@ describe("linkScreenshot plugin", function () {
           optionsSeen.push(options);
           return Promise.reject(new Error("stub: no real screenshot in tests"));
         },
-        { restart: function () {}, shutdown: function () {} }
+        {
+          restart: function () {},
+          shutdown: function () {},
+          failureKind: () => null,
+        }
       ),
     };
 
@@ -126,6 +130,8 @@ describe("linkScreenshot plugin, on rebuilds", function () {
   const cheerio = require("cheerio");
   const fs = require("fs-extra");
   const s3 = require("storage/s3");
+  const client = require("models/client");
+  const realScreenshot = require("helper/screenshot");
   const screenshotPath = require.resolve("helper/screenshot");
   const pluginPath = require.resolve("./index.js");
 
@@ -134,11 +140,14 @@ describe("linkScreenshot plugin, on rebuilds", function () {
   const srcOf = ($) => $("img").attr("src");
 
   let taken;
+  let failWith;
   let render;
 
-  // A screenshot service that writes a file where it's asked to
+  // A screenshot service that writes a file where it's asked to, or fails
+  // with failWith when that is set
   beforeEach(function () {
     taken = [];
+    failWith = null;
     delete require.cache[pluginPath];
     require.cache[screenshotPath] = {
       id: screenshotPath,
@@ -147,9 +156,14 @@ describe("linkScreenshot plugin, on rebuilds", function () {
       exports: Object.assign(
         async function (site, path) {
           taken.push(site);
+          if (failWith) throw failWith;
           await fs.outputFile(path, "png for " + site);
         },
-        { restart: function () {}, shutdown: function () {} }
+        {
+          restart: function () {},
+          shutdown: function () {},
+          failureKind: realScreenshot.failureKind,
+        }
       ),
     };
     render = require("./index.js").render;
@@ -196,5 +210,62 @@ describe("linkScreenshot plugin, on rebuilds", function () {
 
     expect(taken).toEqual(["https://example.com/a", "https://example.com/b"]);
     expect(srcOf(a)).not.toBe(srcOf(b));
+  });
+
+  describe("a failed screenshot", function () {
+    const href = "https://dead.example/";
+    const key = () =>
+      "screenshot:failed:" +
+      require("crypto")
+        .createHash("sha256")
+        .update(href)
+        .digest("hex")
+        .slice(0, 32);
+
+    beforeEach(async function () {
+      await client.del(key());
+    });
+
+    afterEach(async function () {
+      await client.del(key());
+    });
+
+    it("is remembered when permanent, so the link isn't tried again", async function () {
+      failWith = new Error(
+        "Failed after 1 attempts. Last error: net::ERR_NAME_NOT_RESOLVED at " +
+          href
+      );
+
+      await build(this.blog.id, href);
+      await build(this.blog.id, href);
+
+      expect(taken).toEqual([href]);
+      expect(await client.ttl(key())).toBeGreaterThan(60 * 60 * 24);
+    });
+
+    it("is remembered for a shorter time when the page timed out", async function () {
+      // As screenshot() throws it, wrapped by helper/screenshot/retry.js
+      failWith = new Error(
+        "Failed after 1 attempts. Last error: Navigation timeout of 10000 ms exceeded"
+      );
+
+      await build(this.blog.id, href);
+      await build(this.blog.id, href);
+
+      expect(taken).toEqual([href]);
+      const ttl = await client.ttl(key());
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(60 * 60);
+    });
+
+    it("is not remembered when the failure was Blot's own", async function () {
+      failWith = new Error("The sandbox is busy");
+
+      await build(this.blog.id, href);
+      await build(this.blog.id, href);
+
+      expect(taken).toEqual([href, href]);
+      expect(await client.exists(key())).toBe(0);
+    });
   });
 });

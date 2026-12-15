@@ -6,6 +6,7 @@
 
 input[type="submit"],
 input[type="text"],
+input[type="email"],
 input[type="password"],
 input[type="url"] {
   border-radius: 0;
@@ -45,12 +46,14 @@ form label {
 
 
 input[name="email"],
-input[name="password"] {
+input[name="password"],
+input[name="code"] {
   width: 100%;
   display: block;
 }
 
 input[type="text"],
+input[type="email"],
 input[type="password"],
 input[type="url"] {
   padding: 4px 3px;
@@ -71,13 +74,15 @@ input[type="url"] {
 }
 
 
+/* One focus ring: the accent border with a soft halo round it */
 input[type="text"]:focus,
+input[type="email"]:focus,
 input[type="password"]:focus,
 input[type="url"]:focus {
-  outline: none !important;
+  outline: none;
   z-index: 2;
   border: 1px solid var(--accent-color);
-  box-shadow: inset 0 0 1px var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(0, 102, 222, 0.25);
 }
 
 input::-webkit-input-placeholder {
@@ -118,12 +123,4 @@ input:focus:-ms-input-placeholder {
 input:focus:-moz-placeholder {
   /* Firefox 18- */
   color: #c5c4c4;
-}
-
-input#contact_gfhkj {
-border-top-right-radius: 0;
-border-bottom-right-radius: 0;
-display: block;
-  width: 100%;
-
 }

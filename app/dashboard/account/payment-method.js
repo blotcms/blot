@@ -2,9 +2,11 @@ var Express = require("express");
 var PaymentMethod = new Express.Router();
 var User = require("models/user");
 var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var stripeClients = require("helper/stripe");
 var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var config = require("config");
 var email = require("helper/email");
+var cardPayment = require("./util/cardPayment");
 
 var BRAND_NAMES = {
   visa: "Visa",
@@ -64,6 +66,10 @@ PaymentMethod.use(function (req, res, next) {
 
 PaymentMethod.route("/")
 
+  // The list renders from the copy of the cards stored on the user, which
+  // every change made here refreshes, then refreshes that copy from Stripe
+  // after responding, so a change made on Stripe shows up on the next view.
+  // Only a user whose cards have never been read from Stripe waits for it.
   .get(async function (req, res, next) {
     if (req.user.usesPaypal) {
       return res.render("dashboard/account/payment-method", {
@@ -71,6 +77,32 @@ PaymentMethod.route("/")
         title: "Payment methods",
         paypal: true,
       });
+    }
+
+    function render(paymentMethods) {
+      res.render("dashboard/account/payment-method", {
+        breadcrumb: "Payment methods",
+        title: "Payment methods",
+        addUrl: req.baseUrl + "/add",
+        paymentMethods: presentPaymentMethods(req, paymentMethods),
+        hasPaymentMethods: paymentMethods.length > 0,
+      });
+    }
+
+    var stored = req.user.paymentMethods;
+
+    var syncedAt = req.user.paymentMethodsSyncedAt;
+
+    if (stored && syncedAt) {
+      render(stored);
+      // At most once a minute, so repeated views don't each call Stripe
+      if (Date.now() - syncedAt < 60 * 1000) return;
+      try {
+        await syncPaymentMethods(req.user);
+      } catch (err) {
+        console.error("Failed to refresh payment methods", err);
+      }
+      return;
     }
 
     let paymentMethods;
@@ -81,40 +113,38 @@ PaymentMethod.route("/")
       return next(err);
     }
 
-    res.render("dashboard/account/payment-method", {
-      stripe_key: config.stripe.key,
-      breadcrumb: "Payment methods",
-      title: "Payment methods",
-      paymentMethods: presentPaymentMethods(req, paymentMethods),
-      hasPaymentMethods: paymentMethods.length > 0,
-    });
+    render(paymentMethods);
   })
 
-  // Stripe.js has already tokenized the new card on the client (see
-  // account-card-form.js). We turn that token into a PaymentMethod and
-  // attach it to the customer.
+  // Stripe.js has already turned the new card into a PaymentMethod (see
+  // account-card-form.js). A SetupIntent saves it to the customer for
+  // future renewals, with 3D Secure when the bank wants it: then
+  // confirm-payment.html runs the check and posts the SetupIntent back here.
   .post(async function (req, res, next) {
-    if (!req.body.stripeToken)
-      return next(new Error("No card details submitted"));
-
-    var stripe = getStripeClient();
-    if (!stripe) return next(new Error("Stripe is not configured"));
+    var customer = req.user.subscription.customer;
 
     try {
-      var paymentMethod = await stripe.paymentMethods.create({
-        type: "card",
-        card: { token: req.body.stripeToken },
-      });
+      var returned = cardPayment.returnedIntent(req.body, "seti_");
 
-      // Record this before attaching: if attach fails because the
-      // customer no longer exists, the recovery middleware below still
-      // needs it (the PaymentMethod itself was created fine - only
-      // attaching it to a customer failed).
-      req.newPaymentMethodId = paymentMethod.id;
+      if (returned) {
+        req.newPaymentMethodId = await cardPayment.returnedSetupIntent(
+          returned,
+          customer
+        );
+        return next();
+      }
 
-      await stripe.paymentMethods.attach(paymentMethod.id, {
-        customer: req.user.subscription.customer,
-      });
+      // Record this before saving it: if that fails because the customer
+      // no longer exists, the recovery middleware below still needs it
+      req.newPaymentMethodId = cardPayment.paymentMethodFrom(req.body);
+
+      var intent = await cardPayment.setupCard(
+        customer,
+        req.newPaymentMethodId
+      );
+
+      if (intent)
+        return cardPayment.confirm(res, intent, { action: req.originalUrl });
     } catch (err) {
       return next(err);
     }
@@ -125,9 +155,8 @@ PaymentMethod.route("/")
   // Somehow the Stripe customer this Blot account points at no longer
   // exists. Recreate a customer and subscription, without charging them
   // right now, mirroring the recovery the old card-update flow performed.
-  // The Stripe token was already consumed by paymentMethods.create above
-  // (tokens are single-use), but the PaymentMethod object it produced is
-  // still valid and unattached, so we reuse that rather than the token.
+  // The PaymentMethod Stripe.js made is still valid and unattached, so we
+  // attach it to the new customer.
   // Only enter this path for a confirmed missing *customer* - any other
   // error (a transient network blip, say) must not be reinterpreted as
   // "recreate the customer", or we'd risk creating a second, duplicate
@@ -147,24 +176,40 @@ PaymentMethod.route("/")
         description: "Blot subscription",
       });
 
-      // Create the subscription as its own step rather than relying on
-      // customer.subscription from the create response above: this
-      // client is pinned to a modern Stripe API version (see
-      // syncPaymentMethods.js) where customers.create no longer embeds a
-      // single subscription object on the response.
-      var subscription = await stripe.customers.createSubscription(
-        customer.id,
-        {
-          plan: req.user.subscription.plan && req.user.subscription.plan.id,
-          quantity: 0,
-          default_payment_method: req.newPaymentMethodId,
-        }
-      );
+      // Started at no sites, so nothing is charged now, then raised to the
+      // sites they have without proration. Classic billing mode, like
+      // every subscription Blot has made so far (see cardPayment).
+      // The same price, in the same currency: on a multi-currency Price,
+      // Stripe charges USD unless told otherwise
+      var previousItem = stripeClients.item(req.user.subscription);
+      var params = {
+        customer: customer.id,
+        items: [
+          {
+            price:
+              (previousItem && previousItem.price && previousItem.price.id) ||
+              (req.user.subscription.plan && req.user.subscription.plan.id),
+            quantity: 0,
+          },
+        ],
+        default_payment_method: req.newPaymentMethodId,
+        billing_mode: { type: "classic" },
+      };
 
-      var updatedSubscription = await stripe.customers.updateSubscription(
-        customer.id,
+      if (req.user.subscription.currency)
+        params.currency = req.user.subscription.currency;
+
+      var subscription = await stripe.subscriptions.create(params);
+
+      var updatedSubscription = await stripe.subscriptions.update(
         subscription.id,
-        { quantity: req.user.blogs.length || 1, prorate: false }
+        {
+          ...stripeClients.itemChange(subscription, {
+            quantity: req.user.blogs.length || 1,
+          }),
+          proration_behavior: "none",
+          expand: stripeClients.STORED_EXPAND,
+        }
       );
 
       await User.set(req.user.uid, { subscription: updatedSubscription });
@@ -199,6 +244,18 @@ PaymentMethod.route("/")
     email.UPDATE_BILLING(req.user.uid);
     res.message(req.baseUrl, "Your payment method was added");
   });
+
+// Only this page loads Stripe.js, for the card form
+PaymentMethod.route("/add").get(function (req, res) {
+  if (req.user.usesPaypal) return res.redirect(req.baseUrl);
+
+  res.render("dashboard/account/payment-method-add", {
+    stripe_key: config.stripe.key,
+    breadcrumb: "Add payment method",
+    title: "Add payment method",
+    paymentMethodsUrl: req.baseUrl,
+  });
+});
 
 PaymentMethod.route("/:id/default").post(async function (req, res, next) {
   var stripe = getStripeClient();
@@ -254,7 +311,7 @@ PaymentMethod.route("/:id/remove").post(async function (req, res, next) {
     }
 
     if (paymentMethod.isLegacy) {
-      await stripe.customers.deleteCard(
+      await stripe.customers.deleteSource(
         req.user.subscription.customer,
         paymentMethod.id
       );
@@ -300,11 +357,10 @@ async function makeDefault(stripe, user, paymentMethod) {
 
     if (!user.subscription.id) return;
 
-    await stripe.customers.updateSubscription(
-      user.subscription.customer,
-      user.subscription.id,
-      { default_source: paymentMethod.id, default_payment_method: "" }
-    );
+    await stripe.subscriptions.update(user.subscription.id, {
+      default_source: paymentMethod.id,
+      default_payment_method: "",
+    });
     return;
   }
 
@@ -314,11 +370,9 @@ async function makeDefault(stripe, user, paymentMethod) {
 
   if (!user.subscription.id) return;
 
-  await stripe.customers.updateSubscription(
-    user.subscription.customer,
-    user.subscription.id,
-    { default_payment_method: paymentMethod.id }
-  );
+  await stripe.subscriptions.update(user.subscription.id, {
+    default_payment_method: paymentMethod.id,
+  });
 }
 
 // Handle our own POST errors rather than letting them bubble up to the
@@ -330,7 +384,9 @@ async function makeDefault(stripe, user, paymentMethod) {
 // dashboard error page.
 PaymentMethod.use(function (err, req, res, next) {
   if (req.method === "GET") return next(err);
-  res.message(req.baseUrl, err);
+  // A card that couldn't be added goes back to the form
+  var page = req.path === "/" ? req.baseUrl + "/add" : req.baseUrl;
+  res.message(page, err);
 });
 
 module.exports = PaymentMethod;

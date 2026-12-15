@@ -19,26 +19,27 @@ describe("entry.set run concurrently for one blog", function () {
 
   // Four entries which ask for one url, four sharing a tag, four new links to
   // one existing target, and four menu pages. Every file is new, so each run
-  // gets its own prefix.
+  // gets its own prefix. They are .html, which builds without pandoc: the
+  // specs build hundreds of files, and pandoc is slow on a busy CI runner.
   function files(prefix) {
     const list = [];
 
     for (let i = 1; i <= 4; i++) {
       list.push({
-        path: `/${prefix}/same-${i}.txt`,
+        path: `/${prefix}/same-${i}.html`,
         contents: `Link: ${prefix}-same\n\nSame url ${i}`,
       });
       list.push({
-        path: `/${prefix}/tagged-${i}.txt`,
+        path: `/${prefix}/tagged-${i}.html`,
         // Every url has the run's prefix, so runs in one blog don't collide
         contents: `Link: ${prefix}-tagged-${i}\nTags: ${prefix}-shared, ${prefix}-own-${i}\n\nTagged ${i}`,
       });
       list.push({
-        path: `/${prefix}/linker-${i}.txt`,
-        contents: `Link: ${prefix}-linker-${i}\n\n[target](/${prefix}-target)`,
+        path: `/${prefix}/linker-${i}.html`,
+        contents: `Link: ${prefix}-linker-${i}\n\n<a href="/${prefix}-target">target</a>`,
       });
       list.push({
-        path: `/${prefix}/page-${i}.txt`,
+        path: `/${prefix}/page-${i}.html`,
         contents: `Menu: yes\nLink: ${prefix}-page-${i}\n\nPage ${i}`,
       });
     }
@@ -49,7 +50,7 @@ describe("entry.set run concurrently for one blog", function () {
   // The target of the links is saved first, as it would be in an earlier
   // sync: backlinks are only added to an entry which exists.
   async function createTarget(blog, prefix) {
-    const path = `/${prefix}/target.txt`;
+    const path = `/${prefix}/target.html`;
 
     await folder.write(blog.id, path, `Link: ${prefix}-target\n\nTarget`);
 
@@ -74,7 +75,7 @@ describe("entry.set run concurrently for one blog", function () {
     const entries = {};
 
     for (const { path } of files(prefix).concat({
-      path: `/${prefix}/target.txt`,
+      path: `/${prefix}/target.html`,
     })) {
       const entry = await this.get(path);
 
@@ -90,7 +91,7 @@ describe("entry.set run concurrently for one blog", function () {
     // Which entry gets which of the four urls depends on the order of the
     // saves. Keep the urls taken, and replace each dependency on the entry
     // which got the plain url with a marker, so every order compares equal.
-    const same = [1, 2, 3, 4].map((i) => `/PREFIX/same-${i}.txt`);
+    const same = [1, 2, 3, 4].map((i) => `/PREFIX/same-${i}.html`);
     const owner = same.find((path) => entries[path].url === "/PREFIX-same");
     const sameUrls = [];
 
@@ -179,7 +180,7 @@ describe("entry.set run concurrently for one blog", function () {
         "/PREFIX-same-3",
         "/PREFIX-same-4",
       ]);
-      expect(serial.entries["/PREFIX/target.txt"].backlinks).toEqual([
+      expect(serial.entries["/PREFIX/target.html"].backlinks).toEqual([
         "/PREFIX-linker-1",
         "/PREFIX-linker-2",
         "/PREFIX-linker-3",

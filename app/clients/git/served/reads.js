@@ -331,7 +331,9 @@ function refusalReason(body) {
 
 // Answers a smart HTTP request for a blog's repository in the store: the
 // request is authenticated, and req.gitHandle is the handle routes.js parsed.
-// options.receive(req, res, blog) answers a push. Never rejects.
+// options.receive(req, res, blog) answers a push. Resolves, once a read from
+// the store has finished, with the fields of its log line (see read), and
+// with nothing for any other request. Never rejects.
 async function handle(req, res, blog, options) {
   const url = req.url;
   const query = url.indexOf("?");
@@ -404,6 +406,8 @@ async function handle(req, res, blog, options) {
   const fields = await read(req, res, { kind, store, cache });
 
   log(Object.assign({ blog: blog.id }, fields));
+
+  return fields;
 }
 
 module.exports = {

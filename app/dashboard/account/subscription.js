@@ -1,18 +1,19 @@
 var Express = require("express");
+const { LRUCache } = require("lru-cache");
 var Subscription = new Express.Router();
 var User = require("models/user");
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var email = require("helper/email");
 var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 var prettyPrice = require("helper/prettyPrice");
-const PLAN_MAP = config.stripe.plan_map;
+var prettyDate = require("helper/prettyDate");
+var checkStripeSubscription = require("./util/stripeSubscription");
+var cardPayment = require("./util/cardPayment");
+const plans = require("models/plans");
 
 Subscription.route("/").get(function (req, res) {
-  res.render("dashboard/account/subscription", {
-    title: "Your account",
-    monthly: req.user.isMonthly,
-  });
+  res.redirect("/sites/account");
 });
 
 Subscription.use("/delete", require("./delete"));
@@ -23,8 +24,37 @@ Subscription.route("/cancel")
 
   .all(requireSubscription)
 
-  .get(function (req, res) {
+  .get(async function (req, res) {
+    // The account closes when the paid period ends and is deleted a month
+    // later (subscriptionLifecycle.deletionDue). With the renewal unpaid
+    // nothing is paid for, so it closes at once (cancelStripeSubscription).
+    var unpaid = false;
+
+    if (!req.user.usesPaypal) {
+      var open = [];
+
+      // The page still loads without Stripe, going by the status alone
+      try {
+        open = await cachedOpenInvoices(req.user.subscription);
+      } catch (err) {
+        console.log("Cancel: could not list open invoices", err);
+      }
+
+      unpaid = unpaidRenewal(req.user.subscription, open);
+    }
+
+    var periodEnd = unpaid
+      ? null
+      : req.user.usesPaypal
+        ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
+        : subscriptionLifecycle.stripePeriodEndAtMs(req.user.subscription);
+
+    periodEnd = Math.max(periodEnd || 0, Date.now());
+
     res.render("dashboard/account/cancel", {
+      closes: prettyDate(periodEnd),
+      deletion: prettyDate(periodEnd + subscriptionLifecycle.ONE_MONTH_MS),
+      unpaid: unpaid,
       title: "Cancel your subscription",
       // Only an ACTIVE PayPal subscription is cancelled at PayPal
       paypal: req.user.paypal && req.user.paypal.status === "ACTIVE",
@@ -66,10 +96,14 @@ Subscription.route("/billing-interval")
       req.user.subscription.plan &&
       req.user.subscription.plan.interval === "month";
 
-    let new_plan_amount_integer =
-      parseInt(req.new_plan_id.split("_").pop()) * 100;
+    // Both amounts in the subscription's own currency, from the price list
+    // or the Price, never the Price's USD amount
+    let currency = req.current_plan.currency;
+    let current_amount = req.current_plan.amount;
+    let new_plan_amount_integer = req.new_plan.amount;
     let new_amount = prettyPrice(
-      new_plan_amount_integer * req.user.subscription.quantity
+      new_plan_amount_integer * req.user.subscription.quantity,
+      currency
     );
     let percentage =
       (req.user.subscription.current_period_end - now) /
@@ -79,16 +113,14 @@ Subscription.route("/billing-interval")
     if (monthly) {
       proration = prettyPrice(
         new_plan_amount_integer * req.user.subscription.quantity -
-          percentage *
-            req.user.subscription.plan.amount *
-            req.user.subscription.quantity
+          percentage * current_amount * req.user.subscription.quantity,
+        currency
       );
     } else {
       credit = prettyPrice(
-        percentage *
-          req.user.subscription.plan.amount *
-          req.user.subscription.quantity -
-          new_plan_amount_integer * req.user.subscription.quantity
+        percentage * current_amount * req.user.subscription.quantity -
+          new_plan_amount_integer * req.user.subscription.quantity,
+        currency
       );
     }
 
@@ -105,16 +137,17 @@ Subscription.route("/billing-interval")
     let subscription;
 
     try {
-      subscription = await stripe.customers.updateSubscription(
-        req.user.subscription.customer,
-        req.user.subscription.id,
-        {
-          quantity: req.user.subscription.quantity,
+      subscription = await stripe
+        .client()
+        .subscriptions.update(req.user.subscription.id, {
+          ...stripe.itemChange(req.user.subscription, {
+            plan: req.new_plan_id,
+            quantity: req.user.subscription.quantity,
+          }),
           cancel_at_period_end: false,
           proration_behavior: "create_prorations",
-          plan: req.new_plan_id,
-        }
-      );
+          expand: stripe.STORED_EXPAND,
+        });
 
       if (!subscription) {
         return next(new Error("No subscription"));
@@ -129,7 +162,7 @@ Subscription.route("/billing-interval")
     res.message(
       req.baseUrl,
       "You are now billed once a " +
-        (subscription.plan.interval === "month" ? "month" : "year")
+        (req.new_plan.interval === "month" ? "month" : "year")
     );
   });
 
@@ -138,11 +171,12 @@ Subscription.route("/create")
   .all(requireLackOfSubscription)
 
   .get(function (req, res) {
-    res.locals.price =
-      "$" +
-      parseInt(config.stripe.plan.split("_").pop()) * req.user.blogs.length;
-    res.locals.interval =
-      config.stripe.plan.indexOf("monthly") === 0 ? "month" : "year";
+    const plan = plans.current("month");
+    res.locals.price = plans.format(
+      plan.amount * req.user.blogs.length,
+      plan.currency
+    );
+    res.locals.interval = plan.interval;
     res.locals.stripe_key = config.stripe.key;
     res.render("dashboard/account/create-subscription", {
       title: "Create subscription",
@@ -160,6 +194,14 @@ Subscription.route("/restart")
   .all(retrieveSubscription)
 
   .all(requireCancelledSubscription)
+
+  // A subscription Stripe has ended can't be resumed, only started again,
+  // as when a closed account restarts
+  .all(function (req, res, next) {
+    if (req.user.subscription.status === "canceled")
+      return res.redirect("/sites/account/subscription/restart/pay");
+    next();
+  })
 
   .get(function (req, res) {
     res.render("dashboard/account/restart", {
@@ -190,29 +232,64 @@ Subscription.route("/restart/pay")
     res.message(req.baseUrl, "Restarted your subscription");
   });
 
-function determineNewPlan(req, res, next) {
-  let new_plan_id = PLAN_MAP[req.user.subscription.plan.id];
+async function determineNewPlan(req, res, next) {
+  // The same price on the other interval, in the same currency, from the
+  // price list. A legacy plan switches to its legacy counterpart; a current
+  // one to the Price with the other interval's lookup_key, which charges
+  // the subscription's currency.
+  const current = plans.fromSubscription(req.user.subscription);
+  const counterpart = plans.counterpart(current);
 
-  if (!new_plan_id) return next(new Error("You cannot switch your plan"));
+  if (!counterpart) return next(new Error("You cannot switch your plan"));
 
-  req.new_plan_id = new_plan_id;
+  // A subscription on one of Stripe's legacy Plans (monthly_6) moves to the
+  // Plan for the other interval (yearly_72), as before the Prices
+  const item = stripe.item(req.user.subscription);
+  const priceID =
+    (item && item.price && item.price.id) ||
+    (req.user.subscription.plan && req.user.subscription.plan.id);
+  const onPlan = !!current.stripe.plan && current.stripe.plan === priceID;
+
+  try {
+    req.new_plan_id =
+      counterpart.legacy || (onPlan && counterpart.stripe.plan)
+        ? counterpart.stripe.plan
+        : await stripe.priceFor(counterpart);
+  } catch (err) {
+    return next(err);
+  }
+
+  if (!req.new_plan_id) return next(new Error("You cannot switch your plan"));
+
+  req.current_plan = current;
+  req.new_plan = counterpart;
 
   return next();
 }
 
-function requireCancelledSubscription(req, res, next) {
+async function requireCancelledSubscription(req, res, next) {
   // Only a cancelled Stripe subscription can be restarted: PayPal can't
   // reactivate a cancelled subscription. Historical PayPal data on a user
   // with a Stripe subscription doesn't matter.
-  if (
-    !req.user.isSubscribed &&
-    req.user.subscription &&
-    req.user.subscription.customer
-  ) {
-    next();
-  } else {
-    res.redirect("/account/subscription");
+  // A closed PayPal account reopens with a new subscription, paid by card.
+  if (!req.user.subscription || !req.user.subscription.customer) {
+    if (req.user.isDisabled && !req.user.isSubscribed)
+      return res.redirect("/sites/account/subscription/create");
+    return res.redirect("/account/subscription");
   }
+
+  if (!req.user.isSubscribed) return next();
+
+  // Stored as active but gone from Stripe (its cancellation webhook was
+  // missed): that can be restarted too
+  try {
+    const result = await checkStripeSubscription(req.user);
+    if (result.state === "missing") return next();
+  } catch (err) {
+    return next(err);
+  }
+
+  res.redirect("/account/subscription");
 }
 
 function requireLackOfSubscription(req, res, next) {
@@ -300,15 +377,116 @@ async function cancelPaypalSubscription(req, res, next) {
   next();
 }
 
+// The cancel page's view of the open invoices, for a few minutes, so
+// visiting it again doesn't wait on Stripe. Keyed on the stored subscription's
+// status and period, which the webhook changes when Stripe issues, collects
+// or voids a renewal. Cancelling reads them afresh.
+const openInvoicesCache = new LRUCache({ max: 1000, ttl: 5 * 60 * 1000 });
+
+async function cachedOpenInvoices(subscription) {
+  const cacheKey = [
+    subscription.id,
+    subscription.status,
+    subscriptionLifecycle.stripePeriodEndAtMs(subscription),
+  ].join(":");
+
+  let open = openInvoicesCache.get(cacheKey);
+
+  if (!open) {
+    open = await openInvoices(subscription);
+    openInvoicesCache.set(cacheKey, open);
+  }
+
+  return open;
+}
+
+// The open invoices of a Stripe subscription that the customer owes, which
+// are voided if it is cancelled at once. A renewal whose payment is under
+// way (an Indian card's, which waits a day after the bank's notice) is left
+// out: it is being paid, so the period is paid for, and voiding it would
+// cancel the payment.
+async function openInvoices(subscription) {
+  if (!subscription || !subscription.id || !subscription.customer) return [];
+
+  const list = await stripe.client().invoices.list({
+    subscription: subscription.id,
+    status: "open",
+    limit: 100,
+    expand: ["data.payments"],
+  });
+
+  return stripe.owedInvoices(list.data);
+}
+
+// Whether the subscription's renewal is unpaid, given its open invoices:
+// Stripe has issued it and moved the period on, but the customer hasn't
+// paid for that period. An emailed renewal is open from the day it is
+// issued, before the subscription falls past due. Another open invoice
+// (sites added mid-period) leaves a paid period paid.
+function unpaidRenewal(subscription, open) {
+  return Boolean(
+    subscription &&
+    subscription.id &&
+    (subscription.status === "past_due" ||
+      subscription.status === "unpaid" ||
+      open.some((invoice) => invoice.billing_reason === "subscription_cycle"))
+  );
+}
+
+// Cancelling with the renewal unpaid ends the subscription now: running it
+// to the end of the period would give the customer a period they never paid
+// for, a year on a yearly plan. Then its open invoices are voided, so
+// they're no longer owed. The cancelled subscription is stored, and Stripe's
+// deleted event closes the account and emails the customer, once
+// (update_subscription); if that never comes, the scheduler closes it.
+async function cancelUnpaidRenewal(req, open) {
+  const client = stripe.client();
+
+  const subscription = await client.subscriptions.cancel(
+    req.user.subscription.id,
+    {
+      prorate: false,
+      invoice_now: false,
+      expand: stripe.STORED_EXPAND,
+    }
+  );
+
+  if (!subscription) throw new Error("No subscription");
+
+  for (const invoice of open) {
+    try {
+      await client.invoices.voidInvoice(invoice.id);
+    } catch (err) {
+      // The subscription has ended, so the account closes anyway
+      console.log("Cancel: could not void invoice", invoice.id, err);
+    }
+  }
+
+  await User.set(req.user.uid, { subscription: subscription });
+}
+
 async function cancelStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
 
   try {
-    const subscription = await stripe.customers.cancelSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      { at_period_end: true }
-    );
+    const open = await openInvoices(req.user.subscription);
+
+    if (unpaidRenewal(req.user.subscription, open)) {
+      await cancelUnpaidRenewal(req, open);
+      req.endedStripe = true;
+      return next();
+    }
+  } catch (err) {
+    return next(err);
+  }
+
+  try {
+    const subscription = await stripe
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: true,
+        expand: stripe.STORED_EXPAND,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 
@@ -323,24 +501,47 @@ async function cancelStripeSubscription(req, res, next) {
 
 // If the customer's subscription has expired it will
 // not be possible for them to restart it. Instead
-// we create a new one for them.
+// we create a new one for them. When the bank wants
+// 3D Secure for the first payment, confirm-payment.html
+// posts the PaymentIntent back to this same URL.
 async function recreateStripeSubscription(req, res, next) {
+  var customer = req.user.subscription.customer;
+  var subscription;
+
   try {
-    await stripe.customers.update(req.user.subscription.customer, {
-      card: req.body.stripeToken,
-    });
+    var returned = cardPayment.returnedIntent(req.body, "pi_");
 
-    const subscription = await stripe.customers.createSubscription(
-      req.user.subscription.customer,
-      {
-        plan: req.user.subscription.plan.id,
+    if (returned) {
+      subscription = await cardPayment.finishSubscription(
+        req,
+        "restart",
+        returned
+      );
+    } else {
+      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+
+      await cardPayment.attachAsDefault(customer, paymentMethod);
+
+      // The same price as before, in the same currency: a subscription
+      // keeps the currency it started in (#3096)
+      var item = stripe.item(req.user.subscription);
+      var previousPrice =
+        (item && item.price && item.price.id) || req.user.subscription.plan.id;
+
+      subscription = await cardPayment.startSubscription(req, res, {
+        flow: "restart",
+        customer: customer,
+        plan: previousPrice,
+        currency: req.user.subscription.currency,
         quantity: req.user.subscription.quantity || 1,
-      }
-    );
+        paymentMethod: paymentMethod,
+      });
 
-    if (!subscription) return next(new Error("No subscription"));
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
+    }
 
-    await User.set(req.user.uid, { subscription: subscription });
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
@@ -352,21 +553,57 @@ async function recreateStripeSubscription(req, res, next) {
 // not have a stripe subscription. In order to create new
 // blogs they will need one.
 async function createStripeSubscription(req, res, next) {
-  try {
-    const customer = await stripe.customers.create({
-      card: req.body.stripeToken,
-      email: req.user.email,
-      plan: config.stripe.plan,
-      quantity: req.user.blogs.length,
-      description: "Blot subscription",
-    });
+  var subscription;
 
-    await User.set(req.user.uid, { subscription: customer.subscription });
+  try {
+    var returned = cardPayment.returnedIntent(req.body, "pi_");
+
+    if (returned) {
+      subscription = await cardPayment.finishSubscription(
+        req,
+        "create",
+        returned
+      );
+    } else {
+      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      // Priced in USD, as the page shows: these accounts were set up by
+      // hand, and the currency menu is only on the sign-up page
+      var plan = plans.current("month");
+      var price = await stripe.priceFor(plan);
+      var customer = await cardPayment.createCustomer(
+        req.user.email,
+        paymentMethod
+      );
+
+      subscription = await cardPayment.startSubscription(req, res, {
+        flow: "create",
+        customer: customer.id,
+        newCustomer: true,
+        plan: price,
+        currency: plan.currency,
+        quantity: req.user.blogs.length,
+        paymentMethod: paymentMethod,
+      });
+
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
+    }
+
+    await saveStartedSubscription(req.user, subscription);
   } catch (err) {
     return next(err);
   }
 
   next();
+}
+
+// A closed account reopens once its new subscription is paid: the account
+// and its sites come back, as the webhook does on a subscription update
+async function saveStartedSubscription(user, subscription) {
+  if (user.isDisabled && subscription.status === "active")
+    return await User.enable(user, { subscription: subscription });
+
+  await User.set(user.uid, { subscription: subscription });
 }
 
 async function retrieveSubscription(req, res, next) {
@@ -375,7 +612,7 @@ async function retrieveSubscription(req, res, next) {
   let subscription;
 
   try {
-    subscription = await stripe.customers.retrieveSubscription(
+    subscription = await stripe.retrieveSubscription(
       req.user.subscription.customer,
       req.user.subscription.id
     );
@@ -402,11 +639,12 @@ async function restartStripeSubscription(req, res, next) {
   if (!req.user.subscription.customer) return next();
 
   try {
-    const subscription = await stripe.customers.updateSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      {}
-    );
+    const subscription = await stripe
+      .client()
+      .subscriptions.update(req.user.subscription.id, {
+        cancel_at_period_end: false,
+        expand: stripe.STORED_EXPAND,
+      });
 
     if (!subscription) return next(new Error("No subscription"));
 

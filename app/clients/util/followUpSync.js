@@ -112,12 +112,16 @@ function followUpSync(name, syncBlog) {
 
   // The lock is held: set the dirty flag and the follow-up in one MULTI. The
   // flag holds the time the alarm is due, so it always names the alarm the
-  // last request set.
+  // last request set. The lock is marked as wanted too, so a slice of the
+  // build queue holding it gives it up between builds (sync/buildQueue.js).
   async function queue(blogID) {
     const due = Date.now() + RETRY_MS;
     const multi = client
       .multi()
-      .set(dirtyKey(blogID), String(due), { EX: DIRTY_TTL_SECONDS });
+      .set(dirtyKey(blogID), String(due), { EX: DIRTY_TTL_SECONDS })
+      .set(folderLock.wantedKey(blogID), "1", {
+        PX: folderLock.WANTED_TTL_MS,
+      });
     await alarms.queueSet(multi, blogID, due).exec();
   }
 

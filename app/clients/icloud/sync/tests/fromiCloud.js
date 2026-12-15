@@ -95,14 +95,7 @@ describe("icloud fromiCloud sync", function () {
     expect(stat.size).toBe(0);
     expect(summary.skipped).toBe(1);
     expect(summary.placeholdersCreated).toBe(1);
-    expect(
-      published.some((line) =>
-        line.includes("Created placeholder for oversized file")
-      )
-    ).toBe(true);
-    expect(published).toContain(
-      "(1/1) File too large /huge.mov (1000000000 bytes > 100000000 byte limit)"
-    );
+    expect(published).toContain("(1/1) Skipping /huge.mov (too large)");
     expect(published).toContain("(1/1) Finished processing folder");
   });
 

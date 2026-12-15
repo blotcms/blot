@@ -1,0 +1,91 @@
+# Keeps the Screenshots workflow's caches (screenshots.yml) warm on master.
+#
+# A pull request can read the caches saved on master but not those saved by
+# another pull request, so without this every pull request that touches a
+# template started cold: Node modules, Pandoc and Homebrew installed afresh
+# and every demo blog rebuilt, about 12 minutes against 2 to 4 warm. This
+# runs when a path the cache keys hash changes on master, and weekly, since
+# GitHub drops a cache nobody has read for 7 days. It builds the demo blogs
+# and saves them; it takes no screenshots and commits nothing.
+#
+# A workflow of its own rather than a trigger on screenshots.yml: that job
+# checks out a pull request's branch, and caching from it in master's context
+# is what CodeQL's cache poisoning check flags. This one only ever checks out
+# the commit it runs on.
+name: Screenshots cache
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "app/templates/folders"
+      - "app/templates/demo/**"
+      - "app/build/**"
+      - "app/sync/**"
+      - "app/models/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/screenshots-cache.yml"
+      - ".github/actions/screenshots-stack/**"
+      - ".github/actions/versions/**"
+      - "config/versions.env"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # The demo folders (blotcms/demo-folders), which the demo blogs
+          # are built from
+          submodules: true
+
+      # Restoring the caches here is enough to keep them from expiring
+      - name: Set up the stack
+        id: stack
+        uses: ./.github/actions/screenshots-stack
+
+      - name: Build the demo blogs
+        id: build
+        if: steps.stack.outputs.demo-blogs-hit != 'true'
+        env:
+          BLOT_PROTOCOL: http
+          BLOT_ENVIRONMENT: development
+          BLOT_HOST: blot.development
+        run: |
+          export BLOT_DIRECTORY=$(pwd)
+          export NODE_PATH=$(pwd)/app
+
+          echo "Creating the storage bucket"
+          node -e 'require("./scripts/tests/util/bucket")().then(() => process.exit(0), (err) => { console.error(err); process.exit(1); })'
+
+          echo "Building templates"
+          node app/templates/index.js --no-watch
+
+          node app/index.js &
+
+          echo "Building demo folders"
+          node app/templates/demo/index.js
+
+          redis-cli save
+
+      - name: Save demo blogs
+        if: steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/minio
+            data/cdn
+            data/redis
+          key: ${{ env.DEMO_BLOGS_CACHE_KEY }}

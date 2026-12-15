@@ -201,12 +201,14 @@ console.log(clfdate(), `Starting server env=${config.environment}`);
 
     // Send an email notification if the server starts or restarts
     // Worktree preview sidecars (scripts/development/preview.sh) and forked
-    // workers (their parent emails when one dies: workerExitEmail) skip it
+    // workers (their parent emails when one dies: workerExitEmail) skip it.
+    // The first start on a new release is a deploy, which sends one email of
+    // its own once both units run it (scripts/deploy/deployed-email.js)
     if (!config.preview && !config.worker_child) {
       // Not returned: SERVER_START logs its own failure, and a rejection
       // here would reach the unhandledRejection listener and stop the server
       serverStartEvent().then((event) => {
-        if (event)
+        if (event && event !== "deployed")
           email.SERVER_START(null, { container: config.container, event });
       });
     }

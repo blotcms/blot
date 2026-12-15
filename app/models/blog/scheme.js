@@ -35,6 +35,9 @@ var DECLARATION = {
   roundAvatar: ["boolean", true, true],
   // Whether the maintainer may feature the site's posts on blot.im/discover
   includeInDiscover: ["boolean", true, false],
+  // Empty while the site is public. While it is password protected, a
+  // random string which changes with the password (see password.js)
+  accessVersion: ["string", true, false],
   imageExif: ["string", true, true],
   converters: ["object", true, true],
 };

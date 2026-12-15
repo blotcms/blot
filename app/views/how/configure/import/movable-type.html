@@ -1,0 +1,46 @@
+<h1 class="import-method-title">
+  Movable Type and Typepad
+</h1>
+
+<p>
+  You can import your Movable Type or Typepad posts by exporting them to a text file, then using Blot’s <a href="/sites/default/import/movable-type"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Movable Type or Typepad</span></a> tool on the dashboard. Typepad uses the same export format as Movable Type, so one importer reads both.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Movable Type or Typepad into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/movable-type.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your site</h2>
+
+<p>
+  In Movable Type, open <strong>Tools</strong>, choose <strong>Import/Export</strong>, then export your entries. You get a single <code>.txt</code> file. In Typepad, open your blog’s <strong>Settings</strong>, choose <strong>Import/Export</strong>, then <strong>Export</strong>. Typepad has closed, so you need an export you saved earlier.
+</p>
+
+<h2>Run the importer</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/movable-type"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Movable Type or Typepad</span></a> and upload the <code>.txt</code> file, or a ZIP of it. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What Blot imports</h2>
+
+<p>
+  The importer converts each entry into a <a href="/how/files/markdown">Markdown</a> <a href="/how/files">post</a>. The entry’s body and extended body make the post, its excerpt becomes the <a href="/how/metadata#summary">summary</a>, its categories and tags become <a href="/how/metadata#tags">tags</a>, and its date becomes the <a href="/how/metadata#date">date</a>. The entry’s basename is the file’s name. Entries marked as drafts are added to the <a href="/how/sub-folders/drafts">Drafts</a> folder. The importer downloads <a href="/how/files/images">images</a> and linked PDF files and stores them alongside the Markdown. Typepad’s old image addresses may no longer work, and those images stay as links.
+</p>
+
+<p>
+  Movable Type can write an entry as HTML, as plain text with line breaks, or as Markdown, and its export says which. Entries written as HTML are kept as they are. Entries written as plain text have each blank line start a paragraph and each other line break kept as a line break. Entries written as Markdown stay Markdown. Entries in other formats, such as Textile, are treated as HTML.
+</p>
+
+<p>
+  Comments, trackbacks and pings are left out. The export doesn’t include the address each post had, so the posts don’t get a link. Dates are kept as written in the export, without a time zone.
+</p>
+
+{{> import_after}}
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}

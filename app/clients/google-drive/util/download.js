@@ -40,6 +40,15 @@ const isExportSizeLimitError = (err) => {
   );
 };
 
+// The file kept changing (or went to the trash) while it downloaded, so
+// nothing was published. Not a failure: the caller leaves the file for a
+// follow-up sync, which sees the newer revision.
+const CHANGED_DURING_DOWNLOAD = "CHANGED_DURING_DOWNLOAD";
+const changedDuringDownload = (path) =>
+  Object.assign(new Error("Changed in Drive while downloading: " + path), {
+    code: CHANGED_DURING_DOWNLOAD,
+  });
+
 // How a download publishes into the blog folder. A caller running several
 // downloads at once passes its own publish(fn), which runs fn when the folder
 // is free to take another write; by default fn runs straight away.
@@ -504,44 +513,53 @@ module.exports = async (
       };
     }
 
-    debug("getting file from Drive");
-    let data;
-
-    // e.g. google docs, sheets, slides
-    if (mimeType === "application/vnd.google-apps.document") {
-      const res = await drive.files.export(
-        {
-          fileId: id,
-          mimeType: "text/html",
-          supportsAllDrives: true,
-        },
-        {
-          responseType: "stream",
-        }
-      );
-
-      data = res.data;
-    } else {
+    // Downloads the file into tempPath and resolves to its { checksum, sha1 }
+    // if its bytes have the md5 expected, or null if they don't
+    const fetchMedia = async (expected) => {
+      debug("getting file from Drive");
       const res = await drive.files.get(
         { fileId: id, alt: "media", supportsAllDrives: true },
         { responseType: "stream" }
       );
-      data = res.data;
-    }
+      debug("got file from Drive");
+      // Source end can precede the final disk write. Pipeline waits for the
+      // destination and destroys both streams on error before we publish.
+      await streamToFile(res.data, tempPath);
+      return expected ? verifyContent(tempPath, expected) : null;
+    };
 
-    debug("got file from Drive");
+    let hashes = await fetchMedia(md5Checksum);
+    let fresh = null;
 
-    // Source end can precede the final disk write. Pipeline waits for the
-    // destination and destroys both streams on error before we publish.
-    await streamToFile(data, tempPath);
-    const hashes = md5Checksum
-      ? await verifyContent(tempPath, md5Checksum)
-      : null;
+    // The bytes don't match the listed checksum. Most often the file was
+    // saved again while it downloaded: an editor autosaving into Drive every
+    // second races about one download in ten. Drive's current checksum says
+    // which: if it has moved on, download once more against it; if it
+    // hasn't, retry once in case the download itself went wrong (Drive's
+    // metadata can also lag a moment behind a new revision).
     if (md5Checksum && !hashes) {
-      throw new Error(
+      const mismatch = new Error(
         "Downloaded content does not match the listed Drive checksum"
       );
+      const { data: current } = await drive.files
+        .get({
+          fileId: id,
+          fields: "md5Checksum,modifiedTime,trashed",
+          supportsAllDrives: true,
+        })
+        .catch(() => {
+          throw mismatch;
+        });
+      if (!current || current.trashed || !current.md5Checksum)
+        throw changedDuringDownload(path);
+      hashes = await fetchMedia(current.md5Checksum);
+      if (!hashes) {
+        if (current.md5Checksum === md5Checksum) throw mismatch;
+        throw changedDuringDownload(path);
+      }
+      if (current.md5Checksum !== md5Checksum) fresh = current;
     }
+
     await publish(() =>
       folder.writeFrom(blogID, path, tempPath, { move: true })
     );
@@ -550,7 +568,12 @@ module.exports = async (
     const verified = await verifyPublished(blogID, path, hashes).catch(
       () => null
     );
-    return { updated: true, verifiedContent: verified };
+    return {
+      updated: true,
+      verifiedContent: verified,
+      // A newer revision than the listing's: the caller records this time
+      ...(fresh ? { modifiedTime: fresh.modifiedTime } : {}),
+    };
   } catch (e) {
     debug("download error", e);
     await fs.remove(tempPath).catch(() => {});
@@ -564,3 +587,5 @@ module.exports = async (
     throw e;
   }
 };
+
+module.exports.CHANGED_DURING_DOWNLOAD = CHANGED_DURING_DOWNLOAD;

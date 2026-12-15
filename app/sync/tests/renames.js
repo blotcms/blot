@@ -5,6 +5,16 @@ describe("update", function () {
 
   var redis = require("models/client");
   var entryKey = require("models/entry/key").entry;
+  var titlify = require("build/prepare/titlify");
+
+  // Each spec runs two to four syncs, about a quarter of a second in all, and
+  // "detects a large number of renamed files" builds 20 entries in 2 seconds.
+  // A CI runner whose lanes are starved (its test processes take 7-10 seconds
+  // to start, not 2, and log Redis connection timeouts as they do) takes 1-2
+  // seconds a build, which put them past Jasmine's 5 second default. The
+  // timed-out spec's syncs then ran on against its removed blog, failing
+  // later specs with "Cannot sync blog" and "No entry exists".
+  global.test.timeout(30 * 1000);
 
   it("detects a renamed file across multiple syncs", function (done) {
     var path = this.fake.path(".txt");
@@ -29,6 +39,11 @@ describe("update", function () {
     var path = this.fake.path(".txt");
     var newPath = this.fake.path(".txt");
     var content = "";
+
+    // An empty file is paired with a deleted one by title, which comes
+    // from its name: a file moved to another folder under the same name
+    // is a rename. Two fake paths share a name about once in 500 runs.
+    while (titlify(newPath) === titlify(path)) newPath = this.fake.path(".txt");
 
     var ctx = this;
 
@@ -232,6 +247,116 @@ describe("update", function () {
     }).then(function () {
       checkRename(path, newPath, testDone);
     }, testDone.fail);
+  });
+
+  describe("in a long sync", function () {
+    var renames = require("../renames");
+    var Entry = require("models/entry");
+    var MINUTE = 60 * 1000;
+
+    // Writes entries as a sync that began minutes ago would have left them:
+    // each old path deleted and each new path created, all older than the
+    // 30 second window
+    async function leave(blogID, moves) {
+      var then = Date.now() - 5 * MINUTE;
+
+      for (var move of moves) {
+        var base = {
+          url: "",
+          permalink: "",
+          title: move.title,
+          titleTag: "",
+          body: "",
+          summary: "",
+          teaser: "",
+          teaserBody: "",
+          more: false,
+          html: "",
+          slug: "",
+          tags: [],
+          thumbnail: {},
+          draft: false,
+          menu: false,
+          page: false,
+          deleted: false,
+          scheduled: false,
+          size: move.size,
+          dateStamp: then,
+          created: then,
+          updated: then,
+        };
+
+        await Entry.set(
+          blogID,
+          move.oldPath,
+          Object.assign(
+            {
+              guid: "guid-" + move.oldPath,
+              id: move.oldPath,
+              path: move.oldPath,
+              name: move.oldPath.slice(1),
+            },
+            base
+          )
+        );
+        await Entry.set(blogID, move.oldPath, { deleted: true });
+        await redis.zAdd("blog:" + blogID + ":deleted", {
+          score: then,
+          value: move.oldPath,
+        });
+        await Entry.set(
+          blogID,
+          move.newPath,
+          Object.assign(
+            {
+              guid: "guid-" + move.newPath,
+              id: move.newPath,
+              path: move.newPath,
+              name: move.newPath.slice(1),
+            },
+            base
+          )
+        );
+      }
+    }
+
+    it("pairs moves made long before the sync ended", async function () {
+      var blogID = this.blog.id;
+      var moves = [1, 2, 3].map(function (n) {
+        return {
+          oldPath: "/old-" + n + ".txt",
+          newPath: "/new-" + n + ".txt",
+          title: "Title " + n,
+          size: 100 + n,
+        };
+      });
+
+      await leave(blogID, moves);
+      await renames(blogID, { startedAt: Date.now() - 10 * MINUTE });
+
+      for (var move of moves) {
+        var entry = await Entry.get(blogID, move.newPath);
+        expect(entry.guid).toBe("guid-" + move.oldPath);
+      }
+    });
+
+    it("does not pair an unrelated file of the same size", async function () {
+      var blogID = this.blog.id;
+
+      await leave(blogID, [
+        {
+          oldPath: "/old.txt",
+          newPath: "/different.txt",
+          title: "Old title",
+          size: 100,
+        },
+      ]);
+      await Entry.set(blogID, "/different.txt", { title: "Another title" });
+      await renames(blogID, { startedAt: Date.now() - 10 * MINUTE });
+
+      var entry = await Entry.get(blogID, "/different.txt");
+      expect(entry.guid).toBe("guid-/different.txt");
+    });
   });
 
   // Set up a test blog before each test

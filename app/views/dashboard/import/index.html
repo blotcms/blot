@@ -1,6 +1,6 @@
 <style>
     
-  .imports {padding: 24px 0 24px 0;display: flex;flex-wrap: wrap;list-style: none;gap: 1em;max-width: none;border-top: 1px solid var(--border-color);}
+  .imports {padding: 0 0 var(--space-5);display: flex;flex-wrap: wrap;list-style: none;gap: 1em;max-width: none;}
   .imports li {flex-basis: 32%;}
   .imports li a {
     padding:11px 20px;
@@ -31,14 +31,44 @@
   </style>
   
   
-  {{> close-button}}
+  {{> message}}
 
-<div class="dashboard-form-panel" data-import-base="{{{importBase}}}" style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
-        <h1>Import</h1>
+<div class="dashboard-form-panel" data-import-base="{{{importBase}}}">
+        <header class="page-header">
+          <div class="page-header__text">
+            <h1 class="page-header__title">Import</h1>
+          </div>
+        </header>
+
+<style type="text/css">
+  .import-request {margin: 0 0 24px;padding: 16px 20px;border: 1px solid var(--border-color);border-radius: var(--border-radius);background: var(--light-background-color);}
+  .import-request h2 {margin: 0 0 4px;font-size: 16px;}
+  .import-request h2 label {font: inherit;color: inherit;margin: 0;}
+  .import-request p {margin: 0 0 12px;color: var(--medium-text-color);font-size: 14px;max-width: 600px;}
+  .import-request__row {display: flex;gap: 8px;flex-wrap: wrap;max-width: 600px;}
+  .import-request__row input {flex: 1 1 240px;min-width: 0;box-sizing: border-box;background-color: var(--background-color);}
+  .import-request__row button {flex: 0 0 auto;}
+</style>
+
+<form class="import-request" method="post" action="{{{importBase}}}/request">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <h2><label for="import-request-site">Let us move your site for you</label></h2>
+  {{#importRequest}}
+  <p>We have your request to import <strong>{{importRequest}}</strong> and will email you at {{user.email}} once it's done.</p>
+  {{/importRequest}}
+  {{^importRequest}}
+  <p>Enter your current site's address and we'll import it by hand: posts, pages, images and the design. We'll email you when it's ready.</p>
+  <div class="import-request__row">
+    <input type="text" id="import-request-site" name="site" placeholder="example.com" autocomplete="url" inputmode="url" maxlength="500" required>
+    <button type="submit">Request import</button>
+  </div>
+  {{/importRequest}}
+</form>
+
 
 {{#imports.length}}
 <div class="live-updates">
-<p><span style="color:var(--medium-text-color);font-size:var(--small-font-size)">Your imports</strong></p>
+<p class="dashboard-form-panel__label">Your imports</p>
 
 <style type="text/css">
   .import-list {list-style: none;padding: 0;margin: 0;max-width: none;}
@@ -113,6 +143,14 @@
       {{^error}}
       {{#started}}<span>&bull; {{started}}</span>{{/started}}
       {{#size}}<span>&bull; {{size}}</span>{{/size}}
+      {{#placement}}
+      {{#done}}<span class="import-placement">&bull; Added to <span class="truncate">{{path}}</span>{{#skipped}} ({{#skippedListed}}<a href="{{{importBase}}}/skipped/{{id}}">{{skipped}} skipped</a>{{/skippedListed}}{{^skippedListed}}{{skipped}} skipped{{/skippedListed}}){{/skipped}}</span>{{/done}}
+      {{#waiting}}<span class="import-placement">&bull; Waiting for you: files already in <span class="truncate">{{path}}</span></span>{{/waiting}}
+      {{#stopped}}<span class="import-placement">&bull; Interrupted adding to <span class="truncate">{{path}}</span>{{#added}} ({{added}} added){{/added}}</span>{{/stopped}}
+      {{#failed}}<span class="import-placement">&bull; Couldn't add to <span class="truncate">{{path}}</span></span>{{/failed}}
+      {{#cancelled}}<span class="import-placement">&bull; Stopped adding to <span class="truncate">{{path}}</span>{{#added}} ({{added}} added){{/added}}</span>{{/cancelled}}
+      {{#declined}}<span class="import-placement">&bull; Not added to <span class="truncate">{{path}}</span></span>{{/declined}}
+      {{/placement}}
       {{/error}}
       {{#error}}
       <span class="error" style="padding:2px 8px;line-height: 1.4;">{{error}}</span>
@@ -145,13 +183,29 @@
     <a href="{{{importBase}}}/download/{{id}}" target="_blank" class="s no-underline">Download</a>
     {{/cancelled}}
     {{/size}}
+    {{#placement.waiting}}
+    <a href="{{{importBase}}}/conflicts/{{id}}" class="s no-underline">Review files</a>
+    {{/placement.waiting}}
+    {{#canAddToFolder}}
+    {{#retryFolder}}
+    <form method="post" action="{{{importBase}}}/folder/{{id}}">
+      <input type="hidden" name="_csrf" value="{{csrftoken}}">
+      <input type="hidden" name="folder" value="{{retryFolder}}">
+      <button type="submit">Try again</button>
+    </form>
+    <a href="{{{importBase}}}/folder/{{id}}" class="s no-underline">Choose folder</a>
+    {{/retryFolder}}
+    {{^retryFolder}}
+    <a href="{{{importBase}}}/folder/{{id}}" class="s no-underline">Add to my folder</a>
+    {{/retryFolder}}
+    {{/canAddToFolder}}
     <form method="post" action="{{{importBase}}}/delete/{{id}}">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <button type="submit">Delete</button>
     </form>
   {{/complete}}
   {{^complete}}
-    <form method="post" action="{{{importBase}}}/cancel/{{id}}">
+    <form method="post" action="{{{importBase}}}/{{cancelAction}}/{{id}}">
       <input type="hidden" name="_csrf" value="{{csrftoken}}">
       <button type="submit">Cancel</button>
     </form>
@@ -166,15 +220,31 @@
 {{/imports.length}}
 
 
-{{#imports.length}}
-<p><span style="color:var(--medium-text-color);font-size:var(--small-font-size)">Start import</strong></p>
-  {{/imports.length}}
+<p class="dashboard-form-panel__label">Or import an export yourself</p>
 
 <ul class="imports">
+  <li><a href="{{{importBase}}}/blot"><img width="100" height="100" src="/favicon.svg" alt=""> <span class="a">Blot export</span></a></li>
   <li><a href="{{{importBase}}}/wordpress"><img width="100" height="100" src="/images/configure/wordpress.svg" alt=""> <span class="a">WordPress</span></a></li>
   <li><a href="{{{importBase}}}/squarespace"><img width="100" height="100" src="/images/configure/squarespace.svg" alt=""> <span class="a">Squarespace</span></a></li>
+  <li><a href="{{{importBase}}}/substack"><img width="100" height="100" src="/images/configure/substack.svg" alt=""> <span class="a">Substack</span></a></li>
+  <li><a href="{{{importBase}}}/ghost"><img width="100" height="100" src="/images/configure/ghost.svg" alt=""> <span class="a">Ghost</span></a></li>
+  <li><a href="{{{importBase}}}/flickr"><img width="100" height="100" src="/images/configure/flickr.svg" alt=""> <span class="a">Flickr</span></a></li>
+  <li><a href="{{{importBase}}}/instagram"><img width="100" height="100" src="/images/configure/instagram.svg" alt=""> <span class="a">Instagram</span></a></li>
+  <li><a href="{{{importBase}}}/threads"><img width="100" height="100" src="/images/configure/threads.svg" alt=""> <span class="a">Threads</span></a></li>
+  <li><a href="{{{importBase}}}/medium"><img width="100" height="100" src="/images/configure/medium.svg" alt=""> <span class="a">Medium</span></a></li>
+  <li><a href="{{{importBase}}}/movable-type"><img width="100" height="100" src="/images/configure/movable-type.svg" alt=""> <span class="a">Movable Type</span></a></li>
+  <li><a href="{{{importBase}}}/x"><img width="100" height="100" src="/images/configure/x.svg" alt=""> <span class="a">X</span></a></li>
+  <li><a href="{{{importBase}}}/letterboxd"><img width="100" height="100" src="/images/configure/letterboxd.svg" alt=""> <span class="a">Letterboxd</span></a></li>
+  <li><a href="{{{importBase}}}/day-one"><img width="100" height="100" src="/images/configure/day-one.svg" alt=""> <span class="a">Day One</span></a></li>
+  <li><a href="{{{importBase}}}/write-as"><img width="100" height="100" src="/images/configure/write-as.svg" alt=""> <span class="a">Write.as</span></a></li>
+  <li><a href="{{{importBase}}}/bear-blog"><img width="100" height="100" src="/images/configure/bear-blog.svg" alt=""> <span class="a">Bear Blog</span></a></li>
+  <li><a href="{{{importBase}}}/buttondown"><img width="100" height="100" src="/images/configure/buttondown.svg" alt=""> <span class="a">Buttondown</span></a></li>
+  <li><a href="{{{importBase}}}/tumblr"><img width="100" height="100" src="/images/configure/tumblr.svg" alt=""> <span class="a">Tumblr</span></a></li>
+  <li><a href="{{{importBase}}}/tumblr-export"><img width="100" height="100" src="/images/configure/tumblr.svg" alt=""> <span class="a">Tumblr export</span></a></li>
   <li><a href="{{{importBase}}}/blogger"><img width="100" height="100" src="/images/configure/blogger.svg" alt=""> <span class="a">Blogger</span></a></li>
   <li><a href="{{{importBase}}}/arena"><img width="100" height="100" src="/images/configure/are.na.svg" alt="">  <span class="a">Are.na</span></a></li>
+  <li><a href="{{{importBase}}}/goodreads"><img width="100" height="100" src="/images/configure/goodreads.svg" alt=""> <span class="a">Goodreads</span></a></li>
+  <li><a href="{{{importBase}}}/feed"><img width="100" height="100" src="/images/configure/feed.svg" alt=""> <span class="a">RSS feed</span></a></li>
 </ul>
 
 </div>

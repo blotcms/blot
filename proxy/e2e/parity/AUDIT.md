@@ -48,15 +48,17 @@ Tests: **RM** = `request-matrix.js` (section number), **CH** = `checks.sh`,
 
 | Request | Methods | Location | Cached | Tests | Notes |
 |---|---|---|---|---|---|
-| Home, `/how/*`, `/templates*`, `/news`, `/about`, `/contact`, `/questions` list, `/questions/tags` ..., `sitemap.xml`, `robots.txt`, css/js/images/favicons | GET HEAD | `/` | yes | RM 1 (https), P:site (HTTP/1.1 and HTTP/2) | |
+| Home, `/how/*`, `/templates*`, `/updates`, `/about`, `/contact`, `/questions` list, `/questions/tags` ..., `sitemap.xml`, `robots.txt`, css/js/images/favicons | GET HEAD | `/` | yes | RM 1 (https), P:site (HTTP/1.1 and HTTP/2) | |
 | `/questions/replies`, `/tags`, `/search?query=`, `/feed.rss`, tagged | GET | `/` | yes | P:site, P:node-headers | **Flag**: `Questions.use(["/ask", "/:id"], session, csrf)` matches every `/questions/<word>`, so these set `__Host-csrf` on first visit and are cached. The cached Set-Cookie is replayed to every later visitor (one shared csrf token). `/questions/search` also sends `Cache-Control: private`, ignored: one entry per query |
-| `/questions/<n>`, `/questions/ask`, `/news/sign-up`, `/news/cancel`, `/questions/<id>/edit`, `/new` | GET POST | exact / regex `location`s (`reverse-proxy.conf`) | no (csrf) | P:site-uncached | |
+| `/questions/<n>`, `/questions/ask`, `/updates/sign-up`, `/updates/cancel`, `/questions/<id>/edit`, `/new` | GET POST | exact / regex `location`s (`reverse-proxy.conf`) | no (csrf) | P:site-uncached | |
 | `/sites`, `/sites/<handle>*` (dashboard, per-user, sessions) | all | `/sites`, regex (`reverse-proxy-huge.conf`, 1000 MB, writes to green) | no | P:site-uncached, P:webhook | |
 | `/sites/log-in`, `sign-up`, `account/password` | all | regex (4 KB body) | no | P:site-uncached | |
 | `/sites/<h>/import*`, `/sites/<h>/client/dropbox/authenticate` | all | regex, pinned to `blot_node` | no | P:site-uncached | |
+| `/sites/account/subscription/delete` | all | regex, writes to `blot_node` (it takes folder locks, #2990), reads to node-a | no | P:site-uncached | |
+| `/sites/account/transfer/<token>` | all | regex, writes to `blot_node` (accepting disconnects a cloud folder, which takes its lock), reads to node-a | no | P:site-uncached | |
 | `/sites/<h>/status` (SSE) | GET | regex (`reverse-proxy-sse.conf`) | no, unbuffered | P:sse (h1, h2) | |
 | `/clients/*` (Dropbox, Google Drive webhooks and OAuth, iCloud macserver uploads, git smart HTTP) | all | `/clients`, `/clients/git/end/` (2000 MB) | no | P:webhook, P:site-uncached | |
-| `/stripe-webhook`, `/paypal-webhook`, `/redis-health` | all | exact `location`s | no | P:webhook, P:site-uncached | |
+| `/stripe-webhook`, `/paypal-webhook`, `/redis-health`, `/currency`, `/service-status` | all | exact `location`s | no | P:webhook, P:site-uncached | |
 | `/dashboard*` | all | `/dashboard` | no | P:site-uncached | |
 | `/cdn/*` | GET | regex, 301 to `cdn.blot.im` | no | P:site-uncached | |
 | `/health` | GET | `= /health` | no | CH | |

@@ -9,14 +9,19 @@ const identifyNameServers = require("./identifyNameServers");
 // triggerAutoSSL() below pokes a user-set hostname; fetch it in the sandbox like
 // the other user-controlled URLs. See app/sandbox/README.md.
 const sandboxFetch = require("sandbox/fetch");
+const cdnSite = require("helper/cdnSpike/site");
+const { rateLimit } = require("express-rate-limit");
 const Domain = express.Router();
 
 const ip = config.ip;
 const ipv6 = config.ipv6;
 const host = config.host;
 
-Domain.use((req, res, next) => {
-  res.locals.breadcrumbs.add("Domain", "/domain");
+// What the Domain page shows: the custom domain, any pending verification
+// problem stored in the session, and the name a CDN site's domain points at.
+// Reads the session, the blog and one Redis hash, no DNS.
+async function domainLocals(req, res) {
+  res.locals.domainBase = res.locals.dashboardBase + "/domain";
 
   const blogID = req.blog.id;
   const warning =
@@ -43,6 +48,19 @@ Domain.use((req, res, next) => {
   res.locals.ip = ip;
   res.locals.ipv6 = ipv6;
 
+  // A site the maintainer has put on its own CDN zone (#3259) has a name
+  // under host.blot.im, which its domain points at instead of blot.im. A
+  // root domain can only reach it through CNAME flattening or ALIAS, since
+  // the zone has no fixed address to give out. The zone serves, and holds a
+  // certificate for, only the domain it was set up with, so a site whose
+  // domain has changed since points at blot.im until the zone is moved.
+  const cdn = await cdnSite.stored(blogID);
+  res.locals.cdnTarget =
+    cdn && cdn.edge && normalizeHostname(customDomain) === cdn.host
+      ? cdn.edge
+      : "";
+  res.locals.cnameTarget = res.locals.cdnTarget || host;
+
   if (activeWarning) {
     res.locals.lastChecked = moment(activeWarning.lastChecked).fromNow();
     res.locals.nameservers = activeWarning.nameservers;
@@ -60,9 +78,28 @@ Domain.use((req, res, next) => {
     res.locals.code = {};
     res.locals.code[activeWarning.code] = true;
   }
+}
 
+Domain.use(async (req, res, next) => {
+  try {
+    await domainLocals(req, res);
+  } catch (err) {
+    return next(err);
+  }
+  res.locals.breadcrumbs.add("Domain", "domain");
   next();
 });
+
+const renderDomain = (edit) => (req, res) => {
+  if (edit) res.locals.edit = { [edit]: true };
+  res.render("dashboard/site/domain", {
+    title: "Domain · " + req.blog.pretty.label,
+  });
+};
+
+Domain.get("/", renderDomain());
+Domain.get("/custom", renderDomain("custom"));
+Domain.get("/subdomain", renderDomain("subdomain"));
 
 function normalizeHostname(hostname) {
   if (!hostname) {
@@ -76,116 +113,117 @@ function normalizeHostname(hostname) {
   return asciiHostname.toLowerCase();
 }
 
-Domain.route("/")
-  .get((req, res) => {
-    res.render("dashboard/site/domain");
-  })
-  .post(async (req, res) => {
-    const blogID = req.blog.id;
-    const domainInput =
-      typeof req.body.domain === "string" ? req.body.domain : "";
-    const { hostname } = parse(domainInput);
-
-    if (req.body.handle) {
-      try {
-        await updateHandle(blogID, req.body.handle);
-        return res.message(
-          "/sites/" + req.body.handle + "/domain",
-          "Updated subdomain on Blot"
-        );
-      } catch (e) {
-        return res.message(res.locals.base + "/domain/subdomain", e);
-      }
-    }
-
-    if (!hostname) {
-      if (!domainInput || !domainInput.trim()) {
-        await updateDomain(blogID, "");
-        // Clear the domain error from the session
-        delete req.session[`${blogID}:domainError`];
-        delete req.session[`${blogID}:domainWarning`];
-        req.session.save();
-        return res.message(res.locals.base + "/domain", "Domain removed");
-      }
-
-      return res.message(
-        res.locals.base + "/domain/custom",
-        new Error("Please enter a valid domain")
-      );
-    }
-
-    // Remove the existing domain if it is set and differs from the new one
-    if (req.blog.domain && req.blog.domain !== hostname) {
-      try {
-        await updateDomain(blogID, "");
-      } catch (error) {
-        return res.message(res.locals.base + "/domain/custom", error);
-      }
-    }
-
-    try {
-      await updateDomain(blogID, hostname);
-    } catch (error) {
-      return res.message(res.locals.base + "/domain/custom", error);
-    }
-
-    try {
-      const isValid = await verify({
-        hostname,
-        handle: req.blog.handle,
-        ourIP: ip,
-        ourIPv6: ipv6,
-        ourHost: host,
-      });
-
-      if (isValid) {
-        // Clear the blog session
-        delete req.session[`${blogID}:domainError`];
-        delete req.session[`${blogID}:domainWarning`];
-        req.session.save();
-        triggerAutoSSL(hostname);
-        return res.message(res.locals.base + "/domain", "Domain added");
-      } else {
-        throw new Error("Domain verification failed.");
-      }
-    } catch (error) {
-      console.log(error);
-
-      // if this is a re-attempt or not
-      const previousWarning =
-        req.session[`${blogID}:domainWarning`] ||
-        req.session[`${blogID}:domainError`];
-      const revalidation =
-        previousWarning && previousWarning.hostname === hostname;
-
-      // Store warning details in the session
-      req.session[`${blogID}:domainWarning`] = {
-        hostname,
-        code: error.message,
-        nameservers: error.nameservers || [],
-        recordToRemove: error.recordToRemove || [],
-        lastChecked: Date.now(),
-        revalidation,
-      };
-      delete req.session[`${blogID}:domainError`];
-
-      req.session.save();
-      triggerAutoSSL(hostname);
-      return res.message(
-        res.locals.base + "/domain/custom",
-        "Domain saved. Verification is still pending."
-      );
-    }
-  });
-
-Domain.route("/custom").get((req, res) => {
-  res.locals.edit = { custom: true };
-  res.render("dashboard/site/domain");
+// Each save looks up DNS and may fetch the domain, so a few a minute per
+// account is plenty. The count is per process, which is enough to stop a
+// loop of requests.
+const saveLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => req.user.uid,
+  handler: (req, res) =>
+    res.message(
+      res.locals.domainBase + "/custom",
+      new Error("Too many changes to your domain. Please wait a minute.")
+    ),
 });
 
-Domain.route("/subdomain").get((req, res) => {
-  res.locals.edit = { subdomain: true };
-  res.render("dashboard/site/domain");
+Domain.route("/").post(saveLimit, async (req, res) => {
+  const blogID = req.blog.id;
+  const domainInput =
+    typeof req.body.domain === "string" ? req.body.domain : "";
+  const { hostname } = parse(domainInput);
+
+  if (req.body.handle) {
+    try {
+      await updateHandle(blogID, req.body.handle);
+      const routeSuffix = res.locals.domainBase.slice(res.locals.base.length);
+      return res.message(
+        `/sites/${req.body.handle}${routeSuffix}`,
+        "Updated subdomain on Blot"
+      );
+    } catch (e) {
+      return res.message(res.locals.domainBase + "/subdomain", e);
+    }
+  }
+
+  if (!hostname) {
+    if (!domainInput || !domainInput.trim()) {
+      await updateDomain(blogID, "");
+      // Clear the domain error from the session
+      delete req.session[`${blogID}:domainError`];
+      delete req.session[`${blogID}:domainWarning`];
+      req.session.save();
+      return res.message(res.locals.domainBase, "Domain removed");
+    }
+
+    return res.message(
+      res.locals.domainBase + "/custom",
+      new Error("Please enter a valid domain")
+    );
+  }
+
+  // Remove the existing domain if it is set and differs from the new one
+  if (req.blog.domain && req.blog.domain !== hostname) {
+    try {
+      await updateDomain(blogID, "");
+    } catch (error) {
+      return res.message(res.locals.domainBase + "/custom", error);
+    }
+  }
+
+  try {
+    await updateDomain(blogID, hostname);
+  } catch (error) {
+    return res.message(res.locals.domainBase + "/custom", error);
+  }
+
+  try {
+    const isValid = await verify({
+      hostname,
+      handle: req.blog.handle,
+      ourIP: ip,
+      ourIPv6: ipv6,
+      ourHost: host,
+    });
+
+    if (isValid) {
+      // Clear the blog session
+      delete req.session[`${blogID}:domainError`];
+      delete req.session[`${blogID}:domainWarning`];
+      req.session.save();
+      triggerAutoSSL(hostname);
+      return res.message(res.locals.domainBase, "Domain added");
+    } else {
+      throw new Error("Domain verification failed.");
+    }
+  } catch (error) {
+    console.log(error);
+
+    // if this is a re-attempt or not
+    const previousWarning =
+      req.session[`${blogID}:domainWarning`] ||
+      req.session[`${blogID}:domainError`];
+    const revalidation =
+      previousWarning && previousWarning.hostname === hostname;
+
+    // Store warning details in the session
+    req.session[`${blogID}:domainWarning`] = {
+      hostname,
+      code: error.message,
+      nameservers: error.nameservers || [],
+      recordToRemove: error.recordToRemove || [],
+      lastChecked: Date.now(),
+      revalidation,
+    };
+    delete req.session[`${blogID}:domainError`];
+
+    req.session.save();
+    triggerAutoSSL(hostname);
+    return res.message(
+      res.locals.domainBase + "/custom",
+      "Domain saved. Verification is still pending."
+    );
+  }
 });
 
 const updateDomain = (blogID, domain) => {

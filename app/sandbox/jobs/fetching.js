@@ -256,7 +256,7 @@ function pickHeaders(res, names) {
 //   timeout      ms for the whole fetch, with its redirects
 //   headersTimeout  ms to wait for each response's headers (10s by default)
 //   names        the response headers to pick, as { name: header }
-// Resolves with { status, headers, body, truncated, notModified }, or rejects
+// Resolves with { status, headers, body, truncated, notModified, url }, or rejects
 // with a FetchError, whose status is the response's for a status refused, or
 // a network error with a code.
 async function fetchURL(url, options) {
@@ -320,6 +320,8 @@ async function fetchURL(url, options) {
       status,
       headers: pickHeaders(res, names),
       truncated: false,
+      // Where the redirects ended, to resolve the page's relative URLs against
+      url: String(url),
     };
     if (
       method === "HEAD" ||

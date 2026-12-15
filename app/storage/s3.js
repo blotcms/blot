@@ -32,6 +32,11 @@ const CACHE_CONTROL = "public, max-age=31536000, immutable";
 const UPLOAD_ATTEMPTS = 3;
 const UPLOAD_RETRY_DELAY_MS = 200;
 
+// How long a socket may sit with no bytes before the request fails with a
+// TimeoutError. It is idle time, not the length of a request.
+const SOCKET_TIMEOUT_MS = 120000;
+
+// The clients built for the current configuration, one per socket timeout
 let current = null;
 
 const NOT_CONFIGURED =
@@ -59,18 +64,25 @@ function key(blogID, relPath) {
 }
 
 // The client is created on first use, from config.storage as it is then, and
-// replaced if that configuration changes.
-function client() {
+// replaced if that configuration changes. options.socketTimeout (ms of
+// silence on a socket) gives a caller which can't wait as long as the others
+// a client of its own, kept alongside the shared one; reset() drops them all.
+function client(options) {
+  const socketTimeout = (options && options.socketTimeout) || SOCKET_TIMEOUT_MS;
   const { region, endpoint } = config.storage;
   const signature = [region, endpoint, config.aws.key, config.aws.secret].join(
     "|"
   );
 
-  if (current && current.signature === signature) return current.client;
+  if (current && current.signature !== signature) reset();
 
-  if (current) current.client.destroy();
+  if (!current) current = { signature, clients: new Map() };
 
-  const options = {
+  if (current.clients.has(socketTimeout)) {
+    return current.clients.get(socketTimeout);
+  }
+
+  const settings = {
     region,
     // The default of calculating a CRC32 for every request isn't supported by
     // every S3-compatible store (B2, older MinIO). Only do it where required.
@@ -80,30 +92,34 @@ function client() {
       connectionTimeout: 5000,
       // idle time on the socket, not the length of a request. requestTimeout
       // is the length of a request, and only logs unless told to throw.
-      socketTimeout: 120000,
+      socketTimeout,
     },
   };
 
   if (endpoint) {
-    options.endpoint = endpoint;
-    options.forcePathStyle = true;
+    settings.endpoint = endpoint;
+    settings.forcePathStyle = true;
   }
 
   if (config.aws.key && config.aws.secret) {
-    options.credentials = {
+    settings.credentials = {
       accessKeyId: config.aws.key,
       secretAccessKey: config.aws.secret,
     };
   }
 
-  current = { signature, client: new (SDK().S3Client)(options) };
+  const created = new (SDK().S3Client)(settings);
 
-  return current.client;
+  current.clients.set(socketTimeout, created);
+
+  return created;
 }
 
 // Forgets the client so the next call builds one from the current config.
 function reset() {
-  if (current) current.client.destroy();
+  if (current) {
+    for (const created of current.clients.values()) created.destroy();
+  }
   current = null;
 }
 
@@ -213,6 +229,186 @@ async function uploadFile(objectKey, localFile, options) {
     err.key = objectKey;
     throw err;
   }
+}
+
+// The size of each part of uploadStream's multipart uploads. S3 takes at
+// most 10,000 parts, so this allows objects up to about 80 GB, and it is the
+// most uploadStream holds in memory.
+const STREAM_PART_SIZE = 8 * 1024 * 1024;
+
+// Uploads a stream of unknown length to objectKey, a part at a time, so it is
+// never held whole in memory or written to disk. A stream shorter than one
+// part is sent as one PUT. Resolves to { key, size }. Rejects, and leaves no
+// object, if the stream errors or a part fails (the bucket's lifecycle rule
+// clears the parts of an upload whose abort is refused). options are
+// contentType (default: by the key's extension) and partSize.
+async function uploadStream(objectKey, stream, options) {
+  options = options || {};
+
+  const partSize = options.partSize || STREAM_PART_SIZE;
+  const contentType = options.contentType || contentTypeFor(objectKey);
+  const parts = [];
+  let pending = [];
+  let pendingSize = 0;
+  let size = 0;
+  let uploadId = null;
+
+  async function sendPart(body) {
+    if (!uploadId) {
+      const created = await withRetries(function () {
+        return client().send(
+          new (SDK().CreateMultipartUploadCommand)({
+            Bucket: bucket(),
+            Key: objectKey,
+            ContentType: contentType,
+          })
+        );
+      });
+      uploadId = created.UploadId;
+    }
+
+    const partNumber = parts.length + 1;
+    const out = await withRetries(function () {
+      return client().send(
+        new (SDK().UploadPartCommand)({
+          Bucket: bucket(),
+          Key: objectKey,
+          UploadId: uploadId,
+          PartNumber: partNumber,
+          Body: body,
+        })
+      );
+    });
+
+    parts.push({ ETag: out.ETag, PartNumber: partNumber });
+  }
+
+  try {
+    for await (const chunk of stream) {
+      let rest = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
+      size += rest.length;
+
+      while (pendingSize + rest.length >= partSize) {
+        const take = partSize - pendingSize;
+        const part = Buffer.concat([...pending, rest.subarray(0, take)]);
+
+        rest = rest.subarray(take);
+        pending = [];
+        pendingSize = 0;
+        await sendPart(part);
+      }
+
+      if (rest.length) {
+        pending.push(rest);
+        pendingSize += rest.length;
+      }
+    }
+
+    const last = Buffer.concat(pending);
+
+    if (!uploadId) {
+      await putBuffer(objectKey, last, { contentType });
+      return { key: objectKey, size };
+    }
+
+    if (last.length) await sendPart(last);
+
+    await withRetries(function () {
+      return client().send(
+        new (SDK().CompleteMultipartUploadCommand)({
+          Bucket: bucket(),
+          Key: objectKey,
+          UploadId: uploadId,
+          MultipartUpload: { Parts: parts },
+        })
+      );
+    });
+
+    return { key: objectKey, size };
+  } catch (err) {
+    if (typeof stream.destroy === "function") stream.destroy();
+
+    if (uploadId) {
+      await client()
+        .send(
+          new (SDK().AbortMultipartUploadCommand)({
+            Bucket: bucket(),
+            Key: objectKey,
+            UploadId: uploadId,
+          })
+        )
+        .catch(function () {});
+    }
+
+    err.key = objectKey;
+    throw err;
+  }
+}
+
+// A multipart upload whose parts arrive in separate requests (the dashboard's
+// import upload, a piece at a time). Every part but the last must be at least
+// 5 MiB. Resolves to the upload's ID.
+async function createMultipart(objectKey, options) {
+  options = options || {};
+
+  const created = await withRetries(function () {
+    return client().send(
+      new (SDK().CreateMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        ContentType: options.contentType || contentTypeFor(objectKey),
+      })
+    );
+  });
+
+  return created.UploadId;
+}
+
+// Resolves to the part's ETag
+async function uploadPart(objectKey, uploadId, partNumber, body) {
+  const out = await withRetries(function () {
+    return client().send(
+      new (SDK().UploadPartCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+        PartNumber: partNumber,
+        Body: body,
+      })
+    );
+  });
+
+  return out.ETag;
+}
+
+// parts is [{ PartNumber, ETag }]
+async function completeMultipart(objectKey, uploadId, parts) {
+  await withRetries(function () {
+    return client().send(
+      new (SDK().CompleteMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+        MultipartUpload: {
+          Parts: parts.slice().sort((a, b) => a.PartNumber - b.PartNumber),
+        },
+      })
+    );
+  });
+}
+
+// Never rejects: the bucket's lifecycle rule clears what this can't
+async function abortMultipart(objectKey, uploadId) {
+  await client()
+    .send(
+      new (SDK().AbortMultipartUploadCommand)({
+        Bucket: bucket(),
+        Key: objectKey,
+        UploadId: uploadId,
+      })
+    )
+    .catch(function () {});
 }
 
 // Uploads a Buffer (or string) to objectKey. Resolves to { key, size, sha1 }.
@@ -535,6 +731,11 @@ module.exports = {
   isNotFound,
   upload,
   uploadFile,
+  uploadStream,
+  createMultipart,
+  uploadPart,
+  completeMultipart,
+  abortMultipart,
   putBuffer,
   copy,
   deleteKeys,

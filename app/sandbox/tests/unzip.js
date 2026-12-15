@@ -162,6 +162,22 @@ describe("sandbox unzip job", function () {
     expect((await unzip(zip(files.slice(0, 20)))).meta.error).toBe(null);
   });
 
+  it("walks ten times more records past when only some are wanted", async function () {
+    const files = [{ name: "posts/1.html", data: "<p>1</p>" }];
+    for (let i = 0; i < 150; i++)
+      files.push({ name: "log" + i + ".csv", data: "x" });
+    const wanted = await unzip(zip(files), { only: ["posts/1.html"] });
+    expect(wanted.meta.error).toBe(null);
+    expect(wanted.meta.files).toEqual(["posts/1.html"]);
+    expect((await unzip(zip(files))).meta.error.reason).toEqual("count");
+
+    for (let i = 150; i < 200; i++)
+      files.push({ name: "log" + i + ".csv", data: "x" });
+    expect(
+      (await unzip(zip(files), { only: ["posts/1.html"] })).meta.error.reason
+    ).toEqual("count");
+  });
+
   it("refuses files that declare more than allowed together", async function () {
     const { meta } = await unzip(
       zip([

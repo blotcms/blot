@@ -4,6 +4,9 @@ const MAP = {
   show_adjacent_posts: {
     label: "Show adjacent",
   },
+  image_zoom: {
+    label: "Zoom images",
+  },
   page_size: {
     label: "Posts per page",
     min: 1,
@@ -31,6 +34,16 @@ module.exports = function (req, res, next) {
     locals,
     MAP
   );
+  // Whether the template loads Zoomer (blog/render/retrieve/helpers/
+  // templatePlugins.js)
+  res.locals.post_image_zoom = determine_input("image_zoom", locals, MAP);
+
+  // A bundled template follows the blog's Zoomer setting until the blog has
+  // its own copy, which starts from that setting (models/template/clone.js)
+  if (res.locals.post_image_zoom && req.template.owner === "SITE") {
+    const zoom = req.blog.plugins && req.blog.plugins.zoom;
+    res.locals.post_image_zoom.value = !!(zoom && zoom.enabled);
+  }
 
   res.locals.index_page = Object.keys(locals)
 
@@ -57,6 +70,7 @@ module.exports = function (req, res, next) {
     // Tag page layouts have their own control (load/tag-layouts.js)
     .filter((key) => key !== "tag_layout")
     .filter((key) => key !== "show_adjacent_posts")
+    .filter((key) => key !== "image_zoom")
 
     .filter(
       (key) =>

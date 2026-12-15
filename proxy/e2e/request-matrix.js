@@ -1650,6 +1650,12 @@ section("10 Vary and the headers Node sends", async () => {
       {},
     ],
     [
+      "/verify/discover (Cache-Control: no-cache)",
+      "/verify/discover",
+      host,
+      {},
+    ],
+    [
       "site /questions/search (Cache-Control: private)",
       "/questions/search?query=abc",
       SITE,
@@ -1954,6 +1960,8 @@ section("12 methods and requests that are never cached", async () => {
     ["POST /stripe-webhook", "/stripe-webhook", "POST"],
     ["POST /paypal-webhook", "/paypal-webhook", "POST"],
     ["GET /redis-health", "/redis-health", "GET"],
+    ["GET /currency", "/currency", "GET"],
+    ["GET /service-status", "/service-status", "GET"],
     ["GET /dashboard", "/dashboard", "GET"],
     ["POST /dashboard/x", "/dashboard/x", "POST"],
     ["GET /sites/someone", "/sites/someone", "GET"],
@@ -1999,8 +2007,8 @@ section("12 methods and requests that are never cached", async () => {
   for (const p of [
     "/questions/12",
     "/questions/ask",
-    "/news/sign-up",
-    "/news/cancel",
+    "/updates/sign-up",
+    "/updates/cancel",
     "/questions/12/edit",
     "/questions/12/new",
   ]) {
@@ -2061,7 +2069,7 @@ section("12 methods and requests that are never cached", async () => {
     `${php.status} ${adm.status} ${env.status} ${git2.status}`
   );
   const bot = await req(A, host, "/post/bot", {
-    headers: { "User-Agent": "python-requests/2" },
+    headers: { "User-Agent": "libwww-perl/6.72" },
   });
   check(
     "a blocked user agent gets 403 on a cached location, Node not asked",
@@ -2475,6 +2483,37 @@ section("17 rate limit page", async () => {
   check(
     "an uncached location (/random) is rate limited too",
     rand.some((r) => r.status === 429)
+  );
+});
+
+// The CDN prototype's origin-only hosts (#3259) serve the site like any blot
+// subdomain, and answer certificate challenges for the domain the zone names
+// in X-Blot-Challenge-Host. The challenge is looked up in auto-ssl's Redis,
+// which this proxy has none of, so only the refusals are checked here.
+section("18 CDN origin-only hosts", async () => {
+  const host = "cdnorigin-s18.localhost";
+  const page = await req(A, host, "/post/origin");
+  check(
+    "a page on an origin-only host reaches Node, as on a blot subdomain",
+    page.status === 200 && asked(A, "/post/origin") === 1,
+    String(page.status)
+  );
+  const p = "/.well-known/acme-challenge/token18";
+  const bare = await req(A, host, p);
+  const odd = await req(A, host, p, {
+    headers: { "X-Blot-Challenge-Host": "bad host!" },
+  });
+  const nested = await req(A, host, p + "/x", {
+    headers: { "X-Blot-Challenge-Host": "www.example.com" },
+  });
+  check(
+    "a challenge without a valid domain header or token: 404, not cached, Node never asked",
+    [bare, odd, nested].every(
+      (r) => r.status === 404 && r.headers["cache-control"] === "no-store"
+    ) &&
+      asked(A, p) === 0 &&
+      asked(A, p + "/x") === 0,
+    [bare, odd, nested].map((r) => r.status).join(",")
   );
 });
 

@@ -1,8 +1,11 @@
+<!--page-meta {"title": "Format Google Docs for your website", "description": "What a Google Doc keeps when it is published as a post: headings, images, links, block quotes, tables and more."}-->
 <h1>Google Docs</h1>
 
-<p class="supported-extensions">File extensions: <span>.gdoc</span></p>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
-<p>Blot will automatically publish Google Docs inside your folder when you sync your folder with <a href="/how/sync/google-drive">Google Drive</a>. Changes you make to a Google Doc usually appear on your site within a few seconds, even while you are still typing.</p>
+<p>Blot publishes <a href="/how/tools/google-docs">Google Docs</a> in your folder when you sync it with <a href="/how/sync/google-drive">Google Drive</a>. Changes you make to a Google Doc usually appear on your site within a few seconds, even while you are still typing.</p>
 
 <h2>Metadata</h2>
 
@@ -75,7 +78,7 @@ The rest of your post goes here.
 
 <h2>Lists</h2>
 
-<p>Use the <span class="ui-action">Bulleted list</span>, <span class="ui-action">Numbered list</span>, or <span class="ui-action">Checklist</span> buttons in Google Docs to create lists. Nested lists stay nested, numbered lists keep their numbering, and checklist items appear as checkboxes, ticked when you have checked them.</p>
+<p>Use the <span class="ui-action">Bulleted list</span>, <span class="ui-action">Numbered list</span> or <span class="ui-action">Checklist</span> buttons in Google Docs to create lists. Nested lists stay nested, numbered lists keep their numbering and checklist items appear as checkboxes, ticked when you have checked them.</p>
 
 <h2>Tables</h2>
 
@@ -88,13 +91,8 @@ The rest of your post goes here.
 <p>You can also use a single-celled table to mark up a code block. For example:</p>
 <p><span class="ui-action">Insert</span> then <span class="ui-action">Table</span> then <span class="ui-action">1 x 1</span></p>
 
-<p>If you create a double celled table, with two rows, you can specify the language of the code in the first cell to enable syntax highlighting:</p>
+<p>If you create a table with two rows, you can specify the language of the code in the first cell to enable syntax highlighting:</p>
 <p><span class="ui-action">Insert</span> then <span class="ui-action">Table</span> then <span class="ui-action">2 x 1</span></p>
-
-<div class="guide-callout guide-callout--info">
-    <p>
-  <strong>Tip:</strong> To avoid Google Docs’ “smart quotes” (curly quotes), press <kbd>Command</kbd> + <kbd>Z</kbd> immediately after typing quotation marks. This will undo the automatic replacement of your straight quotes with curly quotes.</p>
-</div>
 
 <p>
     This follows the same convention as the
@@ -102,38 +100,41 @@ The rest of your post goes here.
     app for Google Docs. You do not need to install the app to use code blocks in Google Docs with Blot.
   </p>
 
+<div class="guide-callout guide-callout--info">
+    <p>
+  <strong>Tip:</strong> To avoid Google Docs’ “smart quotes” (curly quotes), press <kbd>Command</kbd> + <kbd>Z</kbd> immediately after typing quotation marks. This will undo the automatic replacement of your straight quotes with curly quotes.</p>
+</div>
+
 <h2>Footnotes</h2>
 
 <p>Footnotes in your Google Doc are preserved in the published post.</p>
 
 <h2 id="line-breaks">Line breaks</h2>
 
-<p>Line breaks are preserved so poetry and addresses appear as expected. Paragraphs with no space between them (<span class="ui-action">Format</span> then <span class="ui-action">Line &amp; paragraph spacing</span>) are joined with line breaks; paragraphs with space between them, as in most documents, stay separate paragraphs.</p>
+<p>Line breaks are preserved, so poetry and addresses appear as expected. Paragraphs with no space between them (<span class="ui-action">Format</span> then <span class="ui-action">Line &amp; paragraph spacing</span>) are joined with line breaks; paragraphs with space between them, as in most documents, stay separate paragraphs.</p>
 
 <h2>Tabs</h2>
 
 <p>A document with several tabs is published with each tab in its own section, in order.</p>
 
-<h2>Math</h2>
-
-<p>You can mark up <a href="/how/formatting/math">math</a> in your Google Docs. Math is rendered by the KaTeX plugin after conversion, so behavior is consistent with other text-based formats when the plugin is enabled.</p>
-<pre class="md"><code>$$
-f(x) = 2x^2 + 2/3
-$$
-</code></pre>
-
 <h2>Blockquotes</h2>
 
-<p>Use Markdown or email-style &gt; characters for marking up block quotes. For example:</p>
+<p>Google Docs has no block quote style, and an indented paragraph is published as an ordinary paragraph. To make a block quote, start each line with a &gt; character and a space, as in Markdown or an email reply. For example:</p>
 
 <pre class="md"><code>&gt; This is a blockquote with two paragraphs.
 &gt;
 &gt; This is the second paragraph. Vestibulum enim wisi.</code></pre>
 
+{{> embedding_section}}
+
+<p>In Google Docs, paste the URL and keep it as a link. A smart chip shows the page’s title instead of its URL, so it stays a link.</p>
+
+{{> math_section}}
+
 <h2>Comments</h2>
 
 <p>Comments in the document are removed from the post or page before publishing.</p>
 
-<h2>Columns</h2>
+<h2>Not supported</h2>
 
-<p>Google Docs cannot export columns.</p>
+<p>Columns, fonts and colors don’t carry over to the post. Wikilinks, layout tags and citations work only in <a href="/how/files/markdown">Markdown</a> files.</p>

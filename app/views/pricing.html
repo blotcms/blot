@@ -1,72 +1,53 @@
-<br>
-<div class="pricing-page">
-<div class="pricing-layout">
+<!-- The documentation's layout (css/documentation-layout.css), as on
+     Contact (css/public-pages.css): everything in the column, column 1
+     empty as on the homepage. The title, the plan as sign-up's card
+     (partials/pricing-plan.html) with the note about funding under it (css/home.css,
+     .home-pricing), then the questions, each one opening to its answer
+     (css/public-pages.css, .faq-list) -->
+<div class="documentation-layout public-page pricing-page">
+  <div class="documentation-article">
+    <h1>Pricing</h1>
+    <div class="home-pricing">
+      {{> pricing-plan}}
+      <div class="home-pricing-note">
+        <p>Blot is funded by its customers and no one else. It has no investors and no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
+        <p class="home-onward"><a class="link-pill" href="/about"><span>About Blot</span></a></p>
+      </div>
+    </div>
 
-<section class="pricing-panel" aria-label="Blot pricing plan">
-  <h1 class="pricing-panel__title">Pricing</h1>
-
-  <a href="/sign-up" class="pricing-price">
-    <span class="pricing-price__amount">{{price}}</span>
-    <span class="pricing-price__period">per month per site</span>
-  </a>
-  <div class="pricing-includes">
-    <ul class="feature-list">
-      <li><span class="icon-small-check" aria-hidden="true"></span>Hosting and CDN</li>
-      <li><span class="icon-small-check" aria-hidden="true"></span>All <a href="/templates">templates</a></li>
-      <li><span class="icon-small-check" aria-hidden="true"></span><a href="/how/configure/domain">Custom domain</a> and SSL </li>
-      <li><span class="icon-small-check" aria-hidden="true"></span><a href="/support">Support</a></li>
-    </ul>
+    <h2>Questions</h2>
+    <div class="faq-list">
+      <details id="free-trial" open>
+        <summary>Can I try Blot first?</summary>
+        <p>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically.</p>
+      </details>
+      <details id="annual">
+        <summary>Can I pay annually?</summary>
+        <p>Yes. Annual billing is <span data-price="year">{{annualPrice}}</span> per year per site. After you <a href="/sites/sign-up">create a website</a>, you can switch to it on the <a href="/sites/account/subscription">subscription page</a>.</p>
+      </details>
+      <details id="pay-with-paypal">
+        <summary>Do you accept PayPal?</summary>
+        <p>Yes. When you <a href="/sites/sign-up/paypal">create a website</a>, choose PayPal instead of a card.</p>
+      </details>
+      <details id="cancel">
+        <summary>How do I cancel?</summary>
+        <p>Cancel on the <a href="/sites/account/subscription">subscription page</a> whenever you like. Annual customers get an email a week before renewal.</p>
+        <p>Your files stay in your folder, and Blot can export your site, including to WordPress.</p>
+      </details>
+      <details id="refunds">
+        <summary>What is your refund policy?</summary>
+        <p>Delete your account in the first 30 days and you are refunded automatically.</p>
+        <p>After that, <a href="/contact">ask us</a> and we’ll refund your last monthly or annual payment, no questions asked.</p>
+      </details>
+      <details id="limits">
+        <summary>Are there bandwidth and storage limits?</summary>
+        <p>There is a soft limit of 1 TB a year per site, bandwidth and storage combined. If a site goes over, we’ll ask you to cover the hosting cost or help you <a href="/about/source-code">self-host Blot</a>.</p>
+      </details>
+      <details id="discounts">
+        <summary>Are there any discounts or coupon codes?</summary>
+        <p>No. Everyone pays the same price.</p>
+      </details>
+    </div>
+    <p class="pricing-faq-more">More questions? <a href="/contact">Contact us</a></p>
   </div>
-
-  <a href="/sites/sign-up" class="brochure-create-button">
-    Create site
-  </a>
-</section>
-
-<div class="faq faq--chevron pricing-faq">
-  <br><br>
-  <details>
-    <summary>Is there a free trial?</summary>
-    <p>Your payment is refunded in full automatically if you close your account during your first month.</p>
-  </details>
-
-  <details>
-    <summary>Can I pay annually?</summary>
-    <p>
-      Yes. After you <a href="/sign-up">sign up</a>, you can switch to annual billing on the
-      <a href="/account/subscription">subscription page</a>.
-    </p>
-  </details>
-
-  <details>
-    <summary>How do I cancel?</summary>
-    <p>
-      You can cancel on the <a href="/account/subscription">subscription page</a> at any point.
-      Annual subscribers receive an email one week before renewal.</p>
-      <p>
-      Blot offers various export formats, including WordPress, and your files also always remain in your site’s folder.
-    </p>
-  </details>
-
-  <details>
-    <summary>Bandwidth and storage limits?</summary>
-    <p>
-      There is a soft limit of 1 TB of bandwidth and storage combined per year, per site. If you exceed it, we’ll ask you
-      to cover the cost of hosting your site or help you
-      <a href="/source-code">self-host Blot</a>.
-    </p>
-  </details>
-
-  <details>
-    <summary>Questions?</summary>
-    <p>
-      <a href="/contact">Contact us</a> or <a href="/questions">see what others have asked</a>.
-    </p>
-  </details>
-
-  <p class="pricing-note">
-    Blot is funded by our customers. We have no investors or advertisers, and we don’t sell your data. We’ve run Blot this way since 2014. Read more <a href="/about">about Blot</a>.
-
-  </p>
-</div>
 </div>

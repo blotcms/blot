@@ -6,10 +6,10 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
   // change already on disk and does nothing.
   const folder = require("storage/folder");
   const Entry = require("models/entry");
-  const redis = require("models/client");
   const Blog = require("models/blog");
   const database = require("../database");
   const { SimpleError } = require("redis");
+  const buildQueue = require("sync/buildQueue");
   const upload = require("../routes/site/upload");
   const remove = require("../routes/site/delete");
   const mkdir = require("../routes/site/mkdir");
@@ -87,7 +87,7 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       const path = "/hello.txt";
       const blogID = this.blog.id;
 
-      spyOn(Entry, "set").and.callFake(async () => {
+      spyOn(buildQueue, "add").and.callFake(async () => {
         throw freeze();
       });
 
@@ -99,10 +99,11 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
         expect(await this.inFolder(path)).toBe(false);
       }
 
-      Entry.set.and.callThrough();
+      buildQueue.add.and.callThrough();
 
       const res = await call(upload, blogID, path, Buffer.from("Hello"));
       expect(res.code).toBe(200);
+      await buildQueue.run(blogID);
       expect((await getEntry(blogID, path)).html).toContain("Hello");
     });
 
@@ -113,8 +114,9 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       expect((await call(upload, blogID, path, Buffer.from("aaaa"))).code).toBe(
         200
       );
+      await buildQueue.run(blogID);
 
-      spyOn(Entry, "set").and.callFake(async () => {
+      spyOn(buildQueue, "add").and.callFake(async () => {
         throw freeze();
       });
 
@@ -126,25 +128,13 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       // neither the retry nor a resync mistakes it for up to date
       expect(await this.inFolder(path)).toBe(false);
 
-      Entry.set.and.callThrough();
+      buildQueue.add.and.callThrough();
 
       expect((await call(upload, blogID, path, Buffer.from("aaab"))).code).toBe(
         200
       );
+      await buildQueue.run(blogID);
       expect((await getEntry(blogID, path)).html).toContain("aaab");
-    });
-
-    it("still answers 200 when update fails for another reason", async function () {
-      const path = "/broken.txt";
-
-      spyOn(console, "error");
-      spyOn(Entry, "set").and.callFake(async () => {
-        throw new Error("this file is broken");
-      });
-
-      const res = await call(upload, this.blog.id, path, Buffer.from("Hello"));
-      expect(res.code).toBe(200);
-      expect(await this.inFolder(path)).toBe(true);
     });
   });
 
@@ -156,8 +146,9 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       expect((await call(upload, blogID, path, Buffer.from("Bye"))).code).toBe(
         200
       );
+      await buildQueue.run(blogID);
 
-      spyOn(Entry, "drop").and.callFake(async () => {
+      spyOn(buildQueue, "add").and.callFake(async () => {
         throw freeze();
       });
 
@@ -166,26 +157,11 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       expect(await this.inFolder(path)).toBe(false);
       expect((await getEntry(blogID, path)).deleted).toBeFalsy();
 
-      Entry.drop.and.callThrough();
+      buildQueue.add.and.callThrough();
 
       // Nothing left to delete, so the retry does not touch the entry
       expect((await call(remove, blogID, path)).code).toBe(204);
       expect((await getEntry(blogID, path)).deleted).toBeFalsy();
-    });
-
-    it("still answers 200 when update fails for another reason", async function () {
-      const path = "/gone.txt";
-      const blogID = this.blog.id;
-
-      await call(upload, blogID, path, Buffer.from("Bye"));
-
-      spyOn(console, "error");
-      spyOn(Entry, "drop").and.callFake(async () => {
-        throw new Error("this file is broken");
-      });
-
-      expect((await call(remove, blogID, path)).code).toBe(200);
-      expect(await this.inFolder(path)).toBe(false);
     });
   });
 
@@ -194,14 +170,15 @@ describe("iCloud macserver routes when Redis is unavailable", function () {
       const path = "/album+";
       const blogID = this.blog.id;
 
-      // A "+" folder is the only directory update does any database work for
-      spyOn(redis, "mGet").and.callFake(() => Promise.reject(freeze()));
+      spyOn(buildQueue, "add").and.callFake(async () => {
+        throw freeze();
+      });
 
       const res = await call(mkdir, blogID, path);
       expect(res.code).toBe(503);
       expect(await this.inFolder(path)).toBe(false);
 
-      redis.mGet.and.callThrough();
+      buildQueue.add.and.callThrough();
 
       expect((await call(mkdir, blogID, path)).code).toBe(200);
       expect(await this.inFolder(path)).toBe(true);

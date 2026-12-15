@@ -354,6 +354,113 @@ describe("alarm", function () {
     expect(await alarms.when("a")).not.toBe(null);
   });
 
+  it("runs up to concurrency handlers at once", async function () {
+    const started = [];
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const alarms = this.make(
+      async (id) => {
+        started.push(id);
+        await gate;
+      },
+      { concurrency: 3 }
+    );
+
+    for (const id of ["a", "b", "c", "d", "e"]) await alarms.set(id, this.t);
+
+    const polled = alarms.poll();
+    await this.waitFor(() => started.length === 3);
+    await this.sleep(50);
+    expect(started.length).toEqual(3);
+
+    release();
+    expect(await polled).toEqual(5);
+    expect(started.slice().sort()).toEqual(["a", "b", "c", "d", "e"]);
+    for (const id of started) expect(await alarms.when(id)).toBe(null);
+  });
+
+  it("handles one id at a time by default", async function () {
+    const started = [];
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const alarms = this.make(async (id) => {
+      started.push(id);
+      await gate;
+    });
+
+    await alarms.set("a", this.t);
+    await alarms.set("b", this.t);
+
+    const polled = alarms.poll();
+    await this.waitFor(() => started.length === 1);
+    await this.sleep(50);
+    expect(started.length).toEqual(1);
+    expect(alarms.poll()).toBe(polled);
+    await this.sleep(50);
+    expect(started.length).toEqual(1);
+
+    release();
+    expect(await polled).toEqual(2);
+  });
+
+  it("starts a loop for an id that falls due while another is handled", async function () {
+    const started = [];
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const alarms = this.make(
+      async (id) => {
+        started.push(id);
+        if (id === "a") await gate;
+      },
+      { concurrency: 2 }
+    );
+
+    await alarms.set("a", this.t);
+    const polled = alarms.poll();
+    await this.waitFor(() => started.length === 1);
+    // The first loop's spare claim found nothing and ended
+    await this.sleep(50);
+
+    await alarms.set("b", this.t);
+    expect(alarms.poll()).toBe(polled);
+    await this.waitFor(() => started.length === 2);
+    expect(await alarms.when("b")).toBe(null);
+
+    release();
+    expect(await polled).toEqual(2);
+  });
+
+  it("stop waits for every handler underway and claims no more", async function () {
+    const started = [];
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const alarms = this.make(
+      async (id) => {
+        started.push(id);
+        await gate;
+      },
+      { concurrency: 2 }
+    );
+
+    for (const id of ["a", "b", "c"]) await alarms.set(id, this.t);
+
+    const polled = alarms.poll();
+    await this.waitFor(() => started.length === 2);
+
+    let done = false;
+    const stopped = alarms.stop().then(() => (done = true));
+    await this.sleep(50);
+    expect(done).toBe(false);
+
+    release();
+    await stopped;
+    expect(await polled).toEqual(2);
+    expect(started.length).toEqual(2);
+    for (const id of started) expect(await alarms.when(id)).toBe(null);
+    const rest = ["a", "b", "c"].filter((id) => !started.includes(id));
+    expect(await alarms.when(rest[0])).toEqual(this.t);
+  });
+
   it("rejects invalid options", function () {
     const make = (options) => () => alarm("x", async () => {}, options);
 
@@ -364,6 +471,8 @@ describe("alarm", function () {
     expect(make({ pollMs: -5 })).toThrowError(TypeError);
     expect(make({ pollMs: NaN })).toThrowError(TypeError);
     expect(make({ batch: 0 })).toThrowError(TypeError);
+    expect(make({ concurrency: 0 })).toThrowError(TypeError);
+    expect(make({ concurrency: 1.5 })).toThrowError(TypeError);
     expect(make({ renewMs: 0 })).toThrowError(TypeError);
     expect(make({ leaseMs: 2 })).not.toThrow();
   });

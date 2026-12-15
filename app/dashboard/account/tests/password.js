@@ -35,6 +35,7 @@ describe("password setting authorization", function () {
       Promise.resolve("hashed-password")
     );
     spyOn(User, "set").and.callFake(async () => undefined);
+    spyOn(User, "endSessions").and.callFake(async () => undefined);
     spyOn(User, "checkAccessToken").and.returnValue(
       Promise.resolve("password-route-user")
     );
@@ -52,6 +53,9 @@ describe("password setting authorization", function () {
     expect(User.checkAccessToken).not.toHaveBeenCalled();
     expect(User.set).toHaveBeenCalledWith("password-route-user", {
       passwordHash: "hashed-password",
+    });
+    expect(User.endSessions).toHaveBeenCalledWith("password-route-user", {
+      req: jasmine.any(Object),
     });
   });
 

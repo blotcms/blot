@@ -1035,6 +1035,32 @@ describe("storage/assets", function () {
       expect(await fs.pathExists(cached)).toBe(false);
     });
 
+    it("still succeeds when the staging directory can't be removed", async function () {
+      var test = this;
+      var remove = fs.remove;
+
+      await assets.write(test.blog.id, "_avatars/a.png", "a");
+      await stage(test.blog.id, "_thumbnails/x/leftover.jpg", "left");
+
+      var staging = await fs.realpath(assets.path(test.blog.id));
+
+      // As when a build still writing to it makes the removal fail
+      spyOn(fs, "remove").and.callFake(function (path) {
+        if (path === staging) {
+          var err = new Error("ENOTEMPTY: directory not empty");
+          err.code = "ENOTEMPTY";
+          return Promise.reject(err);
+        }
+        return remove.apply(fs, arguments);
+      });
+      spyOn(console, "error");
+
+      await assets.removeAll(test.blog.id);
+
+      expect(await keys(test.blog.id + "/")).toEqual([]);
+      expect(console.error).toHaveBeenCalled();
+    });
+
     it("is a no-op when the blog has nothing", async function () {
       var test = this;
 

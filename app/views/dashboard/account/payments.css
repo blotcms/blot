@@ -1,0 +1,90 @@
+/* The Payments page (account/payments.html): column widths and alignment
+   for the shared .data-table. Pages use .directory-pagination. */
+
+.payments-table__date {
+  width: 24%;
+}
+
+.payments-table__description {
+  width: 30%;
+}
+
+.payments-table__amount {
+  width: 16%;
+}
+
+.payments-table__status {
+  width: 16%;
+}
+
+.payments-table__invoice {
+  width: 14%;
+}
+
+/* The date reads as secondary, as in the folder; what was paid and how
+   much stand out */
+.data-table td.payments-table__description,
+.data-table td.payments-table__amount {
+  color: var(--text-color);
+}
+
+/* Amounts line up on their decimal point */
+.data-table .payments-table__amount {
+  padding-right: var(--space-4);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.payments-table .tablet {
+  white-space: nowrap;
+}
+
+/* Only the word is the link, not the whole cell */
+.data-table.payments-table td a {
+  display: inline-flex;
+}
+
+.payments-table td a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* What each payment was for, under its date on phones */
+.payments-table__what {
+  display: none;
+}
+
+/* On phones the Description column goes, and the description moves under
+   the date */
+@media screen and (max-width: 600px) {
+  .payments-table__description {
+    display: none;
+  }
+
+  .payments-table__what {
+    display: block;
+    color: var(--secondary-text-color);
+    font-size: var(--text-sm);
+    white-space: normal;
+  }
+
+  .data-table .payments-table__amount {
+    padding-right: var(--space-2);
+  }
+
+  .payments-table__date {
+    width: 31%;
+  }
+
+  .payments-table__amount {
+    width: 19%;
+  }
+
+  .payments-table__status {
+    width: 33%;
+  }
+
+  .payments-table__invoice {
+    width: 17%;
+  }
+}

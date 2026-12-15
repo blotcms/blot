@@ -45,9 +45,10 @@ end
 -- $binary_remote_addr and ngx.ssl.raw_client_addr() give, and ngx.var.remote_addr
 -- cannot be read in the handshake phase.
 
--- Log phase. $remote_addr is the real client (Cloudflare's CF-Connecting-IP
--- when the peer is Cloudflare), the same address fail2ban reads from the log.
--- $whitelist is the geo in http.conf (macserver, Bunny).
+-- Log phase. $remote_addr is the real client (from X-Forwarded-For when the
+-- peer is a Cloudflare or Bunny edge), the same address fail2ban reads from
+-- the log. $whitelist is the geo in http.conf, keyed on the connecting peer
+-- (loopback, macserver, Bunny).
 function _M.record()
   if ngx.status ~= 444 then
     return

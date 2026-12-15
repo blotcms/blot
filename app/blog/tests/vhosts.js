@@ -16,40 +16,83 @@ describe("blog server vhosts", function () {
     });
   });
 
-  it("extracts a preview domain for one of Blot's template", function (done) {
-    var ctx = this;
-    var template = "default";
-    var host =
-      "preview." + template + "." + this.blog.handle + "." + config.host;
+  // Resolves with whichever of res.redirect and next vhosts calls, for a
+  // request over https to host and path
+  function run(ctx, host, path) {
+    ctx.req.get = () => host;
+    ctx.req.originalUrl = path || "/";
+    ctx.req.protocol = "https";
 
-    this.url("http://" + host);
-
-    vhosts(this.req, this.res, function (err) {
-      expect(err).not.toBeDefined();
-      expect(ctx.req.originalHost).toEqual(host);
-      expect(ctx.req.preview).toEqual(true);
-      expect(ctx.req.blog.template).toContain(template);
-      expect(ctx.req.blog.template).not.toContain(ctx.blog.id);
-      done();
+    return new Promise((resolve) => {
+      ctx.res.redirect.and.callFake(resolve);
+      vhosts(ctx.req, ctx.res, resolve);
     });
+  }
+
+  it("moves an old-style preview of one of Blot's templates to its preview-of host", async function () {
+    await run(
+      this,
+      "preview.default." + this.blog.handle + "." + config.host,
+      "/a?b=1"
+    );
+
+    expect(this.res.redirect).toHaveBeenCalledWith(
+      301,
+      "https://preview-of-default-on-" +
+        this.blog.handle +
+        "." +
+        config.host +
+        "/a?b=1"
+    );
   });
 
-  it("extracts a preview domain for one of the user's template", function (done) {
-    var ctx = this;
-    var template = "default";
-    var host =
-      "preview.my." + template + "." + this.blog.handle + "." + config.host;
+  it("moves an old-style preview of the user's template to its preview-of host", async function () {
+    await run(
+      this,
+      "preview.my.default." + this.blog.handle + "." + config.host
+    );
 
-    this.url("http://" + host);
+    expect(this.res.redirect).toHaveBeenCalledWith(
+      301,
+      "https://preview-of-my-default-on-" +
+        this.blog.handle +
+        "." +
+        config.host +
+        "/"
+    );
+  });
 
-    vhosts(this.req, this.res, function (err) {
-      expect(err).not.toBeDefined();
-      expect(ctx.req.originalHost).toEqual(host);
-      expect(ctx.req.preview).toEqual(true);
-      expect(ctx.req.blog.template).toContain(template);
-      expect(ctx.req.blog.template).toContain(ctx.blog.id);
-      done();
-    });
+  it("serves a preview-of host", async function () {
+    const err = await run(
+      this,
+      "preview-of-default-on-" + this.blog.handle + "." + config.host
+    );
+
+    expect(err).not.toBeDefined();
+    expect(this.res.redirect).not.toHaveBeenCalled();
+    expect(this.req.preview).toEqual(true);
+    expect(this.req.blog.template).toEqual("SITE:default");
+  });
+
+  it("moves any other subdomain ending in the handle to the site's own host", async function () {
+    for (const prefix of ["x.", "a.b.", "www.", "x-"]) {
+      this.res.redirect.calls.reset();
+      await run(this, prefix + this.blog.handle + "." + config.host, "/page");
+
+      expect(this.res.redirect)
+        .withContext(prefix)
+        .toHaveBeenCalledWith(
+          301,
+          "https://" + this.blog.handle + "." + config.host + "/page"
+        );
+    }
+  });
+
+  it("leaves the site's own host alone", async function () {
+    const err = await run(this, this.blog.handle + "." + config.host);
+
+    expect(err).not.toBeDefined();
+    expect(this.res.redirect).not.toHaveBeenCalled();
   });
 
   it("works as expected", function () {

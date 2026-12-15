@@ -85,7 +85,7 @@ describe("scheduler resume-blog-removal", function () {
     const email = require("helper/email");
     const removalBilling = require("models/blog/removalBilling");
     const decreaseSubscription = require("helper/decreaseSubscription");
-    const stripe = decreaseSubscription.stripe;
+    const stripe = require("helper/stripe");
 
     const subscription = (overrides = {}) => ({
       id: "sub_test",
@@ -104,13 +104,14 @@ describe("scheduler resume-blog-removal", function () {
       await User.set(this.user.uid, { subscription: subscription() });
       await removalBilling.record(this.blog.id, this.user.uid);
 
-      this.original = stripe.customers.updateSubscription;
       this.update = jasmine
-        .createSpy("updateSubscription")
-        .and.callFake(async (customer, id, change) =>
+        .createSpy("subscriptions.update")
+        .and.callFake(async (id, change) =>
           subscription({ quantity: change.quantity })
         );
-      stripe.customers.updateSubscription = this.update;
+      stripe._set({
+        client: { subscriptions: { update: this.update } },
+      });
       spyOn(email, "SUBSCRIPTION_DECREASE").and.returnValue(Promise.resolve());
       this.alert = spyOn(email, "BLOG_REMOVAL_ALERT").and.returnValue(
         Promise.resolve()
@@ -121,7 +122,7 @@ describe("scheduler resume-blog-removal", function () {
     afterEach(async function () {
       // Frees its handle for the next spec
       if (this.second) await Blog.remove(this.second.id).catch(() => {});
-      stripe.customers.updateSubscription = this.original;
+      stripe._set({ client: null });
       await removalBilling.clear(this.blog.id);
       await client.del("notify:blog-removal:billing:" + this.blog.id);
     });
@@ -131,13 +132,40 @@ describe("scheduler resume-blog-removal", function () {
 
       expect(result.billed).toEqual([this.blog.id]);
       expect(this.update).toHaveBeenCalledTimes(1);
-      expect(this.update).toHaveBeenCalledWith("cus_test", "sub_test", {
+      expect(this.update).toHaveBeenCalledWith("sub_test", {
         quantity: 1,
-        prorate: false,
+        proration_behavior: "none",
+        expand: ["items.data.price.currency_options"],
       });
       expect((await User.getById(this.user.uid)).subscription.quantity).toBe(1);
       expect(await removalBilling.pending()).toEqual([]);
       expect(this.alert).not.toHaveBeenCalled();
+    });
+
+    it("credits the unused part for a period begun once added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM + 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe(
+        "create_prorations"
+      );
+    });
+
+    it("gives no credit for a period begun before added sites were charged", async function () {
+      await User.set(this.user.uid, {
+        subscription: subscription({
+          current_period_start: decreaseSubscription.CHARGED_FROM - 60,
+        }),
+      });
+
+      await decreaseSubscription(this.user.uid);
+
+      expect(this.update.calls.argsFor(0)[1].proration_behavior).toBe("none");
     });
 
     it("is not reduced twice", async function () {
@@ -192,7 +220,7 @@ describe("scheduler resume-blog-removal", function () {
       expect(this.update).toHaveBeenCalledTimes(2);
       expect((await removalBilling.pending()).length).toBe(1);
 
-      this.update.and.callFake(async (customer, id, change) =>
+      this.update.and.callFake(async (id, change) =>
         subscription({ quantity: change.quantity })
       );
       expect((await resume(this.later)).billed).toEqual([this.blog.id]);

@@ -3,6 +3,7 @@ const hashes = require("../util/hashes");
 const localContentHash = require("../util/localContentHash");
 const join = require("path").join;
 const clfdate = require("helper/clfdate");
+const statusPath = require("clients/util/statusPath");
 const upload = require("../util/upload");
 const {
   isDotfileOrDotfolder,
@@ -201,13 +202,18 @@ function insufficientSpaceError(message) {
 
 function publishTransferStatus(progress, publish, path) {
   if (!progress) {
-    publish("Transferring " + path);
+    publish("Uploading " + statusPath(path));
     return;
   }
 
   progress.current += 1;
   publish(
-    "(" + progress.current + "/" + progress.total + ") Transferring " + path
+    "(" +
+      progress.current +
+      "/" +
+      progress.total +
+      ") Uploading " +
+      statusPath(path)
   );
 }
 

@@ -126,12 +126,31 @@ function harness(count, { canContinue = async () => {} } = {}) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+// Polls until the condition holds, so a slow runner cannot make a spec read
+// state before the work it expects has started
+const waitFor = async (condition, timeout = 5000) => {
+  const start = Date.now();
+  while (!condition()) {
+    if (Date.now() - start > timeout) throw new Error("Timed out waiting");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+};
+
+// Opens a gate once the download or update holding it has started
+const release = async (gates, key) => {
+  await waitFor(() => gates.has(key));
+  gates.get(key)();
+};
+
+const started = (h, prefix) =>
+  h.events.filter((e) => e.startsWith(prefix)).length;
+
 describe("google-drive sync() overlaps downloads with builds", function () {
   it("starts the next download while the previous file builds, and builds one at a time in order", async function () {
     const h = harness(3);
     const done = h.run();
 
-    await settle();
+    await waitFor(() => started(h, "download start") === 3);
     // Every download has started, though nothing has finished
     expect(h.events).toEqual([
       "download start 0",
@@ -139,13 +158,14 @@ describe("google-drive sync() overlaps downloads with builds", function () {
       "download start 2",
     ]);
 
-    h.downloadGates.get("0")();
-    await settle();
-    expect(h.events).toContain("update start /file0.txt");
+    await release(h.downloadGates, "0");
+    await waitFor(() => h.events.includes("update start /file0.txt"));
 
     // The second and third downloads finish while the first build is open
-    h.downloadGates.get("1")();
-    h.downloadGates.get("2")();
+    await release(h.downloadGates, "1");
+    await release(h.downloadGates, "2");
+    await waitFor(() => h.events.includes("download end 2"));
+    await waitFor(() => h.events.includes("download end 1"));
     await settle();
     expect(h.events).toContain("download end 1");
     expect(h.events).toContain("download end 2");
@@ -154,7 +174,7 @@ describe("google-drive sync() overlaps downloads with builds", function () {
 
     for (const path of ["/file0.txt", "/file1.txt", "/file2.txt"]) {
       await settle();
-      h.updateGates.get(path)();
+      await release(h.updateGates, path);
     }
 
     const summary = await done;
@@ -176,10 +196,10 @@ describe("google-drive sync() overlaps downloads with builds", function () {
     const h = harness(3);
     const done = h.run();
 
-    await settle();
+    await waitFor(() => h.downloadGates.size === 3);
     // All three transfers are in flight, and finish together
-    for (const id of ["0", "1", "2"]) h.downloadGates.get(id)();
-    await settle();
+    for (const id of ["0", "1", "2"]) await release(h.downloadGates, id);
+    await waitFor(() => started(h, "write end") === 3);
 
     expect(h.events.filter((e) => e.startsWith("download start")).length).toBe(
       3
@@ -194,7 +214,7 @@ describe("google-drive sync() overlaps downloads with builds", function () {
 
     for (let i = 0; i < 3; i++) {
       await settle();
-      h.updateGates.get("/file" + i + ".txt")();
+      await release(h.updateGates, "/file" + i + ".txt");
     }
     await done;
   });
@@ -203,16 +223,15 @@ describe("google-drive sync() overlaps downloads with builds", function () {
     const h = harness(6);
     const done = h.run();
 
+    await waitFor(() => started(h, "download start") === 4);
     await settle();
-    expect(h.events.filter((e) => e.startsWith("download start")).length).toBe(
-      4
-    );
+    expect(started(h, "download start")).toBe(4);
 
     for (let i = 0; i < 6; i++) {
       await settle();
-      h.downloadGates.get(String(i))();
+      await release(h.downloadGates, String(i));
       await settle();
-      h.updateGates.get("/file" + i + ".txt")();
+      await release(h.updateGates, "/file" + i + ".txt");
     }
     await done;
     expect(h.events.filter((e) => e.startsWith("download start")).length).toBe(
@@ -231,17 +250,16 @@ describe("google-drive sync() overlaps downloads with builds", function () {
     });
     const done = h.run();
 
+    await waitFor(() => started(h, "download start") === 4);
     await settle();
-    expect(h.events.filter((e) => e.startsWith("download start")).length).toBe(
-      4
-    );
+    expect(started(h, "download start")).toBe(4);
 
-    h.downloadGates.get("0")();
+    await release(h.downloadGates, "0");
     await settle();
     // The 5th download is next in line and is refused
     expect(h.events).not.toContain("download start 4");
     // The walk waits for the downloads still running before it returns
-    for (const id of ["1", "2", "3"]) h.downloadGates.get(id)();
+    for (const id of ["1", "2", "3"]) await release(h.downloadGates, id);
     expect(await done).toBe(false);
     expect(h.events.some((e) => e.startsWith("update start"))).toBe(false);
     expect(h.applied).toEqual([]);
@@ -263,17 +281,17 @@ describe("google-drive sync() overlaps downloads with builds", function () {
     });
 
     await settle();
-    h.downloadGates.get("0")();
+    await release(h.downloadGates, "0");
     await settle();
 
     // The walk has stopped, but downloads 1 and 2 are still running
     expect(settled).toBe(false);
 
-    h.downloadGates.get("1")();
+    await release(h.downloadGates, "1");
     await settle();
     expect(settled).toBe(false);
 
-    h.downloadGates.get("2")();
+    await release(h.downloadGates, "2");
     expect(await done).toBe(false);
     expect(h.events.indexOf("download end 2")).toBeGreaterThan(-1);
     expect(h.events.some((e) => e.startsWith("update start"))).toBe(false);

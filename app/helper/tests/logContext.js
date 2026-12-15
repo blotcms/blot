@@ -46,7 +46,10 @@ describe("logContext", function () {
       });
 
     await Promise.all([request("r1", 5), request("r2", 1)]);
-    expect(seen).toEqual(["done req=r2", "done req=r1"]);
+
+    // Which request finishes first is up to the timers, so only check that
+    // each line carries its own request's id
+    expect(seen.slice().sort()).toEqual(["done req=r1", "done req=r2"]);
   });
 
   it("ends a console line with the fields the line doesn't already have", function () {

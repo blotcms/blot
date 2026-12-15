@@ -1,9 +1,9 @@
 var colors = require("colors/safe");
 var eachUser = require("../each/user");
 var getConfirmation = require("../util/getConfirmation");
-var Delete = require("dashboard/account/delete");
 var Blog = require("models/blog");
 var removal = require("models/user/removal");
+var deletionWarning = require("models/user/deletionWarning");
 
 var argv = process.argv.slice(2);
 var FAST_MODE = argv.indexOf("-fast") !== -1 || argv.indexOf("--fast") !== -1;
@@ -30,16 +30,6 @@ if (HELP_FLAG) {
 
 function overdueFor(user) {
   return removal.overdueFor(user);
-}
-
-// Runs one of the Delete steps (callback-style); rejects with its error
-function runStep(step, req, res) {
-  return new Promise(function (resolve, reject) {
-    step(req, res, function (err) {
-      if (err) return reject(err);
-      resolve();
-    });
-  });
 }
 
 function describeUser(candidate, blogs) {
@@ -96,17 +86,14 @@ function logUserError(user, action, err) {
   );
 }
 
+// The same checks as the daily job just before it removes an account: still
+// closed, still due, and Stripe and PayPal agree
 async function deleteAccount(user) {
-  var req = { user: user };
-  var res = {};
+  var fresh = await removal.confirmRemoval(user.uid);
 
-  for (const step of [
-    Delete.exports.subscription,
-    Delete.exports.blogs,
-    Delete.exports.user,
-  ]) {
-    await runStep(step, req, res);
-  }
+  if (fresh.keep) throw new Error("kept, " + fresh.keep);
+
+  await removal.deleteAccount(fresh.user);
 }
 
 async function collectCandidates() {
@@ -143,6 +130,25 @@ async function collectCandidates() {
     var candidate = removal.removalCandidate(user, overdue);
 
     if (!candidate) return;
+
+    // Not until the daily job has warned the customer and the date the
+    // warning gave has come (confirmRemoval checks this again)
+    var held;
+
+    try {
+      held = await deletionWarning.holdReason(
+        user.uid,
+        removal.deletionDueAt(user, overdue)
+      );
+    } catch (err) {
+      logUserError(user, "checking the deletion warning for", err);
+      return;
+    }
+
+    if (held) {
+      console.log(colors.dim("Not yet " + user.email + ": " + held));
+      return;
+    }
 
     await withBlogs(user, candidate);
   });

@@ -76,11 +76,13 @@ const withRetries = async (label, operation, options = {}) => {
 // appear (watcher/index.js). It, and any upload into a folder that appeared
 // in the last minute (newFolders.js), is pushed with fromDirectoryWalk, so
 // Blot leaves it out of its live lag.
+// options.reservation and options.likelyUnchanged: for the count of changes
+// left that Blot is told of (pathOrder.js takeTurn).
 const performAction = async (
   blogID,
   pathInBlogDirectory,
   action,
-  { fromWalk = false } = {}
+  { fromWalk = false, reservation, likelyUnchanged = false } = {}
 ) => {
   const validActions = ["upload", "remove", "mkdir"];
 
@@ -102,6 +104,7 @@ const performAction = async (
       clfdate(),
       `Skipping ${action}: Blot made this change, blogID: ${blogID}, path: ${pathInBlogDirectory}`
     );
+    if (reservation) reservation.take();
     return;
   }
 
@@ -119,12 +122,16 @@ const performAction = async (
   const limiter = getLimiterForBlogID(blogID);
 
   // Taken before the first await, so turns follow the order of the events
-  const turn = takeTurn(blogID, pathInBlogDirectory);
+  const turn = takeTurn(blogID, pathInBlogDirectory, {
+    reservation,
+    likelyUnchanged,
+  });
 
   try {
     await turn.ready;
     return await runAction(limiter, blogID, pathInBlogDirectory, action, {
       fromWalk,
+      turn,
     });
   } finally {
     turn.done();
@@ -145,12 +152,12 @@ const runAction = (limiter, blogID, pathInBlogDirectory, action, options) =>
           // if it comes back with the same size and mtime
           forgetPath(blogID, pathInBlogDirectory);
           await withRetries(`remove ${blogID}/${pathInBlogDirectory}`, () =>
-            remove(blogID, pathInBlogDirectory)
+            remove(blogID, pathInBlogDirectory, { turn: options.turn })
           );
         } else if (action === "mkdir") {
           const created = await withRetries(
             `mkdir ${blogID}/${pathInBlogDirectory}`,
-            () => mkdir(blogID, pathInBlogDirectory)
+            () => mkdir(blogID, pathInBlogDirectory, { turn: options.turn })
           );
           recordDirectory(blogID, pathInBlogDirectory);
           return created;

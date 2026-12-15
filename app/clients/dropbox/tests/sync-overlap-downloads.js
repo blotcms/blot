@@ -1,5 +1,6 @@
-// Downloads run alongside the updates of earlier files, a few at a time, with
-// the writes into the folder one at a time.
+// Downloads run a few at a time, with the writes into the folder one at a
+// time, and each file is queued to build (folder.queue) once its download has
+// finished, in the order of the changes.
 describe("dropbox sync/index overlapping downloads", function () {
   const syncPath = require.resolve("../sync");
   const lockPath = require.resolve("sync");
@@ -47,9 +48,9 @@ describe("dropbox sync/index overlapping downloads", function () {
       size: 1,
     }));
 
-  // download(source, options) and update(path) are the stubs under test; the
+  // download(source, options) and queue(path) are the stubs under test; the
   // sync resolves (or rejects) with their record in `events`
-  function run({ entries, download, update }) {
+  function run({ entries, download, queue }) {
     const events = [];
 
     require.cache[lockPath] = {
@@ -58,14 +59,11 @@ describe("dropbox sync/index overlapping downloads", function () {
           signal: new AbortController().signal,
           log: function () {},
           status: function () {},
-          update: async (path) => {
-            events.push("update start " + path);
-            try {
-              if (update) await update(path);
-            } finally {
-              events.push("update end " + path);
-            }
+          queue: async (path) => {
+            events.push("queue " + path);
+            if (queue) await queue(path);
           },
+          expect: async () => {},
         });
       },
     };
@@ -101,42 +99,32 @@ describe("dropbox sync/index overlapping downloads", function () {
     return { events, done: sync({ id: "blog_overlapdownloads" }) };
   }
 
-  it("starts later downloads before the first update finishes, with updates in order and one at a time", async function () {
+  it("queues each file once its download has finished, in order", async function () {
     let releaseFirst;
-    const firstUpdate = new Promise((resolve) => (releaseFirst = resolve));
-    let updating = 0;
-    let overlapped = false;
-
+    const firstDownload = new Promise((resolve) => (releaseFirst = resolve));
     const { events, done } = run({
       entries: files(3),
-      download: () => wait(5),
-      update: async (path) => {
-        if (++updating > 1) overlapped = true;
-        if (path === "f0.txt") await firstUpdate;
+      download: async (source) => {
+        if (source === "/f0.txt") await firstDownload;
         else await wait(1);
-        updating--;
       },
     });
 
-    // The first update is held open; wait for it to have started as well as
-    // for the later download, as either can come first
-    await until(
-      () =>
-        events.includes("download start /f2.txt") &&
-        events.includes("update start f0.txt")
-    );
-    expect(events).not.toContain("update end f0.txt");
+    // The later downloads finish while the first is held open, but nothing
+    // is queued before it
+    await until(() => events.includes("download end /f2.txt"));
+    expect(events.filter((e) => e.startsWith("queue"))).toEqual([]);
 
     releaseFirst();
     await done;
 
-    const updates = events.filter((e) => e.startsWith("update start"));
-    expect(updates).toEqual([
-      "update start f0.txt",
-      "update start f1.txt",
-      "update start f2.txt",
-    ]);
-    expect(overlapped).toBe(false);
+    const queued = events.filter((e) => e.startsWith("queue"));
+    expect(queued).toEqual(["queue f0.txt", "queue f1.txt", "queue f2.txt"]);
+    for (const name of ["f0", "f1", "f2"]) {
+      expect(events.indexOf("queue " + name + ".txt")).toBeGreaterThan(
+        events.indexOf("download end /" + name + ".txt")
+      );
+    }
   });
 
   it("downloads at most 4 files at once", async function () {
@@ -193,7 +181,7 @@ describe("dropbox sync/index overlapping downloads", function () {
         await wait(60);
         running--;
       },
-      update: async () => {
+      queue: async () => {
         throw err;
       },
     });

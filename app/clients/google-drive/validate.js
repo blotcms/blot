@@ -124,9 +124,10 @@ const walkWithLock = async (blogID, publish, options) => {
     // inside run its writes throw. The blog is going, so there is nothing
     // to report.
     const summary = await folder.run(() =>
-      sync(blogID, publish, folder.update, {
+      sync(blogID, publish, folder.queue, {
         ...options,
         signal: folder.signal,
+        expectMore: folder.expectMore,
       })
     );
     return folder.signal.aborted ? NOT_ELIGIBLE : summary;

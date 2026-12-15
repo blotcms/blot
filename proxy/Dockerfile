@@ -9,7 +9,7 @@
 # advisories check) fails if a default creeps back in.
 #
 # OpenResty is compiled in the `openresty` stage the way the official
-# openresty/openresty:alpine image is (docker-openresty tag 1.31.8.1-0,
+# openresty/openresty:alpine image is (docker-openresty tag 1.31.9.1-0,
 # alpine/Dockerfile: same configure flags and bundled PCRE2; OpenSSL follows
 # openresty-packaging, 3.5.9, where that image lags at 3.5.8), with every
 # download checked against a pinned sha256. The `-fat` variant's extras are
@@ -350,4 +350,5 @@ COPY build/data/latest/cdn-ips.conf /etc/openresty/cdn-ips.default.conf
 COPY build/data/latest/wildcard_cert.lua /etc/openresty/wildcard_cert.lua
 COPY build/data/latest/ban.lua /etc/openresty/ban.lua
 COPY build/data/latest/diskcache.lua /etc/openresty/diskcache.lua
+COPY build/data/latest/node_health.lua /etc/openresty/node_health.lua
 COPY build/data/latest/html /etc/openresty/html

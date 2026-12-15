@@ -180,6 +180,34 @@ function seizedKey(blogID) {
 
 const SEIZED_TTL_MS = 10 * 60 * 1000;
 
+// Set for a short while by anything that finds the lock held and will try
+// again: a take() whose first attempt failed, and a webhook which left a
+// follow-up sync (clients/util/followUpSync.js). The build queue's slices
+// (./buildQueue.js) read it between builds and give the lock up early, so a
+// new change isn't stuck behind a backlog of builds.
+function wantedKey(blogID) {
+  return "blog:" + blogID + ":lock:wanted";
+}
+
+const WANTED_TTL_MS = 30 * 1000;
+
+// Never rejects: the marker only makes a slice end sooner
+async function want(blogID) {
+  try {
+    await client.set(wantedKey(blogID), "1", { PX: WANTED_TTL_MS });
+  } catch (err) {
+    console.log(clfdate(), "[LOCK] could not mark as wanted", blogID, err);
+  }
+}
+
+async function isWanted(blogID) {
+  return (await client.exists(wantedKey(blogID))) > 0;
+}
+
+async function clearWanted(blogID) {
+  await client.del(wantedKey(blogID));
+}
+
 function cancelledError(lockKey, reason) {
   const err = new Error("Lock is wanted for " + reason + ": " + lockKey);
   err.code = "ELOCKED";
@@ -208,6 +236,24 @@ async function lock(blogID, options = {}) {
   const cancelLockKey = cancelKey(blogID);
   const token = randomUUID() + ":" + Date.now();
 
+  // node-a in a unit only serves (helper/servesOnly, #2990), so a build that
+  // blocks or crashes can't hold up published sites. Whatever wants a folder
+  // lock there is a path that should have gone to node-b: refuse it, and log
+  // the stack so it can be found and moved.
+  if (servesOnly()) {
+    const err = new Error(
+      "Not taking a folder lock in a serving-only process: " + lockKey
+    );
+    err.code = "ESERVESONLY";
+    console.error(
+      clfdate(),
+      "[LOCK] refused in a serving-only process",
+      blogID,
+      err.stack
+    );
+    throw err;
+  }
+
   setupProbe();
 
   let acquired = false;
@@ -219,6 +265,8 @@ async function lock(blogID, options = {}) {
       arguments: [token, String(ttl)],
     });
     if (acquired) break;
+    // Someone holds it: ask them to let go soon, if they are a build slice
+    if (attempt === 0 && retries > 0) await want(blogID);
   }
 
   if (!acquired) {
@@ -382,18 +430,6 @@ async function lock(blogID, options = {}) {
     }
   }
 
-  // node-a in a unit only serves (helper/servesOnly, #2990): whatever takes
-  // a folder lock there is a path that should have gone to node-b. Logged
-  // with its stack, so it can be found and moved; to be refused once none
-  // remain.
-  if (servesOnly())
-    console.error(
-      clfdate(),
-      "[LOCK] taken in a serving-only process",
-      blogID,
-      new Error("Folder lock taken here").stack
-    );
-
   held.add(handle);
   return handle;
 }
@@ -473,6 +509,11 @@ module.exports = {
   seizedKey,
   wasSeized,
   forceRelease,
+  wantedKey,
+  want,
+  isWanted,
+  clearWanted,
+  WANTED_TTL_MS,
   heldCount,
   releaseAll,
   stopAcquiring,

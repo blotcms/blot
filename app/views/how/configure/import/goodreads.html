@@ -1,0 +1,42 @@
+<h1 class="import-method-title">
+  Goodreads
+</h1>
+
+<p>
+  You can import the book reviews you wrote on Goodreads by exporting your library from Goodreads, then using Blot’s <a href="/sites/default/import/goodreads"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Goodreads</span></a> tool on the dashboard.
+</p>
+
+<div class="sync-illustration" role="img" aria-label="Importing from Goodreads into Blot">
+  <img class="sync-illustration-client" src="{{#cdn}}/images/configure/goodreads.svg{{/cdn}}" alt="" aria-hidden="true" />
+  {{> import-illustration}}
+</div>
+
+<h2>Export your library</h2>
+
+<p>
+  On Goodreads, open <strong>My Books</strong>, choose <strong>Import and export</strong> on the left, then <strong>Export Library</strong>. Goodreads takes a minute to prepare the file. Download <code>goodreads_library_export.csv</code> once it is ready. It lists every book on your shelves, but only the ones you wrote a review for are imported.
+</p>
+
+<h2>Run the importer</h2>
+
+<p>
+  On your dashboard, open <a href="/sites/default/import/goodreads"><span class="ui-action"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" ><path d="m12.687 9 1.173-1.233a.75.75 0 0 0-1.087-1.034l-2.378 2.5a.75.75 0 0 0 0 1.034l2.378 2.5a.75.75 0 1 0 1.087-1.034L12.687 10.5h3.25a.75.75 0 0 0 0-1.5h-3.25Z"/><path d="M1.75 0A1.75 1.75 0 0 0 0 1.75v10.5A1.75 1.75 0 0 0 1.75 14H9c1 0 1-1.5 0-1.5H1.75a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25H5a.25.25 0 0 1 .2.1l.9 1.2c.33.44.85.7 1.4.7h6.75a.25.25 0 0 1 .25.25v.75c0 1 1.5 1 1.5 0v-.75A1.75 1.75 0 0 0 14.25 2H7.5a.25.25 0 0 1-.2-.1L6.4.7C6.07.26 5.55 0 5 0H1.75Z"/></svg> Import from Goodreads</span></a> and upload the CSV file. Choose whether the files go straight into a folder on your site or into a ZIP to download. You can download the ZIP either way.
+</p>
+
+<h2>What is imported</h2>
+
+<p>
+  Each review becomes a <a href="/how/files">post</a> titled with the book and its author, such as “Middlemarch by George Eliot”. The post starts with your rating as stars, followed by your review, with its paragraphs, links and <em>emphasis</em> kept. Its <a href="/how/metadata#date">date</a> is the day you finished the book, or the day you added it if there is none. Your shelves become <a href="/how/metadata#tags">tags</a>, and your rating and the book’s ISBN are kept in <code>Rating</code> and <code>ISBN</code> <a href="/how/metadata">metadata</a> fields.
+</p>
+
+<p>
+  Books you only shelved or rated without writing a review are left out, and so are your private notes.
+</p>
+
+{{> import_after}}
+
+<h2>Other importers</h2>
+
+<p>Blot can also import from:</p>
+
+{{> import_list}}

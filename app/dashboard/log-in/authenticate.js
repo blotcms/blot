@@ -10,4 +10,8 @@ module.exports = function authenticate(req, res, user) {
   });
 
   req.session.uid = user.uid;
+
+  // A session which signed in before the account last ended its sessions
+  // is signed out (models/user/sessions)
+  req.session.authenticatedAt = Date.now();
 };

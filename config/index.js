@@ -67,6 +67,11 @@ module.exports = {
   // (scripts/development/worktrees.md); it skips the scheduler, sync clients
   // and the start email.
   preview: process.env.BLOT_PREVIEW === "true",
+  // Which checkout this process runs from in development: a preview slot's
+  // container (blot-container-a…e) or the main stack. Every container sees
+  // its checkout at /usr/src/app, so paths can't tell them apart; this names
+  // the build lock and caches they keep in the shared tmp directory
+  checkout: process.env.CONTAINER_NAME || "main",
   // The label for this process in logs, alerts and the per-process Redis
   // keys. In a unit, <unit>/node-a for the main process and <unit>/node-b for
   // the worker child it forks. Otherwise map 'blot-container-<container-name>'
@@ -149,35 +154,28 @@ module.exports = {
     },
   },
 
+  // Tumblr's v2 API (the Tumblr importer), which answers requests from our
+  // servers where the keyless v1 API refuses them (429). Only the consumer
+  // key: public posts need no OAuth.
+  tumblr: {
+    key: process.env.BLOT_TUMBLR_KEY,
+  },
+
+  // A read-only updown.io API key, for whether the service is up in the
+  // public footer (site/service-status.js)
+  updown: {
+    key: process.env.BLOT_UPDOWN_API_KEY,
+  },
+
   stripe: {
     key: process.env.BLOT_STRIPE_KEY,
     secret: process.env.BLOT_STRIPE_SECRET,
     // When set, incoming Stripe webhooks are verified against this signing
-    // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset to
-    // skip verification, preserving the previous behaviour.
+    // secret (see app/dashboard/webhooks/stripe_webhook). Leave it unset in
+    // development to skip verification; production requires it.
     webhook_secret: process.env.BLOT_STRIPE_WEBHOOK_SECRET,
-    // Ensure that each monthly plan has a corresponding
-    // annual plan, and vice versa, and that these IDs
-    // correspond to plans on Stripe in both live and
-    // test modes when you change Blot's price.
-    plan: "monthly_6",
-
-    plan_map: {
-      yearly_30: "monthly_3",
-      monthly_3: "yearly_30",
-
-      yearly_20: "monthly_2",
-      monthly_2: "yearly_20",
-
-      yearly_44: "monthly_4",
-      monthly_4: "yearly_44",
-
-      yearly_55: "monthly_5",
-      monthly_5: "yearly_55",
-
-      monthly_6: "yearly_72",
-      yearly_72: "monthly_6",
-    },
+    // Blot's plans and prices are in config/billing/prices.js, read through
+    // app/models/plans
   },
 
   // Whether the pandoc converters are loaded. Its heap and time limits are
@@ -232,16 +230,8 @@ module.exports = {
     // Leave it unset to skip verification, preserving the previous behaviour.
     webhook_id: process.env.BLOT_PAYPAL_WEBHOOK_ID,
 
-    plan: process.env.BLOT_PAYPAL_MONTHLY_6,
-
-    plans: {
-      monthly_4: process.env.BLOT_PAYPAL_MONTHLY_4,
-      yearly_44: process.env.BLOT_PAYPAL_YEARLY_44,
-      monthly_5: process.env.BLOT_PAYPAL_MONTHLY_5,
-      yearly_55: process.env.BLOT_PAYPAL_YEARLY_55,
-      monthly_6: process.env.BLOT_PAYPAL_MONTHLY_6,
-      yearly_72: process.env.BLOT_PAYPAL_YEARLY_72,
-    },
+    // The plan ids are in config/billing/prices.js, which reads the older
+    // ones from BLOT_PAYPAL_MONTHLY_4 and the like
 
     api_base: `https://api.${
       environment === "development" ? "sandbox." : ""
@@ -262,6 +252,13 @@ module.exports = {
 
   session: {
     secret: process.env.BLOT_SESSION_SECRET,
+  },
+
+  security: {
+    // Encrypts two-factor secrets and hashes backup codes
+    // (models/user/totp/secret.js). Must stay the same across processes and
+    // restarts: changing it stops every authenticator app working.
+    totp_secret: process.env.BLOT_TOTP_ENCRYPTION_SECRET,
   },
 
   youtube: {
@@ -309,10 +306,25 @@ module.exports = {
     // The budget of the host's cache, scratch space for pushes included,
     // across every process
     cache_bytes: 50 * 1024 * 1024 * 1024,
+    // The most bytes of pack one push may carry, the ceiling of the push
+    // limit: a push may also be at most half of cache_bytes
+    // (app/clients/git/served/receive.js). The proxy's body limit for git
+    // requests is this plus a margin (proxy/build/locals.js), so a push over
+    // it is refused by Blot, in words git shows, before nginx's bare 413.
+    max_push_bytes: 1900 * 1024 * 1024,
     // Besides its budget, the cache gives space back, and refuses new
     // entries and scratch, while the disk it is on has less free than this
     // (as folder_cache does)
     min_free_percent: 10,
+    // How long a socket to S3 may go with no bytes before the request fails
+    // (a TimeoutError, which the store retries where it retries a failed
+    // read and otherwise fails the operation with). A push holds the blog's
+    // ref lock and a sync holds its folder lock while they wait on S3, so a
+    // stalled connection must not hold them for the shared client's two
+    // minutes. It is idle time, not the length of a request: a clone's long
+    // ranged reads and a push's packs keep it from firing while bytes move.
+    // S3 answers a request in well under a second and streams steadily.
+    s3_socket_timeout_ms: 45 * 1000,
   },
 
   // The content cache of the S3 backend of storage/folder

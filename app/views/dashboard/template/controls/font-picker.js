@@ -1,7 +1,14 @@
 let instance;
 
-function createFontPicker() {
-  let container = document.querySelector("[data-template-font-picker]");
+// The list of fonts (controls/font-picker-popup.html) that every font
+// control on the page opens. The template editor has one, at the end of the
+// page. The brochure's template pages (js/template-customise.js) make one
+// for each template shown, inside the control's own part of the page, since
+// in the modal <dialog> nothing outside it can be clicked: there it is
+// positioned against the window (fixed), and once the page around it is
+// replaced it stops listening to the document.
+function createFontPicker(container, options) {
+  const fixed = !!(options && options.fixed);
 
   if (!container) {
     container = document.createElement("div");
@@ -12,9 +19,11 @@ function createFontPicker() {
       "<div data-font-picker-filters></div><div data-font-picker-options></div>";
   }
 
-  if (container.parentElement !== document.body) {
+  if (!fixed && container.parentElement !== document.body) {
     document.body.appendChild(container);
   }
+
+  if (fixed) container.style.position = "fixed";
 
   if (!container.hasAttribute("tabindex")) {
     container.setAttribute("tabindex", "-1");
@@ -88,14 +97,34 @@ function createFontPicker() {
     }
   };
 
+  // The current font is marked pressed
+  const highlightSelection = (id) => {
+    optionButtons.forEach((button) => {
+      const current = !!id && button.dataset.fontOptionId === id;
+      button.setAttribute("aria-pressed", current ? "true" : "false");
+    });
+  };
+
   const position = (anchor) => {
     if (!anchor) return;
 
     const rect = anchor.getBoundingClientRect();
-    const scrollY = window.scrollY || window.pageYOffset;
-    const scrollX = window.scrollX || window.pageXOffset;
+    const scrollY = fixed ? 0 : window.scrollY || window.pageYOffset;
+    const scrollX = fixed ? 0 : window.scrollX || window.pageXOffset;
 
-    const top = scrollY + rect.bottom + 6;
+    let top = scrollY + rect.bottom + 6;
+
+    // A fixed list can't be scrolled to, so it fits in the window: above
+    // its trigger when there is more room there, and no taller than the room
+    if (fixed) {
+      const below = window.innerHeight - rect.bottom - 14;
+      const above = rect.top - 14;
+      container.style.maxHeight = "";
+      const height = container.offsetHeight;
+      const room = height > below && above > below ? above : below;
+      container.style.maxHeight = Math.max(room, 120) + "px";
+      if (room === above) top = rect.top - 6 - Math.min(height, room);
+    }
 
     const filterWidth = filtersRoot ? filtersRoot.scrollWidth + 2 : 0;
     container.style.width = Math.max(rect.width, filterWidth) + "px";
@@ -157,7 +186,7 @@ function createFontPicker() {
     activeContext = context;
     container.hidden = false;
     container.setAttribute("aria-hidden", "false");
-    // highlightSelection(context.currentValue);
+    highlightSelection(context.currentValue);
 
     requestAnimationFrame(() => {
       position(context.anchor);
@@ -193,11 +222,16 @@ function createFontPicker() {
         html: button.innerHTML.trim(),
       };
 
+      const anchor = activeContext.anchor;
+      const hadFocus = container.contains(document.activeElement);
+
       if (activeContext.onSelect) {
         activeContext.onSelect(option);
       }
 
       hide();
+      // Keyboard users picked this option from inside the list
+      if (hadFocus && anchor) anchor.focus();
     });
   });
 
@@ -207,21 +241,48 @@ function createFontPicker() {
 
   applyFilter(currentFilter);
 
-  document.addEventListener("click", (event) => {
+  const onDocumentClick = (event) => {
+    if (removed()) return;
     if (!activeContext) return;
     const anchor = activeContext.anchor;
     if (container.contains(event.target)) return;
     if (anchor && anchor.contains(event.target)) return;
     hide();
+  };
+
+  const onDocumentKeydown = (event) => {
+    if (removed()) return;
+    if (event.key === "Escape") {
+      const anchor = activeContext && activeContext.anchor;
+      const hadFocus = container.contains(document.activeElement);
+      hide();
+      if (hadFocus && anchor) anchor.focus();
+    }
+  };
+
+  document.addEventListener("click", onDocumentClick);
+  document.addEventListener("keydown", onDocumentKeydown);
+
+  // Leaving the list by keyboard (Tab out) closes it, like leaving the trigger
+  container.addEventListener("focusout", (event) => {
+    const next = event.relatedTarget;
+    if (!activeContext || !next) return;
+    if (container.contains(next)) return;
+    if (activeContext.anchor && activeContext.anchor.contains(next)) return;
+    scheduleHide();
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      hide();
-    }
-  });
+  // The list is at the end of the page, so a keyboard user opening it from
+  // its trigger is moved into it.
+  const focusFirst = () => {
+    const first = optionButtons.find(
+      (button) => button.style.display !== "none"
+    );
+    if (first) first.focus();
+  };
 
   const reposition = () => {
+    if (removed()) return;
     if (activeContext) {
       position(activeContext.anchor);
     }
@@ -230,18 +291,36 @@ function createFontPicker() {
   window.addEventListener("resize", reposition);
   window.addEventListener("scroll", reposition, true);
 
+  // A fixed picker goes with the page it was made for: once that is
+  // replaced, it stops listening. The editor's is never removed.
+  function removed() {
+    if (!fixed || container.isConnected) return false;
+    document.removeEventListener("click", onDocumentClick);
+    document.removeEventListener("keydown", onDocumentKeydown);
+    window.removeEventListener("resize", reposition);
+    window.removeEventListener("scroll", reposition, true);
+    return true;
+  }
+
   return {
+    element: container,
     show,
     hide,
     scheduleHide,
     cancelHide,
+    focusFirst,
   };
 }
 
+// The template editor's picker, made once
 module.exports = function getFontPicker() {
   if (!instance) {
-    instance = createFontPicker();
+    instance = createFontPicker(
+      document.querySelector("[data-template-font-picker]")
+    );
   }
 
   return instance;
 };
+
+module.exports.createFontPicker = createFontPicker;

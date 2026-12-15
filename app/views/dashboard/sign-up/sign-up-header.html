@@ -1,7 +1,15 @@
-<p style="margin-top: 0;">
-  <strong style="font-weight: 600;">Sign up</strong>
-  <span style="color: var(--medium-text-color);">
-    &nbsp;&rarr;&nbsp; Create site
-  </span>
-</p>
-<br>
+<!-- The page's heading, for screen readers, then where this step is in
+     signing up: Sign up, an arrow, then Create website, this step's name
+     the darker
+     (dashboard/sign-up/steps.js, css/authenticate.css) -->
+<h1 class="visually-hidden">Sign up</h1>
+<ol class="sign-up-steps" aria-label="Steps">
+  {{#signupSteps}}
+  <li class="sign-up-step is-{{state}}" aria-current="{{ariaCurrent}}">{{#done}}<span class="visually-hidden">Done: </span>{{/done}}{{label}}</li>
+  {{/signupSteps}}
+</ol>
+
+<!-- The template picked with "Use this template", under the steps on every
+     step but the payment form, which shows it under the price
+     (sign-up-template.html, dashboard/sign-up/index.js) -->
+{{^templateUnderPrice}}{{> sign-up-template}}{{/templateUnderPrice}}

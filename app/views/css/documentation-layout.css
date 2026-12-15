@@ -1,0 +1,1028 @@
+html:has(.documentation-layout) {
+  overflow-y: scroll;
+}
+
+html:has(.documentation-layout)::-webkit-scrollbar {
+  width: 6px;
+}
+
+html:has(.documentation-layout)::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: rgb(0 0 0 / 24%);
+}
+
+.documentation-layout {
+  --documentation-gutter: 16px;
+  --text-color: #111;
+  display: grid;
+  /* Equal outer columns, so the article is centred in the window whatever
+     the sidebar beside it. Wider, four columns (below) */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 582px) minmax(0, 1fr);
+  align-items: start;
+  /* Under the header (partials/header.css), inside the page's margins */
+  margin: 0 var(--page-margin);
+  padding: 24px 0 0;
+  color: var(--text-color);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -.09008px;
+}
+
+.documentation-layout .documentation-article {
+  grid-column: 2;
+  width: auto;
+  min-width: 0;
+  margin-inline: var(--documentation-gutter);
+}
+
+/* Wide enough for the page's grid: four equal columns a gutter apart, the
+   sidebar in column 1, the article across columns 2 and 3, and On this
+   page in column 4. The header's links (partials/header.css) start on
+   column 2's edge too */
+@media (min-width: 1081px) {
+  .documentation-layout {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    /* The first line 136px down, clear of the header's fade */
+    margin-top: 40px;
+    padding-top: 0;
+  }
+
+  .documentation-layout .documentation-article {
+    grid-column: 2 / span 2;
+    margin-inline: 0;
+    /* How far what reaches across column 4 (the section hairlines, rows
+       of tiles and cards) runs past the article's right edge: a column
+       and a gutter, which is half the article and half a gutter. Pages
+       with something in column 4 keep to the article */
+    --wide-overhang: calc(-50% - var(--page-gutter) / 2);
+  }
+
+  .documentation-layout .documentation-article.js-toc-content {
+    --wide-overhang: 0px;
+  }
+
+  .documentation-article > p,
+  .documentation-article > .steps {
+    max-width: 680px;
+  }
+
+  .documentation-article > background,
+  .documentation-article > ul.ignore-file,
+  .documentation-article > ul.clients,
+  .documentation-article > ul.card-list {
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /* Tiles (css/card-grid.css) half a column wide, four across the
+     article, a gutter apart both ways, so every tile's edge is a column's
+     edge or its middle */
+  .documentation-article > ul.card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--page-gutter);
+    width: auto;
+    max-width: none;
+    margin: 16px 0 0;
+  }
+
+  .documentation-article > ul.card-grid li {
+    width: auto;
+    padding: 0;
+  }
+
+  /* Room for the longest name, Word Documents, on one line. Not the
+     compact tiles (how/import_list.html), whose logos sit left and keep
+     their padding (css/card-grid.css) */
+  .documentation-article > ul.card-grid:not(.card-grid-compact) a {
+    padding-inline: 2px;
+  }
+
+  /* The compact ones a little tighter, so Squarespace fits */
+  .documentation-article > ul.card-grid-compact a {
+    gap: 8px;
+    padding-inline: 12px 6px;
+  }
+}
+
+/* The narrowest tiles, just above the single column, their names a size
+   down */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .documentation-article > ul.card-grid .card-grid-name {
+    font-size: 12px;
+  }
+
+  /* Four compact tiles are too narrow for Squarespace here, so three
+     across, the nine importers in three full rows */
+  .documentation-article > ul.card-grid-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.documentation-article {
+  overflow-wrap: break-word;
+}
+
+/* Level with the sidebar's first link */
+.documentation-article > h1 {
+  margin: 0 0 24px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.documentation-article > p {
+  margin: 16px 0 0;
+}
+
+/* A section's index titled as the templates index is (css/blot.css,
+   .wide-page h1): Developers */
+.documentation-article > h1.documentation-title {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.documentation-article > h1.documentation-title + p {
+  margin-top: 0;
+}
+
+/* The first paragraph under a hidden title (the documentation and About
+   indexes) starts level with the sidebar's first link */
+.documentation-article > h1.visually-hidden + p {
+  margin-top: 0;
+}
+
+/* Running text (paragraphs, steps, plain lists) at 16px on a 24px line;
+   headings, tiles, cards and lists of links stay at 14px */
+.documentation-article > p,
+.documentation-article .steps-progress li,
+.documentation-article > ul:not(.card-grid):not(.card-list):not(.tool-cells):not(.hosting-stats)
+  > li {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* What ends a section leaves the heading's margin alone, so every hairline
+   is the same distance below it: the example frames (background), the
+   Finder windows (helper/pane) and the card grids (css/card-grid.css)
+   bring margins of their own */
+.documentation-article > background,
+.documentation-article > figure.pane,
+.documentation-article > .card-grid {
+  margin-bottom: 0;
+}
+
+/* and the older rules that give a heading after one of them 5rem
+   (css/base.css, css/pane.css) */
+.documentation-article > background + h2,
+.documentation-article > .window + h2,
+.documentation-article > .pane + h2 {
+  margin-top: 48px;
+}
+
+/* A section's hairline 48px below the material it closes, 24px above the
+   heading, and out across column 4 where the page has nothing there.
+   Linked to, a section lands clear of the header */
+.documentation-article > h2 {
+  margin: 48px 0 0;
+  max-width: none;
+  margin-right: var(--wide-overhang, 0px);
+  padding: 24px 0 0;
+  scroll-margin-top: 128px;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+/* A heading straight under the title (a tool's page opens with one,
+   views/how/tools/tool.html) starts the page, so no hairline over it */
+.documentation-article.has-trail > h1 + h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A heading inside a section in the h2's type, 32px below what's above
+   it, with no rule of its own (base.css gives h3 a 16px size, a rule
+   under it and a 600px width) */
+.documentation-article > h3 {
+  max-width: none;
+  margin: 32px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+.documentation-article img,
+.documentation-article video,
+.documentation-article iframe {
+  max-width: 100%;
+}
+
+.documentation-article background {
+  margin-inline: 0;
+}
+
+.documentation-article background .window {
+  min-width: 0;
+}
+
+.documentation-table {
+  margin-bottom: 3em;
+  overflow-x: auto;
+}
+
+/* Sync folder's speeds (how/sync/index.html): the table 16px under its
+   heading, with the rule between its rows (css/base.css, td) over the
+   first and none under the last, its note 12px under it as a caption in
+   the footer's small type, and each client's logo, as its tile has it
+   (how/client_list.html), small before its name */
+.documentation-article > .sync-speeds {
+  margin: 16px 0 0;
+}
+
+.sync-speeds > .documentation-table {
+  margin-bottom: 12px;
+}
+
+.sync-speeds tr:first-child td {
+  border-top: 1px solid var(--border-color);
+}
+
+.sync-speeds tr:last-child td {
+  border-bottom: 0;
+}
+
+.sync-speeds figcaption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sync-speeds figcaption small {
+  font-size: inherit;
+}
+
+.sync-speeds a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-speeds img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.documentation-table > table {
+  margin-bottom: 0;
+}
+
+/* The footer across the page, its ends on the hairline's, as on the other
+   wide pages */
+.documentation-layout > footer {
+  grid-column: 1 / -1;
+  margin: 64px 0 0;
+}
+
+/* The documentation's own pages hold the footer in the grid. Its first
+   row, with the 96px header, the space above the row and the footer's
+   64px margin, fills the window at least, so the footer is never on the
+   first screen (lvh: see css/home.css) */
+body > .documentation-layout {
+  --above-footer: calc(96px + 24px + 64px);
+  grid-template-rows: minmax(calc(100vh - var(--above-footer)), auto) auto;
+}
+
+@supports (height: 100lvh) {
+  body > .documentation-layout {
+    grid-template-rows: minmax(calc(100lvh - var(--above-footer)), auto) auto;
+  }
+}
+
+@media (min-width: 1081px) {
+  body > .documentation-layout {
+    --above-footer: calc(96px + 40px + 64px);
+  }
+}
+
+.documentation-sidebar,
+.documentation-toc {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  /* Level with the article's first line, below the header's fade */
+  top: 136px;
+  z-index: 11;
+  width: max-content;
+  max-width: min(156px, calc(100% - 96px));
+  max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
+  /* At the gutter, where the hairline above starts */
+  margin-left: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+  font-weight: 460;
+  line-height: 1.2;
+  letter-spacing: -.04px;
+}
+
+/* The documentation's sidebar sits in a track the height of its grid row
+   (partials/documentation-layout.html), so it sticks only that far: a
+   sticky grid item would stick down to the grid's end, over the footer.
+   contain: size keeps the track from making the row taller, and the
+   sidebar's margin stops it 300px above the footer, less the footer's own
+   64px margin */
+.documentation-sidebar-track {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  contain: size;
+}
+
+/* The header's white band behind the logo (partials/header.css) as wide
+   as the sidebar, so the sidebar is hidden whole as it scrolls under.
+   Browsers without :has() keep the logo's own band */
+@media (min-width: 1081px) {
+  body:has(.documentation-sidebar-track) .public-header::before {
+    width: calc(var(--page-margin) + 156px + 24px);
+  }
+}
+
+.documentation-sidebar-track > .documentation-sidebar {
+  margin-bottom: 236px;
+  /* Under the header (z-index 10, partials/header.css) as it scrolls
+     away, so the header and its fade pass over it */
+  z-index: 9;
+}
+
+/* The sidebar's links on the article's 20px line, 24px apart */
+.documentation-sidebar {
+  line-height: 20px;
+}
+
+/* On this page, in column 4 */
+.documentation-toc {
+  grid-column: 4;
+  justify-self: start;
+  max-width: min(200px, calc(100% - 48px));
+}
+
+.documentation-sidebar h2,
+.documentation-toc h2 {
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  font: inherit;
+}
+
+.documentation-sidebar ol.path.doc-nav,
+.documentation-toc .toc-list {
+  margin: 0;
+  padding: 0;
+}
+
+.documentation-sidebar ol.path.doc-nav > li,
+.documentation-toc .toc-list > li {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+
+.documentation-sidebar ol.path.doc-nav > li::before,
+.documentation-sidebar ol.path.doc-nav > li::after {
+  display: none;
+}
+
+.documentation-sidebar ol.path.doc-nav ul,
+.documentation-toc .toc-list .toc-list {
+  margin-top: 8px;
+  padding-left: 12px;
+}
+
+.documentation-sidebar ol.path.doc-nav ul > li {
+  margin: 0 0 4px;
+  padding: 0;
+  font: inherit;
+}
+
+.documentation-sidebar ol.path.doc-nav > li {
+  margin-bottom: 4px;
+}
+
+.documentation-sidebar ol.path.doc-nav ul {
+  margin-top: 4px;
+}
+
+.documentation-sidebar .doc-nav a,
+.documentation-toc .toc-list a {
+  display: block;
+  color: rgb(18 18 18 / 40%);
+  font: inherit;
+  text-decoration: none;
+}
+
+/* The sidebar's links in the header's grey (partials/header.css), the
+   lightest that reads at 4.5:1 on white */
+.documentation-sidebar .doc-nav a {
+  color: #767676;
+}
+
+.documentation-sidebar .doc-nav a:hover,
+.documentation-toc .toc-list a:hover,
+.documentation-sidebar .doc-nav .selected > a,
+.documentation-sidebar .doc-nav a.selected,
+.documentation-toc .toc-list a.is-active-link {
+  color: var(--text-color);
+}
+
+.documentation-sidebar :focus-visible,
+.documentation-toc :focus-visible {
+  outline-offset: -1px;
+}
+
+/* A page's title and intro in the left sidebar, in place of the nav
+   (discover.html, news/, questions/, developers/; the layout gets
+   .has-intro): the title as the sidebar's heading, the intro in its
+   links' grey */
+/* As wide as Discover's People column (css/discover.css), not as narrow
+   as the documentation's nav */
+.documentation-layout > .documentation-intro {
+  width: 220px;
+  max-width: calc(100% - 32px);
+}
+
+.documentation-intro h1 {
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  font: inherit;
+}
+
+.documentation-intro p {
+  margin: 0;
+  color: rgb(18 18 18 / 40%);
+}
+
+.documentation-intro a {
+  color: inherit;
+}
+
+/* Those pages sit in the general layout, whose section (css/base.css,
+   .main-section) hides its overflow. That makes it the sidebars' scroll
+   container, so they sat 11px lower than the documentation's and never
+   stuck. Clip instead, which still clips but lets them stick to the
+   window. Browsers without :has() keep the old behaviour. */
+.main-section:has(.documentation-layout.has-intro) {
+  overflow: clip;
+}
+
+/* Contents: the sidebar's links in a disclosure at the top of the page,
+   only where the sidebar goes (below) */
+.documentation-contents {
+  display: none;
+}
+
+.documentation-contents > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #f4f3f1;
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.documentation-contents > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small chevron that turns when open */
+.documentation-contents > summary::after {
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.documentation-contents[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.documentation-contents > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.documentation-contents > nav {
+  margin: 16px 0 8px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-contents ol.path.doc-nav,
+.documentation-contents ol.path.doc-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-contents ol.path.doc-nav ul {
+  margin-top: 8px;
+  padding-left: 12px;
+}
+
+.documentation-contents ol.path.doc-nav li {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.documentation-contents ol.path.doc-nav li::before,
+.documentation-contents ol.path.doc-nav li::after {
+  display: none;
+}
+
+.documentation-contents .doc-nav a {
+  color: rgb(18 18 18 / 55%);
+  text-decoration: none;
+}
+
+.documentation-contents .doc-nav a:hover,
+.documentation-contents .doc-nav .selected > a {
+  color: var(--text-color);
+}
+
+/* A file type's extensions (partials/file-extensions.html), above On this
+   page, its heading as On this page's, and On this page 32px below the
+   pills. The page's own copy at its top is for narrower windows, where
+   this column goes */
+.documentation-toc-extensions {
+  margin: 0 0 32px;
+}
+
+.documentation-toc-extensions .supported-extensions {
+  margin: 0;
+}
+
+@media (min-width: 1081px) {
+  .documentation-article > .file-extensions-inline {
+    display: none;
+  }
+}
+
+/* Narrower, the sidebar goes, and Contents takes its place */
+@media (max-width: 1080px) {
+  .documentation-sidebar-track,
+  .documentation-sidebar,
+  .documentation-toc {
+    display: none;
+  }
+
+  .documentation-article > .documentation-contents {
+    display: block;
+    margin: 0 0 24px;
+  }
+
+  /* The title and intro go over the column instead */
+  .documentation-layout.has-intro > .documentation-intro {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 var(--documentation-gutter) 24px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .documentation-layout.has-intro > .documentation-article {
+    grid-row: 2;
+  }
+
+  .documentation-article > h1 {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .documentation-layout.has-intro > .documentation-intro,
+  .documentation-layout.has-intro > .documentation-article {
+    grid-column: 1 / -1;
+  }
+
+  .documentation-layout {
+    /* The text in line with the hairline, at the homepage's phone gutter */
+    --documentation-gutter: 0px;
+    margin-inline: 20px;
+  }
+}
+
+/* The breadcrumb trail (css/trail.css), the page's title: in the h1's
+   place and type, level with the sidebar's first link. The ancestors light
+   grey, darkening when pointed at; the page itself the h1's colour. Scoped
+   to .documentation-article: css/trail.css comes later in the bundle and
+   would win at equal specificity. */
+.documentation-article .documentation-trail {
+  margin: 0 0 24px;
+}
+
+.documentation-article .documentation-trail ol {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.documentation-article .documentation-trail li,
+.documentation-article .documentation-trail li + li::before,
+.documentation-article .documentation-trail a {
+  color: #b4b4b4;
+}
+
+.documentation-article .documentation-trail li:last-child {
+  color: var(--text-color);
+}
+
+.documentation-article .documentation-trail a:hover {
+  color: var(--medium-text-color);
+  text-decoration: none;
+}
+
+/* The page's own h1, under the trail: for screen readers only */
+.documentation-article.has-trail > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The domain guide's DNS records (how/configure/domain.html): each value
+   with a quiet copy button after it (js/copy-buttons.js), as Contact's
+   address has (css/public-pages.css) */
+/* Type and Host only as wide as they need, so a value and its button
+   stay on one line on a phone */
+.dns-records {
+  table-layout: auto;
+}
+
+.dns-records th:not(:last-child),
+.dns-records td:not(:last-child) {
+  width: 1%;
+  padding-right: 32px;
+  white-space: nowrap;
+}
+
+.dns-records td:last-child {
+  white-space: nowrap;
+}
+
+.dns-records button.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--medium-text-color);
+  font: inherit;
+  font-size: 13px;
+}
+
+.dns-records button.copy:hover {
+  color: var(--text-color);
+}
+
+/* The Hosting guide's map (how/configure/hosting.html), the column's width,
+   its caption small and grey under it, as Sync's table's is (.sync-speeds) */
+.hosting-map {
+  margin: 20px 0;
+}
+
+/* The map's own proportions held before it loads, so nothing below it
+   moves when it arrives */
+.hosting-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 485;
+}
+
+.hosting-map figcaption {
+  margin: 8px 0 0;
+  color: var(--medium-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The figures on the hosting guide (how/configure/hosting.html), from
+   updown.io (documentation/hosting-stats): a row of tiles, each a large
+   figure over its label */
+.hosting-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  /* The column's full width, past the 600px measure lists get */
+  max-width: none;
+  margin: 20px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.hosting-stats li {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--large-border-radius);
+  background: var(--background-color);
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* A figure's units in full, or abbreviated where its tile is too narrow
+   for them on one line: "0.45 seconds" or "0.45 s", "1 hour 11 minutes"
+   or "1 h 11 min" (.is-wide). Without container queries, in full */
+.hosting-stats li {
+  container-type: inline-size;
+}
+
+.hosting-stats .stat-short {
+  display: none;
+}
+
+@container (max-width: 115px) {
+  .hosting-stats .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .stat-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 153px) {
+  .hosting-stats .is-wide .stat-long {
+    display: none;
+  }
+
+  .hosting-stats .is-wide .stat-short {
+    display: inline;
+  }
+}
+
+.hosting-stats b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-color);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .hosting-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The cities on the homepage's grid of tools (css/home.css, .tool-cells),
+   each cell its name over its time, as tall as a 32px icon */
+.hosting-cities {
+  --tool-cells-icon: 32px;
+}
+
+/* Four to a row from 641px, as the tiles above, and within the column
+   rather than past it as the tools pages' grid is */
+@media (min-width: 641px) {
+  .documentation-article > .tool-cells.hosting-cities {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-right: 0;
+  }
+}
+
+.hosting-cities li {
+  display: flex;
+  align-items: center;
+  min-height: var(--tool-cells-icon);
+}
+
+.hosting-cities .tool-cells-time {
+  display: block;
+  color: var(--light-text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Set as Sync's caption under its table is (.sync-speeds figcaption),
+   past the 16px the article gives its paragraphs */
+.documentation-article > p.hosting-stats-note {
+  margin: 12px 0 0;
+  color: var(--light-text-color);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The past year as GitHub's contributions calendar: a column a week from
+   Sunday to Saturday, an 8px dot a day with 5px between, under a timeline
+   notched where each month begins, its name centred under the notch. As wide as
+   the year, at most the column's width; where the column is narrower the
+   oldest weeks are cut off on the left, so the latest always show */
+.uptime-calendar {
+  /* Each day a 13px cell, an 8px dot and the 5px gap after it
+     (documentation/hosting-stats/build.js, WEEK_PX and DOT_PX) */
+  --dot: 8px;
+  --dot-gap: 5px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 24px 0 20px;
+}
+
+.uptime-calendar-grid {
+  position: relative;
+  display: flex;
+}
+
+/* A 3px dot ending the timeline's line on the right, at today. On the
+   grid, as the line's box clips what is outside it */
+.uptime-calendar-grid::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dark-border-color);
+}
+
+/* The timeline over the weeks. What doesn't fit overflows to the left,
+   where it is clipped */
+.uptime-calendar-year {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--dark-border-color);
+  /* The cut-off weeks, and the timeline over them, fade out rather than
+     stop at an edge */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
+  mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+
+/* As wide as the weeks (documentation/hosting-stats/build.js), each
+   month placed along it, a notch then its name */
+.uptime-calendar-timeline {
+  position: relative;
+  flex: none;
+  height: 20px;
+  margin-bottom: 6px;
+}
+
+.uptime-calendar-weeks {
+  display: flex;
+  flex: none;
+  gap: var(--dot-gap);
+}
+
+.uptime-calendar-week {
+  display: grid;
+  grid-template-rows: repeat(7, var(--dot));
+  row-gap: var(--dot-gap);
+}
+
+.uptime-calendar-week {
+  flex: none;
+}
+
+/* Centred on its notch, at its left */
+.uptime-calendar-month {
+  position: absolute;
+  top: 0;
+  padding: 6px 0 0;
+  transform: translateX(-50%);
+  color: var(--light-text-color);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* The month's notch, down from the timeline above its name */
+.uptime-calendar-month::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: var(--dark-border-color);
+}
+
+.uptime-calendar-day {
+  display: inline-block;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  /* GitHub's hairline inside each day */
+  box-shadow: inset 0 0 0 1px rgba(27, 31, 35, 0.06);
+}
+
+.uptime-calendar-day.is-up {
+  background: #40c463;
+}
+
+.uptime-calendar-day.is-down {
+  background: #e5484d;
+}
+
+.uptime-calendar-day.is-none {
+  background: #ebedf0;
+}
+
+.uptime-calendar-day.is-outside {
+  visibility: hidden;
+}
+
+/* A list of things in place, each beside the green tick of the feature
+   tables on the converter pages (how/files/google-docs.html), on hairline
+   rows (how/configure/hosting.html, Security) */
+.documentation-article > ul.checklist {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article > ul.checklist > li {
+  position: relative;
+  margin: 0;
+  padding: 12px 0 12px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* The 12px tick centred on the first 24px line */
+.documentation-article > ul.checklist .icon-small-check {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  mask-size: 12px;
+  color: green;
+}
+
+/* A day's date and downtime, in the homepage's popover (css/discover.css)
+   sized down to a tooltip: as wide as its text, and never in the way of
+   the pointer (js/uptime-calendar.js places it) */
+.uptime-calendar .uptime-calendar-tip {
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.uptime-calendar-tip .discover-popover-name {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.uptime-calendar-tip .discover-popover-address {
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 18px;
+}

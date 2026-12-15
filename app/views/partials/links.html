@@ -1,27 +1,7 @@
 <ol class="path doc-nav">
   <li class="{{ selected.howIndex }}" >
-    <a href="/how">Getting started</a>
+    <a href="/how">Documentation</a>
   </li>
-  <li class="{{ selected.sync}}">
-    <a
-      
-      href="/how/sync"
-      >Sync the folder</a
-    >
-    <ul>
-      <li class="{{ selected.dropbox }}" >
-        <a href="/how/sync/dropbox">Dropbox</a>
-      </li>
-      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
-      <li class="{{selected.google-drive}}">
-        <a  href="/how/sync/google-drive"
-          >Google Drive</a
-        >
-      </li>
-      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
-    </ul>
-  </li>
-    
     <li         class="{{ selected.files }}"
     >
       <a
@@ -34,7 +14,7 @@
           
           <li class="{{ selected.images }}"><a  href="/how/files/images">Images</a></li>
      
-          <li class="{{ selected.word-documents }}"><a   href="/how/files/word-documents">Word Docs</a></li>
+          <li class="{{ selected.word-documents }}"><a   href="/how/files/word-documents">Word documents</a></li>
           
           <li class="{{ selected.google-docs }}"><a  href="/how/files/google-docs">Google Docs</a></li>
           
@@ -47,6 +27,26 @@
          
       </ul>
     </li>
+  <li class="{{ selected.sync}}">
+    <a
+      
+      href="/how/sync"
+      >Sync your folder</a
+    >
+    <ul>
+      <li class="{{selected.icloud }}"><a  href="/how/sync/icloud">iCloud</a></li>
+      <li class="{{ selected.dropbox }}" >
+        <a href="/how/sync/dropbox">Dropbox</a>
+      </li>
+      <li class="{{selected.google-drive}}">
+        <a  href="/how/sync/google-drive"
+          >Google Drive</a
+        >
+      </li>
+      <li class="{{selected.git }}"><a  href="/how/sync/git">Git</a></li>
+    </ul>
+  </li>
+    
     <li class="{{ selected.metadata }}">
       <a  href="/how/metadata"
         >Metadata</a
@@ -78,14 +78,14 @@
     <li class="{{ selected.sub-folders }}">
       <a  href="/how/sub-folders">Subfolders</a>
       <ul>
-        <li class="{{ selected.drafts }}">
-          <a  href="/how/sub-folders/drafts"
-            >Drafts</a
-          >
-        </li>  
         <li class="{{ selected.pages }}">
           <a  href="/how/sub-folders/pages"
             >Pages</a
+          >
+        </li>
+        <li class="{{ selected.drafts }}">
+          <a  href="/how/sub-folders/drafts"
+            >Drafts</a
           >
         </li>
 
@@ -103,16 +103,6 @@
   
       </ul>
     </li>
-    <li class="{{selected.formatting}}">
-      <a  href="/how/formatting">Formatting</a>
-      <ul>
-        <li class="{{ selected.math }}"><a  href="/how/formatting/math">Math</a> </li>
-        <li class="{{ selected.layout-tags }}"><a  href="/how/formatting/layout-tags">Layout</a> </li>
-        <li class="{{ selected.embedding }}"><a  href="/how/formatting/embedding">Embedding</a> </li>
-        <li class="{{ selected.citations }} "><a href="/how/formatting/citations">Citations</a> </li>
-        <li class="{{ selected.wikilinks }}"><a  href="/how/formatting/wikilinks">Wikilinks</a> </li>
-      </ul>
-    </li>
     
     
     
@@ -124,14 +114,19 @@
       >
       <ul>
         
+        <li class="{{ selected.import }}">
+          <a  href="/how/configure/import"
+            >Import</a
+          >
+        </li>
         <li>
           <a class="{{ selected.domain }}" href="/how/configure/domain"
             >Domain</a
           >
         </li>
-        <li class="{{ selected.import }}">
-          <a  href="/how/configure/import"
-            >Import</a
+        <li>
+          <a class="{{ selected.hosting }}" href="/how/configure/hosting"
+            >Hosting</a
           >
         </li>
         <li>
@@ -151,9 +146,19 @@
         </li>
         <li>
           <a
-            class="{{ selected.link - format }}"
+            class="{{ selected.link-format }}"
             href="/how/configure/link-format"
             >Link format</a
+          >
+        </li>
+        <li>
+          <a class="{{ selected.password }}" href="/how/configure/password"
+            >Password protection</a
+          >
+        </li>
+        <li>
+          <a class="{{ selected.bots }}" href="/how/configure/bots"
+            >Bots</a
           >
         </li>
       </ul>

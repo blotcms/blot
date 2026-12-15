@@ -1,67 +1,29 @@
-<h1>Developers</h1>
-<style type="text/css">
-overlap {
-  position: relative;
-  margin: 2em 0;
-  display: block;
-  padding: 1.5em 0
-}
+<!-- Titled as the templates index is (css/documentation-layout.css) -->
+<h1 class="documentation-title">Developers</h1>
 
-overlap window {
-  width: 65.5%
-}
+<p>Make a template, or change <a href="/templates">one of Blot’s own</a>. You need to know HTML and CSS. If you have made templates for other platforms, Blot will feel familiar.</p>
 
-overlap window:nth-child(2) {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1
-}
-</style>
+<p>Moving from another platform? A full migration is included in the service. We recreate your site’s design as a template and bring over your posts, pages and images. <a href="/contact">Get in touch</a> to start.</p>
 
-<p>Guides for creating a template or modifying <a href="/templates">an existing template</a> on Blot.</p>
-
-<ul class="clients">
-  <li>
-    <a href="/developers/get-started">
-    <span><span class="a">Get started</span>
-      <span class="icon-small-chevron-right align-right"></span>
-    </span>
-    </a>
-  </li>
-
-  <li>
-    <a href="/developers/guides">
-      <span><span class="a">Guides</span>
-        <span class="icon-small-chevron-right align-right"></span>
-      </span>
-    </a>
-  </li>
-  <li>
-    <a href="/developers/examples">
-      <span><span class="a">Examples</span>
-        <span class="icon-small-chevron-right align-right"></span>
-      </span>
-    </a>
-  </li>
-  <li>
-    <a href="/developers/reference">
-      <span><span class="a">Reference</span>
-        <span class="icon-small-chevron-right align-right"></span>
-      </span>
-    </a>
-  </li>
-  <li>
-    <a href="/developers/troubleshooting">
-      <span><span class="a">Troubleshooting</span>
-        <span class="icon-small-chevron-right align-right"></span>
-      </span>
-    </a>
-  </li> 
-   
+<!-- The sections as white cards (css/card-grid.css), each with an icon in
+     the file types' colors (how/supported_file_grid.html) -->
+<ul class="card-grid" role="list">
+  <li><a href="/developers/get-started"><svg class="card-grid-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#E2E1F6"/><g stroke="#5F5DE7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M26 21v22l18-11z"/></g></svg><span class="card-grid-name">Get started</span></a></li>
+  <li><a href="/developers/guides"><svg class="card-grid-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#DEF2E5"/><g stroke="#359A63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M32 23c-4-3-9-4-14-3v22c5-1 10 0 14 3 4-3 9-4 14-3V20c-5-1-10 0-14 3zM32 23v22"/></g></svg><span class="card-grid-name">Guides</span></a></li>
+  <li><a href="/developers/examples"><svg class="card-grid-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#FCDFD4"/><g stroke="#FF5310" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M25 24l-8 8 8 8M39 24l8 8-8 8"/></g></svg><span class="card-grid-name">Examples</span></a></li>
+  <li><a href="/developers/reference"><svg class="card-grid-icon" aria-hidden="true" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#DCE7F8"/><g stroke="#3784F4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 22h24M20 32h24M20 42h16"/></g></svg><span class="card-grid-name">Reference</span></a></li>
 </ul>
 
+<h2><a href="/developers/guides">Guides</a></h2>
+{{> guide_list}}
+
+<h2><a href="/developers/examples">Examples</a></h2>
+{{> example_list}}
+
+<h2>Troubleshooting</h2>
+
+<p>See the data a template receives and find out why a view fails to render in <a href="/developers/troubleshooting">troubleshooting</a>.</p>
 
 <h2>Getting help</h2>
 
-<p>You can <a href="/support">contact support</a> with questions. If your question may help other template developers, post it in <a href="/questions">Questions</a>.</p>
+<p><a href="/contact">Email support</a> with any question. If other people building templates might have the same one, ask it in <a href="/questions">Questions</a>.</p>

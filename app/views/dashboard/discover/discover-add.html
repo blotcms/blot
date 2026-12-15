@@ -14,14 +14,6 @@
 <p>This post is already on Discover. Adding it again replaces its photos and keeps its place.</p>
 {{/already}}
 
-{{#settingOff}}
-<p class="error">
-  {{#turnedOff}}This site turned Discover off in its settings.{{/turnedOff}}
-  {{^turnedOff}}This site doesn't have Discover turned on yet.{{/turnedOff}}
-  Adding the post turns the site's Discover setting on.
-</p>
-{{/settingOff}}
-
 <form method="post" class="dashboard-form" id="discover-add-form">
   <input type="hidden" name="_csrf" value="{{csrftoken}}" />
 

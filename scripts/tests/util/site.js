@@ -15,13 +15,18 @@ const clfdate = require("helper/clfdate");
 module.exports = function (options = {}) {
   // we must build the views for the documentation
   // and the dashboard before we launch the server
-  // we also build the templates into the cache
-  beforeAll(async () => {
-    console.log(clfdate(), "Test site: Building views");
-    await build({ watch: false, skipZip: true });
-    console.log(clfdate(), "Test site: Building templates");
-    await templates({ watch: false });
-  }, 60000);
+  // we also build the templates into the cache. With no cache to start
+  // from, the build encodes every template screenshot's copies, AVIF
+  // included, which takes about a minute
+  beforeAll(
+    async () => {
+      console.log(clfdate(), "Test site: Building views");
+      await build({ watch: false, skipZip: true });
+      console.log(clfdate(), "Test site: Building templates");
+      await templates({ watch: false });
+    },
+    5 * 60 * 1000
+  );
 
   beforeEach(createUser);
   afterEach(removeUser);
@@ -282,9 +287,9 @@ module.exports = function (options = {}) {
       expect(this.cookies["connect.sid"]).toBeDefined();
       expect(location).toEqual("/sites");
 
-      // Check that we are logged in by requesting /sites and checking the response
-      // for the user's email address
-      const dashboard = await this.fetch("/sites", {
+      // Check that we are logged in by requesting the account email page and
+      // checking the response for the user's email address
+      const dashboard = await this.fetch("/sites/account/email", {
         redirect: "manual",
       });
 

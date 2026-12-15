@@ -54,6 +54,9 @@ echo "hardening (blog traffic)"
 # nginx `return 444` closes the connection with no HTTP response; curl reports 000.
 expect "/.git/config blocked"   "$(code -H 'Host: someblog.example' "$HTTP/.git/config")" 000
 expect "/wp-admin/ blocked"     "$(code -H 'Host: someblog.example' "$HTTP/wp-admin/")" 000
+# Imported WordPress pages still load these, so they get a 404, not a 444 that the nginx-444 jail counts.
+expect "/wp-includes/ 404s"    "$(code -H 'Host: someblog.example' "$HTTP/wp-includes/js/wp-emoji-release.min.js?ver=1")" 404
+expect "/wp-json/ 404s"        "$(code -H 'Host: someblog.example' "$HTTP/wp-json/wp/v2/posts?per_page=1")" 404
 expect "/.env blocked"          "$(code -H 'Host: someblog.example' "$HTTP/.env")" 000
 
 echo "caching + compression (blog traffic)"

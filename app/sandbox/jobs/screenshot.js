@@ -113,6 +113,47 @@ function isAllowed(url) {
   }
 }
 
+// Run in every page before its own scripts: videos never play, so each shows
+// its poster, or else its first frame (a video with no poster and preload
+// "none" is raised to "metadata", which loads enough to paint one; one with a
+// poster isn't loaded at all, see media()). A
+// playing decoder keeps a queue of decoded frames, and a page with a large
+// muted background video (which autoplays whatever the autoplay policy) can
+// pass the browser's limit faster than the watchdog reads. play() resolves
+// without playing, so a page's script that waits on it carries on, and
+// autoplay is taken off each video as it is added. A string for the same
+// reason as the one in render().
+const STILL_VIDEOS = `(() => {
+  const media = HTMLMediaElement.prototype;
+  const pause = media.pause;
+  media.play = function () {
+    pause.call(this);
+    return Promise.resolve();
+  };
+  const still = (video) => {
+    if (video.hasAttribute("autoplay")) video.removeAttribute("autoplay");
+    if (!video.poster && video.getAttribute("preload") === "none")
+      video.setAttribute("preload", "metadata");
+  };
+  const visit = (node) => {
+    if (node.nodeType !== 1) return;
+    if (node.localName === "video") still(node);
+    else if (node.firstElementChild)
+      for (const video of node.querySelectorAll("video")) still(video);
+  };
+  new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === "attributes") visit(record.target);
+      else for (const node of record.addedNodes) visit(node);
+    }
+  }).observe(document, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["autoplay", "preload", "poster"],
+  });
+})();`;
+
 class StalledError extends Error {}
 
 // The page took the browser's memory past what one page may, and was given up
@@ -176,6 +217,47 @@ async function capture(
   }
 }
 
+// A video or audio request goes ahead only for a video with no poster, whose
+// first frame is what the screenshot shows: a video with a poster shows the
+// poster (it never plays, see STILL_VIDEOS), and audio shows nothing. Every
+// video that loads holds a decoder, about 70 MiB for one at 1440p, so a page of
+// large videos with posters would otherwise pass the browser's limit without
+// showing any of them. The page that asked is the one asked which video wants
+// the URL; a request it can't answer for is refused. A redirect is judged by
+// the URL the video asked for, the first of its chain, which is the one the
+// page knows, and the URL it led to is let through from then on (passed in
+// allowed, one per page): Chromium sends the video's later range requests
+// there directly. The check runs in the page's own JavaScript, so a page can
+// make it say yes, which costs only its own screenshot.
+async function media(request, allowed) {
+  let wanted = allowed.has(request.url());
+  try {
+    const frame = request.frame();
+    const [first] = request.redirectChain();
+    const asked = first ? first.url() : request.url();
+    if (!wanted && frame)
+      wanted =
+        (await within(
+          frame.evaluate(`(${WANTS_FIRST_FRAME})(${JSON.stringify(asked)})`),
+          2000
+        )) === true;
+    if (wanted && first) allowed.add(request.url());
+  } catch (e) {}
+  try {
+    await (wanted ? request.continue() : request.abort());
+  } catch (e) {} // the page or its context is gone
+}
+
+// Whether a video with no poster has the URL as its source
+const WANTS_FIRST_FRAME = `(url) =>
+  [...document.querySelectorAll("video")].some(
+    (video) =>
+      !video.poster &&
+      (video.currentSrc === url ||
+        video.src === url ||
+        [...video.querySelectorAll("source")].some((source) => source.src === url))
+  )`;
+
 async function render(context, puppeteer, url, viewport) {
   const page = await context.newPage();
   await page.setUserAgent(DEFAULT_USER_AGENT);
@@ -184,13 +266,17 @@ async function render(context, puppeteer, url, viewport) {
     deviceScaleFactor: DEVICE_SCALE_FACTOR,
   });
 
+  await page.evaluateOnNewDocument(STILL_VIDEOS);
+
   await page.setRequestInterception(true);
+  const allowedMedia = new Set();
   page.on("request", (request) => {
     let pathname = "";
     try {
       pathname = new URL(request.url()).pathname;
     } catch (e) {}
     if (pathname === PREVIEW_RELOAD_PATH) return request.abort();
+    if (request.resourceType() === "media") return media(request, allowedMedia);
     return request.continue();
   });
 

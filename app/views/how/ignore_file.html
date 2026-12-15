@@ -1,24 +1,24 @@
 <h2>Ignore a file</h2>
-<p>You can prevent a file from becoming a post or page by starting its name with an underscore. For example:</p>
+<p>Start the name of a file or folder with an underscore and Blot will not publish it, or anything inside it.</p>
 
-<table style="table-layout: auto;">
-  <tbody>
-    <tr>
-      <td style="white-space: nowrap;">
-        <span class="icon-file"></span> _Apple.jpg
-     </td>
-     <td>
-        Not published because the image’s name starts with an underscore.
-     </td>
-    </tr>
-  <tr>
-    <td style="white-space: nowrap;border:none">
-      <span class="icon-folder"></span> _Fruit
-      <span class="light">›</span>
-      <span class="icon-file"></span> Banana.jpg
-   </td>
-    <td style="border:none">
-        Not published because the image is in a folder whose name starts with an underscore.
-    </tr>   
-  </tbody>
-</table>
+<!-- A small folder listing (css/ignore-file.css): each row's name, then
+     whether Blot publishes it. The status is text, so it does not rest on
+     the grey alone. -->
+<ul class="ignore-file" role="list">
+  <li>
+    <span class="ignore-file-name"><span class="icon-file" aria-hidden="true"></span>Pear.jpg</span>
+    <span class="ignore-file-status">Published</span>
+  </li>
+  <li class="ignore-file-off">
+    <span class="ignore-file-name"><span class="icon-file" aria-hidden="true"></span><b>_</b>Apple.jpg</span>
+    <span class="ignore-file-status">Not published</span>
+  </li>
+  <li class="ignore-file-off">
+    <span class="ignore-file-name"><span class="icon-folder" aria-hidden="true"></span><b>_</b>Fruit</span>
+    <span class="ignore-file-status">Not published</span>
+  </li>
+  <li class="ignore-file-off ignore-file-inside">
+    <span class="ignore-file-name"><span class="icon-file" aria-hidden="true"></span>Banana.jpg</span>
+    <span class="ignore-file-status">Not published</span>
+  </li>
+</ul>

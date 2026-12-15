@@ -1,6 +1,11 @@
 var moment = require("moment");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var overdueSince = require("./overdueSince");
+var providerCheck = require("./providerCheck");
+var getById = require("./getById");
+var key = require("./key");
+var client = require("models/client");
+var deletionWarning = require("./deletionWarning");
 
 // True when Stripe reports the subscription's collection is paused (e.g. an
 // admin paused it by hand on Stripe to keep a site around without billing
@@ -14,16 +19,34 @@ function isPaused(user) {
   );
 }
 
-// Overdue details for a user, measured from when they actually went overdue.
-// Only unpaid users cost a Stripe lookup (see overdueSince).
+// Overdue details for a user, measured from when they actually went overdue:
+// their oldest open invoice (see overdueSince), whose id comes back as
+// invoiceId. Only past_due and unpaid users cost a Stripe lookup.
 async function overdueFor(user) {
   if (isPaused(user)) {
     return { overdue: false, startedAt: null, phase: null };
   }
 
-  var startedAt = await overdueSince(user);
+  var invoice = await overdueSince.openInvoice(user);
 
-  return subscriptionLifecycle.overdueDetails(user, Date.now(), startedAt);
+  // The first missed PayPal payment of this episode, as Blot stored it.
+  // Required here: paypalOverdue loads the email module.
+  var paypalOverdue = require("./paypalOverdue");
+  var missed = paypalOverdue.episode(user);
+  var paypalStartedAt = missed
+    ? await paypalOverdue.episodeStart(user.uid, missed, false)
+    : null;
+
+  var details = subscriptionLifecycle.overdueDetails(
+    user,
+    Date.now(),
+    invoice && invoice.overdueAt * 1000,
+    paypalStartedAt
+  );
+
+  if (details.overdue && invoice) details.invoiceId = invoice.id;
+
+  return details;
 }
 
 // Decides whether a user has passed their grace period and is due for removal,
@@ -56,6 +79,7 @@ function removalCandidate(user, overdue) {
     return {
       user: user,
       reason: "overdue",
+      provider: overdue.provider || null,
       description:
         "overdue since " +
         moment(overdue.startedAt).fromNow() +
@@ -68,8 +92,183 @@ function removalCandidate(user, overdue) {
   return null;
 }
 
+// When a closed account becomes due for removal, as ms, by the same rules as
+// removalCandidate: a cancelled one a month after its paid period ended, an
+// overdue one two months after its renewal failed. Null for an account
+// that isn't heading for removal. The deletion warning goes out a week
+// before this.
+function deletionDueAt(user, overdue) {
+  if (isPaused(user)) return null;
+
+  if (overdue && overdue.overdue)
+    return subscriptionLifecycle.overdueSchedule(overdue.startedAt).deletesAt;
+
+  var details = subscriptionLifecycle.cancellationDetails(user);
+
+  if (details.cancelled && details.periodEnded && details.periodEndedAt)
+    return details.periodEndedAt + subscriptionLifecycle.ONE_MONTH_MS;
+
+  return null;
+}
+
+// Warns a closed account a week before Blot deletes it
+// (models/user/deletionWarning). Asks Stripe and PayPal first, as
+// confirmRemoval does, whether they would keep the account on its due date,
+// so a customer the providers show still paying isn't told their account
+// is going. Resolves to { sent: true }, { skipped: reason } when the
+// providers would keep it, or null when no warning is due. Rejects when a
+// provider can't be reached or the email isn't sent, so the next run tries
+// again.
+async function warnOfDeletion(user, overdue, now) {
+  now = now || Date.now();
+
+  if (!user || !user.isDisabled) return null;
+
+  var dueAt = deletionDueAt(user, overdue);
+
+  if (!dueAt || !(await deletionWarning.due(user.uid, dueAt, now))) return null;
+
+  var reason = await module.exports.providerCheck(
+    user,
+    overdue && overdue.overdue
+      ? { reason: "overdue", provider: overdue.provider || null }
+      : { reason: "cancelled" },
+    Math.max(dueAt, now)
+  );
+
+  if (reason) return { skipped: reason };
+
+  if (await deletionWarning.send(user, dueAt, now)) return { sent: true };
+
+  return null;
+}
+
+// Runs one of the dashboard's account deletion steps (Express middleware
+// style); rejects with its error
+function runStep(step, req, res) {
+  return new Promise(function (resolve, reject) {
+    step(req, res, function (err) {
+      if (err) return reject(err);
+      resolve();
+    });
+  });
+}
+
+// Accounts whose removal started but didn't finish: deleteAccount adds the
+// uid before its first step and takes it out after its last. The Stripe or
+// PayPal step may already have run for these, so they no longer look
+// cancelled or overdue and are finished without the usual checks.
+async function unfinished() {
+  return await client.sMembers(key.removing);
+}
+
+// Re-reads the account and checks it again just before it is removed, this
+// time asking Stripe and PayPal too. Resolves to { user, description } to go
+// ahead, or { keep: reason } to leave the account alone. Rejects when a
+// provider can't be reached.
+async function confirmRemoval(uid) {
+  var user = await getById(uid);
+  var resuming = await client.sIsMember(key.removing, uid);
+
+  if (!user) {
+    if (resuming) await client.sRem(key.removing, uid);
+    return { keep: "the account no longer exists" };
+  }
+
+  // Only an account that is already closed is ever removed
+  if (!user.isDisabled) return { keep: "the account is open" };
+
+  // A removal cut short is finished whatever its subscription now looks
+  // like, since the Stripe or PayPal step may already have run. It is still
+  // kept if the account was paused since, or the providers show a live
+  // subscription: the attempt may have failed before anything was deleted.
+  if (resuming) {
+    if (isPaused(user)) return { keep: "the subscription is paused" };
+
+    var resumeReason = await module.exports.providerCheck(user, {
+      reason: "resuming",
+    });
+
+    if (resumeReason) return { keep: resumeReason };
+
+    return { user: user, description: "finishing a removal cut short" };
+  }
+
+  var overdue = await module.exports.overdueFor(user);
+  var candidate = removalCandidate(user, overdue);
+
+  if (!candidate) return { keep: "no longer due for removal" };
+
+  // Never without the warning, and never before the date it gave
+  var held = await deletionWarning.holdReason(
+    uid,
+    deletionDueAt(user, overdue)
+  );
+
+  if (held) return { keep: held };
+
+  var reason = await module.exports.providerCheck(user, candidate);
+
+  if (reason) return { keep: reason };
+
+  return { user: user, description: candidate.description };
+}
+
+// Deletes an account that confirmRemoval cleared: cancels what is left of
+// the subscription (deleting the Stripe customer and cancelling the PayPal
+// subscription), clears any pending site-removal billing, removes the blogs,
+// then the user. Shared by the daily scheduler job and
+// scripts/user/delete-users-to-remove.js.
+//
+// Unlike the dashboard's own deletion route this never issues the
+// first-period refund (the account stopped paying or ran out its paid
+// period), and it sends its own email, ACCOUNT_REMOVED, which says Blot
+// removed the account rather than DELETED's "You deleted your Blot account".
+async function deleteAccount(user) {
+  // Required here rather than at the top: the dashboard module loads
+  // models/user, which this file must not depend on at load time.
+  var Delete = require("dashboard/account/delete");
+
+  // deleteSubscription calls ensureIssueDeletionRefund, which returns at
+  // once when this flag is set
+  var req = { user: user, issueDeletionRefundHandled: true };
+  var res = {};
+
+  await client.sAdd(key.removing, user.uid);
+
+  for (const step of [
+    Delete.exports.subscription,
+    Delete.exports.clearRemovalBilling,
+    Delete.exports.blogs,
+    Delete.exports.user,
+  ]) {
+    await runStep(step, req, res);
+  }
+
+  await client.sRem(key.removing, user.uid);
+
+  // The account is gone, so the email takes the address from the user object
+  // rather than a uid. A failed send is logged and doesn't undo the removal.
+  try {
+    await require("helper/email").ACCOUNT_REMOVED("", user);
+  } catch (err) {
+    console.log(
+      "Could not email",
+      user.email,
+      "that their account was removed",
+      err
+    );
+  }
+}
+
 module.exports = {
+  confirmRemoval: confirmRemoval,
+  deleteAccount: deleteAccount,
+  deletionDueAt: deletionDueAt,
   isPaused: isPaused,
   overdueFor: overdueFor,
+  providerCheck: providerCheck,
   removalCandidate: removalCandidate,
+  unfinished: unfinished,
+  warnOfDeletion: warnOfDeletion,
 };

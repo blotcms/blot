@@ -21,7 +21,7 @@ set -euo pipefail
 #   scripts/prod/read.sh release                    the release (commit) each unit runs
 #   scripts/prod/read.sh health-check-log [opts]    restarts made by the health-check script
 #   scripts/prod/read.sh node-reports <unit>        newest Node diagnostic reports for a unit
-#   scripts/prod/read.sh host                       uptime, disk, memory, overcommit
+#   scripts/prod/read.sh host                       uptime, kernel, disk, memory, overcommit
 #   scripts/prod/read.sh dmesg-oom                  kernel OOM kills
 #   scripts/prod/read.sh tcpmem                     socket memory against tcp_mem, and its 5-minute log
 #   scripts/prod/read.sh unit-mem [--since <window>] the memory sampler's peaks per cgroup (unit-mem-summary.sh):
@@ -38,6 +38,8 @@ set -euo pipefail
 #   scripts/prod/read.sh redis-clients              client connections per address
 #   scripts/prod/read.sh redis-log [opts]           Redis's own log
 #   scripts/prod/read.sh redis-journal [hours]      journalctl for the redis6 unit
+#   scripts/prod/read.sh render-time [days]         daily render-time percentiles, the last n days
+#                                                   (default 30): "<unix ms>:<p95>:<p50>:<p99>"
 #   scripts/prod/read.sh fail2ban <jail>            a fail2ban jail's status
 #   scripts/prod/read.sh errors <unit|app-log|error-log> [--since <window>] [--top <n>]
 #                                                   error and warning lines collapsed into
@@ -222,7 +224,7 @@ case "$command" in
     name=$(unit_name "${1:-}")
     remote "ls -lt /var/www/blot/data/node-reports/$name/ | head -20" ;;
   host)
-    remote "uptime; echo; df -h / /backups $LOG_DIRECTORY 2>/dev/null; echo; free -m; echo; sysctl vm.overcommit_memory" ;;
+    remote "uptime; uname -r; rpm -q kernel6.18 kernel6.12 kernel 2>/dev/null | grep -v 'not installed'; echo; df -h / /backups $LOG_DIRECTORY 2>/dev/null; echo; free -m; echo; sysctl vm.overcommit_memory" ;;
   dmesg-oom)
     remote "sudo -n dmesg -T | grep -i -E 'oom|killed process' | tail -n 50" ;;
   tcpmem)
@@ -270,6 +272,9 @@ case "$command" in
   redis-journal)
     hours="${1:-2}"; number "$hours"
     remote "sudo -n journalctl -u redis6 --since '$hours hours ago' --no-pager | tail -n 200" ;;
+  render-time)
+    days="${1:-30}"; number "$days"
+    remote "redis6-cli LRANGE metrics:render-time:daily-p95-history -$days -1" ;;
   fail2ban)
     [[ "${1:-}" =~ ^[a-z0-9-]{1,40}$ ]] || fail "jail name must be lowercase letters, digits and dashes"
     remote "sudo -n fail2ban-client status $1" ;;

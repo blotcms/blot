@@ -1,7 +1,11 @@
-{{> close-button}}
+{{> message}}
 
-<div style="border:1px solid var(--border-color);border-radius: var(--border-radius);padding:20px">
-  <h1>Import from Are.na</h1>
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">Import from Are.na</h1>
+    </div>
+  </header>
 
   <a class="import-info" href="/how/configure/import/arena">
     <img class="import-info__logo" src="/images/configure/are.na.svg" alt="">
@@ -25,6 +29,7 @@
       style="width:100%;box-sizing:border-box;max-width:600px;"
       required
     />
+    {{> import-destination}}
     <div class="buttons">
       <button type="submit">Start import</button>
       <a href="{{{importBase}}}">Cancel</a>

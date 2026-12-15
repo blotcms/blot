@@ -16,6 +16,9 @@ module.exports = async function checkPassword(req, res, next) {
     if (!match) {
       return next(new Error("Your existing password is incorrect."));
     }
+
+    // Not counted by passwordLimit
+    req.passwordMatched = true;
   } catch (err) {
     return next(err);
   }

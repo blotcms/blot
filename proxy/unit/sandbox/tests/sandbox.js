@@ -101,6 +101,8 @@ describe("sandbox broker and jail", function () {
       "thumbnail",
       "to-png",
       "unzip",
+      "zip-entries",
+      "zip-index",
     ]);
     for (const [name, j] of Object.entries(jail.JOBS)) {
       assert(
@@ -115,6 +117,7 @@ describe("sandbox broker and jail", function () {
       ]);
       if (j.network) continue;
       if (name === "parse-html") continue;
+      if (name === "zip-index" || name === "zip-entries") continue;
       assert.strictEqual(j.memoryBytes, 512 * 1024 * 1024);
       // a zip is read whole into memory, with its files beside it
       assert.strictEqual(
@@ -122,6 +125,12 @@ describe("sandbox broker and jail", function () {
         (name === "unzip" ? 128 : 256) * 1024 * 1024
       );
     }
+    // the archive's tail, which holds its central directory (app/sandbox/zip.js)
+    assert.strictEqual(jail.JOBS["zip-index"].maxInputBytes, 33 * 1024 * 1024);
+    // the only stream job: it holds a chunk at a time, whatever the batch
+    const streams = Object.keys(jail.JOBS).filter((n) => jail.JOBS[n].stream);
+    assert.deepStrictEqual(streams, ["zip-entries"]);
+    assert.strictEqual(jail.JOBS["zip-entries"].memoryBytes, 256 * 1024 * 1024);
     assert.strictEqual(jail.JOBS.unzip.timeSeconds, 30);
     assert.strictEqual(jail.JOBS.unzip.maxOutputBytes, 60 * 1024 * 1024);
     // as long as the build waits for a thumbnail (app/build/thumbnail/create.js)
@@ -546,6 +555,104 @@ describe("sandbox broker and jail", function () {
       });
       assert.strictEqual(reply, '{"ok":true,"length":6}\nabcdef');
     });
+  });
+
+  // Reads a stream job's reply: its first line, the frames joined, and the
+  // result line
+  function readStream(raw) {
+    let rest = raw;
+    const line = () => {
+      const end = rest.indexOf(10);
+      const text = rest.subarray(0, end).toString();
+      rest = rest.subarray(end + 1);
+      return text;
+    };
+    const header = JSON.parse(line());
+    const body = [];
+    for (;;) {
+      const length = Number(line());
+      if (length === 0) break;
+      body.push(rest.subarray(0, length));
+      rest = rest.subarray(length);
+    }
+    return { header, body: Buffer.concat(body), result: JSON.parse(line()) };
+  }
+
+  function requestRaw(socket, header, input) {
+    return new Promise((resolve) => {
+      const conn = net.connect(socket);
+      const chunks = [];
+      conn.on("data", (c) => chunks.push(c));
+      conn.on("error", () => {});
+      conn.on("close", () => resolve(Buffer.concat(chunks)));
+      conn.write(header);
+      conn.end(input);
+    });
+  }
+
+  test("broker: a stream job's output comes back in frames as it comes, then its result", async () => {
+    await withBroker(
+      { jobs: JOBS({ stream: true, maxOutputBytes: 1e9, maxInputBytes: 1e9 }) },
+      async (socket) => {
+        const input = Buffer.alloc(300 * 1000, "a");
+        const reply = readStream(await requestRaw(socket, job, input));
+        assert.deepStrictEqual(reply.header, { ok: true, stream: true });
+        assert(reply.body.equals(input));
+        assert.deepStrictEqual(reply.result, { ok: true });
+      }
+    );
+  });
+
+  test("broker: a stream job that fails partway ends with its error", async () => {
+    await withBroker(
+      {
+        script: "printf partial; cat > /dev/null; exit 3",
+        jobs: JOBS({ stream: true }),
+      },
+      async (socket) => {
+        const reply = readStream(await requestRaw(socket, job, "x"));
+        assert.strictEqual(reply.body.toString(), "partial");
+        assert.deepStrictEqual(reply.result, { ok: false, error: "failed" });
+      }
+    );
+    await withBroker(
+      { jobs: JOBS({ stream: true, maxOutputBytes: 10 }) },
+      async (socket) => {
+        const reply = readStream(
+          await requestRaw(socket, job, "x".repeat(100))
+        );
+        assert.deepStrictEqual(reply.result, {
+          ok: false,
+          error: "output-too-large",
+        });
+      }
+    );
+  });
+
+  test("broker: a stream job waits for a client that is slow to read", async () => {
+    await withBroker(
+      { jobs: JOBS({ stream: true, maxOutputBytes: 1e9, maxInputBytes: 1e9 }) },
+      async (socket) => {
+        const input = Buffer.alloc(8 * 1024 * 1024, "b");
+        const raw = await new Promise((resolve) => {
+          const conn = net.connect(socket);
+          const chunks = [];
+          conn.on("error", () => {});
+          conn.on("data", (c) => {
+            chunks.push(c);
+            // read slowly, so the broker has to hold the jail back
+            conn.pause();
+            setTimeout(() => conn.resume(), 1);
+          });
+          conn.on("close", () => resolve(Buffer.concat(chunks)));
+          conn.write(job);
+          conn.end(input);
+        });
+        const reply = readStream(raw);
+        assert(reply.body.equals(input));
+        assert.deepStrictEqual(reply.result, { ok: true });
+      }
+    );
   });
 
   test("broker: an unknown or malformed job is refused before anything starts", async () => {

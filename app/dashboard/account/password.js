@@ -2,6 +2,7 @@ var Express = require("express");
 var Password = new Express.Router();
 var User = require("models/user");
 var checkPassword = require("./util/checkPassword");
+var passwordLimit = require("./util/passwordLimit");
 var { passwordIsTooLong } = require("models/user/auth-limits");
 
 Password.route("/")
@@ -15,7 +16,7 @@ Password.route("/")
     });
   })
 
-  .post(checkPassword, checkMatching, save);
+  .post(passwordLimit, checkPassword, checkMatching, save);
 
 Password.route("/set")
 
@@ -65,6 +66,9 @@ async function save(req, res, next) {
     if (!passwordHash) return next(new Error("Could not hash password"));
 
     await User.set(req.user.uid, { passwordHash: passwordHash });
+
+    // Whoever knew the old password is signed out everywhere else
+    await User.endSessions(req.user.uid, { req: req });
 
     res.message("/sites", "Saved your new password");
   } catch (err) {

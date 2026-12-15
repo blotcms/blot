@@ -1,0 +1,36 @@
+askRenamePopup.js
+autoAr.js
+createThumbnail.js
+dbusInterfaces.js
+dbusUtils.js
+desktopGrid.js
+desktopIconItem.js
+desktopIconsUtil.js
+desktopManager.js
+ding.js
+enums.js
+fileItem.js
+fileItemMenu.js
+fileUtils.js
+notifyX11UnderWayland.js
+preferences.js
+prefswindow.js
+promiseUtils.js
+showErrorPopup.js
+signalManager.js
+stackItem.js
+stylesheet.css
+templatesScriptsManager.js
+thumbnails.js
+gnome-shell-ubuntu-extensions: /usr/share/gnome-shell/extensions/ding@rastersoft.com/app/ding.js
+scaleFactor patched: 1
+
+(gjs:8999): dbind-WARNING **: 11:08:09.842: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+Detected async api for thumbnails
+** Message: 11:08:10.177: Connecting to org.freedesktop.Tracker3.Miner.Files
+GNOME nautilus 50.2.2
+DBus interface for Nautilus (org.gnome.Nautilus.FileOperations2) is now available.
+DBus interface for Nautilus (org.freedesktop.FileManager1) is now available.
+DBus interface for Gvfs daemon (org.gtk.vfs.Metadata) is now available.
+gjs window 6291457: gjs Window 6291457   Position: 20,20 (screen: 0)   Geometry: 20x20 
+gjs window 6291460: DING 1 Window 6291460   Position: 2,40 (screen: 0)   Geometry: 2560x1120 

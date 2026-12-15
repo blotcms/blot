@@ -35,6 +35,15 @@ const RENDER_GRACE = 8000;
 // Resets, refusals and network changes can be transient, so they are retried.
 const PERMANENT_NAVIGATION_ERROR =
   /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
+// The sandbox's browser jail refuses a destination it must not reach, and the
+// page never loads for anyone: as final as an unresolvable hostname.
+const BLOCKED_NAVIGATION_ERROR = /net::ERR_BLOCKED_BY_CLIENT\b/;
+// What puppeteer says when the page's HTML did not arrive in PAGE_TIMEOUT.
+// The sandbox hands back only the message, and retry.js wraps it ("Failed
+// after 1 attempts. Last error: ..."), so this is matched anywhere in the
+// text. Other timeouts (screenshot, closing the page, a stalled job) are not
+// the site's.
+const NAVIGATION_TIMEOUT = /\bNavigation timeout of \d+ ?ms exceeded/;
 // Per-screenshot budgets, sized for one screenshot at a time. See configure().
 const CLOSE_PAGE_TIMEOUT = 2000;
 const SCREENSHOT_TIMEOUT = 2000;
@@ -118,10 +127,22 @@ async function launch() {
 
   console.log(prefix(), "Launching browser");
 
+  // Local preview slots (scripts/development/preview.sh) have no proxy of
+  // their own, so they point their hosts at the main stack's with this. That
+  // proxy's certificate is signed by the local development CA, which this
+  // browser does not trust. Never set in production.
+  const hostRules = process.env.BLOT_SCREENSHOT_HOST_RULES;
+  const args = hostRules
+    ? BROWSER_ARGS.concat(
+        "--host-resolver-rules=" + hostRules,
+        "--ignore-certificate-errors"
+      )
+    : BROWSER_ARGS;
+
   const instance = await puppeteer.launch({
     headless: true,
     devtools: false,
-    args: BROWSER_ARGS,
+    args,
     ignoreDefaultArgs: ["--disable-extensions"],
   });
 
@@ -302,6 +323,12 @@ async function takeScreenshot(site, path, options = {}) {
       deviceScaleFactor: 2,
     });
 
+    // A page that animates as it loads (a fade, a sliding menu) could be
+    // captured halfway. Pages that respect reduced motion skip it.
+    await page.emulateMediaFeatures([
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ]);
+
     await fs.ensureDir(dirname(path));
 
     // Preview pages hold an EventSource open at /__blot/preview/reload so the
@@ -349,6 +376,10 @@ async function takeScreenshot(site, path, options = {}) {
         idleTime: 500,
         timeout: remaining,
         concurrency: 0,
+      });
+      // Web fonts can still be swapping in once the network is quiet
+      await page.waitForFunction('document.fonts.status === "loaded"', {
+        timeout: Math.max(1, renderDeadline - Date.now()),
       });
     } catch (error) {
       if (!(error instanceof puppeteer.TimeoutError)) throw error;
@@ -610,6 +641,20 @@ const screenshot = async (site, path, options = {}) => {
   }
 };
 
+// Why a screenshot failed, for callers that remember failures: "permanent"
+// (the same on every attempt), "timeout" (the site sent no page in time, which
+// may pass) or null (anything else, including Blot's own failures, which say
+// nothing about the link).
+screenshot.failureKind = function (error) {
+  const message = String((error && error.message) || "");
+  if (
+    PERMANENT_NAVIGATION_ERROR.test(message) ||
+    BLOCKED_NAVIGATION_ERROR.test(message)
+  )
+    return "permanent";
+  if (NAVIGATION_TIMEOUT.test(message)) return "timeout";
+  return null;
+};
 module.exports = screenshot;
 module.exports.configure = configure;
 module.exports.MIN_TIME_BETWEEN_OPS = MIN_TIME_BETWEEN_OPS;

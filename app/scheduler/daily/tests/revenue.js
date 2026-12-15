@@ -1,12 +1,11 @@
 const User = require("models/user");
-const config = require("config");
 const revenue = require("../revenue");
 const fs = require("fs");
 const Mustache = require("mustache");
 
 describe("scheduler/daily/revenue sites per customer", function () {
   let users;
-  let originalPlans;
+  let originalPlan;
 
   function stripeUser(quantity, overrides = {}) {
     return Object.assign(
@@ -28,14 +27,16 @@ describe("scheduler/daily/revenue sites per customer", function () {
 
   beforeEach(function () {
     users = [];
-    originalPlans = config.paypal.plans;
-    config.paypal.plans = { monthly_5: "P-TEST-MONTHLY-5" };
+    // The price list reads the legacy $5 plan's id from this variable
+    originalPlan = process.env.BLOT_PAYPAL_MONTHLY_5;
+    process.env.BLOT_PAYPAL_MONTHLY_5 = "P-TEST-MONTHLY-5";
     spyOn(User, "getAllIds").and.callFake(async () => users.map((_, i) => i));
     spyOn(User, "getById").and.callFake(async (id) => users[id]);
   });
 
   afterEach(function () {
-    config.paypal.plans = originalPlans;
+    if (originalPlan === undefined) delete process.env.BLOT_PAYPAL_MONTHLY_5;
+    else process.env.BLOT_PAYPAL_MONTHLY_5 = originalPlan;
   });
 
   it("averages subscribed sites across Stripe and PayPal customers, excluding inactive users", async function () {
@@ -78,5 +79,73 @@ describe("scheduler/daily/revenue sites per customer", function () {
 
   it("reports zero when there are no customers", async function () {
     expect((await collect()).sites_per_customer).toBe("0.0");
+  });
+
+  // A subscription to the multi-currency Price in another currency: its
+  // plan carries the Price's USD amount, which must not be counted
+  function priceUser(currency, quantity) {
+    const price = {
+      id: "price_monthly",
+      lookup_key: "blot_monthly",
+      currency: "usd",
+      unit_amount: 600,
+      recurring: { interval: "month" },
+    };
+    return stripeUser(quantity, {
+      subscription: {
+        status: "active",
+        customer: "cus_" + currency,
+        currency,
+        quantity,
+        plan: { id: "price_monthly", amount: 600, interval: "month" },
+        items: { data: [{ quantity, price }] },
+      },
+    });
+  }
+
+  it("converts each currency to USD at the day's rates before adding up", async function () {
+    // £5 a month for 2 sites; GBP at 0.85 a euro and USD at 1.10, so £1
+    // is $1.2941...
+    users = [stripeUser(1), priceUser("gbp", 2)];
+    const getRates = jasmine
+      .createSpy("getRates")
+      .and.returnValue(
+        Promise.resolve({ rates: { EUR: 1, USD: 1.1, GBP: 0.85 } })
+      );
+
+    const result = await revenue({ getRates });
+
+    expect(getRates).toHaveBeenCalled();
+    // $5 + £10 ($12.94) = $17.94 a month, $215.29 a year
+    expect(result.annual_recurring_revenue).toBe("$215");
+    expect(result.monthly_recurring_revenue).toBe("$17");
+  });
+
+  it("counts yen without a minor unit", async function () {
+    // ¥1,100 at 160 yen a euro and 1.10 dollars: $7.5625
+    users = [priceUser("jpy", 1)];
+    const result = await revenue({
+      getRates: async () => ({ rates: { EUR: 1, USD: 1.1, JPY: 160 } }),
+    });
+    expect(result.annual_recurring_revenue).toBe("$90");
+  });
+
+  it("falls back to the price list's ratios without rates", async function () {
+    // €6 counts as $6, the USD price it stands for
+    users = [priceUser("eur", 1)];
+    spyOn(console, "log");
+    const result = await revenue({
+      getRates: async () => {
+        throw new Error("offline");
+      },
+    });
+    expect(result.annual_recurring_revenue).toBe("$72");
+  });
+
+  it("doesn't fetch rates when everyone pays in USD", async function () {
+    users = [stripeUser(1)];
+    const getRates = jasmine.createSpy("getRates");
+    await revenue({ getRates });
+    expect(getRates).not.toHaveBeenCalled();
   });
 });

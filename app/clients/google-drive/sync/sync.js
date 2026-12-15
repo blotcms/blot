@@ -19,6 +19,7 @@ const CheckWeCanContinue = require("../util/checkWeCanContinue");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const modifiedSince = require("clients/util/modifiedSince");
 const localDescendants = require("clients/util/localDescendants");
+const statusPath = require("clients/util/statusPath");
 const {
   countLocalFiles,
   createProgress,
@@ -149,13 +150,25 @@ function prefetchListings(list, { ahead = true } = {}) {
   return { take, stop };
 }
 
+// queue(path, options) is the folder's: it puts a changed path in the build
+// queue (sync/buildQueue.js) and resolves once it is there, so the walk saves
+// its records and cursor without waiting for the builds. A resync from the
+// dashboard (resetFromDrive) passes folder.update instead, which builds the
+// path before it resolves.
+//
 // Resolves to a summary of what changed (truthy) when the walk finishes, or
 // false when it fails part way through or the folder lookup fails. In that
 // case options.onError, if given, receives the error that caused it.
-module.exports = async function sync(blogID, publish, update, options = {}) {
+module.exports = async function sync(blogID, publish, queue, options = {}) {
   publish = publish || function () {};
-  update = update || function () {};
+  queue = queue || function () {};
   const onError = options.onError || function () {};
+  // Tells the progress bar that n more paths are about to be queued (the
+  // folder's expectMore), so its total runs ahead of its count. Always
+  // called before the queue() calls it covers, never while detecting.
+  const expectMore = async (n) => {
+    if (options.expectMore && n > 0) await options.expectMore(n);
+  };
 
   // With options.detectOnly the walk changes nothing: no folder, mapping or
   // record writes, no downloads. Wherever it would have changed something it
@@ -182,6 +195,18 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
     // as a walk error. firstError is a sample.
     failed: 0,
     firstError: null,
+  };
+
+  // Records a directory as changed and queues a follow-up sync, which runs
+  // once this sync has let go of the folder lock (clients/util/followUpSync).
+  // Required here: sync/followUps.js leads back to this file.
+  const followUp = async (dirId) => {
+    try {
+      await database.dirty.add(blogID, [dirId], "changed-during-download");
+      await require("./followUps").run(blogID);
+    } catch (err) {
+      console.error("Google Drive Sync:", blogID, "follow-up failed", err);
+    }
   };
 
   const account = await database.blog.get(blogID);
@@ -230,7 +255,13 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
   const known = await hashes.load(blogID);
   let walkedWhole = false;
   const checkWeCanContinue = CheckWeCanContinue(blogID, account, signal);
-  const progress = createProgress(await countLocalFiles(blogID, "/"), publish);
+  // A resync from the dashboard counts its walk ("(37/3,065) Checking …"). A
+  // regular sync's walk count isn't the work it does, so it sends plain
+  // messages, the dashboard shows its transfer count (expectMore), and the
+  // folder isn't counted first.
+  const progress = options.reset
+    ? createProgress(await countLocalFiles(blogID, "/"), publish)
+    : createProgress(0, publish, { counted: false });
 
   // Downloads run side by side, but each one writes into the blog folder only
   // when no other is: File.setMany() reads and rewrites the directory index,
@@ -343,18 +374,19 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
 
     await checkWeCanContinue();
     const descendants = await localDescendants(blogID, from);
-    publish("Moving", from);
+    publish("Moving", statusPath(from));
     console.log("Moving directory", from, "to", to, "as it moved in Drive");
     await folder.move(blogID, from, to);
     await moveMapping(id, to);
     forgetLocal(from);
 
     const movedPaths = descendants.map((path) => to + path.slice(from.length));
+    await expectMore(2 + 2 * descendants.length);
     try {
-      await update(from);
-      for (const path of descendants) await update(path);
-      await update(to);
-      for (const path of movedPaths) await update(path);
+      await queue(from);
+      for (const path of descendants) await queue(path);
+      await queue(to);
+      for (const path of movedPaths) await queue(path);
     } catch (err) {
       // Paired by their bytes, the moved files would match on the next walk
       // and never be rebuilt at their new paths. Pairing their SHA-1s with a
@@ -438,10 +470,11 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
           continue;
         }
         await checkWeCanContinue();
-        progress.publish("Removing ignored", path, false, removedCount);
+        progress.publish("Removing", path, false, removedCount);
         await folder.remove(blogID, path);
         summary.removed += 1;
-        await update(path);
+        await expectMore(1);
+        await queue(path);
         const id = await getByPath(path);
         if (id) await remove(id);
         continue;
@@ -484,8 +517,9 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
           : [];
         await folder.remove(blogID, path);
         summary.removed += 1;
-        await update(path);
-        for (const descendant of descendants) await update(descendant);
+        await expectMore(1 + descendants.length);
+        await queue(path);
+        for (const descendant of descendants) await queue(descendant);
         await remove(await getByPath(path));
       }
     }
@@ -502,7 +536,7 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
 
     // Work out which files need a download, and start those downloads (a few
     // at a time) while earlier files are still being built. The loop below
-    // goes through the entries in order and applies each result, so update()
+    // goes through the entries in order and applies each result, so queue()
     // still runs one file at a time.
     const limit = createLimiter(DOWNLOAD_CONCURRENCY);
     let stopped = false;
@@ -681,6 +715,23 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
     }
 
     try {
+      // The downloads this directory starts are the paths it will queue (a
+      // download which finds the file unchanged may queue nothing, so this
+      // errs high, never low), so the progress bar's total takes them in
+      // before the first one is queued, a directory ahead of the count. The
+      // plans are quick (a lookup each) and the downloads run meanwhile.
+      if (!detecting) {
+        let starting = 0;
+        for (const planned of plans.values()) {
+          try {
+            if ((await planned).started) starting += 1;
+          } catch (e) {
+            // thrown by the loop below, when it reaches that file
+          }
+        }
+        await expectMore(starting);
+      }
+
       for (const entry of remoteContents) {
         await maybeYield();
         const { id, name, isDirectory, modifiedTime } = entry;
@@ -719,8 +770,9 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
             const descendants = await localDescendants(blogID, path);
             await folder.remove(blogID, path);
             summary.removed += 1;
-            await update(path);
-            for (const descendant of descendants) await update(descendant);
+            await expectMore(1 + descendants.length);
+            await queue(path);
+            for (const descendant of descendants) await queue(descendant);
             const staleId = await getByPath(path);
             if (staleId && staleId !== id) await remove(staleId);
           }
@@ -743,9 +795,12 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
             try {
               if (outcome.error) throw outcome.error;
               const result = outcome.result;
+              // A download that met a newer revision than the listing's
+              // publishes it, and records its time
+              const appliedTime = result?.modifiedTime || modifiedTime;
 
               if (result?.skippedReason === "exportSizeLimitExceeded") {
-                publish("Skipped oversized Google Doc", path);
+                publish("Skipping", statusPath(path), "(too large)");
               }
 
               // A previous rebuild/cache-store may have failed after publication.
@@ -755,7 +810,7 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
               // change, even though it still triggers a rebuild below.
               if (result?.updated) {
                 summary.downloaded += 1;
-                if (modifiedSince(modifiedTime, startedAt)) {
+                if (modifiedSince(appliedTime, startedAt)) {
                   summary.modifiedDuringWalk += 1;
                 }
               }
@@ -767,16 +822,19 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
                 // change took to go live, and when it was first seen and
                 // downloaded, so the log shows where that time went
                 const sighting = seenDirs.get(dirId);
-                const built = await update(path, {
-                  modified: modifiedTime,
+                await queue(path, {
+                  modified: appliedTime,
                   since: "drive-modified",
                   seenAt: sighting?.at,
                   seenBy: sighting?.source,
                   downloadedAt: result?.downloadedAt || outcome.downloadedAt,
                 });
-                // Built without an error at this Doc revision (Docs API
-                // only): a fetch of it can skip the write
-                if (result?.revision && !built?.error)
+                // Queued at this Doc revision (Docs API only): a fetch of it
+                // can skip the write. Marked once the path is in the build
+                // queue, which keeps it until it is built, even across a
+                // deploy. A build which then fails with an error of its own
+                // is not tried again by the next fetch of this revision.
+                if (result?.revision)
                   await markBuilt(blogID, id, path, result.revision);
               }
               const verified = !isGoogleAppFile && result?.verifiedContent;
@@ -788,21 +846,36 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
               // this must not run in the catch below. A verified download
               // already knows the file's SHA-1; anything else is read afresh.
               await setApplied(id, {
-                modifiedTime,
+                modifiedTime: appliedTime,
                 ...(verified
                   ? { sha1: verified.sha1 }
                   : await localState.stateOf(blogID, path)),
               });
               if (forced.has(id)) await options.dirty.unforce(id);
             } catch (err) {
-              publish("Download failed", path);
-              console.error("Download failed for", path, err);
-              summary.failed += 1;
-              if (!summary.firstError)
-                summary.firstError = path + ": " + err.message;
+              // Saved again during both downloads, or trashed meanwhile
+              // (util/download.js): not a failure, and
+              // not applied (no setApplied, and a forced file stays forced).
+              // Its directory is recorded and a follow-up queued, so the
+              // newer revision is synced once this sync lets go of the lock.
+              if (err?.code && err.code === download.CHANGED_DURING_DOWNLOAD) {
+                console.log(
+                  "Google Drive Sync:",
+                  blogID,
+                  "changed during download, leaving it to a follow-up",
+                  path
+                );
+                await followUp(dirId);
+              } else {
+                publish("Couldn't download", statusPath(path));
+                console.error("Download failed for", path, err);
+                summary.failed += 1;
+                if (!summary.firstError)
+                  summary.firstError = path + ": " + err.message;
+              }
             }
           } else {
-            progress.publishThrottled("Checking", path);
+            progress.publishThrottled("Syncing", path);
 
             // Converge: the local file already matches remotely, even though
             // we only know that via the local-mtime fallback (or, for a file
@@ -824,14 +897,15 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
           const created = !existsLocally || !existsLocally.isDirectory;
           if (existsLocally && !existsLocally.isDirectory) {
             await checkWeCanContinue();
-            progress.publish("Removing file", path);
+            progress.publish("Removing", path);
             console.log("Removing file", path, "which is a directory remotely");
             await folder.remove(blogID, path);
             summary.removed += 1;
-            publish("Creating directory", path);
+            publish("Creating folder", statusPath(path));
             await folder.mkdir(blogID, path);
             summary.createdDirs += 1;
-            await update(path);
+            await expectMore(1);
+            await queue(path);
           } else if (!existsLocally) {
             // A folder moved here from elsewhere in the blog, which this
             // walk reached before the folder it left: move it, contents and
@@ -846,11 +920,12 @@ module.exports = async function sync(blogID, publish, update, options = {}) {
               moved = true;
             } else {
               await checkWeCanContinue();
-              publish("Creating directory", path);
+              publish("Creating folder", statusPath(path));
               console.log("Creating directory locally", path);
               await folder.mkdir(blogID, path);
               summary.createdDirs += 1;
-              await update(path);
+              await expectMore(1);
+              await queue(path);
             }
           }
 

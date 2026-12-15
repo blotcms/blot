@@ -49,6 +49,7 @@ default
 discover
 original
 cdn
+host
 all
 css
 images
@@ -56,6 +57,7 @@ calendar
 docs
 ibqgnb5fv27c
 sites
+transfer
 dashboard
 avatars
 style

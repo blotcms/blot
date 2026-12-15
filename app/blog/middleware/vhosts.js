@@ -3,6 +3,8 @@ const config = require("config");
 const logContext = require("helper/logContext");
 const { getBlog } = require("../lib/models");
 const fromCloudflare = require("../lib/fromCloudflare");
+const password = require("./password");
+const cdnSpike = require("helper/cdnSpike");
 
 module.exports = async function vhosts(req, res, next) {
   req.log("Loading blog");
@@ -56,8 +58,20 @@ module.exports = async function vhosts(req, res, next) {
     if (identifier.domain && blog.domain !== identifier.domain)
       redirect = req.protocol + "://" + blog.domain + req.originalUrl;
 
+    // Only <handle>.<host> and the preview-of-...-on-<handle> hosts serve a
+    // site. Any other subdomain that ends in the handle (x.<handle>.<host>,
+    // x-<handle>.<host>) would be cached by the proxy under a host that
+    // blog.flushCache never purges, so a copy kept there could outlive a
+    // change such as turning on password protection.
+    // The CDN prototype's origin-only host (#3259) serves a site the CDN
+    // serves, as if it were on the host readers use
+    const cdnOrigin = await cdnSpike.originSite(host, blog);
+
+    if (identifier.handle && !cdnOrigin)
+      redirect = canonical(req, host, blog, previewTemplate) || redirect;
+
     // Redirect old handle
-    if (identifier.handle && blog.handle !== identifier.handle)
+    if (!redirect && identifier.handle && blog.handle !== identifier.handle)
       redirect =
         req.protocol +
         "://" +
@@ -72,7 +86,8 @@ module.exports = async function vhosts(req, res, next) {
       identifier.handle &&
       blog.domain &&
       blog.redirectSubdomain &&
-      !previewTemplate
+      !previewTemplate &&
+      !cdnOrigin
     )
       return res.redirect(
         302,
@@ -117,6 +132,13 @@ module.exports = async function vhosts(req, res, next) {
     blog.locals = blog.locals || {};
 
     // Store the original request's url so templates {{blogURL}}
+    // The CDN fetches pages on the origin-only host, which render as if they
+    // were on the host readers use
+    if (cdnOrigin) {
+      req.originalHost = cdnOrigin.host;
+      req.cdnSpikeOrigin = true;
+    }
+
     blog.locals.blogURL = req.protocol + "://" + req.originalHost;
     blog.locals.siteURL = blog.locals.blogURL;
 
@@ -125,6 +147,11 @@ module.exports = async function vhosts(req, res, next) {
     logContext.set({ blog: blog.id });
 
     req.log("loaded blog");
+
+    // A password protected site (#3207). A public one has no accessVersion
+    // and pays for nothing but this check.
+    if (blog.accessVersion) return password(req, res, next);
+
     return next();
   } catch (error) {
     return next(error);
@@ -136,6 +163,35 @@ function isSubdomain(host) {
     host.slice(-config.host.length) === config.host &&
     host.slice(0, -config.host.length).length > 1
   );
+}
+
+// The address a request on a Blot subdomain should move to, or undefined if
+// it is already on one that serves the site. Old-style previews
+// (preview.<template>.<handle>.<host>) move to the preview-of host, which the
+// proxy never caches.
+function canonical(req, host, blog, previewTemplate) {
+  const sub = host.toLowerCase().slice(0, -config.host.length - 1);
+
+  if (sub === blog.handle) return;
+
+  if (sub.indexOf(".") === -1 && sub.indexOf("preview-of-") === 0) return;
+
+  let target = blog.handle;
+
+  if (previewTemplate) {
+    const index = previewTemplate.indexOf(":");
+    const owner = previewTemplate.slice(0, index);
+    const name = previewTemplate.slice(index + 1);
+
+    target =
+      "preview-of-" +
+      (owner === "SITE" ? "" : "my-") +
+      name +
+      "-on-" +
+      blog.handle;
+  }
+
+  return req.protocol + "://" + target + "." + config.host + req.originalUrl;
 }
 
 function extractHandle(host) {

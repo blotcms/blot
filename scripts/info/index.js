@@ -20,6 +20,7 @@ var access = require("../blog/access");
 var identifier = process.argv[2];
 var moment = require("moment");
 var prettyPrice = require("helper/prettyPrice");
+var plans = require("models/plans");
 
 if (!identifier) throw "Please pass an identifier for a user, blog or entry.";
 
@@ -129,14 +130,16 @@ async function showUser(user) {
     subscriptionMessage = user.subscription.status + ", ";
   }
 
-  if (user.subscription && user.subscription.plan) {
+  var plan = user.subscription && plans.fromSubscription(user.subscription);
+
+  if (plan) {
     subscriptionMessage =
       subscriptionMessage +
       user.subscription.quantity +
       " x " +
-      prettyPrice(user.subscription.plan.amount) +
+      prettyPrice(plan.amount, plan.currency) +
       "/" +
-      user.subscription.plan.interval;
+      plan.interval;
   }
 
   if (user.subscription.status) {

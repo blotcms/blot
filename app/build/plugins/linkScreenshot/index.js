@@ -4,6 +4,7 @@ const clfdate = require("helper/clfdate");
 const crypto = require("crypto");
 const { is } = require("build/converters/webloc");
 const { report } = require("build/flags");
+const client = require("models/client");
 const SCREENSHOT_DIR = "_bookmark_screenshots";
 const SCREENSHOT_WIDTH = 1200;
 const SCREENSHOT_HEIGHT = 1200;
@@ -14,9 +15,53 @@ const SCREENSHOT_HEIGHT = 1200;
 // in the bucket. A screenshot is taken only while there's none at the path:
 // for a new link, or once the file has been deleted, which purges its CDN
 // URL, so the new bytes never meet a stale cached copy.
-function screenshotPathFor(href) {
+function hashFor(href) {
   const name = crypto.createHash("sha256").update(href).digest("hex");
-  return SCREENSHOT_DIR + "/" + name.slice(0, 32) + ".png";
+  return name.slice(0, 32);
+}
+
+function screenshotPathFor(href) {
+  return SCREENSHOT_DIR + "/" + hashFor(href) + ".png";
+}
+
+// A link that failed to screenshot is remembered by its URL hash, for every
+// blog, so a dead link isn't tried again on each rebuild or move. The key
+// expires by itself: a link that can never load for 3 days, and one that
+// timed out (which may be a passing outage, and costs up to 18 s a try) for
+// an hour. Failures on Blot's side are never remembered.
+const FAILED_PREFIX = "screenshot:failed:";
+const FAILED_TTL = { permanent: 3 * 24 * 60 * 60, timeout: 60 * 60 };
+
+function failedKey(href) {
+  return FAILED_PREFIX + hashFor(href);
+}
+
+// Redis is best effort here: if it can't say, the screenshot is tried
+async function failedBefore(href) {
+  try {
+    return Boolean(await client.get(failedKey(href)));
+  } catch (err) {
+    console.log(
+      clfdate(),
+      "[linkScreenshot] checking for a failed screenshot failed",
+      err.message
+    );
+    return false;
+  }
+}
+
+async function rememberFailure(href, err) {
+  const kind = screenshot.failureKind(err);
+  if (!kind) return;
+  try {
+    await client.set(failedKey(href), kind, { EX: FAILED_TTL[kind] });
+  } catch (e) {
+    console.log(
+      clfdate(),
+      "[linkScreenshot] remembering a failed screenshot failed",
+      e.message
+    );
+  }
 }
 
 // Whether the screenshot is in the bucket. If S3 can't say, one is taken:
@@ -82,6 +127,11 @@ async function render($, { blogID, path }) {
 
   if (await taken(blogID, screenshotPath)) return wrap($, href, caption, src);
 
+  if (await failedBefore(href)) {
+    report({ code: "SCREENSHOT_FAILED", target: href });
+    return;
+  }
+
   const localPathToScreenshot = assets.path(blogID, screenshotPath);
 
   try {
@@ -95,6 +145,7 @@ async function render($, { blogID, path }) {
       { width: SCREENSHOT_WIDTH, height: SCREENSHOT_HEIGHT, untrusted: true }
     );
   } catch (err) {
+    await rememberFailure(href, err);
     report({ code: "SCREENSHOT_FAILED", target: href });
     return;
   }

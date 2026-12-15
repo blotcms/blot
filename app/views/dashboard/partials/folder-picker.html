@@ -1,0 +1,18 @@
+<div class="folder-picker" data-folder-picker data-folders-url="{{{foldersURL}}}"{{#defaultPath}} data-default-path="{{defaultPath}}"{{/defaultPath}}{{#missingMessage}} data-missing-message="{{missingMessage}}"{{/missingMessage}}>
+  <label for="{{id}}">{{label}}:</label>
+  <input
+    type="text"
+    id="{{id}}"
+    name="{{name}}"
+    value="{{value}}"
+    placeholder="{{placeholder}}"
+    list="{{id}}.options"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    aria-describedby="{{id}}.status"
+    {{#error}}aria-invalid="true"{{/error}}
+  />
+  <datalist id="{{id}}.options">{{#options}}<option value="{{.}}"></option>{{/options}}</datalist>
+  <p class="folder-picker__status" id="{{id}}.status" data-folder-picker-status role="alert"{{^error}} hidden{{/error}}>{{error}}</p>
+</div>

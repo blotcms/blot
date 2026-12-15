@@ -31,7 +31,10 @@ module.exports = asRetriever(function (req, res) {
           },
           false
         );
-        $ = absolute_urls(req.protocol + "://" + req.get("host"), $);
+        $ = absolute_urls(
+          req.protocol + "://" + (req.originalHost || req.get("host")),
+          $
+        );
         $("script").remove();
         xml = $.html();
         xml = removeXMLInvalidChars(xml);

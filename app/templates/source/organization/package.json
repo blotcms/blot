@@ -2,6 +2,7 @@
   "name": "Organization",
   "popularity": 25,
   "locals": {
+    "image_zoom": true,
     "page_size": 12,
     "tag_layout": "rows",
     "tag_layout_options": [

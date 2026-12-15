@@ -1,10 +1,16 @@
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
 var prettyPrice = require("helper/prettyPrice");
-var email = require("helper/email");
+var emailRecovered = require("models/user/emailRecovered");
+var cardPayment = require("./util/cardPayment");
+var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
 var Express = require("express");
 var PaySubscription = new Express.Router();
+
+// A PayPal customer behind on payments pays through PayPal instead
+PaySubscription.use(require("./pay-subscription-paypal"));
 
 PaySubscription.route("/")
 
@@ -19,6 +25,7 @@ PaySubscription.route("/")
   // re-open their account, so work that out before rendering
   // the payment form on the dashboard.
   .get(listUnpaidInvoices)
+  .get(loadSavedCard)
   .get(function (req, res) {
     res.render("dashboard/account/pay-subscription", {
       stripe_key: config.stripe.key,
@@ -26,10 +33,9 @@ PaySubscription.route("/")
     });
   })
 
-  // The user must submit a valid card to restart their account
-  // Then we list all outstanding invoices and pay them.
-  .post(updateCard)
-  .post(payUnpaidInvoices)
+  // The customer pays every outstanding invoice, either with the card
+  // Stripe already has or with a new one
+  .post(pay)
   .post(updateSubscription)
   .post(function (req, res) {
     res.message("/sites", "Payment recieved, thank you!");
@@ -52,13 +58,21 @@ function checkCustomer(req, res, next) {
 
 async function listUnpaidInvoices(req, res, next) {
   try {
-    const invoices = await stripe.invoices.list({ customer: req.customer });
+    const invoices = await stripe.client().invoices.list({
+      customer: req.customer,
+      limit: 100,
+      expand: ["data.payments"],
+    });
 
     res.locals.amountDue = 0;
 
-    invoices.data.forEach(function (invoice) {
-      if (invoice.paid === false) res.locals.amountDue += invoice.amount_due;
-    });
+    // A customer's invoices share the currency of their subscription
+    let currency;
+
+    for (const invoice of await stripe.owedInvoices(invoices.data)) {
+      res.locals.amountDue += invoice.amount_due;
+      currency = currency || invoice.currency;
+    }
 
     if (!res.locals.amountDue) {
       return res.message(
@@ -67,10 +81,37 @@ async function listUnpaidInvoices(req, res, next) {
       );
     }
 
-    res.locals.amountDue = prettyPrice(res.locals.amountDue);
+    res.locals.amountDue = prettyPrice(res.locals.amountDue, currency);
   } catch (err) {
     return next(err);
   }
+
+  next();
+}
+
+// The card Stripe charges for the subscription, from the copy of the
+// customer's cards stored on the user, read from Stripe if there is none.
+// A renewal waiting on 3D Secure is paid with it in one click: the card
+// itself is fine, the bank only wants the customer to confirm.
+async function loadSavedCard(req, res, next) {
+  var cards = req.user.paymentMethods;
+
+  try {
+    if (!cards || !req.user.paymentMethodsSyncedAt)
+      cards = await syncPaymentMethods(req.user);
+  } catch (err) {
+    // Without the card the page still offers the new-card form
+    console.error("Failed to read payment methods", req.user.uid, err);
+    return next();
+  }
+
+  markPaymentMethodExpiry(cards || []);
+
+  var card = (cards || []).find(function (paymentMethod) {
+    return paymentMethod.isDefault && !paymentMethod.isExpired;
+  });
+
+  if (card) res.locals.savedCard = { last4: card.last4 };
 
   next();
 }
@@ -101,98 +142,46 @@ function formatStripeError(err, fallbackMessage) {
   return formattedError;
 }
 
-function storeCustomerOnRequest(req, customer) {
-  req.updatedCustomer = customer;
-  req.defaultPaymentMethod =
-    customer &&
-    customer.invoice_settings &&
-    customer.invoice_settings.default_payment_method;
-  req.defaultSource = customer && customer.default_source;
-}
+// Pays what the customer owes with the card on file or a new card, or, when
+// the bank asked for 3D Secure, carries on once confirm-payment.html posts
+// the intent back. All three post to this page's own URL: load-user only
+// lets an overdue account reach this exact path.
+async function pay(req, res, next) {
+  var intent;
 
-async function updateCard(req, res, next) {
   try {
-    var stripeToken = req.body.stripeToken;
+    var returned = cardPayment.returnedIntent(req.body, "pi_");
 
-    if (!stripeToken) return next(new Error("No card token passed"));
-
-    let customer;
-
-    // Handle modern payment methods (pm_...) separately
-    if (stripeToken.indexOf("pm_") === 0) {
-      if (!stripe.paymentMethods || !stripe.paymentMethods.attach) {
-        return next(
-          new Error("Stripe payment methods are not supported on this server.")
-        );
-      }
-
-      try {
-        await stripe.paymentMethods.attach(stripeToken, {
-          customer: req.customer,
-        });
-      } catch (err) {
-        return next(
-          formatStripeError(err, "Unable to attach your payment method.")
-        );
-      }
-
-      customer = await stripe.customers.update(req.customer, {
-        invoice_settings: { default_payment_method: stripeToken },
-      });
+    if (returned) {
+      await cardPayment.returnedPaymentIntent(returned, req.customer);
+      intent = await cardPayment.payUnpaidInvoices(req.customer);
+    } else if (req.body && req.body.card === "saved") {
+      // With no card given, Stripe charges the subscription's default
+      intent = await cardPayment.payUnpaidInvoices(req.customer);
     } else {
-      customer = await stripe.customers.update(req.customer, {
-        card: stripeToken,
-      });
-    }
+      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
 
-    storeCustomerOnRequest(req, customer);
-  } catch (err) {
-    return next(
-      formatStripeError(err, "Unable to update your payment method.")
-    );
-  }
+      await cardPayment.attachAsDefault(
+        req.customer,
+        paymentMethod,
+        req.subscription
+      );
 
-  next();
-}
-
-async function payUnpaidInvoices(req, res, next) {
-  try {
-    const invoices = await stripe.invoices.list({ customer: req.customer });
-
-    for (const invoice of invoices.data) {
-      if (invoice.paid) continue;
-
-      // You can only pay an invoice once
-      var options = {};
-
-      if (req.defaultPaymentMethod) {
-        options.payment_method = req.defaultPaymentMethod;
-      } else if (req.defaultSource) {
-        options.source = req.defaultSource;
-      }
-
-      try {
-        if (Object.keys(options).length) {
-          await stripe.invoices.pay(invoice.id, options);
-        } else {
-          await stripe.invoices.pay(invoice.id);
-        }
-      } catch (err) {
-        return next(
-          formatStripeError(err, "Unable to pay outstanding invoices.")
-        );
-      }
+      intent = await cardPayment.payUnpaidInvoices(req.customer, paymentMethod);
     }
   } catch (err) {
-    return next(err);
+    return next(formatStripeError(err, "Unable to pay outstanding invoices."));
   }
+
+  if (intent)
+    return cardPayment.confirm(res, intent, { action: req.originalUrl });
 
   next();
 }
 
 async function updateSubscription(req, res, next) {
   try {
-    const subscription = await stripe.customers.retrieveSubscription(
+    const subscription = await stripe.retrieveSubscription(
       req.user.subscription.customer,
       req.user.subscription.id
     );
@@ -210,7 +199,7 @@ async function updateSubscription(req, res, next) {
       subscription.status === "active" &&
       (previousStatus === "past_due" || previousStatus === "unpaid")
     ) {
-      email.RECOVERED(req.user.uid);
+      await emailRecovered(req.user.uid, subscription.id);
     }
   } catch (err) {
     return next(err);

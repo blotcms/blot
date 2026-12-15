@@ -18,6 +18,7 @@ const avatarDirectory = __dirname + "/avatars";
 const outputDirectory = join(__dirname, "../../views/images/featured");
 const verifySiteIsOnline = require("./verifySiteIsOnline");
 const fetchSubscriptionDuration = require("./fetchSubscriptionDuration");
+const fetchInDiscover = require("./fetchInDiscover");
 
 if (require.main === module) {
   (async () => {
@@ -38,6 +39,11 @@ async function build() {
     .split("\n")
     .filter((i) => i)
     .map((line) => {
+      // A line ending in a period puts its site in group 1, the rest are in
+      // group 0. The people lists show the two groups in equal numbers
+      // (documentation/featured/mix.js)
+      var group = /\.\s*$/.test(line) ? 1 : 0;
+      line = line.replace(/\.\s*$/, "");
       var words = line.split(" ");
       var link = "https://" + words[0];
       var rest = words.slice(1).join(" ");
@@ -60,6 +66,7 @@ async function build() {
         host,
         name,
         bio,
+        group,
         tenureStartYear,
         avatar: join(
           avatarDirectory,
@@ -94,6 +101,19 @@ async function build() {
         tenure = await fetchSubscriptionDuration(site.host);
       }
 
+      // Whether the site is on Discover: one that has turned it off is left
+      // off the homepage's people strip and Discover's People
+      // (documentation/discover.js). One that doesn't say stays on.
+      let inDiscover = await fetchInDiscover(site.host);
+      if (inDiscover === null) {
+        console.warn(
+          "Could not tell whether",
+          site.host,
+          "is on Discover; leaving it in"
+        );
+        inDiscover = true;
+      }
+
       // tenureStartYear is dropped from the result
 
       const { tenureStartYear, ...rest } = site;
@@ -101,6 +121,7 @@ async function build() {
         ...rest,
         tenure,
         tenure_label: formatTenureLabel(tenure),
+        inDiscover,
       };
     })
   ).then((sites) => sites.filter((i) => i));

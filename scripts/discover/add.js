@@ -4,19 +4,17 @@
 //   node scripts/discover/add.js <post URL> [<post URL> ...] [--photos <n>]
 //     [--pick <1,3,...>] [--list-photos] [--text|--no-text]
 //
-// Each site is found by its host and each post by its URL, and the site's
-// "Include site on discover page" setting is turned on. --text shows the
-// post's text above its photos, clipped with "See more". --photos 0 makes a
-// text-only card. --list-photos prints a post's images, numbered, and adds
-// nothing; --pick then chooses which of them to show, in that order (at most
-// 4), in place of the first ones. Safe to rerun: adding a post already on
-// Discover replaces its photos and keeps its place. Nothing is fetched: the
-// site and the post must be on Blot.
+// Each site is found by its host and each post by its URL. A site that
+// turned Discover off in its settings is refused, never turned back on.
+// --text shows the post's text above its photos, clipped with "See more".
+// --photos 0 makes a text-only card. --list-photos prints a post's images,
+// numbered, and adds nothing; --pick then chooses which of them to show, in
+// that order (at most 4), in place of the first ones. Safe to rerun: adding a
+// post already on Discover replaces its photos and keeps its place. Nothing
+// is fetched: the site and the post must be on Blot.
 
-const Blog = require("models/blog");
 const Entry = require("models/entry");
 const Discover = require("models/discover");
-const assets = require("storage/assets");
 const blogForHost = require("documentation/featured/blogForHost");
 
 function usage(message) {
@@ -82,6 +80,9 @@ async function find(url, host) {
 async function addOne(url, options) {
   const { blog, entry } = await find(url, url.host);
 
+  if (blog.includeInDiscover === false)
+    throw new Error("The site turned Discover off: " + url.href);
+
   if (!entry || entry.deleted || entry.draft || entry.scheduled || !entry.url)
     throw new Error("The post is not published: " + url.href);
 
@@ -95,23 +96,20 @@ async function addOne(url, options) {
     return;
   }
 
-  if (blog.includeInDiscover !== true)
-    await Blog.set(blog.id, { includeInDiscover: true });
-
   const sources = [];
 
   if (options.pick) {
     for (const n of options.pick) {
       const rel = candidates[n - 1];
       if (!rel) throw new Error("The post has no image " + n);
-      if (!(await assets.exists(blog.id, rel)))
-        throw new Error("Image " + n + " is not in the bucket: " + rel);
+      if (!(await Discover.photos.exists(blog.id, rel)))
+        throw new Error("Image " + n + " is missing: " + rel);
       sources.push(rel);
     }
   } else {
     for (const rel of candidates) {
       if (sources.length >= options.photos) break;
-      if (await assets.exists(blog.id, rel)) sources.push(rel);
+      if (await Discover.photos.exists(blog.id, rel)) sources.push(rel);
     }
   }
 

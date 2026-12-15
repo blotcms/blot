@@ -2,8 +2,7 @@
 // If there are users without a blog, log their information to the console
 // so we can investigate further as to why they haven't created a blog yet
 const User = require("models/user");
-const config = require("config");
-const stripe = require("stripe")(config.stripe.secret);
+const stripe = require("helper/stripe");
 
 // A lookup that fails counts as no user found, as it always has
 const getByCustomerId = async (customerId) => {
@@ -25,7 +24,7 @@ module.exports = async function (startingAfter = null) {
   const parameters = startingAfter
     ? { limit: 100, starting_after: startingAfter }
     : { limit: 100 };
-  const response = await stripe.customers.list(parameters);
+  const response = await stripe.client().customers.list(parameters);
 
   for (const customer of response.data) {
     // if the customer was created more than 7 days ago, finish the script

@@ -9,25 +9,26 @@ overrides and future configuration changes need a fresh review.
 
 ## Release
 
-The proxy runs [OpenResty 1.31.8.1](https://openresty.org/en/download.html)
-(nginx 1.31.8, released 26 October 2026), compiled from its checksummed source
+The proxy runs [OpenResty 1.31.9.1](https://openresty.org/en/download.html)
+(nginx 1.31.9, since #2997), compiled from its checksummed source
 tarball in `Dockerfile`'s `openresty` stage with OpenSSL 3.5.9 and PCRE2 10.49,
 the versions OpenResty's own packaging builds. Brotli is built against the
 same tarball, including its nginx patches. CI asserts the OpenResty release
 and the OpenSSL version from `openresty -V`.
 
 nginx 1.31.9 (18 November 2026) fixed ten advisories that cover 1.31.8; see
-[HTTP/2 and HTTP/3](#http2-and-http3) below and #2789. Before that, 1.31.8 was
-past the fixed version of every advisory in the nginx index. The release announcement lists the twelve CVE
+[HTTP/2 and HTTP/3](#http2-and-http3) below and #2789. 1.31.8.1's release
+announcement lists the twelve CVE
 fixes it took from nginx 1.31.2 through 1.31.8, among them both HTTP/3
 advisories that had kept QUIC disabled: CVE-2026-42530 (use-after-free, fixed
 in 1.31.2) and CVE-2026-95101 (request-body injection, fixed in 1.31.7).
 
 ## HTTP/2 and HTTP/3
 
-**Both are off until OpenResty ships nginx 1.31.9** (#2789), set in
-`proxy/build/protocols.js`. Blog pages reach the proxy with nothing in front of
-it, so these were open to anyone:
+**Both are on**, set in `proxy/build/protocols.js`. They were off on nginx
+1.31.8 (#2789) and came back on with OpenResty 1.31.9.1, which fixes these.
+Blog pages reach the proxy with nothing in front of it, so they had been open
+to anyone:
 
 - CVE-2026-123007 (major): HTTP/2 flow-control window overflow. nginx names no
   configuration prerequisite; a client without credentials crashes a worker,
@@ -35,14 +36,13 @@ it, so these were open to anyone:
 - CVE-2026-123633 (medium) and CVE-2026-121810 (medium): use-after-free in
   HTTP/2 and in HTTP/3 once a worker runs out of `worker_connections` (10000).
 
-The public servers speak HTTP/1.1 only, have no QUIC listener, and send
-`Alt-Svc: clear` where they advertised h3, so clients drop the route they
-cached. Turning HTTP/2 off does not help with CVE-2026-118899 (endless loop
-reading a request body over SSL, major), which applies to any TLS client;
-CVE-2026-123634 (resolver use-after-free) also stays until the upgrade. Turn
-both back on with the OpenResty upgrade, and update this section.
+While they were off, the public servers spoke HTTP/1.1 only, had no QUIC
+listener, and sent `Alt-Svc: clear` where they advertised h3, so clients
+dropped the route they had cached. CVE-2026-118899 (endless loop reading a
+request body over SSL, major) and CVE-2026-123634 (resolver use-after-free)
+were exposed whatever the protocols, until the upgrade.
 
-When on, HTTP/3 is enabled on all six public servers, which listen for QUIC on UDP 443
+HTTP/3 is enabled on all six public servers, which listen for QUIC on UDP 443
 and advertise it with `Alt-Svc: h3=":443"; ma=86400` (not on `cdn.`, which
 only Bunny reaches). The fail2ban jails ban
 over UDP as well as TCP.
@@ -61,10 +61,10 @@ exposed and still matter if a feature is enabled later.
 
 | CVE(s) | Configuration notes | Fixed in |
 | --- | --- | --- |
-| 2026-123007, 2026-123633 | HTTP/2 on every public server; turned off pending the upgrade. | 1.31.9 |
-| 2026-121810 | HTTP/3 on every public server; turned off pending the upgrade. | 1.31.9 |
-| 2026-118899 | Any request body over TLS. Still exposed until the upgrade. | 1.31.9 |
-| 2026-123634 | `resolver` configured. Still exposed until the upgrade. | 1.31.9 |
+| 2026-123007, 2026-123633 | HTTP/2 on every public server; off on 1.31.8, back on with 1.31.9.1. | 1.31.9 |
+| 2026-121810 | HTTP/3 on every public server; off on 1.31.8, back on with 1.31.9.1. | 1.31.9 |
+| 2026-118899 | Any request body over TLS. Exposed on 1.31.8. | 1.31.9 |
+| 2026-123634 | `resolver` configured. Exposed on 1.31.8. | 1.31.9 |
 | 2026-125283 | No `alias`. | 1.31.9 |
 | 2026-113425, 2026-120967, 2026-123640 | No mail listeners; stream module not used. | 1.31.9 |
 | 2026-120993 | No PROXY protocol listeners. | 1.31.9 |

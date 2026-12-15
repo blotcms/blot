@@ -1,0 +1,7 @@
+{{{siteTitle}}} is yours
+
+{{{owner}}} transferred {{{siteName}}} to your account.
+
+[Open the site's dashboard]({{{url}}})
+
+Please reply to this email if you have any questions.

@@ -16,9 +16,13 @@ const execAsync = promisify(require("child_process").exec);
 const zombies = require("./zombies");
 const checkCardTesters = require("./check-card-testers");
 const subscriptionLifecycleJob = require("./subscription-lifecycle");
+const checkPrices = require("./check-prices");
+const geoipUpdate = require("helper/geoip/update");
+const geoip = require("helper/geoip");
 const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
+const checkReservedInstance = require("./check-reserved-instance");
 const checkUnitMemory = require("./check-unit-memory");
 const readHostMemory = require("./host-memory");
 const sweepGit = require("./sweep-git");
@@ -317,6 +321,38 @@ module.exports = function () {
     }
   );
 
+  // Does nothing until the price list offers a currency other than USD
+  console.log(clfdate(), "Scheduled monthly check of local prices");
+  lock.cron(
+    "check-prices",
+    { date: 1, hour: 12, minute: 0 },
+    async function () {
+      try {
+        await checkPrices();
+      } catch (err) {
+        console.log(clfdate(), "Error checking local prices", err);
+      }
+    }
+  );
+
+  // The country database that suggests a currency (helper/geoip). DB-IP
+  // publishes a new one at the start of each month. Fetched straight away
+  // when it is missing, as on a new host.
+  console.log(clfdate(), "Scheduled monthly update of the GeoIP database");
+  lock.cron("geoip", { date: 3, hour: 6, minute: 0 }, async function () {
+    try {
+      await geoipUpdate.update();
+    } catch (err) {
+      console.log(clfdate(), "Error updating the GeoIP database", err);
+    }
+  });
+
+  if (!fs.existsSync(geoip.FILE)) {
+    geoipUpdate.update().catch(function (err) {
+      console.log(clfdate(), "Error downloading the GeoIP database", err);
+    });
+  }
+
   console.log(clfdate(), "Scheduled daily check of suspected fraudulent users");
   lock.cron("check-card-testers", { hour: 11, minute: 0 }, async function () {
     console.log(clfdate(), "Checking for potential fraudulent users");
@@ -364,6 +400,23 @@ module.exports = function () {
     }
   });
 
+  // Emails at 30, 7 and 1 days before the host's reserved instance expires
+  console.log(clfdate(), "Scheduled daily check of the reserved instance");
+  lock.cron(
+    "check-reserved-instance",
+    { hour: 12, minute: 30 },
+    async function () {
+      try {
+        const sent = await checkReservedInstance({
+          sendEmail: (view) => email.RESERVED_INSTANCE_EXPIRING(null, view),
+        });
+        if (sent) console.log(clfdate(), "Sent reserved instance reminder");
+      } catch (err) {
+        console.log(clfdate(), "Error: Checking the reserved instance", err);
+      }
+    }
+  );
+
   console.log(clfdate(), "Scheduled daily check of SSL certificates");
   lock.cron(
     "check-ssl-certificates",
@@ -387,6 +440,26 @@ module.exports = function () {
       }
     }
   );
+
+  // The CDN prototype's sites (#3259): zones, rules, DNS, certificates and
+  // the storage cache. Asking the proxy for each site's certificate is also
+  // what makes it issue one, ready for a fallback.
+  console.log(clfdate(), "Scheduled daily check of CDN sites");
+  lock.cron("check-cdn-sites", { hour: 13, minute: 30 }, async function () {
+    try {
+      const { report, sent } = await require("helper/cdnSpike/check")({
+        sendEmail: (view) => email.CDN_SITE_ISSUES(null, view),
+      });
+      console.log(
+        clfdate(),
+        sent
+          ? `Sent CDN site issues email (${report.sites.length} sites)`
+          : "No CDN site issues"
+      );
+    } catch (err) {
+      console.log(clfdate(), "Error: Checking CDN sites", err);
+    }
+  });
 
   // Two minutes after each of the Redis host's 5-minute samples. During a
   // Redis outage this only logs: /redis-health reports the outage itself.
@@ -564,6 +637,24 @@ module.exports = function () {
 
   // Finish blog removals a deploy interrupted
   console.log(clfdate(), "Scheduled resuming of interrupted blog removals");
+  // Site exports and uploaded exports are kept for a week (app/export)
+  lock.cron("sweep-exports", { hour: 6, minute: 15 }, async function () {
+    try {
+      const deleted = await require("export/job").sweep();
+      const uploads = await require("export/imports").sweep();
+      console.log(
+        clfdate(),
+        "Scheduler: deleted",
+        deleted,
+        "old site exports and",
+        uploads,
+        "uploaded exports"
+      );
+    } catch (err) {
+      console.error(clfdate(), "Scheduler: error sweeping site exports:", err);
+    }
+  });
+
   lock.cron("resume-blog-removal", "*/15 * * * *", async function () {
     try {
       await resumeBlogRemoval();

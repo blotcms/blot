@@ -1,0 +1,9 @@
+PayPal would not reactivate a subscription
+
+{{#captured}}
+{{email}} paid their outstanding PayPal balance on the overdue payment page, but PayPal would not reactivate subscription {{subscriptionID}}, so it is still suspended. Blot will not close or delete the account for it for 90 days. Reactivate it on PayPal, or with its activate API.
+{{/captured}}
+{{^captured}}
+PayPal turned down {{email}}'s payment on the overdue payment page, and would not reactivate subscription {{subscriptionID}}, which Blot had suspended to take it. PayPal won't retry the payment while it is suspended. Reactivate it on PayPal, or with its activate API.
+{{/captured}}
+

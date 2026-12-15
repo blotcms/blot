@@ -26,6 +26,10 @@ module.exports = function (metadata, html) {
   const $ = cheerio.load(html, { decodeEntities: false }, false);
 
   $("img, .videoContainer iframe").each(function () {
+    // A link card's image and icon are another site's, shown for its link,
+    // not the post's (build/plugins/linkCards)
+    if ($(this).closest(".link-card").length) return;
+
     try {
       // handle images
       if ($(this).is("img")) {

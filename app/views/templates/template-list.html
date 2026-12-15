@@ -1,59 +1,94 @@
-<h1>Templates</h1>
-
-<div class="templates-toolbar">
-  <ul class="pill-navigation">
-    <li><a href="/templates" class="{{^category}}selected{{/category}}">All</a></li>
-    {{#categories}}
-    <li><a href="/templates/for-{{slug}}" class="{{selected}}">{{name}}</a></li>
-    {{/categories}}
-  </ul>
-
-  <div class="templates-toolbar-right">
-    <div class="template-search">
-      <input
-        type="search"
-        id="template-search-input"
-        placeholder="Search templates"
-        aria-label="Search templates"
-        autocomplete="off"
-        value="{{searchQuery}}"
-      />
-    </div>
-
-    <div class="toggle-tabs" id="template-sort" data-default-sort="{{^searchQuery}}popular{{/searchQuery}}">
-      <ul>
-        <li><a href="#" data-sort="latest">Latest</a></li>
-        <li><a href="#" data-sort="popular" class="{{^searchQuery}}selected{{/searchQuery}}">Popular</a></li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
-
-    <div class="{{#sidebar}}templates-with-sidebar{{/sidebar}}">
-    <ul class="clients templates" id="template-grid">
-    {{#allTemplates}}
-    <li class="template-item" data-popularity="{{popularity}}" data-latest="{{latest_commit}}" data-slug="{{slug}}">
-      <a href="/templates/{{slug}}" class="template-link">
-        <img
-          src="{{#cdn}}/images/examples/{{slug}}/0-thumb.png{{/cdn}}"
-          class="template-image"
-          width="80" height="59" />
-        <span class="template-name">
-          {{name}}
-        </span>
-        {{#updated_label}}
-        <span class="template-updated">Updated {{updated_label}}</span>
-        {{/updated_label}}
-      </a>
-    </li>
-    {{/allTemplates}}
-    </ul>
+<!-- /templates, its type pages and search results, laid out like the
+     homepage's Templates row (css/home.css): the title on the left, the
+     dashboard's list controls (css/list-controls.css) on the right, then the
+     homepage's cards. A type's page has a breadcrumb for its title, then its
+     notes with the controls beside its files and tools. -->
+{{{pageMeta}}}<div class="home wide-page">
+  <section class="home-row home-grid" aria-labelledby="templates-heading">
+    {{^categoryName}}
+    <h1 id="templates-heading">Templates</h1>
+    {{/categoryName}}
+    {{#categoryName}}
+    <!-- A type's page: a breadcrumb under Templates, as the fonts page's
+         (templates/fonts.html, css/public-pages.css) -->
+    <h1 id="templates-heading" class="font-page-title"><a href="/templates">Templates</a><span class="font-page-title-separator" aria-hidden="true">›</span>{{categoryName}}</h1>
+    {{/categoryName}}
 
     {{#sidebar}}
-    <aside class="template-category-sidebar">
+    <!-- The type's notes on the cards' four columns (templates/sidebars/,
+         css/blot.css): a paragraph across two, then its files, its tools
+         and, across the last two, the types and search, which close the
+         block below -->
+    <div class="template-type-about">
       {{{sidebar}}}
-    </aside>
+      <!-- The files it publishes, each a white card as /how/files has them
+           on phones (css/blot.css), one to a row; then apps to make them in
+           cells as the homepage's Tools (index.html, css/home.css
+           .tool-cells), two to a row, ending in a link to the rest -->
+      <div class="template-type-list">
+        <h2>Files</h2>
+        <ul class="template-type-files" role="list">
+          {{#categoryFiles}}<li><a href="{{href}}">{{{icon}}}<span>{{name}}</span></a></li>{{/categoryFiles}}
+        </ul>
+      </div>
+      <div class="template-type-list">
+        <h2>Tools</h2>
+        <ul class="tool-cells" role="list">
+          {{#categoryTools}}<li><a href="{{href}}"><span class="tool-cells-icon"><img src="{{#cdn}}{{icon}}{{/cdn}}" width="32" height="32" alt=""></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>{{/categoryTools}}
+          {{#moreTools}}<li><a href="{{href}}" aria-label="{{label}}"><span class="tool-cells-icon template-type-more"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></span></a></li>{{/moreTools}}
+        </ul>
+      </div>
     {{/sidebar}}
+
+    <div class="templates-controls">
+      {{^category}}
+      <nav class="folder-filters" aria-label="Template types">
+        <a class="folder-filters__item is-selected" href="/templates" aria-current="page">All</a>
+        {{#categories}}<a class="folder-filters__item" href="/templates/for-{{slug}}">{{name}}</a>{{/categories}}
+      </nav>
+      {{/category}}
+      {{#category}}
+      <nav class="folder-filters" aria-label="Template types">
+        <a class="folder-filters__item" href="/templates">All</a>
+        {{#categories}}{{#selected}}<a class="folder-filters__item is-selected" href="/templates/for-{{slug}}" aria-current="page">{{name}}</a>{{/selected}}{{^selected}}<a class="folder-filters__item" href="/templates/for-{{slug}}">{{name}}</a>{{/selected}}{{/categories}}
+      </nav>
+      {{/category}}
+
+      <div class="site-dashboard-search">
+        <input
+          type="search"
+          id="template-search-input"
+          placeholder="Search"
+          aria-label="Search templates"
+          autocomplete="off"
+          value="{{searchQuery}}"
+        />
+      </div>
     </div>
+    {{#sidebar}}
+    </div>
+    {{/sidebar}}
+
+    <p id="template-search-status" class="template-search-status" role="status">{{#searchQuery}}{{^allTemplates.length}}No templates found for “{{searchQuery}}”{{/allTemplates.length}}{{/searchQuery}}</p>
+
+
+    <ul class="home-template-grid">
+      {{#allTemplates}}{{> template-card}}{{/allTemplates}}
+      {{^category}}{{^searchQuery}}
+      <!-- Last on the index, on to the developer docs: a white card
+           (css/card-grid.css) the size of a template's, with Examples'
+           icon from developers/index.html (css/home.css) -->
+      <li>
+        <a class="home-template home-template-developers" href="/developers">
+          <div class="home-template-stage" aria-hidden="true">
+            <svg class="home-template-developers-icon" focusable="false" viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="12" fill="#FCDFD4"/><g stroke="#FF5310" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M25 24l-8 8 8 8M39 24l8 8-8 8"/></g></svg>
+          </div>
+          <div class="home-template-caption">
+            <span>Make your own template</span>
+          </div>
+        </a>
+      </li>
+      {{/searchQuery}}{{/category}}
+    </ul>
+  </section>
+</div>

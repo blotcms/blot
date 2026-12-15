@@ -40,6 +40,7 @@ var FROM = config.mailgun.from || "admin@" + config.host;
 // a file in /user, it will send it
 // to the user whose uid was passed.
 var MESSAGES = [
+  "ACCOUNT_REMOVED",
   "ALREADY_CANCELLED",
   "BAD_REQUEST",
   "BILLING_INTERVAL",
@@ -48,12 +49,17 @@ var MESSAGES = [
   "CANCELLED",
   "CANCELLED_FIRST_PERIOD",
   "CLOSED",
+  "CONFIRM_PAYMENT",
   "DELETED_FIRST_PERIOD",
+  "CDN_SITE_ISSUES",
   "CREATED_BLOG",
   "DAILY_UPDATE",
   "DELETED",
+  "DELETION_WARNING",
+  "DEPLOYED",
   "DISABLED",
   "DROPBOX_SYNC_ISSUE",
+  "EXPORT_READY",
   "GIT_STORE_ALERT",
   "GIT_SWEEP_ALERT",
   "GOOGLE_DRIVE_SERVICE_ACCOUNT_LOW",
@@ -64,12 +70,16 @@ var MESSAGES = [
   "ICLOUD_APPROACHING_QUOTA_LIMIT",
   "ICLOUD_QUOTA_LIMIT",
   "ICLOUD_RESYNC_ISSUE",
+  "ICLOUD_SETUP_FAILED",
   "ICLOUD_SERVER_STARTED",
   "ICLOUD_SERVER_DOWN",
   "ICLOUD_SERVER_RECOVERED",
   "ICLOUD_SERVER_PANIC",
+  "ICLOUD_MACSERVER_APPLESCRIPT",
+  "ICLOUD_MACSERVER_NETWORK",
   "ICLOUD_SYNC_DELAYED",
   "ICLOUD_SYNC_RECOVERED",
+  "IMPORT_REQUEST",
   "LONG_DELAY",
   "LONG_SYNC",
   "NETWORK_ERROR",
@@ -80,6 +90,10 @@ var MESSAGES = [
   "NO_SPACE",
   "OVERDUE",
   "OVERDUE_CLOSURE",
+  "OVERDUE_REMINDER",
+  "PAYPAL_ACTIVATION_FAILED",
+  "PAYPAL_OVERDUE",
+  "PRICE_CHECK",
   "QUESTION",
   "QUESTION_PUBLISHED",
   "QUESTION_REPLY_PUBLISHED",
@@ -87,11 +101,16 @@ var MESSAGES = [
   "RESTART",
   "RECOVERED",
   "REDIS_HOST_ALERT",
+  "REFUND_FAILED",
   "SANDBOX_ALERT",
+  "RESERVED_INSTANCE_EXPIRING",
   "RESYNC_FOUND_CHANGES",
   "REVOKED",
   "SET_PASSWORD",
   "SERVER_START",
+  "SITE_RECEIVED",
+  "SITE_TRANSFERRED",
+  "SITE_TRANSFER_OFFER",
   "SUBSCRIPTION_DECREASE",
   "SSL_CERTIFICATE_ISSUES",
   "SUSPECTED_FRAUD",
@@ -104,6 +123,7 @@ var MESSAGES = [
   "UPCOMING_EXPIRY",
   "UPDATE_BILLING",
   "USERS_DUE_FOR_REMOVAL",
+  "USERS_REMOVED",
   "WARNING_LOW_DISK_SPACE",
   "WELCOME",
   "WORKER_ERROR",
@@ -120,6 +140,8 @@ var EMAIL_MODEL = {
   subject: "string",
   html: "string",
   "h:Reply-To": "string",
+  "h:List-Unsubscribe": "string",
+  "h:List-Unsubscribe-Post": "string",
 };
 
 async function loadUser(uid) {
@@ -207,6 +229,13 @@ async function send(locals, messageFile, to) {
     "h:Reply-To": locals.replyTo || locals.from || FROM,
   };
 
+  // A link that cancels the subscription in one click (RFC 8058), which
+  // mail apps show as their own Unsubscribe button
+  if (locals.unsubscribe) {
+    email["h:List-Unsubscribe"] = "<" + locals.unsubscribe + ">";
+    email["h:List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+  }
+
   ensure(email, EMAIL_MODEL);
 
   if (config.environment === "development" && process.env.EMAIL !== "true") {
@@ -242,6 +271,11 @@ async function send(locals, messageFile, to) {
       '"' + email.subject + '"',
       "(" + (body && body.id) + ")"
     );
+
+    // Mailgun's reply, with the message's id: a caller that must know the
+    // email went out checks for it (models/user/deletionWarning). A send
+    // skipped above resolves to undefined.
+    return body;
   } catch (err) {
     console.log(
       clfdate(),

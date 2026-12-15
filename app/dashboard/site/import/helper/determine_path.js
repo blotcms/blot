@@ -1,6 +1,7 @@
 var slugify = require("./slugify");
 var join = require("path").join;
 var moment = require("moment");
+var truncateName = require("./truncate_name");
 
 module.exports = function (output_directory) {
   return async function (entry) {
@@ -15,12 +16,13 @@ module.exports = function (output_directory) {
     var name = slug || entry.name;
 
     name = name.split("/").join("-");
-    name = name.slice(0, 150);
+    name = truncateName(name, 150);
 
-    if (entry.page) {
-      relative_path_without_extension = join("Pages", name);
-    } else if (entry.draft) {
+    // An unpublished page is a draft first: a file in Pages/ is published
+    if (entry.draft) {
       relative_path_without_extension = join("Drafts", name);
+    } else if (entry.page) {
+      relative_path_without_extension = join("Pages", name);
     } else if (entry.dateStamp) {
       relative_path_without_extension = join(
         moment(entry.dateStamp).format("YYYY"),

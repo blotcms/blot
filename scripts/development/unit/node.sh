@@ -10,6 +10,8 @@ exec nodemon /usr/src/app/app/index.js --watch /usr/src/app/app -e js,html,css \
   --ignore /usr/src/app/app/documentation/output \
   --ignore /usr/src/app/app/views \
   --ignore /usr/src/app/app/views-built \
+  --ignore /usr/src/app/app/helper/pane/css \
+  --ignore /usr/src/app/app/helper/pane/icons \
   --ignore '/usr/src/app/app/clients/*/views' \
   --ignore /usr/src/app/app/templates/folders \
   --ignore /usr/src/app/app/templates/source \

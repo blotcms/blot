@@ -2,6 +2,7 @@
   "name": "Links",
   "popularity": 22,
   "locals": {
+    "image_zoom": true,
     "page_size": 24,
     "background_color": "#fff",
     "text_color": "#000",

@@ -5,16 +5,17 @@ var TITLES = {
   terms: "Terms of use",
   privacy: "Privacy policy",
   posts: "Files and posts",
-  sync: "Sync",
+  sync: "Sync your folder",
   org: "Org Mode",
-  configure: "Set up site",
+  configure: "Set up your site",
   "google-drive": "Google Drive",
-  "sub-folders": "Sub-folders",
+  "sub-folders": "Subfolders",
   "google-docs": "Google Docs",
   icloud: "iCloud",
   cv: "CV",
-  examples: "Example sites",
+  discover: "Discover",
   markdown: "Markdown",
+  math: "Math",
   "word-documents": "Word Documents",
   html: "HTML",
   "how-blot-works": "How Blot works",
@@ -22,16 +23,27 @@ var TITLES = {
   ask: "Ask a question",
   urls: "URL format",
   "hard-stop-start-ec2-instance": "How to stop and start an EC2 instance",
-  who: "Who uses Blot?",
+  who: "People who use Blot",
   tools: "Tools",
   developers: "Developers",
-  "working-with-ai": "Working with AI",
+  "working-with-ai": "Use an AI assistant on a template",
+  "dashboard-controls": "Add dashboard controls to a template",
+  "seo-social-meta-tags": "SEO and social meta tags",
+  password: "Password protection",
+  "password-page": "Customize the password page",
+  "convert-jekyll-template": "Convert a Jekyll template",
+  "converting-jekyll-theme": "Converting the Jekyll theme",
+  "teaser-more-tags": "Shorten post previews",
+  "run-blot-locally": "Run Blot locally",
+  "embed-file": "Embed a file",
+  "group-posts-by-dates": "Group posts by date",
+  "all-posts-with-a-tag": "Show posts with a tag",
   troubleshooting: "Troubleshooting",
   "json-feed": "JSON feed",
-  "posts-tagged": "A page with posts with a particular tag",
   ifttt: "IFTTT",
   soundcloud: "SoundCloud",
   youtube: "YouTube",
+  blot: "Blot export",
   wordpress: "WordPress",
   squarespace: "Squarespace",
   blogger: "Blogger",
@@ -47,6 +59,7 @@ module.exports = function (req, res, next) {
       return {
         label: TITLES[slug] || titleFromSlug(slug),
         url: "/" + arr.slice(0, i + 1).join("/"),
+        first: i === 0,
         last: i === arr.length - 1,
       };
     });
@@ -74,12 +87,42 @@ module.exports = function (req, res, next) {
 
   res.locals.selected[slugs[slugs.length - 1] + "Index"] = "selected";
 
+  // The documentation and the developer guide share a layout, a sidebar
+  // beside the page (partials/documentation-layout.html), each with its
+  // own links
+  res.locals.developerDocs = !!res.locals.selected.developers;
+  // The sidebar's and Contents' names (partials/documentation-layout.html),
+  // worked out here: sections inside an attribute don't survive the build
+  res.locals.docsNavLabel = res.locals.developerDocs
+    ? "Developers"
+    : "Documentation";
+  res.locals.docsLayout = !!res.locals.selected.how || res.locals.developerDocs;
+
   // Handle index page of site.
   if (req.originalUrl === "/") res.locals.selected.index = "selected";
+
+  // The header's section links (partials/navigation.html): the current
+  // section's link carries aria-current (a whole element in the partial,
+  // since a Mustache section can't sit inside a tag)
+  res.locals.current = {};
+  ["templates", "how", "about", "pricing", "discover", "contact"].forEach(
+    function (section) {
+      if (res.locals.selected[section]) res.locals.current[section] = true;
+    }
+  );
+
+  // The Updates page (/updates) is part of About
+  if (res.locals.selected.updates) res.locals.current.about = true;
+
+  // A plain value for the layout's <body class>
+  res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";
 
   let slug = slugs.pop() || "Blot";
   let title = TITLES[slug] || titleFromSlug(slug);
   res.locals.title = title;
+  // So ./page-title.js can tell a title made from the address from one a
+  // route set
+  res.locals.urlTitle = title;
 
   next();
 };

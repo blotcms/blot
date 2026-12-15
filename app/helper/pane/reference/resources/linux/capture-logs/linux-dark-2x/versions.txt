@@ -1,0 +1,7 @@
+** Message: 11:08:34.052: Connecting to org.freedesktop.Tracker3.Miner.Files
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+nautilus: GNOME nautilus 50.2.2
+libadwaita: Version: 1.9.1-0ubuntu0.2
+Description:	Ubuntu 26.04.1 LTS
+scale: 2

@@ -1,10 +1,13 @@
+<!--page-meta {"title": "Publish HTML files as web pages", "description": "Put HTML files in a folder and each one becomes a post or a page on your website."}-->
 <h1>HTML</h1>
 
-<p class="supported-extensions">File extensions: <span>.html</span></p>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 <p>
-  Published as-is. <a href="/how/metadata">Metadata</a> can be parsed from a
-  comment at the start of a file.
+  Blot publishes HTML files as they are. Put <a href="/how/metadata">metadata</a>
+  in a comment at the start of the file.
 </p>
 
 <background class="green">
@@ -13,13 +16,6 @@ Banana.html
 Cherry.html
 </code></pre>
 </background>
-
-<h2>Prevent an HTML file becoming a post</h2>
-<p>
-  You can make Blot
-  <a href="/how/posts#prevent-a-file-becoming-a-post">ignore a file</a> if you
-  start its name with an underscore..
-</p>
 
 <h2>Setting post metadata</h2>
 <p>You can use a comment at the start of an HTML file to specify metadata.</p>
@@ -36,8 +32,29 @@ The comment containing metadata in an HTML file
 </code></pre>
 </div>
 
+<h2>Prevent an HTML file becoming a post</h2>
+<p>
+  You can make Blot
+  <a href="/how/files#ignore-a-file">ignore a file</a> if you
+  start its name with an underscore.
+</p>
+
 <h2>Pretty URLs for HTML files in your folder</h2>
-<p>Blot will serve an HTML file with the following path:</p>
-<pre>/files/_apple.html</pre>
-<p>At the following URL</p>
-<pre>/files/apple</pre>
+<p>Blot serves <code>/files/_apple.html</code> at <code>/files/apple</code>.</p>
+
+{{> embedding_section}}
+
+<p>In an HTML file, write the link with its URL as its text:</p>
+
+<pre class="html"><code>&lt;p&gt;&lt;a href="https://www.youtube.com/watch?v=jNQXAC9IVRw"&gt;https://www.youtube.com/watch?v=jNQXAC9IVRw&lt;/a&gt;&lt;/p&gt;</code></pre>
+
+<p>You can also paste another site’s embed code into the file as it is.</p>
+
+{{> math_section}}
+
+<h2>Not supported</h2>
+
+<p>
+  Wikilinks, layout tags and citations work only in
+  <a href="/how/files/markdown">Markdown</a> files.
+</p>

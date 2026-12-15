@@ -47,7 +47,7 @@ function absolute_urls(base, $) {
 module.exports = asRetriever(function (req, res) {
   return function () {
     return function (text, render) {
-      const base = req.protocol + "://" + req.get("host");
+      const base = req.protocol + "://" + (req.originalHost || req.get("host"));
 
       text = render(text);
 

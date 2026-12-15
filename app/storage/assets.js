@@ -330,7 +330,9 @@ async function exists(blogID, relPath) {
 
 // exists(), remembering a yes in this process for an hour: for the build's
 // checks that a cached result's files are still stored, which ask about the
-// same files on every rebuild of an entry. Safe because every routine
+// same files on every rebuild of an entry (the image converter's _assets and
+// bookmark screenshots; the image cache and thumbnails don't ask, and leave
+// a lost file to the sweep: storage/sweep/generated.js). Safe because every routine
 // removal of generated assets (the sweep, a cache wipe) deletes the cache
 // entry naming them first, so nothing asks about them afterwards. The one
 // exception is a bookmark screenshot, which has no cache entry: the sweep
@@ -619,12 +621,33 @@ async function removeAll(blogID) {
       throw new Error("Could not safely remove directory: " + folder);
     }
 
-    await fs.remove(realpathToFolder);
+    await removeStaging(blogID, realpathToFolder);
   }
 
   await fs
     .remove(join(config.tmp_directory, DOWNLOAD_DIRECTORY, blogID))
     .catch(function () {});
+}
+
+// A build still running for the blog can write into its staging directory
+// while it is removed, and fs.remove then fails (ENOTEMPTY when a file lands
+// between its listing and the rmdir). The bucket is already cleared by then,
+// so a failure here must not fail the blog's deletion: try again once, then
+// log what is left.
+async function removeStaging(blogID, directory) {
+  try {
+    await fs.remove(directory);
+  } catch (err) {
+    try {
+      await fs.remove(directory);
+    } catch (err) {
+      console.error(
+        "storage: could not remove the staging directory of",
+        blogID,
+        err
+      );
+    }
+  }
 }
 
 module.exports = {

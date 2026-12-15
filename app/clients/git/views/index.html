@@ -2,6 +2,41 @@
 
 <div class="live-updates">
   {{#repo}}
+  {{^createInProgress}}{{#pushed}}
+  {{! Pushed at least once: just what another computer needs to connect }}
+  <div class="line git-setup-line">
+    <span class="label">Repository</span>
+    <span class="center">
+      <span class="copy-box">
+        <span class="copy-box-value code" id="repo_url">https://{{host}}/clients/git/end/{{blog.handle}}.git</span>
+        <button class="copy" data-copy="https://{{host}}/clients/git/end/{{blog.handle}}.git"><span class="icon-copy"></span> Copy</button>
+      </span>
+    </span>
+  </div>
+
+  <div class="line git-setup-line">
+    <span class="label">Username</span>
+    <span class="center">
+      <span class="copy-box">
+        <span class="copy-box-value code" id="repo_username">{{user.email}}</span>
+        <button class="copy" data-copy="{{user.email}}"><span class="icon-copy"></span> Copy</button>
+      </span>
+    </span>
+  </div>
+
+  <div class="line git-setup-line">
+    <span class="label">Password</span>
+    <span class="center">
+      <span class="copy-box">
+        <span class="copy-box-value code" id="repo_password">{{token}}</span>
+        <button class="copy" data-copy="{{token}}"><span class="icon-copy"></span> Copy</button>
+        <a class="git-reset" href="{{{base}}}/reset-password">Reset</a>
+      </span>
+    </span>
+  </div>
+  {{/pushed}}{{/createInProgress}}
+
+  {{#showSteps}}
   <div class="line git-setup-line">
     <span class="label">Repository</span>
     <div class="center">
@@ -14,25 +49,25 @@
             <span class="step-title">Creating your repository</span>
             <span class="step-text">This page updates when it’s ready.</span>
           </li>
-          <li data-step="clone" class="todo"><span class="step-title">Clone it to your computer</span></li>
+          <li data-step="clone" class="todo"><span class="step-title">Clone it, using these credentials</span></li>
           <li data-step="add" class="todo"><span class="step-title">Add your files</span></li>
           <li data-step="push" class="todo"><span class="step-title">Push to publish</span></li>
           {{/createInProgress}}
 
           {{^createInProgress}}
-          {{! Blot knows the repository exists. It doesn't record a push, so the
-            steps after are instructions, not progress }}
+          {{! Blot records the first clone (or pull) and the first push. It
+            can't see a commit, so adding files is done with the push, and
+            the page shows this list until then }}
           <li data-step="create" class="done">
-            <span class="step-title">Create a repository on Blot</span>
+            <span class="step-title">Create a repository</span>
           </li>
 
-          <li data-step="clone">
-            <span class="step-title">Clone it to your computer</span>
+          <li data-step="clone"{{#cloned}} class="done"{{/cloned}}>
+            <span class="step-title">Clone it, using these credentials</span>
             <span class="copy-box">
               <span class="copy-box-value code" id="repo_url">git clone https://{{host}}/clients/git/end/{{blog.handle}}.git</span>
               <button class="copy" data-copy="git clone https://{{host}}/clients/git/end/{{blog.handle}}.git"><span class="icon-copy"></span> Copy</button>
             </span>
-            <span class="step-text">Git asks for a username and password the first time:</span>
             <dl class="git-credentials">
               <div class="git-credential">
                 <dt>Username</dt>
@@ -52,22 +87,20 @@
             </dl>
           </li>
 
-          <li data-step="add">
+          <li data-step="add"{{^cloned}} class="todo"{{/cloned}}>
             <span class="step-title">Add your files</span>
-            <span class="step-text">Put your posts, pages and images in the folder Git made, then commit them:</span>
             <span class="copy-box">
               <span class="copy-box-value code">git add -A &amp;&amp; git commit -m "First post"</span>
               <button class="copy" data-copy='git add -A &amp;&amp; git commit -m "First post"'><span class="icon-copy"></span> Copy</button>
             </span>
           </li>
 
-          <li data-step="push">
+          <li data-step="push"{{^cloned}} class="todo"{{/cloned}}>
             <span class="step-title">Push to publish</span>
             <span class="copy-box">
               <span class="copy-box-value code">git push origin master</span>
               <button class="copy" data-copy="git push origin master"><span class="icon-copy"></span> Copy</button>
             </span>
-            <span class="step-text">Blot publishes your changes each time you push to the <code>master</code> branch.</span>
           </li>
           {{/createInProgress}}
 
@@ -75,6 +108,7 @@
       </div>
     </div>
   </div>
+  {{/showSteps}}
   {{/repo}}
 
   {{> disconnect-line}}

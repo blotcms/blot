@@ -150,6 +150,32 @@ const JOBS = {
     maxInputBytes: 128 * MiB,
     maxOutputBytes: 60 * MiB,
   },
+  // The central directory of a site export kept in the bucket (app/export,
+  // app/sandbox/jobs/zip-index.js): the input is the archive's tail, up to
+  // 32 MiB, held whole with yauzl's records of up to 200,000 entries; the
+  // output is their names, offsets and sizes.
+  "zip-index": {
+    command: node("zip-index"),
+    memoryBytes: 512 * MiB,
+    timeSeconds: 30,
+    maxInputBytes: 33 * MiB,
+    maxOutputBytes: 40 * MiB,
+  },
+  // A batch of a site export's entries, inflated (app/sandbox/jobs/
+  // zip-entries.js). stream: the broker passes the output on as it comes
+  // instead of holding it to send at the end, and the job reads its input as
+  // it comes, so the jail, the broker and the app each hold a chunk at a time
+  // and the byte limits only bound a batch (app/export/restore/archive.js
+  // sends at most 1 GiB of the archive in one). The time is that of a batch
+  // whose files the app uploads to the bucket as they come.
+  "zip-entries": {
+    command: node("zip-entries"),
+    memoryBytes: 256 * MiB,
+    timeSeconds: 600,
+    maxInputBytes: 2 * 1024 * MiB,
+    maxOutputBytes: 64 * 1024 * MiB,
+    stream: true,
+  },
   // A post's HTML from a remote source, parsed by the importer's fixed
   // operations (app/sandbox/jobs/html.js): the URLs to download, a rewrite of
   // them, Markdown. No network. The job refuses HTML over 2 MiB or with more

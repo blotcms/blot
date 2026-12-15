@@ -2,6 +2,7 @@
   "name": "Blog",
   "popularity": 95,
   "locals": {
+    "image_zoom": true,
     "index_layout": "post_in_full",
     "index_layout_options": [
       "titles",

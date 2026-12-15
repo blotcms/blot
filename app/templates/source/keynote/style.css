@@ -453,6 +453,12 @@ body[data-view="entry"] .rail-viewport {
   visibility: hidden;
 }
 
+/* A reload is bringing back the rail's place from another page: it stays hidden until then. */
+.rail-viewport.is-restoring .rail-layer,
+.rail-viewport.is-restoring .slide.is-visible {
+  visibility: hidden;
+}
+
 .js.rail-mode body[data-view="entry"] .rail-viewport {
   display: block;
 }

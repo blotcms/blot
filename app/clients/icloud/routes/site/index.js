@@ -46,6 +46,12 @@ site.get("/started", async function (req, res) {
   }
 });
 
+// The macserver's network check (macserver/networkCheck.js) asks this every
+// minute to see that it can reach Blot
+site.get("/ping", function (req, res) {
+  res.sendStatus(204);
+});
+
 // For the rest of the middleware, check that the blog is connected to iCloud
 // and load the account status
 site.use(require("./middleware/loadAccount"));

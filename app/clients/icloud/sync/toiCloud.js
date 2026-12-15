@@ -6,6 +6,7 @@ const remoteMkdir = require("./util/remoteMkdir");
 const remoteDelete = require("./util/remoteDelete");
 const localReaddir = require("./util/localReaddir");
 const remoteReaddir = require("./util/remoteReaddir");
+const statusPath = require("clients/util/statusPath");
 const folder = require("storage/folder");
 const {
   countLocalFiles,
@@ -87,11 +88,11 @@ module.exports = async (
       if (!localItem && !skipDeletions) {
         const path = join(dir, name);
         await checkWeCanContinue();
-        progress.note("Removing from iCloud", path);
+        progress.note("Removing", statusPath(path));
         try {
           await retry(signal, remoteDelete, blogID, path, { signal });
         } catch (e) {
-          progress.note("Failed to remove", path);
+          progress.note("Couldn't remove", statusPath(path));
           console.log(prefix(), "Failed to remove", path, e);
           if (stops()) throw e;
         }
@@ -107,11 +108,11 @@ module.exports = async (
       if (isDirectory) {
         if (!remoteItem || (remoteItem && !remoteItem.isDirectory)) {
           await checkWeCanContinue();
-          progress.note("Creating directory in iCloud", path);
+          progress.note("Creating folder", statusPath(path));
           try {
             await retry(signal, remoteMkdir, blogID, path, { signal });
           } catch (e) {
-            progress.note("Failed to create directory", path);
+            progress.note("Couldn't create folder", statusPath(path));
             console.log(prefix(), "Failed to create directory", path, e);
             if (stops()) throw e;
             continue;
@@ -129,7 +130,7 @@ module.exports = async (
           if (await folder.isPlaceholder(blogID, path)) {
             console.log(prefix(), "Skipping placeholder", blogID, path);
             skippedPlaceholders += 1;
-            progress.publishThrottled("Checking", path);
+            progress.publishThrottled("Syncing", path);
             continue;
           }
 
@@ -140,7 +141,7 @@ module.exports = async (
               blogID,
               path
             );
-            progress.publishThrottled("Checking", path);
+            progress.publishThrottled("Syncing", path);
             continue;
           }
         }
@@ -150,7 +151,7 @@ module.exports = async (
         if (!remoteItem || !identicalOnRemote) {
           await checkWeCanContinue();
           if (size > maxFileSize) {
-            progress.publish("Skipping file which is too large", path);
+            progress.publish("Skipping", path, false, 1, "too large");
             console.log(prefix(), "Skipping file size=" + size, path);
             // it's important to throw an error here to prevent data loss
             // down the line, if the assumpation after this process runs
@@ -158,16 +159,16 @@ module.exports = async (
             if (abortOnError) throw new Error("File is too large: " + path);
             continue;
           }
-          progress.publish("Transferring to iCloud", path);
+          progress.publish("Uploading", path);
           try {
             await retry(signal, remoteUpload, blogID, path, { signal });
           } catch (e) {
-            progress.note("Failed to upload", path, e);
+            progress.note("Couldn't upload", statusPath(path));
             console.log(prefix(), "Failed to upload", path, e);
             if (stops()) throw e;
           }
         } else {
-          progress.publishThrottled("Checking", path);
+          progress.publishThrottled("Syncing", path);
         }
       }
     }

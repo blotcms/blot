@@ -87,6 +87,9 @@ describe("tags work on sites", function () {
 
     expect(await this.text(`/`)).toEqual("third");
     expect(await this.text(`/page/2`)).toEqual("second");
+
+    // A page past the last one of a view's own tagged list is a 404
+    expect((await this.get(`/page/3`)).status).toBe(404);
   });
 
   it("excludes entries without tags from tagged feeds", async function () {

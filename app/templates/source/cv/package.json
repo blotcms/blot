@@ -2,6 +2,7 @@
   "name": "CV",
   "popularity": 48,
   "locals": {
+    "image_zoom": true,
     "page_size": 18,
     "spacing": 1,
     "spacing_range": [0, 4],

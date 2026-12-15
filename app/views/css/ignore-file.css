@@ -1,0 +1,61 @@
+/*
+  "Ignore a file" (how/ignore_file.html): a small folder listing on a grey
+  card, one row per file or folder, with its name on the left and whether
+  Blot publishes it on the right.
+
+  .ignore-file-off      a row that is not published: its name is grey
+  .ignore-file-inside   a row inside the folder above it, indented
+  .ignore-file-name b   the underscore that causes it, in black
+*/
+
+.ignore-file {
+  margin: 16px 0 0;
+  padding: 4px 16px;
+  border-radius: 8px;
+  background: #f4f3f1;
+  list-style: none;
+}
+
+.ignore-file li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid #e6e5e2;
+}
+
+.ignore-file li:first-child {
+  border-top: 0;
+}
+
+.ignore-file-name {
+  min-width: 0;
+  color: #343433;
+  overflow-wrap: break-word;
+}
+
+.ignore-file-name span[class^="icon-"] {
+  margin-right: 8px;
+  color: #6b6a67;
+}
+
+.ignore-file-name b {
+  color: #000;
+  font-weight: 700;
+}
+
+.ignore-file-status {
+  flex: none;
+  margin-left: 16px;
+  color: #343433;
+}
+
+.ignore-file-off .ignore-file-name,
+.ignore-file-off .ignore-file-status {
+  color: #6b6a67;
+}
+
+.ignore-file-inside .ignore-file-name {
+  padding-left: 24px;
+}

@@ -180,6 +180,46 @@ async function runPostListenTasks() {
   }
 
   try {
+    // Paths a sync mirrored and left to build (sync/buildQueue), and any a
+    // killed process left part built. Any process that runs jobs may build
+    // them; previews share the dev Redis and skip them.
+    if (!config.preview && runsJobs) {
+      log("Starting the build queue");
+      const buildQueue = require("sync/buildQueue");
+      buildQueue.start();
+      require("helper/drain").onStart(() => {
+        buildQueue
+          .stop()
+          .catch((err) => logError("Failed to stop the build queue", err));
+      });
+    }
+  } catch (err) {
+    logError("Failed to start the build queue", err);
+  }
+
+  try {
+    // Site exports (app/export/job) and restores (app/export/restore/job)
+    // queued from the dashboard. Any process
+    // that runs jobs may build one; previews share the dev Redis and skip them.
+    if (!config.preview && runsJobs) {
+      log("Starting site exports and restores");
+      const alarms = [
+        require("export/job").alarm,
+        require("export/restore/job").alarm,
+      ];
+      for (const exportAlarm of alarms) exportAlarm.start();
+      require("helper/drain").onStart(() => {
+        for (const exportAlarm of alarms)
+          exportAlarm
+            .stop()
+            .catch((err) => logError("Failed to stop site exports", err));
+      });
+    }
+  } catch (err) {
+    logError("Failed to start site exports", err);
+  }
+
+  try {
     // Rebuilds of dependent entries a killed sync left pending, for blogs
     // which don't sync again (sync/dependentsAlarm). Any process that runs
     // jobs may run them; previews share the dev Redis and skip them.
@@ -279,6 +319,8 @@ async function runPostListenTasks() {
       "/dashboard.min.css",
       "/dashboard.min.js",
       "/documentation.min.css",
+      "/documentation-finder.min.css",
+      "/documentation-pane.min.css",
       "/documentation.min.js",
     ].map((path) => cdnURL(path, (p) => p));
 
@@ -309,9 +351,32 @@ async function main() {
   if (config.environment !== "development") return;
   // node-a builds and watches them for both processes
   if (config.worker_child) return;
-  log("Building documentation assets");
-  await documentation({ watch: true });
-  log("Built documentation assets");
+
+  // Not awaited, so a restart serves as soon as the modules have loaded. A
+  // build whose inputs changed takes most of a minute, and blogs and the
+  // dashboard don't need it; the brochure serves the previous build's output
+  // until it finishes.
+  buildDocumentationInBackground();
+}
+
+function buildDocumentationInBackground() {
+  log("Building documentation assets in the background");
+  documentation({ watch: true }).then(
+    () => {
+      log("Built documentation assets");
+      // The local proxy may have cached a page rendered from the output of
+      // the previous build
+      flush();
+    },
+    (err) => {
+      console.error(
+        clfdate(),
+        "Setup:",
+        "Failed to build documentation assets",
+        err
+      );
+    }
+  );
 }
 
 async function refreshFeatured() {

@@ -1,0 +1,32 @@
+<!-- The documentation's layout, as on Updates (css/public-pages.css) -->
+<div class="documentation-layout public-page news-page">
+  <div class="documentation-article has-trail">
+    <!-- The title as a breadcrumb under its parent, as on the
+         documentation (css/documentation-layout.css) -->
+    <nav class="trail documentation-trail" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/updates">Updates</a></li>
+        <li aria-current="page"><span class="truncate">Cancel your subscription</span></li>
+      </ol>
+    </nav>
+    <h1>Cancel your subscription</h1>
+
+{{#email}}
+<p>Stop sending the newsletter to <b>{{email}}</b>?</p>
+
+<div class="form-container">
+  <form method="POST">
+    <input type="submit" value="Cancel subscription" />
+  </form>
+</div>
+{{/email}}
+
+{{^email}}
+<p>
+  This link no longer works, perhaps because the subscription is already
+  cancelled. You can <a href="/updates/cancel">cancel your subscription</a>
+  with your email address instead.
+</p>
+{{/email}}
+  </div>
+</div>

@@ -13,6 +13,50 @@ function normalizeRelativePath(path) {
   return (path || "").replace(/^\/+/, "");
 }
 
+// Keeps the entries inside the blog folder, whose path on Dropbox is
+// blogDisplayPath (none when the blog is the whole of the folder Blot has
+// access to), and adds each one's relative_path. Used by delta and by its
+// count, so both decide alike which entries are changes.
+function scopeEntries(entries, blogDisplayPath) {
+  if (!blogDisplayPath) {
+    return entries.map(function (entry) {
+      entry.relative_path = normalizeRelativePath(entry.path_display);
+      return entry;
+    });
+  }
+
+  const blogPath = blogDisplayPath.replace(/\/+$/, "");
+
+  // Dropbox can return stale/mismatched casing in delta paths
+  // after a case-only rename (e.g. SiteA -> SITEA).
+  const blogPathLower = blogPath.toLowerCase();
+  const blogPrefixLower = (blogPath + "/").toLowerCase();
+
+  return entries
+    .filter(function (entry) {
+      // Compare case-insensitively so we still scope entries to
+      // the correct folder when Dropbox casing lags behind.
+      const entryPathLower = (entry.path_display || "").toLowerCase();
+
+      return (
+        entryPathLower.startsWith(blogPrefixLower) &&
+        entryPathLower !== blogPathLower
+      );
+    })
+    .map(function (entry) {
+      entry.relative_path = normalizeRelativePath(
+        entry.path_display.slice(blogPath.length)
+      );
+      return entry;
+    });
+}
+
+function withoutDotfiles(entries) {
+  return entries.filter(function (entry) {
+    return !isDotfileOrDotfolder(entry.relative_path);
+  });
+}
+
 // The blog paths ("/a/b") of everything inside a local folder, parents before
 // their contents. A folder which can't be read has nothing listed.
 async function listDescendantPaths(blogID, relativePath) {
@@ -323,40 +367,7 @@ module.exports = function delta(client, folderID, blogID) {
         // Filter entries to only those changes applied
         // to the blog folder and compute the relative
         // path of each change inside the blog folder.
-        if (result.path_display) {
-          const blogPath = result.path_display.replace(/\/+$/, "");
-
-          // Dropbox can return stale/mismatched casing in delta paths
-          // after a case-only rename (e.g. SiteA -> SITEA).
-          const blogPathLower = blogPath.toLowerCase();
-          const blogPrefix = blogPath + "/";
-          const blogPrefixLower = blogPrefix.toLowerCase();
-
-          result.entries = result.entries
-            .filter(function (entry) {
-              const entryPath = entry.path_display || "";
-
-              // Compare case-insensitively so we still scope entries to
-              // the correct folder when Dropbox casing lags behind.
-              const entryPathLower = entryPath.toLowerCase();
-
-              return (
-                entryPathLower.startsWith(blogPrefixLower) &&
-                entryPathLower !== blogPathLower
-              );
-            })
-            .map(function (entry) {
-              entry.relative_path = normalizeRelativePath(
-                entry.path_display.slice(blogPath.length)
-              );
-              return entry;
-            });
-        } else {
-          result.entries = result.entries.map(function (entry) {
-            entry.relative_path = normalizeRelativePath(entry.path_display);
-            return entry;
-          });
-        }
+        result.entries = scopeEntries(result.entries, result.path_display);
 
         try {
           result.entries = await injectCaseOnlyDeletes(
@@ -368,9 +379,7 @@ module.exports = function delta(client, folderID, blogID) {
           debug("Error checking for case-only renames", err);
         }
 
-        result.entries = result.entries.filter(function (entry) {
-          return !isDotfileOrDotfolder(entry.relative_path);
-        });
+        result.entries = withoutDotfiles(result.entries);
 
         return result;
       } catch (err) {
@@ -405,5 +414,40 @@ module.exports = function delta(client, folderID, blogID) {
     }
   }
 
-  return retry(get);
+  // One page of changes after cursor, with Dropbox's own wait on a 429
+  async function page(cursor) {
+    try {
+      return (await client.filesListFolderContinue({ cursor })).result;
+    } catch (err) {
+      await waitForErrorTimeout(err);
+    }
+  }
+
+  const fetchPage = retry(page);
+
+  // How many changes are on the pages after cursor, as delta would return
+  // them (less the case-only deletes it injects), without keeping them. The
+  // cursor is only read from, never stored: the sync fetches the same pages
+  // again with delta. blogDisplayPath is result.path_display of the page the
+  // cursor came from. Checks signal before each page.
+  async function count(cursor, blogDisplayPath, signal) {
+    let total = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      if (signal) signal.throwIfAborted();
+      const result = await fetchPage(cursor);
+      total += withoutDotfiles(
+        scopeEntries(result.entries || [], blogDisplayPath)
+      ).length;
+      cursor = result.cursor;
+      hasMore = result.has_more;
+    }
+
+    return total;
+  }
+
+  const fetchDelta = retry(get);
+  fetchDelta.count = count;
+  return fetchDelta;
 };

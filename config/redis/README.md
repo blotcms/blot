@@ -238,7 +238,9 @@ before `switch`: `master_link_status:up`, `DBSIZE` close to the old host's,
 `maxmemory` what you expect for its RAM, and the sample from `tcpmem-log.sh`
 arrives (`GET blot:redis-host:tcpmem` has `ram_total`). Do not deploy or
 restart the proxy around the promotion. The old host replicates from the new
-one until `finish` (about a day after `settle`).
+one until `finish` (once the new host has served about 15 minutes of
+production traffic smoothly after `settle`; see "Host cycle" in
+`config/host/README.md`).
 
 ## What gets installed
 
@@ -453,10 +455,11 @@ The app's shared client (`app/models/redis.js`) keeps a small client-side cache
 of an allowlist of keys, using RESP3 `CLIENT TRACKING` in OPTIN mode
 (`app/models/redis-cache.js`): blog info, domain, handle, template metadata
 and URL patterns, template owner sets, template views and their lists,
-dashboard sessions and user records.
+dashboard sessions, user records and when each account last ended its
+sessions.
 The render path reads the blog record, the template metadata and URL patterns,
 and the cacheIDs the render caches are keyed on, on every blog request; the
-dashboard reads the session and the user on every request. Most of those reads
+dashboard reads the session, the user and that time on every request. Most of those reads
 are served locally. A write through the same client drops the keys it names
 from that client's cache as it is sent, because Redis pushes the
 invalidation after the write's reply; every other process's cache learns of
@@ -469,7 +472,7 @@ refill the tracking table.
 
 The cache is bounded by entry count, so the classes share its room in a way
 that keeps the blog keys in: URL patterns, template owner sets, template views
-and view lists, sessions and users each have their own cap (`CLASS_CAPS` in
+and view lists, sessions, users and the session end times each have their own cap (`CLASS_CAPS` in
 `app/models/redis-cache.js`) and evict only their own least recently used
 entries; views, whose size is unbounded, are capped by rough bytes too
 (`CLASS_BYTE_CAPS`), and the cache's `maxEntries`

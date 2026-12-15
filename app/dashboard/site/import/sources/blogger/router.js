@@ -55,7 +55,11 @@ Importer.route("/blogger")
       return res.message(req.baseUrl + "/blogger", error);
     }
 
-    const job = init({ blogID: req.blog.id, label: "Blogger" });
+    const job = init({
+      blogID: req.blog.id,
+      label: "Blogger",
+      destination: req.importDestination,
+    });
     const releaseUpload = req.retainUpload
       ? req.retainUpload(upload)
       : () => fs.remove(upload.path);

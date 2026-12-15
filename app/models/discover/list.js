@@ -6,6 +6,8 @@ const key = require("./key");
 const post = require("./post");
 const photos = require("./photos");
 const profile = require("./profile");
+const getUserById = require("models/user/getById");
+const { getSubscriptionDurationMs } = require("models/user/subscriptionTenure");
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 100;
@@ -54,8 +56,9 @@ function excerpt(text) {
 function hiddenBecause(record, blog, entry, shown) {
   if (!blog) return "The site no longer exists";
   if (blog.isDisabled) return "The site is disabled";
-  if (blog.includeInDiscover !== true)
+  if (blog.includeInDiscover === false)
     return "The site has turned off Discover";
+  if (blog.accessVersion) return "The site is password protected";
   if (!entry || entry.deleted) return "The post was deleted";
   if (entry.draft || entry.scheduled || !entry.url)
     return "The post is not published";
@@ -67,38 +70,46 @@ function hiddenBecause(record, blog, entry, shown) {
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
-const MONTH = 30 * DAY;
 
-// Under a month old: "just now", "5m", "4h", "3d", "2w". Older: "19 November
-// 2026", in the blog's time zone. The page isn't cached, so this is worked
-// out as it is rendered.
+// Within the last week: "today", "yesterday" or "3 days ago", by calendar day
+// in the blog's time zone. Older: "19 Nov 2026". The page isn't cached, so
+// this is worked out as it is rendered.
 function formatDate(dateStamp, timeZone, now = Date.now()) {
   if (!dateStamp) return "";
 
-  const age = now - dateStamp;
+  const parts = (stamp, zone) => {
+    const found = {};
+    for (const { type, value } of new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: zone,
+    }).formatToParts(new Date(stamp)))
+      found[type] = value;
+    return found;
+  };
 
-  if (age >= 0 && age < MONTH) {
-    if (age < MINUTE) return "just now";
-    if (age < HOUR) return Math.floor(age / MINUTE) + "m";
-    if (age < DAY) return Math.floor(age / HOUR) + "h";
-    if (age < WEEK) return Math.floor(age / DAY) + "d";
-    return Math.floor(age / WEEK) + "w";
-  }
-
-  const options = { day: "numeric", month: "long", year: "numeric" };
+  let zone = timeZone || "UTC";
 
   try {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: timeZone || "UTC",
-    }).format(new Date(dateStamp));
+    parts(now, zone);
   } catch (err) {
-    return new Intl.DateTimeFormat("en-GB", {
-      ...options,
-      timeZone: "UTC",
-    }).format(new Date(dateStamp));
+    zone = "UTC";
   }
+
+  const then = parts(dateStamp, zone);
+
+  // Within the last week, how long ago by the clock: "5 minutes ago",
+  // "3 hours ago", "1 day ago", "6 days ago"
+  const ago = now - dateStamp;
+  const count = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+
+  if (ago >= 0 && ago < HOUR)
+    return count(Math.max(1, Math.floor(ago / MINUTE)), "minute");
+  if (ago >= 0 && ago < DAY) return count(Math.floor(ago / HOUR), "hour");
+  if (ago >= 0 && ago < 7 * DAY) return count(Math.floor(ago / DAY), "day");
+
+  return `${then.day} ${then.month} ${then.year}`;
 }
 
 function site(record, blog, extended) {
@@ -118,16 +129,74 @@ function site(record, blog, extended) {
   };
 }
 
-// The card for a post, with the live title and URL
-function card(record, blog, entry) {
+// The card for a screenshot of a site's home page, or of the page at its
+// path, dated when the maintainer added it. The screenshot links to that page. The maintainer's own text, if set, is shown
+// above it.
+function screenshotCard(record, blog) {
+  const extended = blog ? Blog.extend(blog) : null;
+  let hidden = null;
+
+  if (!blog) hidden = "The site no longer exists";
+  else if (blog.isDisabled) hidden = "The site is disabled";
+  else if (blog.includeInDiscover === false)
+    hidden = "The site has turned off Discover";
+  else if (blog.accessVersion) hidden = "The site is password protected";
+  else if (!record.photos.length) hidden = "The screenshot is missing";
+
+  const item = {
+    id: record.id,
+    type: record.type,
+    screenshot: true,
+    blogID: record.blogID,
+    entryID: "",
+    added: record.added,
+    hidden,
+    site: site(record, blog, extended),
+    date: formatDate(record.added, blog && blog.timeZone),
+    datetime: record.added ? new Date(record.added).toISOString() : "",
+    photos: record.photos.map((photo, index) => ({
+      src: photos.url(record.blogID, photo.path),
+      srcset: photos.srcset(record.blogID, photo),
+      width: photo.width,
+      height: photo.height,
+      first: index === 0,
+    })),
+    excerpt: "",
+    showText: false,
+    ownText: !!record.text,
+    text: record.text ? record.text.split("\n\n") : [],
+  };
+
+  item.title = item.site.name;
+  item.url =
+    record.path && item.site.url
+      ? new URL(record.path, item.site.url).href
+      : item.site.url;
+
+  return item;
+}
+
+// The card for a post, with the live title and URL. A photo merged in from
+// another post (post.js, merge) is shown while it is still in that post,
+// found in merged by its entryID, and links to it.
+function card(record, blog, entry, merged = new Map()) {
+  if (record.type === "screenshot") return screenshotCard(record, blog);
+
+  const from = (photo) => (photo.entryID ? merged.get(photo.entryID) : entry);
+  const published = (other) =>
+    other && !other.deleted && !other.draft && !other.scheduled && other.url;
   const shown = entry
-    ? record.photos.filter((photo) =>
-        photos.stillInEntry(record.blogID, entry, photo.source)
+    ? record.photos.filter(
+        (photo) =>
+          (!photo.entryID || published(from(photo))) &&
+          photos.stillInEntry(record.blogID, from(photo), photo.source)
       )
     : [];
 
   const hidden = hiddenBecause(record, blog, entry, shown);
   const extended = blog ? Blog.extend(blog) : null;
+  const link = (other) =>
+    extended && other && other.url ? extended.url + other.url : "";
 
   return {
     id: record.id,
@@ -135,7 +204,7 @@ function card(record, blog, entry) {
     entryID: record.entryID,
     added: record.added,
     hidden,
-    title: (entry && entry.title) || record.entryID,
+    title: record.title || (entry && entry.title) || record.entryID,
     url: extended && entry && entry.url ? extended.url + entry.url : "",
     site: site(record, blog, extended),
     date: entry ? formatDate(entry.dateStamp, blog && blog.timeZone) : "",
@@ -143,10 +212,14 @@ function card(record, blog, entry) {
       entry && entry.dateStamp ? new Date(entry.dateStamp).toISOString() : "",
     photos: shown.map((photo, index) => ({
       src: photos.url(record.blogID, photo.path),
+      srcset: photos.srcset(record.blogID, photo),
       width: photo.width,
       height: photo.height,
       first: index === 0,
+      // A merged photo's own post; the others use the card's URL
+      ...(photo.entryID ? { url: link(from(photo)) } : {}),
     })),
+    stacked: record.stacked,
     excerpt: shown.length
       ? ""
       : (record.text || "").replace(/\n\n/g, " ") ||
@@ -154,6 +227,10 @@ function card(record, blog, entry) {
     showText: record.showText,
     // The card's own text stands alone, without the post's title above it
     ownText: !!record.text,
+    // The maintainer left the post's title off the card. The title link
+    // stays for screen readers, since the photos' links are hidden from them.
+    hideTitle: !!record.hideTitle,
+    titleClass: record.hideTitle ? " discover-title-hidden" : "",
     text: shown.length ? cardText(record, entry) : [],
   };
 }
@@ -185,8 +262,17 @@ function applyProfile(site, saved) {
   return site;
 }
 
+// How long the blog's owner has been subscribed (ms), for the popover's
+// "Joined Blot 7 years ago" (documentation/discover.js), or null
+async function tenure(blog) {
+  if (!blog || !blog.owner) return null;
+  const user = await getUserById(blog.owner);
+  return user ? getSubscriptionDurationMs(user) : null;
+}
+
 async function cards(records) {
   const blogs = new Map();
+  const tenures = new Map();
   const result = [];
   const profiles = await profile.getMany(
     records.map((record) => record.blogID)
@@ -197,9 +283,25 @@ async function cards(records) {
       blogs.set(record.blogID, await Blog.get({ id: record.blogID }));
 
     const blog = blogs.get(record.blogID);
-    const entry = blog ? await Entry.get(record.blogID, record.entryID) : null;
+    const entry =
+      blog && record.entryID
+        ? await Entry.get(record.blogID, record.entryID)
+        : null;
 
-    const item = card(record, blog, entry);
+    // The posts whose photos were merged into this one's card
+    const merged = new Map();
+    for (const photo of entry ? record.photos : [])
+      if (photo.entryID && !merged.has(photo.entryID))
+        merged.set(
+          photo.entryID,
+          await Entry.get(record.blogID, photo.entryID)
+        );
+
+    if (!tenures.has(record.blogID))
+      tenures.set(record.blogID, await tenure(blog));
+
+    const item = card(record, blog, entry, merged);
+    item.site.tenure = tenures.get(record.blogID);
     applyProfile(item.site, profiles.get(record.blogID));
     result.push(item);
   }

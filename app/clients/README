@@ -44,6 +44,7 @@ and may have the following methods:
 - site_routes: an Express router which needs to be mounted to the site
 - dashboard_routes: an Express router which needs to be mounted to the dashboard
 - getHealth: an async function (blogID) returning the client's current health, built with the helpers in health.js. Clients without it are treated as healthy.
+- writeMany: an async function (blogID, files), files being [{ path, sourcePath }], which writes many files from disk as one change (Git makes one commit of them). Clients without it are given the files one at a time by clients/folder.js.
 
 Health
 ------

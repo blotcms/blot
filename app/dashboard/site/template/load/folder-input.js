@@ -1,4 +1,7 @@
-const folderRoot = require("./util/folder-root");
+const folderPath = require("dashboard/util/folder-path");
+
+// The folder a template reads when `folder_root` is empty or missing
+const DEFAULT_FOLDER_ROOT = "/Posts";
 
 // Only the exact key `folder_root` is a folder picker. A key which merely
 // contains "folder", such as `demo_folder` (the name of a documentation demo
@@ -16,18 +19,22 @@ module.exports = async function folderInput(req, res, next) {
   const value = typeof locals[KEY] === "string" ? locals[KEY] : "";
   const control = {
     key: KEY,
+    id: "locals." + KEY,
+    name: "locals." + KEY,
+    foldersURL: res.locals.dashboardBase + "/folders",
+    defaultPath: DEFAULT_FOLDER_ROOT,
     label: "Folder",
     value,
-    placeholder: folderRoot.DEFAULT_FOLDER_ROOT,
+    placeholder: DEFAULT_FOLDER_ROOT,
     error: null,
   };
 
   try {
-    const path = folderRoot.normalize(value || folderRoot.DEFAULT_FOLDER_ROOT);
+    const path = folderPath.normalize(value || DEFAULT_FOLDER_ROOT);
 
     if (path === null) {
       control.error = "A folder can't contain ..";
-    } else if ((await folderRoot.find(req.blog.id, path)) === null) {
+    } else if ((await folderPath.find(req.blog.id, path)) === null) {
       control.error = "This folder doesn't exist";
     }
   } catch (err) {

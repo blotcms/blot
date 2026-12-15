@@ -1,52 +1,165 @@
-<section class="home-hero" aria-label="About Blot">
-    <section class="home-intro home-panel">
-        <h1>Blot turns a folder into a website</h1>
-
-        <p class="home-video-link">
-            <a href="/watch" data-watch-trigger><span class="icon-play icon-inline" aria-hidden="true"></span>Watch the video</a>
-        </p>
-
-        <p>Write with the tools you already use. Add files to a folder and Blot publishes them to your site.</p>
-
-        <nav class="home-links" aria-label="Blot links">
-            <a href="/how">How to use Blot{{> chevron}}</a>
-            <a href="/templates">Templates{{> chevron}}</a>
-            <a href="/about">About{{> chevron}}</a>
-        </nav>
-    </section>
-
-    {{#featured}}
-    <section class="home-featured" aria-label="People who use Blot">
-        <ul id="home-featured-grid" class="home-featured-grid home-fade-enabled">
-            {{#sites}}
-            <li class="home-featured-item">
-                <a class="home-avatar" target="_blank" rel="noopener" href="{{{link}}}">
-                    <img
-                        src="{{#cdn}}{{{image}}}{{/cdn}}"
-                        alt="{{name}}"
-                        width="{{featured.image_size}}"
-                        height="{{featured.image_size}}"
-                    />
-                    <span class="home-avatar-card">
-                        <span class="home-avatar-name">{{name}}</span>
-                        <span class="home-avatar-meta">
-                            {{bio}}{{#tenure_label}}<span class="home-avatar-tenure">Joined Blot {{tenure_label}}</span>{{/tenure_label}}
-                        </span>
-                    </span>
-                </a>
-            </li>
-            {{/sites}}
-            <li class="home-featured-action">
-                <a class="brochure-create-button" href="/sites/sign-up">Create site</a>
-            </li>
-        </ul>
-    </section>
-    {{/featured}}
+<!-- The homepage: the line, the video thumbnail, the introduction and the
+     button in the top 60% of the window, on column 2 (css/home.css), then
+     the people who use Blot and the documentation's layout
+     (css/documentation-layout.css) without its sidebar: a section for each
+     part of Blot -->
+<section class="home-hero">
+  <div class="home-hero-inner">
+    <h1>Blot turns a folder into a website.</h1>
+    {{> video-thumbnail}}
+    <a class="home-intro-cta" href="/sites/sign-up">Create a website</a>
+  </div>
 </section>
 
-<section class="watch-screen" data-watch-screen aria-label="Blot video" aria-hidden="true">
-    {{> video}}
-    <button class="watch-close" data-watch-close type="button" aria-label="Close video">
-        <span class="watch-close-icon" aria-hidden="true"></span>
-    </button>
+<!-- A few people who publish with Blot, as Discover's People card lists
+     them (partials/discover-people-items.html, css/discover.css), across
+     the page under the hero, between two hairlines: the heading on column
+     1, then two rows of people on columns 2 to 4, the last cell a circle
+     with Octicons' kebab-horizontal on to Discover (css/home.css) -->
+{{#stripPeople.sites.length}}
+<aside class="home-people-strip" aria-labelledby="home-people-strip-heading">
+  <h2 id="home-people-strip-heading"><a href="/discover">People who use Blot</a></h2>
+  <div class="discover-people">
+    <ul data-people-pick="{{stripPeople.count}}" data-people-lead="{{stripPeople.lead}}">
+      {{#stripPeople}}{{> discover-people-items}}{{/stripPeople}}
+      <li class="home-people-strip-more"><a class="small-button" href="/discover" aria-label="More people on Discover"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></a></li>
+    </ul>
+  </div>
+</aside>
+{{/stripPeople.sites.length}}
+
+<div class="documentation-layout home-layout">
+  <div class="documentation-article">
+    <!-- Every template, in /templates' order (documentation/home.js), in a
+         carousel across the page's four columns: four cards to a view, three
+         narrower, and one with the next peeking on phones. Without a script
+         it scrolls sideways; js/home-carousel.js adds .is-carousel, the drag
+         and the arrows, on the row under the cards with its heading
+         (css/home.css) -->
+    <!-- Pointing at a card shows its folder: a picture of the window
+         (scripts/documentation/render-windows.js) that js/home-folders.js
+         adds the first time, in the visitor's skin and colour scheme, from
+         the versions in folder-windows.json (documentation/build/
+         folder-windows.js). The /templates page draws the windows live -->
+    <div class="home-templates" data-home-carousel data-folder-windows="{{#cdn}}/folder-windows.json{{/cdn}}">
+      <div class="home-carousel-viewport">
+        <ul class="home-template-grid home-carousel-track">
+          {{#homeTemplates}}
+          <li>
+            <a class="home-template" href="/templates/{{slug}}" data-folder-picture>
+              <div class="home-template-stage" aria-hidden="true" inert>
+                <!-- sizes is half again the card's width: a copy no more than a
+                     little wider than the card looks softer than the 840px one
+                     scaled down, so the browser picks the next size up. The
+                     widths are made by documentation/build/index.js, in AVIF for the
+                     browsers that read it and WebP for the rest -->
+                <picture>
+                  <source type="image/avif"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-240.avif{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.avif{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.avif{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.avif{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-840.avif{{/cdn}} 840w"
+                    sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)">
+                  <img class="home-template-screenshot"
+                    src="{{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}}"
+                    srcset="{{#cdn}}/images/examples/{{slug}}/0-240.webp{{/cdn}} 240w, {{#cdn}}/images/examples/{{slug}}/0-360.webp{{/cdn}} 360w, {{#cdn}}/images/examples/{{slug}}/0-480.webp{{/cdn}} 480w, {{#cdn}}/images/examples/{{slug}}/0-640.webp{{/cdn}} 640w, {{#cdn}}/images/examples/{{slug}}/0-card.webp{{/cdn}} 840w"
+                    sizes="(max-width: 768px) calc(87.6vw - 36px), (max-width: 1080px) 182px, calc(26.25vw - 30px)"
+                    width="1200" height="883" loading="{{loading}}" decoding="async" alt="" data-fade="transition">
+                </picture>
+                <div class="home-template-folder" data-folder="{{slug}}"></div>
+              </div>
+              <div class="home-template-caption">
+                <span>{{name}}</span>
+              </div>
+            </a>
+          </li>
+          {{/homeTemplates}}
+        </ul>
+      </div>
+      <div class="home-carousel-foot">
+        <h2 class="home-carousel-heading"><a href="/templates">Templates</a></h2>
+        <div class="home-carousel-intro">
+          <p>Each file in your folder becomes a post or a page. The template decides how your site looks. Change its colors, fonts and more with a few clicks, or edit its code and make your own.</p>
+          <p class="home-onward"><a class="link-pill" href="/templates"><span>See all templates</span></a></p>
+        </div>
+        <div class="home-carousel-arrows">
+          <button class="home-carousel-arrow" type="button" data-home-carousel-prev aria-label="Previous templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z"/></svg>
+          </button>
+          <button class="home-carousel-arrow" type="button" data-home-carousel-next aria-label="Next templates">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <script defer src="{{#cdn}}/home-carousel.min.js{{/cdn}}"></script>
+
+    <!-- How it works: the file types (all but Org Mode, four to a row
+         as the ways to sync under them), then the ways to sync the folder
+         and a link on to the documentation -->
+    <h2 class="home-files-heading">How does it work?</h2>
+    <p>Each file becomes a post or a page. Write in any format.</p>
+    {{> supported_file_grid}}
+    <p class="home-sync-intro">Keep the folder where you keep your files. Blot syncs it with your site.</p>
+    {{> client_list}}
+    <p class="home-sync-intro">Pick a template that suits your work. Switch whenever you like.</p>
+    {{> template_type_list}}
+    <p class="home-onward"><a class="link-pill" href="/how"><span>Read the documentation</span></a></p>
+
+    <!-- The plan, how Blot is funded under it -->
+    <h2>Pricing</h2>
+    <div class="home-pricing">
+      {{> pricing-plan}}
+      <div class="home-pricing-note">
+        <p>Blot is funded by its customers and no one else. It has no investors and no advertisers. The people who work on it own it, and we have run it for the long term since 2014.</p>
+        <p class="home-onward"><a class="link-pill" href="/about"><span>About Blot</span></a></p>
+      </div>
+    </div>
+
+    <!-- Apps, six to a row across columns 2 to 4 as the people under the
+         hero, each icon beside its name (documentation/home-
+         tools.js). The icons are one image, each item showing its slice,
+         and each item fades in once it has loaded (css/fade.css) -->
+    <h2>Tools</h2>
+    <p>Blot publishes files, so it works with any text editor, word processor or photo app.</p>
+    <ul class="home-tools tool-cells" role="list">
+      {{#homeTools}}
+      <li><a href="{{href}}" data-fade-group><span class="tool-cells-icon"><img src="{{#cdn}}{{{homeToolsSprite}}}{{/cdn}}" alt="" width="{{homeToolsSpriteWidth}}" height="32" loading="lazy" style="margin-left: {{offset}}px" data-fade></span><span class="tool-cells-text"><span class="tool-cells-name">{{name}}</span></span></a></li>
+      {{/homeTools}}
+    </ul>
+    <p class="home-onward"><a class="link-pill" href="/how/tools"><span>See all tools</span></a></p>
+
+    <!-- What's done and what's to do, as on About (partials/about-work.html,
+         documentation/tools/about-work.js) -->
+    {{#aboutWork}}
+    {{> about-work}}
+    {{/aboutWork}}
+    <h2>Questions</h2>
+    <!-- Each question opens to its answer, the first open, as on Pricing
+         (css/public-pages.css, .faq-list) -->
+    <div class="faq-list">
+      <details open>
+        <summary>Can I try Blot first?</summary>
+        <p>Yes. Create a website and try it with your own folder. Delete your account in the first 30 days and you are refunded automatically. <a href="/pricing">See pricing</a>.</p>
+      </details>
+      <details>
+        <summary>Can I import my existing site?</summary>
+        <p>Yes. Blot imports posts and pages from WordPress, Blogger, Squarespace and more. <a href="/how/configure/import">How to import</a>.</p>
+      </details>
+      <details>
+        <summary>Can I use my own domain?</summary>
+        <p>Yes. Using your own domain, with SSL, is included as part of the service. <a href="/how/configure/domain">How to use your domain</a>.</p>
+      </details>
+      <details>
+        <summary>Can I password protect my site?</summary>
+        <p>Yes. Turn on a password in your site’s settings and only the people you give it to can read it. <a href="/how/configure/password">How to password protect your site</a>.</p>
+      </details>
+    </div>
+
+    {{> page-cta}}
+  </div>
+</div>
+
+<section class="watch-screen" data-watch-screen role="dialog" aria-modal="true" aria-label="Blot video" aria-hidden="true" inert>
+  {{> video}}
+  <button class="watch-close" data-watch-close type="button" aria-label="Close video">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>
+  </button>
 </section>

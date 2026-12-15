@@ -38,12 +38,23 @@ describe("models/file sorted sets", function () {
     return found;
   }
 
-  function states(found) {
+  // Each directory's state for one order, "all" unless named
+  function states(found, order) {
     var result = {};
     found.forEach(function (item) {
-      result[item.dir] = item.state;
+      if (item.order === (order || "all")) result[item.dir] = item.state;
     });
     return result;
+  }
+
+  // The names in a directory's "dirs" set, in Redis's order, and whether it
+  // holds the sentinel
+  async function storedDirs(blogID, path) {
+    var members = await client.zRange(key.sort(blogID, "dirs", path), 0, -1);
+    return {
+      names: members.filter((m) => m !== "\u0003").map(key.nameOfSorted),
+      sentinel: members.includes("\u0003"),
+    };
   }
 
   describe("sortMember", function () {
@@ -441,6 +452,260 @@ describe("models/file sorted sets", function () {
       }
 
       expect(err && err.message).toContain("no such order");
+    });
+  });
+  describe("the dirs order", function () {
+    it("holds only subfolders, plus the sentinel", async function () {
+      await File.setMany(this.blog.id, [
+        Object.assign({ path: "/d/b10" }, dir()),
+        Object.assign({ path: "/d/b9" }, dir()),
+        Object.assign({ path: "/d/a.txt" }, file()),
+        Object.assign({ path: "/d/b10/x.txt" }, file()),
+      ]);
+
+      expect(await storedDirs(this.blog.id, "/d")).toEqual({
+        names: ["b9", "b10"],
+        sentinel: true,
+      });
+      // A directory of files only has a set too, so it reads as built
+      expect(await storedDirs(this.blog.id, "/d/b10")).toEqual({
+        names: [],
+        sentinel: true,
+      });
+    });
+
+    it("is built whole for a directory whose other sets already exist", async function () {
+      await File.setMany(this.blog.id, [
+        Object.assign({ path: "/d/a" }, dir()),
+        Object.assign({ path: "/d/b" }, dir()),
+        Object.assign({ path: "/d/c.txt" }, file()),
+      ]);
+
+      // As a directory last changed before the dirs order existed
+      await client.del(key.sort(this.blog.id, "dirs", "/d"));
+
+      await File.set(this.blog.id, "/d/z.txt", file());
+
+      expect(await storedDirs(this.blog.id, "/d")).toEqual({
+        names: ["a", "b"],
+        sentinel: true,
+      });
+      expect(await stored(this.blog.id, "/d")).toEqual([
+        "a",
+        "b",
+        "c.txt",
+        "z.txt",
+      ]);
+    });
+
+    it("is checked and rebuilt by checkSorts", async function () {
+      await File.setMany(this.blog.id, [
+        Object.assign({ path: "/d/a" }, dir()),
+        Object.assign({ path: "/d/c.txt" }, file()),
+        Object.assign({ path: "/files/x.txt" }, file()),
+        Object.assign({ path: "/empty" }, dir()),
+      ]);
+
+      await client.del(key.sort(this.blog.id, "dirs", "/d"));
+      await client.del(key.sort(this.blog.id, "dirs", "/files"));
+
+      var found = await collect(
+        File.checkSorts(this.blog.id, { order: "dirs" })
+      );
+
+      expect(states(found, "dirs")).toEqual({
+        "/": "ok",
+        "/d": "missing",
+        "/d/a": "ok",
+        "/files": "missing",
+        "/empty": "ok",
+      });
+
+      await collect(File.checkSorts(this.blog.id, { apply: true }));
+
+      expect(await storedDirs(this.blog.id, "/d")).toEqual({
+        names: ["a"],
+        sentinel: true,
+      });
+      expect(await storedDirs(this.blog.id, "/files")).toEqual({
+        names: [],
+        sentinel: true,
+      });
+      expect(
+        states(await collect(File.checkSorts(this.blog.id)), "dirs")
+      ).toEqual({
+        "/": "ok",
+        "/d": "ok",
+        "/d/a": "ok",
+        "/files": "ok",
+        "/empty": "ok",
+      });
+    });
+
+    it("counts a directory whose last child went as complete", async function () {
+      await File.setMany(this.blog.id, [
+        Object.assign({ path: "/d/a.txt" }, file()),
+      ]);
+      await File.remove(this.blog.id, "/d/a.txt");
+
+      expect(
+        states(await collect(File.checkSorts(this.blog.id)), "dirs")["/d"]
+      ).toBe("ok");
+    });
+  });
+
+  describe("range with folders", function () {
+    var NAMES = {
+      dirs: ["B", "a10", "a2", "_drafts", "zz"],
+      files: ["c.txt", "A1.txt", "z.txt", "b.txt", "a3.txt", "_x.txt", "m"],
+      hidden: [".DS_Store", "x.preview.html"],
+    };
+
+    beforeEach(async function () {
+      var records = [];
+
+      NAMES.dirs.forEach((name) =>
+        records.push(Object.assign({ path: "/d/" + name }, dir()))
+      );
+      NAMES.files
+        .concat(NAMES.hidden)
+        .forEach((name) =>
+          records.push(Object.assign({ path: "/d/" + name }, file()))
+        );
+
+      await File.setMany(this.blog.id, records);
+    });
+
+    function names(page) {
+      return page.entries.map((entry) => entry.name);
+    }
+
+    it("puts the folders first, last, alone or nowhere", async function () {
+      var dirs = natural(NAMES.dirs);
+      var files = natural(NAMES.files);
+      var expected = {
+        first: dirs.concat(files),
+        last: files.concat(dirs),
+        hidden: files,
+        only: dirs,
+      };
+
+      for (var folders of Object.keys(expected)) {
+        var page = await File.range(this.blog.id, "/d", {
+          folders: folders,
+          limit: 100,
+        });
+
+        expect(names(page)).toEqual(expected[folders]);
+        expect(page.total).toBe(expected[folders].length);
+      }
+    });
+
+    it("pages exactly as a directory without the dirs set does", async function () {
+      var blogID = this.blog.id;
+      var modes = ["first", "last", "hidden", "only"];
+      var orders = ["asc", "desc"];
+      var withSets;
+
+      async function every() {
+        var pages = [];
+        for (var folders of modes)
+          for (var order of orders)
+            for (var limit = 1; limit <= 4; limit++)
+              for (var offset = 0; offset <= 13; offset++) {
+                var page = await File.range(blogID, "/d", {
+                  folders,
+                  order,
+                  limit,
+                  offset,
+                });
+                pages.push([
+                  folders,
+                  order,
+                  limit,
+                  offset,
+                  names(page),
+                  page.total,
+                ]);
+              }
+        return pages;
+      }
+
+      withSets = await every();
+
+      // The fallback reads the hash whole
+      await client.del(key.sort(blogID, "dirs", "/d"));
+
+      expect(await every()).toEqual(withSets);
+
+      // And the descending order is the ascending one reversed
+      var asc = await File.range(blogID, "/d", {
+        folders: "first",
+        limit: 100,
+      });
+      var desc = await File.range(blogID, "/d", {
+        folders: "first",
+        order: "desc",
+        limit: 100,
+      });
+      var dirs = natural(NAMES.dirs);
+      var files = natural(NAMES.files);
+
+      expect(names(asc)).toEqual(dirs.concat(files));
+      expect(names(desc)).toEqual(
+        dirs.slice().reverse().concat(files.slice().reverse())
+      );
+    });
+
+    it("pages a large directory of folders and files", async function () {
+      var records = [];
+      for (var i = 0; i < 300; i++) {
+        records.push(Object.assign({ path: "/big/f" + i }, file()));
+        if (i % 3 === 0)
+          records.push(Object.assign({ path: "/big/d" + i }, dir()));
+      }
+      await File.setMany(this.blog.id, records);
+
+      var page = await File.range(this.blog.id, "/big", {
+        folders: "first",
+        offset: 95,
+        limit: 10,
+      });
+
+      // 100 folders, d0 to d297, then f0 to f299
+      expect(page.total).toBe(400);
+      expect(names(page)).toEqual([
+        "d285",
+        "d288",
+        "d291",
+        "d294",
+        "d297",
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+      ]);
+
+      var later = await File.range(this.blog.id, "/big", {
+        folders: "first",
+        offset: 300,
+        limit: 3,
+      });
+
+      expect(names(later)).toEqual(["f200", "f201", "f202"]);
+    });
+
+    it("refuses a folders option it doesn't know", async function () {
+      var err;
+
+      try {
+        await File.range(this.blog.id, "/d", { folders: "sideways" });
+      } catch (e) {
+        err = e;
+      }
+
+      expect(err && err.message).toContain("folders must be one of");
     });
   });
 });

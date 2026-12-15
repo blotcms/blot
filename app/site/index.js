@@ -1,28 +1,10 @@
 const Express = require("express");
 const dashboard = require("dashboard");
 const documentation = require("documentation");
-const mustache = require("helper/express-mustache");
-const config = require("config");
 const readOnly = require("helper/readOnly");
-const {
-  MAX_EMAIL_LENGTH,
-  MAX_PASSWORD_LENGTH,
-} = require("models/user/auth-limits");
-
-const VIEW_DIRECTORY = config.views_directory;
-
-// Cache ID is used for the static assets
-// eventually remove this when you merge
-// the assets into a single file
-const cacheID = Date.now();
-
-const cdnURLHelper = require("documentation/tools/cdn-url-helper");
+const configureViews = require("./views");
 
 const site = Express();
-
-site.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });
-site.locals.maxEmailLength = MAX_EMAIL_LENGTH;
-site.locals.maxPasswordLength = MAX_PASSWORD_LENGTH;
 
 // Hide the header added by Express
 site.disable("x-powered-by");
@@ -42,28 +24,8 @@ site.set("trust proxy", 1);
 // used: blog templates see req.query as request.query.
 site.set("query parser", "extended");
 
-// Register the engine we will use to
-// render the views.
-site.set("view engine", "html");
-site.set("views", VIEW_DIRECTORY);
-site.engine("html", mustache);
-
-// For when we want to cache templates
-if (config.environment !== "development") {
-  site.enable("view cache");
-}
-
-const { plan } = config.stripe;
-
-site.locals.layout = "partials/layout";
-site.locals.ip = config.ip;
-site.locals.date = require("documentation/dates");
-site.locals.price = "$" + plan.split("_").pop();
-site.locals.interval = plan.startsWith("monthly") ? "month" : "year";
-site.locals.cacheID = cacheID;
-
-site.locals.cdnURL = config.cdn.origin;
-site.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });
+// The view engine and the locals every page renders with
+configureViews(site);
 
 site.get("/health", (req, res) => {
   res.send("OK");
@@ -117,6 +79,23 @@ site.use("/clients", require("clients/routes"));
 site.use("/stripe-webhook", require("dashboard/webhooks/stripe_webhook"));
 
 site.use("/paypal-webhook", require("dashboard/webhooks/paypal_webhook"));
+
+// The currency to suggest for this visitor's country (helper/geoip), which
+// the public footer's script asks for (partials/local-prices.html). Never
+// cached: it depends on the address asking.
+const currency = require("dashboard/sign-up/currency");
+site.get("/currency", (req, res, next) => {
+  // Only this spelling: the proxy bypasses its cache for /currency alone
+  // (proxy/config/blot-site.conf), and Express would otherwise answer
+  // /currency/ and /Currency too, which the proxy caches
+  if (req.path !== "/currency") return next();
+  res.set("Cache-Control", "private, no-store");
+  res.json({ currency: currency.suggest(req) });
+});
+
+// Whether the service is up, which the public footer's script asks for
+// (partials/footer.html), from updown.io and kept for a minute
+site.get("/service-status", require("./service-status"));
 
 // The documentation
 // ------------

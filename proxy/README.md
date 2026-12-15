@@ -77,13 +77,12 @@ when running `build.sh` to change the domain the config is built for.
 list baked into the image as a fallback); CI sets `FETCH_CDN_IPS=false` so image
 builds do not depend on that API.
 
-**HTTP/2 and HTTP/3 are off for now** (#2789): nginx 1.31.8 has HTTP/2 and
-HTTP/3 advisories that OpenResty 1.31.9.1 will fix, so the public servers speak
-only HTTP/1.1 and every HTTPS response sends `Alt-Svc: clear` instead of the h3
-route below. `proxy/build/protocols.js` turns each back on; the config
-generator and the e2e checks both read it.
+HTTP/2 and HTTP/3 are switched in `proxy/build/protocols.js`; the config
+generator and the e2e checks both read it. Both are on. They were off on nginx
+1.31.8 (#2789), when the public servers spoke only HTTP/1.1 and every HTTPS
+response sent `Alt-Svc: clear` instead of the h3 route below.
 
-With it on, HTTP/3 (QUIC) is served on UDP 443 alongside HTTP/2 and HTTP/1.1
+HTTP/3 (QUIC) is served on UDP 443 alongside HTTP/2 and HTTP/1.1
 on TCP 443, and every HTTPS response advertises it (`Alt-Svc: h3=":443"`) except on `cdn.`,
 which only Bunny reaches. It is set once, at `http` level in `config/http.conf`,
 with `more_set_headers` rather than `add_header`: that reaches the locations
@@ -326,6 +325,50 @@ sharing the directory share the cache and a restart keeps it warm.
 - `evict.sh` is the sweeper. It runs hourly, one sweep at a time (it holds a
   `flock`), and evicts the least recently read entries when the cache is over
   200 GB or the filesystem is over 90% full.
+
+#### What it caches, and how to keep something out
+
+`reverse-proxy-cache.conf` is included by `location /` in `blot-site.conf`
+(blot.im) and `blot-blogs.conf` (every blog). It deliberately behaves like a
+shared static cache, not an HTTP cache:
+
+- GET and HEAD only; other methods to a cached location get 403
+  (`limit_except`).
+- Statuses 200, 301, 302, 400 and 404 are stored (`CACHEABLE` in
+  `diskcache.lua`), keyed on `$scheme://$host$request_uri`, so the query
+  string is part of the key and nothing else is.
+- `Cache-Control`, `Vary` and cookies are ignored. `Set-Cookie` is stored
+  but never sent on a hit (`SKIP_HEADERS`). So Node must answer a cached path
+  the same way for everyone: a response that depends on the visitor's
+  session, address (GeoIP), CSRF token or signed-in state is served to every
+  later visitor, and a cookie it sets reaches only the first.
+- An entry lasts until its host is purged: blot.im on every Node start and
+  when questions or featured sites change
+  (`app/documentation/tools/flush-cache.js`), a blog when it changes
+  (`app/models/blog/flushCache.js`). Locally the docs watcher also purges
+  blot.localhost after each rebuild.
+- `Blot-Cache: HIT` or `MISS` on a response shows which path it took.
+
+To serve something per visitor, keep it off the cached location:
+
+1. Add an exact location above `location /` in `config/blot-site.conf`, using
+   the uncached `reverse-proxy.conf`, as `/discover` and the webhooks do:
+
+   ```nginx
+   location = /discover {
+     {{> reverse-proxy.conf}}
+   }
+   ```
+
+   Use a regex location for a family of paths, as `/sites` does.
+2. List it in `e2e/parity-checks.js` (`SITE_ROUTES`), `e2e/request-matrix.js`
+   (the uncached routes, which must reach Node twice) and `e2e/parity/AUDIT.md`.
+3. It ships with the proxy, so it reaches production only when the units are
+   deployed, which the normal deploy does.
+
+Where only part of a page varies, keep the page cacheable and fetch that part
+in the browser from an uncached endpoint, as the footer's local prices ask
+`/currency` (#3113).
 
 ### Cache purging
 

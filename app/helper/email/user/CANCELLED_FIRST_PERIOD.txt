@@ -6,4 +6,6 @@ Did you run into any issues, or was there something you expected Blot to do that
 
 If Blot isn’t right for you, deleting your account before the end of the billing period will automatically trigger a full refund.
 
+Otherwise your account will close on {{pretty.closes}}, and Blot will delete it{{#blogs.length}} along with your site{{s}}{{/blogs.length}} on {{pretty.deletion}}. Until then you can [export your site{{s}}]({{{site}}}/sites/log-in?then=/sites/account/export) to keep a copy.
+
 Sincerely, David

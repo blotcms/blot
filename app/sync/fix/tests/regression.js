@@ -17,6 +17,7 @@
 // whether production relies on them.
 
 const folder = require("storage/folder");
+const eachLimit = require("helper/eachLimit");
 
 const fix = require("../index");
 const Entry = require("models/entry");
@@ -796,19 +797,25 @@ describe("sync/fix regression (outcome-based)", function () {
   // ---------------------------------------------------------------------
 
   describe("a larger blog", function () {
-    global.test.timeout(60 * 1000);
+    // Writing 220 files to the storage bucket and building them all takes
+    // 10-20s normally, and over 60s when the runner is starved.
+    global.test.timeout(180 * 1000);
 
     it("Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", async function () {
       const blog = this.blog;
       const TOTAL = 220;
 
-      for (let i = 0; i < TOTAL; i++) {
-        const tags = ["group-" + (i % 5), "group-" + (i % 7)];
-        await blog.write({
-          path: "/bulk-" + i + ".txt",
-          content: "Tags: " + tags.join(", ") + "\n\n# Post " + i,
-        });
-      }
+      await eachLimit(
+        Array.from({ length: TOTAL }, (_, i) => i),
+        8,
+        (i) => {
+          const tags = ["group-" + (i % 5), "group-" + (i % 7)];
+          return blog.write({
+            path: "/bulk-" + i + ".txt",
+            content: "Tags: " + tags.join(", ") + "\n\n# Post " + i,
+          });
+        }
+      );
 
       await blog.rebuild();
 

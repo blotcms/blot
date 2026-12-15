@@ -1,11 +1,15 @@
 // Lists and edits the posts on Discover (#2639), usually run by an agent for
-// the maintainer. Posts are added with add.js, and a site's name, bio and
-// avatar are set with profile.js.
+// the maintainer. Posts are added with add.js, screenshots of featured sites
+// with screenshot.js, and a site's name, bio and avatar are set with
+// profile.js. A screenshot is named by its ID, from list.
 //
 //   node scripts/discover/manage.js list [--all]
 //   node scripts/discover/manage.js remove <post URL or ID> [...]
 //   node scripts/discover/manage.js text <post URL or ID> on|off
+//   node scripts/discover/manage.js title <post URL or ID> on|off
 //   node scripts/discover/manage.js set-text <post URL or ID> "<text>"
+//   node scripts/discover/manage.js set-title <post URL or ID> "<title>"
+//   node scripts/discover/manage.js merge <post URL or ID> <post URL or ID> [...]
 //   node scripts/discover/manage.js remove-site <host, handle or blog ID>
 //
 // list prints the posts newest first, with their IDs; --all includes the
@@ -22,7 +26,10 @@ function usage(message) {
     "Usage: node scripts/discover/manage.js list [--all]\n" +
       "       node scripts/discover/manage.js remove <post URL or ID> [...]\n" +
       "       node scripts/discover/manage.js text <post URL or ID> on|off\n" +
+      "       node scripts/discover/manage.js title <post URL or ID> on|off\n" +
       '       node scripts/discover/manage.js set-text <post URL or ID> "<text>"\n' +
+      '       node scripts/discover/manage.js set-title <post URL or ID> "<title>"\n' +
+      "       node scripts/discover/manage.js merge <post URL or ID> <post URL or ID> [...]\n" +
       "       node scripts/discover/manage.js remove-site <host, handle or blog ID>"
   );
   process.exit(2);
@@ -71,8 +78,9 @@ async function list(all) {
           post.date,
           post.site.address,
           post.title,
-          post.photos.length + " photos",
+          post.screenshot ? "screenshot" : post.photos.length + " photos",
           post.showText ? "text" : "",
+          post.hideTitle ? "no title" : "",
           post.hidden ? "hidden" : "",
         ]
           .filter(Boolean)
@@ -109,6 +117,17 @@ async function main(argv) {
     return;
   }
 
+  // Whether the card shows the post's title
+  if (command === "title") {
+    if (args.length !== 2 || !["on", "off"].includes(args[1])) usage();
+    const id = await postID(args[0]);
+    if (!(await Discover.get(id)))
+      throw new Error("Not on Discover: " + args[0]);
+    await Discover.setShowTitle(id, args[1] === "on");
+    console.log("Title", args[1], "for", id);
+    return;
+  }
+
   // The card's own text in place of the post's; "" goes back to the post's
   if (command === "set-text") {
     if (args.length !== 2) usage();
@@ -117,6 +136,29 @@ async function main(argv) {
       throw new Error("Not on Discover: " + args[0]);
     const post = await Discover.setText(id, args[1]);
     console.log(post.text ? "Text set for" : "Text cleared for", id);
+    return;
+  }
+
+  // The card's own title in place of the post's; "" goes back to the post's
+  if (command === "set-title") {
+    if (args.length !== 2) usage();
+    const id = await postID(args[0]);
+    if (!(await Discover.get(id)))
+      throw new Error("Not on Discover: " + args[0]);
+    const post = await Discover.setTitle(id, args[1]);
+    console.log(post.title ? "Title set for" : "Title cleared for", id);
+    return;
+  }
+
+  // One card for several posts of a site: the first keeps its title, date
+  // and place, and the others' photos are stacked under its own
+  if (command === "merge") {
+    if (args.length < 2) usage();
+    const ids = [];
+    for (const ref of args) ids.push(await postID(ref));
+    const post = await Discover.merge(ids[0], ids.slice(1));
+    if (!post) throw new Error("Not all of those are posts on Discover");
+    console.log("Merged", ids.slice(1).join(", "), "into", ids[0]);
     return;
   }
 
@@ -141,4 +183,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { main };
+module.exports = { main, postID };

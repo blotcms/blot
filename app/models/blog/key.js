@@ -12,6 +12,18 @@ module.exports = {
     return "blog:" + blogID + ":info";
   },
 
+  // String: the scrypt hash of the site's password, while it has one
+  // (password.js). Removed with the blog's other blog:<id>:* keys.
+  password: function (blogID) {
+    return "blog:" + blogID + ":password";
+  },
+
+  // String: the token of the site's pending transfer, while it has one
+  // (transferInvite.js)
+  transfer: function (blogID) {
+    return "blog:" + blogID + ":transfer";
+  },
+
   // List which stores JSON object including status updates for
   // syncs which take place for the blog.
   status: function (blogID) {

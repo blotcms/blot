@@ -10,6 +10,8 @@ import { backlog } from "../pathOrder.js";
 import { journalStatus } from "../journal.js";
 import { waitingForFileProvider } from "../watcher/index.js";
 import { lastDeliveryFromiCloud } from "../birdZones.js";
+import { networkStatus } from "../networkCheck.js";
+import { appleEventsStatus } from "../appleEventsCheck.js";
 
 const statfs = promisify(statfsSync);
 
@@ -103,6 +105,13 @@ export default async (req, res) => {
   } catch (error) {
     console.error(clfdate(), `Error getting sync backlog: ${error}`);
   }
+
+  // What the macserver's own network check sees (networkCheck.js), so Blot's
+  // emails can say whether the Mac or the route to it was at fault
+  result.network = networkStatus();
+
+  // Whether setup can drive Finder (appleEventsCheck.js), for Blot's email
+  result.apple_events = appleEventsStatus();
 
   console.log(clfdate(), "Sending stats:", result);
   res.json(result);

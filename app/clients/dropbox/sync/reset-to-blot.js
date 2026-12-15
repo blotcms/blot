@@ -1,6 +1,7 @@
 const storage = require("storage/folder");
 const { join, extname } = require("path");
 const clfdate = require("helper/clfdate");
+const statusPath = require("clients/util/statusPath");
 const download = require("../util/download");
 const {
   MAX_FILE_SIZE,
@@ -81,7 +82,7 @@ async function resetToBlot(blogID, publish, update, signal) {
     try {
       await update(path);
     } catch (err) {
-      publish("Failed to update", path, err.message);
+      publish("Couldn't build", statusPath(path));
     }
   };
 
@@ -269,10 +270,14 @@ async function resetToBlotWithClient(
   // unexplained, so report it as a failed path rather than hide it.
   for (const { dir, tag } of summary.vanished) {
     if (changed && overlapsAny(dir, changed)) {
-      publish("Skipping", dir, "which changed in Dropbox during the walk");
+      publish(
+        "Skipping",
+        statusPath(dir),
+        "(changed in Dropbox during the walk)"
+      );
       summary.skipped += 1;
     } else {
-      publish("Failed to list", dir, tag);
+      publish("Couldn't list", statusPath(dir));
       recordFailure(summary, dir, new Error("409 " + tag));
     }
   }
@@ -328,7 +333,7 @@ const walk = async (
   known
 ) => {
   abortIfRequested(signal);
-  publish("Checking", dir);
+  publish("Syncing");
   const remoteReading = readdir(dir, key).catch((err) => {
     if (dir === "/" || !(err && err.status === 409)) throw err;
     if (vanishedFolder(err)) {
@@ -336,7 +341,7 @@ const walk = async (
     } else {
       // Dropbox refuses this one folder (restricted content, say): note it
       // and leave Blot's copy of it alone, rather than stop the whole walk
-      publish("Failed to list", dir, dropboxTag(err));
+      publish("Couldn't list", statusPath(dir));
       recordFailure(summary, dir, new Error("409 " + dropboxTag(err)));
     }
     return null;
@@ -350,7 +355,7 @@ const walk = async (
   // walk is done whether the cursor explains it (see resetToBlotWithClient)
   if (!remoteContents) return;
 
-  for (const { name, path_display, is_directory } of localContents) {
+  for (const { name, is_directory } of localContents) {
     abortIfRequested(signal);
     const pathOnBlot = join(dir, name);
     // A directory removed in one fs.remove call still accounts for every
@@ -360,13 +365,13 @@ const walk = async (
       : 1;
 
     if (shouldIgnoreFile(pathOnBlot)) {
-      progress.publish("Removing ignored", pathOnBlot, false, removedCount);
+      progress.publish("Removing", pathOnBlot, false, removedCount);
       try {
         await storage.remove(blogID, pathOnBlot);
         summary.removed += 1;
         await updatePath(pathOnBlot);
       } catch (e) {
-        publish("Failed to remove ignored", path_display, e.message);
+        publish("Couldn't remove", statusPath(pathOnBlot));
         recordFailure(summary, pathOnBlot, e);
       }
       continue;
@@ -392,7 +397,7 @@ const walk = async (
         await updatePath(pathOnBlot);
         for (const descendant of descendants) await updatePath(descendant);
       } catch (e) {
-        publish("Failed to remove", path_display, e.message);
+        publish("Couldn't remove", statusPath(pathOnBlot));
         recordFailure(summary, pathOnBlot, e);
       }
     }
@@ -432,7 +437,7 @@ const walk = async (
         summary.removed += 1;
         summary.changedPaths.push(pathOnBlot);
         await updatePath(pathOnBlot);
-        publish("Creating directory", pathOnBlot);
+        publish("Creating folder", statusPath(pathOnBlot));
         try {
           await storage.mkdir(blogID, pathOnBlot);
           summary.createdDirs += 1;
@@ -443,7 +448,7 @@ const walk = async (
           mkdirFailed = true;
         }
       } else if (!localCounterpart) {
-        publish("Creating directory", pathOnBlot);
+        publish("Creating folder", statusPath(pathOnBlot));
         try {
           await storage.mkdir(blogID, pathOnBlot);
           summary.createdDirs += 1;
@@ -479,9 +484,11 @@ const walk = async (
         // discover() pass above; only a type mismatch (local dir where a
         // file is expected) is new work discovered here.
         progress.publish(
-          "Skipping unsupported file",
+          "Skipping",
           pathOnBlot,
-          Boolean(localCounterpart && localCounterpart.is_directory)
+          Boolean(localCounterpart && localCounterpart.is_directory),
+          1,
+          "not supported"
         );
         summary.skipped += 1;
         try {
@@ -491,7 +498,7 @@ const walk = async (
           });
           await updatePath(pathOnBlot);
         } catch (err) {
-          publish("Failed to create placeholder", pathOnBlot, err.message);
+          publish("Couldn't create placeholder", statusPath(pathOnBlot));
         }
         continue;
       }
@@ -501,9 +508,11 @@ const walk = async (
         remoteItem.size > MAX_FILE_SIZE
       ) {
         progress.publish(
-          "Skipping oversized file",
-          `${pathOnBlot} (${remoteItem.size} bytes > ${MAX_FILE_SIZE} byte limit)`,
-          Boolean(localCounterpart && localCounterpart.is_directory)
+          "Skipping",
+          pathOnBlot,
+          Boolean(localCounterpart && localCounterpart.is_directory),
+          1,
+          "too large"
         );
         summary.skipped += 1;
         // A file we uploaded ourselves (upload sessions allow >100MB) must
@@ -524,7 +533,7 @@ const walk = async (
           });
           await updatePath(pathOnBlot);
         } catch (err) {
-          publish("Failed to create placeholder", pathOnBlot, err.message);
+          publish("Couldn't create placeholder", statusPath(pathOnBlot));
         }
         continue;
       }
@@ -597,7 +606,7 @@ const walk = async (
           continue;
         }
       } else {
-        progress.publishThrottled("Checking", pathOnBlot);
+        progress.publishThrottled("Syncing", pathOnBlot);
       }
     }
   }

@@ -1,0 +1,10 @@
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(epiphany:8687): Adwaita-WARNING **: 11:07:41.495: The resource style-dark.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+
+(epiphany:8687): Adwaita-WARNING **: 11:07:41.495: The resource style-hc.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+
+(epiphany:8687): Gtk-WARNING **: 11:07:41.503: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+
+(epiphany:8687): epiphany-WARNING **: 11:07:41.593: Failed to search secret storage (is the secret service or secrets portal broken?): The name org.freedesktop.secrets was not provided by any .service files

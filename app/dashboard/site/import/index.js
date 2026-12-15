@@ -4,6 +4,8 @@ const { join } = require("path");
 const tempDir = require("helper/tempDir")();
 const fs = require("fs-extra");
 const list = require("./list");
+const request = require("./request");
+const insideDirectory = require("./helper/inside_directory");
 const sse = require("helper/sse")({
   channel: (req) => `import:status:${req.blog.id}`,
 });
@@ -14,7 +16,8 @@ Import.use((req, res, next) => {
   next();
 });
 
-Import.param("importID", async (req, res, next) => {
+// Shared with ./folder.js, whose router needs it too
+async function importDirectoryParam(req, res, next) {
   try {
     const blogImportDirectory = await fs.realpath(
       join(tempDir, "import", req.blog.id)
@@ -24,7 +27,9 @@ Import.param("importID", async (req, res, next) => {
       join(tempDir, "import", req.blog.id, req.params.importID)
     );
 
-    if (!userSuppliedImportDirectory.startsWith(blogImportDirectory)) {
+    // One of this blog's imports: a directory inside its own, and not the
+    // blog's directory itself or another blog's whose ID starts the same
+    if (!insideDirectory(blogImportDirectory, userSuppliedImportDirectory)) {
       return next(new Error("Invalid import"));
     }
 
@@ -33,13 +38,17 @@ Import.param("importID", async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}
 
-Import.get("/", list, (req, res) => {
+Import.param("importID", importDirectoryParam);
+
+Import.get("/", list, request.pending, (req, res) => {
   res.render("dashboard/import");
 });
 
 Import.get("/status", sse);
+
+Import.use(request);
 
 Import.get("/download/:importID", async function (req, res, next) {
   try {
@@ -72,7 +81,12 @@ Import.get("/download/:importID", async function (req, res, next) {
 
 Import.post("/cancel/:importID", async function (req, res) {
   try {
-    await require("./lifecycle").cancel(req.importDirectory);
+    // A list rendered before the ZIP was made still posts here once the
+    // files are being added to the folder: stop that instead, since
+    // cancelling the finished import would only refuse its ZIP
+    if (await fs.pathExists(join(req.importDirectory, "result.zip")))
+      await require("./place").cancel(req.importDirectory);
+    else await require("./lifecycle").cancel(req.importDirectory);
   } catch (e) {
     return res.message(req.baseUrl, new Error("Failed to cancel import"));
   }
@@ -95,9 +109,31 @@ Import.post("/delete/:importID", async function (req, res) {
   res.message(req.baseUrl, "Removed import");
 });
 
+// Before the importers: it reads their forms' choice of where the files go
+const Folder = require("./folder");
+Folder.param("importID", importDirectoryParam);
+Import.use(Folder);
+Import.use(require("./blot"));
 Import.use(require("./sources/arena/router"));
 Import.use(require("./sources/wordpress/router"));
 Import.use(require("./sources/squarespace/router"));
 Import.use(require("./sources/blogger/router"));
+Import.use(require("./sources/substack/router"));
+Import.use(require("./sources/ghost/router"));
+Import.use(require("./sources/flickr/router"));
+Import.use(require("./sources/instagram/router"));
+Import.use(require("./sources/threads/router"));
+Import.use(require("./sources/medium/router"));
+Import.use(require("./sources/movable-type/router"));
+Import.use(require("./sources/x/router"));
+Import.use(require("./sources/letterboxd/router"));
+Import.use(require("./sources/day-one/router"));
+Import.use(require("./sources/write-as/router"));
+Import.use(require("./sources/bear-blog/router"));
+Import.use(require("./sources/buttondown/router"));
+Import.use(require("./sources/tumblr/router"));
+Import.use(require("./sources/tumblr-export/router"));
+Import.use(require("./sources/goodreads/router"));
+Import.use(require("./sources/feed/router"));
 
 module.exports = Import;

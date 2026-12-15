@@ -5,9 +5,9 @@
 ARG NODE_BASE
 ## Stage 1 (base)
 # Runtime-only foundation shared by every downstream stage. It carries the
-# things that must exist at *run* time (git, tini, pandoc, the libvips and
-# ExifTool runtimes) but NOT the C/C++ toolchain or the -dev headers used to
-# compile native npm modules - those live in the throwaway `deps` stage and
+# things that must exist at *run* time (git, tini, pandoc, the ExifTool
+# runtime; libvips comes later, in `runtime`) but NOT the C/C++ toolchain or
+# the -dev headers used to compile native npm modules - those live in the throwaway `deps` stage and
 # never reach a published image. Keeping them out of `base` shrinks both the
 # `dev` test image (pulled by all ~17 CI matrix jobs) and the `prod` image.
 FROM ${NODE_BASE} AS base
@@ -43,17 +43,14 @@ ENV PUPPETEER_SKIP_DOWNLOAD=true
 # This is system config, so it applies to every git process in the container,
 # including the git upload-pack / index-pack / pack-objects processes the git
 # client spawns for clones and pushes (app/clients/git). pack.threads 1 stops
-# index-pack and pack-objects taking every core. receive.maxInputSize caps a
-# push just under the 2000M the proxy accepts for /clients/git/end/ (see
-# proxy/config/blot-site.conf); receivePack.js reads it and passes it to
-# index-pack, so one that is too big fails with a message the user can read
-# rather than nginx's bare 413. Keep the two in step.
+# index-pack and pack-objects taking every core. The push size limit is not
+# git's: it is config.git_store.max_push_bytes (see
+# app/clients/git/served/receive.js).
 RUN apk add --no-cache git tini curl ca-certificates \
  && git config --system pack.threads 1 \
  && git config --system pack.windowMemory 32m \
  && git config --system pack.deltaCacheSize 32m \
- && git config --system pack.window 5 \
- && git config --system receive.maxInputSize 1900m
+ && git config --system pack.window 5
 
 # Use tini as the init process so git child processes are reaped instead of becoming zombies.
 ENTRYPOINT ["/sbin/tini", "--"]
@@ -68,26 +65,9 @@ RUN : "${PANDOC_VERSION:?}" \
   && chmod +x /usr/local/bin/pandoc \
   && rm -r pandoc-${PANDOC_VERSION}
 
-# Runtime libraries only (the -dev headers and toolchain used to *compile*
-# sharp live in the throwaway `deps` stage):
-#  - `sharp` is built against the system libvips (see `deps`), so the final
-#    image needs both libvips.so (vips) and libvips-cpp.so (vips-cpp) plus the
-#    HEIC/AVIF decode path: vips-heif -> libheif -> its libde265 plugin. This
-#    is what gives `car.heic` (HEVC-coded) a working decoder; sharp's own
-#    prebuilt libvips ships without HEVC.
-#  - exiftool pulls in the perl runtime it needs; used for image/file metadata.
-# One layer, no apk cache left behind.
-RUN apk add --no-cache --upgrade $ALPINE_EDGE \
-    vips \
-    vips-cpp \
-    vips-heif \
-    libheif \
-    libheif-libde265 \
-    libpng \
-    libjpeg-turbo \
-    libde265 \
-    libwebp \
-    exiftool \
+# ExifTool (with the perl runtime it needs) reads image and file metadata.
+# libvips is not installed here but in `runtime`, after `deps` (see there).
+RUN apk add --no-cache exiftool \
  && exiftool -ver
 
 # The lockfile records sharp's optional @img/* binaries for every platform, so
@@ -104,7 +84,13 @@ COPY package.json package-lock.json ./
 FROM base AS deps
 ARG ALPINE_EDGE
 
-RUN apk add --no-cache --upgrade $ALPINE_EDGE build-base python3 pkgconfig vips-dev
+# vips-dev from edge, whatever version it has now. The vips-cpp it brings is
+# written to /usr/local/share/blot/vips-cpp (e.g. vips-cpp-8.19.0-r0), and
+# `runtime` installs exactly that version (see there).
+RUN apk add --no-cache --upgrade $ALPINE_EDGE build-base python3 pkgconfig vips-dev \
+ && mkdir -p /usr/local/share/blot \
+ && apk list -I vips-cpp | cut -d' ' -f1 > /usr/local/share/blot/vips-cpp \
+ && grep -q '^vips-cpp-' /usr/local/share/blot/vips-cpp
 
 # Build sharp against the system libvips rather than its bundled prebuilt, so
 # HEIC/HEVC decode (car.heic in app/build) works - the prebuilt libvips omits
@@ -175,11 +161,47 @@ RUN echo "node_modules before prune: $(find node_modules -type f | wc -l) files,
  && node -e "require('sharp'); require('re2')" \
  && echo "node_modules after prune: $(find node_modules -type f | wc -l) files, $(du -sm node_modules | cut -f1)MB"
 
+## Stage 3b (runtime)
+# `base` plus the libvips that `deps` compiled sharp against. sharp is built
+# against the system libvips (see `deps`), so the final images need both
+# libvips.so (vips) and libvips-cpp.so (vips-cpp) plus the HEIC/AVIF decode
+# path: vips-heif -> libheif -> its libde265 plugin. This is what gives
+# `car.heic` (HEVC-coded) a working decoder; sharp's own prebuilt libvips
+# ships without HEVC.
+#
+# Installed here rather than in `base` so the two can't drift apart. Edge only
+# keeps its newest vips, and `base` is reused from the build cache while
+# `deps` reruns whenever package-lock.json changes: with libvips in `base`, a
+# cached `base` held an older vips-cpp than edge, `deps` could no longer get
+# matching headers, and every PR that changed dependencies failed to build.
+# This layer is keyed on the version file copied in, so it reruns exactly
+# when `deps` picked up a different version. An addon built against a newer
+# libvips doesn't load (a missing symbol), and sharp then quietly falls back
+# to its prebuilt libvips, which can't decode HEIC. The check in `dev` and
+# `unit` fails the build if that happens anyway.
+FROM base AS runtime
+ARG ALPINE_EDGE
+
+COPY --from=deps /usr/local/share/blot/vips-cpp /usr/local/share/blot/vips-cpp
+
+RUN VIPS="$(sed 's/^vips-cpp-//' /usr/local/share/blot/vips-cpp)" \
+ && apk add --no-cache --upgrade $ALPINE_EDGE \
+    "vips=$VIPS" \
+    "vips-cpp=$VIPS" \
+    vips-heif \
+    libheif \
+    libheif-libde265 \
+    libpng \
+    libjpeg-turbo \
+    libde265 \
+    libwebp \
+ && [ "$(apk list -I vips-cpp | cut -d' ' -f1)" = "$(cat /usr/local/share/blot/vips-cpp)" ]
+
 ## Stage 4 (development)
 # The image the CI test matrix runs against. Source is NOT baked in - it's bind
 # mounted at run time (see scripts/tests/invoke.sh and .github/workflows/node.yml)
 # so this image only needs to change when dependencies or system packages do.
-FROM base AS dev
+FROM runtime AS dev
 
 ENV NODE_ENV=development
 ENV PATH=/usr/src/app/node_modules/.bin:$PATH
@@ -188,8 +210,9 @@ ENV PATH=/usr/src/app/node_modules/.bin:$PATH
 COPY --from=dev-deps /usr/src/app/node_modules ./node_modules
 
 # Fail the build here rather than in a test shard if the runtime libvips
-# closure copied into base can't satisfy the system-linked sharp addon.
-RUN node -e "require('sharp'); console.log('sharp loads against libvips ' + require('sharp').versions.vips)"
+# installed in `runtime` can't satisfy the system-linked sharp addon: sharp
+# then loads its prebuilt libvips instead, which reports an `aom` version
+RUN node -e "const s=require('sharp'); const want=require('fs').readFileSync('/usr/local/share/blot/vips-cpp','utf8').trim(); if ('aom' in s.versions || !want.startsWith('vips-cpp-'+s.versions.vips+'-')) { console.error('sharp is not on the system libvips ('+want+'), got '+JSON.stringify(s.versions)); process.exit(1) } console.log('sharp loads against libvips '+s.versions.vips)"
 
 # The test suite (app/site/tests) and scripts/development/translate launch a
 # local headless Chromium via Puppeteer. Production runs Chromium only in the
@@ -231,7 +254,7 @@ FROM base AS app-source
 COPY ./app /src/app
 RUN rm -rf /src/app/templates/folders && mkdir /src/app/templates/folders
 
-FROM base AS source
+FROM runtime AS source
 
 WORKDIR /usr/src/app
 
@@ -256,6 +279,31 @@ COPY ./scripts ./scripts
 COPY --from=app-source --chown=1000:1000 /src/app ./app
 COPY ./TODO ./TODO
 
+## Stage (screenshots) - THROWAWAY
+# The template screenshots' WebP and AVIF copies
+# (app/documentation/build/screenshot-copies.js), made into the thumbnail
+# cache for the docs build in `prod` to copy. The runtime's libheif can
+# decode AVIF but not encode it, so this stage adds libheif's aom encoder,
+# which never reaches the image. It copies in only the screenshots and the
+# few files that make the copies, so the registry cache keeps it until a
+# screenshot, those files or the dependencies change: encoding every AVIF
+# takes minutes, and most builds skip it. Fails if any AVIF can't be made.
+FROM runtime AS screenshots
+ARG ALPINE_EDGE
+
+RUN apk add --no-cache $ALPINE_EDGE libheif-aom
+
+WORKDIR /usr/src/app
+
+COPY --from=deps /usr/src/app/node_modules ./node_modules
+COPY ./config/index.js ./config/index.js
+COPY ./app/config.js ./app/config.js
+COPY ./app/helper/hash.js ./app/helper/hashFile.js ./app/helper/
+COPY ./app/documentation/build/generate-thumbnail.js ./app/documentation/build/screenshot-copies.js ./app/documentation/build/screenshots.js ./app/documentation/build/
+COPY ./app/views/images/examples ./app/views/images/examples
+
+RUN BLOT_REQUIRE_AVIF=1 node app/documentation/build/screenshots.js
+
 ## Stage 6 (production)
 # The final production stage
 FROM source AS prod
@@ -276,8 +324,16 @@ RUN git config --global user.email "you@example.com" && git config --global user
 
 # Build the documentation. It reads the demo folders (their trees, and the
 # hash in each ZIP's URL) from the build context: they aren't in the image.
+# The template screenshots' copies come from the `screenshots` stage's
+# thumbnail cache, copied in where the build looks for it, and the build
+# fails if any AVIF is missing. It is mounted outside data/ and copied, not
+# mounted in place: a mount there would make data/tmp as root, where the
+# build (as 1000) can't write its lock
 RUN --mount=type=bind,source=app/templates/folders,target=/usr/src/app/app/templates/folders \
-  node app/documentation/build
+  --mount=type=bind,from=screenshots,source=/usr/src/app/data/tmp/documentation-thumbs,target=/tmp/screenshot-thumbs \
+  mkdir -p data/tmp/documentation-thumbs \
+  && cp /tmp/screenshot-thumbs/* data/tmp/documentation-thumbs/ \
+  && BLOT_REQUIRE_AVIF=1 node app/documentation/build
 
 CMD ["node", "/usr/src/app/app/index.js"]
 
@@ -362,6 +418,9 @@ RUN apk add --no-cache --upgrade $ALPINE_EDGE protobuf libnl3 \
     passt nftables setpriv \
  && rm -rf /usr/lib/libLLVM* /usr/lib/libgallium-*.so /usr/lib/dri \
  && chromium-browser --version
+# sharp still loads its system-linked build, as in `dev`, after the upgrade
+# above (verify-container decodes car.heic at deploy, this fails sooner)
+RUN node -e "const s=require('sharp'); const want=require('fs').readFileSync('/usr/local/share/blot/vips-cpp','utf8').trim(); if ('aom' in s.versions || !want.startsWith('vips-cpp-'+s.versions.vips+'-')) { console.error('sharp is not on the system libvips ('+want+'), got '+JSON.stringify(s.versions)); process.exit(1) } console.log('sharp loads against libvips '+s.versions.vips)"
 COPY --from=nsjail /nsjail/nsjail /usr/local/bin/nsjail
 # The broker runs as root, so its files are root-owned and read-only to the
 # app (uid 1000 rewrites /usr/src/app, so root must never load code from there)
@@ -402,6 +461,14 @@ CMD ["/usr/local/bin/unit-supervisor"]
 FROM blot-proxy-runtime AS proxy-runtime
 
 FROM dev AS dev-unit
+ARG ALPINE_EDGE
+
+# libheif's aom encoder, so the local documentation build makes the
+# template screenshots' AVIF copies the pages link to (the image build
+# makes them in its `screenshots` stage instead). Only the local stack's
+# image: the test image (`dev`) keeps skipping them, as encoding them all
+# takes minutes
+RUN apk add --no-cache $ALPINE_EDGE libheif-aom
 
 # The unit stage's runtime packages and user (see there). The dev image has no
 # USER, so git is configured again for ec2-user, who runs node-a; bind mounts

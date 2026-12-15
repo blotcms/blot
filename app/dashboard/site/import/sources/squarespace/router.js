@@ -29,6 +29,7 @@ Importer.route("/squarespace")
     const job = init({
       blogID: req.blog.id,
       label: "Squarespace",
+      destination: req.importDestination,
     });
 
     const { importDirectory, outputDirectory, status } = job;

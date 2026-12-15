@@ -51,7 +51,9 @@ describe("sync end-of-sync work", function () {
       await folder.update("/hello.txt");
     });
 
-    expect(renamesSpy).toHaveBeenCalledWith(blogID);
+    expect(renamesSpy).toHaveBeenCalledWith(blogID, {
+      startedAt: jasmine.any(Number),
+    });
     expect(template.buildFromFolder).not.toHaveBeenCalled();
   });
 

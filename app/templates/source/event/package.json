@@ -2,6 +2,7 @@
   "name": "Event",
   "popularity": 18,
   "locals": {
+    "image_zoom": true,
     "title": "The Cartography of Solitude",
     "call_to_action": "/tickets",
     "page_size": 18,

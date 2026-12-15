@@ -1,4 +1,5 @@
 const folder = require("storage/folder");
+const statusPath = require("./statusPath");
 
 // The number of files (not directories) in a folder of the blog. Rejects if
 // the folder doesn't exist.
@@ -13,8 +14,16 @@ async function countLocalFiles(blogID, path) {
   return total;
 }
 
-function createProgress(total, publish) {
+// options.counted (default true): each message starts "(current/total)", which
+// the dashboard shows as a count and a ring. A resync's walk is the work being
+// done, so it counts; a regular sync's walk checks every file to find the few
+// that changed, so it passes counted: false and sends plain messages, and the
+// dashboard shows the sync's own transfer count (app/sync/progress.js).
+function createProgress(total, publish, options = {}) {
+  const counted = options.counted !== false;
   const progress = { current: 0, total };
+  const prefix = () =>
+    counted ? `(${progress.current}/${progress.total}) ` : "";
   const processed = new Set();
 
   // Add newly discovered remote-only work to total up front, before any of
@@ -41,17 +50,23 @@ function createProgress(total, publish) {
     return true;
   }
 
-  progress.publish = function (message, path, additional, count = 1) {
+  // message is a verb from the vocabulary in statusPath.js ("Downloading"),
+  // and reason, if there is one, is a short "(too large)" after the path.
+  progress.publish = function (message, path, additional, count = 1, reason) {
     if (!advance(path, additional, count)) return;
-    publish(`(${progress.current}/${progress.total}) ${message} ${path}`);
+    publish(
+      `${prefix()}${message} ${statusPath(path)}${reason ? ` (${reason})` : ""}`
+    );
   };
 
   // Advances current/total exactly like publish(), but only actually emits
   // a status at most once per intervalMs. Use this for high-volume, low-
-  // value updates (e.g. one "Checking" per unchanged file during a routine
-  // sync) - publishing every one of them would push older, more useful
-  // activity out of Blog.setStatus's capped history for no benefit, since
-  // the skipped ones carry no information a viewer would act on.
+  // value updates (e.g. one per unchanged file during a routine sync) -
+  // publishing every one of them would push older, more useful activity out
+  // of Blog.setStatus's capped history for no benefit, since the skipped
+  // ones carry no information a viewer would act on. The message has no file
+  // name ("Syncing"): the walk checks every unchanged file, and flashing each
+  // name is noise. path only marks the file as processed.
   let lastThrottledPublish = 0;
   progress.publishThrottled = function (
     message,
@@ -64,18 +79,18 @@ function createProgress(total, publish) {
     const now = Date.now();
     if (now - lastThrottledPublish < intervalMs) return;
     lastThrottledPublish = now;
-    publish(`(${progress.current}/${progress.total}) ${message} ${path}`);
+    publish(`${prefix()}${message}`);
   };
 
-  // A message between files ("Creating directory /Drafts", a failure) with
+  // A message between files ("Creating folder /Drafts", a failure) with
   // the count so far, so the status line keeps its progress bar for it
   progress.note = function (...parts) {
-    publish(`(${progress.current}/${progress.total}) ${parts.join(" ")}`);
+    publish(`${prefix()}${parts.join(" ")}`);
   };
 
   progress.finish = function (message) {
     progress.current = progress.total;
-    publish(`(${progress.current}/${progress.total}) ${message}`);
+    publish(`${prefix()}${message}`);
   };
 
   return progress;

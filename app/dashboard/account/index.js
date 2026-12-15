@@ -1,34 +1,57 @@
 var config = require("config");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var Express = require("express");
 var Account = new Express.Router();
 var logout = require("./util/logout");
 const prettyPrice = require("helper/prettyPrice");
+const { LRUCache } = require("lru-cache");
 const Email = require("helper/email");
 const { errorHandler } = require("dashboard/util/message");
+const paymentHistory = require("./util/paymentHistory");
+const deletionDates = require("models/user/deletionDates");
+const User = require("models/user");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
+  "two-factor": "Two-factor authentication",
+  enable: "Turn on",
+  disable: "Turn off",
+  "backup-codes": "New backup codes",
 };
 
 Account.use(function (req, res, next) {
-  res.locals.breadcrumbs.add("Account", "/account");
+  res.locals.breadcrumbs.add("Account", "/sites/account");
   res.locals.account = true;
   next();
 });
 
-Account.use(
-  ["/subscription", "/pay-subscription"],
-  async function (req, res, next) {
-    if (!req.user.subscription || !req.user.subscription.customer)
+// A Stripe round trip takes ~200ms. The account page shows a credit from a
+// cache; the subscription pages always ask Stripe, and refresh the cache.
+const balances = new LRUCache({ max: 1000, ttl: 10 * 60 * 1000 });
+
+// The customer's balance is in their currency, set by their first
+// subscription
+function describeBalance({ balance, currency }) {
+  if (balance < 0)
+    return { credit: true, amount: prettyPrice(Math.abs(balance), currency) };
+  if (balance > 0)
+    return { debit: true, amount: prettyPrice(balance, currency) };
+}
+
+function loadSubscriptionBalance({ cached } = {}) {
+  return async function (req, res, next) {
+    const customerID = req.user.subscription && req.user.subscription.customer;
+    if (!customerID) return next();
+
+    if (cached && balances.has(customerID)) {
+      res.locals.balance = describeBalance(balances.get(customerID));
       return next();
+    }
 
     let customer;
 
     try {
-      customer = await stripe.customers.retrieve(
-        req.user.subscription.customer
-      );
+      customer = await stripe.client().customers.retrieve(customerID);
     } catch (err) {
       // If we're offline or Stripe is down don't take the settings
       // page
@@ -37,25 +60,36 @@ Account.use(
       return next(err);
     }
 
-    if (customer.balance !== 0 && Math.sign(customer.balance) === -1) {
-      res.locals.balance = {
-        credit: true,
-        amount: prettyPrice(Math.abs(customer.balance)),
-      };
-    } else if (customer.balance !== 0 && Math.sign(customer.balance) === 1) {
-      res.locals.balance = {
-        debit: true,
-        amount: prettyPrice(Math.abs(customer.balance)),
-      };
-    }
-
+    const balance = { balance: customer.balance, currency: customer.currency };
+    balances.set(customerID, balance);
+    res.locals.balance = describeBalance(balance);
     next();
-  }
+  };
+}
+
+// Only the pages that show the balance ask Stripe for it, not every
+// subscription subpage (payment methods, cancel, ...)
+Account.get(
+  ["/subscription", "/subscription/billing-interval", "/pay-subscription"],
+  loadSubscriptionBalance()
 );
 
-Account.route("/").get(function (req, res) {
-  res.redirect("/sites");
-});
+Account.route("/").get(
+  loadSubscriptionBalance({ cached: true }),
+  async function (req, res, next) {
+    try {
+      res.locals.title = "Account";
+      res.locals.isAccountView = true;
+      res.render("dashboard/account/index", {
+        monthly: req.user.isMonthly,
+        hasPaymentHistory: paymentHistory.hasPaymentHistory(req.user),
+        totpEnabled: await User.totp.isEnabled(req.user.uid),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 Account.use("/:section", function (req, res, next) {
   var uppercaseName = req.params.section;
@@ -85,16 +119,50 @@ Account.use("/:section/:subsection", function (req, res, next) {
   next();
 });
 
+// Every site's export, one link each. A closed account lands here: it can
+// restart, export or delete until Blot deletes it (dashboard/util/load-user)
+Account.get(
+  "/export",
+  require("dashboard/util/load-blogs").basic,
+  async function (req, res, next) {
+    // Once warned, the account is deleted on the date the warning gave
+    if (res.locals.closedAccount) {
+      try {
+        var dates = await deletionDates.cancelledFor(req.user);
+        if (dates) req.user.pretty.deletion = dates.deletion;
+      } catch (err) {
+        return next(err);
+      }
+    }
+
+    res.render("dashboard/account/export", {
+      title: res.locals.closedAccount
+        ? "Your account is closed"
+        : "Export your sites",
+    });
+  }
+);
+
 Account.use("/password", require("./password"));
+Account.use("/two-factor", require("./two-factor"));
 Account.use("/email", require("./email"));
 Account.use("/create-site", require("./create-site"));
+Account.use("/transfer", require("./transfer"));
 Account.use("/subscription", require("./subscription"));
 Account.use("/pay-subscription", require("./pay-subscription"));
+Account.use("/payments", require("./payments"));
 
 const { updateSubscription } = require("dashboard/webhooks/paypal_webhook");
+const plans = require("models/plans");
 
 Account.get("/delete-blog-paypal", function (req, res) {
   res.locals.paypal_client_id = config.paypal.client_id;
+  // PayPal's script must load in the currency of the plan it revises
+  // (as create-site.js does for adding a site)
+  res.locals.paypal_currency = (
+    (plans.fromPaypal(req.user.paypal && req.user.paypal.plan_id) || {})
+      .currency || "usd"
+  ).toUpperCase();
   res.locals.new_quantity = req.user.blogs.length;
   res.render("dashboard/account/delete-blog-paypal");
 });
@@ -120,8 +188,7 @@ Account.post("/log-out", logout, function (req, res) {
 Account.use(function (err, req, res, next) {
   if (req.method === "GET") {
     console.log(err, err.trace);
-    res.status(400);
-    res.render("dashboard/error", { error: err });
+    require("dashboard/util/render-error")(err, req, res);
   } else if (req.method === "POST") {
     return errorHandler(err, req, res, next);
   } else {

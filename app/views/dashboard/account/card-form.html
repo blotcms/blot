@@ -2,14 +2,14 @@
 
     #card {
       border: 1px solid var(--border-color);
-      border-radius: 4px;
-      padding: 12px 10px;
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-3);
       height: 16px;
     }
     </style>
   
   
-  <input type="hidden" name="stripeToken" class="stripeToken" value="">
+  <input type="hidden" name="paymentMethod" class="paymentMethod" value="">
 
 <p id="error" style="display: none;"></p>
 <label for="card">

@@ -2,9 +2,12 @@ import { remoteServer, Authorization } from "../config.js";
 import fetch from "./rateLimitedFetchWithRetriesAndTimeout.js";
 import clfdate from "../util/clfdate.js";
 import { pushInTurn } from "../limiters.js";
+import { pendingHeader } from "../pathOrder.js";
 
 export default async (...args) => {
-  const [blogID, path] = args;
+  // options.turn: the action's turn (pathOrder.js), to tell Blot how many
+  // changes are left
+  const [blogID, path, { turn } = {}] = args;
 
   if (!blogID || typeof blogID !== "string") {
     console.error(clfdate(), "Invalid blogID for remove client request", {
@@ -21,7 +24,7 @@ export default async (...args) => {
     throw new Error("Invalid path");
   }
 
-  if (args.length !== 2) {
+  if (args.length !== 2 && args.length !== 3) {
     console.error(
       clfdate(),
       "Invalid argument count for remove client request",
@@ -29,7 +32,7 @@ export default async (...args) => {
         argsLength: args.length,
       }
     );
-    throw new Error("Invalid number of arguments: expected 2");
+    throw new Error("Invalid number of arguments: expected 2 or 3");
   }
 
   console.log(
@@ -46,6 +49,7 @@ export default async (...args) => {
           Authorization,
           blogID,
           pathBase64,
+          ...pendingHeader(turn),
         },
       })
     );

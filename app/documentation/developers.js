@@ -28,9 +28,17 @@ developers.get(["/reference"], function (req, res, next) {
     )
   );
 
+  // Each key's anchor, as the guides link to it: #blog.title for the site's
+  // properties, #entry.title for the entry's, #cdn for the rest. (The view
+  // used {{../name}}, which Mustache doesn't have, so every id was .title)
+  const prefixes = { "Site properties": "blog", "Entry properties": "entry" };
+
   // Render the descriptions as markdown
   res.locals.docs.forEach((section) => {
+    const prefix = prefixes[section.name];
+    section.id = makeSlug(section.name);
     section.keys.forEach((property) => {
+      property.anchor = prefix ? prefix + "." + property.name : property.name;
       const { description, properties } = property;
 
       if (description) {
@@ -55,6 +63,7 @@ developers.get(["/reference"], function (req, res, next) {
   // These interfere with the reference template
   // if we rename the reference template, you can
   // remove these lines
+  res.locals.selected.developerReference = "selected";
   delete res.locals.selected.reference;
   delete res.locals.selected.referenceIndex;
   next();
@@ -62,7 +71,7 @@ developers.get(["/reference"], function (req, res, next) {
 
 developers.get("/", function (req, res) {
   res.locals.title = "Developers";
-  res.render("developers");
+  res.render("developers/index");
 });
 
 module.exports = developers;

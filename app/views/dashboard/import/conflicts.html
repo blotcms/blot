@@ -1,0 +1,21 @@
+{{> message}}
+
+<div class="dashboard-form-panel">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">{{pageTitle}}</h1>
+      <p class="page-header__subtitle">Nothing has been added to {{placement.path}} yet. The files below would replace files already in your folder, or use addresses your site already has. Skip them and add the rest, or add nothing. You can download the ZIP either way.</p>
+    </div>
+  </header>
+
+  {{> import-conflicts}}
+
+  <form method="POST" action="{{{importBase}}}/conflicts/{{importID}}" class="dashboard-form dashboard-form--flush">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}">
+    <div class="btn-row">
+      <button type="submit" name="choice" value="skip" class="btn btn-primary">Skip them and add the rest</button>
+      <button type="submit" name="choice" value="none" class="btn">Add nothing</button>
+      <a class="btn btn-quiet" href="{{{importBase}}}">Decide later</a>
+    </div>
+  </form>
+</div>

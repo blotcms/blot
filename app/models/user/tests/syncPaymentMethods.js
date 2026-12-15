@@ -1,35 +1,51 @@
 var syncPaymentMethods = require("../syncPaymentMethods");
 var User = require("../index");
 
+// A fake Stripe client. Specs override customers.retrieveSubscription and
+// customers.listCards, named for what they fake: the subscription is read
+// with subscriptions.retrieve and the legacy cards with customers.listSources.
 function baseStripeClient(overrides) {
-  return Object.assign(
+  var customers = Object.assign(
     {
-      customers: Object.assign(
-        {
-          retrieveSubscription: jasmine
-            .createSpy("retrieveSubscription")
-            .and.callFake(function (customerId, subscriptionId) {
-              return Promise.resolve({
-                id: subscriptionId,
-                default_payment_method: null,
-              });
-            }),
-          listCards: jasmine
-            .createSpy("listCards")
-            .and.callFake(function (customerId, params) {
-              return Promise.resolve({ data: [] });
-            }),
-        },
-        (overrides && overrides.customers) || {}
-      ),
-      paymentMethods: (overrides && overrides.paymentMethods) || {
-        list: jasmine.createSpy("list").and.callFake(function (params) {
+      retrieveSubscription: jasmine
+        .createSpy("retrieveSubscription")
+        .and.callFake(function (customerId, subscriptionId) {
+          return Promise.resolve({
+            id: subscriptionId,
+            default_payment_method: null,
+          });
+        }),
+      listCards: jasmine
+        .createSpy("listCards")
+        .and.callFake(function (customerId, params) {
           return Promise.resolve({ data: [] });
         }),
+    },
+    (overrides && overrides.customers) || {}
+  );
+
+  return {
+    customers: Object.assign({}, customers, {
+      listSources: function (customerId, params) {
+        expect(params.object).toBe("card");
+        return customers.listCards(customerId, params);
+      },
+    }),
+    subscriptions: {
+      retrieve: async function (subscriptionId) {
+        var subscription = await customers.retrieveSubscription(
+          "cus_123",
+          subscriptionId
+        );
+        return Object.assign({ customer: "cus_123" }, subscription);
       },
     },
-    {}
-  );
+    paymentMethods: (overrides && overrides.paymentMethods) || {
+      list: jasmine.createSpy("list").and.callFake(function (params) {
+        return Promise.resolve({ data: [] });
+      }),
+    },
+  };
 }
 
 describe("user syncPaymentMethods", function () {

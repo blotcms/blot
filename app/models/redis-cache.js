@@ -12,7 +12,9 @@ const CLASSES = [
   ["view", /^template:[^:]+:[^:]+:view:/],
   ["views", /^template:[^:]+:[^:]+:all_views$/],
   ["session", /^sess:/],
+  ["readonly", /^blot:read-only$/],
   ["user", /^user:[^:]+:info$/],
+  ["sessionsAfter", /^user:[^:]+:sessions_after$/],
   ["url", /^blog:[^:]+:url:/],
   ["entry", /^blog:[^:]+:entry:/],
   ["tags", /^blog:[^:]+:tags:/],
@@ -24,6 +26,9 @@ const CLASSES = [
 // Template views and their lists are read on every fullView fill (several
 // round trips, one after another, on the request that misses), written only
 // when a template is built, and named by template files, never by requests.
+// The read-only freeze (helper/readOnly) is one key, read by every dashboard
+// page and almost always missing; Redis tracks a missing key too, so "not
+// frozen" is served locally until an operator sets it.
 // Keys named after a request path (entries, entry and template URLs,
 // redirects) are left out: crawlers and scanners would flood the cache and
 // evict these, and Redis tracks every key read, even a missing one, until it
@@ -39,6 +44,8 @@ const ALLOWED = new Set([
   "views",
   "session",
   "user",
+  "sessionsAfter",
+  "readonly",
 ]);
 
 // Classes with their own bounded share of the cache, each evicting its own
@@ -60,6 +67,10 @@ const CLASS_CAPS = {
   views: 500,
   session: 500,
   user: 500,
+  // When an account last ended its sessions (models/user/sessions): read
+  // beside the user on every signed-in dashboard request, missing for most
+  // accounts, and written only when one ends its sessions
+  sessionsAfter: 500,
 };
 
 // Rough value bytes (approxBytes) a capped class may hold before it evicts

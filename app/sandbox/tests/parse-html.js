@@ -221,13 +221,14 @@ describe("sandbox parse-html job", function () {
     function markdownAsBefore(input) {
       const Turndown = require("turndown");
       const turndown = new Turndown({
+        headingStyle: "atx",
         bulletListMarker: "-",
         codeBlockStyle: "fenced",
         emDelimiter: "*",
       });
       turndown.use(require("turndown-plugin-gfm").gfm);
       turndown.escape = (text) => text;
-      turndown.keep(["audio", "video", "iframe"]);
+      turndown.keep(["audio", "video", "iframe", "details"]);
       return turndown.turndown(input).trim();
     }
 
@@ -249,7 +250,7 @@ describe("sandbox parse-html job", function () {
 
       const { outputs } = await markdown(posts[0]);
       expect(outputs[0].toString()).toBe(
-        "Title\n=====\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
+        "# Title\n\nSome **bold** and *emphasis* with a [link](https://example.com).\n\n-   one\n-   two\n\n```\ncode\n```"
       );
     });
 
@@ -263,6 +264,16 @@ describe("sandbox parse-html job", function () {
       expect(text).toContain('<audio src="a.mp3"></audio>');
       expect(text).toContain(
         '<iframe src="https://example.com/embed"></iframe>'
+      );
+    });
+
+    it("keeps a details block as HTML, its summary apart from its text", async function () {
+      const { outputs } = await markdown(
+        "<p>Before</p><details><summary>More</summary>Raw HTML stays.</details>"
+      );
+
+      expect(outputs[0].toString()).toBe(
+        "Before\n\n<details><summary>More</summary>Raw HTML stays.</details>"
       );
     });
 
@@ -573,6 +584,158 @@ describe("sandbox parse-html job", function () {
         );
         expect(source).toContain("html_assets");
       }
+    });
+  });
+
+  describe("read", function () {
+    const read = (document, input) => run({ op: "read", document }, input);
+
+    it("reads a Medium story's fields and its body without the repeated title", async function () {
+      const page =
+        '<html><body><article><h1 class="p-name"> Hello\n World </h1>' +
+        '<section data-field="subtitle">A first story</section>' +
+        '<section data-field="body"><div class="section-divider"><hr></div>' +
+        '<h3 class="graf--title">Hello World</h3><h4 class="graf--subtitle">A first story</h4>' +
+        "<p>It begins.</p></section>" +
+        '<footer><time class="dt-published" datetime="2019-01-02T10:00:00.000Z">x</time>' +
+        '<a class="p-canonical" href="https://medium.com/@ada/hello-1a2b">link</a></footer>' +
+        "</article></body></html>";
+
+      const { meta, outputs } = await read("medium-post", page);
+
+      expect(meta.fields).toEqual({
+        title: "Hello World",
+        subtitle: "A first story",
+        published: "2019-01-02T10:00:00.000Z",
+        canonical: "https://medium.com/@ada/hello-1a2b",
+      });
+      expect(outputs[0].toString()).toBe("<p>It begins.</p>");
+    });
+
+    it("leaves out a Medium date or link that isn't one", async function () {
+      const { meta, outputs } = await read(
+        "medium-post",
+        '<time class="dt-published" datetime="soon"></time><a class="p-canonical" href="javascript:alert(1)"></a>' +
+          '<section data-field="body"><div class="section-inner"></div></section>'
+      );
+      expect(meta.fields.published).toBe("");
+      expect(meta.fields.canonical).toBe("");
+      expect(outputs[0].toString()).toBe("");
+    });
+
+    it("takes Substack's widgets out of a post", async function () {
+      const { outputs } = await read(
+        "substack-post",
+        '<p>Hi</p><div data-component-name="SubscribeWidgetToDOM"><p>Subscribe for free</p><form></form></div>' +
+          '<p class="button-wrapper"><a href="https://x.substack.com/subscribe?">Subscribe now</a></p>' +
+          '<p class="button-wrapper"><a href="https://x.example/?action=share">Share</a></p>' +
+          '<p class="button-wrapper"><a href="https://shop.example/">Shop</a></p>' +
+          '<div class="embedded-post-wrap" data-attrs="{&quot;url&quot;:&quot;javascript:alert(1)&quot;}"></div>' +
+          '<a class="image-link" href="https://cdn.example/a.jpg"><picture><source srcset="x"><img src="https://s3.example/a.heic" srcset="y"></picture></a>' +
+          '<a class="image-link" href="https://cdn.example/full.jpg"><picture><source type="image/webp" srcset="https://cdn.example/w_424.webp 424w, https://cdn.example/w_1456.webp 1456w"><img src="https://s3.example/b_8064x6048.jpeg" srcset="https://cdn.example/w_424.jpeg 424w, https://cdn.example/w_1456.jpeg 1456w"></picture></a>'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<p>Hi</p><p><a href="https://shop.example/">Shop</a></p><img src="https://cdn.example/a.jpg">' +
+          '<img src="https://cdn.example/w_1456.jpeg">'
+      );
+    });
+
+    it("gives a Tumblr post's images at the largest size listed", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<figure><img src="https://64.media.tumblr.com/s640/a.jpg" srcset="https://64.media.tumblr.com/s400/a.jpg 400w, https://64.media.tumblr.com/s1280/a.jpg 1280w, javascript:x 9999w, https://64.media.tumblr.com/s640/a.jpg 640w" sizes="100vw"></figure>' +
+          '<img src="https://example.com/b.png">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<figure><img src="https://64.media.tumblr.com/s1280/a.jpg"></figure><img src="https://example.com/b.png">'
+      );
+    });
+
+    it("reads a post page in a Tumblr export: title, date, tags, media, and no footer", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><head><title>x</title><link rel="canonical" href="https://ada.tumblr.com/post/123/hello"><style>p{}</style></head><body>' +
+          "<h1>  </h1><h1>Hello <br>world</h1><p>Text</p>" +
+          '<figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png">' +
+          '<a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2Fa&amp;t=x">link</a>' +
+          '<video poster="../../media/123_p.jpg"><source src="../../media/123.mp4"></video>' +
+          '<div id="footer"><span id="timestamp">June 3rd, 2012 4:12pm</span> <span class="tag">cats</span><span class="tag">Dogs and cats</span><span class="tag">cats</span></div>' +
+          "</body></html>"
+      );
+
+      expect(meta.fields).toEqual({
+        title: "Hello world",
+        timestamp: "June 3rd, 2012 4:12pm",
+        tags: ["cats", "Dogs and cats"],
+        media: ["../../media/123_1.jpg"],
+        posters: ["../../media/123_p.jpg"],
+        canonical: "https://ada.tumblr.com/post/123/hello",
+        excerpt: "Textlink",
+      });
+      expect(outputs[0].toString()).toBe(
+        '<p>Text</p><figure><img src="../../media/123_1.jpg"></figure><img src="../../media/123_1.jpg"><img src="https://example.com/r.png"><a href="https://example.com/a">link</a>'
+      );
+    });
+
+    it("keeps a Tumblr link post's link when its heading is the title", async function () {
+      const { meta, outputs } = await read(
+        "tumblr-export-post",
+        '<html><body><h1><a href="https://t.umblr.com/redirect?z=https%3A%2F%2Fexample.com%2F">Example</a></h1></body></html>'
+      );
+      expect(meta.fields.title).toBe("Example");
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://example.com/">Example</a></p>'
+      );
+    });
+
+    it("reads srcset URLs that hold commas, as Substack's CDN's do", async function () {
+      const cdn = (w) =>
+        `https://substackcdn.com/image/fetch/w_${w},c_limit,f_auto/https%3A%2F%2Fs3.example%2Fa.heic`;
+      const { outputs } = await read(
+        "tumblr-post",
+        `<img src="https://s3.example/a.heic" srcset="${cdn(424)} 424w, ${cdn(1456)} 1456w, ${cdn(848)} 848w">`
+      );
+      expect(outputs[0].toString()).toBe(`<img src="${cdn(1456)}">`);
+    });
+
+    it("reads a srcset without a space after its commas", async function () {
+      const { outputs } = await read(
+        "tumblr-post",
+        '<img src="https://cdn.example/a.jpg" srcset="https://cdn.example/a.jpg 400w,https://cdn.example/b.jpg 1280w">'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<img src="https://cdn.example/b.jpg">'
+      );
+    });
+
+    it("answers a document it doesn't know with an error", async function () {
+      const { meta, outputs } = await read("nope", "<p>x</p>");
+      expect(meta.error).toBe("unknown document");
+      expect(outputs).toEqual([]);
+    });
+  });
+
+  describe("resolve", function () {
+    it("makes a post's relative links and media absolute against its address", async function () {
+      const { outputs } = await run(
+        { op: "resolve", base: "https://ada.example/2024/11/30/post.html" },
+        '<p><a href="/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="uploads/a.png" srcset="uploads/a@2x.png 2x"><img src="https://cdn.example/b.png">' +
+          '<audio src="../ep.mp3"></audio></p>'
+      );
+      expect(outputs[0].toString()).toBe(
+        '<p><a href="https://ada.example/about">About</a> <a href="#note">1</a> <a href="mailto:a@example.com">mail</a>' +
+          '<img src="https://ada.example/2024/11/30/uploads/a.png"><img src="https://cdn.example/b.png">' +
+          '<audio src="https://ada.example/2024/11/ep.mp3"></audio></p>'
+      );
+    });
+
+    it("refuses a base that isn't an http(s) address", async function () {
+      const { meta } = await run(
+        { op: "resolve", base: "file:///etc/" },
+        "<p>x</p>"
+      );
+      expect(meta.error).toBe("invalid base");
     });
   });
 });

@@ -1,0 +1,1714 @@
+/* The public pages on the documentation's layout, as on Pricing and
+   Discover (css/documentation-layout.css): About, Support, Contact,
+   Status, Source code, Terms, Privacy, Developers, Updates (news/),
+   Questions (questions/) and Discover's People. Each puts
+   <div class="documentation-layout has-intro public-page"> inside the
+   general layout, the title in the left column (.documentation-intro), the
+   page in the 582px column and, on some, a plain list on the right
+   (.public-page-nav). Their routes set the homepage's main class
+   (documentation/index.js). Rules for the old components are scoped to
+   .public-page: questions/questions.css comes later in the bundle. */
+
+/* -- Shared ------------------------------------------------------------- */
+
+/* On touch screens, the links that stand alone in a line of small text
+   (the header's and footer's, the plan's features, Discover's dates and
+   the headings that link to themselves) reach 4px above and below their
+   words, so each is at least 24px tall to a finger. The padding of an
+   inline link moves nothing, and the negative margin takes it back out
+   where the link is a block. (html outranks partials/header.css and
+   partials/footer.css, which come later in the bundle) */
+@media (pointer: coarse) {
+  html .public-header .public-navigation a,
+  html footer.site-footer a:not(.site-footer-brand),
+  .pricing-features a,
+  .discover-date,
+  .documentation-article h2 > a,
+  .documentation-article h3 > a {
+    padding-block: 4px;
+    margin-block: -4px;
+  }
+
+  /* Those on a 14px line need 5px */
+  .home-people-strip h2 a,
+  .home-carousel-heading a,
+  .documentation-article .about-work h3 > a {
+    padding-block: 5px;
+    margin-block: -5px;
+  }
+}
+
+/* The parent page, in the intro's grey over the title, as the
+   documentation's trail does: Questions over a question, Discover over
+   People */
+.documentation-intro .public-page-parent {
+  margin: 0 0 8px;
+}
+
+.documentation-intro .public-page-parent a {
+  text-decoration: none;
+}
+
+.documentation-intro .public-page-parent a:hover {
+  color: var(--text-color);
+}
+
+/* The column's first line level with the title; a heading there (About's
+   notes, under their title) without the hairline over it */
+.public-page .documentation-article > :first-child {
+  margin-top: 0;
+}
+
+.public-page .documentation-article > h2:first-child,
+.public-page .documentation-article > h1 + h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A grey card, as the documentation's cards (css/card-grid.css) */
+.public-page-card {
+  max-width: none;
+  margin: 0;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #f4f3f1;
+}
+
+/* Contact's address on the documentation's white card instead
+   (css/card-grid.css): white, with a hairline ring and a faint shadow */
+.public-page-card.contact-card {
+  background: #fff;
+  box-shadow:
+    var(--card-ring),
+    var(--card-drop);
+}
+
+.public-page-card .email-card__row {
+  padding: 0;
+}
+
+.public-page-card button.copy {
+  color: var(--medium-text-color);
+}
+
+.public-page-card button.copy:hover {
+  color: var(--text-color);
+}
+
+/* Lists in the column (Terms, Privacy) */
+.documentation-article .public-page-list {
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+
+.documentation-article .public-page-list li {
+  margin: 0 0 8px;
+  padding-left: 4px;
+}
+
+/* A list of links, one per row between hairlines (Developers, the
+   questions' tags) */
+.public-page-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-page-links li {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.public-page-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+/* The first level with the title in the left column */
+.public-page-links li:first-child a {
+  padding-top: 0;
+}
+
+.public-page-links a:hover {
+  text-decoration: underline;
+}
+
+.public-page-links .icon-small-chevron-right {
+  flex-shrink: 0;
+  color: var(--light-text-color);
+}
+
+/* The list on the right (.documentation-toc): the selected link dark, as
+   the documentation's sidebar marks the current page */
+.documentation-toc.public-page-nav .toc-list a.selected,
+.documentation-toc.public-page-nav .toc-list a.current {
+  color: var(--text-color);
+}
+
+.documentation-toc.public-page-nav ul {
+  list-style: none;
+}
+
+/* Narrower, the documentation hides its sidebars. The list goes over the
+   column on one wrapping line (Questions, People). A layout whose list
+   goes over the column has .has-nav-above, which moves the column down a
+   row. */
+@media (max-width: 1080px) {
+  .documentation-layout.has-intro > .documentation-toc.public-page-nav {
+    display: block;
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 var(--documentation-gutter) 24px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .documentation-layout.has-intro.public-page.has-nav-above
+    > .documentation-article {
+    grid-row: 3;
+  }
+
+  .documentation-toc.public-page-nav .toc-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .documentation-toc.public-page-nav .toc-list > li {
+    margin: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .documentation-layout.has-intro > .documentation-toc.public-page-nav {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Wide enough for the page's four columns: the list on the right ends on
+   the page's right edge, and an address card is a column wide */
+@media (min-width: 1081px) {
+  .documentation-toc.public-page-nav {
+    justify-self: end;
+  }
+
+  .public-page .documentation-article > .email-card {
+    max-width: calc(50% - var(--page-gutter) / 2);
+  }
+
+  /* Contact's across the column, over what to write about */
+  .public-page .documentation-article > .email-card.contact-card {
+    max-width: none;
+  }
+}
+
+/* Contact: the address in the body's 16px, and what to write about under
+   it in 14px, a gutter below the card */
+.contact-card .email-card__row {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.documentation-article > .contact-card ~ p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-article > .contact-card + p {
+  margin-top: 24px;
+}
+
+/* -- About (about/template.html) ---------------------------------------- */
+
+/* The notes are Markdown: their headings in the documentation's h2 and
+   h3 type */
+.about-page .documentation-article > h3 {
+  margin: 32px 0 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+/* The index's first section follows its opening paragraph without a
+   hairline between them */
+.about-page .documentation-article > h1 + p + h2 {
+  margin-top: 32px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* What we're working on (partials/about-work.html): To do and Done side
+   by side across columns 2 to 4, each a single column cut to about a
+   third of the window with a fade, a pill under To do. On phones, one
+   above the other, a few of each */
+.about-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px var(--page-gutter);
+  margin-top: 16px;
+}
+
+.about-work-part h3 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+}
+
+.about-work-clip {
+  position: relative;
+  max-height: 240px;
+  max-height: max(33vh, 240px);
+  overflow: hidden;
+}
+
+.about-work-clip::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+  content: "";
+}
+
+.documentation-article .about-work-list {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article .about-work-list li {
+  margin: 0;
+  padding-bottom: 8px;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Each day's date and "3 more", as on Updates (.news-day, .news-more).
+   Here the changes keep their gap as padding, not a margin the date's
+   could share, so the date has only the empty row above it, the first
+   none, and "3 more" keeps its gap as padding too, so the changes it
+   opens don't add another */
+.documentation-article .about-work-clip > .news-day {
+  margin-top: 28px;
+}
+
+.documentation-article .about-work-clip > .news-day:first-child {
+  margin-top: 0;
+}
+
+.documentation-article .about-work-clip > .news-more {
+  margin-bottom: 0;
+}
+
+.documentation-article .about-work-clip > .news-more > summary {
+  padding-bottom: 7px;
+}
+
+.documentation-article .about-work-more {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (min-width: 1081px) {
+  .about-work {
+    margin-right: var(--wide-overhang);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-work-clip {
+    max-height: none;
+  }
+
+  .about-work-clip::after {
+    display: none;
+  }
+
+  /* A few of To do; Done's days already show five each */
+  .documentation-article .about-work-clip > .about-work-list li:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+/* Who wrote the code? (partials/about-people.html): as the homepage's people
+   (css/home.css, .home-people-strip), each picture beside a name and, in
+   grey, a GitHub username (css/discover.css, .discover-people), in the
+   strip's 12px, four to a row across the article, two on phones. Thank
+   you's names (about/notes/README, .about-credits) on the same columns, as
+   credits: no pictures, in the article's 14px, and rows only 4px apart */
+.documentation-article > .about-people,
+.documentation-article > .about-credits {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.documentation-article > .about-credits {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.documentation-article > .about-people ul,
+.documentation-article > .about-credits ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px var(--page-gutter);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentation-article > .about-people li,
+.documentation-article > .about-credits li {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.documentation-article > .about-credits ul {
+  row-gap: 4px;
+}
+
+@media (min-width: 641px) {
+  .documentation-article > .about-people ul,
+  .documentation-article > .about-credits ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* -- Questions (questions/) --------------------------------------------- */
+
+/* The search over the questions: the field and a grey button */
+.public-page .questions-search {
+  display: flex;
+  max-width: none;
+  margin: 0 0 24px;
+}
+
+.public-page .questions-search input[type="text"] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px 0 0 6px;
+  font: inherit;
+}
+
+.public-page .questions-search input[type="submit"] {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: #f4f3f1;
+  color: #333;
+  font: 600 13px / 1 var(--font-family);
+  cursor: pointer;
+}
+
+.public-page .questions-search input[type="submit"]:hover {
+  background: #ecebe8;
+}
+
+.public-page .questions-count {
+  margin: 0 0 16px;
+  color: rgb(18 18 18 / 40%);
+}
+
+/* A question in the list: the title, one line of it, then replies, when
+   and tags, between hairlines */
+.public-page .question-row {
+  margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.public-page .questions > .question-row:first-child,
+.public-page .questions-count + .question-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.public-page .question-row:hover {
+  background: none;
+}
+
+.public-page .question-row h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.public-page .question-row h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.public-page .question-row:hover h2,
+.public-page .question-row:hover h2 a {
+  color: var(--text-color);
+  text-decoration: underline;
+}
+
+.public-page .question-preview {
+  max-height: 20px;
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.public-page .question-preview p {
+  margin: 0;
+}
+
+.public-page .question-row-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.public-page .question-row-meta a.minor {
+  margin-right: 4px;
+  color: rgb(18 18 18 / 40%);
+  text-decoration: none;
+}
+
+.public-page .question-row-time {
+  margin-left: 8px;
+}
+
+.public-page .tag-chip {
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #f4f3f1;
+  color: var(--medium-text-color);
+  font-size: 11px;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.public-page .tag-chip:hover,
+.public-page a.minor:hover {
+  color: var(--text-color);
+}
+
+/* The pages: plain links, the current one dark */
+.public-page .paginator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 24px 0 0;
+}
+
+.public-page .paginator a {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: rgb(18 18 18 / 40%);
+  text-decoration: none;
+}
+
+.public-page .paginator a:hover,
+.public-page .paginator a.current {
+  background: none;
+  color: var(--text-color);
+}
+
+/* A question: its body, tags and when, then the replies and the form */
+.public-page .question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 16px 0;
+}
+
+.public-page .question-container,
+.public-page .answer-container {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A hairline between replies; the headings carry the others */
+.public-page .answer-container + .answer-container {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+.public-page .question-container > :first-child,
+.public-page .answer-container > :first-child {
+  margin-top: 0;
+}
+
+.public-page .question-container pre,
+.public-page .answer-container pre {
+  font-size: 13px;
+}
+
+.public-page .question-reply-count,
+.public-page .answers h2 {
+  margin: 64px 0 24px;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+}
+
+.public-page .reply-form .reply-form-heading {
+  margin-top: 64px;
+}
+
+/* The forms' buttons (ask, edit, reply): the grey button of the search */
+.questions-page .documentation-article form:not(.questions-search) input[type="submit"] {
+  width: auto;
+  height: 34px;
+  margin: 16px 0 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #f4f3f1;
+  color: #333;
+  font: 600 13px / 1 var(--font-family);
+  cursor: pointer;
+}
+
+.questions-page .documentation-article form:not(.questions-search) input[type="submit"]:hover {
+  background: #ecebe8;
+}
+
+/* The tags page: each tag and how many questions it has */
+.questions-tags .questions-tag-count {
+  color: rgb(18 18 18 / 40%);
+}
+
+/* The forms (ask, edit, reply): as wide as the column */
+.questions-page .documentation-article input[type="text"],
+.questions-page .documentation-article textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* -- People (discover-people.html) -------------------------------------- */
+
+/* Each site: its picture, the name and, under it, the bio and since when,
+   between hairlines. The list keeps id="featured", which js/examples.js
+   shuffles and examples.css fades in, so these rules carry the id to win
+   over examples.css's. */
+.public-page-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-page-people li {
+  margin: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+#featured.public-page-people {
+  font-size: 14px;
+}
+
+#featured.public-page-people a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+#featured.public-page-people li:first-child a {
+  padding-top: 0;
+}
+
+#featured.public-page-people .pic {
+  flex-shrink: 0;
+  margin: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--light-background-color);
+}
+
+.public-page-people-text {
+  min-width: 0;
+}
+
+.public-page-people-name {
+  display: block;
+  font-weight: 500;
+}
+
+.public-page-people a:hover .public-page-people-name {
+  text-decoration: underline;
+}
+
+.public-page-people-bio {
+  display: block;
+  color: rgb(18 18 18 / 40%);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* -- Updates (news/) ---------------------------------------------------- */
+
+/* The sign-up form in a grey card, a gutter under the schedule as
+   Contact's card is over its notes: the label in To do's and Done's grey
+   12px, then the field and the button side by side, 32px tall as
+   Pricing's button at its phone size (css/home.css, .home-intro-cta) */
+.news-sign-up {
+  position: relative;
+  margin-top: 24px;
+  padding: 24px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.news-sign-up p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.news-sign-up label {
+  display: block;
+  margin: 0 0 8px;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+}
+
+/* The field is the sign-up page's (css/authenticate.css,
+   .sign-up-input), shorter here: 36px tall in 14px words, without its
+   margin under it */
+.news-sign-up .sign-up-input {
+  height: 36px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Pricing's blue Create a website (css/home.css, .home-intro-cta), as
+   tall as the field */
+.news-sign-up input[type="submit"] {
+  flex: 0 0 auto;
+  width: auto;
+  height: 36px;
+  margin: 0;
+  padding: 0 21px;
+  border: 0;
+  font: 400 14px / 18px var(--font-family);
+}
+
+/* Wide enough for the page's grid, as wide as To do below it: the
+   columns reach half the article and half a gutter past its right edge
+   (.news-columns), so each is three quarters of the article less a
+   quarter of a gutter */
+@media (min-width: 1081px) {
+  .news-sign-up {
+    box-sizing: border-box;
+    max-width: calc(75% - var(--page-gutter) / 4);
+  }
+}
+
+/* On phones the button under the field, across the card as Pricing's is */
+@media (max-width: 640px) {
+  .news-sign-up {
+    flex-wrap: wrap;
+  }
+
+  .news-sign-up p,
+  .news-sign-up input[type="submit"] {
+    flex: 1 1 100%;
+  }
+
+  /* 16px words, so iOS Safari doesn't zoom in on the field */
+  .news-sign-up .sign-up-input {
+    font-size: 16px;
+  }
+}
+
+/* The field for bots, off screen */
+.news-sign-up .news-trap {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+}
+
+/* To do and Done side by side under a hairline, across columns 2 to 4
+   where the page has them, each headed as About's "What we're working on"
+   (partials/about-work.html); on phones, one above the other */
+.news-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px var(--page-gutter);
+  align-items: start;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+.documentation-article .news-column > h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 16px var(--font-family);
+  scroll-margin-top: 128px;
+}
+
+.news-column {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* After "3 more", whose line is a pixel taller than a task's, a pixel
+   less, as the date's margin takes the place of the line's 7px below */
+.documentation-article .news-column > .news-more + .news-day {
+  margin-top: 35px;
+}
+
+/* Straight under Done, as To do's first task is under To do */
+.documentation-article .news-column > .news-day:first-of-type {
+  margin-top: 8px;
+}
+
+@media (min-width: 1081px) {
+  .news-columns {
+    margin-right: var(--wide-overhang);
+  }
+}
+
+@media (max-width: 640px) {
+  .news-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Done: each day under its date, a ticked box beside each change. Also
+   About's "What we're working on" (partials/about-work.html), where To do's
+   items have an empty box */
+/* Each day's date in To do's grey and size (.news-column > h2), on the
+   lists' 28px rhythm: a row of its own with an empty row above it, so
+   its changes stay level with To do's beside them. A 21px line, a pixel
+   less below, puts its baseline on theirs: in a 20px line the 12px text
+   sat half a pixel above the 14px tasks */
+.documentation-article .news-day {
+  margin: 36px 0 7px;
+  padding: 0;
+  border: 0;
+  color: rgba(0, 0, 0, 0.54);
+  font: 400 12px / 21px var(--font-family);
+}
+
+.news-done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-done li {
+  position: relative;
+  margin: 0 0 8px;
+  padding: 0 0 0 22px;
+}
+
+/* Done, the Pricing page's tick (.pricing-features); to do, an empty ring
+   the same size and grey */
+.news-done .icon-small-check,
+.news-done .icon-small-circle {
+  position: absolute;
+  /* Centred between the text's x-height and cap height, as the eye
+     centres lowercase lines, rather than on the cap height alone */
+  top: 4px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  background-color: var(--light-text-color);
+  mask-repeat: no-repeat;
+  mask-position: 0 0;
+  mask-size: 14px 14px;
+}
+
+/* A day's changes past the first five, folded under "3 more" in the
+   dates' grey, a kebab in a circle where the checks are; the changes
+   line up with the rest when shown */
+/* A row of the 28px rhythm: a 21px line and 7px under it, which puts
+   the 12px words on the baseline of the 14px tasks beside them */
+.news-more {
+  margin: 0 0 7px;
+}
+
+/* A block as wide as its words: inline, the 12px line sat on a 14px
+   strut and made the row half a pixel taller than the rest */
+.news-more > summary {
+  position: relative;
+  display: block;
+  width: fit-content;
+  padding-left: 22px;
+  color: rgba(0, 0, 0, 0.54);
+  font-size: 12px;
+  line-height: 21px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.news-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The homepage's kebab (.home-people-strip-more) in the checks' grey on
+   a light grey circle, in the checks' place and size */
+.news-more-dots {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(247, 247, 247);
+  color: var(--light-text-color);
+}
+
+.news-more-dots svg {
+  display: block;
+  fill: currentColor;
+}
+
+.news-more > summary:hover .news-more-dots {
+  background: #ecebe8;
+}
+
+.news-more > summary:hover {
+  color: rgba(0, 0, 0, 0.9);
+}
+
+.news-more > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Once open, the line goes and the changes take its place */
+.news-more[open] > summary {
+  display: none;
+}
+
+.news-done a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.news-done a:hover {
+  text-decoration: underline;
+}
+
+/* To do: the TODO file's headlines (documentation/tools/todo.js), an
+   empty ring beside each, a hairline between its groups */
+/* Two rows of the lists' 28px rhythm (a 20px line and an 8px gap), the
+   hairline about halfway, so the groups keep in step with Done */
+.news-todo + .news-todo {
+  margin-top: 17px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* The pages titled in the middle column (Contact, Status, Terms, the
+   Questions and Updates subpages…): the title at the templates index's
+   size (css/blot.css, .wide-page h1), whether a heading or a breadcrumb */
+.public-page .documentation-article:not(.has-trail) > h1,
+.public-page .documentation-article .documentation-trail ol {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.public-page .documentation-article:not(.has-trail) > h1,
+.public-page .documentation-article .documentation-trail {
+  margin-bottom: 24px;
+}
+
+/* About's subpages and Updates titled with the documentation's small
+   breadcrumb trail (css/documentation-layout.css) */
+.public-page.about-page .documentation-article .documentation-trail ol,
+.public-page.news-page .documentation-article .documentation-trail ol {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
+/* Pricing's title small, as the documentation's (css/documentation-
+   layout.css, .documentation-article > h1) */
+.public-page.pricing-page .documentation-article > h1 {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: inherit;
+}
+
+/* Tools (views/how/tools/index.html): the categories as the list
+   controls' segmented control (css/list-controls.css), under the title,
+   free to reach across column 4. Narrower than its row, it scrolls
+   sideways inside the gutters, as on /templates (css/blot.css,
+   .templates-controls) */
+.documentation-article > .tool-filters {
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - var(--wide-overhang, 0px));
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tool-filters::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide enough for the page's grid, the control on the title's row instead,
+   its right edge on column 4's: pulled up past the trail's 20px line and
+   24px margin (css/documentation-layout.css), and 5px more to centre its
+   30px on that line. It leaves the trail room for its longest title */
+@media (min-width: 1081px) {
+  .documentation-article > .tool-filters {
+    max-width: calc(100% - var(--wide-overhang, 0px) - 176px);
+    margin: -49px var(--wide-overhang, 0px) 0 auto;
+  }
+}
+
+/* The narrowest of those, the segments tighter, so all nine still fit */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .tool-filters .folder-filters__item {
+    padding-inline: 8px;
+  }
+}
+
+/* The tools as tiles (css/card-grid.css) with their app icons at 32px,
+   the size the homepage shows them (css/home.css, .home-tools-icon): many
+   are favicons too small to fill the 40px a logo gets */
+.tool-grid .card-grid-logo {
+  padding: 8px;
+}
+
+/* On phones, where the logo's box is 32px (css/card-grid.css), the icon
+   at 24px */
+@media (max-width: 640px) {
+  .tool-grid .card-grid-logo {
+    padding: 4px;
+  }
+}
+
+/* Three across in the single column, so a category's six make two full
+   rows, and a tool's three related tools one */
+.tool-grid li {
+  width: 33.333%;
+}
+
+/* Wide enough for the page's grid, the tiles half a column wide, six
+   across columns 2 to 4 */
+@media (min-width: 1081px) {
+  .documentation-article > ul.card-grid.tool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-right: var(--wide-overhang, 0px);
+  }
+}
+
+/* A tool's page (views/how/tools/tool.html): its facts as rows between
+   hairlines, the label on the left, at the end of the page */
+.tool-details {
+  margin: 48px 0 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.tool-details > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tool-details dt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.tool-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The file types a tool works with, one to a line, each with its icon on
+   the left, the same as its card's on /how/files
+   (documentation/build/tools.js, fileIcons) */
+.tool-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-files li {
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+.tool-files li:last-child {
+  margin-bottom: 0;
+}
+
+.tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+.tool-details img {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+/* A file type named in a guide's text, its icon before its name
+   (documentation/build/tools.js), kept on one line */
+.file-type {
+  white-space: nowrap;
+}
+
+.file-type .tool-files-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+/* The tool's website as an outward pill (.link-pill) named for the tool,
+   its icon at the start, padded as evenly as the arrow at the end */
+.tool-details .tool-website {
+  padding-left: 4px;
+}
+
+.tool-details .tool-website img {
+  margin-right: 0;
+  border-radius: 3px;
+}
+
+/* Wide enough for the page's grid, the details in column 4, where other
+   pages have On this page: the aside runs the article's height a gutter
+   to its right, and its facts stay in view at the sidebar's height as
+   the page scrolls. Nothing in the article reaches across under them */
+@media (min-width: 1081px) {
+  .documentation-layout .documentation-article {
+    position: relative;
+  }
+
+  .tool-page ~ * {
+    --wide-overhang: 0px;
+  }
+
+  /* The guide a gutter narrower than other pages' articles, for more
+     room between it and its details, which stay where they are. Its
+     example cards (.result-pair) and tiles too, whose own margins are as
+     specific as .documentation-article > .result-pair */
+  .documentation-article > .tool-page ~ :not(.tool-aside) {
+    margin-right: var(--page-gutter);
+  }
+
+  .tool-aside {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + var(--page-gutter));
+    width: calc(50% - var(--page-gutter) / 2);
+  }
+
+  /* Down far enough that the first label (Website) shares a baseline
+     with the page's first line of text, its intro under the breadcrumb */
+  .tool-aside-inner {
+    position: sticky;
+    top: 136px;
+    padding-top: 39.5px;
+  }
+
+  /* Beside the page, the first fact starts level with the page's own
+     top, as On this page does elsewhere, with no rule above it */
+  .tool-details {
+    margin: 0;
+    border-top: 0;
+  }
+
+  .tool-details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/* The closing line and button (partials/page-cta.html): under a hairline
+   as the sections above it, 24px from it, 48px below the material before
+   it, out across column 4 where the page has nothing there */
+.page-cta {
+  margin: 48px 0 0;
+  margin-right: var(--wide-overhang, 0px);
+  padding: 24px 0 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.page-cta p {
+  max-width: none;
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* On Templates the cards fill the page, so the block takes the page's
+   margins and a clear space under it */
+.page-cta-wide {
+  margin: 48px var(--page-margin) 0;
+  padding-bottom: 48px;
+  border-top: 1px solid var(--border-color);
+}
+
+.page-cta-wide .page-cta {
+  margin: 0;
+  border-top: 0;
+}
+
+/* About's History (about/notes/README): a rail of dots, each year in black
+   with what happened under it in grey. Narrow, the rail runs down the left
+   edge; from 1300px, where the page's four columns are wide enough for an
+   event in four lines or fewer, the five events sit on the page's
+   half-columns across the article and column 4 (six of them), the rail
+   running through their dots and on across the last, fading out at the
+   right edge */
+.timeline-rail {
+  max-width: none;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.timeline-rail li {
+  position: relative;
+  padding: 0 0 20px 24px;
+}
+
+.timeline-rail li:last-child {
+  padding-bottom: 0;
+}
+
+/* The rail: down from each dot to the next */
+.timeline-rail li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: -12px;
+  left: 3px;
+  width: 1px;
+  background: var(--dark-border-color);
+}
+
+.timeline-rail li:last-child::before {
+  display: none;
+}
+
+/* The dot, on the year's line */
+.timeline-rail li::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.timeline-rail time {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-rail span {
+  display: block;
+}
+
+/* Ordinals' th (100th) raised without making its line taller: small,
+   its top level with the digits' cap height rather than above them
+   (vertical-align: super lifts it too far), its x-height a hair above, a touch heavier so it isn't
+   paler than the digits */
+.timeline-rail sup {
+  position: relative;
+  top: -0.42em;
+  margin-left: 0.04em;
+  font-size: 0.62em;
+  font-weight: 500;
+  line-height: 0;
+  letter-spacing: 0.02em;
+  vertical-align: baseline;
+}
+
+/* Every pill link on the public pages, within the site and out of it:
+   the dashboard's Visit site pill (dashboard/css/global-sync.css,
+   .visit-site-pill) in grey. Only a link out of the site (About's 2014
+   launch thread, View source, the status page) has the arrow, in a
+   circle at the end; within the site (See all templates, Read more about
+   Blot, View updates…) the words alone, padded evenly */
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* The size of the small grey pill (partials/header.css, .small-button) */
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  background: #f4f3f1;
+  color: #343433;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.link-pill:hover {
+  background: #ecebe8;
+  color: #343433;
+  text-decoration: none;
+}
+
+.link-pill:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Two classes, so a list's own span rule (.timeline-rail span) can't
+   make it a block and knock the arrow off centre */
+.link-pill > .link-pill-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #767676;
+  color: #fff;
+}
+
+.link-pill-icon svg {
+  display: block;
+}
+
+.link-pill:hover .link-pill-icon svg,
+.link-pill:focus-visible .link-pill-icon svg {
+  animation: link-pill-arrow 360ms;
+}
+
+@keyframes link-pill-arrow {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+
+  39.99% {
+    transform: translate(12px, -12px);
+  }
+
+  40% {
+    transform: translate(-12px, 12px);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Within the site, no arrow, so as much room after the words as before */
+.link-pill[href^="/"] {
+  padding-right: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-pill:hover .link-pill-icon svg,
+  .link-pill:focus-visible .link-pill-icon svg {
+    animation: none;
+  }
+}
+
+/* On its own line under the event */
+.timeline-rail .link-pill {
+  margin-top: 8px;
+}
+
+@media (min-width: 1300px) {
+  .timeline-rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--page-gutter);
+    margin-top: 28px;
+    margin-right: var(--wide-overhang, 0px);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .timeline-rail li,
+  .timeline-rail li:last-child {
+    padding: 20px 0 0;
+  }
+
+  /* The rail: across from each dot to the next, through the gutter */
+  .timeline-rail li::before,
+  .timeline-rail li:last-child::before {
+    display: block;
+    top: 3px;
+    right: calc(-1 * var(--page-gutter));
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 1px;
+  }
+
+  /* Past the last dot the rail runs on across the empty half-column (as
+     wide as the event's, a gutter on) to the right edge, and fades to white */
+  .timeline-rail li:last-child::before {
+    right: calc(-100% - var(--page-gutter));
+    background: linear-gradient(to right, var(--dark-border-color), #fff);
+  }
+
+  .timeline-rail li::after {
+    top: 0;
+  }
+
+  .timeline-rail span {
+    color: var(--medium-text-color);
+  }
+}
+
+/* Questions that open to their answers (pricing.html and index.html):
+   each question in the section headings' size and weight with a chevron
+   on the right that turns when it opens, and the answer under it in the
+   page's small text */
+.faq-list {
+  margin-top: 8px;
+}
+
+.faq-list summary {
+  position: relative;
+  display: block;
+  padding: 8px 32px 8px 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-list summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--medium-text-color);
+  border-bottom: 1.5px solid var(--medium-text-color);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.faq-list details[open] summary::after {
+  margin-top: -2px;
+  transform: rotate(-135deg);
+}
+
+.faq-list summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.faq-list details p {
+  max-width: 640px;
+  margin: 0 32px 12px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.faq-list details p + p {
+  margin-top: 8px;
+}
+
+.documentation-article .pricing-faq-more {
+  margin-top: 24px;
+  color: var(--medium-text-color);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* A guide's example (how/tools/*): the post in its editor, then the post
+   on a site, side by side on muted cards as a template's card shows its
+   page (css/home.css, .home-template). Each sits 24px in from a card's
+   top and left at its own size, and whatever is wider than the card is
+   cut off at the right; one above the other on phones */
+.documentation-article > .result-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: none;
+  margin: 24px 0 0;
+}
+
+.result-card {
+  box-sizing: border-box;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  overflow: hidden;
+  padding: 24px 0 0 24px;
+  border-radius: 5px;
+  background: var(--surface-muted-color, #f4f3f1);
+  position: relative;
+}
+
+/* A 1px line of the card's own grey just inside its edge, over what it
+   holds, so the editor and screenshot cut off at the right stop short of
+   the edge */
+.result-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--surface-muted-color, #f4f3f1);
+  pointer-events: none;
+}
+
+/* The editor at the screenshot's scale: the screenshot shows a 480px-wide
+   page at 360px, so the window is 480px wide drawn at three quarters
+   (the card's fixed height and clipping leave its layout box alone) */
+.result-card .pane {
+  width: 480px;
+  max-width: none;
+  margin: 0;
+  transform: scale(0.75);
+  transform-origin: 0 0;
+  /* The screenshot's shadow beside it, at its size on screen, in place of
+     the window's ring and shadow; !important, since each skin's shadow
+     is scoped to its OS and outranks this */
+  box-shadow:
+    0 5.333px 16px rgb(0 0 0 / 12%),
+    0 1.333px 4px rgb(0 0 0 / 8%) !important;
+}
+
+.result-card img {
+  display: block;
+  width: 360px;
+  max-width: none;
+  height: auto;
+  border-radius: 5px;
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 12%),
+    0 1px 3px rgb(0 0 0 / 8%);
+}
+
+/* One above the other on a phone, each cut off at the bottom instead of
+   keeping 4:3 at the full width, which leaves the editor's card mostly
+   empty */
+@media (max-width: 640px) {
+  .documentation-article > .result-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .result-card {
+    aspect-ratio: auto;
+    height: 192px;
+  }
+
+  /* The editor, whose few lines need less (without :has(), 192px too) */
+  .result-card:has(> .pane) {
+    height: 120px;
+  }
+}
+
+/* -- The fonts page (templates/fonts.html) ------------------------------ */
+
+/* Laid out as /templates (css/blot.css, css/home.css): the title a
+   breadcrumb in the documentation's trail type, Templates in its light
+   grey, darkening when pointed at (css/documentation-layout.css,
+   .documentation-trail) */
+.wide-page .font-page-title {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: normal;
+}
+
+.font-page-title a {
+  color: #b4b4b4;
+  text-decoration: none;
+}
+
+.font-page-title a:hover {
+  color: var(--medium-text-color);
+}
+
+.font-page-title-separator {
+  padding: 0 8px;
+  color: #b4b4b4;
+}
+
+/* The types and search work only with scripts, so they show only where
+   scripts run: partials/head.html marks the page js-fade before it
+   paints, so they're there from the start rather than popping in */
+.font-page .font-list-controls {
+  display: none;
+}
+
+.js-fade .font-page .font-list-controls {
+  display: flex;
+}
+
+/* A paragraph on the typography under the title, across two of the
+   list's four columns, full width on phones */
+.font-page-about {
+  grid-column: 1 / -1;
+  max-width: calc(50% - var(--home-gap) / 2);
+  margin-top: 16px;
+}
+
+.font-page-about p {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .font-page-about {
+    max-width: none;
+  }
+}
+
+/* A hairline across the page between the paragraphs and the list */
+.font-page-rule {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0;
+  margin: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* The types and the search under it, across the page: the types on the
+   left, the search on the right */
+.font-page .templates-controls {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
+/* The fonts across the page in the tool cells (css/home.css), each its
+   specimen at the cell's height, left-aligned and shrunk to fit a narrow
+   cell; four to a row, two on phones */
+.font-page > .tool-cells.font-list {
+  --tool-cells-icon: 28px;
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 641px) {
+  .font-page > .tool-cells.font-list {
+    --tool-cells-columns: 4;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.font-list li {
+  display: flex;
+  align-items: center;
+  height: var(--tool-cells-icon);
+}
+
+.font-list li[hidden] {
+  display: none;
+}
+
+.font-list-specimen {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 20px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.font-list-name {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

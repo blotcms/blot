@@ -1,35 +1,36 @@
-<ul class="clients">
+<!-- The sync clients as cards (css/card-grid.css), each with its logo;
+     a client's own page leaves it out -->
+<ul class="card-grid" role="list">
   {{^selected.icloud}}
   <li>
     <a href="/how/sync/icloud">
-      <img src="{{#cdn}}/images/sync/icloud.svg{{/cdn}}" />
-      <span class="a">iCloud</span>{{> chevron}}</a
-    >
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/icloud.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">iCloud</span>
+    </a>
   </li>
   {{/selected.icloud}}
   {{^selected.dropbox}}
   <li>
     <a href="/how/sync/dropbox">
-      <img src="{{#cdn}}/images/sync/dropbox.svg{{/cdn}}" />
-      <span class="a">Dropbox</span>{{> chevron}}</a
-    >
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/dropbox.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Dropbox</span>
+    </a>
   </li>
   {{/selected.dropbox}}
   {{^selected.google-drive}}
   <li>
     <a href="/how/sync/google-drive">
-      <img src="{{#cdn}}/images/sync/google-drive.svg{{/cdn}}" />
-      <span class="a">Google Drive</span>{{> chevron}}</a
-    >
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/google-drive.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Google Drive</span>
+    </a>
   </li>
   {{/selected.google-drive}}
   {{^selected.git}}
   <li>
     <a href="/how/sync/git">
-      <img src="{{#cdn}}/images/sync/git.svg{{/cdn}}" />
-      <span class="a">Git</span>{{> chevron}}
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/git.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">Git</span>
     </a>
   </li>
   {{/selected.git}}
-
 </ul>

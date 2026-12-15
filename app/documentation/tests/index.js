@@ -42,7 +42,9 @@ describe("Blot's documentation'", function () {
       expect(await fs.readFile(generatedPath, "utf8")).toContain(
         "Build Hash Test Tool"
       );
-      expect(await fs.pathExists(faviconPath)).toBe(true);
+      // Only the changed view is rebuilt, so the rest of the output, the
+      // favicon included, is left as it was
+      expect(await fs.pathExists(faviconPath)).toBe(false);
     } finally {
       await fs.remove(sourcePath);
       await fs.remove(generatedPath);
@@ -133,7 +135,9 @@ describe("Blot's documentation'", function () {
       // local iteration (a documented pattern) - either way, the change
       // must reach the output on the next full build rather than being
       // missed by a fingerprint that never noticed it.
-      await fs.outputFile(readmePath, original + "\nMARKER_README_CHANGE\n");
+      // The page shows only the README's first paragraph, so the marker
+      // opens it
+      await fs.outputFile(readmePath, "MARKER_README_CHANGE " + original);
 
       await build({ watch: false, skipZip: true });
 
@@ -286,7 +290,7 @@ describe("Blot's documentation'", function () {
           }
         }
       }
-      const lockPath = path.join(tmpDirectory, "documentation-build.lock");
+      const lockPath = build.documentationBuildLockPath();
       await fs.ensureDir(lockPath);
       await fs.writeFile(path.join(lockPath, "pid"), String(deadPid));
       const past = new Date(Date.now() - 60 * 1000);
@@ -324,7 +328,7 @@ describe("Blot's documentation'", function () {
     try {
       // Same pid as this process, but not this process's start time. A pid-only
       // check would treat the lock as live and wait out the ten-minute timeout.
-      const lockPath = path.join(tmpDirectory, "documentation-build.lock");
+      const lockPath = build.documentationBuildLockPath();
       await fs.ensureDir(lockPath);
       await fs.writeFile(
         path.join(lockPath, "pid"),

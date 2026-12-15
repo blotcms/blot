@@ -28,6 +28,7 @@ require("./routes/tagged")(blog);
 blog.get("/search", require("./routes/search"));
 
 require("./routes/robots")(blog);
+blog.use(require("./routes/feedAliases").formatRSS);
 require("./routes/verify")(blog);
 
 // By checking for entries before template files

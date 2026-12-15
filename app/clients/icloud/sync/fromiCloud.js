@@ -9,6 +9,7 @@ const remoteRecursiveList = require("./util/remoteRecursiveList");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const modifiedSince = require("clients/util/modifiedSince");
 const localDescendants = require("clients/util/localDescendants");
+const statusPath = require("clients/util/statusPath");
 const {
   countLocalFiles,
   createProgress,
@@ -119,7 +120,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
     console.error("Failed to sync folder tree", {
       error,
     });
-    publish("Failed to sync folder tree");
+    publish("Couldn't sync folder tree");
     fail(error);
   } finally {
     clearInterval(listingHeartbeat);
@@ -157,12 +158,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
 
       if (shouldIgnoreFile(path)) {
         await checkWeCanContinue();
-        progress.publish(
-          "Removing local ignored item",
-          path,
-          false,
-          removedCount
-        );
+        progress.publish("Removing", path, false, removedCount);
         await folder.remove(blogID, path);
         // Not excused by dirChangedDuringWalk: this is Blot cleaning up a
         // file it should never have had, not a live edit in iCloud.
@@ -173,7 +169,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
 
       if (!remoteByName.has(name.normalize("NFC"))) {
         await checkWeCanContinue();
-        progress.publish("Removing local item", path, false, removedCount);
+        progress.publish("Removing", path, false, removedCount);
         const descendants = isLocalDirectory
           ? await localDescendants(blogID, path)
           : [];
@@ -274,7 +270,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
           await folder.remove(blogID, path);
           summary.removed += 1;
           if (dirChangedDuringWalk) summary.changedDuringWalk += 1;
-          progress.note("Creating directory", path);
+          progress.note("Creating folder", statusPath(path));
           await folder.mkdir(blogID, path);
           summary.createdDirs += 1;
           if (dirChangedDuringWalk || createdLive) {
@@ -284,7 +280,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
           await update(path);
         } else if (!existsLocally) {
           await checkWeCanContinue();
-          progress.note("Creating directory", path);
+          progress.note("Creating folder", statusPath(path));
           await folder.mkdir(blogID, path);
           summary.createdDirs += 1;
           if (dirChangedDuringWalk || createdLive) {
@@ -310,7 +306,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
           }
           await update(path);
         } catch (e) {
-          progress.note("Failed to download", path, e);
+          progress.note("Couldn't download", statusPath(path));
           fail(e);
         }
       } else {
@@ -331,7 +327,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
           existsLocally.size === 0;
 
         if (placeholderInPlace) {
-          progress.publishThrottled("Checking", path);
+          progress.publishThrottled("Syncing", path);
 
           // One written before placeholders were flagged is flagged now, so
           // it isn't taken for a file which really is empty
@@ -342,7 +338,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
             ]);
           }
         } else if (identicalOnRemote) {
-          progress.publishThrottled("Checking", path);
+          progress.publishThrottled("Syncing", path);
         } else {
           try {
             if (size > maxFileSize) {
@@ -350,9 +346,11 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
               // discover() pass above; only a type mismatch (local dir
               // where a file is expected) is new work discovered here.
               progress.publish(
-                "File too large",
-                `${path} (${size} bytes > ${maxFileSize} byte limit)`,
-                Boolean(existsLocally && existsLocally.isDirectory)
+                "Skipping",
+                path,
+                Boolean(existsLocally && existsLocally.isDirectory),
+                1,
+                "too large"
               );
               summary.skipped += 1;
 
@@ -373,17 +371,12 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
                   limit: maxFileSize,
                 });
                 summary.placeholdersCreated += 1;
-                progress.note("Created placeholder for oversized file", path);
                 // Register it, as the /upload placeholder route does, so an
                 // entry built from the old bytes is dropped.
                 await update(path);
                 for (const descendant of descendants) await update(descendant);
               } catch (err) {
-                progress.note(
-                  "Failed to create placeholder",
-                  path,
-                  err.message
-                );
+                progress.note("Couldn't create placeholder", statusPath(path));
                 fail(err);
               }
 
@@ -406,7 +399,7 @@ module.exports = async (blogID, publish, update, { signal } = {}) => {
             }
             await update(path);
           } catch (e) {
-            progress.note("Failed to download", path, e);
+            progress.note("Couldn't download", statusPath(path));
             fail(e);
           }
         }

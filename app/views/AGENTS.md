@@ -8,7 +8,7 @@ These instructions apply to work on the brochure and its documentation views.
 - The brochure and documentation templates, partials, stylesheets, scripts, and assets are in `app/views/**`.
 - The brochure homepage is `app/views/index.html` and is served at `https://blot.localhost/`.
 - The documentation router serves static files from the views directory and renders extensionless paths as matching views.
-- CSS source files live in `app/views/css/` and alongside their partials in `app/views/partials/`; `app/documentation/build/css.js` collects and minifies them into the generated `documentation.min.css` bundle.
+- CSS source files live in `app/views/css/` and alongside their partials in `app/views/partials/`; `app/documentation/build/css.js` collects and minifies them into the generated `documentation.min.css` bundle. `css/base.css` (tokens, reset, typography and the rules dashboard pages share) also goes into `dashboard.min.css`; see `app/views/dashboard/AGENTS.md`.
 - Client-side documentation JavaScript is bundled and minified with esbuild from `app/views/js/documentation.js` by `app/documentation/build/js.js`, producing the generated `documentation.min.js`; edit the source modules under `app/views/js/` instead.
 
 ## Dashboard login
@@ -33,6 +33,10 @@ These instructions apply to work on the brochure and its documentation views.
 
 ## Editing guidance
 
+- Every page here is cached by the proxy, locally too, and served unchanged to every visitor until the next deploy (see Proxy cache in the root `AGENTS.md` and `proxy/README.md`). Render nothing per visitor: no session, cookie, CSRF token, GeoIP or signed-in state in a public view or its route. Put that behind an uncached proxy location and fetch it in the browser. `res.cookie` on a public route reaches only the first visitor.
+
+- Avoid Mustache section tags ({{#...}} and {{^...}}) inside HTML attributes. They can be parsed as unclosed sections by this app's Mustache renderer. Compute conditional attribute values in route locals and interpolate a plain value, or wrap the whole element in a section.
+
 - Preserve unrelated worktree changes; do not reset, discard, or overwrite them.
 - Only edit the source view in `app/views` rather than generated or cached output.
 - For simple documentation edits, the source diff is sufficient; use the local site to verify complicated visual changes or investigate a maintainer-reported issue.
@@ -40,6 +44,11 @@ These instructions apply to work on the brochure and its documentation views.
 ## Documentation writing conventions
 
 - In user-facing documentation, use “post” and “posts” rather than internal terms such as “entry” or “entries.”
+- Leave Blot out of the sentence where you can: the reader knows whose docs these are. Make the reader, their files or their site the subject instead ("it becomes SoundCloud’s player on your site", not "Blot shows SoundCloud’s player").
+- No comma before "and", neither in a list ("Markdown, Word documents and HTML") nor between clauses ("on a line of its own and it becomes…").
+- Avoid colons in sentences on the public site and in the docs. Split the sentence in two or join the parts with a word ("Blot is simple enough to start with a Word document", not "Blot is simple: you can start with a Word document"). Colons are fine where something is labelled rather than said: a form label ("Email us:"), a key and value, code, or a list introduced by a heading.
+- Don't call a feature or service "free". Say it is "included as part of the service" (or "included"), since it comes with the subscription ("a certificate from Let’s Encrypt, included as part of the service", not "a free certificate"). Skip "nothing to pay for", "cost nothing extra", "at no extra cost" and other ways of saying free too.
+- Call the place our servers run a "facility", never a "data center" ("our servers in a facility in Oregon").
 - Avoid hardcoding post URL examples because the URL depends on the site’s configured link format.
 - Treat user-facing docs as product copy: use concise, user-facing language and describe stable behavior rather than internal terminology or configuration-dependent output.
 

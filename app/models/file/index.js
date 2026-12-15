@@ -54,12 +54,6 @@ function ancestorsOf(path) {
   return result;
 }
 
-// The ZRANGEBYLEX bounds of everything below dir. "0" is the character after
-// "/", so "(/a0" is just past the last path which starts "/a/".
-function below(dir) {
-  return dir === "/" ? ["-", "+"] : ["[" + dir + "/", "(" + dir + "0"];
-}
-
 // Listings are in natural name order, the order of the "all" sorted set
 // (key.sortMember). A directory without one is sorted the same way here,
 // comparing members as bytes as Redis does.
@@ -122,12 +116,19 @@ function sortKeys(blogID, dir) {
 }
 
 // Queues adding children ({ name, type }) to each of a directory's sorted
-// sets that holds them, a page per ZADD
+// sets that holds them, a page per ZADD. children is either one list for
+// every order, or a Map from order name to its own list (setMany's, when
+// some of a directory's sets are built whole and others only gain a child).
+// An order with a sentinel gets it too, so its set exists once written to:
+// callers only write to a set which already exists or is built whole here.
 function addSorted(multi, blogID, dir, children) {
   for (const order of SORTS) {
-    var members = children.filter(order.holds).map(function (entry) {
+    var list = children instanceof Map ? children.get(order.name) : children;
+    var members = list.filter(order.holds).map(function (entry) {
       return { score: 0, value: order.member(entry.name) };
     });
+
+    if (order.sentinel) members.push({ score: 0, value: order.sentinel });
 
     for (var i = 0; i < members.length; i += PAGE)
       multi.zAdd(key.sort(blogID, order.name, dir), members.slice(i, i + PAGE));
@@ -315,11 +316,17 @@ async function range(blogID, dir, options) {
   var offset = options.offset === undefined ? 0 : options.offset;
   var limit = options.limit === undefined ? PAGE : options.limit;
   var descending = options.order === "desc";
+  var folders = options.folders === undefined ? "mixed" : options.folders;
 
   if (!Number.isInteger(offset) || offset < 0)
     throw new Error("models/file: offset must be a non-negative integer");
   if (!Number.isInteger(limit) || limit < 1)
     throw new Error("models/file: limit must be a positive integer");
+  if (FOLDERS.indexOf(folders) === -1)
+    throw new Error("models/file: folders must be one of " + FOLDERS);
+
+  if (folders !== "mixed")
+    return rangeGrouped(blogID, dir, offset, limit, descending, folders);
 
   var sortKey = key.sort(blogID, ALL, dir);
 
@@ -370,27 +377,227 @@ async function range(blogID, dir, options) {
   return { entries: entries, total: total };
 }
 
-// An async iterator of every path below dir (files and directories), in
-// byte order of the whole path, a page at a time. Yields nothing for a
-// missing directory.
-async function* subtree(blogID, dir, options) {
-  check(blogID);
-  dir = normalize(dir);
+// How range places a directory's subfolders: "mixed" among the files in
+// name order, "first" or "last" as a group, "hidden" (files only) or "only"
+// (subfolders only)
+var FOLDERS = ["mixed", "first", "last", "hidden", "only"];
+var DIRS = "dirs";
+var VISIBLE = ["[\u0001", "(\u0002"];
 
-  var count = (options && options.pageSize) || PAGE;
-  var [min, max] = below(dir);
+// A directory's visible subfolders and files as range's folders option
+// arranges them, from two lists already in order
+function arrange(dirs, files, folders) {
+  if (folders === "first") return dirs.concat(files);
+  if (folders === "last") return files.concat(dirs);
+  if (folders === "hidden") return files;
+  return dirs;
+}
 
-  while (true) {
-    var page = await client.zRangeByLex(key.paths(blogID), min, max, {
-      LIMIT: { offset: 0, count: count },
+// range for every folders option but "mixed". The subfolders are the dirs
+// set, so a page of them is a rank range of it. The files have no set of
+// their own: the file at a given offset is at rank offset + j in the all
+// set, where j is the number of subfolders before it, which a binary search
+// over the dirs set finds, a ZRANK per step. The page is then read from the
+// all set from that rank, leaving out the subfolders it meets. A directory
+// without both sets (the dirs backfill hasn't reached it) is read whole
+// from its hash, as range's fallback is, so either way the order and the
+// totals are exact.
+async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
+  var allKey = key.sort(blogID, ALL, dir);
+  var dirsKey = key.sort(blogID, DIRS, dir);
+
+  var [record, hasAll, hasDirs, total, dirTotal] = await Promise.all([
+    get(blogID, dir),
+    client.exists(allKey),
+    client.exists(dirsKey),
+    client.zLexCount(allKey, VISIBLE[0], VISIBLE[1]),
+    client.zLexCount(dirsKey, VISIBLE[0], VISIBLE[1]),
+  ]);
+
+  if (!record || record.type !== "dir") return null;
+
+  var names = null;
+  var grandTotal = 0;
+
+  if (hasAll && hasDirs) {
+    var fileTotal = total - dirTotal;
+    var parts = arrange(
+      [{ kind: "dirs", count: dirTotal }],
+      [{ kind: "files", count: fileTotal }],
+      folders
+    );
+
+    names = [];
+    grandTotal = parts.reduce(function (sum, part) {
+      return sum + part.count;
+    }, 0);
+
+    var start = offset;
+    var want = limit;
+
+    for (const part of parts) {
+      if (want <= 0) break;
+      if (start >= part.count) {
+        start -= part.count;
+        continue;
+      }
+
+      var count = Math.min(want, part.count - start);
+      var got =
+        part.kind === "dirs"
+          ? await dirNames(dirsKey, part.count, start, count, descending)
+          : await fileNames(
+              allKey,
+              dirsKey,
+              total,
+              dirTotal,
+              part.count,
+              start,
+              count,
+              descending
+            );
+
+      // The sets disagree with each other (a write mid-read, or a set the
+      // backfill hasn't repaired): read the directory whole instead
+      if (got === null) {
+        names = null;
+        break;
+      }
+
+      names.push(...got);
+      want -= got.length;
+      start = 0;
+    }
+  }
+
+  if (names === null) {
+    var visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
+      return !key.hiddenEverywhere(entry.name);
+    });
+    var dirs = visible.filter(function (entry) {
+      return entry.type === "dir";
+    });
+    var files = visible.filter(function (entry) {
+      return entry.type !== "dir";
     });
 
-    for (var path of page) yield path;
+    if (descending) {
+      dirs.reverse();
+      files.reverse();
+    }
 
-    if (page.length < count) return;
+    var all = arrange(dirs, files, folders);
 
-    min = "(" + page[page.length - 1];
+    return { entries: all.slice(offset, offset + limit), total: all.length };
   }
+
+  var packed = names.length
+    ? await client.hmGet(key.dir(blogID, dir), names)
+    : [];
+  var entries = [];
+
+  names.forEach(function (name, i) {
+    if (packed[i] !== null && packed[i] !== undefined)
+      entries.push(Object.assign({ name: name }, parse(packed[i])));
+  });
+
+  return { entries: entries, total: grandTotal };
+}
+
+// Names of count subfolders from position start, in order or reversed
+async function dirNames(dirsKey, dirTotal, start, count, descending) {
+  var first = descending ? dirTotal - start - count : start;
+  var members = await client.zRange(dirsKey, first, first + count - 1);
+
+  if (descending) members.reverse();
+
+  return members.map(key.nameOfSorted);
+}
+
+// Names of count files from position start, in order or reversed, or null
+// if the all and dirs sets disagree
+async function fileNames(
+  allKey,
+  dirsKey,
+  total,
+  dirTotal,
+  fileTotal,
+  start,
+  count,
+  descending
+) {
+  // Positions among the files, counted from the first
+  var first = descending ? fileTotal - start - count : start;
+
+  // j, the number of subfolders before the file at position first: the
+  // smallest j whose subfolder has more than first files before it
+  var low = 0;
+  var high = dirTotal;
+
+  while (low < high) {
+    var middle = (low + high) >> 1;
+    var member = (await client.zRange(dirsKey, middle, middle))[0];
+    var rank = member === undefined ? null : await client.zRank(allKey, member);
+
+    if (rank === null || rank === undefined) return null;
+
+    if (rank - middle > first) high = middle;
+    else low = middle + 1;
+  }
+
+  var names = [];
+  var next = first + low;
+
+  while (names.length < count && next < total) {
+    var batch = await client.zRange(
+      allKey,
+      next,
+      Math.min(next + (count - names.length) + 16, total) - 1
+    );
+
+    if (!batch.length) break;
+
+    var scores = await client.zmScore(dirsKey, batch);
+
+    batch.forEach(function (member, i) {
+      var isDir = scores[i] !== null && scores[i] !== undefined;
+      if (!isDir && names.length < count) names.push(key.nameOfSorted(member));
+    });
+
+    next += batch.length;
+  }
+
+  if (descending) names.reverse();
+
+  return names;
+}
+
+// An async iterator of { path, type } for everything below dir, read from
+// the directories' hashes, one directory at a time: each directory comes
+// before what is in it, and siblings in byte order of their names. Yields
+// nothing for a missing directory, or a file.
+async function* descend(blogID, dir) {
+  var entries = (await scan(blogID, dir)).sort(function (a, b) {
+    return key.compareSorted(a.name, b.name);
+  });
+
+  for (var entry of entries) {
+    var path = child(dir, entry.name);
+
+    yield { path: path, type: entry.type };
+
+    if (entry.type === "dir") yield* descend(blogID, path);
+  }
+}
+
+// An async iterator of every path below dir (files and directories), each
+// directory before what is in it and siblings in byte order. It costs a read
+// per directory, so it is for moves, removals, rebuilds and scripts. Yields
+// nothing for a missing directory.
+async function* subtree(blogID, dir) {
+  check(blogID);
+
+  for await (var found of descend(blogID, normalize(dir))) yield found.path;
 }
 
 // The path which path names ignoring case, spelled as stored, or null. If
@@ -541,10 +748,11 @@ async function setMany(blogID, items) {
   );
 
   // The sorted sets which gain a child. A directory which already had a hash
-  // but has no sorted set yet gets them built from its hash in the same
-  // exec, so a set, once there, is complete; adding just the new child would
-  // leave it partial. Whether the first order's set exists decides, since
-  // they are always built together.
+  // but has no set for an order yet gets that set built from its hash in the
+  // same exec, so a set, once there, is complete; adding just the new child
+  // would leave it partial. Each order is checked on its own, since an order
+  // added later (dirs) is missing from directories whose other sets exist
+  // until the backfill reaches them.
   var sorted = new Map();
 
   for (const [path, record] of writes) {
@@ -562,17 +770,44 @@ async function setMany(blogID, items) {
     return dir === "/" || !!existing.get(dir);
   });
 
+  // Per directory, each order's children: the new ones, plus the whole hash
+  // for an order whose set is missing
+  var perOrder = new Map();
+
+  for (const [dir, children] of sorted) {
+    var lists = new Map();
+    for (const order of SORTS) lists.set(order.name, children.slice());
+    perOrder.set(dir, lists);
+  }
+
   await Promise.all(
     older.map(async function (dir) {
-      if (await client.exists(sortKeys(blogID, dir)[0])) return;
+      var keys = sortKeys(blogID, dir);
+      var present = await Promise.all(
+        keys.map(function (sortKey) {
+          return client.exists(sortKey);
+        })
+      );
+      var missing = SORTS.filter(function (order, i) {
+        return !present[i];
+      });
 
-      for (const entry of await scan(blogID, dir)) sorted.get(dir).push(entry);
+      if (!missing.length) return;
+
+      var whole = await scan(blogID, dir);
+
+      // One at a time: spreading a large directory into push's arguments
+      // overflows the stack
+      for (const order of missing) {
+        var list = perOrder.get(dir).get(order.name);
+        for (const child of whole) list.push(child);
+      }
     })
   );
 
   var multi = client.multi();
 
-  for (const [dir, children] of sorted) addSorted(multi, blogID, dir, children);
+  for (const [dir, lists] of perOrder) addSorted(multi, blogID, dir, lists);
   var bytes = 0;
   var files = 0;
 
@@ -580,7 +815,6 @@ async function setMany(blogID, items) {
     var previous = existing.get(path);
 
     multi.hSet(key.dir(blogID, parentOf(path)), nameOf(path), pack(record));
-    multi.zAdd(key.paths(blogID), { score: 0, value: path });
 
     if (record.type === "file") {
       bytes += (Number(record.size) || 0) - (previous ? previous.size : 0);
@@ -690,40 +924,44 @@ async function* flagged(blogID, dir) {
   }
 }
 
-// Forgets everything below a directory, deepest first, a page at a time, so
-// each file's size is still in its parent's hash when it is counted. If this
-// stops part way, what is left is still a consistent subtree, except that a
-// parent's lowercased lookup may name a child already gone, until the parent
-// itself goes; the reconcile repairs that.
+// Forgets everything below a directory, deepest first, a HSCAN page of its
+// hash at a time: the page's subdirectories are emptied first, then the
+// page's children removed, so each file's size is still in its parent's hash
+// when it is counted, and only a page per level of depth is held. Removing
+// what a scan already returned never makes it miss a field still there. If
+// this stops part way, what is left is still a consistent subtree, except
+// that a parent's lowercased lookup may name a child already gone, until the
+// parent itself goes; the reconcile repairs that.
 async function removeBelow(blogID, dir) {
-  var [min, max] = below(dir);
+  var cursor = "0";
 
-  while (true) {
-    var page = await client.zRange(key.paths(blogID), max, min, {
-      BY: "LEX",
-      REV: true,
-      LIMIT: { offset: 0, count: PAGE },
+  do {
+    var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+      COUNT: PAGE,
+    });
+    var page = reply.entries.map(function (entry) {
+      return Object.assign({ name: entry.field }, parse(entry.value));
     });
 
-    if (!page.length) return;
+    cursor = String(reply.cursor);
 
-    var records = await Promise.all(
-      page.map(function (path) {
-        return client.hGet(key.dir(blogID, parentOf(path)), nameOf(path));
-      })
-    );
+    for (var entry of page)
+      if (entry.type === "dir")
+        await removeBelow(blogID, child(dir, entry.name));
+
+    if (!page.length) continue;
 
     var multi = client.multi();
     var bytes = 0;
     var files = 0;
 
-    page.forEach(function (path, i) {
-      var record = parse(records[i]);
-
-      if (record && record.type === "file") {
-        bytes += record.size;
+    for (var found of page) {
+      if (found.type === "file") {
+        bytes += found.size;
         files += 1;
       } else {
+        var path = child(dir, found.name);
+
         multi.del([
           key.dir(blogID, path),
           key.lower(blogID, path),
@@ -732,17 +970,15 @@ async function removeBelow(blogID, dir) {
         ]);
       }
 
-      multi.hDel(key.dir(blogID, parentOf(path)), nameOf(path));
-      removeSorted(multi, blogID, parentOf(path), nameOf(path));
-    });
-
-    multi.zRem(key.paths(blogID), page);
+      multi.hDel(key.dir(blogID, dir), found.name);
+      removeSorted(multi, blogID, dir, found.name);
+    }
 
     if (bytes) multi.hIncrBy(key.totals(blogID), "bytes", -bytes);
     if (files) multi.hIncrBy(key.totals(blogID), "files", -files);
 
     await multi.exec();
-  }
+  } while (cursor !== "0");
 }
 
 // Forgets a file, or a directory and everything below it. Resolves to the
@@ -769,7 +1005,6 @@ async function remove(blogID, path) {
 
   multi.hDel(key.dir(blogID, parent), name);
   removeSorted(multi, blogID, parent, name);
-  multi.zRem(key.paths(blogID), path);
   setNames(multi, lowerKey, folded, updateNames(joined, name, false));
 
   if (record.type === "dir") {
@@ -789,21 +1024,21 @@ async function remove(blogID, path) {
   return record;
 }
 
-// Forgets the whole folder, for blog deletion and before a rebuild
+// Forgets the whole folder, for blog deletion and before a rebuild. Every
+// directory is found first, then their keys deleted a page at a time (a
+// directory's hash must still be there when the walk reaches it).
 async function removeAll(blogID) {
   check(blogID);
 
-  while (true) {
-    var page = await client.zRange(key.paths(blogID), 0, PAGE - 1);
+  var dirs = ["/"];
 
-    if (!page.length) break;
+  for await (var found of descend(blogID, "/"))
+    if (found.type === "dir") dirs.push(found.path);
 
-    var multi = client.multi();
+  for (var i = 0; i < dirs.length; i += PAGE) {
     var keys = [];
 
-    // A file has no keys of its own, and deleting a missing key costs little
-    // next to looking up which paths are directories
-    for (var path of page)
+    for (var path of dirs.slice(i, i + PAGE))
       keys.push(
         key.dir(blogID, path),
         key.lower(blogID, path),
@@ -811,20 +1046,25 @@ async function removeAll(blogID) {
         ...sortKeys(blogID, path)
       );
 
-    multi.del(keys);
-    multi.zRem(key.paths(blogID), page);
-
-    await multi.exec();
+    await client.del(keys);
   }
 
-  await client.del([
-    key.dir(blogID, "/"),
-    key.lower(blogID, "/"),
-    key.names(blogID, "/"),
-    ...sortKeys(blogID, "/"),
-    key.paths(blogID),
-    key.totals(blogID),
-  ]);
+  await client.del([key.paths(blogID), key.totals(blogID)]);
+}
+
+// Deletes every key of a blog's index which removeAll's walk from the root
+// didn't reach: a directory's keys orphaned when older code, which read the
+// path set, removed its parent without it. Scans the whole keyspace, so it is
+// for rebuild only.
+async function sweepOrphans(blogID) {
+  for await (var found of client.scanIterator({
+    MATCH: "blog:" + blogID + ":file:*",
+    COUNT: PAGE,
+  })) {
+    var keys = Array.isArray(found) ? found : [found];
+
+    if (keys.length) await client.del(keys);
+  }
 }
 
 // Checks a directory's sorted set for one order against its hash, a page
@@ -836,6 +1076,7 @@ async function compareSorted(blogID, dir, order) {
   var setKey = key.sort(blogID, order.name, dir);
   var card = await client.zCard(setKey);
   var found = { expected: 0, present: 0, card: card, bytes: 0, longest: 0 };
+  var children = 0;
   var cursor = "0";
 
   do {
@@ -843,6 +1084,8 @@ async function compareSorted(blogID, dir, order) {
       COUNT: PAGE,
     });
     var members = [];
+
+    children += reply.entries.length;
 
     for (var entry of reply.entries) {
       var item = Object.assign({ name: entry.field }, parse(entry.value));
@@ -867,6 +1110,23 @@ async function compareSorted(blogID, dir, order) {
     cursor = String(reply.cursor);
   } while (cursor !== "0");
 
+  // A directory with children has the order's sentinel in its set too,
+  // whichever of them the order holds. One without children needs no set:
+  // a set left holding only the sentinel (its last child removed) is as good
+  // as none.
+  if (order.sentinel) {
+    var hasSentinel =
+      card > 0 && (await client.zScore(setKey, order.sentinel)) !== null;
+
+    if (children) {
+      found.expected += 1;
+      found.bytes += Buffer.byteLength(order.sentinel);
+      if (hasSentinel) found.present++;
+    } else if (hasSentinel) {
+      found.card -= 1;
+    }
+  }
+
   return found;
 }
 
@@ -878,6 +1138,7 @@ async function rebuildSorted(blogID, dir, order) {
   var setKey = key.sort(blogID, order.name, dir);
   var buildKey = key.sortBuild(blogID, order.name, dir);
   var built = 0;
+  var children = 0;
   var cursor = "0";
 
   await client.del(buildKey);
@@ -887,6 +1148,8 @@ async function rebuildSorted(blogID, dir, order) {
       COUNT: PAGE,
     });
     var members = [];
+
+    children += reply.entries.length;
 
     for (var entry of reply.entries) {
       var item = Object.assign({ name: entry.field }, parse(entry.value));
@@ -900,6 +1163,11 @@ async function rebuildSorted(blogID, dir, order) {
     built += members.length;
     cursor = String(reply.cursor);
   } while (cursor !== "0");
+
+  if (order.sentinel && children) {
+    await client.zAdd(buildKey, { score: 0, value: order.sentinel });
+    built += 1;
+  }
 
   var multi = client.multi();
 
@@ -1030,6 +1298,7 @@ async function rebuild(blogID, records) {
     kept.set(previous.path, previous);
 
   await removeAll(blogID);
+  await sweepOrphans(blogID);
 
   for await (var record of records) {
     var before = kept.get(normalize(record.path));
@@ -1055,7 +1324,9 @@ async function rebuild(blogID, records) {
 
   counts.files = sum.files;
   counts.bytes = sum.bytes;
-  counts.dirs = (await client.zCard(key.paths(blogID))) - sum.files;
+
+  for await (var found of descend(blogID, "/"))
+    if (found.type === "dir") counts.dirs += 1;
 
   return counts;
 }

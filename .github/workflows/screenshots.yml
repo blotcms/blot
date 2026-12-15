@@ -8,8 +8,8 @@
 #   - takes screenshots several at a time instead of one every two seconds
 #
 # Caches are scoped per branch, but every branch can read the caches saved by
-# master. Running this workflow on master once therefore warms the cache for
-# every other branch.
+# master, and no pull request can read another's. screenshots-cache.yml fills
+# them on master, with the same set-up (.github/actions/screenshots-stack).
 name: Screenshots
 
 on:
@@ -30,6 +30,10 @@ on:
       # changes this path. Their builder and settings are app/templates/demo.
       - "app/templates/folders"
       - "app/templates/demo/**"
+      # Checks a change here picks templates as it should. A change touching
+      # no template screenshots none.
+      - ".github/workflows/screenshots.yml"
+      - ".github/actions/screenshots-stack/**"
 
 # Superseded PR pushes are cancelled; dispatched runs each get their own group.
 concurrency:
@@ -53,11 +57,20 @@ jobs:
     outputs:
       templates: ${{ steps.detect.outputs.templates }}
     steps:
+      # Only the head commit, without file contents beyond the templates'
+      # package.json files the script below reads: the full history, with
+      # every screenshot ever committed, took over a minute to clone.
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+          filter: blob:none
+          sparse-checkout: app/templates/source
+
+      # The comparison below needs only the base commit's trees, which a
+      # shallow fetch into this blobless clone brings without any files.
+      - name: Fetch the base commit
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
 
       - name: Detect changed templates
         id: detect
@@ -198,164 +211,12 @@ jobs:
           # are built from
           submodules: true
 
-      # The Node and Pandoc versions are those of the Dockerfile. The macOS
-      # Pandoc build must be arm64: the runners are Apple silicon and an x86_64
-      # pandoc would be translated by Rosetta on every conversion, which the
-      # folder build does thousands of.
-      - id: versions
-        uses: ./.github/actions/versions
-
-      # hashFiles() only works inside a step (job-level env can't see the
-      # checked-out files yet), so the key is computed here and exported for
-      # the restore/delete/save steps below to share - keeping the three from
-      # drifting apart.
-      - name: Compute demo blogs cache key
-        run: |
-          echo "DEMO_BLOGS_CACHE_KEY=demo-blogs-v2-pandoc${{ steps.versions.outputs.PANDOC_VERSION }}-${{ hashFiles('app/templates/folders/**', 'app/build/**', 'app/sync/**', 'app/models/**', 'package.json') }}" >> "$GITHUB_ENV"
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - name: Set up the stack
+        id: stack
+        uses: ./.github/actions/screenshots-stack
         with:
-          node-version: ${{ steps.versions.outputs.NODE_VERSION }}
-          cache: "npm"
-          cache-dependency-path: ./package.json
-
-      - name: Cache Pandoc
-        id: cache-pandoc
-        uses: actions/cache@v4
-        with:
-          path: data/pandoc
-          key: pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64-macos
-
-      - name: Set up Pandoc
-        run: |
-          # The archive unpacks to pandoc-<version>-arm64/
-          PANDOC_DIR="$(pwd)/data/pandoc/pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64"
-          if [ ! -x "$PANDOC_DIR/bin/pandoc" ]; then
-            mkdir -p data/pandoc
-            cd data/pandoc
-            curl -fsSL -o pandoc.zip \
-              https://github.com/jgm/pandoc/releases/download/${{ steps.versions.outputs.PANDOC_VERSION }}/pandoc-${{ steps.versions.outputs.PANDOC_VERSION }}-arm64-macOS.zip
-            unzip -q -o pandoc.zip
-            rm pandoc.zip
-            cd ../..
-          fi
-          echo "BLOT_PANDOC_PATH=$PANDOC_DIR/bin/pandoc" >> $GITHUB_ENV
-          "$PANDOC_DIR/bin/pandoc" --version
-
-      # node_modules rather than just the npm download cache: `npm ci` rebuilds
-      # sharp every run, and puppeteer re-downloads Chrome.
-      - name: Cache Node modules and the Puppeteer browser
-        id: cache-node-modules
-        uses: actions/cache@v4
-        with:
-          path: |
-            node_modules
-            ~/.cache/puppeteer
-          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.NODE_VERSION }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.cache-node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Cache Homebrew packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/Library/Caches/Homebrew
-            /opt/homebrew/var/homebrew/locks
-          key: homebrew-${{ runner.os }}-${{ hashFiles('.github/workflows/screenshots.yml') }}
-          restore-keys: |
-            homebrew-${{ runner.os }}-
-
-      - name: Install dnsmasq, Redis, Nginx and MinIO
-        run: brew install dnsmasq redis nginx minio
-
-      - name: Use dnsmasq to resolve blot.development
-        run: |
-          export LOCAL_CUSTOM_TLD="blot.development"
-          echo "address=/.${LOCAL_CUSTOM_TLD}/127.0.0.1" >> $(brew --prefix)/etc/dnsmasq.conf
-          sudo mkdir -p /etc/resolver/
-          cat <<EOF | sudo tee /etc/resolver/${LOCAL_CUSTOM_TLD}
-          nameserver 127.0.0.1
-          EOF
-          sudo brew services restart dnsmasq
-          sudo killall -HUP mDNSResponder
-          scutil --dns
-
-      - name: Configure and start Nginx reverse proxy
-        run: |
-          sudo tee /opt/homebrew/etc/nginx/nginx.conf <<EOF
-          events { }
-          http {
-              server {
-                  listen 80;
-                  location / {
-                      proxy_pass http://localhost:8080;
-                      proxy_set_header Host \$host;
-                      proxy_set_header X-Real-IP \$remote_addr;
-                  }
-              }
-          }
-          EOF
-          sudo nginx
-
-      # The demo blogs are expensive to build: every file is converted with
-      # pandoc, every image resized, and the result written to Redis. Their
-      # blog IDs are random, so the folders, the resized images and the Redis
-      # database have to be restored together or not at all.
-      #
-      # The key covers the demo folders and the code that turns them into
-      # entries. It deliberately excludes app/templates/source, which is what
-      # usually changes when this workflow is run and which the templates build
-      # picks up on every run anyway. There are no restore-keys: a partial hit
-      # would restore entries built by different code without rebuilding them,
-      # which would silently screenshot stale pages.
-      - name: Restore demo blogs
-        id: cache-demo-blogs
-        if: ${{ !inputs.rebuild_demo_blogs }}
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/minio
-            data/cdn
-            data/redis
-          key: ${{ env.DEMO_BLOGS_CACHE_KEY }}
-
-      # actions/cache/save refuses to overwrite an existing key, so without
-      # this, rebuild_demo_blogs would rebuild locally but the next run would
-      # still restore the very cache entry it was meant to replace.
-      - name: Drop the cached demo blogs before rebuilding
-        if: ${{ inputs.rebuild_demo_blogs }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh cache delete "$DEMO_BLOGS_CACHE_KEY" --repo "${{ github.repository }}" ||
-            echo "No cached demo blogs at $DEMO_BLOGS_CACHE_KEY to delete"
-
-      # The resized images and thumbnails of the demo blogs live only in the
-      # storage bucket (a simulated S3), so its data directory is cached with
-      # the folders and Redis, and the app is configured to use it.
-      - name: Start MinIO
-        run: |
-          mkdir -p data/minio
-          MINIO_ROOT_USER=blot-test MINIO_ROOT_PASSWORD=blot-test-secret \
-            minio server data/minio --address :9000 > "$RUNNER_TEMP/minio.log" 2>&1 &
-          until curl -fsS http://localhost:9000/minio/health/live > /dev/null 2>&1; do sleep 0.5; done
-          {
-            echo "BLOT_STORAGE_BUCKET=blot-test-storage"
-            echo "BLOT_STORAGE_ENDPOINT=http://localhost:9000"
-            echo "BLOT_STORAGE_REGION=us-east-1"
-            echo "BLOT_AWS_KEY=blot-test"
-            echo "BLOT_AWS_SECRET=blot-test-secret"
-          } >> "$GITHUB_ENV"
-
-      - name: Start Redis
-        run: |
-          mkdir -p data/redis
-          redis-server --daemonize yes --dir "$(pwd)/data/redis" --dbfilename dump.rdb
-          until redis-cli ping 2>/dev/null | grep -q PONG; do sleep 0.2; done
-          echo "Redis holds $(redis-cli dbsize | tr -d '[:space:]') keys"
+          rebuild-demo-blogs: ${{ inputs.rebuild_demo_blogs || false }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Take screenshots
         id: screenshots
@@ -401,9 +262,11 @@ jobs:
 
       # Only a full run has built every demo folder, so only a full run may
       # write the cache the next run will trust. A failed screenshot says
-      # nothing about the demo blogs, so cache them either way.
+      # nothing about the demo blogs, so cache them either way. TEMPLATES, not
+      # inputs.templates: a pull request has no inputs, and its run builds only
+      # the folders of the templates it changed.
       - name: Save demo blogs
-        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && inputs.templates == '' && steps.cache-demo-blogs.outputs.cache-hit != 'true' }}
+        if: ${{ always() && steps.screenshots.outputs.demo_blogs_built == 'true' && env.TEMPLATES == '' && steps.stack.outputs.demo-blogs-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: |

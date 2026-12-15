@@ -14,6 +14,7 @@ const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const config = require("config");
 const fromCloudflare = require("../lib/fromCloudflare");
 const cdnOrigin = require("../lib/cdnOrigin");
+const cdnSpike = require("helper/cdnSpike");
 const CACHE = config.cache;
 
 const CONTENT_TYPE = "Content-Type";
@@ -99,12 +100,29 @@ module.exports = function attachRenderView(req, res, _next) {
       let output = built.output;
       const viewType = built.viewType;
 
+      // Expose the rendered HTML source in the template editor's Output tab.
+      // This is limited to preview hosts and returns plain text so the HTML
+      // is displayed as source instead of being executed by the browser.
+      if (
+        req.preview &&
+        req.query &&
+        req.query.output === "true" &&
+        viewType === "text/html"
+      ) {
+        res.set("Cache-Control", "no-cache");
+        res.type("text/plain");
+        return res.send(output);
+      }
+
       // We need to persist the page shown on the preview inside the
       // template editor. To do this, we send the page viewed to the
       // parent window (i.e. the page which embeds the preview in an
       // iframe). If we can work out how to do this in a cross origin
       // fashion with injecting a script, then remove this.
-      if (req.preview && viewType === "text/html") {
+      // Neither script goes in a demo shown with a visitor's colours and
+      // fonts (middleware/demo-overrides.js): there is no editor to tell,
+      // and each visitor would hold a reload stream open.
+      if (req.preview && !req.previewOverrides && viewType === "text/html") {
         output = output
           .split("</body>")
           .join(
@@ -190,6 +208,7 @@ module.exports = function attachRenderView(req, res, _next) {
         `The view '${name}' does not exist under templateID=${templateID}`
       );
       err.code = "NO_VIEW";
+      err.view = name;
       throw err;
     }
 
@@ -314,6 +333,12 @@ module.exports = function attachRenderView(req, res, _next) {
     // only this resolution step would need to change.
     if (output.indexOf(BLOT_CDN_TOKEN) > -1) {
       output = output.split(BLOT_CDN_TOKEN).join(resolveCdnOrigin());
+    }
+
+    // The CDN prototype (#3259) serves versioned files on the site's own
+    // host, so pages it fetches link to them there
+    if (req.cdnSpikeOrigin && viewType.indexOf("text/html") > -1) {
+      output = cdnSpike.sameHostAssets(output);
     }
 
     return { output, viewType };

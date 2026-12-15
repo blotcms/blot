@@ -6,9 +6,10 @@ const config = require("config");
 const ADD = "https://" + config.host + "/sites/discover/add/";
 
 // A one-time "Add to Discover" link for each post. These links are only in
-// the maintainer's daily email. The page they open says when the post is
-// already on Discover or its site has the setting off, which adding turns on.
+// the maintainer's daily email. A site that turned Discover off, or is
+// password protected, gets none.
 async function discoverLink(blog, entry) {
+  if (blog.includeInDiscover === false || blog.accessVersion) return null;
   const token = await Discover.token.create(blog.id, entry.id);
   return ADD + token;
 }

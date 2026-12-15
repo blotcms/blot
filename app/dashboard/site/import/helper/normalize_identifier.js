@@ -27,6 +27,18 @@ function truncate(value) {
   return result;
 }
 
+// Dots and spaces off both ends. A loop, not /[. ]+$/, which takes time
+// quadratic in a long run of them ("a. . . . x"), and the value can be a
+// whole uploaded file name or a feed's hostname
+function trimDotsAndSpaces(value) {
+  let start = 0;
+  let end = value.length;
+  while (start < end && (value[start] === "." || value[start] === " ")) start++;
+  while (end > start && (value[end - 1] === "." || value[end - 1] === " "))
+    end--;
+  return value.slice(start, end);
+}
+
 function clean(value, extensions) {
   // path.basename does not recognize separators from the other platform.
   let identifier = path.posix.basename(String(value || "").replace(/\\/g, "/"));
@@ -44,12 +56,13 @@ function clean(value, extensions) {
   }
 
   return truncate(
-    identifier
-      .normalize("NFC")
-      .replace(UNSAFE_CHARACTERS, "")
-      .replace(/[/\\]/g, "")
-      .replace(/\s+/g, " ")
-      .replace(/^[. ]+|[. ]+$/g, "")
+    trimDotsAndSpaces(
+      identifier
+        .normalize("NFC")
+        .replace(UNSAFE_CHARACTERS, "")
+        .replace(/[/\\]/g, "")
+        .replace(/\s+/g, " ")
+    )
   );
 }
 

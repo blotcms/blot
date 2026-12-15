@@ -2,6 +2,7 @@ const fs = require("fs-extra");
 const { join } = require("path");
 const moment = require("moment");
 const { views_directory } = require("config");
+const { replace: curlQuotes } = require("./typeset/quotes");
 
 const OUTPUT_PATH = join(views_directory, "git-commits.json");
 
@@ -21,29 +22,6 @@ const bannedWords = [
 ];
 const bannedWordsRegEx = new RegExp(bannedWords.join("|"), "i");
 
-// Adjust the tense of verbs in commit message
-const commitMessageMap = {
-  Adds: "Added",
-  Cleans: "Cleaned",
-  Changes: "Changed",
-  Fixes: "Fixed",
-  Finishes: "Finished",
-  Improves: "Improved",
-  Modifies: "Modified",
-  Removes: "Removed",
-  Tweaks: "Tweaked",
-  "Updates to": "Updated",
-  Updates: "Updated",
-};
-
-const commitMessageMapRegEx = new RegExp(
-  Object.keys(commitMessageMap)
-    .sort((a, b) => b.length - a.length) // Sort to match longer keys first
-    .map((key) => `\\b${key}\\b`) // Add word boundaries
-    .join("|"),
-  "g"
-);
-
 const load = async () => {
   try {
     return await fs.readJSON(OUTPUT_PATH);
@@ -52,40 +30,56 @@ const load = async () => {
   }
 };
 
+// Each day's heading is the date in full, as the page is cached;
+// js/relative-dates.js says "Today", "Yesterday" or "3 days ago" in the
+// viewer's own calendar
+const DATE_FORMAT = "D MMM YYYY";
+
+// How many of a day's changes show before the rest fold away
+const SHOWN = 5;
+
+function format({ recent_commits, days }) {
+  return {
+    recent_commits,
+    days: days.map((dayGroup) => {
+      const commits = dayGroup.commits.map((commit) => ({
+        ...commit,
+        time: moment(commit.date).format(DATE_FORMAT),
+      }));
+
+      return {
+        day: commits[0].time,
+        datetime: moment(commits[0].date).format("YYYY-MM-DD"),
+        commits,
+        // The first few shown, the rest folded under "3 more"
+        // (views/updates/index.html)
+        shown: commits.slice(0, SHOWN),
+        more: commits.slice(SHOWN),
+        moreCount: Math.max(0, commits.length - SHOWN),
+      };
+    }),
+  };
+}
+
+// The formatted list, kept until the build writes a new file: reading and
+// formatting a few hundred commits took 10 to 80ms of each homepage request
+let cached = { key: null, formatted: null };
+
 const middleware = async (req, res, next) => {
   try {
-    const { recent_commits, days } = await load();
+    const stat = await fs.stat(OUTPUT_PATH).catch(() => null);
+    const key = stat ? stat.mtimeMs + ":" + stat.size : "none";
 
-    // Update commit `time` and `fromNow` on each request for accuracy
-    const dateFormat = "MMM D, YYYY";
-    const today = moment().format(dateFormat);
-    const yesterday = moment().subtract(1, "days").format(dateFormat);
+    if (cached.key !== key) cached = { key, formatted: format(await load()) };
 
-    const updatedDays = days.map((dayGroup) => {
-      // Update each commit within the group
-      const updatedCommits = dayGroup.commits.map((commit) => {
-        commit.time = moment(commit.date).format(dateFormat);
+    const { recent_commits, days } = cached.formatted;
 
-        if (commit.time === today) commit.time = "Today";
-        else if (commit.time === yesterday) commit.time = "Yesterday";
-        else if (
-          moment(commit.date).valueOf() > moment().subtract(6, "days").valueOf()
-        )
-          commit.time = moment(commit.date).fromNow();
-
-        return commit;
-      });
-
-      return { day: updatedCommits[0].time, commits: updatedCommits };
-    });
-
-    const updatedRecentCommits = recent_commits.map((commit) => ({
+    // Relative to now, so worked out on each request; there are only a few
+    res.locals.recent_commits = recent_commits.map((commit) => ({
       ...commit,
       fromNow: moment(commit.date).fromNow(),
     }));
-
-    res.locals.recent_commits = updatedRecentCommits;
-    res.locals.days = updatedDays;
+    res.locals.days = days;
     return next();
   } catch (e) {
     console.log("News page: error fetching git commits");
@@ -132,14 +126,6 @@ const build = async () => {
 
       if (!formattedMessage || bannedWordsRegEx.test(formattedMessage)) return;
 
-      // Adjust tenses in the commit message
-      formattedMessage = formattedMessage.replace(
-        commitMessageMapRegEx,
-        (matched) => {
-          return commitMessageMap[matched];
-        }
-      );
-
       // Remove references like (#393) or * at the end of commit messages
       if (formattedMessage.indexOf("(#") > -1)
         formattedMessage = formattedMessage.slice(
@@ -151,6 +137,10 @@ const build = async () => {
           0,
           formattedMessage.indexOf("*")
         );
+
+      // Curly quotes and apostrophes, as the pages they appear on get when
+      // they are built (build/html.js): the messages go in afterwards
+      formattedMessage = curlQuotes(formattedMessage.trim());
 
       // Prevent duplicate messages
       if (messageMap[formattedMessage]) return;
@@ -185,4 +175,4 @@ const build = async () => {
   }
 };
 
-module.exports = { middleware, build };
+module.exports = { middleware, build, load, format, SHOWN };

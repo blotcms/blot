@@ -1,0 +1,39 @@
+{{> message}}
+
+{{> settings-tabs}}
+
+<div class="dashboard-form-panel settings-page">
+  <div class="dashboard-form-panel__body">
+  <h2>Transfer {{blog.pretty.label}}</h2>
+
+  {{#offer}}
+  <p>Waiting for {{email}} to accept. The link we sent them works until {{expires}}.</p>
+  <form method="POST" action="{{{base}}}/settings/transfer/cancel">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+    <div class="btn-row">
+      <button type="submit" class="btn">Cancel transfer</button>
+    </div>
+  </form>
+  <p class="setting-note">To send it to someone else, cancel this transfer first.</p>
+  {{/offer}}
+
+  {{^offer}}
+  <p>Give this site to another Blot account, for example a client you built it for. Its posts, templates, settings, domain and Git access go with it. Its Dropbox, Google Drive or iCloud folder is disconnected, and the new owner connects their own.</p>
+  <p class="setting-note">We email them a link, valid for a week. Nothing changes until they accept, and they pay for the site from then on. People without an account can sign up from the link.</p>
+
+  <form method="POST" action="{{{base}}}/settings/transfer" class="dashboard-form">
+    <input type="hidden" name="_csrf" value="{{csrftoken}}" />
+
+    <label for="transfer-email">Their email address</label>
+    <input id="transfer-email" type="email" name="email" autocomplete="off" required />
+
+    <label for="transfer-password">Your password</label>
+    <input id="transfer-password" type="password" name="password" autocomplete="current-password" required />
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">Send transfer link</button>
+    </div>
+  </form>
+  {{/offer}}
+  </div>
+</div>

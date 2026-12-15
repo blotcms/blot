@@ -7,7 +7,8 @@ module.exports = {
   isDisabled: false,
   avatar: "",
   roundAvatar: false,
-  // Only create.js applies these defaults, so existing sites stay unset (off)
+  // Sites made before the setting have none, which counts as on: only false,
+  // stored when a site turns it off, keeps a site off Discover
   includeInDiscover: true,
   imageExif: "basic",
   converters: {

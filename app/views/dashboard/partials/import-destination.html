@@ -1,0 +1,12 @@
+<fieldset class="import-destination">
+  <legend>Where should the files go?</legend>
+  <input type="radio" id="import-destination-zip" name="destination" value="zip" checked>
+  <label for="import-destination-zip">Download a ZIP</label>
+  <input type="radio" id="import-destination-folder" name="destination" value="folder">
+  <label for="import-destination-folder">Add them to my site's folder</label>
+  <div class="import-destination__folder">
+    {{#importDestination}}{{> folder-picker}}{{/importDestination}}
+    <p class="import-destination__hint">Missing folders are created. If files or addresses clash with what's already there, nothing is added until you choose. You can download the ZIP either way.</p>
+  </div>
+</fieldset>
+<script defer src="{{#cdn}}/folder-picker.min.js{{/cdn}}"></script>

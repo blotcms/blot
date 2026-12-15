@@ -9,6 +9,13 @@ var key = require("./key");
 // - name: the order's part of the key, and what the backfill's --order takes
 // - holds(entry): whether a child ({ name, type }) belongs in the set
 // - member(name): how the child is spelled in it
+// - sentinel (optional): a member every built set holds, so the set exists
+//   even when no child belongs in it. Redis deletes an empty sorted set, so
+//   without one a directory with no subfolders would look the same as one
+//   whose set was never built. It sorts after every child (members start
+//   with \x01 or \x02), so it never shows in a range of children.
+var SENTINEL = "\u0003";
+
 module.exports = [
   {
     // Every child, in natural name order (key.sortMember)
@@ -17,5 +24,16 @@ module.exports = [
       return true;
     },
     member: key.sortMember,
+  },
+  {
+    // Only the subfolders, in the same order, so a listing can put folders
+    // first (or last, or leave them out) and still page by position: see
+    // range's folders option
+    name: "dirs",
+    holds: function (entry) {
+      return entry.type === "dir";
+    },
+    member: key.sortMember,
+    sentinel: SENTINEL,
   },
 ];

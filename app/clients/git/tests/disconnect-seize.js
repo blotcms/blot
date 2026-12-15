@@ -33,7 +33,7 @@ describe("git client disconnect during a sync", function () {
     var stub = {
       signal: controller.signal,
       log: function () {},
-      update: async function (path) {
+      queue: async function (path) {
         updated.push(path);
         controller.abort(cancelled());
       },

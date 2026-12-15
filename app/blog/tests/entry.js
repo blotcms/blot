@@ -3,8 +3,11 @@ const getEntry = require("../../models/entry/get");
 describe("entry", function () {
   require("./util/setup")();
 
+  // Specs that don't depend on Markdown write .html posts, which build
+  // without pandoc: on a busy CI runner pandoc can take seconds per post.
+
   it("renders an entry", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
 
     const body = await this.text("/a", { redirect: "manual" });
 
@@ -12,8 +15,8 @@ describe("entry", function () {
   });
 
   it("if you change an entry's url, the old one will redirect", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a.txt", content: "Link: b\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: b\nHello, A!" });
 
     const res = await this.get("/a", { redirect: "manual" });
     const body = await res.text();
@@ -47,26 +50,83 @@ describe("entry", function () {
       }
     );
 
-    await this.write({ path: "/a.txt", content: "Link: archives\nOld!" });
+    await this.write({ path: "/a.html", content: "Link: archives\nOld!" });
 
     // The entry has the URL, so it wins over the view
     expect(await this.text("/archives", { redirect: "manual" })).toContain(
       "Old!"
     );
 
-    await this.write({ path: "/a.txt", content: "Link: old-archives\nOld!" });
+    await this.write({ path: "/a.html", content: "Link: old-archives\nOld!" });
 
     const res = await this.get("/archives", { redirect: "manual" });
     expect(res.status).toEqual(200);
     expect(await res.text()).toContain("The archives page");
 
     // An old URL that only a parameter pattern matches still redirects
-    await this.write({ path: "/b.txt", content: "Link: b\nB!" });
-    await this.write({ path: "/b.txt", content: "Link: c\nB!" });
+    await this.write({ path: "/b.html", content: "Link: b\nB!" });
+    await this.write({ path: "/b.html", content: "Link: c\nB!" });
 
     const res2 = await this.get("/b", { redirect: "manual" });
     expect(res2.status).toEqual(302);
     expect(await res2.text()).toContain("Redirecting to /c");
+  });
+
+  it("never gives a new entry a template view's URL, but leaves one an entry already holds", async function () {
+    const urlOf = async (path) => (await getEntry(this.blog.id, path)).url;
+
+    // Saved before the template had the view, it takes /writing
+    await this.template({ "entry.html": "{{{entry.html}}}" });
+    await this.write({ path: "/Writing.txt", content: "# Writing\n\nOld" });
+    expect(await urlOf("/Writing.txt")).toEqual("/writing");
+
+    await this.template(
+      {
+        "writing.html": "The writing page",
+        "entry.html": "{{{entry.html}}}",
+      },
+      {
+        views: {
+          "writing.html": { name: "writing.html", url: ["/writing"] },
+          "entry.html": { name: "entry.html", url: ["/:slug"] },
+        },
+      }
+    );
+
+    // Saved again, it keeps the URL and is still served there
+    await this.write({ path: "/Writing.txt", content: "# Writing\n\nOld!" });
+    expect(await urlOf("/Writing.txt")).toEqual("/writing");
+    expect(await this.text("/writing", { redirect: "manual" })).toContain(
+      "Old!"
+    );
+
+    // Once it moves away, a new entry can't take the view's URL
+    await this.write({
+      path: "/Writing.txt",
+      content: "Link: /old-writing\n\n# Writing\n\nOld!",
+    });
+    await this.template(
+      {
+        "about.html": "The about page",
+        "entry.html": "{{{entry.html}}}",
+      },
+      {
+        views: {
+          "about.html": { name: "about.html", url: ["/about"] },
+          "entry.html": { name: "entry.html", url: ["/:slug"] },
+        },
+      }
+    );
+    await this.write({ path: "/About.txt", content: "# About\n\nNew" });
+    expect(await urlOf("/About.txt")).not.toEqual("/about");
+    expect(await this.text("/about", { redirect: "manual" })).toContain(
+      "The about page"
+    );
+
+    // A URL set with Link still takes it
+    await this.write({ path: "/me.txt", content: "Link: /about\n\nMine" });
+    expect(await urlOf("/me.txt")).toEqual("/about");
+    expect(await this.text("/about", { redirect: "manual" })).toContain("Mine");
   });
 
   it("will not render a scheduled entry unless the query string scheduled is set to true", async function () {
@@ -108,8 +168,8 @@ describe("entry", function () {
   });
 
   it("keeps ?format=json when it redirects an old URL", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a.txt", content: "Link: b\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: b\nHello, A!" });
 
     const res = await this.get("/a?format=json", { redirect: "manual" });
 
@@ -135,7 +195,7 @@ describe("entry", function () {
   });
 
   it("renders the entry against other urls", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
 
     const urls = [
       "/A", // case insensitive
@@ -190,22 +250,22 @@ describe("entry", function () {
   });
 
   it("adds dependency when URL is deduplicated during rename", async function () {
-    await this.write({ path: "/a.txt", content: "Link: a\nHello, A!" });
-    await this.write({ path: "/a1.txt", content: "Link: a\nHello, A1!" });
+    await this.write({ path: "/a.html", content: "Link: a\nHello, A!" });
+    await this.write({ path: "/a1.html", content: "Link: a\nHello, A1!" });
 
     const getEntryByPath = (path) => getEntry(this.blog.id, path);
 
-    const secondEntry = await getEntryByPath("/a1.txt");
+    const secondEntry = await getEntryByPath("/a1.html");
 
     expect(secondEntry.url).toEqual("/a-2");
-    expect(secondEntry.dependencies).toContain("/a.txt");
+    expect(secondEntry.dependencies).toContain("/a.html");
 
-    await this.remove("/a.txt");
-    await this.write({ path: "/a1.txt", content: "Link: a\nHello, A1!" });
+    await this.remove("/a.html");
+    await this.write({ path: "/a1.html", content: "Link: a\nHello, A1!" });
 
-    const updatedEntry = await getEntryByPath("/a1.txt");
+    const updatedEntry = await getEntryByPath("/a1.html");
 
     expect(updatedEntry.url).toEqual("/a");
-    expect(updatedEntry.dependencies).not.toContain("/a.txt");
+    expect(updatedEntry.dependencies).not.toContain("/a.html");
   });
 });

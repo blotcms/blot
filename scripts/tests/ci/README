@@ -25,6 +25,16 @@ runs.
 `plan.js --check` (run by every test job) fails the job if a spec file isn't
 planned exactly once.
 
+The lanes are dealt out to the jobs by CPU load, not just by time: the
+suites in plan.js's CPU_WEIGHT (app/build, app/sandbox, app/blog,
+app/clients) keep more than one core busy, with pandoc, sharp, Chromium and
+many entry builds. When several of them ran at once on one runner they
+starved each other: processes took seconds to start, test Redis clients timed
+out connecting and specs ran past their timeouts. Each job's load (seconds
+times weight, summed over its lanes) is shown in the plan and by `--check`.
+Add a suite to CPU_WEIGHT if its specs slow down only when it shares a runner
+with the heavy ones.
+
 Times measured with two lanes per 4-vCPU runner include some contention, which
 is fine: the plan only needs them in proportion.
 

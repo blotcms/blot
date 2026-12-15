@@ -52,8 +52,11 @@ async function tagged(req, res) {
     log,
   });
 
-  // A page past the last one is a 404 (page 1 never is)
-  assertPageInRange(res, payload.pagination);
+  // A page past the last one is a 404 (page 1 never is). Not without a tag:
+  // the list is empty, and the parser fetches `tagged` for any view that
+  // reads an entry's own {{#tagged.photos}}, so /page/2 of a home page that
+  // checks its posts' tags would 404 on this list rather than its own.
+  if (tags) assertPageInRange(res, payload.pagination);
 
   // /tagged/:tag for a tag with no posts is a 404 too, but the template's own
   // tagged.html still renders it, so the page looks just as it did. Only on

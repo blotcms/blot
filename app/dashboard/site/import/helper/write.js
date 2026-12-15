@@ -1,6 +1,9 @@
 var fs = require("fs-extra");
 var path = require("path");
+var truncateName = require("./truncate_name");
 
+// In bytes: with a suffix and ".txt" a name stays well under the 255 bytes a
+// filesystem allows
 var MAX_NAME_LENGTH = 150;
 
 function createWriter() {
@@ -36,7 +39,8 @@ function allocate(post, reserved) {
 
   while (true) {
     var suffix = number === 1 ? "" : "-" + number;
-    var name = originalName.slice(0, MAX_NAME_LENGTH - suffix.length) + suffix;
+    var name =
+      truncateName(originalName, MAX_NAME_LENGTH - suffix.length) + suffix;
     var candidate = path.join(directory, name);
     var key = path.normalize(candidate);
 

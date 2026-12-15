@@ -1,27 +1,75 @@
 var Express = require("express");
 var CreateBlog = new Express.Router();
 var Blog = require("models/blog");
-var _ = require("lodash");
 var prettyPrice = require("helper/prettyPrice");
+var plans = require("models/plans");
 var config = require("config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
 var sandboxFetch = require("sandbox/fetch");
-var stripe = require("stripe")(config.stripe.secret);
+var stripe = require("helper/stripe");
 var User = require("models/user");
+var Template = require("models/template");
 var Email = require("helper/email");
-var BAD_CHARGE = "Could not charge your card.";
 var ERR = "Could not change your subscription.";
 var updatePayPalSubscription =
   require("dashboard/webhooks/paypal_webhook").updateSubscription;
 
 const randomChars = require("./util/randomChars");
 const handleFromTitle = require("./util/handleFromTitle");
+const validateTitle = require("models/blog/validate/title");
+const checkStripeSubscription = require("./util/stripeSubscription");
+const signupSteps = require("dashboard/sign-up/steps");
+const cardPayment = require("./util/cardPayment");
+
+// The name of this page's payments in the session (util/cardPayment)
+const FLOW = "create-site";
+
+// The fields of the form kept while the bank confirms a payment
+const FORM_FIELDS = [
+  "title",
+  "no_title",
+  "timeZone",
+  "quote",
+  "from_import",
+  "template",
+];
+
+// A template picked on its page by someone signed in ("Start with this
+// template", dashboard/sign-up/index.js) comes as ?template=<slug>, and the
+// form posts it back. Only one of Blot's own templates: { slug, name }, or
+// null for anything else
+const TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+async function chosenTemplate(slug) {
+  if (typeof slug !== "string" || !TEMPLATE_SLUG.test(slug)) return null;
+  try {
+    const metadata = await Template.getMetadata("SITE:" + slug);
+    return { slug, name: metadata.name || slug };
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+const RESTART_PAY = "/sites/account/subscription/restart/pay";
+const ENDED =
+  "Your subscription has ended. Start it again to create a new site.";
 
 CreateBlog.use(function (req, res, next) {
   res.locals.breadcrumbs.forEach(function (link) {
-    if (link.label === "Account") link.label = "Sites";
+    if (link.label === "Account") {
+      link.label = "Sites";
+      link.url = "/sites";
+    }
   });
+  // Creating a site belongs to Sites, not Account, in the sidebar
+  res.locals.selected = {
+    ...res.locals.selected,
+    sites: "is-active",
+    account: "",
+  };
+  res.locals.ariaCurrent = { sites: "page", account: "", support: "" };
   next();
 });
 
@@ -54,7 +102,7 @@ CreateBlog.route("/inform-paypal")
     res.redirect(req.baseUrl);
   })
 
-  .all(calculateFee)
+  .all(describeCost)
 
   .get(function (req, res) {
     res.locals.breadcrumbs = res.locals.breadcrumbs.slice(0, -1);
@@ -68,121 +116,343 @@ CreateBlog.route("/inform-paypal")
       not_paid: true,
       breadcrumb: "Create site",
       paypal_client_id: config.paypal.client_id,
+      // PayPal's script must load in the currency of the plan it revises
+      paypal_currency: (
+        (plans.fromPaypal(req.user.paypal.plan_id) || {}).currency || "usd"
+      ).toUpperCase(),
       new_quantity: req.user.blogs.length + 1,
     });
   })
 
-  .post(requirePaidPayPalSeat, saveBlog, (req, res) => {
+  .post(requireTitle, requirePaidPayPalSeat, saveBlog, async (req, res) => {
+    if (await restoreImport(req)) {
+      return res.redirect("/sites/" + req.blog.handle + "/import/blot/restore");
+    }
+
     res.message("/sites/" + req.blog.handle, "Created site");
   });
 
 CreateBlog.route("/")
 
-  .get(function (req, res) {
-    res.locals.blog = {};
+  // A PayPal customer adds a site to their subscription on PayPal first
+  .get(function (req, res, next) {
+    if (paypalSeatNeeded(req.user))
+      return res.redirect(req.baseUrl + "/inform-paypal");
+    next();
+  })
 
+  .get(describeCost)
+
+  // Someone who signed up from a transfer link accepts that site instead of
+  // creating a first one: the site they paid for covers it
+  .get(function (req, res, next) {
+    const token = req.session && req.session.transferToken;
+    if (req.user.blogs.length === 0 && token)
+      return res.redirect("/sites/account/transfer/" + token);
+    next();
+  })
+
+  .get(async function (req, res, next) {
     const first_site = req.user.blogs.length === 0;
+    let signupTemplate =
+      first_site && req.session && req.session.signupTemplate;
 
-    // remove breadcrumbs for first site
+    if (!first_site) {
+      try {
+        signupTemplate = await chosenTemplate(req.query.template);
+      } catch (err) {
+        return next(err);
+      }
+    }
+
+    // The first site is sign-up's last step, so it looks like the others:
+    // the public header with its close button, no sidebar or footer, and
+    // the form in the white card under the steps (css/authenticate.css)
     if (first_site) {
       res.locals.breadcrumbs = [];
+      res.locals.selected = {};
+      res.locals.authenticatePage = true;
+      res.locals.bodyClass = "authenticate-page sign-up-page";
+      res.locals.signupSteps = signupSteps(2);
     }
+
+    // Sent here from an import or the sites list to see the bill first:
+    // the form posts their import and title again
+    const imports = require("export/imports");
+    const fromImport = imports.validID(req.query.import)
+      ? req.query.import
+      : null;
+    const siteTitle =
+      typeof req.query.title === "string" && req.query.title.trim()
+        ? req.query.title.trim().slice(0, 200)
+        : "Untitled site";
 
     res.render("dashboard/account/create-site", {
       title: "Create site",
       first_site,
+      signupTemplate,
+      fromImport,
+      siteTitle,
     });
   })
 
+  // confirm-payment.html posts back only the payment: the form it was for
+  // was kept in the session
+  .post(restoreForm)
+
+  // Before anything is billed: a title the new site can't have would
+  // otherwise fail only after the subscription was raised or the card charged
+  .post(requireTitle)
+
+  .post(rememberImport)
+
   .post(validateSubscription)
 
-  .post(function (req, res, next) {
-    // For institutional accounts, we need to allow them to create
-    // at least one blog.
-    if (_.isEmpty(req.user.subscription) && req.user.blogs.length === 0) {
-      return next();
+  // Before asking for consent or billing anything, make sure Stripe still
+  // has the subscription the account says it has
+  .post(confirmSubscription)
+
+  .post(requireAgreedCost)
+
+  // A Stripe customer pays now for the new site's share of the current
+  // period, and for every site from the next renewal
+  .post(updateSubscription, saveBlog, async (req, res) => {
+    // A site created from an export starts its restore and shows it
+    if (await restoreImport(req)) {
+      return res.redirect("/sites/" + req.blog.handle + "/import/blot/restore");
     }
 
-    // If the user pays for more blogs than they have
-    // associated with their account, don't charge
-    // them anything. This usually happens when they
-    // delete their last blog.
-    if (
-      req.user.subscription &&
-      req.user.subscription.quantity !== null &&
-      req.user.subscription.quantity !== undefined &&
-      req.user.subscription.quantity > req.user.blogs.length
-    ) {
-      return next();
-    }
-
-    if (req.user.paypal && req.user.paypal.quantity > req.user.blogs.length) {
-      return next();
-    }
-
-    if (req.body.consent === "true") {
-      return next();
-    } else {
-      if (req.user.paypal && req.user.paypal.status) {
-        res.redirect(req.baseUrl + "/inform-paypal");
-      } else {
-        res.redirect(req.baseUrl);
-      }
-    }
-  })
-
-  // As a matter of policy, we do not prorate the cost of an extra site when it
-  // is created; the additional cost is reflected at the next renewal.
-  .post(chargeForRemaining, updateSubscription, saveBlog, (req, res) => {
     // For the first site, we immediately redirect to the client
     // setup page so they can sync their folder
     if (req.user.blogs.length === 0) {
-      res.redirect("/sites/" + req.blog.handle + "/client");
+      res.redirect("/sites/" + req.blog.handle + "/sync");
     } else {
       res.message("/sites/" + req.blog.handle, "Created site");
     }
   });
 
-function calculateFee(req, res, next) {
-  // We dont need to do this for free users
-  if (canSkip(req.user)) return next();
+// "Create a new site from this export" (dashboard/site/import/blot.js) posts
+// here with the import's ID. It is kept in the session, so a PayPal customer
+// sent to add a site to their subscription first still gets the restore.
+//
+// A site created without one forgets any earlier import, and one remembered
+// is only used for an hour, so an abandoned attempt never restores into a
+// site created later.
+const IMPORT_AFTER_CREATE_MS = 60 * 60 * 1000;
 
-  // Skip for PayPal users
-  if (!req.user.subscription.status) return next();
+function rememberImport(req, res, next) {
+  const imports = require("export/imports");
 
-  // This happens when the latest subscription is not available from
-  // Stripe. Basically the end date for the subscription is in the
-  // past and the calculations below produce a negative amount to
-  if (end * 1000 < Date.now()) {
-    return next(new Error("Your subscription is out of date"));
+  if (imports.validID(req.body.from_import)) {
+    req.session.importAfterCreate = {
+      id: req.body.from_import,
+      at: Date.now(),
+    };
+  } else {
+    delete req.session.importAfterCreate;
   }
 
-  var subscription = req.user.subscription;
-  var end = subscription.current_period_end;
+  next();
+}
+
+// Starts the restore of the remembered import into the site just created.
+// Resolves to whether it did. A failure is logged, and the site is still
+// created: the person can restore it from the site's Import page.
+async function restoreImport(req) {
+  const remembered = req.session && req.session.importAfterCreate;
+
+  if (!remembered) return false;
+
+  delete req.session.importAfterCreate;
+
+  if (!(Date.now() - remembered.at < IMPORT_AFTER_CREATE_MS)) return false;
+
+  const id = remembered.id;
+
+  try {
+    const record = await require("export/imports").get(req.user.uid, id);
+
+    if (!record || record.state !== "ready") return false;
+
+    await require("export/restore/job").start(req.blog.id, {
+      importID: record.id,
+      objectKey: record.key,
+      uid: req.user.uid,
+    });
+
+    return true;
+  } catch (err) {
+    console.error("Failed to start the restore of a new site", err);
+    return false;
+  }
+}
+
+// Whether a PayPal customer must add a site to their subscription on PayPal
+// before creating one: they pay for no more sites than they have. PayPal
+// revises the subscription itself, so consent on Blot's form isn't enough.
+function paypalSeatNeeded(user) {
+  return Boolean(
+    !(user.subscription && user.subscription.status) &&
+    user.paypal &&
+    user.paypal.status === "ACTIVE" &&
+    !(parseInt(user.paypal.quantity, 10) > user.blogs.length)
+  );
+}
+
+// Creates a site that changes the bill only for the change the page
+// showed: the form posts back the quote it was drawn with (costOf). A
+// price, quantity or cancellation that changed since, or a form from
+// elsewhere, goes back to the page to be read again. A PayPal customer adds the site on PayPal first.
+function requireAgreedCost(req, res, next) {
+  if (paypalSeatNeeded(req.user)) {
+    return res.redirect(req.baseUrl + "/inform-paypal");
+  }
+
+  const cost = costOf(req.user);
+
+  // Nothing to agree to: the first site, or one already paid for
+  if (!cost.change && !cost.restart) return next();
+
+  if (req.body.quote === cost.quote) return next();
+
+  // From a button with no amount beside it (the sites list, an import):
+  // the page shows it first, keeping the import and title to post again
+  if (!req.body.quote) {
+    const query = new URLSearchParams();
+    if (require("export/imports").validID(req.body.from_import))
+      query.set("import", req.body.from_import);
+    if (typeof req.body.title === "string" && req.body.title.trim())
+      query.set("title", req.body.title.trim().slice(0, 200));
+    if (typeof req.body.template === "string" && req.body.template)
+      query.set("template", req.body.template);
+    const search = query.toString();
+    return res.redirect(req.baseUrl + (search ? "?" + search : ""));
+  }
+
+  const template =
+    typeof req.body.template === "string" && req.body.template
+      ? "?template=" + encodeURIComponent(req.body.template)
+      : "";
+
+  res.message(
+    req.baseUrl + template,
+    new Error(
+      "What a new site costs has changed. Check the new amount, then create the site."
+    )
+  );
+}
+
+// What creating a site does to the customer's bill, for the page to state
+// before they press Create site: res.locals.cost, from costOf. The form
+// posts back its quote, and the POST refuses one that no longer matches,
+// so what is charged is what the page showed.
+function describeCost(req, res, next) {
+  res.locals.cost = costOf(req.user);
+  next();
+}
+
+// { quote } alone when the site changes nothing (the first site, an
+// account with no subscription), else one of:
+//
+// - covered: the subscription already pays for a site more than the
+//   account has, so the bill doesn't change. { covered, restart, current }
+// - change: the bill goes from current to total, from the next renewal
+//   (date). { change, price, interval, sites, current, total, date,
+//   restart, paypal, today }
+//
+// Amounts are in the subscription's own currency, at its own price
+// (models/plans, legacy prices included), never the Price's USD amount.
+// today, Stripe only, is the new site's share of the current period, which
+// Stripe charges now (proration_behavior "always_invoice" in
+// updateSubscription). Stripe works it out to the second and takes any
+// credit on the account off it, so the page's figure is close, not exact.
+// PayPal charges for the site from the next bill, so it has no today.
+// restart: a Stripe subscription set to cancel, which a new site restarts.
+function costOf(user) {
+  var subscription = user.subscription || {};
+  var stripePlan = subscription.status
+    ? plans.fromSubscription(subscription)
+    : null;
+  var paypalPlan =
+    !subscription.status && user.paypal && user.paypal.status
+      ? plans.fromPaypal(user.paypal.plan_id)
+      : null;
+  var plan = stripePlan || paypalPlan;
+
+  if (!plan) return { quote: "none" };
+
+  var paidFor = stripePlan
+    ? parseInt(subscription.quantity, 10) || 0
+    : parseInt(user.paypal.quantity, 10) || 0;
+  var restart = !!(stripePlan && subscription.cancel_at_period_end);
+  var date = (user.pretty && user.pretty.expiry) || "";
+  var current = prettyPrice(plan.amount * Math.max(1, paidFor), plan.currency);
+
+  if (paidFor > user.blogs.length) {
+    return {
+      covered: true,
+      restart: restart,
+      current: current,
+      interval: plan.interval,
+      date: date,
+      quote: ["covered", restart ? "restart" : "", current].join(":"),
+    };
+  }
+
+  var sites = user.blogs.length + 1;
+
+  var cost = {
+    change: true,
+    price: prettyPrice(plan.amount, plan.currency),
+    interval: plan.interval,
+    sites: sites,
+    current: current,
+    total: prettyPrice(plan.amount * sites, plan.currency),
+    date: date,
+    restart: restart,
+    paypal: !stripePlan,
+  };
+
   var start = subscription.current_period_start;
-  var individual = subscription.plan.amount;
+  var end = subscription.current_period_end;
 
-  var remaining = end * 1000 - Date.now();
-  var length = (end - start) * 1000;
+  if (stripePlan && start && end && end * 1000 > Date.now()) {
+    var share = (end * 1000 - Date.now()) / ((end - start) * 1000);
+    // Every site the subscription starts paying for: one, or more for an
+    // account with sites it never paid for (dashboard/site/delete.js),
+    // whose quantity rises to all of them
+    cost.today = prettyPrice(
+      Math.round(Math.min(1, share) * plan.amount * (sites - paidFor)),
+      plan.currency
+    );
+  }
 
-  var ratioToGo = remaining / length;
+  // today moves by the second, so it isn't part of the quote
+  cost.quote = [
+    "change",
+    restart ? "restart" : "",
+    cost.current,
+    cost.total,
+  ].join(":");
 
-  var now = Math.round(ratioToGo * individual);
-  var later =
-    subscription.plan.amount * subscription.quantity + subscription.plan.amount;
+  return cost;
+}
 
-  // This is used by the charge function so if you change it, also
-  // change the charge function
-  req.amount_due_now = now;
+// confirm-payment.html posts back the payment's id and nothing else: the
+// rest of the form the payment was for was kept in the session
+function restoreForm(req, res, next) {
+  var returned = cardPayment.returnedIntent(req.body, "pi_");
 
-  res.locals.monthly = subscription.plan.interval === "month";
-  res.locals.interval = subscription.plan.interval;
-  res.locals.price = prettyPrice(subscription.plan.amount);
-  res.locals.now = prettyPrice(now);
-  res.locals.later = prettyPrice(later);
-  res.locals.individual = prettyPrice(individual);
-  res.locals.first_blog =
-    req.user.blogs.length === 0 && req.user.subscription.quantity === 1;
+  if (!returned) return next();
+
+  var form = cardPayment.pendingQuantityForm(req, FLOW);
+
+  if (!form) {
+    var expired = new Error("Your payment took too long. Please try again.");
+    return next(expired);
+  }
+
+  req.body = Object.assign({}, form, { intent: returned });
 
   next();
 }
@@ -202,6 +472,39 @@ function validateSubscription(req, res, next) {
     "/sites/account/subscription/create",
     new Error("You need an active subscription to create a new blog")
   );
+}
+
+// A subscription stored as active can be gone from Stripe, when its
+// cancellation webhook was missed. Then the subscription and charge steps
+// would fail with Stripe's own error, so check first: carry on with another
+// active subscription if the customer has one, otherwise send them to start
+// it again. The stored state is left alone (only the webhooks and the nightly
+// subscription job change it), so no site goes offline because of this.
+async function confirmSubscription(req, res, next) {
+  if (canSkip(req.user) || !req.user.subscription.status) return next();
+
+  let result;
+
+  try {
+    result = await checkStripeSubscription(req.user);
+  } catch (err) {
+    return next(err);
+  }
+
+  if (result.state === "missing") {
+    return res.message(RESTART_PAY, new Error(ENDED));
+  }
+
+  if (result.state === "replaced") {
+    try {
+      await User.set(req.user.uid, { subscription: result.subscription });
+    } catch (err) {
+      return next(err);
+    }
+    req.user.subscription = result.subscription;
+  }
+
+  next();
 }
 
 function getUserById(uid) {
@@ -241,6 +544,24 @@ async function requirePaidPayPalSeat(req, res, next) {
   res.redirect(req.baseUrl + "/inform-paypal");
 }
 
+// The same checks Blog.create makes on a title: present, and under 70
+// characters once trimmed. "Untitled" (no_title) needs none.
+async function requireTitle(req, res, next) {
+  if (req.body.no_title) return next();
+
+  const title = typeof req.body.title === "string" ? req.body.title : "";
+
+  if (!title.trim()) return next(new Error("Please enter a title"));
+
+  try {
+    await validateTitle(req.user.uid, title);
+  } catch (err) {
+    return next(err);
+  }
+
+  next();
+}
+
 async function saveBlog(req, res, next) {
   var title, handle;
 
@@ -260,6 +581,22 @@ async function saveBlog(req, res, next) {
     timeZone: req.body.timeZone,
   };
 
+  // The template picked before signing up ("Use this template", sign-up/
+  // index.js) is installed on the first site as it's created; a later
+  // site's comes with the form
+  var chosen =
+    req.user.blogs.length === 0 && req.session && req.session.signupTemplate;
+  if (chosen) newBlog.template = "SITE:" + chosen.slug;
+
+  if (!chosen && req.body.template) {
+    try {
+      var picked = await chosenTemplate(req.body.template);
+      if (picked) newBlog.template = "SITE:" + picked.slug;
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   var blog;
 
   // Blog.create rejects with an object of errors keyed by field when
@@ -274,7 +611,8 @@ async function saveBlog(req, res, next) {
         err.handle &&
         err.handle.message === "That username was already in use."
       ) {
-        newBlog.handle += randomChars(5);
+        // Handles are at most 70 characters (models/blog/validate/handle.js)
+        newBlog.handle = newBlog.handle.slice(0, 65) + randomChars(5);
         continue;
       }
 
@@ -302,6 +640,8 @@ async function saveBlog(req, res, next) {
     .then(function () {})
     .catch(function () {});
 
+  if (chosen) delete req.session.signupTemplate;
+
   Email.CREATED_BLOG(req.user.uid);
 
   req.blog = blog;
@@ -324,24 +664,64 @@ async function updateSubscription(req, res, next) {
   // skip for PayPal users
   if (!req.user.subscription.status) return next();
 
-  // This is their first blog, so don't charge the user twice
-  if (req.user.blogs.length === 0 && req.user.subscription.quantity === 1) {
-    return next();
-  }
+  // Adding a site restarts a subscription set to cancel at the end of its
+  // period: the customer has chosen to keep using Blot. Deleting a site
+  // leaves the cancellation alone (helper/decreaseSubscription).
+  const restart = !!req.user.subscription.cancel_at_period_end;
+
+  // The first site is already paid for by a subscription for one site
+  const quantity = req.user.blogs.length + 1;
+  const returned = cardPayment.returnedIntent(req.body, "pi_");
+  let subscription = req.user.subscription;
 
   try {
-    const subscription = await stripe.customers.updateSubscription(
-      req.user.subscription.customer,
-      req.user.subscription.id,
-      {
-        quantity: req.user.blogs.length + 1,
-        prorate: false,
+    // A site more than the subscription pays for: the customer pays now
+    // for its share of the current period, through 3D Secure if the bank
+    // wants it. The quantity rises only once that is paid.
+    if (returned) {
+      subscription = await cardPayment.finishQuantity(req, FLOW, returned);
+      await User.set(req.user.uid, { subscription: subscription });
+
+      // The site this paid for was taken meanwhile by another Create site:
+      // this one needs a payment of its own
+      if (quantity > subscription.quantity) {
+        const taken = new Error(
+          "Your payment went through and was used for a site you created meanwhile. Please create this site again."
+        );
+        taken.userMessage = true;
+        throw taken;
       }
-    );
+    } else if (quantity > subscription.quantity) {
+      subscription = await cardPayment.raiseQuantity(req, res, {
+        flow: FLOW,
+        subscription: subscription,
+        quantity: quantity,
+        keep: keptForm(req.body),
+      });
 
-    if (!subscription) return next(new Error(ERR));
+      // The bank wants 3D Secure: confirm-payment.html is rendered
+      if (!subscription) return;
 
-    await User.set(req.user.uid, { subscription: subscription });
+      await User.set(req.user.uid, { subscription: subscription });
+    }
+
+    // Restarting charges nothing, and neither does a subscription that
+    // paid for more sites than the account now has, which is lowered to
+    // match as before
+    if (restart || quantity < subscription.quantity) {
+      subscription = await stripe
+        .client()
+        .subscriptions.update(subscription.id, {
+          ...stripe.itemChange(subscription, { quantity: quantity }),
+          ...(restart ? { cancel_at_period_end: false } : {}),
+          proration_behavior: "none",
+          expand: stripe.STORED_EXPAND,
+        });
+
+      if (!subscription) return next(new Error(ERR));
+
+      await User.set(req.user.uid, { subscription: subscription });
+    }
   } catch (err) {
     return next(err);
   }
@@ -349,39 +729,27 @@ async function updateSubscription(req, res, next) {
   next();
 }
 
-async function chargeForRemaining(req, res, next) {
-  // We dont need to do this for free users
-  if (!req.user.subscription.status) {
-    return next();
+// The fields of the create-site form, kept while the bank confirms its
+// payment
+function keptForm(body) {
+  const form = {};
+
+  for (const field of FORM_FIELDS) {
+    if (typeof (body && body[field]) === "string") form[field] = body[field];
   }
 
-  /// We don't need to do this for users with monthly billing
-  if (req.user.subscription.plan.interval === "month") return next();
-
-  // This is their first blog, so don't charge the user twice
-  if (req.user.blogs.length === 0 && req.user.subscription.quantity === 1) {
-    return next();
-  }
-
-  if (!req.amount_due_now) return next();
-
-  // Stripe won't charge less than $0.50, we'll just take the hit
-  if (req.amount_due_now <= 50) return next();
-
-  try {
-    const charge = await stripe.charges.create({
-      amount: req.amount_due_now,
-      currency: "usd",
-      customer: req.user.subscription.customer,
-      description: "Charge for the remaining billing period",
-    });
-
-    if (!charge) return next(new Error(BAD_CHARGE));
-  } catch (err) {
-    return next(err);
-  }
-
-  next();
+  return form;
 }
 
 module.exports = CreateBlog;
+
+// Accepting a site someone transfers (dashboard/account/transfer.js) adds a
+// site to the bill as creating one does, so it takes the same steps
+module.exports.billing = {
+  costOf,
+  paypalSeatNeeded,
+  restoreForm,
+  validateSubscription,
+  confirmSubscription,
+  updateSubscription,
+};

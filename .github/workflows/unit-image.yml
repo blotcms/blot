@@ -160,6 +160,24 @@ jobs:
               curl -fsS -o /dev/null https://acme-v02.api.letsencrypt.org/directory
             '
 
+      # The documentation build prerenders the public pages but carries on if
+      # that fails (the site then renders them as asked), so check here that
+      # the image has them: a manifest listing the key pages
+      - name: Check the prerendered public pages
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint node "$IMAGE_NAME:${{ github.sha }}-arm64" -e '
+            const m = require("/usr/src/app/app/views-built/prerendered/manifest.json");
+            const pages = Object.keys(m.pages || {});
+            const need = ["/pricing", "/templates", "/how", "/about", "/contact"];
+            const missing = need.filter((p) => !pages.includes(p));
+            if (pages.length < 100 || missing.length) {
+              console.error("Prerendered", pages.length, "pages; missing:", missing.join(", ") || "none");
+              process.exit(1);
+            }
+            console.log("Prerendered", pages.length, "pages");
+          '
+
       - uses: ./.github/actions/start-minio
 
       - name: Start Redis

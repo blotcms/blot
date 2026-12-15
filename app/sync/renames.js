@@ -6,46 +6,83 @@ var DateStamp = require("build/prepare/dateStamp");
 
 const { isDraft } = require("sync/update/drafts");
 
-module.exports = async function renames(blogID) {
-  var RENAME_PERIOD = 1000 * 30; // 30 seconds
-  var after = Date.now() - RENAME_PERIOD;
+const RENAME_PERIOD = 1000 * 30; // 30 seconds
+
+// Pairs entries created and deleted recently, so a moved file keeps its URL,
+// guid and created date. options.startedAt (ms) is when the sync began: a
+// created entry that was not built in the last 30 seconds, or has no match
+// among the deletions of the last 30 seconds, is matched against every
+// deletion since 30 seconds before the sync began, but strictly.
+module.exports = async function renames(blogID, options) {
+  var now = Date.now();
+  var recentAfter = now - RENAME_PERIOD;
+  var wideAfter = recentAfter;
+
+  if (options && typeof options.startedAt === "number")
+    wideAfter = Math.min(recentAfter, options.startedAt - RENAME_PERIOD);
 
   var renames = {};
 
-  var createdEntries = await Entries.getCreated(blogID, after);
-  var deletedEntries = await Entries.getDeleted(blogID, after);
+  var createdEntries = await Entries.getCreated(blogID, wideAfter);
 
   // filter out deleted entries without guids
-  deletedEntries = deletedEntries.filter(function (entry) {
+  var hasGuid = function (entry) {
     return entry.guid;
-  });
+  };
+
+  var wideDeleted = (await Entries.getDeleted(blogID, wideAfter)).filter(
+    hasGuid
+  );
+  var recentDeleted =
+    wideAfter === recentAfter
+      ? wideDeleted
+      : (await Entries.getDeleted(blogID, recentAfter)).filter(hasGuid);
+
+  var used = new Set();
+  var baseName = function (path) {
+    return String(path).split("/").pop().toLowerCase();
+  };
 
   createdEntries.forEach(function (createdEntry) {
-    var deletedEntriesOfSameSize;
-    var deletedEntriesOfSameTitle;
     var deletedEntry;
+    var isRecent = createdEntry.created >= recentAfter;
 
-    // ensure we only detect entries of the same size
-    // if the size is defined and non-zero
-    deletedEntriesOfSameSize = deletedEntries.filter(function (deletedEntry) {
-      return deletedEntry.size && deletedEntry.size === createdEntry.size;
-    });
+    if (isRecent) {
+      var unused = recentDeleted.filter(function (entry) {
+        return !used.has(entry.path);
+      });
 
-    deletedEntriesOfSameTitle = deletedEntries.filter(function (deletedEntry) {
-      return deletedEntry.title === createdEntry.title;
-    });
+      // ensure we only detect entries of the same size
+      // if the size is defined and non-zero
+      var sameSize = unused.filter(function (entry) {
+        return entry.size && entry.size === createdEntry.size;
+      });
 
-    if (deletedEntriesOfSameSize.length === 1) {
-      deletedEntry = deletedEntriesOfSameSize.pop();
-    } else if (deletedEntriesOfSameTitle.length === 1) {
-      deletedEntry = deletedEntriesOfSameTitle.pop();
-    } else {
-      return;
+      var sameTitle = unused.filter(function (entry) {
+        return entry.title === createdEntry.title;
+      });
+
+      if (sameSize.length === 1) deletedEntry = sameSize[0];
+      else if (sameTitle.length === 1) deletedEntry = sameTitle[0];
     }
 
-    deletedEntries = deletedEntries.filter(function (entry) {
-      return deletedEntry.path !== entry.path;
-    });
+    if (!deletedEntry) {
+      var candidates = wideDeleted.filter(function (entry) {
+        return (
+          !used.has(entry.path) &&
+          entry.size &&
+          entry.size === createdEntry.size &&
+          (entry.title === createdEntry.title ||
+            baseName(entry.path) === baseName(createdEntry.path))
+        );
+      });
+
+      if (candidates.length === 1) deletedEntry = candidates[0];
+    }
+
+    if (!deletedEntry) return;
+
+    used.add(deletedEntry.path);
 
     renames[createdEntry.path] = {
       createdEntry: createdEntry,

@@ -1,0 +1,33 @@
+@font-face {
+  font-family: 'Paper Mono';
+  font-style: normal;
+  font-weight: 300;
+  src: url('{{{config.cdn.origin}}}/fonts/paper-mono/light.woff2?version=72b533&extension=.woff2') format('woff2'),
+       url('{{{config.cdn.origin}}}/fonts/paper-mono/light.woff?version=cafbbb&extension=.woff') format('woff');
+}
+@font-face {
+  font-family: 'Paper Mono';
+  font-style: normal;
+  font-weight: 400;
+  src: url('{{{config.cdn.origin}}}/fonts/paper-mono/regular.woff2?version=fc13c2&extension=.woff2') format('woff2'),
+       url('{{{config.cdn.origin}}}/fonts/paper-mono/regular.woff?version=08f487&extension=.woff') format('woff');
+}
+@font-face {
+  font-family: 'Paper Mono';
+  font-style: normal;
+  font-weight: 500;
+  src: url('{{{config.cdn.origin}}}/fonts/paper-mono/medium.woff2?version=ba8ad2&extension=.woff2') format('woff2'),
+       url('{{{config.cdn.origin}}}/fonts/paper-mono/medium.woff?version=b545d7&extension=.woff') format('woff');
+}
+@font-face {
+  font-family: 'Paper Mono';
+  font-style: normal;
+  font-weight: 600;
+  src: url('{{{config.cdn.origin}}}/fonts/paper-mono/bold.woff2?version=1dd450&extension=.woff2') format('woff2'),
+       url('{{{config.cdn.origin}}}/fonts/paper-mono/bold.woff?version=ee6acc&extension=.woff') format('woff');
+}
+.pull-double {margin-left:-0.606em}
+.push-double{margin-right:0.606em}
+.pull-single{margin-left:-0.606em}
+.push-single{margin-right:0.606em}
+.push-double,.push-single{display:inline-block}

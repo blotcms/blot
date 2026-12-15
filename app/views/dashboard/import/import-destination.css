@@ -1,0 +1,71 @@
+/* The choice of where an import's files go (partials/import-destination.html):
+   .import-destination, .import-destination__folder, .import-destination__hint,
+   and the shared folder picker's .folder-picker and .folder-picker__status
+   as they appear there. The folder field shows only once "Add them to my
+   site's folder" is chosen, without any script. */
+.import-destination {
+  border: 0;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  max-width: var(--form-max-width);
+  min-width: 0;
+}
+
+.import-destination legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.import-destination input[type="radio"] + label {
+  display: inline-block;
+  font-weight: normal;
+  margin: 0 var(--space-4) var(--space-2) var(--space-2);
+}
+
+.import-destination__folder {
+  margin-top: var(--space-2);
+}
+
+#import-destination-zip:checked ~ .import-destination__folder {
+  display: none;
+}
+
+.import-destination .folder-picker label {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.import-destination .folder-picker input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.import-destination .folder-picker__status,
+.import-destination__hint {
+  color: var(--secondary-text-color);
+  font-size: var(--text-sm);
+  margin: var(--space-1) 0 0;
+}
+
+/* The conflicts page (import/conflicts.html): .import-conflicts__list and
+   __more */
+.import-conflicts__list {
+  font-size: var(--text-sm);
+  margin: 0;
+  max-height: 20rem;
+  overflow: auto;
+  padding-left: var(--space-4);
+}
+
+.import-conflicts__more {
+  color: var(--secondary-text-color);
+  font-size: var(--text-sm);
+  margin: var(--space-1) 0 0;
+}
+
+/* A line of the import list about adding to the folder: wraps as a whole,
+   so a line never starts with its bullet alone */
+.import-placement {
+  display: inline-block;
+  max-width: 100%;
+}

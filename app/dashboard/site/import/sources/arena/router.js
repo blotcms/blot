@@ -43,6 +43,7 @@ Importer.route("/arena")
     const job = init({
       blogID: req.blog.id,
       label: "Are.na",
+      destination: req.importDestination,
     });
 
     const { importDirectory, outputDirectory, status } = job;

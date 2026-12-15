@@ -1,10 +1,13 @@
+<!--page-meta {"title": "Turn Org mode files into a website", "description": "Publish Org mode files from a folder as a website. Each file becomes a post or a page."}-->
 <h1>Org Mode</h1>
 
-<p class="supported-extensions">File extensions: <span>.org</span></p>
+<!-- Its file extensions (documentation/file-extensions.js); on wide
+     windows the layout shows them above On this page instead -->
+<div class="file-extensions-inline">{{> file-extensions}}</div>
 
 <p>
-  Use the full range of <a href="https://orgmode.org/">Org Mode</a> features to
-  format your posts.
+  Write posts in <a href="https://orgmode.org/">Org mode</a> (in
+  <a href="/how/tools/emacs">Emacs</a>, for example) and Blot converts them.
 </p>
 
 <h2>Metadata</h2>
@@ -49,3 +52,19 @@ Tags: test, org-mode, blot
 print("Hello, World!")
 #+END_SRC</pre>
 
+
+{{> embedding_section}}
+
+<p>In Org, a bare URL and a link with no description, such as <code>[[https://www.youtube.com/watch?v=jNQXAC9IVRw]]</code>, both work.</p>
+
+{{> math_section}}
+
+<p>Org’s own delimiters work too: <code>\(</code> and <code>\)</code> around math inside a sentence, <code>\[</code> and <code>\]</code> around an equation.</p>
+
+<h2>Not supported</h2>
+
+<p>
+  Wikilinks, layout tags and citations work only in
+  <a href="/how/files/markdown">Markdown</a> files. In an Org file,
+  <code>[[...]]</code> is an Org link.
+</p>

@@ -39,6 +39,8 @@ services:
       - ../../.env
     environment:
       - BLOT_HOST=${BLOT_HOST}
+      # The To do list, through the checkout's folder (volumes, below)
+      - BLOT_TODO_PATH=/usr/src/checkout/TODO
       - BLOT_REDIS_HOST=${BLOT_REDIS_HOST:-redis}
       - BLOT_UNIT=blue
       # A unit's node-a serves on its socket only; this keeps :8080 for
@@ -77,7 +79,10 @@ services:
       - ../../tests:/usr/src/app/tests
       - ../../notes:/usr/src/app/notes
       - ../../scripts:/usr/src/app/scripts
-      - ../../TODO:/usr/src/app/TODO
+      # The checkout's folder, read-only, for the To do list (TODO): git
+      # replaces TODO rather than writing into it, which a single-file mount
+      # doesn't follow, so the container lost the file until a restart
+      - ../..:/usr/src/checkout:ro
       - ../../config:/usr/src/app/config
       - ../../proxy:/usr/src/app/proxy
       # The mkcert certificate from setup-certs.sh, where the proxy looks for

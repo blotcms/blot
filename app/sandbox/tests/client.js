@@ -169,4 +169,142 @@ describe("sandbox client", function () {
       ).not.toBe("SANDBOX_UNAVAILABLE");
     });
   });
+
+  describe("stream", function () {
+    const frames = (...chunks) =>
+      Buffer.concat(
+        chunks.map((c) =>
+          Buffer.concat([Buffer.from(c.length + "\n"), Buffer.from(c)])
+        )
+      );
+
+    async function read(stream) {
+      const parts = [];
+      for await (const chunk of stream) parts.push(chunk);
+      return Buffer.concat(parts).toString();
+    }
+
+    it("passes the input on and returns the job's output as it comes", async function () {
+      let request;
+      await broker((conn, received) => {
+        request = received.toString();
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("hel", "lo"),
+            Buffer.from('0\n{"ok":true}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream(
+        "zip-entries",
+        { a: 1 },
+        require("stream").Readable.from([Buffer.from("IN"), Buffer.from("PUT")])
+      );
+
+      expect(await read(output)).toEqual("hello");
+      expect(request).toEqual('{"job":"zip-entries"}\n{"a":1}\nINPUT');
+    });
+
+    it("doesn't call a whole reply cut short when its reader is slow", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("whole"),
+            Buffer.from('0\n{"ok":true}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      // the broker closes the socket before the reader starts
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(await read(output)).toEqual("whole");
+    });
+
+    it("errors the output when the job fails partway", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("part"),
+            Buffer.from('0\n{"ok":false,"error":"killed"}\n'),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      expect(await code(read(output))).toEqual("SANDBOX_KILLED");
+    });
+
+    it("errors the output when the reply is cut short", async function () {
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("part"),
+          ])
+        );
+      });
+
+      const output = await sandbox.stream("zip-entries", {}, Buffer.from("x"));
+      expect(await code(read(output))).toEqual("SANDBOX_TRUNCATED");
+    });
+
+    it("reports a reply cut short after it started, and closes the input", async function () {
+      const alerts = require("../alerts");
+      spyOn(alerts, "jobFailed");
+
+      await broker((conn) => {
+        conn.end(
+          Buffer.concat([
+            Buffer.from('{"ok":true,"stream":true}\n'),
+            frames("part"),
+          ])
+        );
+      });
+
+      const input = require("stream").Readable.from([Buffer.from("x")]);
+      const output = await sandbox.stream("zip-entries", {}, input);
+
+      expect(await code(read(output))).toEqual("SANDBOX_TRUNCATED");
+      expect(alerts.jobFailed.calls.count()).toEqual(1);
+      expect(input.destroyed).toBe(true);
+    });
+
+    it("closes the input when the broker refuses the job", async function () {
+      const fs = require("fs-extra");
+      const file = path.join(directory, "input");
+      await fs.writeFile(file, Buffer.alloc(2 * 1024 * 1024));
+
+      const net = require("net");
+      if (server) await new Promise((resolve) => server.close(resolve));
+      const socketFile = path.join(directory, "refusing.sock");
+      // Refuses at once, before reading the input, then reads and throws it
+      // away as the broker does, so it sees the client go
+      server = net.createServer((conn) => {
+        conn.on("error", () => {});
+        conn.end('{"ok":false,"error":"busy"}\n');
+        conn.resume();
+      });
+      await new Promise((resolve) => server.listen(socketFile, resolve));
+      config.sandbox.socket = socketFile;
+
+      const input = fs.createReadStream(file);
+      expect(await code(sandbox.stream("zip-entries", {}, input))).toEqual(
+        "SANDBOX_BUSY"
+      );
+      expect(input.destroyed).toBe(true);
+    });
+
+    it("rejects when the broker refuses the job", async function () {
+      await broker((conn) => conn.end('{"ok":false,"error":"busy"}\n'));
+
+      expect(
+        await code(sandbox.stream("zip-entries", {}, Buffer.from("x")))
+      ).toEqual("SANDBOX_BUSY");
+    });
+  });
 });
