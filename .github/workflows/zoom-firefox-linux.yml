@@ -43,7 +43,8 @@ jobs:
 
       - name: Point the template check at the zoom plugin
         run: |
-          echo "ZOOM_JS=$GITHUB_WORKSPACE/scripts/development/zoom-firefox-linux/node_modules/zoom-vanilla.js/dist/zoom-vanilla.min.js" >> "$GITHUB_ENV"
+          echo "ZOOM_JS=$(find "$GITHUB_WORKSPACE" -path '*/node_modules/zoom-vanilla.js/dist/zoom-vanilla.min.js' | head -1)" >> "$GITHUB_ENV"
+          grep ZOOM_JS "$GITHUB_ENV"
           echo "ZOOM_CSS=$GITHUB_WORKSPACE/app/build/plugins/zoom/public.css" >> "$GITHUB_ENV"
           echo "SITE_TEMPLATES=$(ls app/templates/source | paste -sd, -)" >> "$GITHUB_ENV"
 
