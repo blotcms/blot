@@ -1,5 +1,5 @@
 const cheerio = require("cheerio");
-const { render } = require("./index.js");
+const { render, zoomable, alwaysRender } = require("./index.js");
 
 const runTest = async (html) => {
   const $ = cheerio.load(html);
@@ -72,6 +72,18 @@ describe("zoom plugin", function () {
     const html = '<img width="500">';
     const output = await runTest(html);
     expect(output).not.toContain("data-action");
+  });
+
+  it("runs whatever the blog's setting, since templates decide", () => {
+    expect(alwaysRender).toBe(true);
+  });
+
+  it("exposes the same rule for one image", () => {
+    const $ = cheerio.load(
+      '<img id="a" src="a.jpg" width="500"><a href="/"><img id="b" src="b.jpg" width="500"></a>'
+    );
+    expect(zoomable($, $("#a")[0])).toBe(true);
+    expect(zoomable($, $("#b")[0])).toBe(false);
   });
 
   it("handles multiple images independently", async () => {

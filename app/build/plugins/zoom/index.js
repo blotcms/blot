@@ -3,23 +3,34 @@ var MIN_WIDTH = 320;
 var Url = require("url");
 var fs = require("fs");
 
+// Marks the images Zoomer can enlarge. This runs for every blog, whatever its
+// settings: the mark does nothing on its own, and whether a page loads the
+// zoom script is up to its template (blog/render/retrieve/helpers/
+// templatePlugins.js), which can differ between a blog's templates and its
+// previews. scripts/entry/mark-zoom-images.js marks posts built before this.
 async function render($) {
   $("img").each(function () {
-    try {
-      // Ignore img inside links
-      if ($(this).parents("a").length) return;
-
-      var src = $(this).attr("src");
-      var width;
-
-      width = $(this).attr("width") || $(this).attr("data-width");
-      width = parseFloat(width);
-
-      // Don't zoom images if they're tiny
-      if (lacksZoomQuery(src) && width && width > MIN_WIDTH)
-        $(this).attr("data-action", "zoom");
-    } catch (e) {}
+    if (zoomable($, this)) $(this).attr("data-action", "zoom");
   });
+}
+
+// Whether an <img> should be marked for zoom
+function zoomable($, img) {
+  try {
+    // Ignore img inside links
+    if ($(img).parents("a").length) return false;
+
+    var src = $(img).attr("src");
+    var width;
+
+    width = $(img).attr("width") || $(img).attr("data-width");
+    width = parseFloat(width);
+
+    // Don't zoom images if they're tiny
+    return !!(lacksZoomQuery(src) && width && width > MIN_WIDTH);
+  } catch (e) {
+    return false;
+  }
 }
 
 function lacksZoomQuery(src) {
@@ -58,6 +69,9 @@ function publicJS() {
 
 module.exports = {
   render,
+  zoomable,
+  // Runs when the blog's Zoomer setting is off too (see render)
+  alwaysRender: true,
   publicJS: publicJS(),
   isDefault: false,
   category: "images",

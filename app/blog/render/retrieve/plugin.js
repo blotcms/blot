@@ -1,11 +1,12 @@
 const Plugins = require("build/plugins");
 const asRetriever = require("../../lib/asRetriever");
+const templatePlugins = require("./helpers/templatePlugins");
 
 module.exports = asRetriever(function (req, res) {
   let requested = (req.retrieve && req.retrieve.plugin) || {};
   const response = {};
   const pluginList = Plugins.list || {};
-  const blogPlugins = (req.blog && req.blog.plugins) || {};
+  const blogPlugins = templatePlugins(req.blog, req.template);
 
   if (requested === true || typeof requested !== "object") requested = {};
 

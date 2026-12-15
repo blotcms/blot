@@ -44,6 +44,21 @@ describe("build", function () {
     await this.buildAndCheck({ path, contents }, { html });
   });
 
+  it("marks wide images for zoom even when the blog's Zoomer setting is off", async function () {
+    const path = "/zoom.html";
+    const contents =
+      '<p><img src="https://example.com/a.jpg" width="500"></p>' +
+      '<p><img src="https://example.com/b.jpg" width="100"></p>';
+
+    await folder.write(this.blog.id, path, contents);
+
+    this.blog.plugins.zoom = { enabled: false, options: {} };
+
+    const entry = await buildEntry(this.blog, path);
+
+    expect(entry.html.match(/data-action="zoom"/g).length).toEqual(1);
+  });
+
   it("defaults embedded media preload to metadata", async function () {
     const path = "/media.txt";
     const contents = [
