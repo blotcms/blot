@@ -27,6 +27,10 @@ const PAGE = "/sites/account/subscription/restart/paypal";
 // moment away can have passed by the time the customer approves
 const MIN_DELAY_MS = 10 * 60 * 1000;
 
+// How far past the date this page offers a subscription's start may be,
+// for PayPal's rounding: any later and the customer moved it
+const START_SLACK_MS = 60 * 60 * 1000;
+
 // A PayPal customer whose subscription has stopped, cancelled or expired
 // (models/user/extend). Not one behind on payments, which has the overdue
 // payment page, nor one whose plan is a live Stripe subscription.
@@ -53,6 +57,15 @@ function planFor(user) {
   }
 
   return null;
+}
+
+// Whether the new subscription starts no later than this page offered: the
+// old one's paid period's end, or now for an account whose period is over
+function startsInTime(user, paypal, now) {
+  const starts = Date.parse(paypal.start_time);
+  if (!starts) return false;
+  const offered = startFor(user, now) || now;
+  return starts <= offered + START_SLACK_MS;
 }
 
 // How many sites the new subscription pays for: every site on the account
@@ -133,9 +146,13 @@ RestartPaypal.get("/approved", async function (req, res, next) {
   if (req.user.paypal && req.user.paypal.id === id)
     return res.message("/sites/account", "Restarted your subscription");
 
-  // For fewer sites than the account has (the page's quantity edited):
-  // cancel it rather than let it bill the wrong amount
-  if (!(parseInt(paypal.quantity, 10) >= quantityFor(req.user))) {
+  // For fewer sites than the account has, or starting later than the old
+  // subscription's paid period ends (the page edited): cancel it rather
+  // than let it bill the wrong amount or reopen the account unpaid
+  if (
+    !(parseInt(paypal.quantity, 10) >= quantityFor(req.user)) ||
+    !startsInTime(req.user, paypal, Date.now())
+  ) {
     try {
       await cancel(id);
     } catch (err) {
@@ -208,3 +225,4 @@ module.exports = RestartPaypal;
 module.exports.canRestart = canRestart;
 module.exports.planFor = planFor;
 module.exports.startFor = startFor;
+module.exports.startsInTime = startsInTime;

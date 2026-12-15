@@ -5,6 +5,7 @@ const plans = require("models/plans");
 const config = require("config");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = () => new Date().toISOString();
 
 function handler(path) {
   const layer = RestartPaypal.stack.find(
@@ -73,12 +74,7 @@ describe("restarting a PayPal subscription", function () {
     uid: "uid",
     blogs: ["blog_1"],
     paypalCanRestart: true,
-    paypal: {
-      id: "I-OLD",
-      status: "CANCELLED",
-      plan_id: planID,
-      custom_id: "uid",
-    },
+    paypal: { id: "I-OLD", status: "CANCELLED", plan_id: planID },
   });
 
   describe("the new subscription's start", function () {
@@ -122,6 +118,8 @@ describe("restarting a PayPal subscription", function () {
       status: "ACTIVE",
       plan_id: planID,
       custom_id: "uid",
+      quantity: "1",
+      start_time: NOW(),
     };
     paypalAnswers(subscription);
 
@@ -139,6 +137,7 @@ describe("restarting a PayPal subscription", function () {
       plan_id: planID,
       custom_id: "uid",
       quantity: "1",
+      start_time: NOW(),
     });
 
     const result = await approve(user(), "I-NEW");
@@ -183,6 +182,7 @@ describe("restarting a PayPal subscription", function () {
       plan_id: planID,
       custom_id: "uid",
       quantity: "1",
+      start_time: NOW(),
     });
     const restarted = user();
     restarted.paypalCanRestart = false;
@@ -204,6 +204,7 @@ describe("restarting a PayPal subscription", function () {
       plan_id: planID,
       custom_id: "uid",
       quantity: "1",
+      start_time: NOW(),
     });
     const restarted = user();
     restarted.paypalCanRestart = false;
@@ -224,6 +225,7 @@ describe("restarting a PayPal subscription", function () {
       plan_id: planID,
       custom_id: "uid",
       quantity: "1",
+      start_time: NOW(),
     });
     const conflict = new Error("This subscription is in use.");
     conflict.code = "EEXISTS";
@@ -243,11 +245,34 @@ describe("restarting a PayPal subscription", function () {
       plan_id: planID,
       custom_id: "uid",
       quantity: "1",
+      start_time: NOW(),
     });
     const several = user();
     several.blogs = ["blog_1", "blog_2"];
 
     const result = await approve(several, "I-NEW");
+
+    expect(User.set).not.toHaveBeenCalled();
+    expect(cancelled().length).toBe(1);
+    expect(result.message instanceof Error).toBe(true);
+  });
+
+  it("cancels a subscription moved to start after the paid period", async function () {
+    paypalAnswers({
+      id: "I-NEW",
+      status: "ACTIVE",
+      plan_id: planID,
+      custom_id: "uid",
+      quantity: "1",
+      start_time: new Date(Date.now() + 30 * DAY_MS).toISOString(),
+    });
+    const inPeriod = user();
+    inPeriod.paypal.billing_info = {
+      last_payment: { time: new Date(Date.now() - 20 * DAY_MS).toISOString() },
+      next_billing_time: new Date(Date.now() + 10 * DAY_MS).toISOString(),
+    };
+
+    const result = await approve(inPeriod, "I-NEW");
 
     expect(User.set).not.toHaveBeenCalled();
     expect(cancelled().length).toBe(1);
@@ -269,6 +294,19 @@ describe("restarting a PayPal subscription", function () {
       expect(lifecycle.paypalPeriodEndAtMs(restarted)).toBe(Date.parse(starts));
       expect(lifecycle.shouldDisableFromPaypalSubscription(restarted)).toBe(
         false
+      );
+    });
+
+    it("stays paid up to its start once that date has passed", function () {
+      const started = new Date(Date.now() - 2 * DAY_MS).toISOString();
+      const restarted = {
+        id: "I-NEW",
+        status: "CANCELLED",
+        start_time: started,
+        status_update_time: new Date(Date.now() - 9 * DAY_MS).toISOString(),
+      };
+      expect(lifecycle.paypalPeriodEndAtMs(restarted)).toBe(
+        Date.parse(started)
       );
     });
 

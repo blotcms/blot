@@ -58,13 +58,14 @@ function stripePeriodEndAtMs(subscription) {
 function paypalPeriodEndAtMs(paypal) {
   if (!paypal) return null;
 
-  // A subscription that hasn't started yet (one that restarted a cancelled
-  // one, dashboard/account/restart-paypal) is paid up to its start by the
-  // one it replaced, even once cancelled
+  // A subscription that restarted a cancelled one starts when the old one's
+  // paid period ends (dashboard/account/restart-paypal), so until it has
+  // taken a payment it is paid up to its start, even cancelled before then
+  // and after that date has passed
   var startMs = toMs(paypal.start_time);
   var endMs = paypalBilledUntilMs(paypal);
-  if (startMs && startMs > Date.now() && !(endMs && endMs > startMs))
-    return startMs;
+  var paid = paypal.billing_info && paypal.billing_info.last_payment;
+  if (startMs && !paid && !(endMs && endMs > startMs)) return startMs;
 
   return endMs;
 }
