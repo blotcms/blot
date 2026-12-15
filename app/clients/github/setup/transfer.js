@@ -6,6 +6,7 @@ const api = require("../api");
 const database = require("../database");
 const commitChanges = require("../commit");
 const pull = require("../sync/pull");
+const sync = require("../sync");
 const { blotFiles, MAX_FILE_BYTES } = require("./files");
 
 // The first copy between a site's folder and its folder in the repository,
@@ -22,7 +23,7 @@ const { blotFiles, MAX_FILE_BYTES } = require("./files");
 //
 // It runs under the folder lock, in the background: callers don't wait for
 // it (start() below), and it never rejects. It ends with preparing and error
-// cleared, or, if it failed, preparing cleared and error SETUP_FAILED, which
+// cleared and one more sync (for a push while it ran), or, if it failed, preparing cleared and error SETUP_FAILED, which
 // the site's page shows with a Try again button (routes/dashboard.js). A
 // disconnect meanwhile seizes the lock and drops the record: that is not a
 // failure, and the record is left as the disconnect left it.
@@ -38,6 +39,7 @@ const settings = { lockRetryMs: 5000 };
 const steps = {
   pull: (...args) => pull(...args),
   commit: (...args) => commitChanges(...args),
+  sync: (blogID) => sync.followUps.run(blogID),
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -77,16 +79,28 @@ async function transfer(blogID, direction) {
     return;
   }
 
-  await mark({ preparing: 0, error: "" });
+  if (!(await mark({ preparing: 0, error: "" }))) return;
+
+  // A push while the copy ran wasn't synced (sync/index.js skips a site in
+  // setup), and the copy read the tip as it started: sync once more, through
+  // the follow-ups, so a sync holding the lock leaves this one for later
+  try {
+    await steps.sync(blogID);
+  } catch (err) {
+    log(blogID, "Sync after setup failed", err);
+  }
 
   // Only a site still being set up: a disconnect has dropped the record, and
-  // saving to it would bring a part of it back
+  // saving to it would bring a part of it back. Resolves to whether it saved.
   async function mark(changes) {
     try {
       const record = await database.get(blogID);
-      if (record && record.preparing) await database.set(blogID, changes);
+      if (!record || !record.preparing) return false;
+      await database.set(blogID, changes);
+      return true;
     } catch (err) {
       log(blogID, "Could not save the end of setup", err);
+      return false;
     }
   }
 }
@@ -95,8 +109,8 @@ async function copy(blogID, direction, folder) {
   const { signal } = folder;
 
   if (direction === "none") {
-    // Nothing to download, and the folder may not be in the repository yet,
-    // which a pull would take for a folder that has gone missing
+    // Both sides are empty and the folder may not be in the repository yet:
+    // nothing to download, only the tip to record
     const record = await database.get(blogID);
     const token = await api.installationToken(record.installation_id, {
       signal,
@@ -132,6 +146,7 @@ async function copy(blogID, direction, folder) {
     queue: folder.queue,
     expect: folder.expect,
     full: true,
+    setup: true,
   });
 
   // A pull that can't read the repository saves that on the record and

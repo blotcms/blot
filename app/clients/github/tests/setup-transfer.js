@@ -92,6 +92,7 @@ describe("github setup: what to copy and the transfer", function () {
   describe("transfer", function () {
     beforeEach(function () {
       spyOn(transfer.steps, "pull").and.returnValue(Promise.resolve({}));
+      spyOn(transfer.steps, "sync").and.returnValue(Promise.resolve());
     });
 
     it("pulls everything from GitHub", async function () {
@@ -100,6 +101,7 @@ describe("github setup: what to copy and the transfer", function () {
       const [blogID, options] = transfer.steps.pull.calls.mostRecent().args;
       expect(blogID).toBe(this.blog.id);
       expect(options.full).toBe(true);
+      expect(options.setup).toBe(true);
       expect(typeof options.queue).toBe("function");
 
       const record = await database.get(this.blog.id);
@@ -170,6 +172,30 @@ describe("github setup: what to copy and the transfer", function () {
       expect(record.preparing).toBe(0);
     });
 
+    it("syncs once more after it finishes, for a push while it ran", async function () {
+      transfer.steps.pull.and.callFake(async () => {
+        // Still in setup while the copy runs, so a push isn't synced yet
+        expect(transfer.steps.sync).not.toHaveBeenCalled();
+        return {};
+      });
+
+      await transfer(this.blog.id, "github");
+
+      expect(transfer.steps.sync).toHaveBeenCalledTimes(1);
+      expect(transfer.steps.sync).toHaveBeenCalledWith(this.blog.id);
+      expect((await database.get(this.blog.id)).preparing).toBe(0);
+    });
+
+    it("doesn't sync after it fails", async function () {
+      transfer.steps.pull.and.callFake(async function () {
+        throw new Error("boom");
+      });
+
+      await transfer(this.blog.id, "github");
+
+      expect(transfer.steps.sync).not.toHaveBeenCalled();
+    });
+
     it("saves SETUP_FAILED when it fails", async function () {
       // Rejected only when called, not unhandled while the transfer starts
       transfer.steps.pull.and.callFake(async function () {
@@ -203,6 +229,7 @@ describe("github setup: what to copy and the transfer", function () {
       await transfer(this.blog.id, "github");
 
       expect(await database.get(this.blog.id)).toBe(null);
+      expect(transfer.steps.sync).not.toHaveBeenCalled();
     });
   });
 });
