@@ -1,0 +1,30 @@
+const database = require("./database");
+const pull = require("./sync/pull");
+
+// Resync from the site's Folder page: compares every file in the repository
+// with the folder, downloads what differs and removes what GitHub no longer
+// has. Called with the folder lock held (app/dashboard/site/client.js). publish
+// is the sync's status, update builds each changed path straight away, and
+// signal stops it when the site is disconnected. Resolves to the walk's
+// summary, which the dashboard checks for changes (a missed push).
+//
+// A site with no repository yet has nothing to resync: it is refused with
+// GITHUB_NOT_CONNECTED, which the dashboard shows as the status.
+module.exports = async function resync(blogID, publish, update, signal) {
+  const record = await database.get(blogID);
+
+  if (!record || !record.repo_id) {
+    const err = new Error(
+      "Choose a repository on GitHub before syncing this site"
+    );
+    err.code = "GITHUB_NOT_CONNECTED";
+    throw err;
+  }
+
+  return pull(blogID, {
+    status: publish,
+    signal,
+    queue: update,
+    full: true,
+  });
+};

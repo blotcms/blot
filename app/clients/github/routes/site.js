@@ -11,8 +11,12 @@ const events = require("clients/github/events");
 // more is refused with 413) and its X-Hub-Signature-256 checked against the
 // App's webhook secret before anything else: 401 when it is missing or
 // wrong, 400 when the body isn't JSON. GitHub gets its 200 before the event
-// is handled (events/index.js), so a slow sync can't time the delivery out,
-// and a handler's error never reaches GitHub or the process.
+// is handled (events/index.js), so a slow handler can't time the delivery
+// out, and a handler's error never reaches GitHub or the process. A push is
+// the exception: it is answered once the follow-ups for the sites it touches
+// are left in Redis (at most about three seconds), so a process that dies
+// before it has synced them doesn't lose the push. The syncs themselves are
+// not waited for.
 //
 // The OAuth callback (GET /authenticate) arrives in step 1 of #3354.
 const site = express.Router();
@@ -61,14 +65,21 @@ site.post("/webhook", function (req, res) {
       return res.sendStatus(400);
     }
 
-    res.sendStatus(200);
-
-    // dispatch never rejects: it logs a handler's error itself
-    events.dispatch({
+    const delivery = {
       event: String(req.headers["x-github-event"] || ""),
       delivery: String(req.headers["x-github-delivery"] || ""),
       payload,
-    });
+    };
+
+    // dispatch never rejects: it logs a handler's error itself
+    if (delivery.event === "push") {
+      Promise.resolve(events.dispatch(delivery)).then(function () {
+        res.sendStatus(200);
+      });
+    } else {
+      res.sendStatus(200);
+      events.dispatch(delivery);
+    }
   });
 });
 

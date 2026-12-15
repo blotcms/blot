@@ -6,6 +6,8 @@ module.exports = {
   disconnect: require("./disconnect"),
   remove: require("./remove"),
   write: require("./write"),
+  init: require("./init"),
+  resync: require("./resync"),
   site_routes: require("./routes").site,
   dashboard_routes: require("./routes").dashboard,
 };
