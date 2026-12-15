@@ -268,7 +268,20 @@ describe("pluginHTML", function () {
     expect(body).toContain(".katex");
   });
 
-  it("injects image zoom CSS and JS into app_css and app_js", async function () {
+  it("injects image zoom CSS and JS when the template turns it on", async function () {
+    await this.template(
+      { "style.css": "{{{app_css}}}", "script.js": "{{{app_js}}}" },
+      { locals: { image_zoom: true } }
+    );
+
+    const bodyCSS = await this.text("/style.css");
+    expect(bodyCSS).toContain(".zoom-img");
+
+    const bodyJS = await this.text("/script.js");
+    expect(bodyJS).toContain("zoom-overlay");
+  });
+
+  it("leaves image zoom out when only the old site setting is on", async function () {
     const plugins = { ...this.blog.plugins, zoom: { enabled: true } };
     await this.blog.update({ plugins });
 
@@ -277,10 +290,7 @@ describe("pluginHTML", function () {
       "script.js": "{{{app_js}}}",
     });
 
-    const bodyCSS = await this.text("/style.css");
-    expect(bodyCSS).toContain(".zoom-img");
-
-    const bodyJS = await this.text("/script.js");
-    expect(bodyJS).toContain("zoom-overlay");
+    expect(await this.text("/style.css")).not.toContain(".zoom-img");
+    expect(await this.text("/script.js")).not.toContain("zoom-overlay");
   });
 });

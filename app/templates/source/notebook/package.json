@@ -2,7 +2,7 @@
   "name": "Notebook",
   "popularity": 60,
   "locals": {
-    "image_zoom": true,
+    "image_zoom": false,
     "page_size": 20,
     "hide_dates": false,
     "date_display": "dddd, MMMM D, YYYY",
