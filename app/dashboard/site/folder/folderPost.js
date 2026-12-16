@@ -241,4 +241,3 @@ function isSyntheticDependency(dependency) {
 }
 
 module.exports = getFolderPost;
-module.exports.folderPostInfoFor = folderPostInfoFor;

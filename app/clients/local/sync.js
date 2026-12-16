@@ -192,4 +192,4 @@ async function seed(blogID, dir) {
   return count;
 }
 
-module.exports = { syncPath, reconcile, seed, listSource };
+module.exports = { syncPath, reconcile, seed };
