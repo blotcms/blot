@@ -74,6 +74,9 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
+Honour Dropbox's Retry-After header
+- Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
