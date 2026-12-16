@@ -188,10 +188,12 @@ module.exports = async function readFromFolder(blogID, dir) {
 // The file's bytes (its SHA-1, from the folder's index) and the view's
 // settings in package.json, which together make the view. Null when the index
 // has no hash, so the file is read.
+// "text:" was added when binary files stopped being saved as views, so each
+// view is read once more and one saved from a binary file before is dropped
 function fingerprint(stat, settings) {
   if (!stat.sha1) return null;
 
-  return stat.sha1 + ":" + hash(JSON.stringify(settings || null));
+  return "text:" + stat.sha1 + ":" + hash(JSON.stringify(settings || null));
 }
 
 // Never rejects: resolves to { error, views, enabled }, where views and
