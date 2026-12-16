@@ -76,7 +76,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes a blog with more keys than one batch deletes", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const count = remove.UNLINK_SIZE * 2 + 10;
     const multi = client.multi();
     const unlink = spyOn(client, "unlink").and.callThrough();
@@ -133,7 +133,7 @@ describe("Blog.remove", function () {
 
   it("disconnects a disabled blog's client without enabling it", async function () {
     const Blog = require("../index");
-    const clients = require("clients");
+    const clients = require("../../../clients");
     const set = require("../set");
     const seen = [];
     const disconnect = clients.git.disconnect;
