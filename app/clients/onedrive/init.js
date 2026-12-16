@@ -12,6 +12,7 @@ const folderLock = require("sync/lock");
 const config = require("config");
 const database = require("./database");
 const subscriptions = require("./subscriptions");
+const startPolling = require("./poll");
 const getHealth = require("./getHealth");
 const { issueFromAccount } = require("./util/classifyError");
 
@@ -202,6 +203,9 @@ const validateAllBlogs = async ({ hour = new Date().getUTCHours() } = {}) => {
       const account = await database.get(blogID);
       if (!account) continue;
 
+      // Sites connected before the poller's list existed
+      await database.addBlog(blogID);
+
       if (account.transfer_pending === true) {
         if (canResumeTransfer(account)) transfersToResume.push(blogID);
         continue;
@@ -212,7 +216,8 @@ const validateAllBlogs = async ({ hour = new Date().getUTCHours() } = {}) => {
       checkedBlogs += 1;
 
       // The subscription lasts a month and is renewed every few hours: this
-      // only mends one that was lost
+      // only mends one that was lost. An account Microsoft refuses one is
+      // polled (poll.js) and asked again daily.
       phase = "subscription";
       await subscriptions.ensure(blogID).catch((err) => {
         console.error(
@@ -397,6 +402,11 @@ module.exports = async function init() {
   scheduleExclusive("onedrive-validation", "15 * * * *", () =>
     validateAllBlogs()
   );
+
+  // Asks OneDrive what changed for each site without a subscription, in one
+  // process at a time
+  const polling = startPolling();
+  drain.onStart(() => polling.stop());
 
   // Once per unit per deploy, as for Dropbox
   // Not awaited: it can run for hours
