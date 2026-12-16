@@ -1,5 +1,5 @@
 const clfdate = require("../helper/clfdate");
-const heapStats = require("../helper/heapStats");
+const heapStats = require("./heapStats");
 const heapEstimate = require("../models/cache/heapEstimate");
 
 // Counts garbage collections from boot, since setup requires this module then

@@ -184,7 +184,7 @@ module.exports = [
       "app/documentation/tools/typeset/**/*.js",
       "app/documentation/updates.js",
       "app/export/**/*.js",
-      "app/helper/egress/**/*.js",
+      "app/helper/screenshot/egress/**/*.js",
       "app/helper/email/**/*.js",
       "app/helper/lock/**/*.js",
       "app/helper/pane/lib/**/*.js",

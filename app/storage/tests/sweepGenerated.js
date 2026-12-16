@@ -4,7 +4,7 @@ describe("storage/sweep generated files", function () {
   const config = require("../../config");
   const client = require("../../models/client");
   const Blog = require("../../models/blog");
-  const bunnyStorage = require("../../helper/bunnyStorage");
+  const bunnyStorage = require("../bunnyStorage");
   const Keys = require("../../helper/transformer/keys");
   const assets = require("../assets");
   const s3 = require("../s3");
