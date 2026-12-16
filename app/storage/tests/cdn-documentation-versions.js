@@ -5,7 +5,6 @@ describe("cdn serving versioned documentation files", function () {
   const Express = require("express");
   const fs = require("fs-extra");
   const { join } = require("path");
-  const fetch = require("node-fetch");
   const config = require("../../config");
   const cdnURL = require("../../documentation/tools/cdn-url-helper");
 

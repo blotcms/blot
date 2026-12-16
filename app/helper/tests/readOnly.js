@@ -1,6 +1,5 @@
 describe("readOnly", function () {
   const Express = require("express");
-  const fetch = require("node-fetch");
   const readOnly = require("../readOnly");
 
   global.test.timeout(15 * 1000);

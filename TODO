@@ -228,7 +228,7 @@ Switch to structured logging
 - Fix this: 879 console.log calls in non-test app code, and no structured logging. Several of your skills exist mainly to grep and rebuild meaning from free-text logs ([STATS], [SLOW-FILL], [folder-asset]). Structured logs plus a metrics backend would make most of them unnecessary.
 
 Drop duplicate libraries
-- Unify this: Duplicated libraries: node-fetch alongside native fetch, moment throughout, and some scripts require request, which isn’t in package.json.
+- Unify this: Duplicated libraries: node-fetch alongside native fetch (node-fetch is left only where the Dropbox SDK, nock or a keep-alive agent needs it: the Dropbox and OneDrive clients, the GitHub API client, the oEmbed plugins and the webhook relay), moment throughout, and some scripts require request, which isn’t in package.json.
 
 Gather configuration in one place
 - Unify this: Scattered config: about 101 environment variables, and 14 files read process.env directly.

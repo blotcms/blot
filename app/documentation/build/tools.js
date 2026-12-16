@@ -34,8 +34,6 @@ const renderTemplate = async (name, data, destination) => {
   await fs.outputFile(outputDirectory + "/" + (destination || name), result);
 };
 
-const fetch = require("node-fetch");
-
 const fetchIcon = async (link, name, icon) => {
   const existingIcon = fs
     .readdirSync(toolsDirectory + "/icons")
@@ -104,7 +102,7 @@ const fetchIcon = async (link, name, icon) => {
       return null;
     }
 
-    const iconBuffer = await iconResponse.buffer();
+    const iconBuffer = Buffer.from(await iconResponse.arrayBuffer());
     console.log(
       clfdate(),
       "Documentation build: Read tool icon response",

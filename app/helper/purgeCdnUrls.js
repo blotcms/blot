@@ -1,5 +1,4 @@
 const config = require("../config");
-const fetch = require("node-fetch");
 const Bottleneck = require("bottleneck");
 
 // Each purge waits for Bunny to reach every edge (async=false), about 7 s,
@@ -63,7 +62,7 @@ async function purgeUrlWithRetries(urlToPurge, quiet) {
       const res = await fetch(url, {
         method: "POST",
         headers: { AccessKey: config.bunny.secret },
-        timeout: TIMEOUT_MS,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
 
       if (res.status === 200) {

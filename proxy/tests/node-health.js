@@ -1,5 +1,4 @@
 const http = require("http");
-const fetch = require("node-fetch");
 const setup = require("./util/setup");
 
 // Routing around a blocked node-a (config/node_health.lua). Two stubs stand

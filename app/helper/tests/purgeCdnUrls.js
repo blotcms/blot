@@ -1,10 +1,8 @@
 const config = require("../../config");
 
 const purgeCdnUrlsPath = require.resolve("../purgeCdnUrls");
-const fetchModulePath = require.resolve("node-fetch");
 const bottleneckModulePath = require.resolve("bottleneck");
 
-const realFetch = require(fetchModulePath);
 const realBottleneck = require(bottleneckModulePath);
 
 function resetModule(modulePath, realExports) {
@@ -22,19 +20,8 @@ describe("purgeCdnUrls", function () {
   let scheduleSpy;
   let clockInstalled;
 
-  function loadWithMocks({ fetchImpl, bottleneckImpl } = {}) {
+  function loadWithMocks({ bottleneckImpl } = {}) {
     delete require.cache[purgeCdnUrlsPath];
-
-    if (fetchImpl) {
-      require.cache[fetchModulePath] = {
-        id: fetchModulePath,
-        filename: fetchModulePath,
-        loaded: true,
-        exports: fetchImpl,
-      };
-    } else {
-      resetModule(fetchModulePath, realFetch);
-    }
 
     if (bottleneckImpl) {
       require.cache[bottleneckModulePath] = {
@@ -52,14 +39,14 @@ describe("purgeCdnUrls", function () {
 
   beforeEach(function () {
     clockInstalled = false;
-    fetchSpy = jasmine.createSpy("fetch");
+    fetchSpy = spyOn(global, "fetch");
     scheduleSpy = jasmine.createSpy("schedule").and.callFake((job) => job());
 
     function FakeBottleneck() {
       this.schedule = scheduleSpy;
     }
 
-    loadWithMocks({ fetchImpl: fetchSpy, bottleneckImpl: FakeBottleneck });
+    loadWithMocks({ bottleneckImpl: FakeBottleneck });
 
     config.environment = "production";
     config.bunny = { secret: "test-secret" };
@@ -73,7 +60,6 @@ describe("purgeCdnUrls", function () {
     config.environment = originalEnvironment;
     config.bunny = originalBunny;
 
-    resetModule(fetchModulePath, realFetch);
     resetModule(bottleneckModulePath, realBottleneck);
     delete require.cache[purgeCdnUrlsPath];
 
@@ -215,7 +201,7 @@ describe("purgeCdnUrls", function () {
       jasmine.objectContaining({
         method: "POST",
         headers: { AccessKey: "test-secret" },
-        timeout: 60000,
+        signal: jasmine.any(AbortSignal),
       })
     );
   });

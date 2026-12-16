@@ -1,7 +1,6 @@
 describe("github webhook", function () {
   const crypto = require("crypto");
   const express = require("express");
-  const fetch = require("node-fetch");
   const config = require("../../../config");
   const site = require("../routes/site");
   const events = require("../events");

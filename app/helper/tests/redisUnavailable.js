@@ -1,6 +1,5 @@
 describe("redisUnavailable", function () {
   const Express = require("express");
-  const fetch = require("node-fetch");
   const config = require("../../config");
   const {
     ClientOfflineError,

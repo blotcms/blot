@@ -1,5 +1,4 @@
 const config = require("../config");
-const fetch = require("node-fetch");
 
 // Bunny's Storage API, for the storage zone that holds the CDN's Perma-Cache
 // (see "Perma-Cache" in config/storage-bucket/README.md). The zone's

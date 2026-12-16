@@ -2,7 +2,6 @@ const express = require("express");
 const fs = require("fs-extra");
 const os = require("os");
 const path = require("path");
-const fetch = require("node-fetch");
 const multipart = require("../multipart");
 
 describe("multipart upload ownership", function () {

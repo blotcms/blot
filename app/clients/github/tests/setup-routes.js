@@ -1,8 +1,7 @@
 describe("github setup routes", function () {
   const express = require("express");
-  const fetch = require("node-fetch");
 
-  // node-fetch makes a redirect's location absolute: compare its path
+  // A redirect's location may be relative or absolute: compare its path
   function where(res) {
     const location = new URL(res.headers.get("location"), "http://x");
     return location.pathname + location.search;
