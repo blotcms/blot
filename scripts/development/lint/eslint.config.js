@@ -6,6 +6,52 @@ const js = require("@eslint/js");
 const globals = require("globals");
 const promise = require("eslint-plugin-promise");
 
+// The async library is gone (#2559): use async/await
+const NO_ASYNC_LIBRARY = {
+  selector: "CallExpression[callee.name='require'][arguments.0.value='async']",
+  message: "Use async/await instead of the async library.",
+};
+
+// Bare requires of app modules, such as require("helper/ensure"), resolve
+// only because NODE_PATH includes app/, which editors and other tools don't
+// follow. Require them by relative path instead; for code that already has
+// them, run scripts/development/codemods/relative-requires.js. The names are
+// app/'s top-level entries, none of which is also an installed package: if
+// one ever is, the package wins and its name must come off this list.
+const APP_ENTRIES = [
+  "blog",
+  "build",
+  "cdn",
+  "clients",
+  "config",
+  "configure-local-blogs",
+  "dashboard",
+  "documentation",
+  "export",
+  "helper",
+  "models",
+  "request-logger",
+  "sandbox",
+  "scheduler",
+  "server",
+  "setup",
+  "site",
+  "storage",
+  "sync",
+  "templates",
+  "views",
+];
+// esquery's regular expressions can't hold a "/", hence \x2F
+const BARE_APP_SPECIFIER = `/^(${APP_ENTRIES.join("|")})(\\x2F|$)/`;
+const NO_BARE_APP_REQUIRES = [
+  "CallExpression[callee.name='require']",
+  "CallExpression[callee.object.name='require'][callee.property.name='resolve']",
+].map((call) => ({
+  selector: `${call} > Literal.arguments:first-child[value=${BARE_APP_SPECIFIER}]`,
+  message:
+    "Require app modules by relative path: a bare one resolves only through NODE_PATH.",
+}));
+
 module.exports = [
   {
     ignores: [
@@ -52,14 +98,10 @@ module.exports = [
       ],
       // `try { ... } catch (e) {}` is the idiom for best-effort cleanup
       "no-empty": ["error", { allowEmptyCatch: true }],
-      // The async library is gone (#2559): use async/await
       "no-restricted-syntax": [
         "error",
-        {
-          selector:
-            "CallExpression[callee.name='require'][arguments.0.value='async']",
-          message: "Use async/await instead of the async library.",
-        },
+        NO_ASYNC_LIBRARY,
+        ...NO_BARE_APP_REQUIRES,
       ],
     },
   },
@@ -178,6 +220,17 @@ module.exports = [
     ],
     plugins: { promise },
     rules: { "promise/prefer-await-to-callbacks": "error" },
+  },
+
+  // Copied into the app container on their own, where only NODE_PATH finds
+  // app modules (relative-requires.js leaves them alone too)
+  {
+    files: [
+      "proxy/e2e/seed-blog.js",
+      "proxy/e2e/seed-git.js",
+      "proxy/e2e/seed-user.js",
+    ],
+    rules: { "no-restricted-syntax": ["error", NO_ASYNC_LIBRARY] },
   },
 
   // ES modules: the macserver's package.json sets "type": "module"
