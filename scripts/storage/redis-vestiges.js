@@ -7,15 +7,6 @@
 //
 // Subcommands, and what each removes (why it is safe):
 //
-//   deleted-entries  gives deleted entries with no TTL the TTL Entry.set gives
-//                    a deleted entry, and scores them in the blog's "deleted"
-//                    list, so sweepExpiredDeleted removes their ids from the
-//                    lists once they expire (they predate that TTL). It pages
-//                    through each blog's "deleted" list and reads an entry
-//                    only when its TTL is -1; it never reads live entries. A
-//                    deleted entry missing from that list is not found (that
-//                    would mean reading every entry); Entry.set always adds
-//                    a deleted entry to it
 //   deleted-blogs    deletes blog:<id>:* and template:<id>:* of blogs which
 //                    are gone: not in the blogs set (or the set of removals
 //                    in progress) and with no info, or with an info hash which
@@ -37,8 +28,6 @@
 //                    are never used again. Looked at again 5 seconds later,
 //                    since disconnect clears the client just before the
 //                    account
-//   dropbox-legacy   deletes the dropbox:<user id> sets of the old Dropbox
-//                    client (API v1 user IDs), which no code reads
 //   template-shares  deletes template:share:<id> when the template it names
 //                    has no metadata (the template was dropped)
 //   permalinks       deletes blog:<id>:url:<url> keys whose entry key is gone,
@@ -56,12 +45,6 @@
 //                    domains which have one), or is a subdomain of the host,
 //                    which the wildcard certificate covers. Only :latest is
 //                    deleted, it is the only auto-ssl key we can see in proxy/
-//   ssl-history      deletes ssl:<domain>:<13 digit time> strings, the old
-//                    certificate versions an old lua-resty-auto-ssl kept
-//                    (2017-2020). The auto-ssl we vendor (proxy/Dockerfile)
-//                    reads only ssl:<domain>:latest; the name must end in
-//                    exactly 13 digits, so :latest, :challenge:*, the locks
-//                    and ssl:renewal-pass-lock are never matched
 //   ssl-challenges   deletes ssl:<domain>:challenge:<token> strings with no
 //                    TTL, the ACME tokens auto-ssl leaves when an issuance
 //                    fails (it sets no expiry; new ones get a TTL and expire
@@ -86,20 +69,10 @@
 //                    writes both in one multi, so one being created is seen
 //                    with both). A uid with a record but not in the uids
 //                    set is not touched, its ID is printed for review
-//   legacy           deletes the keys of removed code: image:dimensions:*,
-//                    switch-blog-id-format:*, sync:again:*, sync:lease:*,
-//                    keys of numeric blog IDs not in the blogs set
-//                    (blog:<digits>:*, the blog_
-//                    IDs never match) and blot:stats, analytics:all,
-//                    analytics:today, blot:backups:daily, blot:backups:hourly
-//                    and storage:folder:mirror:complete. Nothing reads or
-//                    writes them (user remove still deletes sync:lease and
-//                    sync:again of a uid, which is harmless). Any type
 //   all              every subcommand above in turn
 //
-// The keys of removed features are not here: run remove-ignored-files.js and
-// remove-file-index-names.js on their own, they pace themselves and handle
-// the folder lock.
+// The keys of removed features are not here: run remove-ignored-files.js on
+// its own, it paces itself and handles the folder lock.
 //
 // --only <x> narrows a subcommand to one blog ID, account ID, share ID, hash
 // or domain: the part of the key pattern which would be a * (for tests, and
@@ -117,13 +90,9 @@ const entryKey = require("models/entry/key");
 const templateKey = require("models/template/key");
 const userKey = require("models/user/key");
 const folderLock = require("sync/lock");
-const {
-  DELETED_ENTRY_TTL_SECONDS,
-} = require("models/entries/sweepExpiredDeleted");
 const { expiryOf } = require("scheduler/check-ssl-certificates");
 
 const SCAN_COUNT = 100;
-const PAGE = 100;
 const PAGE_PAUSE_MS = 5;
 const BATCH = 200;
 const SAMPLE = 50;
@@ -205,128 +174,6 @@ function size(n) {
 
 function verb(apply, done, would) {
   return apply ? done : would;
-}
-
-// ---- deleted-entries ----
-
-// What Entry.set does for a deleted entry: the TTL on the key, and (Entry's
-// list assignment, models/entry/_assign.js) its id in the "deleted" list
-// scored with the time. The entry is read again first, so one saved again
-// since the scan is left alone, and again after, so one saved again in
-// between is put back as it was (no TTL, out of the "deleted" list).
-// Resolves "fixed", "restored" or null (left alone).
-async function fixDeletedEntry(blogID, key, id) {
-  if ((await client.type(key)) !== "string") return null;
-  if ((await client.ttl(key)) !== -1) return null;
-
-  const isDeleted = async () => {
-    try {
-      return JSON.parse(await client.get(key)).deleted === true;
-    } catch (err) {
-      return false;
-    }
-  };
-
-  if (!(await isDeleted())) return null;
-
-  const list = "blog:" + blogID + ":deleted";
-
-  await client
-    .multi()
-    .expire(key, DELETED_ENTRY_TTL_SECONDS)
-    .zAdd(list, { score: Date.now(), value: id })
-    .exec();
-
-  if (await isDeleted()) return "fixed";
-
-  // The file came back between the read and the write
-  await client.multi().persist(key).zRem(list, id).exec();
-
-  return "restored";
-}
-
-async function deletedEntries({ apply = false, only = "*" } = {}) {
-  const result = {
-    scanned: 0,
-    found: 0,
-    fixed: 0,
-    restored: 0,
-    estimatedBytes: 0,
-  };
-  const sample = sampler();
-  const ids = only === "*" ? await Blog.getAllIDs() : [only];
-
-  for (const blogID of ids) {
-    const list = "blog:" + blogID + ":deleted";
-
-    if ((await client.type(list)) !== "zset") continue;
-
-    // A snapshot of the ids, taken before any is re-scored: fixing an entry
-    // gives it a new score, which moves it within the sorted set and would
-    // shift pages read by rank
-    const all = await client.zRange(list, 0, -1);
-
-    for (let start = 0; start < all.length; start += PAGE) {
-      const members = all.slice(start, start + PAGE);
-
-      const keys = members.map((id) => entryKey.entry(blogID, id));
-      const multi = client.multi();
-      for (const key of keys) multi.ttl(key);
-      const ttl = await multi.exec();
-
-      result.scanned += members.length;
-
-      for (let i = 0; i < keys.length; i++) {
-        if (ttl[i] !== -1) continue;
-        if ((await client.type(keys[i])) !== "string") continue;
-
-        let entry;
-
-        try {
-          entry = JSON.parse(await client.get(keys[i]));
-        } catch (err) {
-          continue;
-        }
-
-        if (!entry || entry.deleted !== true) continue;
-
-        result.found++;
-        await sample.add(keys[i]);
-
-        if (!apply) continue;
-
-        const outcome = await fixDeletedEntry(blogID, keys[i], members[i]);
-
-        if (outcome === "fixed") result.fixed++;
-        if (outcome === "restored") result.restored++;
-      }
-
-      await pause(PAGE_PAUSE_MS);
-    }
-  }
-
-  result.estimatedBytes = sample.estimate(result.found);
-
-  console.log(
-    "deleted-entries: " +
-      result.found +
-      " deleted entries with no TTL, of " +
-      result.scanned +
-      " in the deleted lists, about " +
-      size(result.estimatedBytes) +
-      ". " +
-      verb(
-        apply,
-        "Gave " +
-          result.fixed +
-          " a TTL; " +
-          result.restored +
-          " had come back, left alone",
-        "Would give them a TTL"
-      )
-  );
-
-  return result;
 }
 
 // ---- deleted-blogs ----
@@ -547,37 +394,6 @@ async function dropboxAccounts({
       " of " +
       result.accounts +
       " Dropbox accounts belong to blogs on another client. " +
-      verb(apply, "Deleted " + result.deleted, "Would delete them")
-  );
-
-  return result;
-}
-
-// ---- dropbox-legacy ----
-
-const LEGACY_DROPBOX_SET = /^dropbox:[0-9]+$/;
-
-async function dropboxLegacy({ apply = false, only = "*" } = {}) {
-  const result = { found: 0, deleted: 0 };
-  const sample = sampler();
-
-  for await (const page of scan("dropbox:" + only)) {
-    const keys = (await ofType(page, "set")).filter((key) =>
-      LEGACY_DROPBOX_SET.test(key)
-    );
-
-    result.found += keys.length;
-    for (const key of keys) await sample.add(key);
-
-    if (apply && keys.length) result.deleted += await client.del(keys);
-  }
-
-  console.log(
-    "dropbox-legacy: " +
-      result.found +
-      " sets of the old Dropbox client, about " +
-      size(sample.estimate(result.found)) +
-      ". " +
       verb(apply, "Deleted " + result.deleted, "Would delete them")
   );
 
@@ -901,39 +717,6 @@ async function ssl({ apply = false, only = "*", now = Date.now() } = {}) {
   return result;
 }
 
-// ---- ssl-history ----
-
-const SSL_HISTORY = /^ssl:(.+):\d{13}$/;
-
-async function sslHistory({ apply = false, only = "*" } = {}) {
-  const result = { found: 0, deleted: 0, estimatedBytes: 0 };
-  const sample = sampler();
-
-  for await (const page of scan("ssl:" + only + ":*")) {
-    const keys = (await ofType(page, "string")).filter((key) =>
-      SSL_HISTORY.test(key)
-    );
-
-    result.found += keys.length;
-    for (const key of keys) await sample.add(key);
-
-    if (apply && keys.length) result.deleted += await client.del(keys);
-  }
-
-  result.estimatedBytes = sample.estimate(result.found);
-
-  console.log(
-    "ssl-history: " +
-      result.found +
-      " old certificate versions, about " +
-      size(result.estimatedBytes) +
-      ". " +
-      verb(apply, "Deleted " + result.deleted, "Would delete them")
-  );
-
-  return result;
-}
-
 // ---- ssl-challenges ----
 
 const SSL_CHALLENGE = /^ssl:(.+):challenge:.+$/;
@@ -1207,94 +990,18 @@ async function removedUsers({
   return result;
 }
 
-// ---- legacy ----
-
-const LEGACY_PREFIXES = [
-  "image:dimensions:",
-  "switch-blog-id-format:",
-  "sync:again:",
-  "sync:lease:",
-];
-const LEGACY_NUMERIC_BLOG = /^blog:(\d+):/;
-const LEGACY_EXACT = [
-  "blot:stats",
-  "analytics:all",
-  "analytics:today",
-  "blot:backups:daily",
-  "blot:backups:hourly",
-  "storage:folder:mirror:complete",
-];
-
-async function legacy({
-  apply = false,
-  only = "*",
-  exact = only === "*" ? LEGACY_EXACT : [],
-} = {}) {
-  const result = { found: 0, deleted: 0, estimatedBytes: 0 };
-  const sample = sampler();
-
-  async function take(keys) {
-    result.found += keys.length;
-    for (const key of keys) await sample.add(key);
-
-    if (apply && keys.length) result.deleted += await client.del(keys);
-  }
-
-  for (const prefix of LEGACY_PREFIXES)
-    for await (const page of scan(prefix + only)) await take(page);
-
-  // Numeric IDs only: blog_ IDs and blog:SITE:* never match the regex. One
-  // still in the blogs set is left alone
-  for await (const page of scan(
-    "blog:" + (only === "*" ? "[0-9]*" : only + ":*")
-  )) {
-    const keys = [];
-
-    for (const key of page) {
-      const match = LEGACY_NUMERIC_BLOG.exec(key);
-      if (match && !(await client.sIsMember(Blog.key.ids, match[1])))
-        keys.push(key);
-    }
-
-    await take(keys);
-  }
-
-  const present = [];
-
-  for (const key of exact) if (await client.exists(key)) present.push(key);
-
-  await take(present);
-
-  result.estimatedBytes = sample.estimate(result.found);
-
-  console.log(
-    "legacy: " +
-      result.found +
-      " keys of removed code, about " +
-      size(result.estimatedBytes) +
-      ". " +
-      verb(apply, "Deleted " + result.deleted, "Would delete them")
-  );
-
-  return result;
-}
-
 const SUBCOMMANDS = {
-  "deleted-entries": deletedEntries,
   "deleted-blogs": deletedBlogs,
   "dropbox-members": dropboxMembers,
   "dropbox-accounts": dropboxAccounts,
-  "dropbox-legacy": dropboxLegacy,
   "template-shares": templateShares,
   permalinks,
   rendered,
   // Before ssl, which keeps a certificate while its domain: key exists
   lookups,
   ssl,
-  "ssl-history": sslHistory,
   "ssl-challenges": sslChallenges,
   "removed-users": removedUsers,
-  legacy,
 };
 
 async function all(options) {
@@ -1335,20 +1042,16 @@ function parse(argv) {
 
 module.exports = {
   all,
-  deletedEntries,
   deletedBlogs,
   dropboxMembers,
   dropboxAccounts,
-  dropboxLegacy,
   templateShares,
   permalinks,
   rendered,
   ssl,
-  sslHistory,
   sslChallenges,
   lookups,
   removedUsers,
-  legacy,
 };
 
 if (require.main === module) {
