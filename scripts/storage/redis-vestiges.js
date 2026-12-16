@@ -71,9 +71,6 @@
 //                    set is not touched, its ID is printed for review
 //   all              every subcommand above in turn
 //
-// The keys of removed features are not here: run remove-ignored-files.js on
-// its own, it paces itself and handles the folder lock.
-//
 // --only <x> narrows a subcommand to one blog ID, account ID, share ID, hash
 // or domain: the part of the key pattern which would be a * (for tests, and
 // for trying a run on one blog).

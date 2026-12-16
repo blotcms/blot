@@ -880,13 +880,10 @@
   "scripts/billing/tests/reconcile.js": 0.0,
   "scripts/deploy": 0,
   "scripts/deploy/verify-container/tests/index.js": 0.1,
-  "scripts/entry/tests/compact-entries.js": 0.2,
-  "scripts/entry/tests/mark-zoom-images.js": 0.4,
   "scripts/storage/tests/assets-of-removed-files.js": 1.2,
   "scripts/storage/tests/flag-placeholders.js": 0.2,
   "scripts/storage/tests/rebuild-file-index.js": 0.2,
   "scripts/storage/tests/redis-vestiges.js": 2.9,
-  "scripts/storage/tests/remove-ignored-files.js": 0.2,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
   "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
   "scripts/template/tests/migrate-folder-legacy.js": 1.5
