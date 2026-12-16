@@ -148,6 +148,55 @@ describe("sync/fix/entry-ghosts", function () {
     ]);
   });
 
+  it("does not drop an entry whose id is the spelling its file is back under", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/Foo.txt", path: "/foo.txt" });
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/Foo.txt") return fileStat();
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      return "/Foo.txt";
+    });
+    spyOn(Entry, "get").and.callFake(async function (blogID, path) {
+      if (path === "/Foo.txt") return { id: "/Foo.txt", path: "/foo.txt" };
+    });
+    spyOn(Entry, "set").and.callFake(async function () {});
+    spyOn(Entry, "drop");
+
+    const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.drop).not.toHaveBeenCalled();
+    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/Foo.txt", {
+      path: "/Foo.txt",
+    });
+  });
+
+  it("rewrites only the first of two stale entries for the same file", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/posts/a.md", path: "/posts/a.md" });
+      await iterator({ id: "/POSTS/a.md", path: "/POSTS/a.md" });
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/Posts/a.md") return fileStat();
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      return "/Posts/a.md";
+    });
+    spyOn(Entry, "get").and.callFake(async function () {});
+    spyOn(Entry, "set").and.callFake(async function () {});
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/posts/a.md", {
+      path: "/Posts/a.md",
+    });
+    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/POSTS/a.md");
+  });
+
   it("does not move an entry onto a directory with the same name", async function () {
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator({ id: "/Notes.md", path: "/Notes.md" });

@@ -140,7 +140,7 @@ const YIELD_EVERY = 50;
 
 async function main(blog, options = {}) {
   let missing = [];
-  const edit = [];
+  let edit = [];
   const report = [];
   let count = 0;
   let live = 0;
@@ -213,12 +213,23 @@ async function main(blog, options = {}) {
 
   // An entry already stored at the path its file was found under is the
   // live one: this entry is a stale duplicate (a case-only rename whose
-  // delete was missed), to drop rather than rewrite into a second copy
-  for (let i = edit.length - 1; i >= 0; i--) {
-    const stored = await Entry.get(blog.id, edit[i].path);
-    if (stored && !stored.deleted) {
-      missing.push({ id: edit[i].id, path: edit[i].oldPath });
-      edit.splice(i, 1);
+  // delete was missed), to drop rather than rewrite into a second copy. The
+  // same goes for a second stale entry whose file another already claimed.
+  // An entry whose id is still its old spelling finds itself there: that is
+  // no duplicate
+  const claimed = new Set();
+  const edits = edit;
+  edit = [];
+  for (const item of edits) {
+    const target = pathNormalizer(item.path);
+    const stored = await Entry.get(blog.id, item.path);
+    const self =
+      stored && pathNormalizer(stored.id || "") === pathNormalizer(item.id);
+    if (claimed.has(target) || (stored && !stored.deleted && !self)) {
+      missing.push({ id: item.id, path: item.oldPath });
+    } else {
+      claimed.add(target);
+      edit.push(item);
     }
   }
 
@@ -226,7 +237,7 @@ async function main(blog, options = {}) {
 
   if (massDrop(missing.length, live) && !options.allowMassDrop) {
     for (const item of edit) {
-      await Entry.set(blog.id, item.oldPath, { path: item.path });
+      await Entry.set(blog.id, item.id || item.oldPath, { path: item.path });
     }
 
     const err = new Error(
@@ -253,7 +264,7 @@ async function main(blog, options = {}) {
   });
 
   for (const item of edit) {
-    await Entry.set(blog.id, item.oldPath, { path: item.path });
+    await Entry.set(blog.id, item.id || item.oldPath, { path: item.path });
   }
 
   for (const item of missing) {
