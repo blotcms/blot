@@ -17,7 +17,9 @@ The behaviours (ids as in index.js):
   case-rename  a folder renamed in case only (Posts -> posts) keeps its
                entries (lost in production on 15 Nov 2026, see
                app/sync/fix/entry-ghosts.js)
-  folder       a folder added or removed remotely brings or takes its files
+  folder-add   a folder added remotely brings its files
+  folder-remove
+               a folder removed remotely takes its files and their entries
   failure      a remote error on one file leaves no half state, frees the
                folder lock, and the client's own retry brings the file in
                once the remote recovers
@@ -100,4 +102,7 @@ Dropbox
               six times first, which the failure behaviour waits out.
   ignored     .dropbox and .dropbox.cache (macOS Icon\r files belong here
               but sync: see TODO, "Stop macOS folder icon files syncing")
-  pending     none
+  pending     folder-remove: Dropbox reports a removed folder as one deleted
+              entry, and the sync drops only that path's entry, so the posts
+              inside stay published until the hourly walk (see TODO,
+              "Unpublish the posts in a folder removed from Dropbox")

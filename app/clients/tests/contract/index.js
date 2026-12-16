@@ -146,8 +146,8 @@ const behaviours = [
   },
 
   {
-    id: "folder",
-    title: "a folder added or removed remotely brings or takes its files",
+    id: "folder-add",
+    title: "a folder added remotely brings its files",
     async run(t) {
       await change(t, async (remote) => {
         await remote.mkdir("/Photos");
@@ -156,6 +156,18 @@ const behaviours = [
       });
       await expectBuilt(t.blog.id, "/Photos/one.md", "One");
       await expectBuilt(t.blog.id, "/Photos/two.md", "Two");
+    },
+  },
+
+  {
+    id: "folder-remove",
+    title: "a folder removed remotely takes its files and their entries",
+    async run(t) {
+      await change(t, async (remote) => {
+        await remote.write("/Photos/one.md", post("One"));
+        await remote.write("/Photos/two.md", post("Two"));
+      });
+      await expectBuilt(t.blog.id, "/Photos/one.md", "One");
 
       await change(t, (remote) => remote.remove("/Photos"));
       await expectGone(t.blog.id, "/Photos/one.md");

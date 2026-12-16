@@ -137,6 +137,15 @@ module.exports = function createDropboxAdapter() {
     // syncing"). Add "/Icon\r" back with that fix.
     ignored: ["/.dropbox", "/.dropbox.cache/entry.md"],
 
-    pending: {},
+    pending: {
+      // Dropbox reports a removed folder as one deleted entry, without its
+      // files. The sync removes the folder from disk but queues only the
+      // folder's own path, and sync/update drops only the entry at that
+      // path, so the posts inside stay published until the hourly walk or
+      // Fix() (sync/fix/entry-ghosts.js) catches up. TODO: "Unpublish the
+      // posts in a folder removed from Dropbox".
+      "folder-remove":
+        "a removed folder's posts stay published (TODO: Unpublish the posts in a folder removed from Dropbox)",
+    },
   };
 };
