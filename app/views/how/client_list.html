@@ -25,6 +25,14 @@
     </a>
   </li>
   {{/selected.google-drive}}
+  {{^selected.onedrive}}
+  <li>
+    <a href="/how/sync/onedrive">
+      <span class="card-grid-logo"><img src="{{#cdn}}/images/sync/onedrive.svg{{/cdn}}" alt="" /></span>
+      <span class="card-grid-name">OneDrive</span>
+    </a>
+  </li>
+  {{/selected.onedrive}}
   {{^selected.git}}
   <li>
     <a href="/how/sync/git">
