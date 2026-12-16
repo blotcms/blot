@@ -71,8 +71,6 @@ function previewUrls(view, previewOrigin) {
   };
 }
 
-module.exports.previewUrls = previewUrls;
-
 // Determine the mode for the
 // text editor based on the file extension
 function editorMode(name) {

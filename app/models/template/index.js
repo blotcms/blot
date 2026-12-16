@@ -10,7 +10,6 @@ module.exports = {
   getView: require("./getView"),
   getViewByURL: require("./getViewByURL"),
   getViewsByURLs: require("./getViewsByURLs"),
-  hasExactView: require("./hasExactView"),
   setView: require("./setView"),
   dropView: require("./dropView"),
   getPartials: require("./getPartials"),
@@ -26,7 +25,6 @@ module.exports = {
   buildFromFolder: require("./buildFromFolder"),
   readFromFolder: require("./readFromFolder"),
   writeToFolder: require("./writeToFolder"),
-  renameLocalTemplate: require("./renameLocalTemplate"),
   removeFromFolder: require("./removeFromFolder"),
   removeEnabledFromAllTemplates: require("./removeEnabledFromAllTemplates"),
 

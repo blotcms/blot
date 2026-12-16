@@ -225,7 +225,6 @@ The Redis key generator. Methods:
 - `key.status(blogID)` → `"blog:{blogID}:status"`
 - `key.domain(domain)` → `"domain:{domain}"`
 - `key.ids` → `"blogs"` (the global set of all blog IDs)
-- `key.totalBlogs` → `"total:blogs"`
 
 ---
 
@@ -238,7 +237,6 @@ The Redis key generator. Methods:
 | `blog:{id}:status` | list | JSON-encoded status entries, newest first, capped at 2,000 |
 | `handle:{handle}` | string | Blog ID for the given handle |
 | `domain:{domain}` | string | Blog ID for the given custom domain |
-| `total:blogs` | string | Cumulative count of blogs ever created |
 
 ---
 
