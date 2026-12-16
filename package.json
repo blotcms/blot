@@ -104,7 +104,6 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "dir-compare": "5.0.0",
     "eslint": "10.15.0",
     "eslint-plugin-promise": "7.3.0",
     "faker": "4.1.0",
