@@ -25,13 +25,12 @@ function getShared() {
   // Before its first connection the client queues commands for up to
   // BOOT_QUEUE_MS (see models/redis), so subscribers wait that long too
   state.firstReady = new Promise(function (resolve, reject) {
-    const timer = setTimeout(function () {
+    const cancel = createRedisClient.afterBootGrace(function () {
       reject(new ClientOfflineError());
-    }, createRedisClient.BOOT_QUEUE_MS);
-    if (typeof timer.unref === "function") timer.unref();
+    });
 
     client.once("ready", function () {
-      clearTimeout(timer);
+      cancel();
       resolve();
     });
   });
