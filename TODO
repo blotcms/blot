@@ -74,6 +74,13 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
+Honour Dropbox's Retry-After header
+- Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
+
+Stop deploys dropping a rare connection during the handover
+- Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
+- Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -1612,6 +1619,10 @@ Point the dashboard QA scripts at the current local hosts
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the storage folder spec reading names with special characters on S3
+- 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
+- Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
 
 Stop the unit swap load test failing on one reset connection
 - 16 Dec 2026: `unit-swap-load-e2e`, step "Deploy under load, back, again, again onto itself, and a deploy that fails", failed at `b-to-a-warm` with "the load generator saw failed or wrong responses": one new connection reset before any response byte (`reset: 1`), every other count 0 and the other three swaps clean. On #3428 at 41f46c6f7 (swaps body-parser and colors for built-ins, nothing in the proxy or deploy): https://github.com/blotcms/blot/actions/runs/49844802644/job/153587762642

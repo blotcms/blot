@@ -1,20 +1,28 @@
-const https = require("https");
-const nodeFetch = require("node-fetch");
-
-// node-fetch v2 sends "Connection: close" without an agent, so every request
-// would pay for a new TLS handshake. An idle socket closes after 15 s, before
-// Microsoft closes it from its end.
-const agent = new https.Agent({ keepAlive: true, timeout: 15 * 1000 });
-
+// Node's fetch (undici) keeps connections alive between requests on its own.
+// A request with a stream body needs duplex: "half"; a response body is a
+// web stream (graph.js turns it into a Node stream for its callers).
 function fetch(url, options) {
   return fetch.impl(url, options);
 }
 
 // Specs replace impl with a mock and put it back afterwards
-fetch.impl = function (url, options) {
-  return nodeFetch(url, { agent, ...options });
-};
+fetch.impl = async function (url, options = {}) {
+  const init =
+    options.body && typeof options.body.pipe === "function"
+      ? { ...options, duplex: "half" }
+      : options;
 
-fetch.agent = agent;
+  try {
+    return await globalThis.fetch(url, init);
+  } catch (err) {
+    // A network failure is "TypeError: fetch failed" with the reason on
+    // err.cause: copy its code (ECONNRESET, ENOTFOUND...) to err.code, where
+    // node-fetch put it
+    if (err && !err.code && err.cause && typeof err.cause.code === "string") {
+      err.code = err.cause.code;
+    }
+    throw err;
+  }
+};
 
 module.exports = fetch;
