@@ -1652,10 +1652,6 @@ Stop app-e2e failing when the app container exits at start
 - 8 Dec 2026: in "Start the stack", `blot-proxy-e2e-app-1` exited (1) about 3 s after starting, before any test ran; the log shows no error from the app. Failed on master at 8a2272161 (#3263, which only turns HTTP/2 and HTTP/3 on in the proxy) and passed on a re-run: https://github.com/blotcms/blot/actions/runs/48154696509/job/147790782257
 - Investigate: the 16 Dec failure (master at 07761da9c, unit mode) was the :443 clash with GitHub's egress proxy on 127.0.0.2:443, now avoided by `PROXY_LISTEN_ADDRESSES`. If the app container still exits at start, `proxy/e2e/start-stack.sh` prints the logs and what holds the ports.
 
-Fix the multiple-source build specs timing out
-- 8 Dec 2026: `app/build/tests/multiple.js`, "aggregates convertible files inside a + folder" and "lets a later source file clear an earlier scalar value", both timed out after 5000 ms ("Async callback was not invoked"). Failed in test 1 (app/build shard, seed 19718) on #3258 at af3b8cc9f, which only changes proxy config: https://github.com/blotcms/blot/actions/runs/48067078777/job/147479792921
-- Investigate: which conversion in those specs is slow (Pandoc or the KaTeX plugin under load), and whether the shard's parallel lanes push them past the default timeout.
-
 Fix the restore spec timing out when run again from any step
 - 11 Dec 2026: `app/export/tests/restore.js`, "restore can run again from any step without harm", timed out after 15000 ms ("Async callback was not invoked"). Failed in test 1 on master at 84f3b5d74 (#3334, which only removes CDN rule migrations): https://github.com/blotcms/blot/actions/runs/48772798947/job/149940980265
 - Investigate: which step of the restore hangs when it is repeated, and whether the spec does more restores than fit in 15 s on a busy runner.
