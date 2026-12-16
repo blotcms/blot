@@ -3,6 +3,7 @@ const database = require("clients/google-drive/database");
 const clfdate = require("helper/clfdate");
 const followUps = require("clients/google-drive/sync/followUps");
 const hotDocPoller = require("./hotDocPoller");
+const isDisabled = require("../util/isDisabled");
 
 const GOOGLE_DOC = "application/vnd.google-apps.document";
 
@@ -155,6 +156,8 @@ module.exports = async (
         async (blogID, account) => {
           const { folderId, latestDriveActivityTimestamp } = account;
           if (!folderId || signal.aborted) return;
+          // A disabled blog can't sync, so its activity isn't checked
+          if (await isDisabled(blogID)) return;
 
           try {
             await checkDriveActivity(

@@ -4,6 +4,7 @@ const site = new express.Router();
 
 const database = require("clients/google-drive/database");
 const followUps = require("clients/google-drive/sync/followUps");
+const isDisabled = require("clients/google-drive/util/isDisabled");
 
 // Google calls this (changes.watch, set up in serviceAccount/watchChanges.js)
 // when anything the service account can see changes. The notification says
@@ -44,6 +45,8 @@ site
       await database.blog.iterateByServiceAccountId(
         serviceAccountId,
         async function (blogID, account) {
+          // A disabled blog can't sync; leave it alone
+          if (await isDisabled(blogID)) return;
           blogIDs.push(blogID);
         }
       );

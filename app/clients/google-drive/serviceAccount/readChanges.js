@@ -20,6 +20,7 @@
 const client = require("models/client");
 const clfdate = require("helper/clfdate");
 const database = require("clients/google-drive/database");
+const isDisabled = require("../util/isDisabled");
 const rateLimit = require("./rateLimit");
 const PREFIX = require("../database/prefix");
 
@@ -56,13 +57,16 @@ const isInvalidToken = (err) =>
   [404, 410].includes(statusOf(err)) ||
   /page ?token/i.test(String(err?.message));
 
-// The blogs on a service account which have a folder: [{ blogID, folderId }]
+// The blogs on a service account which have a folder and aren't disabled: [{ blogID, folderId }]
 async function blogsOf(serviceAccountId) {
   const blogs = [];
   await database.blog.iterateByServiceAccountId(
     serviceAccountId,
     async (blogID, account) => {
-      if (account?.folderId) blogs.push({ blogID, folderId: account.folderId });
+      if (!account?.folderId) return;
+      // A disabled blog can't sync, so none of its changes are read
+      if (await isDisabled(blogID)) return;
+      blogs.push({ blogID, folderId: account.folderId });
     }
   );
   return blogs;
