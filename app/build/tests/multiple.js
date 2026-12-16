@@ -5,6 +5,12 @@ describe("build multiple", function () {
 
   global.test.blog();
 
+  // Each spec runs pandoc once per source file. That takes 0.2 to 0.6 s on
+  // CI, but app/build shares its runner with other heavy suites, and on a
+  // starved runner single conversions have taken over 4 s, so allow more
+  // than the default 5 s.
+  global.test.timeout(20 * 1000);
+
   beforeEach(function () {
     this.buildEntry = (targetPath) => build(this.blog, targetPath);
   });
