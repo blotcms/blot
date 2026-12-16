@@ -1,16 +1,12 @@
 var ensure = require("helper/ensure");
+var names = require("clients/names");
 
-// A blog's client is empty (none) or the name of a client Blot has. The
-// registry is required here, not at the top, since the clients need Blog.
+// A blog's client is empty (none) or the name of a client Blot has code for,
+// configured here or not, so a blog's record can name it anywhere
 module.exports = async function validateClient(blogID, client) {
   ensure(blogID, "string").and(client, "string");
 
-  if (client === "") return client;
-
-  var clients = require("clients");
-
-  // Own keys only, so "constructor" and "__proto__" don't pass
-  if (!Object.hasOwn(clients, client))
+  if (client !== "" && !names.includes(client))
     throw new Error("Please select a client");
 
   return client;
