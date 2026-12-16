@@ -1632,10 +1632,6 @@ Fix the storage folder spec reading names with special characters on S3
 - 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
 - Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
 
-Fix the storage bucket specs timing out connecting to Redis
-- 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
-- Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
-
 Fix the end-to-end stack failing to start its proxy
 - 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
 - 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
