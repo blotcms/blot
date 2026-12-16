@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const ghost = require("./index");
 
 module.exports = uploadRouter({

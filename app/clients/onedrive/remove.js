@@ -1,5 +1,5 @@
-const folder = require("storage/folder");
-const guard = require("storage/folder/guard");
+const folder = require("../../storage/folder");
+const guard = require("../../storage/folder/guard");
 const persistError = require("./util/persistError");
 const { SOURCES, isRetryable } = require("./util/classifyError");
 const items = require("./items");

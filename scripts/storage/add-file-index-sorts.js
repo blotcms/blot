@@ -16,9 +16,9 @@
 // (sync/hold.js); a locked blog is skipped and listed, to retry with --blog.
 // It is done when a run without --apply finds nothing missing or mismatched.
 
-const Blog = require("models/blog");
-const File = require("models/file");
-const hold = require("sync/hold");
+const Blog = require("../../app/models/blog");
+const File = require("../../app/models/file");
+const hold = require("../../app/sync/hold");
 
 // zset-max-ziplist-entries, Redis's default, which production keeps
 const ZIPLIST_ENTRIES = 128;

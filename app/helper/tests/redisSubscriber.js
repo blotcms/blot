@@ -2,9 +2,9 @@ const EventEmitter = require("events");
 
 describe("redisSubscriber", function () {
   const { ClientOfflineError } = require("redis");
-  const { isRedisUnavailableError } = require("helper/redisUnavailable");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
-  const redisPath = require.resolve("models/redis");
+  const { isRedisUnavailableError } = require("../redisUnavailable");
+  const subscriberPath = require.resolve("../redisSubscriber");
+  const redisPath = require.resolve("../../models/redis");
   let originalRedis;
   let createRedisClient;
 
@@ -59,7 +59,7 @@ describe("redisSubscriber", function () {
     createRedisClient.BOOT_QUEUE_MS = 10 * 1000;
     require.cache[redisPath] = { exports: createRedisClient };
     delete require.cache[subscriberPath];
-    return require("helper/redisSubscriber");
+    return require("../redisSubscriber");
   }
 
   async function rejection(promise) {

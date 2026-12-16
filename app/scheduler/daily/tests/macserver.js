@@ -1,6 +1,6 @@
 describe("daily update macserver", function () {
   const macserver = require("../macserver");
-  const config = require("config");
+  const config = require("../../../config");
 
   const HOUR = 60 * 60 * 1000;
   const DAY = 24 * HOUR;

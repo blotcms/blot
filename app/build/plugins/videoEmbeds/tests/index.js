@@ -80,7 +80,7 @@ describe("video-embed plugin", function () {
     expect($("iframe").length).toEqual(4);
   });
   it("flags a video it could not embed, but not a link to a channel or an artist", async function () {
-    const { collect } = require("build/flags");
+    const { collect } = require("../../../flags");
     const links = [
       "https://www.youtube.com/@example",
       "https://www.youtube.com/playlist?list=PL123",

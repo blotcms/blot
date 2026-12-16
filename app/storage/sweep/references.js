@@ -1,10 +1,10 @@
-const client = require("models/client");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const Template = require("models/template");
-const templateKey = require("models/template/key");
-const Blog = require("models/blog");
-const folderPostSource = require("sync/update/folderPostSourceFolder");
+const client = require("../../models/client");
+const Entries = require("../../models/entries");
+const Entry = require("../../models/entry");
+const Template = require("../../models/template");
+const templateKey = require("../../models/template/key");
+const Blog = require("../../models/blog");
+const folderPostSource = require("../../sync/update/folderPostSourceFolder");
 
 // What the sweep of generated files (./generated, #2688 section 7, #2745)
 // treats as in use: images from deleted posts, stale thumbnails, versions of

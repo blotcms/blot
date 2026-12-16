@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const threads = require("./index");
 
 // Meta's exports are big and come in several zips, so they are uploaded in

@@ -1,11 +1,12 @@
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../../config");
 const { join } = require("path");
 const crypto = require("crypto");
 const { hashFolder, listFiles } = require("./contents");
 const { keyFor } = require("./publishZip");
 const VIEW_DIRECTORY = config.views_directory + "/folders";
-const FOLDER_DIRECTORY = require("helper/rootDir") + "/app/templates/folders";
+const FOLDER_DIRECTORY =
+  require("../../helper/rootDir") + "/app/templates/folders";
 const MANIFEST_PATH = VIEW_DIRECTORY + "/manifest.json";
 const THUMB_DIRECTORY = VIEW_DIRECTORY + "/thumbs";
 

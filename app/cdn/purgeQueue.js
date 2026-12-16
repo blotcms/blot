@@ -1,8 +1,8 @@
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
-const purgeCdnUrls = require("helper/purgeCdnUrls");
-const client = require("models/client");
+const config = require("../config");
+const clfdate = require("../helper/clfdate");
+const lock = require("../helper/lock");
+const purgeCdnUrls = require("../helper/purgeCdnUrls");
+const client = require("../models/client");
 
 // CDN URLs waiting to be purged from Bunny, and the purges that drain them.
 // Nothing that publishes, builds or deletes waits on Bunny: it adds the URLs
@@ -60,8 +60,8 @@ function blog(blogID) {
 // require storage/folder, which calls folderFile below
 function folderLinks() {
   return {
-    contentVersion: require("helper/contentVersion"),
-    shared: require("blog/render/replaceFolderLinks/shared"),
+    contentVersion: require("../helper/contentVersion"),
+    shared: require("../blog/render/replaceFolderLinks/shared"),
   };
 }
 
@@ -96,7 +96,9 @@ async function purge(url) {
 
     // Required when used: storage/sweep/permaCache requires storage/folder
     if (deleted)
-      return await require("storage/sweep/permaCache").removeBlog(deleted[1]);
+      return await require("../storage/sweep/permaCache").removeBlog(
+        deleted[1]
+      );
 
     return await purgeCdnUrls([url], { quiet: true });
   } catch (err) {

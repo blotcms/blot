@@ -4,12 +4,12 @@ const crypto = require("crypto");
 // Runs against the test Redis server. The webhook relay publishes incoming
 // webhooks to a Redis channel which connected SSE clients are subscribed to.
 describe("webhooks relay", function () {
-  const config = require("config");
-  const client = require("models/client");
+  const config = require("../../config");
+  const client = require("../../models/client");
   const express = require("express");
 
   const CHANNEL = "webhooks:relay";
-  const webhooksPath = require.resolve("clients/webhooks");
+  const webhooksPath = require.resolve("../webhooks");
 
   let originalSecret;
   let originalWebhooks;
@@ -71,7 +71,7 @@ describe("webhooks relay", function () {
     // Don't start the development relay listener when requiring the module
     config.webhooks.secret = undefined;
     delete require.cache[webhooksPath];
-    const router = require("clients/webhooks");
+    const router = require("../webhooks");
     config.webhooks.secret = "test-webhooks-secret-" + process.pid;
 
     const app = express();

@@ -1,7 +1,7 @@
 describe("duplicate template route", function () {
   global.test.blog();
 
-  const Template = require("models/template");
+  const Template = require("../../../../models/template");
   const duplicateTemplate = require("../save/duplicate-template");
 
   beforeEach(async function () {

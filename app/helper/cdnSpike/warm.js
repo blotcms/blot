@@ -7,7 +7,7 @@
 // what was stored is still serving an old copy, and is reported.
 const crypto = require("crypto");
 const https = require("https");
-const client = require("models/client");
+const client = require("../../models/client");
 
 const LIST = "https://bunnycdn.com/api/system/edgeserverlist";
 const POPS_KEY = "cdnSpike:pops";

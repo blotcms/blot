@@ -1,7 +1,7 @@
-const config = require("config");
+const config = require("../config");
 const redis = require("redis");
 const AllowlistClientSideCache = require("./redis-cache");
-const { markRedisClientError } = require("helper/redisUnavailable");
+const { markRedisClientError } = require("../helper/redisUnavailable");
 
 const url = `redis://${config.redis.host}:${config.redis.port}`;
 const clientSideCaches = new WeakMap();

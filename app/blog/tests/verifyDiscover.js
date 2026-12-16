@@ -13,8 +13,8 @@ describe("verify-discover", function () {
   });
 
   it("says a site made before the setting is in it", async function () {
-    const client = require("models/client");
-    const key = require("models/blog/key");
+    const client = require("../../models/client");
+    const key = require("../../models/blog/key");
     await client.hDel(key.info(this.blog.id), "includeInDiscover");
 
     const res = await this.get("/verify/discover");

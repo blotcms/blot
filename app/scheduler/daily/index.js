@@ -1,5 +1,5 @@
-const Email = require("helper/email");
-const clfdate = require("helper/clfdate");
+const Email = require("../../helper/email");
+const clfdate = require("../../helper/clfdate");
 
 async function main() {
   const view = {};

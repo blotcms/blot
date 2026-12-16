@@ -1,11 +1,11 @@
 const fs = require("fs-extra");
 const { posix } = require("path");
-const clfdate = require("helper/clfdate");
-const storage = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const resolveCaseConflicts = require("clients/util/resolveCaseConflicts");
-const statusPath = require("clients/util/statusPath");
-const { createProgress } = require("clients/util/resyncProgress");
+const clfdate = require("../../../helper/clfdate");
+const storage = require("../../../storage/folder");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const resolveCaseConflicts = require("../../util/resolveCaseConflicts");
+const statusPath = require("../../util/statusPath");
+const { createProgress } = require("../../util/resyncProgress");
 const validName = require("../util/validName");
 const { SOURCES, classify } = require("../util/classifyError");
 const persistError = require("../util/persistError");

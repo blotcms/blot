@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 
 // A post's ID on Discover. Entry IDs are file paths, which can hold any
 // character, so the ID is a hash of the pair rather than the pair itself.

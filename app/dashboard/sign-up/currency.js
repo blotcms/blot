@@ -5,8 +5,8 @@
 //
 // The suggestion uses helper/geoip, a database on disk: nothing about the
 // visitor is stored. USD is always the cheapest price (#3096).
-const plans = require("models/plans");
-const geoip = require("helper/geoip");
+const plans = require("../../models/plans");
+const geoip = require("../../helper/geoip");
 
 const EURO = [
   "AT",

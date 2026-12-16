@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const build = require("build");
-const templates = require("templates");
+const build = require("../../..");
+const templates = require("../../../../templates");
 
 const SINGLE_SPEC = "";
 
@@ -10,7 +10,7 @@ beforeAll(async function () {
 }, 10 * 1000); // longer timeout
 
 describe("katex plugin integration", function () {
-  require("build/tests/plugins/util/setup")();
+  require("../../../tests/plugins/util/setup")();
 
   const dir = __dirname + "/examples";
   const supportedExtensions = [".txt", ".md", ".gdoc", ".rtf"];

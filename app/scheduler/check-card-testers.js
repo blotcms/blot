@@ -1,8 +1,8 @@
 // Iterate over Stripe customers and check if they have created a blog or nor
 // If there are users without a blog, log their information to the console
 // so we can investigate further as to why they haven't created a blog yet
-const User = require("models/user");
-const stripe = require("helper/stripe");
+const User = require("../models/user");
+const stripe = require("../helper/stripe");
 
 // A lookup that fails counts as no user found, as it always has
 const getByCustomerId = async (customerId) => {

@@ -2,8 +2,8 @@ const fs = require("fs");
 const path = require("path");
 const mustache = require("mustache");
 const cheerio = require("cheerio");
-const { tagLink, parseTags, cdata } = require("documentation/questions");
-const Paginator = require("documentation/questions/paginator");
+const { tagLink, parseTags, cdata } = require("..");
+const Paginator = require("../paginator");
 
 const views = path.join(__dirname, "../../../views/questions");
 const read = (name) => fs.readFileSync(path.join(views, name), "utf8");

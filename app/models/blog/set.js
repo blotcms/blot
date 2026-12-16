@@ -1,12 +1,12 @@
 const key = require("./key");
 const _ = require("lodash");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const TYPE = require("./scheme").TYPE;
 const validate = require("./validate");
 const get = require("./get");
 const serial = require("./serial");
-const client = require("models/client");
-const config = require("config");
+const client = require("../client");
+const config = require("../../config");
 const BackupDomain = require("./util/backupDomain");
 const flushCache = require("./flushCache");
 const rebuildEntriesOnNewHosts = require("./rebuildEntriesOnNewHosts");
@@ -14,7 +14,7 @@ const normalizeImageExif = require("./util/imageExif").normalize;
 const normalizeConverters = require("./util/converters").normalize;
 const updateCdnManifest = require("../template/util/updateCdnManifest");
 const forkSiteTemplate = require("../template/util/forkSiteTemplate");
-const serializeRedisHashValues = require("models/redisHashSerializer");
+const serializeRedisHashValues = require("../redisHashSerializer");
 
 function Changes(latest, former) {
   const changes = {};

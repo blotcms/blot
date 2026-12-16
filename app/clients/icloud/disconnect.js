@@ -1,9 +1,9 @@
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 const database = require("./database");
-const placeholders = require("clients/util/placeholders");
+const placeholders = require("../util/placeholders");
 const fetch = require("./util/rateLimitedFetchWithRetriesAndTimeout");
-const config = require("config");
-const seize = require("sync/seize");
+const config = require("../../config");
+const seize = require("../../sync/seize");
 
 const MACSERVER_URL = config.icloud.server_address; // The Macserver base URL from config
 const MACSERVER_AUTH = config.icloud.secret; // The Macserver Authorization secret from config

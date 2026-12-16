@@ -2,7 +2,7 @@ const readline = require("readline");
 const moment = require("moment");
 
 const get = require("../get/entry");
-const Entry = require("models/entry");
+const Entry = require("../../app/models/entry");
 const getConfirmation = require("../util/getConfirmation");
 
 if (!process.argv[2]) {

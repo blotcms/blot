@@ -5,7 +5,7 @@ describe("google drive searchEdits", function () {
   // blog_a unless its name starts with "other"
   function load() {
     const stubs = {
-      "helper/clfdate": () => "[date]",
+      "../../../helper/clfdate": () => "[date]",
       "./rateLimit": require("../rateLimit"),
       "./readChanges": {
         blogsOf: async () => [{ blogID: "blog_a", folderId: "f" }],

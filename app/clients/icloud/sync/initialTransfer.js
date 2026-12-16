@@ -1,13 +1,13 @@
-const config = require("config");
+const config = require("../../../config");
 const MACSERVER_URL = config.icloud.server_address; // The Macserver base URL from config
 const MACSERVER_AUTH = config.icloud.secret; // The Macserver Authorization secret from config
 const database = require("../database");
 const syncToiCloud = require("./toiCloud");
 const syncFromiCloud = require("./fromiCloud");
 const resolveCaseConflicts = require("../../util/resolveCaseConflicts");
-const establishSyncLock = require("sync/establishSyncLock");
+const establishSyncLock = require("../../../sync/establishSyncLock");
 const fetch = require("../util/rateLimitedFetchWithRetriesAndTimeout");
-const health = require("clients/health");
+const health = require("../../health");
 const { setTimeout: wait } = require("timers/promises");
 
 // The verify pass aborts on the first listing that fails (after

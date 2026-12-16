@@ -1,5 +1,5 @@
 const net = require("net");
-const config = require("config");
+const config = require("../../../config");
 const fetch = require("node-fetch");
 
 // When the Mac stops answering /stats, these probes say what kind of failure

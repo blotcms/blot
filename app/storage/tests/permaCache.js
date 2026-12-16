@@ -1,19 +1,19 @@
 describe("storage/sweep/permaCache", function () {
   global.test.blog();
 
-  const config = require("config");
-  const bunnyStorage = require("helper/bunnyStorage");
-  const assets = require("storage/assets");
-  const folder = require("storage/folder");
-  const contentVersion = require("helper/contentVersion");
-  const permaCache = require("storage/sweep/permaCache");
-  const sweep = require("storage/sweep");
-  const client = require("models/client");
+  const config = require("../../config");
+  const bunnyStorage = require("../../helper/bunnyStorage");
+  const assets = require("../assets");
+  const folder = require("../folder");
+  const contentVersion = require("../../helper/contentVersion");
+  const permaCache = require("../sweep/permaCache");
+  const sweep = require("../sweep");
+  const client = require("../../models/client");
   const crypto = require("crypto");
   const fs = require("fs-extra");
-  const templateKey = require("models/template/key");
-  const documentationURL = require("documentation/tools/cdn-url-helper");
-  const { GLOBAL_STATIC_DIR } = require("blog/lib/staticPaths");
+  const templateKey = require("../../models/template/key");
+  const documentationURL = require("../../documentation/tools/cdn-url-helper");
+  const { GLOBAL_STATIC_DIR } = require("../../blog/lib/staticPaths");
 
   const noGenerated = () => (async function* () {})();
 
@@ -292,13 +292,14 @@ describe("storage/sweep/permaCache", function () {
 
   it("keeps a static file's directory when its purge fails", async function () {
     zone([{ path: "/icons/gone.svg", file: { checksum: "AB" } }]);
-    const purgeCdnUrls = require.cache[require.resolve("helper/purgeCdnUrls")];
+    const purgeCdnUrls =
+      require.cache[require.resolve("../../helper/purgeCdnUrls")];
     const real = purgeCdnUrls.exports;
     purgeCdnUrls.exports = async () => false;
 
     try {
-      delete require.cache[require.resolve("storage/sweep/permaCache")];
-      const fresh = require("storage/sweep/permaCache");
+      delete require.cache[require.resolve("../sweep/permaCache")];
+      const fresh = require("../sweep/permaCache");
       const totals = await fresh.sweep({
         only: "icons",
         apply: true,
@@ -309,8 +310,8 @@ describe("storage/sweep/permaCache", function () {
       expect(removed).toEqual([]);
     } finally {
       purgeCdnUrls.exports = real;
-      delete require.cache[require.resolve("storage/sweep/permaCache")];
-      require("storage/sweep/permaCache");
+      delete require.cache[require.resolve("../sweep/permaCache")];
+      require("../sweep/permaCache");
     }
   });
 

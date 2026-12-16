@@ -1,11 +1,11 @@
 // Development only (see README): sets up a blog on the Local client.
 const fs = require("fs-extra");
-const Blog = require("models/blog");
-const config = require("config");
-const Fix = require("sync/fix");
-const syncReport = require("clients/util/syncReport");
-const establishSyncLock = require("sync/establishSyncLock");
-const clfdate = require("helper/clfdate");
+const Blog = require("../../models/blog");
+const config = require("../../config");
+const Fix = require("../../sync/fix");
+const syncReport = require("../util/syncReport");
+const establishSyncLock = require("../../sync/establishSyncLock");
+const clfdate = require("../../helper/clfdate");
 const source = require("./source");
 const { reconcile, seed } = require("./sync");
 const watch = require("./watch");

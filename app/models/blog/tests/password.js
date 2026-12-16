@@ -3,8 +3,8 @@ describe("Blog.password", function () {
   const get = require("../get");
   const key = require("../key");
   const extend = require("../extend");
-  const client = require("models/client");
-  const collect = require("export/collect");
+  const client = require("../../client");
+  const collect = require("../../../export/collect");
 
   global.test.blog();
 

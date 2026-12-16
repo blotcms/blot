@@ -1,5 +1,5 @@
 describe("projectEntryFields", function () {
-  const projectEntryFields = require("blog/render/retrieve/helpers/projectEntryFields");
+  const projectEntryFields = require("../helpers/projectEntryFields");
 
   function entry(overrides) {
     return Object.assign(

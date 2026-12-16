@@ -15,14 +15,14 @@
 // or null, of the hourly database backup, its daily offsite copy and the
 // daily offsite copy of the folders, as the Redis host's scripts record
 // them for check-redis-host.js. Times only: never sizes or counts.
-const config = require("config");
+const config = require("../config");
 const {
   parseBackup,
   parseStorageOffsite,
   BACKUP_KEY,
   OFFSITE_KEY,
   STORAGE_OFFSITE_KEY,
-} = require("scheduler/check-redis-host");
+} = require("../scheduler/check-redis-host");
 
 const API = "https://updown.io/api";
 const STATUS_PAGE_HOST = "status.blot.im";
@@ -124,7 +124,7 @@ async function backups() {
     return backupTimes.value;
 
   try {
-    const client = require("models/client");
+    const client = require("../models/client");
     const [database, offsite, folders] = await client.sendCommand([
       "MGET",
       BACKUP_KEY,

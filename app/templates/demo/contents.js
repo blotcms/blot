@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
 const { join } = require("path");
-const hashFile = require("helper/hashFile");
+const hashFile = require("../../helper/hashFile");
 
 // The files of a demo folder, and one hash of them all. The download ZIP is
 // stored under that hash (zipKey.js), and the docs build links the same

@@ -40,7 +40,7 @@
 //
 // Exits 0 if the blog (or every blog) checked out, 1 if anything was found
 // (with --blog, also if it was skipped), 2 for bad arguments.
-const config = require("config");
+const config = require("../../app/config");
 
 function usage(message) {
   if (message) console.error(message + "\n");
@@ -153,7 +153,7 @@ async function main() {
   const print = console.log;
   console.log = console.error;
 
-  const maintenance = require("clients/git/served/maintenance");
+  const maintenance = require("../../app/clients/git/served/maintenance");
 
   const { blog, blogs, all, deepSample, concurrency, ...rest } = options;
   let code;

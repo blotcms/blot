@@ -8,8 +8,8 @@
 const {
   normalizePathPrefix,
   filterEntryIDsByPathPrefix,
-} = require("helper/pathPrefix");
-const { sortEntryIDs, isNewestFirst } = require("blog/sortOptions");
+} = require("../../helper/pathPrefix");
+const { sortEntryIDs, isNewestFirst } = require("../../blog/sortOptions");
 
 function buildPagination(current, pageSize, totalEntries) {
   const total =
@@ -119,7 +119,7 @@ function intersectMany(arrays) {
 
 async function getTag(blogID, slug, opts) {
   // Required here: models/tags requires this module (and specs spy on get)
-  const Tags = require("models/tags");
+  const Tags = require(".");
   // Tags.get may accept options for single-tag queries
   const { entryIDs, prettyTag, total } = opts
     ? await Tags.get(blogID, slug, opts)

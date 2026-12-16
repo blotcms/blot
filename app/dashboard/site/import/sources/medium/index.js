@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
 const { basename } = require("path");
-const readZip = require("dashboard/site/import/helper/read_zip");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const readZip = require("../../helper/read_zip");
+const htmlAssets = require("../../helper/html_assets");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
 
 // A Medium export (Settings → Security and apps → Download your information)
 // is a zip of HTML pages. Each post, draft and response is one page in posts/,

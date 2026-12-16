@@ -1,3 +1,11 @@
+Check how fast OneDrive changes reach a site
+- From #3361 (closed 16 Dec 2026). The speed table on /how/sync (`app/views/how/sync/index.html`) says "Within about 15 seconds" for OneDrive, and its caption says OneDrive hasn't been measured. A first test on the production test site, onedrivetest, on 16 Dec took 5 seconds for a new post and 11 seconds for an edit and for a delete, OneDrive's own upload included.
+- Measure the median from a file being saved to it appearing on the site, the way the other methods were measured in November 2026, then put the figure in the table and update the caption.
+
+Check the OneDrive poller's speed and throttling
+- From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
+- On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
+
 Email customers interested in password protection for their sites
 
 Monthly rehearsal of offsite backup restore for January
@@ -7,17 +15,12 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check that Google Drive folder records are cleaned up
-- Google Drive orphaned folder records, from #2961 (24 Nov 2026): on or after 1 Dec, run `scripts/google-drive/purge-orphan-folders.js` in a unit without `--apply`. It should list close to nothing; anything it does list is a leak #2961 missed, so find which path cleared a folderId without forgetting the folder.
-
-Check a Dropbox site finished its first transfer
-- Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
-- One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
-
 Check which Google Drive change sources ever see a change first
 - From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
 - On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
 - The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+- Interim reading, 16 Dec 2026, over 2-16 Dec (14 days, 39 blogs): the source that first saw each live file was the hot doc poller for 73%, the recent folder poller 15%, `changes.list` 7%, search 4%, walks and recent-directory checks the rest. The Drive Activity poller found something only 13 times, but it was first for at least six changes: three files by 34-175 ms over the recent folder poller, two folder events by 8-42 ms, and one bulk change by about 2.4 s over `changes.list`. By the bar above it stays for now, and every other source leads for some directories too.
+- `seen_by` keeps only the first source. Logging the second source's time on the live line would make the margin a direct read for the re-run.
 
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
@@ -163,6 +166,16 @@ Fix sitemap addresses in the bundled templates
 
 Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
+
+Lift the GitHub sync client's known limits
+- 16 Dec 2026, left over from #3357 (plan issue #3354). Each is rare; fix when someone hits one.
+- Files Blot overwrites in a repository lose their executable bit (`app/clients/github/commit.js` writes mode 100644).
+- A file near GitHub's 100 MB blob limit is held in memory while it uploads; stream it instead.
+- A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
+- Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
+
+Keep draft previews when a site's files are copied to GitHub
+- 16 Dec 2026, found testing the GitHub client in production: "Use the files on Blot" at setup leaves draft previews out of its commit on purpose (`blotFiles` in `app/clients/github/setup/files.js`, "Blot makes those, and makes them again"), but the follow-up sync then deletes Blot's copies too, since GitHub has none, and nothing builds them again until the draft is edited. Either rebuild drafts after the transfer or include their previews in the commit.
 
 Explain what to do when a sign-in to Microsoft or Dropbox takes too long
 - Found 15 Dec 2026 while testing OneDrive (#3366). The cookie naming the site to connect lasts 15 minutes, so someone who takes longer on Microsoft's or Dropbox's sign-in page comes back to a bare 500 "No blog to authenticate" (`routes/site.js` in both clients). Send them to their sites with a note to start the connection again instead.

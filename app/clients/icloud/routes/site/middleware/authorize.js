@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../../../config");
 const secret = config.icloud.secret;
 
 module.exports = function authorize(req, res, next) {

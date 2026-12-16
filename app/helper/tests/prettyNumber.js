@@ -1,5 +1,5 @@
 describe("prettyNumber", function () {
-  const prettyNumber = require("helper/prettyNumber");
+  const prettyNumber = require("../prettyNumber");
 
   it("formats small numbers without commas", function () {
     expect(prettyNumber(1)).toBe("1");

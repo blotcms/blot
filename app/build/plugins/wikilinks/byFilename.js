@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const { dirname, join, basename, normalize } = require("path");
 const debug = require("debug")("blot:entry:build:plugins:wikilinks:byFilename");
 
@@ -18,7 +18,7 @@ module.exports = async function byFilename(blogID, pathOfPost, href, isLink) {
     throw new Error("No filename");
   }
 
-  const getEntry = require("models/entry").get;
+  const getEntry = require("../../../models/entry").get;
   const startDir = normalizeDir(dirname(pathOfPost));
   const visited = new Set();
   const queue = [];

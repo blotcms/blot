@@ -1,6 +1,6 @@
 describe("drain", function () {
   const http = require("http");
-  const drain = require("helper/drain");
+  const drain = require("../drain");
 
   let server, port;
 

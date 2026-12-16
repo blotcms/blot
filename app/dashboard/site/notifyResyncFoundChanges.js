@@ -1,5 +1,5 @@
-const email = require("helper/email");
-const syncReport = require("clients/util/syncReport");
+const email = require("../../helper/email");
+const syncReport = require("../../clients/util/syncReport");
 
 // Resync is triggered manually from the dashboard (Reset your folder), so
 // any change it finds is evidence this blog's regular webhook/cron sync

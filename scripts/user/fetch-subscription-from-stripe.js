@@ -1,5 +1,5 @@
-const User = require("models/user");
-const stripe = require("helper/stripe");
+const User = require("../../app/models/user");
+const stripe = require("../../app/helper/stripe");
 const getConfirmation = require("../util/getConfirmation");
 const each = require("../each/user");
 const colors = require("colors/safe");

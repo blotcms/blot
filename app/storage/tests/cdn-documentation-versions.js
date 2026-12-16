@@ -6,8 +6,8 @@ describe("cdn serving versioned documentation files", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
   const fetch = require("node-fetch");
-  const config = require("config");
-  const cdnURL = require("documentation/tools/cdn-url-helper");
+  const config = require("../../config");
+  const cdnURL = require("../../documentation/tools/cdn-url-helper");
 
   const name = "/cdn-version-spec-" + Date.now() + ".js";
   const file = join(config.views_directory, name);
@@ -24,7 +24,7 @@ describe("cdn serving versioned documentation files", function () {
 
   beforeEach(function (done) {
     const app = Express();
-    app.use(require("cdn"));
+    app.use(require("../../cdn"));
     server = app.listen(0, function () {
       origin = "http://127.0.0.1:" + server.address().port;
       done();

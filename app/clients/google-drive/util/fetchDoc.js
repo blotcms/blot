@@ -18,10 +18,10 @@
 // caller to use the zip export instead.
 const crypto = require("crypto");
 const mime = require("mime-types");
-const folder = require("storage/folder");
-const assets = require("storage/assets");
-const hash = require("helper/hash");
-const clfdate = require("helper/clfdate");
+const folder = require("../../../storage/folder");
+const assets = require("../../../storage/assets");
+const hash = require("../../../helper/hash");
+const clfdate = require("../../../helper/clfdate");
 const database = require("../database");
 const docImages = require("../database/docImages");
 const localState = require("./localState");

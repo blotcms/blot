@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../app/models/user");
 const get = require("../get/user");
 
 const handle = process.argv[2];

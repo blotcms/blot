@@ -1,4 +1,4 @@
-const redis = require("models/client");
+const redis = require("../../models/client");
 
 // The GitHub client's saved state: one record per site and three indexes.
 //

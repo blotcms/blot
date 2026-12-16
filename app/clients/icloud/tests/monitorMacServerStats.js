@@ -8,13 +8,13 @@ describe("icloud monitorMacServerStats", function () {
     liveLag: require.resolve("../util/liveLag"),
     probe: require.resolve("../util/probeMacServer"),
     fetch: require.resolve("../util/rateLimitedFetchWithRetriesAndTimeout"),
-    email: require.resolve("helper/email"),
-    redis: require.resolve("models/client"),
-    lockHelper: require.resolve("helper/lock"),
-    scheduleExclusive: require.resolve("clients/util/scheduleExclusive"),
+    email: require.resolve("../../../helper/email"),
+    redis: require.resolve("../../../models/client"),
+    lockHelper: require.resolve("../../../helper/lock"),
+    scheduleExclusive: require.resolve("../../util/scheduleExclusive"),
   };
   const originals = {};
-  const config = require("config");
+  const config = require("../../../config");
 
   let keys, sent, response, lagRows;
 

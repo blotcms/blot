@@ -1,26 +1,26 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const model = require("./model");
-const redis = require("models/client");
-const guid = require("helper/guid");
-const clfdate = require("helper/clfdate");
+const redis = require("../client");
+const guid = require("../../helper/guid");
+const clfdate = require("../../helper/clfdate");
 const debug = require("debug")("blot:entry:set");
 const get = require("./get");
 const codec = require("./codec");
 const key = require("./key");
 const setUrl = require("./_setUrl");
 const Candidates = setUrl.Candidates;
-const Blog = require("models/blog");
+const Blog = require("../blog");
 const isEqual = require("lodash").isEqual;
 
 // Queue items
 const rebuildDependencyGraph = require("./_rebuildDependencyGraph");
 const backlinksToUpdate = require("./_backlinksToUpdate");
-const updateTagList = require("models/tags").set;
+const updateTagList = require("../tags").set;
 const addToSchedule = require("./scheduled");
 const notifyDrafts = require("./_notifyDrafts");
 const assignToLists = require("./_assign");
 const { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
-const serialByKey = require("helper/serialByKey");
+const serialByKey = require("../../helper/serialByKey");
 
 // One blog's saves run one at a time in this process, each from its first
 // read to the last linked entry's backlinks. A save reads shared state and

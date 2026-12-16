@@ -2,8 +2,8 @@
 // Feeds / recent_entries deliberately stay newest-first. These specs stub the
 // models and check each retrieve helper accordingly.
 describe("post sorting across retrieve helpers", function () {
-  const Entries = require("models/entries");
-  const Entry = require("models/entry");
+  const Entries = require("../../../../models/entries");
+  const Entry = require("../../../../models/entry");
 
   // Newest-first, the order the models return by default.
   const newestFirst = () => [
@@ -28,7 +28,7 @@ describe("post sorting across retrieve helpers", function () {
 
   describe("recent_entries (feeds)", function () {
     const recentEntries = require("../recent_entries");
-    const cachedRecent = require("models/entries/cachedRecent");
+    const cachedRecent = require("../../../../models/entries/cachedRecent");
 
     beforeEach(function () {
       cachedRecent._clear();

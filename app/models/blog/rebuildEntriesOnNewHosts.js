@@ -1,5 +1,5 @@
-const blogHosts = require("blog/lib/blogHosts");
-const clfdate = require("helper/clfdate");
+const blogHosts = require("../../blog/lib/blogHosts");
+const clfdate = require("../../helper/clfdate");
 
 // folderAssets (build/plugins/folderAssets) bakes absolute URLs on the blog's
 // own hosts (https://<host>/photo.jpg) into versioned CDN URLs at build time,
@@ -30,11 +30,11 @@ function log(blogID) {
 
 async function run(blogID, former) {
   // Lazy: these modules require models/blog, which requires this module.
-  const Blog = require("models/blog");
-  const Entries = require("models/entries");
-  const Entry = require("models/entry");
-  const establishSyncLock = require("sync/establishSyncLock");
-  const rebuildEntry = require("sync/update/rebuildEntry");
+  const Blog = require(".");
+  const Entries = require("../entries");
+  const Entry = require("../entry");
+  const establishSyncLock = require("../../sync/establishSyncLock");
+  const rebuildEntry = require("../../sync/update/rebuildEntry");
 
   // A brand new blog has no entries to rebuild.
   if (!former || !former.handle) return;

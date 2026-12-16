@@ -1,4 +1,4 @@
-const database = require("clients/icloud/database");
+const database = require("../../database");
 
 // Resolves if a walk may go on to its next step: throws once the blog is no
 // longer connected, or once signal (the sync lock's, sync/seize.js) has

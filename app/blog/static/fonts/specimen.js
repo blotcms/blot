@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../config");
 
 // The URL and size of a font's specimen, the image of its name drawn in the
 // font (text.svg in its directory, served by the CDN like the font files).

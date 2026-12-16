@@ -1,9 +1,9 @@
-const time = require("helper/time");
-const pandoc = require("build/converters/pandoc");
+const time = require("../../../helper/time");
+const pandoc = require("../pandoc");
 const debug = require("debug")("blot:converters:org");
 const cheerio = require("cheerio");
-const extractMetadata = require("build/metadata");
-const loosenDisplayMath = require("build/math/loosenDisplayMath");
+const extractMetadata = require("../../metadata");
+const loosenDisplayMath = require("../../math/loosenDisplayMath");
 
 // Resolves to [html, metadata]
 async function convert(blog, text) {

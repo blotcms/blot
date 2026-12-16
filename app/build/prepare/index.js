@@ -1,18 +1,18 @@
 const debug = require("debug")("blot:build:prepare");
 const _ = require("lodash");
-const falsy = require("helper/falsy");
+const falsy = require("../../helper/falsy");
 const cheerio = require("cheerio");
 
 const decode = require("he").decode;
 
-const normalize = require("helper/urlNormalizer");
-const pathNormalizer = require("helper/pathNormalizer");
-const type = require("helper/type");
+const normalize = require("../../helper/urlNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
+const type = require("../../helper/type");
 
-const makeSlug = require("helper/makeSlug");
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
-const ensure = require("helper/ensure");
-const Model = require("models/entry").model;
+const makeSlug = require("../../helper/makeSlug");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
+const ensure = require("../../helper/ensure");
+const Model = require("../../models/entry").model;
 
 const internalLinks = require("./internalLinks");
 const isHidden = require("./isHidden");

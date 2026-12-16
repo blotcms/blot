@@ -1,12 +1,12 @@
 describe("github pull", function () {
   const nock = require("nock");
-  const storage = require("storage/folder");
-  const database = require("clients/github/database");
-  const api = require("clients/github/api");
-  const request = require("clients/github/api/request");
-  const pull = require("clients/github/sync/pull");
-  const hashes = require("clients/github/util/hashes");
-  const blobSha = require("clients/github/util/blobSha");
+  const storage = require("../../../storage/folder");
+  const database = require("../database");
+  const api = require("../api");
+  const request = require("../api/request");
+  const pull = require("../sync/pull");
+  const hashes = require("../util/hashes");
+  const blobSha = require("../util/blobSha");
 
   global.test.blog();
 

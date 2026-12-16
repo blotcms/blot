@@ -1,6 +1,6 @@
-const establishSyncLock = require("sync/establishSyncLock");
-const statusPath = require("clients/util/statusPath");
-const storage = require("storage/folder");
+const establishSyncLock = require("../../../../sync/establishSyncLock");
+const statusPath = require("../../../util/statusPath");
+const storage = require("../../../../storage/folder");
 const { handleSyncLockError, QUICK_LOCK } = require("../lock");
 const stillConnected = require("./stillConnected");
 const { handleRedisUnavailable } = require("../unavailable");

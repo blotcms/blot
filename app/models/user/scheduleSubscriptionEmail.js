@@ -1,10 +1,10 @@
 const getById = require("./getById");
 const getAllIds = require("./getAllIds");
-const email = require("helper/email");
-const lock = require("helper/lock");
-const client = require("models/client");
+const email = require("../../helper/email");
+const lock = require("../../helper/lock");
+const client = require("../client");
 const debug = require("debug")("blot:user:scheduleSubscriptionEmail");
-const plans = require("models/plans");
+const plans = require("../plans");
 const subscriptionLifecycle = require("./subscriptionLifecycle");
 
 // The number of days before a subscription is renewed or
@@ -146,7 +146,7 @@ async function withNextBillingTime(user) {
 
   try {
     // Required here: the webhook module loads models/user
-    await require("dashboard/webhooks/paypal_webhook").updateSubscription(
+    await require("../../dashboard/webhooks/paypal_webhook").updateSubscription(
       user.paypal.id
     );
   } catch (err) {

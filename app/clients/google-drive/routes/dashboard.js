@@ -1,18 +1,20 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const database = require("../database");
 const disconnect = require("../disconnect");
 const { forgetFolder } = require("../forget");
 const createDriveClient = require("../serviceAccount/createDriveClient");
-const requestServiceAccount = require("clients/google-drive/serviceAccount/request");
-const parseBody = require("helper/bodyParser").urlencoded({ extended: false });
-const setClient = require("clients/util/setClient");
+const requestServiceAccount = require("../serviceAccount/request");
+const parseBody = require("../../../helper/bodyParser").urlencoded({
+  extended: false,
+});
+const setClient = require("../../util/setClient");
 
 const express = require("express");
 const dashboard = new express.Router();
 
 const finishSetup = require("./setup");
 const setupState = require("../util/setupState");
-const health = require("clients/health");
+const health = require("../../health");
 const {
   classify,
   clearAllErrorFields,

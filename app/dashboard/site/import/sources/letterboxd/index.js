@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
-const readZip = require("dashboard/site/import/helper/read_zip");
-const parseCSV = require("dashboard/site/import/helper/csv");
-const plainText = require("dashboard/site/import/helper/plain_text");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const readZip = require("../../helper/read_zip");
+const parseCSV = require("../../helper/csv");
+const plainText = require("../../helper/plain_text");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
 
 // A Letterboxd export (Settings → Import & Export → Export your data) is a
 // zip of CSV files. Only reviews.csv is read, one row per film the person

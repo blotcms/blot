@@ -3,9 +3,9 @@ describe("sandbox screenshot job", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const path = require("path");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
-  const screenshot = require("helper/screenshot");
+  const screenshot = require("../../helper/screenshot");
 
   const PNG = Buffer.from("89504e470d0a1a0a", "hex");
   const empty = Buffer.alloc(0);

@@ -3,4 +3,4 @@
 // from the bucket, never held in memory. Archive.open({ key } | { path })
 // resolves to an archive with has(name), names(prefix), buffer(name, max),
 // json(name, fallback) and each(names, fn(name, localPath)).
-module.exports = require("export/restore/archive");
+module.exports = require("../../../../export/restore/archive");

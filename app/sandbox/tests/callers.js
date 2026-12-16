@@ -7,7 +7,7 @@ describe("callers of the sandbox when it fails", function () {
   const os = require("os");
   const path = require("path");
   const sandbox = require("../");
-  const folder = require("storage/folder");
+  const folder = require("../../storage/folder");
 
   const image = path.join(
     __dirname,
@@ -29,7 +29,7 @@ describe("callers of the sandbox when it fails", function () {
   });
 
   it("template zip upload reports a zip the sandbox could not read as a problem with the file", async function () {
-    const unzipUpload = require("dashboard/site/template/save/unzip-upload");
+    const unzipUpload = require("../../dashboard/site/template/save/unzip-upload");
 
     let problems;
     try {
@@ -45,7 +45,7 @@ describe("callers of the sandbox when it fails", function () {
   });
 
   it("template zip upload does not blame the file when the sandbox is busy", async function () {
-    const unzipUpload = require("dashboard/site/template/save/unzip-upload");
+    const unzipUpload = require("../../dashboard/site/template/save/unzip-upload");
     sandbox.run.and.callFake(function () {
       const err = new Error("sandbox: busy");
       err.code = "SANDBOX_BUSY";
@@ -66,7 +66,10 @@ describe("callers of the sandbox when it fails", function () {
     let thrown;
     let result;
     try {
-      result = await require("build/thumbnail/transform")(image, directory);
+      result = await require("../../build/thumbnail/transform")(
+        image,
+        directory
+      );
     } catch (err) {
       thrown = err;
     }
@@ -90,7 +93,7 @@ describe("callers of the sandbox when it fails", function () {
     let thrown;
     let result;
     try {
-      result = await require("build/thumbnail/transform")(image, output);
+      result = await require("../../build/thumbnail/transform")(image, output);
     } catch (err) {
       thrown = err;
     }
@@ -112,7 +115,10 @@ describe("callers of the sandbox when it fails", function () {
     let thrown;
     let result;
     try {
-      result = await require("build/thumbnail/transform-gif")(image, directory);
+      result = await require("../../build/thumbnail/transform-gif")(
+        image,
+        directory
+      );
     } catch (err) {
       thrown = err;
     }
@@ -130,7 +136,7 @@ describe("callers of the sandbox when it fails", function () {
 
     let err, info;
     try {
-      info = await require("build/plugins/image/resize")(file);
+      info = await require("../../build/plugins/image/resize")(file);
     } catch (e) {
       err = e;
     }
@@ -140,14 +146,14 @@ describe("callers of the sandbox when it fails", function () {
   });
 
   it("exif is empty, as it is when exiftool fails", async function () {
-    const exif = require("build/converters/img/exif");
+    const exif = require("../../build/converters/img/exif");
     expect(await exif.parseExif(image, "full")).toEqual({});
     expect(sandbox.run.calls.argsFor(0)[0]).toEqual("exif");
   });
 
   it("img converter fails to convert, as it does when sharp fails", function (done) {
     const test = this;
-    const img = require("build/converters/img");
+    const img = require("../../build/converters/img");
     const source = path.join(
       __dirname,
       "../../build/converters/img/tests/car.heic"
@@ -171,7 +177,7 @@ describe("callers of the sandbox when it fails", function () {
 
   it("img converter still reads an image that needs no conversion", function (done) {
     const test = this;
-    const img = require("build/converters/img");
+    const img = require("../../build/converters/img");
     const source = path.join(
       __dirname,
       "../../build/converters/img/tests/bunny.png"
@@ -187,7 +193,7 @@ describe("callers of the sandbox when it fails", function () {
 
   it("docx converter fails to convert and writes no media", function (done) {
     const test = this;
-    const docx = require("build/converters/docx");
+    const docx = require("../../build/converters/docx");
     const source = path.join(
       __dirname,
       "../../build/converters/docx/tests/image.docx"
@@ -211,7 +217,7 @@ describe("callers of the sandbox when it fails", function () {
 
   it("markdown converter fails to convert", function (done) {
     const test = this;
-    const markdown = require("build/converters/markdown");
+    const markdown = require("../../build/converters/markdown");
 
     folder.write(test.blog.id, "/post.md", "# Hello").then(function () {
       markdown.read(test.blog, "/post.md").then(

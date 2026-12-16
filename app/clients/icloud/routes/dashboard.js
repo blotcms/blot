@@ -6,15 +6,17 @@ const normalizeSharingLink = require("../util/normalizeSharingLink");
 const setupState = require("../util/setupState");
 const initialTransfer = require("../sync/initialTransfer");
 const dashboard = new express.Router();
-const parseBody = require("helper/bodyParser").urlencoded({ extended: false });
-const config = require("config"); // For accessing configuration values
-const establishSyncLock = require("sync/establishSyncLock");
-const seize = require("sync/seize");
+const parseBody = require("../../../helper/bodyParser").urlencoded({
+  extended: false,
+});
+const config = require("../../../config"); // For accessing configuration values
+const establishSyncLock = require("../../../sync/establishSyncLock");
+const seize = require("../../../sync/seize");
 const { handleSyncLockError } = require("./lock");
-const setClient = require("clients/util/setClient");
-const health = require("clients/health");
+const setClient = require("../../util/setClient");
+const health = require("../../health");
 const { SETUP_FAILED, isSetupInProgress } = require("../error");
-const storageFolder = require("storage/folder");
+const storageFolder = require("../../../storage/folder");
 
 const VIEWS = require("path").resolve(__dirname + "/../views") + "/";
 

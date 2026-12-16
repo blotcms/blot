@@ -1,5 +1,5 @@
 const fetch = require("node-fetch");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 
 // Every HTTP request the GitHub client makes goes through here: GitHub's REST
 // API, and the OAuth token endpoint on github.com (tokens.js).

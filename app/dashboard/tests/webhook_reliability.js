@@ -1,9 +1,9 @@
-const User = require("models/user");
-const config = require("config");
-const stripe = require("dashboard/webhooks/stripe_webhook");
-const paypal = require("dashboard/webhooks/paypal_webhook");
-const email = require("helper/email");
-const client = require("models/client");
+const User = require("../../models/user");
+const config = require("../../config");
+const stripe = require("../webhooks/stripe_webhook");
+const paypal = require("../webhooks/paypal_webhook");
+const email = require("../../helper/email");
+const client = require("../../models/client");
 
 function route(router) {
   const layers = router.stack.find((layer) => layer.route).route.stack;
@@ -384,7 +384,7 @@ describe("payment webhook delivery reliability", function () {
   // grace period as a card customer, and is told at once
   describe("PayPal missed payments", function () {
     const DAY = 24 * 60 * 60 * 1000;
-    const paypalOverdue = require("models/user/paypalOverdue");
+    const paypalOverdue = require("../../models/user/paypalOverdue");
     let subscription;
 
     function missed(status) {
@@ -461,8 +461,8 @@ describe("payment webhook delivery reliability", function () {
     });
 
     it("keeps open an account Blot took the balance for but PayPal left suspended", async function () {
-      const paypalCapture = require("models/user/paypalCapture");
-      const key = require("models/user/key");
+      const paypalCapture = require("../../models/user/paypalCapture");
+      const key = require("../../models/user/key");
 
       // Suspended with nothing owed, as if by hand
       subscription.billing_info = {

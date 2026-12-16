@@ -1,6 +1,6 @@
 const debug = require("debug")("blot:clients:git:write");
 const repo = require("./repo");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 
 // Used to write a file to the user's blog folder
 // contents is a Buffer or a string, as storage/folder's write takes

@@ -6,7 +6,7 @@
 // One email when 30 days are left, one at 7 and one at 1. A threshold whose
 // day was missed (a failed send, a deploy during the run) is sent on the next
 // daily run, and only the most urgent one is sent.
-const client = require("models/client");
+const client = require("../models/client");
 
 const DAY = 24 * 60 * 60 * 1000;
 

@@ -1,11 +1,11 @@
 describe("onedrive setup", function () {
   const paths = {
-    setup: require.resolve("clients/onedrive/routes/setup"),
-    sync: require.resolve("sync"),
-    database: require.resolve("clients/onedrive/database"),
-    oauth: require.resolve("clients/onedrive/util/oauth"),
-    reset: require.resolve("clients/onedrive/sync/reset-from-blot"),
-    subscriptions: require.resolve("clients/onedrive/subscriptions"),
+    setup: require.resolve("../routes/setup"),
+    sync: require.resolve("../../../sync"),
+    database: require.resolve("../database"),
+    oauth: require.resolve("../util/oauth"),
+    reset: require.resolve("../sync/reset-from-blot"),
+    subscriptions: require.resolve("../subscriptions"),
     fetch: require.resolve("node-fetch"),
   };
 
@@ -79,7 +79,7 @@ describe("onedrive setup", function () {
       },
     };
     delete require.cache[paths.setup];
-    return require("clients/onedrive/routes/setup");
+    return require("../routes/setup");
   }
 
   const account = () => ({

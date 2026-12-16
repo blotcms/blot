@@ -7,8 +7,8 @@
 // Usage: node scripts/user/identify-disabled-users-to-review.js
 
 const each = require("../each/user");
-const Blog = require("models/blog");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const Blog = require("../../app/models/blog");
+const subscriptionLifecycle = require("../../app/models/user/subscriptionLifecycle");
 
 const found = [];
 

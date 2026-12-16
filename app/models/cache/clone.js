@@ -1,4 +1,4 @@
-const EntryInstance = require("models/entry/instance");
+const EntryInstance = require("../entry/instance");
 
 // A shallow copy for the walks below to fill in, made so V8 keeps it in
 // fast mode (#2795). Built a key at a time, an object past ~16 keys ends in

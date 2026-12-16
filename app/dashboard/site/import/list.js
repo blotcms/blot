@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const moment = require("moment");
-const prettySize = require("helper/prettySize");
-const tempDir = require("helper/tempDir")();
+const prettySize = require("../../../helper/prettySize");
+const tempDir = require("../../../helper/tempDir")();
 const { join } = require("path");
 const { LABELS } = require("./folder");
 

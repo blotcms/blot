@@ -10,8 +10,8 @@
 // address it doesn't know, it answers null.
 const fs = require("fs");
 const path = require("path");
-const config = require("config");
-const clfdate = require("helper/clfdate");
+const config = require("../../config");
+const clfdate = require("../clfdate");
 
 const FILE = path.join(config.data_directory, "geoip", "dbip-country.mmdb");
 

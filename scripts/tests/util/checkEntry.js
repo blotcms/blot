@@ -1,6 +1,6 @@
 const assert = require("assert");
 const colors = require("colors");
-const type = require("helper/type");
+const type = require("../../../app/helper/type");
 
 function pad(len) {
   let str = "";
@@ -12,7 +12,7 @@ function pad(len) {
 module.exports = function CheckEntry(blogID) {
   return function (entry, callback) {
     // A failed read is the same as no entry (as before)
-    const get = require("models/entry").get;
+    const get = require("../../../app/models/entry").get;
     get(blogID, entry.path)
       .then(
         (result) => result,

@@ -1,5 +1,5 @@
 describe("formatMoney", function () {
-  const formatMoney = require("helper/formatMoney");
+  const formatMoney = require("../formatMoney");
 
   it("formats Stripe's smallest units like prettyPrice for dollars", function () {
     expect(formatMoney.fromMinor(2134, "usd")).toEqual("$21.34");

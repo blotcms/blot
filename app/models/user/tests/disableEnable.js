@@ -1,6 +1,6 @@
 const User = require("../index");
-const Blog = require("models/blog");
-require("models/client");
+const Blog = require("../../blog");
+require("../../client");
 
 const getUser = User.getById;
 const setUser = User.set;

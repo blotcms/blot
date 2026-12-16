@@ -24,10 +24,10 @@ const args = parseArgs(process.argv.slice(2));
 const content = require("./mega/content");
 const profile = require("./mega/profile");
 
-const config = require("config");
-const client = require("models/client");
-const Entry = require("models/entry");
-const Blog = require("models/blog");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const Entry = require("../../app/models/entry");
+const Blog = require("../../app/models/blog");
 
 const SHAPES = {
   typical: {
@@ -123,14 +123,14 @@ async function serve() {
   app.set("trust proxy", true);
   app.set("query parser", "extended"); // as app/server.js
   app.set("etag", false);
-  app.use(require("blog"));
+  app.use(require("../../app/blog"));
   return new Promise((resolve) => {
     const server = app.listen(0, "127.0.0.1", () => resolve(server));
   });
 }
 
 async function seed(shape) {
-  await require("templates")({ watch: false });
+  await require("../../app/templates")({ watch: false });
   const context = {};
   await promisify(require("../tests/util/createUser").bind(context))();
   const result = { user: context.user };

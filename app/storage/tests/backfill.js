@@ -2,11 +2,11 @@ describe("storage/backfill", function () {
   global.test.blog();
   global.test.tmp();
 
-  const s3 = require("storage/s3");
-  const config = require("config");
+  const s3 = require("../s3");
+  const config = require("../../config");
   const fs = require("fs-extra");
   const join = require("path").join;
-  const { backfill, summarise, failed, isOddKey } = require("storage/backfill");
+  const { backfill, summarise, failed, isOddKey } = require("../backfill");
   const useBucket = require("./minio");
 
   useBucket();

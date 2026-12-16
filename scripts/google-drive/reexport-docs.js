@@ -38,14 +38,14 @@ const onlyBlog = args.includes("--blog")
   ? args[args.indexOf("--blog") + 1]
   : null;
 
-const database = require("clients/google-drive/database");
-const folder = require("storage/folder");
-const hotDocPoller = require("clients/google-drive/serviceAccount/hotDocPoller");
-const docImages = require("clients/google-drive/database/docImages");
-const { isBuilt } = require("clients/google-drive/util/fetchDoc");
-const assets = require("storage/assets");
-const hash = require("helper/hash");
-const establishSyncLock = require("sync/establishSyncLock");
+const database = require("../../app/clients/google-drive/database");
+const folder = require("../../app/storage/folder");
+const hotDocPoller = require("../../app/clients/google-drive/serviceAccount/hotDocPoller");
+const docImages = require("../../app/clients/google-drive/database/docImages");
+const { isBuilt } = require("../../app/clients/google-drive/util/fetchDoc");
+const assets = require("../../app/storage/assets");
+const hash = require("../../app/helper/hash");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
 
 // JSON from the Docs API starts with "{", a zip export with "<"
 const kindOf = (text) =>

@@ -1,10 +1,12 @@
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const clfdate = require("helper/clfdate");
-const establishSyncLock = require("sync/establishSyncLock");
-const Fix = require("sync/fix");
-const syncReport = require("clients/util/syncReport");
-const { measure: measureEventLoop } = require("helper/eventLoopMonitor");
+const Blog = require("../../../models/blog");
+const Entries = require("../../../models/entries");
+const clfdate = require("../../../helper/clfdate");
+const establishSyncLock = require("../../../sync/establishSyncLock");
+const Fix = require("../../../sync/fix");
+const syncReport = require("../../util/syncReport");
+const {
+  measure: measureEventLoop,
+} = require("../../../helper/eventLoopMonitor");
 const database = require("../database");
 const { shouldSkipBackgroundSync } = require("../error");
 const syncFromiCloud = require("./fromiCloud");

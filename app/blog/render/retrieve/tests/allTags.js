@@ -1,5 +1,5 @@
 describe("all tags", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("lists all tags", async function () {
     await this.write({ path: "/a.txt", content: "Tags: abc\n\nFoo" });
@@ -91,9 +91,9 @@ describe("all tags", function () {
 });
 
 describe("all_tags cache", function () {
-  const Tags = require("models/tags");
+  const Tags = require("../../../../models/tags");
   const allTags = require("../all_tags");
-  const cachedList = require("models/tags/cachedList");
+  const cachedList = require("../../../../models/tags/cachedList");
 
   beforeEach(function () {
     cachedList._clear();

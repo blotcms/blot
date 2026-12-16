@@ -1,9 +1,9 @@
 const path = require("path");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const folder = require("storage/folder");
+const folder = require("../../app/storage/folder");
 const getConfirmation = require("../util/getConfirmation");
-const createDriveClient = require("clients/google-drive/serviceAccount/createDriveClient");
-const database = require("clients/google-drive/database");
+const createDriveClient = require("../../app/clients/google-drive/serviceAccount/createDriveClient");
+const database = require("../../app/clients/google-drive/database");
 
 const FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 

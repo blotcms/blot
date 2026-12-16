@@ -10,7 +10,7 @@
 // going missing. Transient failures (429, 5xx, network) stay in the
 // sync status log and are retried.
 
-const health = require("clients/health");
+const health = require("../../health");
 
 const SOURCES = {
   AUTH: "auth",

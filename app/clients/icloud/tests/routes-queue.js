@@ -2,10 +2,10 @@ describe("iCloud macserver routes and the build queue", function () {
   // An upload answers once the file is saved and queued, and the build
   // happens afterwards (sync/buildQueue.js), so the macserver's next request
   // does not wait on it, or find the lock still held by a build.
-  const Entry = require("models/entry");
-  const Blog = require("models/blog");
-  const hold = require("sync/hold");
-  const buildQueue = require("sync/buildQueue");
+  const Entry = require("../../../models/entry");
+  const Blog = require("../../../models/blog");
+  const hold = require("../../../sync/hold");
+  const buildQueue = require("../../../sync/buildQueue");
   const database = require("../database");
   const upload = require("../routes/site/upload");
 

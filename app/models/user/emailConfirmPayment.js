@@ -1,6 +1,6 @@
-const client = require("models/client");
-const email = require("helper/email");
-const prettyPrice = require("helper/prettyPrice");
+const client = require("../client");
+const email = require("../../helper/email");
+const prettyPrice = require("../../helper/prettyPrice");
 const key = require("./key");
 
 // Longer than an invoice stays open: Stripe marks the subscription unpaid

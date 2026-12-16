@@ -1,5 +1,5 @@
-const nsv = require("helper/nsv");
-const ensure = require("helper/ensure");
+const nsv = require("../../../helper/nsv");
+const ensure = require("../../../helper/ensure");
 
 const NO_HANDLE = "Please enter a username.";
 const BAD_CHARS = "Please use only letters and numbers for your username.";

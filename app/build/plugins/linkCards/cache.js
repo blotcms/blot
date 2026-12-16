@@ -2,7 +2,7 @@
 // a rebuild doesn't fetch the page again. Under blog:<id>: so the blog's
 // removal deletes it (models/blog/remove.js).
 const crypto = require("crypto");
-const client = require("models/client");
+const client = require("../../../models/client");
 
 function key(blogID, href) {
   const hash = crypto.createHash("sha1").update(href).digest("hex");

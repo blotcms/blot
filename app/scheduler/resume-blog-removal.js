@@ -1,10 +1,10 @@
-const client = require("models/client");
-const Blog = require("models/blog");
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
-const alert = require("helper/alertBlogRemoval");
-const decreaseSubscription = require("helper/decreaseSubscription");
-const removalBilling = require("models/blog/removalBilling");
+const client = require("../models/client");
+const Blog = require("../models/blog");
+const clfdate = require("../helper/clfdate");
+const lock = require("../helper/lock");
+const alert = require("../helper/alertBlogRemoval");
+const decreaseSubscription = require("../helper/decreaseSubscription");
+const removalBilling = require("../models/blog/removalBilling");
 
 // A deploy can kill the process between the steps of Blog.remove. Remove
 // records each blog in key.removing (scored with the time it may next be

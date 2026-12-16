@@ -4,10 +4,10 @@
 // job shrinks it. The result is stored in the blog's assets and linked from
 // the CDN, so readers' browsers never load the remote URL itself.
 const crypto = require("crypto");
-const sandbox = require("sandbox");
-const sandboxFetch = require("sandbox/fetch");
-const assets = require("storage/assets");
-const clfdate = require("helper/clfdate");
+const sandbox = require("../../../sandbox");
+const sandboxFetch = require("../../../sandbox/fetch");
+const assets = require("../../../storage/assets");
+const clfdate = require("../../../helper/clfdate");
 
 const { ASSET_DIRECTORY, REQUEST_TIMEOUT } = require("./constants");
 

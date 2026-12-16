@@ -10,24 +10,24 @@ describe("restore", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
   const archiver = require("archiver");
-  const client = require("models/client");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const Redirects = require("models/redirects");
-  const NotFound = require("models/404");
-  const Template = require("models/template");
-  const folder = require("storage/folder");
-  const assets = require("storage/assets");
+  const client = require("../../models/client");
+  const Blog = require("../../models/blog");
+  const Entry = require("../../models/entry");
+  const Redirects = require("../../models/redirects");
+  const NotFound = require("../../models/404");
+  const Template = require("../../models/template");
+  const folder = require("../../storage/folder");
+  const assets = require("../../storage/assets");
   const randomString = (length) =>
     require("crypto")
       .randomBytes(length)
       .toString("hex")
       .replace(/[0-9]/g, (digit) => "abcdefghij"[digit])
       .slice(0, length);
-  const blogExport = require("export");
-  const { restore, isEmpty } = require("export/restore");
+  const blogExport = require("..");
+  const { restore, isEmpty } = require("../restore");
 
-  const tmp = join(require("helper/tempDir")(), "restore-spec");
+  const tmp = join(require("../../helper/tempDir")(), "restore-spec");
 
   // Writes an archive with archiver, through fill(archive), to a local file
   async function zipTo(name, fill) {
@@ -269,7 +269,7 @@ describe("restore", function () {
   });
 
   it("refuses paths which leave the archive", function () {
-    const { checkPath } = require("export/restore/archive");
+    const { checkPath } = require("../restore/archive");
 
     for (const name of [
       "../escape.txt",

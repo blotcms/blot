@@ -1,7 +1,7 @@
 const express = require("express");
 const screenshot = require("../index.js");
 const fs = require("fs-extra");
-const hashFile = require("helper/hashFile");
+const hashFile = require("../../hashFile");
 
 describe("screenshot plugin", function () {
   let server;

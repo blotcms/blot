@@ -1,6 +1,6 @@
 describe("pluginHTML", function () {
   require("./util/setup")();
-  const config = require("config");
+  const config = require("../../config");
 
   it("injects disqus html", async function () {
     // enable the disqus plugin

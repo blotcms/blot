@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../app/models/user");
 const progress = require("./progress");
 
 // Calls fn(user) for every user in turn. fn may be async; a rejection stops

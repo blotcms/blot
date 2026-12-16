@@ -1,6 +1,6 @@
 describe("dashboard session store", function () {
-  const session = require("dashboard/util/session");
-  const client = require("models/client");
+  const session = require("../session");
+  const client = require("../../../models/client");
   const { store, MAX_AGE_MS } = session;
 
   it("is on the shared client, with its client-side cache", function () {
@@ -72,7 +72,7 @@ describe("dashboard session store", function () {
   // dropped the key it wrote (models/redis).
   it("reads its own session writes with the server's invalidations late", async function () {
     const { RedisStore } = require("connect-redis");
-    const createRedisClient = require("models/redis");
+    const createRedisClient = require("../../../models/redis");
     const lateClient = createRedisClient();
     await lateClient.connect();
     lateClient.clientSideCache.invalidate = function () {};

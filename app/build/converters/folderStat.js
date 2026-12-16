@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 
 // A file's size and mtime in the shape the build reads from a converter (what
 // fs.stat gave it): modified is milliseconds, and fs.Stats rounds mtimeMs to a

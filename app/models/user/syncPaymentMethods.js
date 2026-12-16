@@ -1,4 +1,4 @@
-const stripeClients = require("helper/stripe");
+const stripeClients = require("../../helper/stripe");
 const set = require("./set");
 
 // The Stripe client (see helper/stripe), or null when Stripe isn't

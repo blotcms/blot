@@ -1,6 +1,6 @@
 const recentEntries = require("../recent_entries");
-const Entries = require("models/entries");
-const cachedRecent = require("models/entries/cachedRecent");
+const Entries = require("../../../../models/entries");
+const cachedRecent = require("../../../../models/entries/cachedRecent");
 
 describe("recent_entries", function () {
   beforeEach(function () {
@@ -59,8 +59,8 @@ describe("recent_entries", function () {
 
 describe("recent_entries cache", function () {
   const recentEntries = require("../recent_entries");
-  const Entries = require("models/entries");
-  const cachedRecent = require("models/entries/cachedRecent");
+  const Entries = require("../../../../models/entries");
+  const cachedRecent = require("../../../../models/entries/cachedRecent");
 
   beforeEach(function () {
     cachedRecent._clear();
@@ -145,7 +145,7 @@ describe("recent_entries cache", function () {
 });
 
 describe("recent_entries rendering", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("reuses recent entries across requests for the same cacheID", async function () {
     await this.write({ path: "/a.txt", content: "Title: A\n\nA body" });
@@ -156,7 +156,7 @@ describe("recent_entries rendering", function () {
       { views: { "home.html": { url: "/home" } } }
     );
 
-    const Entries = require("models/entries");
+    const Entries = require("../../../../models/entries");
     spyOn(Entries, "getRecent").and.callThrough();
 
     const first = await this.get("/home");
@@ -177,8 +177,8 @@ describe("recent_entries rendering", function () {
 
 describe("recent_entries feed length", function () {
   const recentEntries = require("../recent_entries");
-  const Entries = require("models/entries");
-  const cachedRecent = require("models/entries/cachedRecent");
+  const Entries = require("../../../../models/entries");
+  const cachedRecent = require("../../../../models/entries/cachedRecent");
 
   function run(req) {
     return recentEntries(req, {});

@@ -92,7 +92,7 @@ async function removeAgain(blogID) {
   let lookupError = null;
 
   try {
-    blog = await require("models/blog").get({ id: blogID });
+    blog = await require("../../../models/blog").get({ id: blogID });
   } catch (err) {
     lookupError = err;
   }

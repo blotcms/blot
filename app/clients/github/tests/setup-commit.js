@@ -1,8 +1,8 @@
 describe("github setup: commit with read and progress", function () {
-  const api = require("clients/github/api");
-  const database = require("clients/github/database");
-  const hashes = require("clients/github/util/hashes");
-  const commitChanges = require("clients/github/commit");
+  const api = require("../api");
+  const database = require("../database");
+  const hashes = require("../util/hashes");
+  const commitChanges = require("../commit");
 
   global.test.blog();
 

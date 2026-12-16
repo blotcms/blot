@@ -1,6 +1,6 @@
-const Template = require("models/template");
+const Template = require("../../../../models/template");
 const extname = require("path").extname;
-const isReadme = require("models/template/util/isReadme");
+const isReadme = require("../../../../models/template/util/isReadme");
 
 module.exports = async function (req, res, next) {
   try {

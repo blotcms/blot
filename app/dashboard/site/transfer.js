@@ -1,13 +1,13 @@
 const express = require("express");
 const Transfer = new express.Router();
-const config = require("config");
+const config = require("../../config");
 
-const checkPassword = require("dashboard/account/util/checkPassword");
-const passwordLimit = require("dashboard/account/util/passwordLimit");
-const transferInvite = require("models/blog/transferInvite");
-const Email = require("helper/email");
-const escapeMarkdown = require("helper/escapeMarkdown");
-const client = require("models/client");
+const checkPassword = require("../account/util/checkPassword");
+const passwordLimit = require("../account/util/passwordLimit");
+const transferInvite = require("../../models/blog/transferInvite");
+const Email = require("../../helper/email");
+const escapeMarkdown = require("../../helper/escapeMarkdown");
+const client = require("../../models/client");
 
 // The owner offers the site to someone by email: they get a link, valid for
 // a week, to accept it (dashboard/account/transfer.js). The owner sees the

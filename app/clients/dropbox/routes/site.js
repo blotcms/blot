@@ -1,15 +1,15 @@
 const express = require("express");
 const site = express.Router();
-const sync = require("clients/dropbox/sync");
-const Database = require("clients/dropbox/database");
+const sync = require("../sync");
+const Database = require("../database");
 const debug = require("debug")("blot:clients:dropbox:routes");
-const config = require("config");
+const config = require("../../../config");
 const crypto = require("crypto");
 const cookieParser = require("cookie-parser");
-const clfdate = require("helper/clfdate");
-const Blog = require("models/blog");
-const followUpSync = require("clients/util/followUpSync");
-const buildQueue = require("sync/buildQueue");
+const clfdate = require("../../../helper/clfdate");
+const Blog = require("../../../models/blog");
+const followUpSync = require("../../util/followUpSync");
+const buildQueue = require("../../../sync/buildQueue");
 
 // This is called by Dropbox when the user
 // authorizes Blot's access to their folder

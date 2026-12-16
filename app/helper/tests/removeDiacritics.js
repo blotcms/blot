@@ -1,5 +1,5 @@
 describe("removeDiacritics", function () {
-  const removeDiacritics = require("helper/removeDiacritics");
+  const removeDiacritics = require("../removeDiacritics");
 
   it("returns empty string for empty input", function () {
     expect(removeDiacritics("")).toBe("");

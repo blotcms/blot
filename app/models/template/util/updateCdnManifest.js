@@ -1,6 +1,6 @@
-const ensure = require("helper/ensure");
-const hash = require("helper/hash");
-const client = require("models/client");
+const ensure = require("../../../helper/ensure");
+const hash = require("../../../helper/hash");
+const client = require("../../client");
 const key = require("../key");
 const getMetadata = require("../getMetadata");
 const getView = require("../getView");
@@ -8,23 +8,25 @@ const getAllViews = require("../getAllViews");
 const isReadme = require("./isReadme");
 const parseTemplate = require("../parseTemplate");
 const generateCdnUrl = require("./generateCdnUrl");
-const { minifyCSS, minifyJS } = require("helper/minify");
-const purgeQueue = require("cdn/purgeQueue");
+const { minifyCSS, minifyJS } = require("../../../helper/minify");
+const purgeQueue = require("../../../cdn/purgeQueue");
 const path = require("path");
 const fs = require("fs-extra");
-const pathNormalizer = require("helper/pathNormalizer");
-const blogHosts = require("blog/lib/blogHosts");
+const pathNormalizer = require("../../../helper/pathNormalizer");
+const blogHosts = require("../../../blog/lib/blogHosts");
 const {
   wrapFolderLinks,
   wrapInlinePartial,
   mapFolderLocals,
   folderTarget,
 } = require("./resolveFolderLinks");
-const { hashFolderFile } = require("blog/render/replaceFolderLinks/folderFile");
+const {
+  hashFolderFile,
+} = require("../../../blog/render/replaceFolderLinks/folderFile");
 const {
   GLOBAL_STATIC_DIR,
   isReservedStaticPath,
-} = require("blog/lib/staticPaths");
+} = require("../../../blog/lib/staticPaths");
 
 const hsetAsync = client.hSet.bind(client);
 
@@ -300,7 +302,7 @@ async function updateDependencyIndex(templateID, blogID, previous, current) {
  */
 async function processTarget(templateID, target) {
   // require here becuse of dependency loop
-  const renderView = require("blog/render/view");
+  const renderView = require("../../../blog/render/view");
 
   // Check if view exists
   try {
@@ -425,7 +427,7 @@ module.exports = async function updateCdnManifest(templateID) {
   // other way to view a template that isn't installed on a blog, so the manifest would go
   // unused.
   // Require Blog.get here to avoid dependency loops
-  const Blog = require("models/blog");
+  const Blog = require("../../blog");
 
   const blog = await Blog.get({ id: metadata.owner });
   const templateInstalled = blog && blog.template === templateID;

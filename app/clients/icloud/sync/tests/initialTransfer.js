@@ -4,7 +4,8 @@ const toiCloudPath = require.resolve("../toiCloud");
 const fromiCloudPath = require.resolve("../fromiCloud");
 const resolveCaseConflictsPath =
   require.resolve("../../../util/resolveCaseConflicts");
-const establishSyncLockPath = require.resolve("sync/establishSyncLock");
+const establishSyncLockPath =
+  require.resolve("../../../../sync/establishSyncLock");
 const fetchPath =
   require.resolve("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
