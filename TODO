@@ -225,7 +225,8 @@ Switch to structured logging
 - Fix this: 879 console.log calls in non-test app code, and no structured logging. Several of your skills exist mainly to grep and rebuild meaning from free-text logs ([STATS], [SLOW-FILL], [folder-asset]). Structured logs plus a metrics backend would make most of them unnecessary.
 
 Drop duplicate libraries
-- Unify this: Duplicated libraries: node-fetch alongside native fetch (node-fetch is left only where the Dropbox SDK, nock or a keep-alive agent needs it: the Dropbox and OneDrive clients, the GitHub API client, the oEmbed plugins and the webhook relay), moment throughout, and some scripts require request, which isn’t in package.json.
+- Unify this: node-fetch alongside native fetch. node-fetch is left only where the Dropbox SDK, nock or a keep-alive agent needs it: the Dropbox and OneDrive clients (being moved to global fetch, #3409), the GitHub API client, the oEmbed plugins, the webhook relay and the billing code.
+- 16 Dec 2026: no script requires `request` any more. moment stays: it is the only date library, and customer templates and permalink formats use its date tokens, so replacing it would change published pages.
 
 Gather configuration in one place
 - Unify this: Scattered config: about 101 environment variables, and 14 files read process.env directly.
