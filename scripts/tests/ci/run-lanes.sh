@@ -130,6 +130,22 @@ run_lane() {
   done
 }
 
+# How starved this runner was while the lanes ran, printed at the end. Once,
+# every lane of a job ran three to eight times slower than on the re-run, with
+# the same lanes: processes took seconds to start and the specs ran past their
+# timeouts in four unrelated suites. These counters tell such a runner apart
+# from a slow spec: the time in which some task waited for the CPU, for I/O or
+# for memory (/proc/pressure, in microseconds), and the CPU time the
+# hypervisor gave to other machines (steal, in clock ticks, of all ticks).
+runner_counters() {
+  local r
+  for r in cpu io memory; do
+    awk '/^some/ { sub("total=", "", $5); print $5; exit }' "/proc/pressure/$r" 2> /dev/null || echo 0
+  done
+  awk '/^cpu / { t = 0; for (i = 2; i <= NF; i++) t += $i; print $9, t; exit }' /proc/stat
+}
+read -r -d '' -a counters_start < <(runner_counters)
+
 # Set up every lane before starting any, so the copies and container starts
 # don't compete with running specs.
 setup_start=$(date +%s)
@@ -143,6 +159,20 @@ for lane in $(seq 0 $((LANE_COUNT - 1))); do
   pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
+
+read -r -d '' -a counters_end < <(runner_counters)
+lanes_seconds=$(( $(date +%s) - setup_start ))
+pressure=$(awk -v s="${counters_start[*]}" -v e="${counters_end[*]}" -v secs="$lanes_seconds" 'BEGIN {
+  split(s, a, " "); split(e, b, " ")
+  wall = (secs > 0 ? secs : 1) * 1e6
+  ticks = b[5] - a[5]
+  steal = 0
+  if (ticks > 0) steal = 100 * (b[4] - a[4]) / ticks
+  printf "some task waited for the CPU %.0f%%, for I/O %.0f%% and for memory %.0f%% of the time; steal %.1f%% of CPU time",
+    100 * (b[1] - a[1]) / wall, 100 * (b[2] - a[2]) / wall, 100 * (b[3] - a[3]) / wall, steal
+}')
+echo "Runner over the ${lanes_seconds}s of the lanes: $pressure"
+echo "Runner over the ${lanes_seconds}s of the lanes: $pressure" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 failed=0
 {
