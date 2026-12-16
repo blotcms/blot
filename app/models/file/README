@@ -49,15 +49,13 @@ The packing is the record type's first letter (`f` or `d`), then size, modified 
 
 Case-insensitive resolution looks each segment up in its directory's lowercased lookup. Names which differ only by case (`/Posts` and `/posts`) share one field, so neither hides the other: the exact name wins, otherwise the first in sorted order, by `helper/caseSensitivePath.pick` over the stored names. Each segment is resolved on its own, without going back to try a sibling, as a file system does.
 
-Subtree queries (`subtree`, removing a directory, `removeAll`, `rebuild`'s count of directories) walk the directories' hashes, a read per directory. They run for moves, removals, rebuilds and scripts, never for a page view, so nothing keeps every path in one place. Until 28 Nov 2026 a sorted set per blog did (`blog:{blogID}:file:paths`, read with `ZRANGEBYLEX`); it repeated what the hashes hold and was about a quarter of the index's memory. `removeAll` still deletes it, since code from before could add to it during a deploy, until `scripts/storage/remove-file-index-paths.js` has removed the rest.
+Subtree queries (`subtree`, removing a directory, `removeAll`, `rebuild`'s count of directories) walk the directories' hashes, a read per directory. They run for moves, removals, rebuilds and scripts, never for a page view, so nothing keeps every path in one place. Until 28 Nov 2026 a sorted set per blog did (`blog:{blogID}:file:paths`, read with `ZRANGEBYLEX`); it repeated what the hashes hold and was about a quarter of the index's memory.
 
 ### Paging a directory
 
 Listings are in natural name order, the order of each directory's `all` sorted set (see Natural order below). `list` reads a page with `ZRANGEBYLEX` on that set, from just after the member of the name `after` (which `key.sortMember` gives from the name alone, so a cursor need not name an entry still there), one more than the limit to tell whether another page follows, then `HMGET`s the page's records from the hash: a page costs the same however large the directory. `range` reads a page by position instead, for pages a person picks by number: the visible children (not hidden everywhere) are the first ranks of the set, so their total is one `ZLEXCOUNT` and the page one `ZRANGE` by rank.
 
 A directory without the set (none has one until a writer or the backfill builds it) is read whole from its hash and sorted the same way, comparing members as bytes with `key.compareSorted`, so it lists in exactly the set's order.
-
-Before the sorted sets, listings read a names set per directory (`blog:{blogID}:file:names:{dirPath}`, the children in code-unit order). Nothing writes one now. The writers still delete a directory's names set with the directory, since code from before could make one during a deploy, until `scripts/storage/remove-file-index-names.js` has removed the rest.
 
 ### Folders first
 

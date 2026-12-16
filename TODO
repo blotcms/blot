@@ -280,9 +280,6 @@ Gather configuration in one place
 Use one ID generator instead of four
 - Why does helper/ have four ID generators? can we consolidate under one, using a backfill?
 
-Finish removing the old file name sets
-- Once `scripts/storage/remove-file-index-names.js --apply` has run and a dry run counts no names sets (#2693 step 7c), drop `key.names` from the `DEL` lists in `app/models/file/index.js` (`setMany`, `remove`, `removeBelow`, `removeAll`), then the script itself and `key.names`. (15 Nov 2026)
-
 Stop the folder template migration running out of memory
 - `scripts/template/migrate-folder-legacy.js` runs out of memory without blog handles: it reads every file of every locally edited template on every blog (images included) before checking whether the template uses `folder`. Plan folder files only for templates with a view to change, before step 12 of #2693 reuses it. (15 Nov 2026)
 

@@ -968,7 +968,6 @@ async function removeBelow(blogID, dir) {
         multi.del([
           key.dir(blogID, path),
           key.lower(blogID, path),
-          key.names(blogID, path),
           ...sortKeys(blogID, path),
         ]);
       }
@@ -1014,7 +1013,6 @@ async function remove(blogID, path) {
     multi.del([
       key.dir(blogID, path),
       key.lower(blogID, path),
-      key.names(blogID, path),
       ...sortKeys(blogID, path),
     ]);
   } else {
@@ -1045,14 +1043,13 @@ async function removeAll(blogID) {
       keys.push(
         key.dir(blogID, path),
         key.lower(blogID, path),
-        key.names(blogID, path),
         ...sortKeys(blogID, path)
       );
 
     await client.del(keys);
   }
 
-  await client.del([key.paths(blogID), key.totals(blogID)]);
+  await client.del(key.totals(blogID));
 }
 
 // Deletes every key of a blog's index which removeAll's walk from the root

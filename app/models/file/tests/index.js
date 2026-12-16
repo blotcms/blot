@@ -425,10 +425,7 @@ describe("models/file", function () {
     describe("a directory without a sorted set", function () {
       // As a directory last changed before they existed is stored
       async function forget(blogID, dir) {
-        await client.del([
-          File.key.names(blogID, dir),
-          File.key.sort(blogID, "all", dir),
-        ]);
+        await client.del(File.key.sort(blogID, "all", dir));
       }
 
       beforeEach(async function () {
@@ -515,22 +512,6 @@ describe("models/file", function () {
       });
     });
 
-    it("writes no names set, and deletes a directory's leftover one with it", async function () {
-      await File.set(this.blog.id, "/d/a", file(1));
-
-      expect(await client.exists(File.key.names(this.blog.id, "/d"))).toBe(0);
-      expect(await client.exists(File.key.names(this.blog.id, "/"))).toBe(0);
-
-      // As code from before this one could leave while it ran beside it
-      await client.zAdd(File.key.names(this.blog.id, "/d"), {
-        score: 0,
-        value: "a",
-      });
-      await File.remove(this.blog.id, "/d");
-
-      expect(await client.exists(File.key.names(this.blog.id, "/d"))).toBe(0);
-    });
-
     it("gives each entry's record", async function () {
       await File.set(this.blog.id, "/d/a.txt", file(4));
       await File.set(this.blog.id, "/d/sub", {
@@ -575,12 +556,6 @@ describe("models/file", function () {
         8
       );
       expect(await collect(File.subtree(this.blog.id, "/nope"))).toEqual([]);
-    });
-
-    it("keeps no set of every path, walking the directories' hashes instead", async function () {
-      await File.set(this.blog.id, "/a/b/c.txt", file(1));
-
-      expect(await client.exists(File.key.paths(this.blog.id))).toEqual(0);
     });
   });
 
