@@ -1,7 +1,3 @@
-Check how fast OneDrive changes reach a site
-- From #3361 (closed 16 Dec 2026). The speed table on /how/sync (`app/views/how/sync/index.html`) says "Within about 15 seconds" for OneDrive, and its caption says OneDrive hasn't been measured. A first test on the production test site, onedrivetest, on 16 Dec took 5 seconds for a new post and 11 seconds for an edit and for a delete, OneDrive's own upload included.
-- Measure the median from a file being saved to it appearing on the site, the way the other methods were measured in November 2026, then put the figure in the table and update the caption.
-
 Check the OneDrive poller's speed and throttling
 - From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
 - On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
@@ -52,9 +48,6 @@ Stop Fix() unpublishing posts whose folder case differs on disk
 Keep long documents from slowing down other sites
 - Builds that block the event loop (26 Nov 2026: a long .docx, #2988, crashed a unit process every minute for 2.5h). `sync/update/stalledBuilds.js` now skips a file after two builds that crashed or stalled, but each of those two still blocks a process for as long as the build takes. Run builds off the main thread, and check the other converters for per-element whole-document queries like the one #2988 fixed.
 
-Stop one slow sync from crashing the server
-- Abort the sync instead of crashing when a folder lock's lease is lost (30 Nov 2026, from #2990 item 3): today a lost lease that wasn't seized crashes the process, because the holder could still write. A seize already aborts just that sync and refuses its folder writes (`storage/folder/guard.js`). If the guard can cover every write, Redis entry writes included, a lost lease could do the same, so a slow build fails only its own blog. Not verified to be safe.
-
 Don't lose work when Blot restarts during a deploy
 - Restart resilience, left over from #2918 (22 Nov 2026). A deploy gives each process 25s to drain, then kills it; these still lose or stall work when that lands mid-task
 - Google Drive setup: a copy-stage failure other than a timeout (a Drive API error mid-copy) still stores SETUP_ERROR and nulls folderId, so Retry makes a new folder rather than resuming into the one already half copied. Keeping it needs changes to `/set-up-folder` (#2930 left it out).
@@ -102,9 +95,6 @@ Make the importers handle larger and less common exports
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
 
-Fix pages that wrongly show “not found” past a list's last page
-- Listing 404s past the last page (30 Nov 2026, from the tagged no-tag fix after #2734): (1) the template parser records a top-level `tagged` retrieve for `{{#tagged.x}}` inside an entry loop (`{{#entries}}`/`{{#posts}}`), where `tagged` is always the entry's own map, so every such view fetches a tag list it never shows. Stop recording it there (stored retrieves then need a re-parse). (2) Only a view's main listing should 404 past its last page: a sidebar `{{#posts}}` on a custom `:page` view, or a template `tag` local with a different `tagged_page_size`, can still 404 a page that exists. (3) tagged.js fills `res.locals.pagination` from an empty-tag list on views with no `posts`.
-
 Polish syncing from Google Docs
 - Google Docs (#2975 follow-ups): (1) every apply of a hot Doc runs the sync's preamble, counting the blog's whole folder (countLocalFiles) and loading its hashes; trim it for targeted applies on large blogs. (2) A Doc image with no contentUri makes fetchDoc throw ("Failed to parse URL from undefined") and fall back to the zip export; treat it as unsupported up front. (3) Check whether Docs' "Replace image" keeps the inline object id; if it does, a same-size replacement keeps the old file (fetchDoc's objectKey). (4) The hot doc's live line measures lag_ms from Drive's lagging modifiedTime; measure from the poller's detection instead.
 
@@ -140,9 +130,6 @@ Bring the last sign-up pages in line with the new form
 
 Close card accounts on the date the overdue emails give
 - Billing plan (#3096), 4 Dec 2026. A Stripe subscription that stays `past_due` for more than 30 days, because Stripe keeps retrying, closes later than the overdue emails say. The safe direction (the customer keeps their sites longer), but the dates should agree: close on the date given, or give the date Blot will act on.
-
-Stop binary files in a template folder being corrupted
-- Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
 Lift the GitHub sync client's known limits
 - 16 Dec 2026, left over from #3357 (plan issue #3354). Each is rare; fix when someone hits one.
