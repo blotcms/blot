@@ -98,10 +98,10 @@ describe("scripts/template/backfill-url-patterns", function () {
     const totals = await this.run(false);
 
     expect(totals.backfilled).toBe(1);
-    expect(await client.hExists(key.urlPatterns(id), "about.html")).toBe(false);
+    expect(await client.hExists(key.urlPatterns(id), "about.html")).toBeFalsy();
     expect(
       await client.hExists(key.view(id, "about.html"), "urlPatterns")
-    ).toBe(false);
+    ).toBeFalsy();
     expect(await this.cacheID()).toEqual(before);
   });
 
@@ -119,7 +119,7 @@ describe("scripts/template/backfill-url-patterns", function () {
 
     expect(totals.conflicted).toBe(1);
     expect(totals.backfilled).toBe(0);
-    expect(await client.hExists(key.urlPatterns(id), "a.html")).toBe(false);
+    expect(await client.hExists(key.urlPatterns(id), "a.html")).toBeFalsy();
     expect((await Template.getViewByURL(id, "/x")).viewName).toEqual("b.html");
   });
 
