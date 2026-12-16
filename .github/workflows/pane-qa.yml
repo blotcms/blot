@@ -45,8 +45,9 @@ concurrency:
 
 env:
   # always the branch tip, also when called after the screenshots bot pushed
-  # (head_ref on a pull request, whose ref_name is <number>/merge)
-  REF: ${{ github.head_ref || github.ref_name }}
+  # (a pull request uses its merge commit: its ref_name is <number>/merge, and
+  # checking out its branch by name is untrusted code in a privileged context)
+  REF: ${{ github.event_name == 'pull_request' && github.sha || github.ref_name }}
 
 jobs:
   render:
@@ -82,7 +83,7 @@ jobs:
         if: matrix.os != 'windows'
         with:
           path: repo
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.event_name != 'pull_request' && github.ref_name || '' }}
           # the QA scripts only need the pane directory (root files, package.json, come with it)
           sparse-checkout: app/helper/pane
 
@@ -145,7 +146,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.event_name != 'pull_request' && github.ref_name || '' }}
           sparse-checkout: app/helper/pane
       - uses: actions/setup-node@v4
         with:
