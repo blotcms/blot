@@ -211,6 +211,97 @@ describe("payment webhook delivery reliability", function () {
     expect(res.code).toBe(400);
     expect(global.fetch).not.toHaveBeenCalled();
   });
+  describe("PayPal signature", function () {
+    const VERIFY = "/v1/notifications/verify-webhook-signature";
+    const headers = {
+      "paypal-auth-algo": "SHA256withRSA",
+      "paypal-cert-url": "https://api.paypal.com/cert.pem",
+      "paypal-transmission-id": "transmission-1",
+      "paypal-transmission-sig": "signature",
+      "paypal-transmission-time": "2026-12-16T00:00:00Z",
+    };
+
+    beforeEach(function () {
+      config.paypal.webhook_id = "WH-TEST";
+      this.verification = "SUCCESS";
+      global.fetch.and.callFake(async (url) => ({
+        ok: true,
+        json: async () =>
+          String(url).endsWith(VERIFY)
+            ? { verification_status: this.verification }
+            : { id: "I-TEST", status: "ACTIVE" },
+      }));
+    });
+
+    function urls() {
+      return global.fetch.calls.allArgs().map((args) => String(args[0]));
+    }
+
+    it("asks PayPal to check the event and its headers against the webhook", async function () {
+      const res = response();
+      await route(paypal)({ body: paypalEvent, headers }, res);
+
+      expect(res.code).toBe(200);
+      expect(urls()[0]).toContain(VERIFY);
+      const sent = JSON.parse(global.fetch.calls.argsFor(0)[1].body);
+      expect(sent).toEqual({
+        auth_algo: "SHA256withRSA",
+        cert_url: "https://api.paypal.com/cert.pem",
+        transmission_id: "transmission-1",
+        transmission_sig: "signature",
+        transmission_time: "2026-12-16T00:00:00Z",
+        webhook_id: "WH-TEST",
+        webhook_event: paypalEvent,
+      });
+      expect(User.set).toHaveBeenCalled();
+    });
+
+    it("rejects an event PayPal won't vouch for, changing nothing", async function () {
+      this.verification = "FAILURE";
+
+      const res = response();
+      await route(paypal)({ body: paypalEvent, headers }, res);
+
+      expect(res.code).toBe(400);
+      expect(urls().length).toBe(1);
+      expect(User.getByPayPalSubscriptionId).not.toHaveBeenCalled();
+      expect(User.set).not.toHaveBeenCalled();
+      expect(User.disable).not.toHaveBeenCalled();
+    });
+
+    it("rejects an event without PayPal's headers, changing nothing", async function () {
+      this.verification = "FAILURE";
+
+      const res = response();
+      await route(paypal)(
+        {
+          body: {
+            event_type: "BILLING.SUBSCRIPTION.CANCELLED",
+            resource: { id: "I-TEST" },
+          },
+          headers: {},
+        },
+        res
+      );
+
+      expect(res.code).toBe(400);
+      expect(User.set).not.toHaveBeenCalled();
+      expect(User.disable).not.toHaveBeenCalled();
+    });
+
+    it("asks PayPal to retry when it can't check the signature", async function () {
+      global.fetch.and.callFake(async () => {
+        throw new Error("offline");
+      });
+
+      const res = response();
+      await route(paypal)({ body: paypalEvent, headers }, res);
+
+      expect(res.code).toBe(503);
+      expect(User.getByPayPalSubscriptionId).not.toHaveBeenCalled();
+      expect(User.set).not.toHaveBeenCalled();
+    });
+  });
   it("aborts a stalled PayPal request and returns a retryable response", async function () {
     jasmine.clock().install();
     try {
