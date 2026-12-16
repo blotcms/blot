@@ -398,10 +398,18 @@ async function refreshFeatured() {
     if (err.code !== "ENOENT") throw err;
   }
 
-  const claimed = await client.set("featured:check-claim", "1", {
-    NX: true,
-    EX: FEATURED_CLAIM_SECONDS,
-  });
+  // The refresh is optional: a unit started against a read-only replica
+  // (config/host/cycle.sh) can't write the claim, and must still start
+  let claimed;
+  try {
+    claimed = await client.set("featured:check-claim", "1", {
+      NX: true,
+      EX: FEATURED_CLAIM_SECONDS,
+    });
+  } catch (err) {
+    log("Could not claim the featured sites check, skipping", err.message);
+    return;
+  }
   if (claimed !== "OK") {
     log("Another process is checking featured sites, skipping");
     return;
