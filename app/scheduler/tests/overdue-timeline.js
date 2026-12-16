@@ -55,11 +55,9 @@ describe("overdue account timeline", function () {
     this.environment = config.environment;
     config.environment = "production";
 
-    // The only account the job sees, until it is removed
-    this.removed = false;
-    spyOn(User, "getAllIds").and.callFake(async () =>
-      test.removed ? [] : [test.user.uid]
-    );
+    // The only account the job sees. Once removed, the scan finds no
+    // record for it and skips it, as for any deleted account.
+    spyOn(User, "getAllIds").and.callFake(async () => [test.user.uid]);
 
     // Stripe: the failed renewal's invoice stays open until it is paid
     this.paid = false;
@@ -81,29 +79,46 @@ describe("overdue account timeline", function () {
     this.events = [];
     const record = (name) => test.events.push(test.day + " " + name);
 
+    // The real deletion's bookkeeping, without Stripe: the account is in
+    // the set of removals under way while its sites and record are
+    // deleted, and a kill (failRemovals) leaves it there for the next run
+    this.failRemovals = 0;
+    this.removed = false;
     this.deleteAccount = spyOn(removal, "deleteAccount").and.callFake(
-      async () => {
-        record("removed");
+      async (user) => {
+        await client.sAdd(key.removing, user.uid);
+
+        if (test.failRemovals > 0) {
+          test.failRemovals -= 1;
+          record("removal cut short");
+          throw new Error("killed");
+        }
+
+        // At the real time, so the sites' removal isn't dated weeks ahead
+        Date.now.and.callThrough();
+        try {
+          for (const blogID of user.blogs) await Blog.remove(blogID);
+          await User.remove(user.uid);
+        } finally {
+          Date.now.and.callFake(() => test.clock);
+        }
+
+        await client.sRem(key.removing, user.uid);
         test.removed = true;
+        record("removed");
       }
     );
 
-    for (const name of [
-      "OVERDUE_REMINDER",
-      "OVERDUE_CLOSURE",
-      "CLOSED",
-      "RECOVERED",
-      "USERS_REMOVED",
-      "USERS_DUE_FOR_REMOVAL",
-    ]) {
-      spyOn(email, name).and.callFake(async () => record(name));
+    // Every email, so none can leave whatever path sends it, and one this
+    // timeline doesn't expect shows up in the events
+    for (const name of Object.keys(email)) {
+      if (typeof email[name] !== "function") continue;
+      spyOn(email, name).and.callFake(async () => {
+        record(name);
+        // Mailgun accepted it, with a message id
+        if (name === "DELETION_WARNING") return [{ id: "<warning@mailgun>" }];
+      });
     }
-
-    // Mailgun accepted it, with a message id
-    spyOn(email, "DELETION_WARNING").and.callFake(async () => {
-      record("DELETION_WARNING");
-      return [{ id: "<warning@mailgun>" }];
-    });
 
     spyOn(console, "log");
     spyOn(console, "error");
@@ -115,15 +130,22 @@ describe("overdue account timeline", function () {
   afterEach(async function () {
     Date.now.and.callThrough();
     config.environment = this.environment;
+    await client.sRem(key.removing, this.user.uid);
     await client.del([
       key.overdueReminderEmail(this.user.uid, this.invoiceId),
       key.recoveredEmail(this.user.uid, this.subscriptionId),
     ]);
     await deletionWarning.clear(this.user.uid);
+
+    // Already deleted, so the shared teardown has nothing left to do
+    if (this.removed) {
+      this.user = null;
+      this.blog = null;
+    }
   });
 
   // Runs the job on each day up to and including the last, an hour into
-  // the day, calling a day's hook first
+  // the day, calling a day's hook first (day + 0.5 for one between them)
   async function days(test, last, hooks) {
     hooks = hooks || {};
 
@@ -132,6 +154,8 @@ describe("overdue account timeline", function () {
       test.clock = test.start + day * DAY + HOUR;
       if (hooks[day]) await hooks[day]();
       await job();
+      // Between the day's two runs
+      if (hooks[day + 0.5]) await hooks[day + 0.5]();
       await job();
     }
   }
@@ -262,5 +286,53 @@ describe("overdue account timeline", function () {
       "60 removed",
       "60 USERS_REMOVED",
     ]);
+  });
+
+  describe("a removal cut short", function () {
+    beforeEach(function () {
+      this.failRemovals = 1;
+    });
+
+    it("is finished by the next run, and deletes the account once", async function () {
+      await days(this, 75);
+
+      expect(this.events).toEqual([
+        "7 OVERDUE_REMINDER",
+        "30 OVERDUE_CLOSURE",
+        "53 DELETION_WARNING",
+        "60 removal cut short",
+        "60 USERS_REMOVED",
+        "60 removed",
+        "60 USERS_REMOVED",
+      ]);
+
+      expect(this.deleteAccount).toHaveBeenCalledTimes(2);
+      expect(await User.getById(this.user.uid)).toBeNull();
+      expect(await Blog.get({ id: this.blog.id })).toBeUndefined();
+      expect(await removal.unfinished()).not.toContain(this.user.uid);
+    });
+
+    it("is not finished for a customer who has paid since", async function () {
+      await days(this, 75, { 60.5: () => pay(this) });
+
+      expect(this.events).toContain("60 removal cut short");
+      expect(this.events).toContain("60 RECOVERED");
+      expect(this.events).not.toContain("60 removed");
+      expect(this.deleteAccount).toHaveBeenCalledTimes(1);
+      expect((await User.getById(this.user.uid)).isDisabled).toBe(false);
+      expect(await blogDisabled(this)).toBe(false);
+    });
+
+    it("is forgotten once the customer has paid", async function () {
+      // Bug: confirmRemoval keeps a reopened account but leaves it in the
+      // set of removals under way, so every daily run lists it as kept,
+      // and if the account closes again it is removed as "finishing a
+      // removal cut short", without the deletion warning (see TODO)
+      pending("a reopened account stays in the set of removals under way");
+
+      await days(this, 62, { 60.5: () => pay(this) });
+
+      expect(await removal.unfinished()).not.toContain(this.user.uid);
+    });
   });
 });

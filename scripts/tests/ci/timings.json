@@ -743,6 +743,7 @@
   "app/models/user/tests/paypalOverdue.js": 0.0,
   "app/models/user/tests/promiseForms.js": 0.2,
   "app/models/user/tests/promiseWrites.js": 0.1,
+  "app/models/user/tests/providerCheck.js": 0.1,
   "app/models/user/tests/removal.js": 0.0,
   "app/models/user/tests/removalDelete.js": 0.9,
   "app/models/user/tests/remove.js": 0.6,

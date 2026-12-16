@@ -74,6 +74,11 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
+Forget an interrupted account removal once the customer pays
+- 16 Dec 2026, found by the pending spec "a removal cut short is forgotten once the customer has paid" in `app/scheduler/tests/overdue-timeline.js` (#3454).
+- When `removal.deleteAccount` is cut short, the account stays in `users:removing` (`key.removing`). If the customer then pays and the account reopens, `confirmRemoval` keeps it ("the account is open") but only takes it out of the set once the account no longer exists. So every daily lifecycle run lists it as kept in the removal summary, and if the account later closes again it is removed as "finishing a removal cut short", skipping the deletion warning and its week's notice.
+- Drop the uid from the set when `confirmRemoval` keeps an open account, or when `User.enable` reopens one, then un-pend the spec.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes

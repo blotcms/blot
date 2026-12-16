@@ -269,7 +269,8 @@ describe("payment webhook delivery reliability", function () {
       expect(User.disable).not.toHaveBeenCalled();
     });
 
-    it("rejects an event without PayPal's headers, changing nothing", async function () {
+    it("still asks PayPal about an event without its headers, and rejects it", async function () {
+      // PayPal can't vouch for a request that carries no signature
       this.verification = "FAILURE";
 
       const res = response();
@@ -285,6 +286,11 @@ describe("payment webhook delivery reliability", function () {
       );
 
       expect(res.code).toBe(400);
+      expect(urls()).toEqual([config.paypal.api_base + VERIFY]);
+      const sent = JSON.parse(global.fetch.calls.argsFor(0)[1].body);
+      expect(sent.transmission_sig).toBeUndefined();
+      expect(sent.cert_url).toBeUndefined();
+      expect(sent.webhook_id).toBe("WH-TEST");
       expect(User.set).not.toHaveBeenCalled();
       expect(User.disable).not.toHaveBeenCalled();
     });
