@@ -1,7 +1,5 @@
 const crypto = require("crypto");
-const fs = require("fs-extra");
-const vm = require("vm");
-const { dirname, resolve } = require("path");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const { Readable } = require("stream");
 
 // The real sync, download and client database, against a blog folder in S3,
@@ -20,23 +18,9 @@ describe("Google Drive sync against storage/folder", function () {
 
   // sync/sync.js, with only the Drive client swapped out
   function loadSync(drive) {
-    const file = require.resolve("../sync/sync");
-    const module = { exports: {} };
-
-    vm.runInNewContext(fs.readFileSync(file, "utf8"), {
-      module,
-      exports: module.exports,
-      console: { log() {}, error() {} },
-      require: (name) => {
-        if (name === "../serviceAccount/createDriveClient")
-          return async () => drive;
-        return require(
-          name.startsWith(".") ? resolve(dirname(file), name) : name
-        );
-      },
+    return loadWithStubs(require.resolve("../sync/sync"), {
+      "../serviceAccount/createDriveClient": async () => drive,
     });
-
-    return module.exports;
   }
 
   // A Drive folder of plain files, { name: contents }, and a record of what

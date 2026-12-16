@@ -1,7 +1,6 @@
-const fs = require("fs");
-const vm = require("vm");
 const health = require("clients/health");
 const { MESSAGES } = require("../database/error");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 function harness(options) {
   options = options || {};
@@ -138,21 +137,7 @@ function harness(options) {
     "./util/comparePaths": require("../sync/util/comparePaths"),
   };
 
-  const module = { exports: {} };
-
-  vm.runInNewContext(fs.readFileSync(require.resolve("../sync/sync"), "utf8"), {
-    module,
-    exports: module.exports,
-    console: {
-      log: function () {},
-      error: function () {},
-    },
-    require: function (name) {
-      return Object.prototype.hasOwnProperty.call(stubs, name)
-        ? stubs[name]
-        : require(name);
-    },
-  });
+  const loaded = loadWithStubs(require.resolve("../sync/sync"), stubs);
 
   return {
     stored: stored,
@@ -163,7 +148,7 @@ function harness(options) {
     removedIds: removedIds,
     forgotten: forgotten,
     run: async function (syncOptions) {
-      return module.exports(
+      return loaded(
         "blog",
         function () {
           published.push(Array.prototype.slice.call(arguments));

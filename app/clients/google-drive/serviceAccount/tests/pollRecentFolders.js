@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../../scripts/tests/util/loadWithStubs");
 
 describe("google drive pollRecentFolders", function () {
   const FOLDER = "application/vnd.google-apps.folder";
@@ -13,20 +12,11 @@ describe("google drive pollRecentFolders", function () {
       "../sync/util/driveReaddir": null,
       "../util/prefetch": { start() {} },
     };
-    const module = { exports: {} };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../pollRecentFolders"), "utf8"),
-      {
-        module,
-        exports: module.exports,
-        console: { log() {}, error() {} },
-        setTimeout,
-        clearTimeout,
-        AbortController,
-        require: (name) => (name in stubs ? stubs[name] : require(name)),
-      }
+    const loaded = loadWithStubs(
+      require.resolve("../pollRecentFolders"),
+      stubs
     );
-    return module.exports;
+    return loaded;
   }
 
   it("notes the first listing, then reports a directory whose listing changed", async function () {

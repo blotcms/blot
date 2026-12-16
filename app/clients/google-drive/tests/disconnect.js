@@ -1,18 +1,7 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 function load(file, stubs) {
-  const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
-    module,
-    exports: module.exports,
-    console,
-    require: (name) =>
-      Object.prototype.hasOwnProperty.call(stubs, name)
-        ? stubs[name]
-        : require(name),
-  });
-  return module.exports;
+  return loadWithStubs(require.resolve(file), stubs);
 }
 
 // database stubbed with the accounts given ({ blogID: account }), recording

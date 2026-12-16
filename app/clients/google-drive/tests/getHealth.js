@@ -1,31 +1,16 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const health = require("clients/health");
 
 function load(account) {
-  const module = { exports: {} };
-
-  vm.runInNewContext(fs.readFileSync(require.resolve("../getHealth"), "utf8"), {
-    module,
-    exports: module.exports,
-    isFinite: isFinite,
-    require: function (name) {
-      if (name === "./database") {
-        return {
-          blog: {
-            get: async function () {
-              return account;
-            },
-          },
-        };
-      }
-      if (name === "./database/error") return require("../database/error");
-      if (name === "clients/health") return require("clients/health");
-      return require(name);
+  return loadWithStubs(require.resolve("../getHealth"), {
+    "./database": {
+      blog: {
+        get: async function () {
+          return account;
+        },
+      },
     },
   });
-
-  return module.exports;
 }
 
 describe("google drive getHealth", function () {

@@ -1,7 +1,6 @@
-const fs = require("fs");
-const vm = require("vm");
 const health = require("clients/health");
 const { classify } = require("../database/error");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 const MINUTE = 60 * 1000;
 
@@ -56,7 +55,6 @@ function load({
   healths = {},
   reported = new Set(),
 }) {
-  const module = { exports: {} };
   const reads = {};
   const calls = {
     walked: [],
@@ -144,18 +142,9 @@ function load({
   // syncReport itself is the real thing; only its Redis reads are faked
   stubRedis(heldSince, reported);
 
-  vm.runInNewContext(fs.readFileSync(require.resolve("../validate"), "utf8"), {
-    module,
-    exports: module.exports,
-    console: { log() {}, error() {} },
-    Date,
-    require: (name) =>
-      Object.prototype.hasOwnProperty.call(stubs, name)
-        ? stubs[name]
-        : require(name),
-  });
+  const loaded = loadWithStubs(require.resolve("../validate"), stubs);
 
-  return { validate: module.exports, calls };
+  return { validate: loaded, calls };
 }
 
 const recent = () => Date.now() - 10 * MINUTE;
