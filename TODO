@@ -172,6 +172,13 @@ Fix sitemap addresses in the bundled templates
 Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
+Lift the GitHub sync client's known limits
+- 16 Dec 2026, left over from #3357 (plan issue #3354). Each is rare; fix when someone hits one.
+- Files Blot overwrites in a repository lose their executable bit (`app/clients/github/commit.js` writes mode 100644).
+- A file near GitHub's 100 MB blob limit is held in memory while it uploads; stream it instead.
+- A repository too big for one tree listing fails with `GITHUB_TREE_TRUNCATED`; walk the tree folder by folder instead.
+- Removing a template from the folder still makes one commit per file; batch it the way writing a template is batched (`app/models/template/writeToFolder.js`).
+
 Keep draft previews when a site's files are copied to GitHub
 - 16 Dec 2026, found testing the GitHub client in production: "Use the files on Blot" at setup leaves draft previews out of its commit on purpose (`blotFiles` in `app/clients/github/setup/files.js`, "Blot makes those, and makes them again"), but the follow-up sync then deletes Blot's copies too, since GitHub has none, and nothing builds them again until the draft is edited. Either rebuild drafts after the transfer or include their previews in the commit.
 
