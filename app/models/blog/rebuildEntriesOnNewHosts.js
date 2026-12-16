@@ -7,17 +7,25 @@ const clfdate = require("../../helper/clfdate");
 // is added, entries that already link to the new host would keep the raw URL,
 // so rebuild just those, found by scanning their stored HTML for the host.
 //
-// Blog.set calls this after it has saved, without waiting for it: scanning
-// every entry of a large blog is slow and nothing depends on the result (until
-// the rebuild finishes these links keep the raw URL, which the origin serves). It never throws or calls back; the
-// promise it returns always resolves, and only exists so a spec can wait.
-//
-// `former` is the blog as it was before the change.
-module.exports = function rebuildEntriesOnNewHosts(blogID, former) {
-  return run(blogID, former).catch(function (err) {
-    log(blogID, "Error rebuilding entries for new hosts", err);
-  });
-};
+// Blog.set records the new hosts with sync/pendingRebuilds, which runs this
+// under the blog's folder lock, after the caller has its answer and again
+// after a restart if a process was killed part way. Scanning every entry of
+// a large blog is slow and nothing depends on the result (until the rebuild
+// finishes these links keep the raw URL, which the origin serves). Running it
+// twice is harmless: an entry already baked no longer mentions the host.
+
+// The hosts the blog has now which `former` (the blog as it was before the
+// change) didn't have, lowercased. None for a brand new blog (no former
+// handle), which has no entries to rebuild.
+function newHosts(blog, former) {
+  if (!former || !former.handle || !blog || !blog.handle) return [];
+
+  const formerHosts = blogHosts(former).map((host) => host.toLowerCase());
+
+  return blogHosts(blog)
+    .map((host) => host.toLowerCase())
+    .filter((host) => formerHosts.indexOf(host) === -1);
+}
 
 function log(blogID) {
   console.log.apply(null, [
@@ -28,32 +36,25 @@ function log(blogID) {
   ]);
 }
 
-async function run(blogID, former) {
+// Rebuilds the blog's entries whose HTML links to any of the hosts. The
+// caller must hold the blog's folder lock.
+async function rebuildEntriesLinkingTo(blogID, hosts) {
   // Lazy: these modules require models/blog, which requires this module.
   const Blog = require(".");
   const Entries = require("../entries");
   const Entry = require("../entry");
-  const establishSyncLock = require("../../sync/establishSyncLock");
   const rebuildEntry = require("../../sync/update/rebuildEntry");
 
-  // A brand new blog has no entries to rebuild.
-  if (!former || !former.handle) return;
+  hosts = hosts.map((host) => host.toLowerCase());
 
   const blog = await Blog.get({ id: blogID });
 
-  if (!blog || !blog.handle) return;
-
-  const formerHosts = blogHosts(former).map((host) => host.toLowerCase());
-  const newHosts = blogHosts(blog)
-    .map((host) => host.toLowerCase())
-    .filter((host) => formerHosts.indexOf(host) === -1);
-
-  if (!newHosts.length) return;
+  if (!blog || !blog.handle || !hosts.length) return;
 
   const paths = [];
 
   await Entries.each(blogID, async function (entry) {
-    if (!entry.deleted && mentionsHost(entry.html, newHosts))
+    if (!entry.deleted && mentionsHost(entry.html, hosts))
       paths.push(entry.path);
 
     await new Promise((resolve) => setImmediate(resolve));
@@ -61,42 +62,22 @@ async function run(blogID, former) {
 
   if (!paths.length) return;
 
-  log(blogID, "Rebuilding", paths.length, "entries linking to", newHosts);
-
-  // Skip rather than wait if the blog is syncing: this is an optimisation,
-  // not something to queue up behind a sync.
-  let lock;
-
-  try {
-    lock = await establishSyncLock(blogID);
-  } catch (err) {
-    log(blogID, "Could not acquire sync lock, skipping:", err.message);
-    return;
-  }
+  log(blogID, "Rebuilding", paths.length, "entries linking to", hosts);
 
   let rebuilt = 0;
 
-  try {
-    for (const path of paths) {
-      // Read again under the lock: a sync may have rebuilt or removed it
-      // since the scan.
-      // A failed read is the same as no entry
-      const entry = await Entry.get(blogID, path).catch(() => undefined);
+  for (const path of paths) {
+    // Read again: a sync may have rebuilt or removed it since the scan.
+    // A failed read is the same as no entry
+    const entry = await Entry.get(blogID, path).catch(() => undefined);
 
-      if (!entry || entry.deleted) continue;
+    if (!entry || entry.deleted) continue;
 
-      try {
-        await rebuildEntry(blog, entry);
-        rebuilt++;
-      } catch (err) {
-        log(blogID, "Error rebuilding", path, err);
-      }
-    }
-  } finally {
     try {
-      await lock.done();
+      await rebuildEntry(blog, entry);
+      rebuilt++;
     } catch (err) {
-      log(blogID, "Error releasing sync lock", err);
+      log(blogID, "Error rebuilding", path, err);
     }
   }
 
@@ -111,6 +92,8 @@ async function run(blogID, former) {
 
   log(blogID, "Rebuilt", rebuilt, "entries");
 }
+
+module.exports = { newHosts, rebuildEntriesLinkingTo };
 
 function mentionsHost(html, hosts) {
   if (typeof html !== "string") return false;
