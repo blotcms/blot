@@ -34,14 +34,8 @@ describe("wikilinks", function () {
     const imageBuffer = await global.test.fake.pngBuffer();
 
     await this.write({ path: "/Image.jpg", content: imageBuffer });
-    await this.blog.rebuild();
-
     await this.remove("/Image.jpg");
-    await this.blog.rebuild();
-
     await this.write({ path: "/Images/Image.jpg", content: imageBuffer });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/post.txt",
       content: "Link: post\n\n![[Image.jpg]]",
@@ -75,22 +69,16 @@ describe("wikilinks", function () {
       path: "/Fruits/Apple.md",
       content: ["Title: Apple", "Link: fruits/apple", "", "# Apple"].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Fruits/Pear.txt",
       content: ["Title: Pear", "Link: fruits/pear", "", "# Pear"].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Fruits/Tasty/Mango.md",
       content: ["Title: Mango", "Link: fruits/tasty/mango", "", "# Mango"].join(
         "\n"
       ),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Introduction.md",
       content: [
@@ -104,8 +92,6 @@ describe("wikilinks", function () {
         "[[/Fruits/Tasty/Mango.md]]",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Fruits/Tasty/Notes.md",
       content: [
@@ -135,8 +121,6 @@ describe("wikilinks", function () {
       path: "/Guide.md",
       content: ["Title: Root Guide", "Link: guide", "", "# Guide"].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Daily/Plan.txt",
       content: [
@@ -179,8 +163,6 @@ describe("wikilinks", function () {
         "\n"
       ),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Fruits/Apple.md",
       content: ["Title: Apple", "Link: fruits/apple", "", "[[Mango]]"].join(
@@ -204,8 +186,6 @@ describe("wikilinks", function () {
         "# Overview",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Plans/Notes.md",
       content: [
@@ -233,8 +213,6 @@ describe("wikilinks", function () {
         "# About this site",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/TitleLinkPost.md",
       content: [
@@ -287,8 +265,6 @@ describe("wikilinks", function () {
         "# Label Entry",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/References/Overview.md",
       content: [
@@ -319,8 +295,6 @@ describe("wikilinks", function () {
         "# Summit",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Notes/Drafts/Dawn.md",
       content: [
@@ -330,8 +304,6 @@ describe("wikilinks", function () {
         "# Draft",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Notes/Guides/Tour.md",
       content: [
@@ -454,8 +426,6 @@ describe("wikilinks", function () {
         "- [ ] Evening reflection",
       ].join("\n"),
     });
-    await this.blog.rebuild();
-
     await this.write({
       path: "/Daily/Plan.txt",
       content: [

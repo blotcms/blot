@@ -1671,14 +1671,6 @@ Fix the storage bucket specs timing out connecting to Redis
 - 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
 - Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
 
-Fix the wikilinks path lookup spec timing out
-- 16 Dec 2026: `app/blog/tests/wikilinks.js`, "wikilinks resolves wikilinks by path for relative, absolute, and parent lookups", timed out after 10000 ms (Jasmine's async timeout). Failed in test 4 (app/blog shard) on master at 464ce9a9e (#3371, PayPal restart email only), which stopped its deploy; the re-run passed: https://github.com/blotcms/blot/actions/runs/49741750864/job/153231839426
-- Investigate: whether its blog setup or sync waits on the same lock left behind as the overlapping tag feeds and special MIME types entries.
-
-Fix the special MIME types spec failing to sync its blog
-- 14 Dec 2026: `app/blog/tests/assets.js`, "asset middleware handles files with special MIME types correctly", timed out after 5000 ms, then saw `text/html` instead of `video/mp4` and failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 4 (app/blog shard) on #3347 at cbfd67c7a (site transfer, no asset changes); the re-run passed: https://github.com/blotcms/blot/actions/runs/49324563634/job/151777364002
-- Investigate: the same lock-left-behind pattern as the overlapping tag feeds and unicode backlinks entries below.
-
 Fix the screenshot memory watchdog spec missing its reading
 - 10 Dec 2026: `app/sandbox/tests/screenshot-memory.js`, "sandbox screenshot memory watchdog watch skips a reading that fails", expected `[150]` but saw `[]`. Failed in test 3 (app/sandbox shard) on #3330 at 5628e864a (status page logo, no sandbox changes): https://github.com/blotcms/blot/actions/runs/48586062366/job/149292719578
 - Investigate: the spec polls every 1 ms and checks after a fixed 60 ms wait, so a busy runner may not reach the third poll in time. Wait until a reading arrives (or for a longer bound) instead of a fixed delay.
@@ -1693,15 +1685,6 @@ Fix the end-to-end check that a blog's second visit is cached
 - 9 Dec 2026: `proxy/e2e/run.js` (app-e2e), "second blog hit is a cache HIT", got `Blot-Cache: MISS` on master at e7c08d043 (#3293, which only changes documentation pages). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48378860099/job/148571010560
 - 15 Dec 2026: the same, on master at 44ac224f9 (#3349, template files only), which stopped its deploy: https://github.com/blotcms/blot/actions/runs/49531994089/job/152502391983
 - Investigate: whether the first response is still being written to the disk cache when the second request arrives, so the check needs to wait or retry before expecting a HIT.
-
-Fix the overlapping tag feeds spec failing to sync its blog
-- 9 Dec 2026: `app/blog/tests` "tags work on sites renders overlapping tag feeds independently" timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`. Failed in test 3 (app/blog shard) on #3310 at its first commit, which only changes the LinkedIn import spec: https://github.com/blotcms/blot/actions/runs/48371782498/job/148545665379
-- 15 Dec 2026: six "tags work on sites" specs in `app/blog/tests/tagged.js` (page sizes, filtering, case, untagged feeds) timed out the same way, with "Cannot sync blog" from `sharedSetup.js` template(), and `app/models/entry` "entry.get rejects with the error if any batch fails" timed out in the same job. Failed in test 3 on #3357 at 98f4ba776 (a Google Drive spec fix only): https://github.com/blotcms/blot/actions/runs/49647734499
-- Investigate: the same pattern as the unicode backlinks entry below (a sync lock still held from a timed-out write), so one fix in the app/blog shared setup may cover both.
-
-Fix the unicode backlinks spec failing to sync its blog
-- 9 Dec 2026: `app/blog/tests/backlinks.js`, "backlinks edge cases normalizes unicode backlink targets across formats and excludes near-misses", timed out after 5000 ms and then failed with "Cannot sync blog" from `acquire` in `app/sync/index.js`, while writing in `sharedSetup.js`. Failed in test 3 (app/blog shard) on #3291 at 6cabdbf4a, which only changes documentation pages: https://github.com/blotcms/blot/actions/runs/48361460949/job/148509202015
-- Investigate: whether the previous spec's sync still held the blog's lock when this one started (a timed-out write leaving the lock behind), and whether the spec needs a longer timeout for its many formats.
 
 Stop four test shards failing together in one CI job
 - 9 Dec 2026: in test 3 of `node` on master at 11a7f37f9 (#3278, which only changes the CDN prototype), the app/export, app/sandbox, proxy and app/sync shards all failed at once. app/export's `app/export/tests/restore.js`, "restore brings a site back as it was", timed out after 15000 ms ("Async callback was not invoked"). The re-run of the failed job passed: https://github.com/blotcms/blot/actions/runs/48300899424/job/148292590839
