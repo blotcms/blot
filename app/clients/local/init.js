@@ -32,7 +32,7 @@ module.exports = async () => {
 
   // Assigned once, below, but cleanup can run before then (a signal while
   // the subscription sets up), where a const would throw
-
+  // eslint-disable-next-line prefer-const -- cleanup reads it before it is set
   let initialSetupTimer;
 
   const cleanup = function () {

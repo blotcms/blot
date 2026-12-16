@@ -45,6 +45,9 @@ module.exports = [
       reportUnusedDisableDirectives: "error",
     },
     rules: {
+      // const and let only, so var's function scope can't bring bugs back
+      "no-var": "error",
+      "prefer-const": ["error", { destructuring: "all" }],
       // Callback-style code routinely names unused (err, ...) arguments
       "no-unused-vars": [
         "error",
