@@ -6,7 +6,7 @@ describe("google drive pollRecentFolders", function () {
   // Loads the poller with database.recent.list stubbed by list
   function load(list) {
     const stubs = {
-      "helper/clfdate": () => "[date]",
+      "../../../helper/clfdate": () => "[date]",
       "./rateLimit": require("../rateLimit"),
       "../database": { recent: { list } },
       "../sync/util/driveReaddir": null,

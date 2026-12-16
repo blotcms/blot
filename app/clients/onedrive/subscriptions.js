@@ -1,5 +1,5 @@
-const config = require("config");
-const clfdate = require("helper/clfdate");
+const config = require("../../config");
+const clfdate = require("../../helper/clfdate");
 const database = require("./database");
 const Graph = require("./util/graph");
 const throttle = require("./util/throttle");

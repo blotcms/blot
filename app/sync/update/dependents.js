@@ -1,6 +1,6 @@
-const client = require("models/client");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
+const client = require("../../models/client");
+const Blog = require("../../models/blog");
+const Entry = require("../../models/entry");
 const {
   rebuildDependent,
   markTemplateDependents,

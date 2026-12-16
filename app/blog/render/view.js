@@ -1,5 +1,5 @@
-const Blog = require("models/blog");
-const blogDefaults = require("models/blog/defaults");
+const Blog = require("../../models/blog");
+const blogDefaults = require("../../models/blog/defaults");
 const renderMiddleware = require("./middleware");
 const { getMetadata, getBlog } = require("../lib/models");
 

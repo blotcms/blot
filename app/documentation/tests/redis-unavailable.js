@@ -1,6 +1,6 @@
 describe("documentation when redis is unavailable", function () {
-  const config = require("config");
-  const client = require("models/client");
+  const config = require("../../config");
+  const client = require("../../models/client");
   const { ClientOfflineError } = require("redis");
 
   global.test.site();

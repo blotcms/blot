@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../models/client");
 
 async function main(string) {
   const types = {};

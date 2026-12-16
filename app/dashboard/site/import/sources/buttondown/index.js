@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const readZip = require("dashboard/site/import/helper/read_zip");
+const importEntries = require("../../helper/import_entries");
+const readZip = require("../../helper/read_zip");
 const parse = require("./parse");
 
 // A Buttondown export: the zip of a CSV and a Markdown file per email, or the

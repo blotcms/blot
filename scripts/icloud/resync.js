@@ -1,11 +1,11 @@
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const fromiCloud = require("clients/icloud/sync/fromiCloud");
-const establishSyncLock = require("sync/establishSyncLock");
-const database = require("clients/icloud/database");
-const fix = require("sync/fix");
-const getHealth = require("clients/icloud/getHealth");
-const { shouldSkipBackgroundSync } = require("clients/icloud/error");
-const syncReport = require("clients/util/syncReport");
+const fromiCloud = require("../../app/clients/icloud/sync/fromiCloud");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
+const database = require("../../app/clients/icloud/database");
+const fix = require("../../app/sync/fix");
+const getHealth = require("../../app/clients/icloud/getHealth");
+const { shouldSkipBackgroundSync } = require("../../app/clients/icloud/error");
+const syncReport = require("../../app/clients/util/syncReport");
 
 const PROGRESS_INTERVAL_MS = 30000;
 

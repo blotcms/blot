@@ -7,7 +7,7 @@
 // Blog.set purges the proxy's cache for the site's hosts, and the page reads
 // the blog again, so nothing here depends on in-process state.
 
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 
 function page(req, res) {
   const isProtected = Blog.password.isProtected(req.blog);

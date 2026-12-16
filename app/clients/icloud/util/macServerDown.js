@@ -1,5 +1,5 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const client = require("../../../models/client");
+const clfdate = require("../../../helper/clfdate");
 
 // Set by monitorMacServerStats when the macserver fails its minute check (the
 // "iCloud server down" email) and cleared when it answers again. While it is

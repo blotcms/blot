@@ -2,8 +2,8 @@
 // still renders what pane doesn't (inline file names). No app or database needed.
 const fs = require("fs-extra");
 const path = require("path");
-const html = require("documentation/build/html");
-const pane = require("helper/pane");
+const html = require("../build/html");
+const pane = require("../../helper/pane");
 
 const FOLDER =
   '<pre class="folder" title="Site"><code>Pages\n  About.txt\nPosts</code></pre>';

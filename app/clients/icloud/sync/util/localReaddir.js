@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 // A symlink is not listed (storage/folder never follows one); a directory has
 // no size.

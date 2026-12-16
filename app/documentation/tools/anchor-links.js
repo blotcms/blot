@@ -1,4 +1,4 @@
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../helper/makeSlug");
 
 module.exports = ($) => {
   $("h2:not(h1 + h2),h3").each((i, el) => {

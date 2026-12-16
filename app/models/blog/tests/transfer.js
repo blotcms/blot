@@ -1,10 +1,10 @@
 describe("Blog.transfer", function () {
-  const Blog = require("models/blog");
-  const User = require("models/user");
-  const client = require("models/client");
-  const database = require("clients/git/database");
+  const Blog = require("..");
+  const User = require("../../user");
+  const client = require("../../client");
+  const database = require("../../../clients/git/database");
   const removalBilling = require("../removalBilling");
-  const resume = require("scheduler/resume-blog-removal");
+  const resume = require("../../../scheduler/resume-blog-removal");
 
   global.test.user();
 

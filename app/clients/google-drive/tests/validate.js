@@ -1,12 +1,12 @@
-const health = require("clients/health");
+const health = require("../../health");
 const { classify } = require("../database/error");
 const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 const MINUTE = 60 * 1000;
 
 const cachePaths = [
-  require.resolve("sync/lock"),
-  require.resolve("models/client"),
+  require.resolve("../../../sync/lock"),
+  require.resolve("../../../models/client"),
 ];
 const originals = {};
 
@@ -66,25 +66,25 @@ function load({
   };
 
   const stubs = {
-    "clients/util/scheduleExclusive": (name, cron, fn) => {
+    "../util/scheduleExclusive": (name, cron, fn) => {
       calls.scheduled.push({ name, cron, fn });
     },
-    "helper/clfdate": () => "",
-    "helper/email": {
+    "../../helper/clfdate": () => "",
+    "../../helper/email": {
       async GOOGLE_DRIVE_SYNC_ISSUE(uid, locals) {
         calls.emails.push(locals);
       },
     },
-    "helper/eventLoopMonitor": {
+    "../../helper/eventLoopMonitor": {
       measure: () => () => ({ durationMs: 0, maxLagMs: 0, p99LagMs: 0 }),
     },
-    "models/entries": {
+    "../../models/entries": {
       getAllTotal: async () => 3,
     },
-    "models/blog": {
+    "../../models/blog": {
       get: async ({ id }) => blogs[id] || null,
     },
-    "sync/establishSyncLock": async (blogID) => {
+    "../../sync/establishSyncLock": async (blogID) => {
       if (locks[blogID]) throw locks[blogID];
       if (onLock[blogID]) onLock[blogID]();
       return {
@@ -97,7 +97,7 @@ function load({
         done: async () => calls.released.push(blogID),
       };
     },
-    "sync/fix": async (blog) => {
+    "../../sync/fix": async (blog) => {
       calls.fixed.push(blog.id);
       calls.fixedBlogs.push(blog);
       const fix = fixes[blog.id] || {};

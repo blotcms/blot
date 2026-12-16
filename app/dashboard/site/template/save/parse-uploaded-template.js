@@ -1,9 +1,9 @@
 const Mustache = require("mustache");
-const makeSlug = require("helper/makeSlug");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const isReadme = require("models/template/util/isReadme");
-const improveJSONErrorMessage = require("models/template/util/improveJSONErrorMessage");
-const improveMustacheErrorMessage = require("models/template/util/improveMustacheErrorMessage");
+const makeSlug = require("../../../../helper/makeSlug");
+const shouldIgnoreFile = require("../../../../clients/util/shouldIgnoreFile");
+const isReadme = require("../../../../models/template/util/isReadme");
+const improveJSONErrorMessage = require("../../../../models/template/util/improveJSONErrorMessage");
+const improveMustacheErrorMessage = require("../../../../models/template/util/improveMustacheErrorMessage");
 const UploadValidationError = require("./upload-validation-error");
 const {
   UPLOAD_MAX_FILES,

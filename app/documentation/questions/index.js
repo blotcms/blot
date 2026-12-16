@@ -1,6 +1,6 @@
 const Express = require("express");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const Email = require("helper/email");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
+const Email = require("../../helper/email");
 const cookieParser = require("cookie-parser");
 
 const lookup = (tag) =>
@@ -32,12 +32,19 @@ const cdata = (text) => String(text || "").replace(/]]>/g, "]]]]><![CDATA[>");
 const Questions = new Express.Router();
 const moment = require("moment");
 
-const { tags, create, update, list, get, search } = require("models/question");
+const {
+  tags,
+  create,
+  update,
+  list,
+  get,
+  search,
+} = require("../../models/question");
 const render = require("./render");
 const Paginator = require("./paginator");
-const config = require("config");
-const flush = require("documentation/tools/flush-cache");
-const client = require("models/client");
+const config = require("../../config");
+const flush = require("../tools/flush-cache");
+const client = require("../../models/client");
 
 // Each question emails the maintainer, so one address, and one account,
 // may post this many per hour. The POST is not cached by the proxy
@@ -57,15 +64,15 @@ async function mayAsk(key) {
 
 Questions.use(
   ["/ask", "/:id"],
-  require("dashboard/util/session"),
-  require("dashboard/util/parse"),
+  require("../../dashboard/util/session"),
+  require("../../dashboard/util/parse"),
   cookieParser(),
-  require("dashboard/util/csrf"),
+  require("../../dashboard/util/csrf"),
   // These routes trust session.uid without loading the user, so a session
   // ended by a password change or the like is signed out here too
   async function (req, res, next) {
     try {
-      if (await require("models/user").sessionEnded(req.session))
+      if (await require("../../models/user").sessionEnded(req.session))
         req.session.uid = null;
     } catch (err) {
       return next(err);

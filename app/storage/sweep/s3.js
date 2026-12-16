@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const s3 = require("storage/s3");
-const assets = require("storage/assets");
+const s3 = require("../s3");
+const assets = require("../assets");
 const { SCOPES } = require("./references");
 
 const DAY = 24 * 60 * 60 * 1000;

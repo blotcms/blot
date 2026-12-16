@@ -1,12 +1,12 @@
-const folder = require("storage/folder");
-const ensure = require("helper/ensure");
+const folder = require("../../../storage/folder");
+const ensure = require("../../../helper/ensure");
 const extname = require("path").extname;
 const cheerio = require("cheerio");
-const Metadata = require("build/metadata");
-const extend = require("helper/extend");
+const Metadata = require("../../metadata");
+const extend = require("../../../helper/extend");
 const yaml = require("yaml");
-const postSourceSize = require("build/converters/post-source-size");
-const folderStat = require("build/converters/folderStat");
+const postSourceSize = require("../post-source-size");
+const folderStat = require("../folderStat");
 
 const blockquotes = require("./blockquotes");
 const footnotes = require("./footnotes");
@@ -18,7 +18,7 @@ const removeComments = require("./comments");
 const renderJSON = require("./json");
 const {
   normalizeLiteralDollarMath,
-} = require("build/math/normalizeLiteralDollars");
+} = require("../../math/normalizeLiteralDollars");
 
 function textWithLineBreaks($, node) {
   const clonedNode = $(node).clone();

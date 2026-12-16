@@ -1,6 +1,6 @@
-const CreateSite = require("dashboard/account/create-site");
-const User = require("models/user");
-const stripe = require("helper/stripe");
+const CreateSite = require("../create-site");
+const User = require("../../../models/user");
+const stripe = require("../../../helper/stripe");
 
 // A step of the create-site POST, by its function's name
 function postStep(name) {
@@ -431,9 +431,9 @@ describe("create site after 3D Secure", function () {
 // "Use this template" before signing up (dashboard/sign-up/index.js) keeps
 // the template in the session until the first site is created with it
 describe("create site with the template chosen before signing up", function () {
-  const Blog = require("models/blog");
-  const Email = require("helper/email");
-  const sandboxFetch = require("sandbox/fetch");
+  const Blog = require("../../../models/blog");
+  const Email = require("../../../helper/email");
+  const sandboxFetch = require("../../../sandbox/fetch");
 
   // The step of the create-site POST that creates the site
   function saveBlog() {
@@ -504,7 +504,7 @@ describe("create site with the template chosen before signing up", function () {
   });
 
   it("installs a later site's template from the form", async function () {
-    const Template = require("models/template");
+    const Template = require("../../../models/template");
     spyOn(Template, "getMetadata").and.returnValue(
       Promise.resolve({ name: "Notebook" })
     );
@@ -523,7 +523,7 @@ describe("create site with the template chosen before signing up", function () {
   });
 
   it("ignores a form's template that isn't one of Blot's", async function () {
-    const Template = require("models/template");
+    const Template = require("../../../models/template");
     const missing = Object.assign(new Error("No template"), { code: "ENOENT" });
     spyOn(Template, "getMetadata").and.returnValue(Promise.reject(missing));
     const req = {

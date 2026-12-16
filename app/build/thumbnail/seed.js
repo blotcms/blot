@@ -1,5 +1,5 @@
-const Transformer = require("helper/transformer");
-const assets = require("storage/assets");
+const Transformer = require("../../helper/transformer");
+const assets = require("../../storage/assets");
 const Transform = require("./transform");
 const Create = require("./create");
 const debug = require("debug")("blot:entry:build:thumbnail:seed");

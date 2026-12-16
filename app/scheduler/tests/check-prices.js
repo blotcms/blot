@@ -140,7 +140,7 @@ describe("scheduler check-prices", function () {
     const fs = require("fs");
     const Mustache = require("mustache");
     const template = fs.readFileSync(
-      require.resolve("helper/email/admin/PRICE_CHECK.txt"),
+      require.resolve("../../helper/email/admin/PRICE_CHECK.txt"),
       "utf-8"
     );
     const text = Mustache.render(template, {

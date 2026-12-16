@@ -1,5 +1,5 @@
 describe("user", function () {
-  const User = require("models/user");
+  const User = require("..");
   const create = User.create;
   const remove = User.remove;
 
@@ -20,7 +20,7 @@ describe("user", function () {
   });
 
   it("retries with a new ID, writing nothing, when the ID is taken", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
 
     const claimed = [];
     const writes = [];

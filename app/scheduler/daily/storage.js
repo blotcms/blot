@@ -77,7 +77,7 @@ function line(value, { history = [], now = Date.now() } = {}) {
 async function main(deps = {}) {
   try {
     const now = deps.now || Date.now();
-    const client = deps.client || require("models/client");
+    const client = deps.client || require("../../models/client");
     const value = await client.sendCommand(["GET", STORAGE_OFFSITE_KEY]);
     const history = trend.parse(await client.sendCommand(["GET", HISTORY_KEY]));
     const text = line(value, { history, now });

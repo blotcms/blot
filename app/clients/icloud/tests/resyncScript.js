@@ -47,7 +47,7 @@ describe("scripts/icloud/resync skipReason", function () {
   });
 
   it("skips a blog with a problem on the customer's side", async function () {
-    const { CODES } = require("clients/health");
+    const { CODES } = require("../../health");
     health = { issues: [{ code: CODES.SOURCE_MISSING }] };
     expect(await skipReason("blog_1", { setupComplete: true })).toEqual(
       jasmine.any(String)

@@ -102,7 +102,7 @@ Two</content></entry></feed>`;
   });
 
   it("parses the feed in the sandbox, never in Node", async function () {
-    const sandbox = require("sandbox");
+    const sandbox = require("../../../../../../sandbox");
     spyOn(sandbox, "run").and.callThrough();
     await feed.parse(RSS);
     expect(sandbox.run).toHaveBeenCalledWith(

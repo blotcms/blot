@@ -176,11 +176,13 @@ describe("scripts/template/migrate-folder-legacy", function () {
   });
 
   describe("migrateTemplate", function () {
-    const Template = require("models/template");
-    const folder = require("storage/folder");
-    require("clients");
+    const Template = require("../../../app/models/template");
+    const folder = require("../../../app/storage/folder");
+    require("../../../app/clients");
 
-    require("models/template/tests/setup")({ createTemplate: true });
+    require("../../../app/models/template/tests/setup")({
+      createTemplate: true,
+    });
 
     afterEach(async function () {
       await folder.remove(this.blog.id, "/Templates");

@@ -1,10 +1,10 @@
-const screenshot = require("helper/screenshot");
-const assets = require("storage/assets");
-const clfdate = require("helper/clfdate");
+const screenshot = require("../../../helper/screenshot");
+const assets = require("../../../storage/assets");
+const clfdate = require("../../../helper/clfdate");
 const crypto = require("crypto");
-const { is } = require("build/converters/webloc");
-const { report } = require("build/flags");
-const client = require("models/client");
+const { is } = require("../../converters/webloc");
+const { report } = require("../../flags");
+const client = require("../../../models/client");
 const SCREENSHOT_DIR = "_bookmark_screenshots";
 const SCREENSHOT_WIDTH = 1200;
 const SCREENSHOT_HEIGHT = 1200;

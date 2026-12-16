@@ -8,11 +8,11 @@
 // none it inspects the N most recent entries (default 3). Prints one line per
 // entry, thumbnail and asset. Nothing is written, rebuilt or created.
 
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Entries = require("models/entries");
-const config = require("config");
-const assets = require("storage/assets");
+const Blog = require("../../app/models/blog");
+const Entry = require("../../app/models/entry");
+const Entries = require("../../app/models/entries");
+const config = require("../../app/config");
+const assets = require("../../app/storage/assets");
 
 const SCOPES = [
   "_assets",
@@ -57,7 +57,7 @@ function loadS3() {
   if (!(config.storage && config.storage.bucket)) return null;
 
   try {
-    const s3 = require("storage/s3");
+    const s3 = require("../../app/storage/s3");
     return s3 && typeof s3.head === "function" ? s3 : null;
   } catch (e) {
     return null;

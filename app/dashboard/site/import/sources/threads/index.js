@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const archiveImages = require("dashboard/site/import/helper/archive_images");
-const metaExport = require("dashboard/site/import/helper/meta_export");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const importEntries = require("../../helper/import_entries");
+const archiveImages = require("../../helper/archive_images");
+const metaExport = require("../../helper/meta_export");
+const lifecycle = require("../../lifecycle");
 
 const { repair, seconds, parse, finder, entry } = metaExport;
 

@@ -1,9 +1,9 @@
-const config = require("config");
+const config = require("../../app/config");
 const get = require("../get/user");
 const fetch = require("node-fetch");
 const getConfirmation = require("../util/getConfirmation");
 const colors = require("colors/safe");
-const User = require("models/user");
+const User = require("../../app/models/user");
 const each = require("../each/user");
 
 // Resolves null when the subscription was updated, and undefined when the

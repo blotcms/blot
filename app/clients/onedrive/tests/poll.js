@@ -1,7 +1,7 @@
 describe("onedrive poll", function () {
   const require_ = (id) => require.cache[require.resolve(id)];
-  const graphPath = require.resolve("clients/onedrive/util/graph");
-  const pollPath = require.resolve("clients/onedrive/poll");
+  const graphPath = require.resolve("../util/graph");
+  const pollPath = require.resolve("../poll");
 
   const MINUTE = 60 * 1000;
 
@@ -9,7 +9,7 @@ describe("onedrive poll", function () {
     let poll;
 
     beforeAll(function () {
-      poll = require("clients/onedrive/poll");
+      poll = require("../poll");
     });
 
     const state = (changes) =>
@@ -80,7 +80,7 @@ describe("onedrive poll", function () {
   });
 
   describe("appThrottled", function () {
-    const { appThrottled } = require("clients/onedrive/poll");
+    const { appThrottled } = require("../poll");
 
     it("slows every poll only when throttling looks app-wide", function () {
       const result = (polled, ...accounts) => ({
@@ -99,10 +99,10 @@ describe("onedrive poll", function () {
     let accounts, blogs, live, pages, synced, originalGraph, poller, requests;
 
     beforeEach(function () {
-      database = require("clients/onedrive/database");
-      Blog = require("models/blog");
-      subscriptions = require("clients/onedrive/subscriptions");
-      throttle = require("clients/onedrive/util/throttle");
+      database = require("../database");
+      Blog = require("../../../models/blog");
+      subscriptions = require("../subscriptions");
+      throttle = require("../util/throttle");
 
       accounts = {};
       blogs = {};
@@ -126,7 +126,7 @@ describe("onedrive poll", function () {
       );
       spyOn(throttle, "pausedFor").and.callFake(async () => 0);
 
-      originalGraph = require_("clients/onedrive/util/graph");
+      originalGraph = require_("../util/graph");
       require.cache[graphPath] = {
         id: graphPath,
         filename: graphPath,
@@ -143,7 +143,7 @@ describe("onedrive poll", function () {
         },
       };
       delete require.cache[pollPath];
-      const { Poller } = require("clients/onedrive/poll");
+      const { Poller } = require("../poll");
       poller = Poller({
         sync: async (blogID) => {
           synced.push(blogID);
@@ -254,7 +254,7 @@ describe("onedrive poll", function () {
 
     it("doesn't report a change again while its sync runs", async function () {
       let finish;
-      poller = require("clients/onedrive/poll").Poller({
+      poller = require("../poll").Poller({
         sync: (blogID) =>
           new Promise((resolve) => {
             synced.push(blogID);

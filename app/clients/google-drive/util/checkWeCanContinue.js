@@ -1,4 +1,4 @@
-const database = require("clients/google-drive/database");
+const database = require("../database");
 
 // signal: the sync lock's folder.signal. Once a disconnect has aborted it
 // (sync/seize.js), the walk stops at its next step.

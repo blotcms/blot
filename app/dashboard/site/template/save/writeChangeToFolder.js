@@ -1,5 +1,5 @@
-const clfdate = require("helper/clfdate");
-const { getMetadata, writeToFolder } = require("models/template");
+const clfdate = require("../../../../helper/clfdate");
+const { getMetadata, writeToFolder } = require("../../../../models/template");
 
 module.exports = async function writeChangeToFolder(blog, template, view) {
   console.log(

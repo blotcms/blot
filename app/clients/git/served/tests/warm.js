@@ -1,7 +1,7 @@
 describe("git store: warming the cache on start", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
@@ -9,9 +9,9 @@ describe("git store: warming the cache on start", function () {
 
   const fs = require("fs");
   const path = require("path");
-  const config = require("config");
-  const warm = require("clients/git/served/warm");
-  const context = require("clients/git/served/context");
+  const config = require("../../../../config");
+  const warm = require("../warm");
+  const context = require("../context");
 
   beforeEach(async function () {
     await this.local.writeAndPush("/a.txt", "A");
@@ -78,9 +78,9 @@ describe("git store: warming the cache on start", function () {
   });
 
   describe("the packs", function () {
-    const Client = require("clients/git/tests/setup/client");
+    const Client = require("../../tests/setup/client");
     const Readable = require("stream").Readable;
-    const packcache = require("clients/git/store/packcache");
+    const packcache = require("../../store/packcache");
 
     // A store which is only packs of the given sizes, to see the order and the
     // threshold without a repository
@@ -197,7 +197,7 @@ describe("git store: warming the cache on start", function () {
       };
 
       try {
-        const outcome = await require("clients/git/store/warm").warmPack({
+        const outcome = await require("../../store/warm").warmPack({
           store: store,
           cache: cache,
           pack: pack(1, 100, 1),
@@ -212,7 +212,7 @@ describe("git store: warming the cache on start", function () {
 
     it("takes no place in the git limiter, so a Blot commit is not delayed by it", async function () {
       await context.cache().clear();
-      const limiter = require("clients/git/limiter");
+      const limiter = require("../../limiter");
       const log = [];
       const slow = repo("slow", 1, [pack(1, 100, 2), pack(2, 100, 1)], log);
       const stream = slow.store.stream;

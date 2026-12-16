@@ -433,19 +433,21 @@ async function main() {
   const out = instrument.output(parsed.options.out || "/out");
   // Loaded here rather than at the top, so the wrapper can require this
   // file for OPTIONS and checkOptions without the app.
-  config = require("config");
-  client = require("models/client");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const Tags = require("models/tags");
-  const entryKey = require("models/entry/key").entry;
+  config = require("../../app/config");
+  client = require("../../app/models/client");
+  const Blog = require("../../app/models/blog");
+  const Entry = require("../../app/models/entry");
+  const Tags = require("../../app/models/tags");
+  const entryKey = require("../../app/models/entry/key").entry;
   const { refused, wouldWrite } = makeReadOnly(Entry);
 
   // The shared client connects as models/client is loaded; once it has,
   // every Redis socket but the control connection's is the app's.
   await client.ping();
   const appPorts = redisPorts();
-  control = require("models/redis").createLibraryClient("fix-probe-control");
+  control = require("../../app/models/redis").createLibraryClient(
+    "fix-probe-control"
+  );
   await control.ping();
   const controlPorts = Array.from(redisPorts()).filter(
     (port) => !appPorts.has(port)

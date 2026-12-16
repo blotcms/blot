@@ -1,12 +1,9 @@
 const fs = require("fs-extra");
 const { posix } = require("path");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const {
-  batched,
-  load,
-} = require("dashboard/site/import/helper/archive_images");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const htmlAssets = require("../../helper/html_assets");
+const importEntries = require("../../helper/import_entries");
+const { batched, load } = require("../../helper/archive_images");
+const lifecycle = require("../../lifecycle");
 
 // Tumblr's own export (Settings → the blog → Export) is a zip, or several of
 // them for a big blog, with

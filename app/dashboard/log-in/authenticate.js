@@ -1,4 +1,4 @@
-const regenerateSession = require("dashboard/util/regenerate-session");
+const regenerateSession = require("../util/regenerate-session");
 
 // The fields a signed-out session may hold that are still read once signed
 // in: the site transfer link that was opened (dashboard/account/transfer.js)

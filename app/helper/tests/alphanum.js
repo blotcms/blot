@@ -1,5 +1,5 @@
 describe("alphanum", function () {
-  const alphanum = require("helper/alphanum");
+  const alphanum = require("../alphanum");
 
   describe("sort", function () {
     it("sorts an empty array", function () {

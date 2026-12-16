@@ -2,9 +2,9 @@ describe("github webhook", function () {
   const crypto = require("crypto");
   const express = require("express");
   const fetch = require("node-fetch");
-  const config = require("config");
-  const site = require("clients/github/routes/site");
-  const events = require("clients/github/events");
+  const config = require("../../../config");
+  const site = require("../routes/site");
+  const events = require("../events");
 
   const SECRET = "webhook-secret-for-specs";
 

@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../blog");
 const getMetadata = require("./getMetadata");
 const setMetadata = require("./setMetadata");
 const drop = require("./drop");

@@ -182,7 +182,7 @@ describe("Template.getFullView cache", function () {
   });
 
   it("reads the cacheIDs from Redis when the caller doesn't pass them", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     spyOn(fullViewCache, "_build").and.callFake(async function () {
       return [{}, {}, [], "text/html", ""];
     });

@@ -74,10 +74,10 @@ const fileOf = (path) =>
 
 // In the child: render every page through the router and write it out
 async function crawl() {
-  const config = require("config");
+  const config = require("../config");
   const Express = require("express");
-  const configureViews = require("site/views");
-  const documentation = require("documentation");
+  const configureViews = require("../site/views");
+  const documentation = require(".");
 
   const app = Express();
   app.disable("x-powered-by");

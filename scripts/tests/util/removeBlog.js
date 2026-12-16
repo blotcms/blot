@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../../app/models/blog");
 
 module.exports = function (done) {
   if (!this.blog || !this.blog.id) return done();

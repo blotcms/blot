@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const database = require("./database");
 const health = require("../health");
 const { classify } = require("./error");

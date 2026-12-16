@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 const fs = require("fs-extra");
 const Mustache = require("mustache");
 const render = Mustache.render;
@@ -8,8 +8,8 @@ const render = Mustache.render;
 const injectionPath = __dirname + "/preview/injection.html";
 const draftContainer = __dirname + "/preview/wrapper.html";
 
-const ensure = require("helper/ensure");
-const storage = require("storage/folder");
+const ensure = require("../../helper/ensure");
+const storage = require("../../storage/folder");
 
 const routePrefix = "/draft";
 const viewPrefix = "/view";

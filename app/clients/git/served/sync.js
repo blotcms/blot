@@ -20,7 +20,7 @@ const manifest = require("../store/manifest");
 const createReader = require("../store/reader");
 const { parseCommit } = require("../store/objects");
 const isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../../helper/redisUnavailable").isRedisUnavailableError;
 const materialize = require("./materialize");
 const context = require("./context");
 

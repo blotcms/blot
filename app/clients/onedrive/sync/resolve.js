@@ -1,4 +1,4 @@
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
 
 // Pure functions, no I/O: they turn the site's item map (items.js, ID ->
 // { n: name, p: parent ID, d: 1 for a folder, h: quickXorHash, s: size })

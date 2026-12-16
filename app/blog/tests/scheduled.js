@@ -3,8 +3,8 @@ describe("scheduled entries", function () {
 
   global.test.timeout(20 * 1000);
 
-  const client = require("models/client");
-  const scheduled = require("models/entry/scheduled");
+  const client = require("../../models/client");
+  const scheduled = require("../../models/entry/scheduled");
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

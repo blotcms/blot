@@ -3,9 +3,9 @@
 // for it, talking to a server in this spec which goes quiet.
 describe("git store: S3 socket timeout", function () {
   const http = require("http");
-  const config = require("config");
+  const config = require("../../../../config");
   const context = require("../context");
-  const s3 = require("storage/s3");
+  const s3 = require("../../../../storage/s3");
 
   const TIMEOUT = 300;
   const saved = {};

@@ -1,9 +1,9 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const client = require("../../models/client");
+const clfdate = require("../../helper/clfdate");
 const references = require("./references");
 const cache = require("./cache");
 const bucket = require("./s3");
-const pendingRebuilds = require("sync/pendingRebuilds");
+const pendingRebuilds = require("../../sync/pendingRebuilds");
 
 // The sweep of generated files nothing uses any more (#2688, #2745): images
 // from deleted posts, stale thumbnails, versions of photos replaced or edited

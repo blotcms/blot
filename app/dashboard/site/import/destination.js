@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const { join } = require("path");
-const folderPath = require("dashboard/util/folder-path");
+const folderPath = require("../../util/folder-path");
 
 // Where an import's files go (#3189): { type: "zip" }, a ZIP to download, or
 // { type: "folder", path }, a folder inside the site's folder (made if it

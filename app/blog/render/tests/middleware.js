@@ -1,6 +1,6 @@
 describe("render middleware", function () {
-  require("blog/tests/util/setup")();
-  const config = require("config");
+  require("../../tests/util/setup")();
+  const config = require("../../../config");
 
   // it("should handle errors in retrieving the full view", function() {
 

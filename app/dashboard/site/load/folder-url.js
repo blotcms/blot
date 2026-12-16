@@ -1,4 +1,4 @@
-const clients = require("clients");
+const clients = require("../../../clients");
 
 // The "Open in Dropbox" (Google Drive, iCloud) link beside "Folder" in the
 // folder box's top row (folder/folder-toolbar.html): the client's own web

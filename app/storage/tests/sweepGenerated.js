@@ -1,18 +1,18 @@
 describe("storage/sweep generated files", function () {
   global.test.blog();
 
-  const config = require("config");
-  const client = require("models/client");
-  const Blog = require("models/blog");
-  const bunnyStorage = require("helper/bunnyStorage");
-  const Keys = require("helper/transformer/keys");
-  const assets = require("storage/assets");
-  const s3 = require("storage/s3");
-  const references = require("storage/sweep/references");
-  const generated = require("storage/sweep/generated");
-  const cache = require("storage/sweep/cache");
-  const sweep = require("storage/sweep");
-  const pendingRebuilds = require("sync/pendingRebuilds");
+  const config = require("../../config");
+  const client = require("../../models/client");
+  const Blog = require("../../models/blog");
+  const bunnyStorage = require("../../helper/bunnyStorage");
+  const Keys = require("../../helper/transformer/keys");
+  const assets = require("../assets");
+  const s3 = require("../s3");
+  const references = require("../sweep/references");
+  const generated = require("../sweep/generated");
+  const cache = require("../sweep/cache");
+  const sweep = require("../sweep");
+  const pendingRebuilds = require("../../sync/pendingRebuilds");
 
   const DAY = 24 * 60 * 60 * 1000;
   const NOW = Date.now();
@@ -472,7 +472,7 @@ describe("storage/sweep generated files", function () {
 
     // The sweep modules, loaded again with the purge replaced
     async function withSweep(fn) {
-      const purge = require.cache[require.resolve("helper/purgeCdnUrls")];
+      const purge = require.cache[require.resolve("../../helper/purgeCdnUrls")];
       const real = purge.exports;
       const names = ["storage/sweep/permaCache", "storage/sweep"];
 
@@ -483,7 +483,7 @@ describe("storage/sweep generated files", function () {
       names.forEach((name) => delete require.cache[require.resolve(name)]);
 
       try {
-        return await fn(require("storage/sweep"));
+        return await fn(require("../sweep"));
       } finally {
         purge.exports = real;
         names.forEach((name) => delete require.cache[require.resolve(name)]);
@@ -793,7 +793,7 @@ describe("storage/sweep generated files", function () {
     });
 
     describe("skipping blogs unchanged since the last run", function () {
-      const blogKey = require("models/blog/key");
+      const blogKey = require("../../models/blog/key");
       // The previous run: started 8 days and a few hours ago, finished 8 days ago
       const PREVIOUS_START = NOW - 8 * DAY - 3 * HOUR;
       const PREVIOUS_END = NOW - 8 * DAY;

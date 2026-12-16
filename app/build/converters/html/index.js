@@ -1,12 +1,12 @@
-const folder = require("storage/folder");
-const ensure = require("helper/ensure");
+const folder = require("../../../storage/folder");
+const ensure = require("../../../helper/ensure");
 const extname = require("path").extname;
 const cheerio = require("cheerio");
-const Metadata = require("build/metadata");
+const Metadata = require("../../metadata");
 const normalizeLiteralDollarMath =
-  require("build/math/normalizeLiteralDollars").normalizeLiteralDollarMath;
-const postSourceSize = require("build/converters/post-source-size");
-const folderStat = require("build/converters/folderStat");
+  require("../../math/normalizeLiteralDollars").normalizeLiteralDollarMath;
+const postSourceSize = require("../post-source-size");
+const folderStat = require("../folderStat");
 
 function is(path) {
   return [".html", ".htm"].indexOf(extname(path).toLowerCase()) > -1;

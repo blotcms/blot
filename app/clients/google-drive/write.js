@@ -3,14 +3,14 @@ const dirname = require("path").dirname;
 const basename = require("path").basename;
 const computeMd5Checksum = require("./util/md5Checksum");
 const localFile = require("./util/localFile");
-const folder = require("storage/folder");
-const clfdate = require("helper/clfdate");
+const folder = require("../../storage/folder");
+const clfdate = require("../../helper/clfdate");
 const fs = require("fs-extra");
-const TMP = require("helper/tempDir")();
-const guid = require("helper/guid");
+const TMP = require("../../helper/tempDir")();
+const guid = require("../../helper/guid");
 const { Readable } = require("stream");
 const database = require("./database");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const localName = require("./util/localName");
 
 // We can make this much more efficient by thoughtfully using

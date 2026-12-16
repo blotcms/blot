@@ -1,5 +1,5 @@
 describe("type", function () {
-  const type = require("helper/type");
+  const type = require("../type");
 
   describe("type detection", function () {
     it("detects undefined", function () {

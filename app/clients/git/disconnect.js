@@ -1,6 +1,6 @@
-const folder = require("storage/folder");
-const Blog = require("models/blog");
-const User = require("models/user");
+const folder = require("../../storage/folder");
+const Blog = require("../../models/blog");
+const User = require("../../models/user");
 const database = require("./database");
 const repo = require("./repo");
 
@@ -31,7 +31,7 @@ async function flushTokenIfUnused(uid, exceptBlogID) {
 // up, so it can't record its commit as applied, or put a repository in the
 // store, after this has removed them.
 async function disconnect(blogID) {
-  await require("sync").seize(blogID, () => disconnectLocked(blogID), {
+  await require("../../sync").seize(blogID, () => disconnectLocked(blogID), {
     reason: "disconnect",
   });
 }

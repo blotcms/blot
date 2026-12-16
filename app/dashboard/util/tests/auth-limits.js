@@ -5,7 +5,7 @@ const {
   MAX_PASSWORD_LENGTH,
   emailIsTooLong,
   passwordIsTooLong,
-} = require("models/user/auth-limits");
+} = require("../../../models/user/auth-limits");
 const express = require("express");
 const http = require("http");
 const parseAuth = require("../parse-auth");

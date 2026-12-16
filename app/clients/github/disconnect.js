@@ -1,6 +1,6 @@
-const Blog = require("models/blog");
-const seize = require("sync/seize");
-const placeholders = require("clients/util/placeholders");
+const Blog = require("../../models/blog");
+const seize = require("../../sync/seize");
+const placeholders = require("../util/placeholders");
 const database = require("./database");
 const hashes = require("./util/hashes");
 

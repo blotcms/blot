@@ -1,5 +1,5 @@
 describe("prettySize", function () {
-  const prettySize = require("helper/prettySize");
+  const prettySize = require("../prettySize");
 
   it("returns '0 Bytes' for 0 kilobytes", function () {
     expect(prettySize(0)).toBe("0 Bytes");

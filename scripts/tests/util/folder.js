@@ -4,7 +4,7 @@
 // things in a line. Available as global.test.folder.
 const fs = require("fs-extra");
 const { join, posix } = require("path");
-const folder = require("storage/folder");
+const folder = require("../../../app/storage/folder");
 
 // Writes files into a blog's folder: files is { "/path": contents }, where
 // contents is a string or a Buffer

@@ -1,4 +1,4 @@
-const folderPath = require("dashboard/util/folder-path");
+const folderPath = require("../../../util/folder-path");
 
 // The folder a template reads when `folder_root` is empty or missing
 const DEFAULT_FOLDER_ROOT = "/Posts";

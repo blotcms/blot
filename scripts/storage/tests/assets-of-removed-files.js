@@ -1,11 +1,11 @@
 describe("scripts/storage/assets-of-removed-files", function () {
-  const assets = require("storage/assets");
-  const folder = require("storage/folder");
-  const hash = require("helper/hash");
-  const client = require("models/client");
-  const Keys = require("helper/transformer/keys");
-  const Entries = require("models/entries");
-  const Entry = require("models/entry");
+  const assets = require("../../../app/storage/assets");
+  const folder = require("../../../app/storage/folder");
+  const hash = require("../../../app/helper/hash");
+  const client = require("../../../app/models/client");
+  const Keys = require("../../../app/helper/transformer/keys");
+  const Entries = require("../../../app/models/entries");
+  const Entry = require("../../../app/models/entry");
   const { cleanBlog } = require("../assets-of-removed-files");
 
   global.test.blog();

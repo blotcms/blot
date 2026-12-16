@@ -3,13 +3,13 @@ const CleanCSS = require("clean-css");
 const esbuild = require("esbuild");
 const { join } = require("path");
 const fs = require("fs-extra");
-const recursiveReadDir = require("helper/recursiveReadDirSync");
-const prettySize = require("helper/prettySize");
-const clfdate = require("helper/clfdate");
+const recursiveReadDir = require("../../helper/recursiveReadDirSync");
+const prettySize = require("../../helper/prettySize");
+const clfdate = require("../../helper/clfdate");
 
 const buildFinderCSS = require("../tools/finder/build.js");
 // pane's stylesheet, built afresh each time (pane.assets() keeps the first)
-const paneStyles = require("helper/pane/lib/css");
+const paneStyles = require("../../helper/pane/lib/css");
 const {
   DOCUMENTATION_BUNDLE_EXCLUDES,
   FINDER_STYLESHEET,

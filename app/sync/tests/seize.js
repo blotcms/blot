@@ -3,9 +3,9 @@ describe("sync/seize", function () {
   const seize = require("../seize");
   const hold = require("../hold");
   const lock = require("../lock");
-  const client = require("models/client");
-  const storage = require("storage/folder");
-  const readOnly = require("helper/readOnly");
+  const client = require("../../models/client");
+  const storage = require("../../storage/folder");
+  const readOnly = require("../../helper/readOnly");
 
   global.test.timeout(60 * 1000);
 
@@ -272,7 +272,7 @@ describe("sync/seize", function () {
 
   it("lets a client refuse its own records' writes after an abort", async function () {
     const blogID = this.blog.id;
-    const guard = require("storage/folder/guard");
+    const guard = require("../../storage/folder/guard");
     let refused;
 
     await settle(

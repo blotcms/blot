@@ -1,7 +1,7 @@
-const config = require("config");
+const config = require("../../../../config");
 const MAC_SERVER_ADDRESS = config.icloud.server_address;
 const Authorization = config.icloud.secret; // The Macserver Authorization secret from config
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const fetch = require("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
 // Waits 1s then 2s between attempts, so a macserver restart doesn't fail a

@@ -10,7 +10,7 @@
 //
 // One hash per blog, field = the Doc's Drive file id, so deleting the blog
 // (its blog:<id>:* keys) or disconnecting Drive (../forget.js) removes it.
-const client = require("models/client");
+const client = require("../../../models/client");
 const refuseAfterAbort = require("./refuseAfterAbort");
 
 const key = (blogID) => `blog:${blogID}:google-drive:doc-images`;

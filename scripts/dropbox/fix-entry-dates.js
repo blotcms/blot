@@ -1,8 +1,8 @@
 // docker exec -it blot-node-app-1 node scripts/dropbox/fix-entry-dates.js
 
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
+const Entries = require("../../app/models/entries");
+const Entry = require("../../app/models/entry");
 
 const getConfirmation = require("../util/getConfirmation");
 

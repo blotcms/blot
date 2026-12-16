@@ -1,6 +1,6 @@
-const assets = require("storage/assets");
-const Template = require("models/template");
-const clfdate = require("helper/clfdate");
+const assets = require("../../../../storage/assets");
+const Template = require("../../../../models/template");
+const clfdate = require("../../../../helper/clfdate");
 const cleanupFiles = require("./cleanup-files");
 const writeChangeToFolder = require("./writeChangeToFolder");
 const { isAjaxRequest } = require("./ajax-response");
