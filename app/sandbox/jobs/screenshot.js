@@ -86,10 +86,10 @@ const DEFAULT_USER_AGENT =
 const PREVIEW_RELOAD_PATH = "/__blot/preview/reload";
 
 // Errors that will recur on every attempt: the hostname does not exist, the
-// certificate is bad, the URL is unusable or redirects forever. Resets,
-// refusals and network changes can be transient.
+// certificate is bad or the TLS handshake cannot succeed, the URL is unusable
+// or redirects forever. Resets, refusals and network changes can be transient.
 const PERMANENT_NAVIGATION_ERROR =
-  /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
+  /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|SSL_UNRECOGNIZED_NAME_ALERT|SSL_VERSION_OR_CIPHER_MISMATCH|SSL_KEY_USAGE_INCOMPATIBLE|BAD_SSL_CLIENT_AUTH_CERT|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
 
 function dimension(value, fallback) {
   if (value === undefined) return fallback;

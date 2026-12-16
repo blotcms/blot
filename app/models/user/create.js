@@ -30,6 +30,7 @@ module.exports = async function create(
         email: email,
         subscription: subscription,
         paypal: paypal,
+        paypalPrevious: [],
         paymentMethods: [],
         paymentMethodsSyncedAt: 0,
         passwordHash: passwordHash,
