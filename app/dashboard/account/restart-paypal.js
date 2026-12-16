@@ -28,6 +28,9 @@ const PAGE = "/sites/account/subscription/restart/paypal";
 // moment away can have passed by the time the customer approves
 const MIN_DELAY_MS = 10 * 60 * 1000;
 
+// How many replaced subscriptions are remembered, for the Payments page
+const MAX_PREVIOUS = 10;
+
 // How far past the date this page offers a subscription's start may be,
 // for PayPal's rounding: any later and the customer moved it
 const START_SLACK_MS = 60 * 60 * 1000;
@@ -79,6 +82,15 @@ function quantityFor(user) {
 function startFor(user, now) {
   const end = subscriptionLifecycle.paypalPeriodEndAtMs(user.paypal);
   return end && end > now + MIN_DELAY_MS ? end : null;
+}
+
+// The ids of the subscriptions this one replaces, oldest first: those already
+// replaced, then the one being replaced now
+function previousIds(user) {
+  const ids = (user.paypalPrevious || []).slice();
+  const current = user.paypal && user.paypal.id;
+  if (current && !ids.includes(current)) ids.push(current);
+  return ids.slice(-MAX_PREVIOUS);
 }
 
 RestartPaypal.get("/", function (req, res, next) {
@@ -183,8 +195,12 @@ RestartPaypal.get("/approved", async function (req, res, next) {
 
   try {
     // Replaces the old subscription and its lookup key (models/user/set),
-    // and refuses one another account already has
-    await User.set(req.user.uid, { paypal });
+    // and refuses one another account already has. The old id is kept so its
+    // payments still show on the Payments page.
+    await User.set(req.user.uid, {
+      paypal,
+      paypalPrevious: previousIds(req.user),
+    });
   } catch (err) {
     // Not saved, so don't leave it billing: the customer can try again
     try {
