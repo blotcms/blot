@@ -189,6 +189,52 @@ describe("Day One importer", function () {
       expect(text).not.toContain("dayone-moment");
     });
 
+    it("collapses the blank lines a left-out photo leaves", async function () {
+      await zip(source, {
+        "Journal.json": journal([
+          {
+            uuid: "E1",
+            creationDate: "2020-03-01T15:30:00Z",
+            text: "First\n\n![](dayone-moment://GONE)\n\n![](dayone-moment:/video/V)\n\n\n\nLast",
+            photos: [{ identifier: "GONE", md5: "nope", type: "jpeg" }],
+          },
+        ]),
+      });
+
+      await run(source);
+      const [name] = files().filter((name) => /\.txt$/.test(name));
+      expect(await read(name)).toContain("First\n\nLast");
+    });
+
+    it("skips an entry whose only photo can't be imported", async function () {
+      await zip(source, {
+        "Journal.json": journal([
+          {
+            uuid: "E1",
+            creationDate: "2020-03-01T15:30:00Z",
+            text: "# Only a photo\n\n![](dayone-moment://BAD)",
+            photos: [{ identifier: "BAD", md5: "bad1", type: "jpeg" }],
+          },
+          {
+            uuid: "E2",
+            creationDate: "2020-03-02T15:30:00Z",
+            text: "# Kept\n\nWords",
+          },
+        ]),
+        "photos/bad1.jpeg": "not an image",
+      });
+
+      const result = await run(source);
+      expect(result.imported).toBe(1);
+      const texts = await Promise.all(
+        files()
+          .filter((name) => /\.txt$/.test(name))
+          .map((name) => read(name))
+      );
+      expect(texts.length).toBe(1);
+      expect(texts[0]).toContain("Kept");
+    });
+
     it("tags entries with their journal when there are several", async function () {
       await zip(source, {
         "Journal.json": journal([
