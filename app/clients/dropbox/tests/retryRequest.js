@@ -47,12 +47,11 @@ describe("dropbox retryRequest", function () {
   });
 
   it("retries a network error", async function () {
-    const networkError = Object.assign(
-      new Error(
-        "request to https://api.dropboxapi.com/2/files/list_folder failed, reason: "
-      ),
-      { name: "FetchError", type: "system", code: "ETIMEDOUT" }
-    );
+    const networkError = new TypeError("fetch failed", {
+      cause: Object.assign(new Error("connect ETIMEDOUT"), {
+        code: "ETIMEDOUT",
+      }),
+    });
     let calls = 0;
     const result = await retryRequest(async () => {
       if (++calls === 1) throw networkError;
@@ -60,6 +59,32 @@ describe("dropbox retryRequest", function () {
     });
     expect(result).toEqual("ok");
     expect(calls).toEqual(2);
+  });
+
+  it("retries a connection dropped while the body was read", async function () {
+    let calls = 0;
+    const result = await retryRequest(async () => {
+      if (++calls === 1) throw new TypeError("terminated");
+      return "ok";
+    });
+    expect(result).toEqual("ok");
+    expect(calls).toEqual(2);
+  });
+
+  it("does not retry other type errors", async function () {
+    const err = new TypeError("Failed to parse URL from nowhere");
+    let calls = 0;
+    let error;
+    try {
+      await retryRequest(async () => {
+        calls++;
+        throw err;
+      });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBe(err);
+    expect(calls).toEqual(1);
   });
 
   it("throws a persistent 500 after the retries are used up", async function () {
