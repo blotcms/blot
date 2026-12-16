@@ -1,7 +1,7 @@
 const indentation = require("./indentation");
 const footnotes = require("./footnotes");
 const loosenDisplayMath = require("../../math/loosenDisplayMath");
-const time = require("../../../helper/time");
+const time = require("../../time");
 const pandoc = require("../pandoc");
 const debug = require("debug")("blot:converters:markdown");
 

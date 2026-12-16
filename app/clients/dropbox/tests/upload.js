@@ -121,10 +121,11 @@ describe("dropbox upload", function () {
           calls.push({ name: "append", offset: args.cursor.offset });
           if (appends === 1) {
             // Server stored the chunk, but the response was lost.
-            const err = new Error("connection reset");
-            err.name = "FetchError";
-            err.type = "system";
-            throw err;
+            throw new TypeError("fetch failed", {
+              cause: Object.assign(new Error("read ECONNRESET"), {
+                code: "ECONNRESET",
+              }),
+            });
           }
           const err = new Error("incorrect_offset");
           err.status = 409;

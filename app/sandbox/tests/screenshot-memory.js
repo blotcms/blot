@@ -174,9 +174,13 @@ describe("sandbox screenshot memory watchdog", function () {
         (bytes) => seen.push(bytes),
         { pollMs: 1 }
       );
-      await wait(60);
+      // The third poll can come long after 3 ms on a busy runner, so wait
+      // for the call rather than a fixed time
+      const deadline = Date.now() + 5000;
+      while (!seen.length && Date.now() < deadline) await wait(5);
       watcher.stop();
       expect(seen).toEqual([150]);
+      expect(calls).toBe(3);
     });
   });
 
