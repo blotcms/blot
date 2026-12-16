@@ -93,14 +93,6 @@ async function getRepository(token, owner, repo, { signal } = {}) {
   return request("GET", repoPath(owner, repo), { token, signal });
 }
 
-// By its ID, which survives renames and transfers
-async function getRepositoryById(token, id, { signal } = {}) {
-  return request("GET", "/repositories/" + encodeURIComponent(id), {
-    token,
-    signal,
-  });
-}
-
 // The branch's tip: { name, sha, tree_sha }
 async function getBranch(token, owner, repo, branch, { signal } = {}) {
   const data = await request(
@@ -251,26 +243,6 @@ async function updateRef(token, owner, repo, ref, sha, options = {}) {
   return { ref: data.ref, sha: data.object.sha };
 }
 
-async function createRef(token, owner, repo, ref, sha, { signal } = {}) {
-  const data = await request("POST", repoPath(owner, repo) + "/git/refs", {
-    token,
-    signal,
-    body: { ref: "refs/" + shortRef(ref), sha },
-  });
-  return { ref: data.ref, sha: data.object.sha };
-}
-
-// A file's metadata and base64 contents (up to 1 MB), or a folder's listing
-// as an array
-async function getContents(token, owner, repo, path, options = {}) {
-  const { ref, signal } = options;
-  return request("GET", repoPath(owner, repo) + "/contents/" + segments(path), {
-    token,
-    signal,
-    query: ref ? { ref } : undefined,
-  });
-}
-
 // Creates or replaces one file as one commit. sha is the file's current
 // blob sha, required to replace it: a stale one is GITHUB_CONFLICT.
 // Resolves to { content, commit }.
@@ -289,18 +261,6 @@ async function putContents(token, owner, repo, path, options = {}) {
   });
 }
 
-// Deletes one file as one commit. Resolves to { content: null, commit }.
-async function deleteContents(token, owner, repo, path, options = {}) {
-  const { message, sha, branch, signal } = options;
-  const body = { message, sha };
-  if (branch) body.branch = branch;
-  return request(
-    "DELETE",
-    repoPath(owner, repo) + "/contents/" + segments(path),
-    { token, signal, body }
-  );
-}
-
 module.exports = {
   CODES,
   request,
@@ -316,7 +276,6 @@ module.exports = {
   getUserById,
   getCollaboratorPermission,
   getRepository,
-  getRepositoryById,
   getBranch,
   getTree,
   getBlob,
@@ -326,8 +285,5 @@ module.exports = {
   createCommit,
   getRef,
   updateRef,
-  createRef,
-  getContents,
   putContents,
-  deleteContents,
 };

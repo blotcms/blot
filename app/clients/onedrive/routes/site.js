@@ -3,8 +3,6 @@ const crypto = require("crypto");
 const cookieParser = require("cookie-parser");
 const config = require("config");
 const clfdate = require("helper/clfdate");
-const Blog = require("models/blog");
-const followUpSync = require("clients/util/followUpSync");
 const buildQueue = require("sync/buildQueue");
 const database = require("clients/onedrive/database");
 
@@ -37,14 +35,7 @@ site.get("/authenticate", cookieParser(), function (req, res, next) {
   );
 });
 
-// Syncs a blog, or leaves a follow-up for any process to run once a sync
-// already running has finished
-const followUps = followUpSync("onedrive", async function (blogID) {
-  const blog = await Blog.get({ id: blogID });
-  if (!blog) return;
-
-  await require("../sync")(blogID);
-});
+const followUps = require("../followUps");
 
 // For specs: the webhook syncs that are still running here
 const activeSyncs = {};

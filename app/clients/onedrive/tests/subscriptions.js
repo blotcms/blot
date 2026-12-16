@@ -12,6 +12,7 @@ describe("onedrive subscriptions", function () {
   let originalGraph;
   let stored;
   let blogs;
+  let unavailable;
 
   beforeEach(function () {
     database = require("clients/onedrive/database");
@@ -40,6 +41,15 @@ describe("onedrive subscriptions", function () {
     );
     spyOn(database, "listBlogs").and.callFake(
       async (accountID) => blogs[accountID] || []
+    );
+    unavailable = {};
+    spyOn(database, "subscriptionUnavailable").and.callFake(
+      async (accountID) => !!unavailable[accountID]
+    );
+    spyOn(database, "setSubscriptionUnavailable").and.callFake(
+      async (accountID, ms) => {
+        unavailable[accountID] = ms;
+      }
     );
 
     originalGraph = require_("clients/onedrive/util/graph");
@@ -111,6 +121,66 @@ describe("onedrive subscriptions", function () {
       await subscriptions.ensure("blog_1");
       expect(requests.length).toBe(1);
       expect(stored["account-1"].id).toBe("sub-new");
+    });
+  });
+
+  describe("accounts Microsoft refuses", function () {
+    const migrated = {
+      status: 503,
+      code: "ExtensionError",
+      graphMessage: "User content migrated. Cannot access disabled item.",
+    };
+
+    it("marks the account for a day instead of failing", async function () {
+      failures["POST /subscriptions"] = migrated;
+
+      await subscriptions.ensure("blog_1");
+
+      expect(requests.length).toBe(1);
+      expect(stored["account-1"]).toBeUndefined();
+      expect(unavailable["account-1"]).toBe(subscriptions.UNAVAILABLE_MS);
+      expect(await subscriptions.live("account-1")).toBe(false);
+    });
+
+    it("doesn't ask again while the account is marked", async function () {
+      unavailable["account-1"] = 1;
+
+      await subscriptions.ensure("blog_1");
+
+      expect(requests).toEqual([]);
+    });
+
+    it("still throws other errors", async function () {
+      failures["POST /subscriptions"] = {
+        status: 500,
+        code: "generalException",
+      };
+
+      let error;
+      try {
+        await subscriptions.ensure("blog_1");
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeDefined();
+      expect(unavailable["account-1"]).toBeUndefined();
+    });
+
+    it("drops a subscription that can no longer be renewed", async function () {
+      stored["account-1"] = {
+        accountID: "account-1",
+        id: "sub-soon",
+        expires: Date.now() + DAY,
+        blog: "blog_1",
+      };
+      blogs["account-1"] = ["blog_1"];
+      failures["PATCH /subscriptions/sub-soon"] = migrated;
+      failures["POST /subscriptions"] = migrated;
+
+      await subscriptions.renewAll();
+
+      expect(stored["account-1"]).toBeUndefined();
+      expect(unavailable["account-1"]).toBe(subscriptions.UNAVAILABLE_MS);
     });
   });
 

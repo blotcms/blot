@@ -16,8 +16,10 @@ Syncs a site's folder with a folder in the person's OneDrive, through Microsoft 
 - Personal accounts give only `file.hashes.quickXorHash` (no SHA-1). `util/quickXorHash.js` computes it and matches Graph byte for byte.
 - `GET /me/drive/items/{id}/content` answers 302 to a short-lived pre-authenticated URL. Follow it without the Authorization header.
 - Change notifications: a subscription on a folder ID is refused ("resource is not supported"). One on `/me/drive/special/approot` is accepted, so there is one subscription per Microsoft account, covering every site on it. Graph validates the notification URL by POSTing `?validationToken=...` and expects it echoed as `text/plain` within 10 seconds. Notifications carry no detail, so each one means "run delta for the sites on this account". Driveitem subscriptions last at most 42,300 minutes and are renewed with `PATCH /subscriptions/{id}`.
+- Accounts Microsoft has moved to its new storage refuse that subscription with 503 "User content migrated. Cannot access disabled item." (checked 16 Dec 2026 on the production test account; OneDrive/onedrive-api-docs#1866 has had it since 2024). Every other resource the app folder scope allows is refused too (by ID: 400 "not supported"; the drive root needs a broader scope, which Blot won't ask for). So those accounts are polled: see `poll.js`.
+- A delta from a stored delta link lists nothing when nothing changed, and the changed items plus their parent folder when something did.
 - Names OneDrive refuses: `" * : < > ? / \ |`, leading or trailing spaces, `_vti_`, and device names such as `con`. Uploads of such names fail with 400 or 403.
-- Throttling is 429 or 503 with `Retry-After` in seconds.
+- Throttling is 429, or 503 with `Retry-After` in seconds. Microsoft publishes no limits for personal accounts and asks apps to hold back every request until `Retry-After` has passed ("apps that do not honor" it "will be blocked"). The nearest published figures, for business accounts, charge 1 resource unit for a delta with a token, against 1,250 a minute per app per tenant.
 
 ## Launch switch
 
@@ -33,12 +35,15 @@ getHealth.js             health from the account row
 getFolderUrl.js          the folder's webUrl
 disconnect.js            seize the lock, drop everything, delete the subscription if last site
 write.js, remove.js      OneDrive first, then Blot's folder
-init.js                  scheduled jobs: renew subscriptions, hourly catch-up, startup resume
+init.js                  scheduled jobs: renew subscriptions, hourly catch-up, startup resume, the poller
+poll.js                  asks OneDrive what changed for each site without a subscription
+followUps.js             the sync a notification or the poller starts (clients/util/followUpSync)
 sync/index.js            one sync: delta -> item map -> changes -> Blot's folder
 sync/resolve.js          pure: item map -> path listing, and the diff between two listings
 sync/reset-from-blot.js  first transfer: upload Blot's folder to OneDrive
 sync/reset-to-blot.js    full resync: re-enumerate OneDrive and make Blot's folder match (the resync export)
 subscriptions.js         create, renew and delete the account's subscription
+util/throttle.js         Retry-After pauses per Microsoft account, shared by every process
 routes/dashboard.js      setup steps, settings page, disconnect
 routes/site.js           OAuth callback, webhook
 routes/setup.js          the setup sequence run after sign-in
@@ -71,6 +76,10 @@ All per-site keys start with `blog:<blogID>:onedrive:` so removing a site remove
 - `clients:onedrive:account:<accountID>:blogs`, set of site IDs on that Microsoft account.
 - `clients:onedrive:account:<accountID>:subscription`, hash `{id, expires, blog}`: the account's subscription, and the site whose token renews it.
 - `clients:onedrive:subscription:<subscriptionID>`, string: the account ID, for the webhook.
+- `clients:onedrive:account:<accountID>:subscription-unavailable`, string with a day's TTL: Microsoft refused the account a subscription, so it is polled and asked again once this expires.
+- `clients:onedrive:account:<accountID>:throttled`, string with the TTL Graph's `Retry-After` gave: no request for the account is sent until it expires.
+- `clients:onedrive:blogs`, set of every site using the client, for the poller. Added to when a site signs in and by the hourly check, removed from when a site disconnects or the poller finds it gone.
+- `clients:onedrive:poll`, hash `{interval, changed_at, throttled_at, throttled_interval}`: the poller's gap between rounds (ms) and when it last changed or was throttled.
 
 ## Interfaces
 
@@ -110,9 +119,22 @@ Every function is async and throws on error; none takes a callback.
 - `issueFromAccount(account)` -> a health issue or null
 
 `subscriptions.js`
-- `ensure(blogID)` -> makes sure the site's Microsoft account has a live subscription on `/me/drive/special/approot`, creating one with the site's token if there is none or it has expired. The notification URL is `https://<config.host, or config.webhooks.relay_host in development>/clients/onedrive/webhook` and `clientState` is `config.onedrive.webhook_secret`.
-- `renewAll()` -> renews every subscription expiring within 3 days to 42,000 minutes from now (`PATCH`), recreating it if Graph answers 404, and moving it to another site on the account if its renewing site has gone
+- `ensure(blogID)` -> makes sure the site's Microsoft account has a live subscription on `/me/drive/special/approot`, creating one with the site's token if there is none or it has expired. If Microsoft refuses with the migrated-account 503, it marks the account `subscription-unavailable` for a day and resolves.
+- `live(accountID)` -> whether the account has a subscription that hasn't expired. The poller skips sites on such accounts. The notification URL is `https://<config.host, or config.webhooks.relay_host in development>/clients/onedrive/webhook` and `clientState` is `config.onedrive.webhook_secret`.
+- `renewAll()` -> renews every subscription expiring within 3 days to 42,000 minutes from now (`PATCH`), recreating it if Graph answers 404 or the migrated-account 503, and moving it to another site on the account if its renewing site has gone
 - `release(blogID, accountID)` -> called by disconnect after the site has left the account's set: deletes the subscription if no site is left on the account, otherwise hands renewal to one that is
+
+`poll.js`
+- `start({ sync })` -> the lease (`helper/lock` `lease`) under which one process polls in rounds; `stop()` ends it. Each round asks Graph for every polled site's stored delta link once, without retries (`{ retry: false }`), and syncs (`followUps.run`) the sites whose page lists anything, or whose link expired (410).
+- A site is skipped when its account has a live subscription or a throttle pause, a sign-in or missing-folder error, a transfer pending, or the site is disabled.
+- A sync that leaves the delta link where it was (it failed) holds the site's next sync back 30 seconds, doubling with each failure in a row up to an hour.
+- One throttled account is paused on its own. Two or more in a round, or every site polled, looks like the app's limit (every personal account is in one tenant) and slows every poll.
+- The gap between rounds starts at 15 seconds. Ten minutes without a throttled poll takes a second off, down to 5 seconds. A throttled poll doubles it, up to 5 minutes, and the next round waits out the longest `Retry-After`; for a day after, the gap stays a step above the one that was throttled.
+
+`util/throttle.js`
+- `isThrottle(err)`: 429, or 503 with `Retry-After`, but not the migrated-account 503. `isContentMigrated(err)`.
+- `record(accountID, err)` pauses the account for `Retry-After` (30 seconds without one, at most an hour). `pausedFor(accountID)` -> ms left.
+- `util/graph.js` checks the pause before every attempt: it waits up to a minute, and beyond that throws a 429 with code `throttledByBlot` without sending. A throttled response records the pause, and is retried after it only if that is under a minute.
 
 `sync/index.js`
 - `syncBlog(blogID, { full = false, publish, signal })` runs inside the caller's lock and resolves to `{ downloaded, removed, moved, createdDirs, skipped, failed }`. Exported as `sync(blogID)` that takes the lock itself (via `require("sync")`), for the webhook and the hourly catch-up.
