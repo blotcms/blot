@@ -1,4 +1,5 @@
 const auth = require("http-auth");
+const authConnect = require("http-auth-connect");
 const Blog = require("../../models/blog");
 const User = require("../../models/user");
 const database = require("./database");
@@ -82,7 +83,7 @@ async function check(email, token, req) {
   return true;
 }
 
-module.exports = auth.connect(
+module.exports = authConnect(
   // Beware that req as fourth argument might not be reliable:
   // https://github.com/http-auth/http-auth/pull/67#issuecomment-244306701
   auth.basic({ realm: "Git" }, function (email, token, callback, req) {
