@@ -3,9 +3,10 @@
 # UI Variable on Windows, Cantarell on Ubuntu). On a pull request or a push to
 # master the images stay in the run's pane-qa-<os> artifacts
 # (qa/fetch-rendered.sh downloads them), so those get no bot commit holding
-# their CI. It runs on pull requests to master and on master, not on every
-# push to every branch. A manual run, or pane-screenshots' call
-# after new references, commits them to app/helper/pane/rendered/.
+# their CI. It runs on pull requests (to any base, so stacked PRs too) and on
+# master, not on every push to every branch: for a branch with no pull request,
+# run it by hand. A manual run, or a workflow_call, commits them to
+# app/helper/pane/rendered/.
 # See app/helper/pane/qa/README.md.
 name: pane-qa
 
@@ -24,7 +25,6 @@ on:
       - "!app/helper/pane/screenshots/**"
       - ".github/workflows/pane-qa.yml"
   pull_request:
-    branches: [master]
     paths:
       - "app/helper/pane/**"
       - "!app/helper/pane/reference/**"
@@ -32,8 +32,8 @@ on:
       - "!app/helper/pane/screenshots/**"
       - ".github/workflows/pane-qa.yml"
   workflow_dispatch:
-  # pane-screenshots calls this after committing new references (pushes made
-  # with GITHUB_TOKEN don't start workflows), so rendered/ doesn't go stale
+  # for a workflow that commits new references (pushes made with GITHUB_TOKEN
+  # don't start workflows), so rendered/ doesn't go stale
   workflow_call:
 
 permissions:
