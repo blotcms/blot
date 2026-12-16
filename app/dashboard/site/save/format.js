@@ -1,5 +1,5 @@
 const Blog = require("../../../models/blog");
-const formJSON = require("../../../helper/formJSON");
+const formJSON = require("../../util/formJSON");
 const extend = require("../../../helper/extend");
 const normalizeImageExif =
   require("../../../models/blog/util/imageExif").normalize;
