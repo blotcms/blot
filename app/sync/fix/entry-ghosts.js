@@ -187,7 +187,21 @@ async function main(blog) {
       .map(({ id, path }) => ({ id, path }));
   }
 
-  if (!missing.length && !edit.length && !mismatched.length) return;
+  // Kept, not repaired, and logged rather than reported: a report row would
+  // put the blog in the sync digest, and flush its cache, every hour until
+  // someone renamed the folder
+  if (mismatched.length) {
+    console.warn(
+      "Fix: entry-ghosts:",
+      blog.id,
+      `kept ${mismatched.length} entries whose folder differs in case on disk, e.g.`,
+      mismatched[0].path,
+      "is",
+      mismatched[0].onDisk
+    );
+  }
+
+  if (!missing.length && !edit.length) return;
 
   const tooMany =
     missing.length > MAX_DROPS && missing.length > checked * MAX_DROP_SHARE;
@@ -217,11 +231,6 @@ async function main(blog) {
 
   edit.forEach(function (item) {
     report.push(["CASE", item]);
-  });
-
-  // Not repaired, only reported, so that someone looks at the blog
-  mismatched.forEach(function (item) {
-    report.push(["CASE_MISMATCH", item]);
   });
 
   for (const item of edit) {

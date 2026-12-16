@@ -142,12 +142,7 @@ describe("sync/fix/entry-ghosts", function () {
     expect(err).toBeNull();
     expect(Entry.set).not.toHaveBeenCalled();
     expect(Entry.drop).not.toHaveBeenCalled();
-    expect(report).toEqual([
-      [
-        "CASE_MISMATCH",
-        { id: "/posts/a.txt", path: "/posts/a.txt", onDisk: "/Posts/a.txt" },
-      ],
-    ]);
+    expect(report).toBeUndefined();
   });
 
   it("drops no entries when too many of a blog's files are missing at once", async function () {
