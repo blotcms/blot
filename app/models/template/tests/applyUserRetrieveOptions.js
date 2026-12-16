@@ -1,5 +1,5 @@
 describe("applyUserRetrieveOptions", function () {
-  var applyUserRetrieveOptions = require("../util/applyUserRetrieveOptions");
+  const applyUserRetrieveOptions = require("../util/applyUserRetrieveOptions");
 
   it("returns the parser output when nothing else is supplied", function () {
     expect(
@@ -12,7 +12,7 @@ describe("applyUserRetrieveOptions", function () {
   });
 
   it("does not mutate the parser output it was given", function () {
-    var parsed = { posts: { fields: { title: true } } };
+    const parsed = { posts: { fields: { title: true } } };
     applyUserRetrieveOptions(parsed, undefined, { includeDraft: true });
     expect(parsed).toEqual({ posts: { fields: { title: true } } });
   });
@@ -88,17 +88,17 @@ describe("applyUserRetrieveOptions", function () {
   });
 
   it("is idempotent: re-applying its own output changes nothing", function () {
-    var parseTemplate = require("../parseTemplate");
-    var content =
+    const parseTemplate = require("../parseTemplate");
+    const content =
       "{{{appCSS}}}{{#posts}}{{title}}{{{html}}}{{/posts}}" +
       "{{#latest_entry}}{{summary}}{{/latest_entry}}";
 
-    var first = applyUserRetrieveOptions(
+    const first = applyUserRetrieveOptions(
       parseTemplate(content).retrieve || {},
       undefined,
       {}
     );
-    var second = applyUserRetrieveOptions(
+    const second = applyUserRetrieveOptions(
       parseTemplate(content).retrieve || {},
       undefined,
       first

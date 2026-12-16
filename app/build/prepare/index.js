@@ -1,27 +1,27 @@
-var debug = require("debug")("blot:build:prepare");
-var _ = require("lodash");
-var falsy = require("../../helper/falsy");
-var cheerio = require("cheerio");
+const debug = require("debug")("blot:build:prepare");
+const _ = require("lodash");
+const falsy = require("../../helper/falsy");
+const cheerio = require("cheerio");
 
-var decode = require("he").decode;
+const decode = require("he").decode;
 
-var normalize = require("../../helper/urlNormalizer");
-var pathNormalizer = require("../../helper/pathNormalizer");
-var type = require("../../helper/type");
+const normalize = require("../../helper/urlNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
+const type = require("../../helper/type");
 
-var makeSlug = require("../../helper/makeSlug");
-var metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
-var ensure = require("../../helper/ensure");
-var Model = require("../../models/entry").model;
+const makeSlug = require("../../helper/makeSlug");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
+const ensure = require("../../helper/ensure");
+const Model = require("../../models/entry").model;
 
-var internalLinks = require("./internalLinks");
-var isHidden = require("./isHidden");
-var Summary = require("./summary");
-var Teaser = require("./teaser");
-var Title = require("./title");
-var Tags = require("./tags");
+const internalLinks = require("./internalLinks");
+const isHidden = require("./isHidden");
+const Summary = require("./summary");
+const Teaser = require("./teaser");
+const Title = require("./title");
+const Tags = require("./tags");
 
-var overwrite = [
+const overwrite = [
   "summary",
   "title",
   "titleTag",
@@ -39,9 +39,9 @@ function canOverwrite(key) {
 // The overwritable fields which hold HTML, not text. Front matter replaces
 // these with whatever string the author wrote, after the plugins (including
 // folderAssets) have already run, so build/index.js bakes them separately.
-var markup = ["titleTag", "body", "teaser", "teaserBody"];
+const markup = ["titleTag", "body", "teaser", "teaserBody"];
 
-var modelKeyByLower = Object.keys(Model).reduce((acc, modelKey) => {
+const modelKeyByLower = Object.keys(Model).reduce((acc, modelKey) => {
   acc[modelKey.toLowerCase()] = modelKey;
   return acc;
 }, {});
@@ -62,10 +62,10 @@ function overrideValue(canonical, value) {
 // Maps each front matter key which overwrites an entry field to that
 // field's name: { Teaser: "teaser" }. Keys are case-insensitive.
 function overrides(metadata) {
-  var result = {};
+  const result = {};
 
-  for (var key in metadata) {
-    var canonical = modelKeyByLower[key.toLowerCase()];
+  for (const key in metadata) {
+    const canonical = modelKeyByLower[key.toLowerCase()];
 
     if (
       canOverwrite(canonical) &&
@@ -79,7 +79,7 @@ function overrides(metadata) {
 
 // The markup fields front matter has overwritten, e.g. ["teaser"].
 function overriddenMarkupFields(metadata) {
-  var fields = _.values(overrides(metadata));
+  const fields = _.values(overrides(metadata));
 
   return markup.filter(function (field) {
     return fields.indexOf(field) > -1;
@@ -119,7 +119,7 @@ function Prepare(entry, options = {}) {
   // in the next four blocks!
 
   debug(entry.path, "Generating cheerio");
-  var $ = cheerio.load(
+  const $ = cheerio.load(
     entry.html,
     {
       decodeEntities: false,
@@ -142,7 +142,7 @@ function Prepare(entry, options = {}) {
   // the plain path because some clients, like Dropbox, send the case
   // sensitive name with the update. So we form a temporary variable,
   // pathWithCaseSensitiveName to use to generate a title...
-  var pathWithCaseSensitiveName = "";
+  let pathWithCaseSensitiveName = "";
 
   if (entry.path && entry.name) {
     pathWithCaseSensitiveName =
@@ -150,7 +150,7 @@ function Prepare(entry, options = {}) {
   }
 
   debug(entry.path, "Generating title from", pathWithCaseSensitiveName);
-  var parsedTitle = Title($, pathWithCaseSensitiveName, {
+  const parsedTitle = Title($, pathWithCaseSensitiveName, {
     titlecase: options.titlecase,
   });
   entry.title = parsedTitle.title;
@@ -161,13 +161,13 @@ function Prepare(entry, options = {}) {
   debug(entry.path, "Generating summary");
   // We pass in the metadata title in case it exists to prevent
   // a bug which surfaces when the file contains title metadata
-  var title = entry.title;
+  let title = entry.title;
   const metadataTitle = asText(metadataValue("title"));
   if (type(metadataTitle, Model.title)) title = metadataTitle;
   // The summary is plain text, so strip the teaser marker from the parsed
   // HTML first, while we still know which text is inside code blocks.
-  var htmlWithoutBreakPoint = Teaser.stripBreakPoint(entry.html);
-  var $summary =
+  const htmlWithoutBreakPoint = Teaser.stripBreakPoint(entry.html);
+  const $summary =
     htmlWithoutBreakPoint === entry.html
       ? $
       : cheerio.load(
@@ -198,7 +198,7 @@ function Prepare(entry, options = {}) {
   debug(entry.path, "Generated  makeSlug");
 
   debug(entry.path, "Generating tags");
-  var tags = [];
+  let tags = [];
 
   const metadataTags = metadataValue("tags");
 
@@ -279,7 +279,7 @@ function Prepare(entry, options = {}) {
 
   const overridden = overrides(entry.metadata);
 
-  for (var key in overridden)
+  for (const key in overridden)
     entry[overridden[key]] = overrideValue(
       overridden[key],
       entry.metadata[key]
@@ -290,7 +290,7 @@ function Prepare(entry, options = {}) {
   debug(entry.path, "Generating decoding");
   entry.title = decode(entry.title);
   entry.summary = decode(entry.summary);
-  for (var tag in entry.tags) entry.tags[tag] = decode(entry.tags[tag]);
+  for (const tag in entry.tags) entry.tags[tag] = decode(entry.tags[tag]);
   debug(entry.path, "Generated  decoding");
 
   return entry;

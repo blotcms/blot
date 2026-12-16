@@ -1,4 +1,4 @@
-var key = require("./key");
+const key = require("./key");
 
 // The orders a directory's children are indexed in, beside the names set.
 // Each is a sorted set per directory (key.sort), all at score 0, so a page
@@ -14,7 +14,7 @@ var key = require("./key");
 //   without one a directory with no subfolders would look the same as one
 //   whose set was never built. It sorts after every child (members start
 //   with \x01 or \x02), so it never shows in a range of children.
-var SENTINEL = "\u0003";
+const SENTINEL = "\u0003";
 
 module.exports = [
   {

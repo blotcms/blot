@@ -171,7 +171,7 @@ TemplateEditor.route("/:templateSlug/install")
     res.render("dashboard/template/install");
   })
   .post(function (req, res, next) {
-    var templateID = req.body.template;
+    const templateID = req.body.template;
     const log = typeof req.log === "function" ? req.log : function () {};
 
     if (typeof templateID !== "string") {
@@ -190,7 +190,7 @@ TemplateEditor.route("/:templateSlug/install")
       return next(err);
     }
 
-    var updates = { template: templateID };
+    const updates = { template: templateID };
     log("Installing template", templateID);
     Blog.set(req.blog.id, updates).then(function () {
       log("Installed template", templateID);
@@ -224,20 +224,20 @@ TemplateEditor.route("/:templateSlug/install")
   });
 
 function prepareTemplateUpdate(req, res, next) {
-  let body = formJSON(req.body, Template.metadataModel);
-  let newLocals = body.locals;
-  let newPartials = body.partials;
-  let locals = req.template.locals;
-  let partials = req.template.partials;
+  const body = formJSON(req.body, Template.metadataModel);
+  const newLocals = body.locals;
+  const newPartials = body.partials;
+  const locals = req.template.locals;
+  const partials = req.template.partials;
 
   for (const local in locals) {
     if (typeof locals[local] === "boolean" && newLocals[local] !== undefined)
       newLocals[local] = newLocals[local] === "on";
   }
 
-  for (let key in newLocals) {
+  for (const key in newLocals) {
     if (typeof locals[key] === "object") {
-      for (let prop in newLocals[key]) {
+      for (const prop in newLocals[key]) {
         locals[key][prop] = newLocals[key][prop];
       }
     } else {
@@ -245,7 +245,7 @@ function prepareTemplateUpdate(req, res, next) {
     }
   }
 
-  for (let key in newPartials) partials[key] = newPartials[key];
+  for (const key in newPartials) partials[key] = newPartials[key];
 
   req.locals = locals;
   req.partials = partials || {};
@@ -414,34 +414,42 @@ TemplateEditor.route("/:templateSlug/local-editing")
     }
   });
 
-TemplateEditor.route("/:templateSlug/download-zip").get(function (req, res) {
-  // create a zip file of the template on the fly and send it to the user
-  // then in a streaming fashion, append the files to the zip file
-  // then send the zip file to the user
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename=${req.template.slug}-template.zip`
-  );
-  res.setHeader("Content-Type", "application/zip");
+TemplateEditor.route("/:templateSlug/download-zip").get(
+  async function (req, res) {
+    // create a zip file of the template on the fly and send it to the user
+    // then in a streaming fashion, append the files to the zip file
+    // then send the zip file to the user
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=${req.template.slug}-template.zip`
+    );
+    res.setHeader("Content-Type", "application/zip");
 
-  const archive = archiver("zip", {
-    zlib: { level: 9 }, // Sets the compression level.
-  });
+    const archive = archiver("zip", {
+      zlib: { level: 9 }, // Sets the compression level.
+    });
 
-  // Handle errors
-  archive.on("error", function (err) {
-    res.status(400).send({ error: err.message });
-  });
+    // Handle errors
+    archive.on("error", function (err) {
+      res.status(400).send({ error: err.message });
+    });
 
-  // Pipe the archive data to the response.
-  archive.pipe(res);
+    // Pipe the archive data to the response.
+    archive.pipe(res);
 
-  const respond = function (err, result) {
-    var views = result && result.views;
-    var template = result && result.metadata;
+    let result;
 
-    if (err || !views || !template)
+    try {
+      result = await Template.getAllViews(req.template.id);
+    } catch (err) {
       return res.status(400).send({ error: err.message });
+    }
+
+    const views = result && result.views;
+    const template = result && result.metadata;
+
+    if (!views || !template)
+      return res.status(400).send({ error: "No template views" });
 
     // Add the views to the archive
     for (const view in views) {
@@ -455,13 +463,8 @@ TemplateEditor.route("/:templateSlug/download-zip").get(function (req, res) {
 
     // Finalize the archive
     archive.finalize();
-  };
-
-  Template.getAllViews(req.template.id).then(
-    (result) => respond(null, result),
-    (err) => respond(err)
-  );
-});
+  }
+);
 
 TemplateEditor.route("/:templateSlug/duplicate")
   .get(function (req, res) {

@@ -1,6 +1,6 @@
-var Redirects = require("../../../models/redirects");
-var formJSON = require("../../../helper/formJSON");
-var arrayify = require("../../../helper/arrayify");
+const Redirects = require("../../../models/redirects");
+const formJSON = require("../../../helper/formJSON");
+const arrayify = require("../../../helper/arrayify");
 
 const normalize = (redirect) => {
   redirect = redirect.trim();
@@ -19,7 +19,7 @@ const normalize = (redirect) => {
 module.exports = async function (req, res, next) {
   if (!req.body.has_redirects) return next();
 
-  var mappings = formJSON(req.body, { redirects: "object" });
+  let mappings = formJSON(req.body, { redirects: "object" });
 
   mappings = arrayify(mappings.redirects)
     .filter((mapping) => !!mapping.from && !!mapping.to)

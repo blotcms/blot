@@ -39,7 +39,7 @@ function prettyPrice(amount, currency, options) {
   options = options || {};
 
   if (currency === "usd") {
-    var price = (amount / 100).toFixed(2);
+    let price = (amount / 100).toFixed(2);
 
     if (price.slice(-2) === "00" && !options.minorUnits)
       price = price.slice(0, -3);

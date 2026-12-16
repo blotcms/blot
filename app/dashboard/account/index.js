@@ -1,8 +1,8 @@
-var config = require("../../config");
-var stripe = require("../../helper/stripe");
-var Express = require("express");
-var Account = new Express.Router();
-var logout = require("./util/logout");
+const config = require("../../config");
+const stripe = require("../../helper/stripe");
+const Express = require("express");
+const Account = new Express.Router();
+const logout = require("./util/logout");
 const prettyPrice = require("../../helper/prettyPrice");
 const { LRUCache } = require("lru-cache");
 const Email = require("../../helper/email");
@@ -92,7 +92,7 @@ Account.route("/").get(
 );
 
 Account.use("/:section", function (req, res, next) {
-  var uppercaseName = req.params.section;
+  let uppercaseName = req.params.section;
 
   if (BREADCRUMBS[req.params.section]) {
     uppercaseName = BREADCRUMBS[req.params.section];
@@ -106,7 +106,7 @@ Account.use("/:section", function (req, res, next) {
 });
 
 Account.use("/:section/:subsection", function (req, res, next) {
-  var uppercaseName = req.params.subsection;
+  let uppercaseName = req.params.subsection;
 
   if (BREADCRUMBS[req.params.subsection]) {
     uppercaseName = BREADCRUMBS[req.params.subsection];
@@ -128,7 +128,7 @@ Account.get(
     // Once warned, the account is deleted on the date the warning gave
     if (res.locals.closedAccount) {
       try {
-        var dates = await deletionDates.cancelledFor(req.user);
+        const dates = await deletionDates.cancelledFor(req.user);
         if (dates) req.user.pretty.deletion = dates.deletion;
       } catch (err) {
         return next(err);

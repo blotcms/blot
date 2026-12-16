@@ -3,7 +3,7 @@ const Entries = require("../../models/entries");
 const client = require("../../models/client");
 const entryKey = require("../../models/entry/key").entry;
 
-var lists = ["all", "created", "entries", "drafts", "scheduled", "pages"];
+const lists = ["all", "created", "entries", "drafts", "scheduled", "pages"];
 
 // Entries are read in full (content included) - for a blog with large
 // posts that can be many MB per entry. The same id often appears in
@@ -16,10 +16,10 @@ var lists = ["all", "created", "entries", "drafts", "scheduled", "pages"];
 // keeps peak memory proportional to BATCH_SIZE rather than to the whole
 // blog. Each MGET reply holds whole entries and shares a connection with the
 // lock heartbeat, so batches stay small.
-var BATCH_SIZE = 20;
+const BATCH_SIZE = 20;
 
 async function pruneMissing(blogID) {
-  var removed = await Entries.pruneMissing(blogID);
+  const removed = await Entries.pruneMissing(blogID);
   return removed || {};
 }
 

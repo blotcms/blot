@@ -1,14 +1,14 @@
-var client = require("../../client");
-var email = require("../../../helper/email");
-var key = require("../key");
-var overdueSince = require("../overdueSince");
-var overdueReminder = require("../overdueReminder");
-var prettyDate = require("../../../helper/prettyDate");
+const client = require("../../client");
+const email = require("../../../helper/email");
+const key = require("../key");
+const overdueSince = require("../overdueSince");
+const overdueReminder = require("../overdueReminder");
+const prettyDate = require("../../../helper/prettyDate");
 
 describe("user overdueReminder", function () {
-  var uid = "user_overdue_reminder_test";
-  var DAY = 24 * 60 * 60 * 1000;
-  var now = Date.now();
+  const uid = "user_overdue_reminder_test";
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
 
   function user(extra, subscription) {
     return Object.assign(
@@ -27,14 +27,14 @@ describe("user overdueReminder", function () {
 
   // The renewal that first failed, this many days ago
   function failed(days) {
-    var at = Math.floor((now - days * DAY) / 1000);
+    const at = Math.floor((now - days * DAY) / 1000);
     overdueSince.firstOpenInvoice.and.returnValue(
       Promise.resolve({ id: "in_1", created: at, overdueAt: at })
     );
   }
 
   // overdueFor's result for an account overdue on in_1
-  var overdue = { overdue: true, phase: "deletion_flow", invoiceId: "in_1" };
+  const overdue = { overdue: true, phase: "deletion_flow", invoiceId: "in_1" };
 
   beforeEach(async function () {
     await client.del(key.overdueReminderEmail(uid, "in_1"));
@@ -92,7 +92,7 @@ describe("user overdueReminder", function () {
   it("leaves paying, paused, cancelling and closed accounts alone", async function () {
     failed(8);
 
-    for (var account of [
+    for (const account of [
       user({}, { status: "active" }),
       user({}, { pause_collection: { behavior: "void" } }),
       user({}, { cancel_at_period_end: true }),
@@ -111,7 +111,7 @@ describe("user overdueReminder", function () {
 
     await overdueReminder.send(user(), now);
 
-    var dates = email.OVERDUE_REMINDER.calls.argsFor(0)[1].dates;
+    const dates = email.OVERDUE_REMINDER.calls.argsFor(0)[1].dates;
     expect(dates.closes).toBe(prettyDate(now + 7 * DAY));
     expect(dates.deletion).toBe(prettyDate(now + 15 * DAY));
   });
@@ -139,7 +139,7 @@ describe("user overdueReminder", function () {
       EX: 90 * 24 * 60 * 60 - 3 * 24 * 60 * 60,
     });
 
-    var sent = await overdueReminder.sentAt(uid, "in_1", now);
+    const sent = await overdueReminder.sentAt(uid, "in_1", now);
 
     expect(Math.abs(sent - (now - 3 * DAY))).toBeLessThan(5000);
     expect(await overdueReminder.allowsClosure(user(), overdue, now)).toBe(

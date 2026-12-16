@@ -1,30 +1,30 @@
-var debug = require("debug")("blot:helper:transformer");
-var client = require("../../models/client");
-var blogKey = require("../../models/blog/key");
-var isURL = require("./isURL");
-var Keys = require("./keys");
-var HashFile = require("./hash");
-var download = require("./download");
-var ownHost = require("./ownHost");
-var type = require("../type");
-var ensure = require("../ensure");
-var fs = require("fs-extra");
-var folder = require("../../storage/folder");
-var config = require("../../config");
-var assets = require("../../storage/assets");
-var resolve = require("path").resolve;
-var he = require("he");
-var unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
-var decodeFolderPath =
+const debug = require("debug")("blot:helper:transformer");
+const client = require("../../models/client");
+const blogKey = require("../../models/blog/key");
+const isURL = require("./isURL");
+const Keys = require("./keys");
+const HashFile = require("./hash");
+const download = require("./download");
+const ownHost = require("./ownHost");
+const type = require("../type");
+const ensure = require("../ensure");
+const fs = require("fs-extra");
+const folder = require("../../storage/folder");
+const config = require("../../config");
+const assets = require("../../storage/assets");
+const resolve = require("path").resolve;
+const he = require("he");
+const unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
+const decodeFolderPath =
   require("../../blog/render/replaceFolderLinks/shared").decodeFolderPath;
 
 // Tries each task (an async function) in turn until one doesn't fail, then
 // resolves with that task's result. If every task fails it throws the last
 // error. Tasks run one after another, never together.
 async function tryEach(tasks) {
-  var error = null;
+  let error = null;
 
-  for (var task of tasks) {
+  for (const task of tasks) {
     try {
       return await task();
     } catch (err) {
@@ -61,13 +61,13 @@ function resolveCDNPath(src) {
 // caller of Transformer.lookup() sees build-time HTML, which never
 // contains the real CDN origin (middleware.js substitutes that per request).
 function resolveFolderCDNPath(src, blogID) {
-  var unwrapped = unwrapFolderLink(src, blogID);
+  const unwrapped = unwrapFolderLink(src, blogID);
 
   if (unwrapped === null) return src;
 
   // unwrapFolderLink keeps any ?query/#hash, which aren't part of the
   // file's path on disk, and leaves the path percent-encoded.
-  var cutIndex = unwrapped.search(/[?#]/);
+  const cutIndex = unwrapped.search(/[?#]/);
   return decodeFolderPath(
     cutIndex === -1 ? unwrapped : unwrapped.slice(0, cutIndex)
   );
@@ -85,16 +85,19 @@ function safeDecodeComponent(string) {
 function Transformer(blogID, name) {
   ensure(blogID, "string").and(name, "string");
 
-  var keys = Keys(blogID, name);
+  const keys = Keys(blogID, name);
 
   // Fetched lazily (only once a URL actually needs to be checked) and
   // memoized for the life of this Transformer, so instances used purely
   // for local paths never pay for this lookup.
-  var ownHostnamesPromise;
+  let ownHostnamesPromise;
 
   async function fetchOwnHostnames() {
     try {
-      var res = await client.hmGet(blogKey.info(blogID), ["domain", "handle"]);
+      const res = await client.hmGet(blogKey.info(blogID), [
+        "domain",
+        "handle",
+      ]);
       return ownHost.hostnames({ domain: res[0], handle: res[1] });
     } catch (err) {
       debug(blogID, "failed to fetch own hostnames", err);
@@ -130,7 +133,7 @@ function Transformer(blogID, name) {
 
     // Carried on the transform, which every from* function below is passed
     if (options && options.isValid && !transform.isValid) {
-      var original = transform;
+      const original = transform;
       transform = function (path) {
         return original(path);
       };
@@ -140,10 +143,10 @@ function Transformer(blogID, name) {
     src = resolveCDNPath(src);
     src = resolveFolderCDNPath(src, blogID);
 
-    var url = isURL(src);
-    var path = src;
-    var decodedURI;
-    var tasks = [];
+    const url = isURL(src);
+    const path = src;
+    let decodedURI;
+    const tasks = [];
 
     debug(src);
 
@@ -158,8 +161,8 @@ function Transformer(blogID, name) {
       // local-path fallback below), and only hit the network if that
       // fails - e.g. the file has since been deleted, or the URL doesn't
       // actually map onto the folder.
-      var ownHostnames = await getOwnHostnames();
-      var ownPath = ownHost.resolve(url, ownHostnames);
+      const ownHostnames = await getOwnHostnames();
+      const ownPath = ownHost.resolve(url, ownHostnames);
 
       if (ownPath) {
         debug(
@@ -216,7 +219,7 @@ function Transformer(blogID, name) {
     // Generated assets with non-ASCII names (e.g. the image cache's
     // "_image_cache/{uuid}/说明.png") are linked with their names escaped,
     // so try the decoded path too.
-    var decodedAssetPath = safeDecodeComponent(src);
+    const decodedAssetPath = safeDecodeComponent(src);
 
     if (decodedAssetPath !== src)
       tasks.push(function () {
@@ -255,14 +258,14 @@ function Transformer(blogID, name) {
     if (path.indexOf("\\") !== -1) {
       // first with the original case
       tasks.push(function () {
-        var backslashPath = path.split("\\").join("/");
+        const backslashPath = path.split("\\").join("/");
         debug("attempting to resolve backslash path", backslashPath);
         return fromFolder(backslashPath, transform);
       });
 
       // then case-insensitively
       tasks.push(function () {
-        var backslashPath = path.split("\\").join("/");
+        const backslashPath = path.split("\\").join("/");
         debug("attempting backslash path case-insensitively", backslashPath);
         return fromFolderIgnoringCase(backslashPath, transform);
       });
@@ -270,7 +273,7 @@ function Transformer(blogID, name) {
       // then URI-decoded and case-insensitively
       if (decodedURI)
         tasks.push(function () {
-          var backslashPath = decodedURI.split("\\").join("/");
+          const backslashPath = decodedURI.split("\\").join("/");
           debug(
             "attempting backslash URI-decoded path case-insensitively",
             backslashPath
@@ -281,7 +284,7 @@ function Transformer(blogID, name) {
 
     // Will work down the list of paths. If one of the paths
     // works then it'll stop and return the result!
-    var found = await tryEach(tasks);
+    const found = await tryEach(tasks);
     debug(found);
     return found.result;
   }
@@ -292,7 +295,7 @@ function Transformer(blogID, name) {
 
   // A file in the blog's generated assets
   async function fromAssets(path, transform) {
-    var fullLocalPath = await assets.ensureLocal(blogID, resolve("/", path));
+    const fullLocalPath = await assets.ensureLocal(blogID, resolve("/", path));
     return fromPath(fullLocalPath, transform);
   }
 
@@ -304,10 +307,10 @@ function Transformer(blogID, name) {
     // withLocal does for a path with no file, so the next way of finding it
     // is tried. A directory has no SHA-1 and goes on to withLocal, which
     // refuses it.
-    var stat = await folder.stat(blogID, path, { sha1: true });
+    const stat = await folder.stat(blogID, path, { sha1: true });
 
     if (!stat.isDirectory && stat.sha1) {
-      var existing = await get(stat.sha1);
+      const existing = await get(stat.sha1);
       if (existing && (await stillValid(transform, existing)))
         return { result: existing, hash: stat.sha1 };
     }
@@ -323,20 +326,20 @@ function Transformer(blogID, name) {
 
   // The same, matching the path without regard to case
   async function fromFolderIgnoringCase(path, transform) {
-    var resolvedPath = await folder.resolveCaseInsensitive(blogID, path);
+    const resolvedPath = await folder.resolveCaseInsensitive(blogID, path);
     return fromFolder(resolvedPath, transform);
   }
 
   async function fromURL(url, transform) {
-    var tasks = [];
+    const tasks = [];
 
     // Look in the database to see if we have downloaded
     // this URL in the past. If so, retrieve the response
     // headers, hash of the file's content and the result
     // application of the 'transform' called 'result'
-    var stored = await getURL(url);
-    var headers = stored.headers;
-    var result = stored.result;
+    const stored = await getURL(url);
+    let headers = stored.headers;
+    let result = stored.result;
 
     // Download it again, rather than accept a "not modified"
     if (result && !(await stillValid(transform, result))) {
@@ -357,7 +360,7 @@ function Transformer(blogID, name) {
       return download(url, headers);
     });
 
-    var downloaded;
+    let downloaded;
 
     // Now we try and download the URL, passing in previously
     // stored headers if any. This module interprets 304
@@ -371,7 +374,7 @@ function Transformer(blogID, name) {
       throw err;
     }
 
-    var path = downloaded.path;
+    const path = downloaded.path;
 
     if (downloaded.headers) headers = downloaded.headers;
 
@@ -382,7 +385,7 @@ function Transformer(blogID, name) {
     // and no result. So leave before breaking shit.
     if (!path && !result) throw missing(url);
 
-    var found;
+    let found;
 
     try {
       found = await fromPath(path, transform);
@@ -409,11 +412,11 @@ function Transformer(blogID, name) {
 
     debug(path, "hashing file");
 
-    var hash = await HashFile(path);
+    const hash = await HashFile(path);
 
     debug(path, "getting existing result from hash");
 
-    var existing = await get(hash);
+    const existing = await get(hash);
 
     // Leave early, please pass hash so that
     // from URL doesn't have to compute it again
@@ -422,7 +425,7 @@ function Transformer(blogID, name) {
 
     debug(path, "transforming new file");
 
-    var result = await transform(path);
+    const result = await transform(path);
 
     // Pass hash so that
     // from URL doesn't have to compute it again
@@ -440,11 +443,11 @@ function Transformer(blogID, name) {
   }
 
   async function getURL(url) {
-    var info = [keys.url.headers(url), keys.url.content(url)];
-    var res = await client.mGet(info);
+    const info = [keys.url.headers(url), keys.url.content(url)];
+    const res = await client.mGet(info);
 
-    var headers = null;
-    var hash = null;
+    let headers = null;
+    let hash = null;
 
     try {
       headers = JSON.parse(res[0]);
@@ -453,14 +456,14 @@ function Transformer(blogID, name) {
 
     if (hash === null) return { headers: headers, hash: hash, result: null };
 
-    var result = await get(hash);
+    const result = await get(hash);
 
     return { headers: headers, hash: hash, result: result };
   }
 
   async function get(hash) {
-    var stringifiedResult = await client.get(keys.content(hash));
-    var res = null;
+    const stringifiedResult = await client.get(keys.content(hash));
+    let res = null;
 
     try {
       res = JSON.parse(stringifiedResult);
@@ -475,12 +478,12 @@ function Transformer(blogID, name) {
       .and(hash, "string")
       .and(result, "object");
 
-    var urlContentKey = keys.url.content(url);
-    var urlHeadersKey = keys.url.headers(url);
-    var contentKey = keys.content(hash);
+    const urlContentKey = keys.url.content(url);
+    const urlHeadersKey = keys.url.headers(url);
+    const contentKey = keys.content(hash);
 
-    var stringifiedHeaders = JSON.stringify(headers);
-    var stringifiedResult = JSON.stringify(result);
+    const stringifiedHeaders = JSON.stringify(headers);
+    const stringifiedResult = JSON.stringify(result);
 
     const tx = client.multi();
     tx.sAdd(keys.everything, [contentKey, urlContentKey, urlHeadersKey]);
@@ -498,8 +501,8 @@ function Transformer(blogID, name) {
   async function set(hash, result) {
     ensure(hash, "string").and(result, "object");
 
-    var stringifiedResult = JSON.stringify(result);
-    var contentKey = keys.content(hash);
+    const stringifiedResult = JSON.stringify(result);
+    const contentKey = keys.content(hash);
 
     const tx = client.multi();
     tx.sAdd(keys.everything, contentKey);

@@ -1,5 +1,5 @@
-var _ = require("lodash");
-var ensure = require("../../../helper/ensure");
+const _ = require("lodash");
+const ensure = require("../../../helper/ensure");
 
 module.exports = function serialize(sourceObj, model) {
   ensure(sourceObj, model);
@@ -7,9 +7,9 @@ module.exports = function serialize(sourceObj, model) {
   // We don't want to modify the
   // obj passed in case we use it
   // elsewhere in future
-  var obj = _.cloneDeep(sourceObj);
+  const obj = _.cloneDeep(sourceObj);
 
-  for (var i in obj) {
+  for (const i in obj) {
     if (model[i] === "object" || model[i] === "array") {
       obj[i] = JSON.stringify(obj[i]);
       continue;

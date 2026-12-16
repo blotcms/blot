@@ -1,27 +1,27 @@
-var authenticate = require("./authenticate");
-var create = require("./create");
-var database = require("./database");
-var disconnect = require("./disconnect");
-var repo = require("./repo");
-var sync = require("./sync");
-var Blog = require("../../models/blog");
-var setClient = require("../util/setClient");
-var debug = require("debug")("blot:clients:git:routes");
-var Express = require("express");
-var dashboard = Express.Router();
-var site = Express.Router();
-var clfdate = require("../../helper/clfdate");
-var followUpSync = require("../util/followUpSync");
-var host = require("../../config").host;
-var client = require("../../models/client");
-var buildQueue = require("../../sync/buildQueue");
+const authenticate = require("./authenticate");
+const create = require("./create");
+const database = require("./database");
+const disconnect = require("./disconnect");
+const repo = require("./repo");
+const sync = require("./sync");
+const Blog = require("../../models/blog");
+const setClient = require("../util/setClient");
+const debug = require("debug")("blot:clients:git:routes");
+const Express = require("express");
+const dashboard = Express.Router();
+const site = Express.Router();
+const clfdate = require("../../helper/clfdate");
+const followUpSync = require("../util/followUpSync");
+const host = require("../../config").host;
+const client = require("../../models/client");
+const buildQueue = require("../../sync/buildQueue");
 
 // Syncs a blog after a push, or leaves a follow-up for any process to run
 // once a sync already running (here or in another container) has finished.
 // The blog's current handle is its repository's name: pushes to an old
 // handle are redirected before they get this far.
-var followUps = followUpSync("git", async function (blogID) {
-  var blog = await Blog.get({ id: blogID });
+const followUps = followUpSync("git", async function (blogID) {
+  const blog = await Blog.get({ id: blogID });
 
   if (!blog) return;
 
@@ -43,7 +43,7 @@ async function hasRepository(blog) {
 }
 
 dashboard.get("/", async function (req, res, next) {
-  var state;
+  let state;
 
   try {
     state = await repositoryState(req.blog);
@@ -62,8 +62,8 @@ dashboard.get("/", async function (req, res, next) {
 
 dashboard.get("/", async function (req, res, next) {
   // A failed lookup renders the page without it, as before
-  var token;
-  var progress;
+  let token;
+  let progress;
 
   try {
     token = await database.getToken(req.blog.owner);
@@ -97,7 +97,7 @@ dashboard.get("/", async function (req, res, next) {
 dashboard.get("/create", async function (req, res, next) {
   // Why the last setup failed, if it did. A failed lookup shows the page
   // without it.
-  var failed;
+  let failed;
 
   try {
     failed = await database.getFailed(req.blog.id);
@@ -205,11 +205,11 @@ dashboard.post("/disconnect", async function (req, res, next) {
 // /end//handle.git indistinguishable from /end/handle.git. Blog handles are
 // canonical lowercase alphanumerics between 2 and 70 characters (the same
 // shape stored by the blog model).
-var GIT_REQUEST =
+const GIT_REQUEST =
   /^(?![^#]*%(?:2[fF]|5[cC]))\/(end)(\/([a-z0-9]{2,70})\.git\/(?:info\/refs|HEAD|git-(?:upload|receive)-pack)(?:\?[^#]*)?)$/;
 
 function parseGitRequest(req, res, next) {
-  var match = GIT_REQUEST.exec(req.url);
+  const match = GIT_REQUEST.exec(req.url);
 
   if (!match) return res.sendStatus(404);
 
@@ -222,7 +222,7 @@ function parseGitRequest(req, res, next) {
 async function redirectRenamedGitHandle(req, res, next) {
   // Historical-to-current handle mappings are public. Resolve them before
   // authentication so old Git remotes can discover their canonical URL.
-  var blog;
+  let blog;
 
   try {
     blog = await Blog.get({ handle: req.gitHandle });
@@ -232,8 +232,8 @@ async function redirectRenamedGitHandle(req, res, next) {
 
   if (!blog || blog.handle === req.gitHandle) return next();
 
-  var oldRepository = "/" + req.gitHandle + ".git";
-  var trailingPathAndQuery = req.url.slice(oldRepository.length);
+  const oldRepository = "/" + req.gitHandle + ".git";
+  const trailingPathAndQuery = req.url.slice(oldRepository.length);
 
   try {
     res.redirect(
@@ -259,7 +259,7 @@ async function redirectRenamedGitHandle(req, res, next) {
 // sync of the blog's folder. This is because I can't
 // work out how to do something asynchronous after we've
 // accepted a push but before we've sent the response.
-var activeSyncs = {};
+const activeSyncs = {};
 
 function started(blogID) {
   if (activeSyncs[blogID] === undefined) activeSyncs[blogID] = 0;
@@ -282,7 +282,7 @@ function finishedAllSyncs(blogID) {
 // still in the build queue (sync/buildQueue) as a build to come.
 site.get("/syncs-finished/:blogID", async function (req, res, next) {
   try {
-    var blogID = req.params.blogID;
+    const blogID = req.params.blogID;
     res.send(
       finishedAllSyncs(blogID) &&
         !(await followUps.pending(blogID)) &&
@@ -306,8 +306,8 @@ async function noteFetch(blogID, read) {
     if (!(await database.markCloned(blogID))) return;
 
     // Read again: a long clone may have outlasted the status it began with
-    var blog = await Blog.get({ id: blogID });
-    var message = blog && blog.status && blog.status.message;
+    const blog = await Blog.get({ id: blogID });
+    const message = blog && blog.status && blog.status.message;
     if (!message) return;
 
     await client.publish("sync:status:" + blogID, message);
@@ -393,7 +393,7 @@ site.use(
       debug("Git response error", err);
     });
 
-    var blogID = req.blog.id;
+    const blogID = req.blog.id;
 
     Promise.resolve(repo.handleSmartHttp(req, res, blogID, req.blog)).then(
       function (read) {

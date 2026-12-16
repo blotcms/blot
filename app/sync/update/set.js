@@ -1,38 +1,38 @@
-var dependents = require("./dependents");
-var Entry = require("../../models/entry");
-var Preview = require("./preview");
-var isPreview = require("./drafts").isPreview;
-var isDraft = require("./drafts").isDraft;
-var TOO_LARGE = "TOO_LARGE";
-var isHidden = require("../../build/prepare/isHidden");
-var build = require("../../build");
-var pathNormalizer = require("../../helper/pathNormalizer");
-var makeSlug = require("../../helper/makeSlug");
-var path = require("path");
-var folder = require("../../storage/folder");
-var postSourceSize = require("../../build/converters/post-source-size");
-var buildFlags = require("../../build/flags");
-var stalledBuilds = require("./stalledBuilds");
-var storeBuildFlags = require("./storeBuildFlags");
-var isUnsafeFolderPostPreview = require("./isUnsafeFolderPostPreview");
-var folderPostSourceFolder = require("./folderPostSourceFolder");
-var isRedisUnavailableError =
+const dependents = require("./dependents");
+const Entry = require("../../models/entry");
+const Preview = require("./preview");
+const isPreview = require("./drafts").isPreview;
+const isDraft = require("./drafts").isDraft;
+const TOO_LARGE = "TOO_LARGE";
+const isHidden = require("../../build/prepare/isHidden");
+const build = require("../../build");
+const pathNormalizer = require("../../helper/pathNormalizer");
+const makeSlug = require("../../helper/makeSlug");
+const path = require("path");
+const folder = require("../../storage/folder");
+const postSourceSize = require("../../build/converters/post-source-size");
+const buildFlags = require("../../build/flags");
+const stalledBuilds = require("./stalledBuilds");
+const storeBuildFlags = require("./storeBuildFlags");
+const isUnsafeFolderPostPreview = require("./isUnsafeFolderPostPreview");
+const folderPostSourceFolder = require("./folderPostSourceFolder");
+const isRedisUnavailableError =
   require("../../helper/redisUnavailable").isRedisUnavailableError;
 
-var basename = (path.posix || path).basename;
+const basename = (path.posix || path).basename;
 
-var noop = () => {};
+const noop = () => {};
 
 // The set of paths whose dependents still need a rebuild (./dependents.js).
 // A path is added before Entry.set, so a sync killed after saving its entry
 // (a deploy) leaves it there, and a later sync rebuilds its dependents even
 // though the entry comes out unchanged.
-var dependentsPendingKey = dependents.pendingKey;
+const dependentsPendingKey = dependents.pendingKey;
 
 // Where to look for the entries which depend on path: the path itself and,
 // for a file in a "+" folder, the folder post's entry path
 function targetsOf(path, multiInfo) {
-  var targets = [path];
+  const targets = [path];
 
   if (multiInfo && multiInfo.entryPath)
     targets.push(pathNormalizer(multiInfo.entryPath));
@@ -88,7 +88,7 @@ async function setFlags(blogID, sourcePath, source, list) {
 // size and the limit. A failure is ignored, as the ignored record's is.
 async function flagTooLarge(blogID, sourcePath) {
   try {
-    var stat = await folder.stat(blogID, sourcePath);
+    const stat = await folder.stat(blogID, sourcePath);
 
     if (stat.isDirectory) return;
 
@@ -105,7 +105,7 @@ async function flagTooLarge(blogID, sourcePath) {
 async function dropEntryAndPreview(blogID, targetPath) {
   targetPath = pathNormalizer(targetPath);
 
-  var entry;
+  let entry;
 
   try {
     entry = await Entry.get(blogID, targetPath);
@@ -118,7 +118,7 @@ async function dropEntryAndPreview(blogID, targetPath) {
 
   if (!entry) return;
 
-  var skipPreview = isUnsafeFolderPostPreview(targetPath, entry.html);
+  const skipPreview = isUnsafeFolderPostPreview(targetPath, entry.html);
 
   await Entry.drop(blogID, targetPath);
 
@@ -135,8 +135,8 @@ async function dropEntryAndPreview(blogID, targetPath) {
 // is one, unless it dropped the aggregate.
 async function dropStaleAggregate(blog, multiInfo, finalErr) {
   if (multiInfo) {
-    var existing;
-    var getErr;
+    let existing;
+    let getErr;
 
     try {
       existing = await Entry.get(blog.id, multiInfo.entryPath);
@@ -146,7 +146,7 @@ async function dropStaleAggregate(blog, multiInfo, finalErr) {
 
     if (!existing && getErr && isRedisUnavailableError(getErr)) throw getErr;
 
-    var sourceFolder = folderPostSourceFolder(existing);
+    const sourceFolder = folderPostSourceFolder(existing);
     if (
       sourceFolder &&
       pathNormalizer(sourceFolder) === pathNormalizer(multiInfo.folderPath)
@@ -165,7 +165,7 @@ async function dropStaleAggregate(blog, multiInfo, finalErr) {
 // one: only the build runs outside it, so several files build at once while
 // all the rest stays in order.
 async function buildAndSet(blog, path, multiInfo, state, track, turn) {
-  var entry;
+  let entry;
 
   // A placeholder's bytes aren't the file's (Blot couldn't fetch it), so it
   // is not a post: building it would publish an empty one
@@ -173,11 +173,11 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
     return dropEntryAndPreview(blog.id, path);
   }
 
-  var found;
+  let found;
 
   // A file in a "+" folder builds the whole folder post, so its attempts
   // are counted against the folder, whichever file changed
-  var attemptsPath = multiInfo ? multiInfo.folderPath : path;
+  const attemptsPath = multiInfo ? multiInfo.folderPath : path;
 
   function buildIt() {
     return buildFlags.collect(() =>
@@ -189,7 +189,7 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
     if (turn) {
       // A file whose last build crashed or stalled builds alone, so a repeat
       // is blamed on it and not on whatever else was building
-      var alone = (await stalledBuilds.attempts(blog, attemptsPath)) > 0;
+      const alone = (await stalledBuilds.attempts(blog, attemptsPath)) > 0;
 
       ({ result: entry, flags: found } = await turn.outside(buildIt, {
         alone,
@@ -209,7 +209,7 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
       // already dropped a companion .preview.html into the user's folder.
       // Mirror the cleanup in app/sync/update/drop.js so we don't leave an
       // orphaned preview behind now that the source can't become a post.
-      var is_draft;
+      let is_draft;
 
       try {
         is_draft = await isDraft(blog.id, path);
@@ -243,13 +243,13 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
       return dropStaleAggregate(blog, multiInfo, err);
 
     // The file can't be published: say why on the file itself
-    var failed = buildFlags.fromError(err);
+    const failed = buildFlags.fromError(err);
     if (failed && !multiInfo) await setFlags(blog.id, path, "build", [failed]);
 
     throw err;
   }
 
-  var sourcePaths = [];
+  let sourcePaths = [];
 
   if (entry.metadata && Array.isArray(entry.metadata._sourcePaths)) {
     sourcePaths = entry.metadata._sourcePaths
@@ -257,7 +257,7 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
       .filter(Boolean);
   }
 
-  var dropTargets = sourcePaths
+  const dropTargets = sourcePaths
     .filter(function (sourcePath) {
       return sourcePath !== entry.path;
     })
@@ -282,7 +282,7 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
     track
   );
 
-  var result = await Entry.set(blog.id, entry.path, entry);
+  const result = await Entry.set(blog.id, entry.path, entry);
 
   // A build during which another file of the sync was saved or dropped may
   // have read that file as it was, so its entry isn't known to be built from
@@ -301,7 +301,7 @@ async function buildAndSet(blog, path, multiInfo, state, track, turn) {
   // have no one file to go on, so they are dropped for now.
   await Promise.all(
     [entry.path].concat(sourcePaths).map(function (sourcePath) {
-      var own = !multiInfo && sourcePath === entry.path;
+      const own = !multiInfo && sourcePath === entry.path;
 
       return storeBuildFlags(blog.id, sourcePath, own ? found : []);
     })
@@ -359,22 +359,22 @@ module.exports = async function set(blog, path, track, turn) {
 
   path = pathNormalizer(path);
 
-  var multiInfo = build.findMultiFolder(path);
+  const multiInfo = build.findMultiFolder(path);
   // unchanged: the build stored exactly the entry already there
   // pending: path was added to the dependents-pending set, to remove once
   //          its dependents are rebuilt
   // wasPending: it was already there, left by a sync that was killed
   // syntheticKeys: the entry's wikilink keys, whose dependents are rebuilt
   //          too
-  var state = {
+  const state = {
     unchanged: false,
     pending: false,
     wasPending: false,
     syntheticKeys: null,
   };
-  var ignoring = false;
+  let ignoring = false;
 
-  var is_preview = await isPreview(blog.id, path);
+  const is_preview = await isPreview(blog.id, path);
 
   if (isPublic(path)) {
     // The file is public. Its name begins
@@ -400,7 +400,7 @@ module.exports = async function set(blog, path, track, turn) {
     return { changed: false };
   }
 
-  var targets = targetsOf(path, multiInfo);
+  const targets = targetsOf(path, multiInfo);
 
   // Rebuilt once, when the sync ends (./dependents.js drain)
   await dependents.record(

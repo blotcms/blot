@@ -141,7 +141,7 @@ function folder(folderId, blogID) {
     }
 
     const multi = client.multi(); // Start a Redis transaction
-    let movedPaths = [];
+    const movedPaths = [];
 
     // If `from` is the exact path of the file, treat it as a file move
     if (from === to || !from.startsWith("/")) {
@@ -203,7 +203,7 @@ function folder(folderId, blogID) {
     }
 
     const multi = client.multi(); // Start a Redis transaction
-    let removedPaths = [];
+    const removedPaths = [];
 
     // Scan and delete all affected paths
     const START_CURSOR = "0";

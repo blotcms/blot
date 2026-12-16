@@ -17,12 +17,12 @@
 // The log and the real git are written into the script too, so the git store's
 // commands (store/), which run without the GIT_ variables of their caller's
 // environment, are logged and run as well.
-var fs = require("fs-extra");
-var path = require("path");
-var childProcess = require("child_process");
-var tempDir = require("../../../../helper/tempDir");
+const fs = require("fs-extra");
+const path = require("path");
+const childProcess = require("child_process");
+const tempDir = require("../../../../helper/tempDir");
 
-var SCRIPT = [
+const SCRIPT = [
   "#!/bin/sh",
   'printf "start\\t%s\\t%s\\t%s\\t%s\\n" "$$" "$GIT_DIR" "$PWD" "$*" >> "$GIT_SPY_LOG"',
   'if [ -n "$GIT_SPY_SLEEP" ]; then sleep "$GIT_SPY_SLEEP"; fi',
@@ -39,12 +39,12 @@ function quote(text) {
 }
 
 module.exports = function spyGit() {
-  var spy = {};
-  var saved = null;
+  const spy = {};
+  let saved = null;
 
   spy.install = function () {
-    var directory = fs.mkdtempSync(path.join(tempDir(), "git-spy-"));
-    var real = childProcess
+    const directory = fs.mkdtempSync(path.join(tempDir(), "git-spy-"));
+    const real = childProcess
       .execFileSync("sh", ["-c", "command -v git"])
       .toString()
       .trim();
@@ -89,17 +89,17 @@ module.exports = function spyGit() {
 
   // In the order they started, with whether they have ended
   function read() {
-    var started = [];
-    var byPid = {};
+    const started = [];
+    const byPid = {};
 
     fs.readFileSync(spy.log, "utf8")
       .split("\n")
       .filter(Boolean)
       .forEach(function (line) {
-        var fields = line.split("\t");
+        const fields = line.split("\t");
 
         if (fields[0] === "start") {
-          var command = {
+          const command = {
             pid: fields[1],
             gitDir: fields[2],
             cwd: fields[3],
@@ -121,9 +121,9 @@ module.exports = function spyGit() {
   };
 
   spy.mostAtOnce = function (filter) {
-    var picked = {};
-    var running = 0;
-    var most = 0;
+    const picked = {};
+    let running = 0;
+    let most = 0;
 
     read()
       .filter(filter || Boolean)
@@ -135,7 +135,7 @@ module.exports = function spyGit() {
       .split("\n")
       .filter(Boolean)
       .forEach(function (line) {
-        var fields = line.split("\t");
+        const fields = line.split("\t");
 
         if (!picked[fields[1]]) return;
 

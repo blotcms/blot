@@ -1,11 +1,11 @@
-var url = require("url");
-var querystring = require("querystring");
-var eachElConcurrent = require("../eachElConcurrent");
-var { report } = require("../../flags");
+const url = require("url");
+const querystring = require("querystring");
+const eachElConcurrent = require("../eachElConcurrent");
+const { report } = require("../../flags");
 
-var soundcloud = require("./soundcloud");
+const soundcloud = require("./soundcloud");
 
-var Players = {
+const Players = {
   bandcamp: {
     module: require("./bandcamp"),
     // bandcamp.com or an <artist>.bandcamp.com subdomain only - the old
@@ -49,9 +49,9 @@ async function render($) {
   await eachElConcurrent($, "a", lookup, apply);
 
   async function lookup(el) {
-    var href = $(el).attr("href");
-    var hostname;
-    var parsed;
+    const href = $(el).attr("href");
+    let hostname;
+    let parsed;
 
     // Only replace links where URL
     // matches link text exactly
@@ -68,10 +68,10 @@ async function render($) {
 
     // See if we have a method for
     // retrieving a video from this host
-    var player;
+    let player;
 
     Object.values(Players).forEach((site) => {
-      var test = hostname.match(site.regex);
+      const test = hostname.match(site.regex);
       if (test != null && test.length > 0) {
         player = site;
       }
@@ -82,7 +82,7 @@ async function render($) {
     // fetchPlayer is a method unique to each
     // video streaming site which takes the URL
     // and returns HTML for player if valid video
-    var template;
+    let template;
 
     try {
       template = await player.module(href);

@@ -1,14 +1,14 @@
-var form = document.getElementById("payment-form");
-var cardContainer = document.getElementById("card");
+const form = document.getElementById("payment-form");
+const cardContainer = document.getElementById("card");
 
 if (form && cardContainer && window.Stripe) {
-  var stripeKey = form.dataset.stripeKey;
+  const stripeKey = form.dataset.stripeKey;
 
   if (stripeKey) {
-    var stripe = window.Stripe(stripeKey);
-    var elements = stripe.elements();
+    const stripe = window.Stripe(stripeKey);
+    const elements = stripe.elements();
 
-    var style = {
+    const style = {
       base: {
         fontSize: "16px",
         color: "#000",
@@ -19,7 +19,7 @@ if (form && cardContainer && window.Stripe) {
       },
     };
 
-    var card = elements.create("card", { style: style });
+    const card = elements.create("card", { style: style });
     card.mount("#card");
 
     function setFocusColor(elementId) {
@@ -36,14 +36,14 @@ if (form && cardContainer && window.Stripe) {
     }
 
     function renderError(message) {
-      var errorElement = document.getElementById("error");
+      const errorElement = document.getElementById("error");
       errorElement.textContent = message;
       errorElement.style.display = "block";
       form.querySelector('button[type="submit"]').classList.remove("working");
     }
 
     function paymentMethodHandler(paymentMethod) {
-      var hiddenInput = form.querySelector("input.paymentMethod");
+      const hiddenInput = form.querySelector("input.paymentMethod");
       hiddenInput.setAttribute("value", paymentMethod.id);
       form.submit();
     }

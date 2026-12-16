@@ -1,10 +1,10 @@
 describe("blog server vhosts", function () {
-  var vhosts = require("../middleware/vhosts");
-  var config = require("../../config");
+  const vhosts = require("../middleware/vhosts");
+  const config = require("../../config");
 
   it("extracts a blot domain", function (done) {
-    var ctx = this;
-    var host = this.blog.handle + "." + config.host;
+    const ctx = this;
+    const host = this.blog.handle + "." + config.host;
 
     this.url("http://" + host);
 
@@ -97,7 +97,7 @@ describe("blog server vhosts", function () {
 
   it("works as expected", function () {
     expect(function () {
-      var assert = require("assert");
+      const assert = require("assert");
       const {
         isSubdomain,
         extractHandle,
@@ -194,7 +194,8 @@ describe("blog server vhosts", function () {
   it("redirects the www variant of a custom domain to the apex", async function () {
     // A real, non-blot domain - the blog id itself contains characters
     // (e.g. underscores) that aren't valid in a domain name.
-    var domain = "example-" + Math.random().toString(36).slice(2, 10) + ".com";
+    const domain =
+      "example-" + Math.random().toString(36).slice(2, 10) + ".com";
 
     await this.blog.update({ domain: domain });
     this.url("http://www." + domain);
@@ -257,7 +258,7 @@ describe("blog server vhosts", function () {
   global.test.blog();
 
   beforeEach(function () {
-    var ctx = this;
+    const ctx = this;
 
     ctx.url = function (url) {
       ctx.url = require("url").parse(url);

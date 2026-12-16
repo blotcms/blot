@@ -1,13 +1,13 @@
 describe("ensure ", function () {
-  var ensure = require("../ensure");
+  const ensure = require("../ensure");
 
   it("checks an object matches a model", function () {
-    var model = {
+    const model = {
       a: [{ b: "string", c: "number" }],
       d: { g: { h: { i: [{ j: "string", k: "number" }] } } },
     };
 
-    var test = {
+    const test = {
       a: [
         { b: "x", c: 1 },
         { b: "y", c: 2 },
@@ -30,9 +30,9 @@ describe("ensure ", function () {
   });
 
   it("throws an error if an object has nested properties that do not match a model", function () {
-    var model2 = { a: { b: { c: "string" } } };
+    const model2 = { a: { b: { c: "string" } } };
 
-    var test2 = { a: { b: { c: 1 } } };
+    const test2 = { a: { b: { c: 1 } } };
 
     expect(function () {
       ensure(test2, model2);
@@ -40,9 +40,9 @@ describe("ensure ", function () {
   });
 
   it("checks an object matches a model with an array", function () {
-    var model3 = { a: [{ b: "number", d: [{ e: "string", f: "number" }] }] };
+    const model3 = { a: [{ b: "number", d: [{ e: "string", f: "number" }] }] };
 
-    var test3 = {
+    const test3 = {
       a: [
         {
           b: 1,
@@ -68,9 +68,14 @@ describe("ensure ", function () {
   });
 
   it("throws an error if an object does not match a model", function () {
-    var model4 = { a: "string", b: "number", c: "boolean", d: { e: "string" } };
+    const model4 = {
+      a: "string",
+      b: "number",
+      c: "boolean",
+      d: { e: "string" },
+    };
 
-    var test4 = { a: "defghi", b: 12345555, c: "       " };
+    const test4 = { a: "defghi", b: 12345555, c: "       " };
 
     expect(function () {
       ensure(test4, model4);

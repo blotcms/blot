@@ -1,4 +1,4 @@
-var mustache = require("mustache");
+const mustache = require("mustache");
 
 // Every identifier a view and its partials mention anywhere, e.g. {{#a.b}} and
 // {{{c}}} give a, b and c - whatever context they would resolve in. This is
@@ -9,8 +9,8 @@ var mustache = require("mustache");
 //   has(name)  whether the bundle may reference `name`. Always true when part
 //              of the bundle can't be parsed, since it could hold anything.
 module.exports = function referencedIdentifiers(viewContent, allPartials) {
-  var names = {};
-  var unparseable = false;
+  const names = {};
+  let unparseable = false;
 
   addFrom(viewContent);
 
@@ -29,7 +29,7 @@ module.exports = function referencedIdentifiers(viewContent, allPartials) {
   function addFrom(content) {
     if (!content || typeof content !== "string") return;
 
-    var tokens;
+    let tokens;
 
     try {
       tokens = mustache.parse(content);
@@ -46,9 +46,9 @@ module.exports = function referencedIdentifiers(viewContent, allPartials) {
   function walk(tokens) {
     if (!Array.isArray(tokens)) return;
 
-    for (var i = 0; i < tokens.length; i++) {
-      var token = tokens[i];
-      var tokenType = token && token[0];
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const tokenType = token && token[0];
 
       if (
         tokenType === "name" ||

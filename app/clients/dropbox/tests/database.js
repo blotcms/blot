@@ -1,5 +1,5 @@
 describe("dropbox database", function () {
-  var database = require("../database");
+  const database = require("../database");
 
   // Create test blog
   global.test.blog();
@@ -76,7 +76,7 @@ describe("dropbox database", function () {
 
   describe("error fields", function () {
     it("defaults missing error_source and error_since", async function () {
-      var blogID = this.blog.id;
+      const blogID = this.blog.id;
       await database.set(blogID, fakeAccount());
       const account = await database.get(blogID);
       expect(account.error_code).toBe(0);
@@ -85,7 +85,7 @@ describe("dropbox database", function () {
     });
 
     it("clears source and since when error_code is set to 0", async function () {
-      var blogID = this.blog.id;
+      const blogID = this.blog.id;
       await database.set(
         blogID,
         fakeAccount({
@@ -102,7 +102,7 @@ describe("dropbox database", function () {
     });
 
     it("preserves error_since when the same error is recorded again", async function () {
-      var blogID = this.blog.id;
+      const blogID = this.blog.id;
       await database.set(blogID, fakeAccount());
       await database.setError(blogID, {
         persist: true,
@@ -110,7 +110,7 @@ describe("dropbox database", function () {
         source: "auth",
       });
       const first = await database.get(blogID);
-      var firstSince = first.error_since;
+      const firstSince = first.error_since;
       expect(firstSince).toBeGreaterThan(0);
 
       await new Promise((resolve) => setTimeout(resolve, 10));

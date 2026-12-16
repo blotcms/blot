@@ -5,20 +5,20 @@ describe("write", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var write = require("../write");
-  var repo = require("../repo");
-  var context = require("../served/context");
-  var removeRepo = require("../store/remove");
-  var Git = require("./setup/git");
-  var fs = require("fs-extra");
-  var folder = require("./setup/folder");
+  const write = require("../write");
+  const repo = require("../repo");
+  const context = require("../served/context");
+  const removeRepo = require("../store/remove");
+  const Git = require("./setup/git");
+  const fs = require("fs-extra");
+  const folder = require("./setup/folder");
 
   it("should return an error if the store has no repository, and leave the blog folder alone", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     await removeRepo({ store: context.objectStoreFor(blogID) });
 
-    var err = null;
+    let err = null;
 
     try {
       await write(blogID, "/path", "content");
@@ -31,9 +31,9 @@ describe("write", function () {
   });
 
   it("should return an error for a path it cannot commit, and leave the blog folder alone", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
-    var err = null;
+    let err = null;
 
     try {
       await repo.commit(blogID, {
@@ -60,10 +60,10 @@ describe("write", function () {
   });
 
   it("rejects without a callback for an ignored file or a path it cannot commit", async function () {
-    var blogID = this.blog.id;
-    var rejections = [];
+    const blogID = this.blog.id;
+    const rejections = [];
 
-    for (var attempt of [
+    for (const attempt of [
       () => write(blogID, "/.DS_Store", "content"),
       () => repo.commit(blogID, { path: "/x/.Git/config", contents: "c" }),
     ]) {
@@ -80,11 +80,11 @@ describe("write", function () {
   });
 
   it("writes a file", async function () {
-    var repoDirectory = this.repoDirectory;
-    var git = Git(repoDirectory).silent(true);
-    var path = "/How/about That name.txt";
-    var content = "Hello, world!";
-    var blogID = this.blog.id;
+    const repoDirectory = this.repoDirectory;
+    const git = Git(repoDirectory).silent(true);
+    const path = "/How/about That name.txt";
+    const content = "Hello, world!";
+    const blogID = this.blog.id;
 
     await write(blogID, path, content);
     await git.pull();
@@ -93,11 +93,11 @@ describe("write", function () {
   });
 
   it("writes a file with foreign characters", async function () {
-    var repoDirectory = this.repoDirectory;
-    var git = Git(repoDirectory).silent(true);
-    var path = "/こんにちは世界.txt";
-    var content = "こんにちは世界!";
-    var blogID = this.blog.id;
+    const repoDirectory = this.repoDirectory;
+    const git = Git(repoDirectory).silent(true);
+    const path = "/こんにちは世界.txt";
+    const content = "こんにちは世界!";
+    const blogID = this.blog.id;
 
     await write(blogID, path, content);
     await git.pull();

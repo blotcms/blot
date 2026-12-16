@@ -9,8 +9,8 @@ describe("git client authenticate (malformed paths without credentials)", functi
     once: true,
   });
 
-  var http = require("http");
-  var url = require("url");
+  const http = require("http");
+  const url = require("url");
 
   function expectRejectedBeforePushover(
     context,
@@ -19,9 +19,9 @@ describe("git client authenticate (malformed paths without credentials)", functi
     repository,
     withCredentials
   ) {
-    var repo = require("../repo");
-    var handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
-    var requestOptions = {
+    const repo = require("../repo");
+    const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
+    const requestOptions = {
       hostname: "127.0.0.1",
       port: context.server.port,
       path: path,
@@ -31,7 +31,7 @@ describe("git client authenticate (malformed paths without credentials)", functi
       requestOptions.auth = url.parse(context.repoUrl).auth;
     }
 
-    var req = http.request(requestOptions, function (res) {
+    const req = http.request(requestOptions, function (res) {
       res.resume();
       res.on("end", function () {
         expect(res.statusCode).toBe(404, path);
@@ -44,7 +44,7 @@ describe("git client authenticate (malformed paths without credentials)", functi
     req.end();
   }
 
-  var malformedPathCases = [
+  const malformedPathCases = [
     [
       "a doubled slash after /end",
       "/clients/git/end//doubleslash.git/info/refs",

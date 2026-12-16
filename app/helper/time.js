@@ -1,8 +1,8 @@
-var config = require("../../config");
+const config = require("../../config");
 
-var time = console.time.bind(this);
+const time = console.time.bind(this);
 time.end = function (label) {
-  var upper = label === label.toUpperCase();
+  const upper = label === label.toUpperCase();
   if (upper) console.log("----------------------");
   console.timeEnd(label);
   if (upper) console.log();

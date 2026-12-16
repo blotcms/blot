@@ -1,22 +1,22 @@
-var config = require("../../config");
-var ensure = require("../../helper/ensure");
-var pathNormalizer = require("../../helper/pathNormalizer");
-var hashFile = require("../../helper/hashFile");
-var sha1File = require("../../helper/transformer/hash");
-var fs = require("fs-extra");
-var crypto = require("crypto");
-var { randomUUID: uuid } = require("crypto");
-var { pipeline } = require("stream/promises");
-var { PassThrough, Readable } = require("stream");
-var { join, dirname, posix } = require("path");
-var s3 = require("../s3");
-var sendObject = require("../sendObject");
-var contentTypeFor = require("../contentType");
-var { walkLocal, createPool, FOLDER_STAGING_DIRECTORY } = require("../util");
-var File = require("../../models/file");
-var purgeQueue = require("../../cdn/purgeQueue");
-var contentCache = require("./cache");
-var { NotFoundError } = require("./errors");
+const config = require("../../config");
+const ensure = require("../../helper/ensure");
+const pathNormalizer = require("../../helper/pathNormalizer");
+const hashFile = require("../../helper/hashFile");
+const sha1File = require("../../helper/transformer/hash");
+const fs = require("fs-extra");
+const crypto = require("crypto");
+const { randomUUID: uuid } = require("crypto");
+const { pipeline } = require("stream/promises");
+const { PassThrough, Readable } = require("stream");
+const { join, dirname, posix } = require("path");
+const s3 = require("../s3");
+const sendObject = require("../sendObject");
+const contentTypeFor = require("../contentType");
+const { walkLocal, createPool, FOLDER_STAGING_DIRECTORY } = require("../util");
+const File = require("../../models/file");
+const purgeQueue = require("../../cdn/purgeQueue");
+const contentCache = require("./cache");
+const { NotFoundError } = require("./errors");
 
 // The S3 backend of storage/folder: a blog's folder is the objects under
 // {blogID}/folder/ in the storage bucket, under the blog's own prefix (public
@@ -56,21 +56,21 @@ var { NotFoundError } = require("./errors");
 
 function noop() {}
 
-var DEFAULT_LIMIT = 1000;
+const DEFAULT_LIMIT = 1000;
 
 // Under config.tmp_directory: a file a tool is writing for path() and
 // commit(), and a stream being written to disk before its upload. Both are
 // short-lived and left to the tmp pruner if a process dies.
-var STAGING_DIRECTORY = FOLDER_STAGING_DIRECTORY;
-var SPOOL_DIRECTORY = "storage-folder-spool";
+const STAGING_DIRECTORY = FOLDER_STAGING_DIRECTORY;
+const SPOOL_DIRECTORY = "storage-folder-spool";
 
 // Objects copied at once when a directory moves
-var COPY_CONCURRENCY = 8;
+const COPY_CONCURRENCY = 8;
 
-var MARKER_TYPE = "application/x-directory";
+const MARKER_TYPE = "application/x-directory";
 
 function failure(code, message) {
-  var err = new Error(message);
+  const err = new Error(message);
   err.code = code;
   return err;
 }
@@ -102,15 +102,15 @@ function locate(blogID, relPath) {
 }
 
 function parentOf(path) {
-  var i = path.lastIndexOf("/");
+  const i = path.lastIndexOf("/");
   return i <= 0 ? "/" : path.slice(0, i);
 }
 
 function ancestorsOf(path) {
-  var parts = path.split("/").slice(1, -1);
-  var result = [];
+  const parts = path.split("/").slice(1, -1);
+  const result = [];
 
-  for (var i = 1; i <= parts.length; i++)
+  for (let i = 1; i <= parts.length; i++)
     result.push("/" + parts.slice(0, i).join("/"));
 
   return result;
@@ -158,7 +158,7 @@ function encodeCursor(name) {
 
 function decodeCursor(cursor) {
   try {
-    var after = JSON.parse(
+    const after = JSON.parse(
       Buffer.from(String(cursor), "base64url").toString()
     ).after;
     if (typeof after === "string") return after;
@@ -171,8 +171,8 @@ function decodeCursor(cursor) {
 // directory (EISDIR). Checked before the upload, so S3 never holds an object
 // the index could not record.
 async function checkWritable(blogID, path, kind) {
-  var paths = ancestorsOf(path).concat(path);
-  var records = await Promise.all(
+  const paths = ancestorsOf(path).concat(path);
+  const records = await Promise.all(
     paths.map(function (p) {
       return File.get(blogID, p);
     })
@@ -183,7 +183,7 @@ async function checkWritable(blogID, path, kind) {
       throw failure("ENOTDIR", "Not a directory: " + paths[i]);
   });
 
-  var own = records[records.length - 1];
+  const own = records[records.length - 1];
 
   if (own && own.type === "dir" && kind === "file")
     throw failure("EISDIR", "Is a directory: " + path);
@@ -202,11 +202,11 @@ async function writeMarker(blogID, path) {
 // When a remove or a move has emptied a directory, it gets a marker so it
 // is still there in S3, as it is in the index and would be on disk
 async function keepParent(blogID, path) {
-  var parent = parentOf(path);
+  const parent = parentOf(path);
 
   if (parent === "/") return;
 
-  var page = await File.list(blogID, parent, { limit: 1 });
+  const page = await File.list(blogID, parent, { limit: 1 });
 
   if (page && !page.entries.length && page.next === null)
     await writeMarker(blogID, parent);
@@ -225,8 +225,8 @@ async function purgeCdnCopy(blogID, path, previous) {
 
 // Resolves to the record written
 async function record(blogID, path, uploaded, modified, flags) {
-  var previous = await File.get(blogID, path);
-  var written = {
+  const previous = await File.get(blogID, path);
+  const written = {
     type: "file",
     size: uploaded.size,
     modified: modified,
@@ -245,8 +245,8 @@ async function record(blogID, path, uploaded, modified, flags) {
 }
 
 async function slurp(stream) {
-  var chunks = [];
-  for await (var chunk of stream) chunks.push(chunk);
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
   return Buffer.concat(chunks);
 }
 
@@ -274,7 +274,7 @@ function opener(blogID, path) {
 // The index record of a file small enough to read through the cache, or
 // null for one to read straight from S3. Rejects if there is no such file.
 async function smallFile(blogID, path, relPath) {
-  var found = path === "/" ? null : await File.get(blogID, path);
+  const found = path === "/" ? null : await File.get(blogID, path);
 
   if (!found || found.type === "dir")
     throw new NotFoundError("Not a file: " + relPath);
@@ -286,7 +286,7 @@ async function smallFile(blogID, path, relPath) {
 
 // Errors from the cache's own disk, which mean the cache can't hold the file
 // right now, not that the file is unreadable
-var CACHE_DISK_ERRORS = new Set([
+const CACHE_DISK_ERRORS = new Set([
   "ENOSPC",
   "EDQUOT",
   "EROFS",
@@ -301,7 +301,7 @@ var CACHE_DISK_ERRORS = new Set([
 // directly instead. An error from fn itself is passed on: by then a response
 // may have started.
 async function throughCache(blogID, path, found, fn) {
-  var failedInside = false;
+  let failedInside = false;
 
   try {
     return await contentCache().use(
@@ -326,7 +326,7 @@ async function throughCache(blogID, path, found, fn) {
   }
 }
 
-var warnedWriteThrough = false;
+let warnedWriteThrough = false;
 
 // Puts the bytes a write has just uploaded into the content cache, under the
 // version it has just recorded, from open() (a readable stream of the local
@@ -357,9 +357,9 @@ async function writeThrough(blogID, path, written, open) {
 }
 
 async function read(blogID, relPath) {
-  var path = locate(blogID, relPath);
-  var found = await smallFile(blogID, path, relPath);
-  var data =
+  const path = locate(blogID, relPath);
+  const found = await smallFile(blogID, path, relPath);
+  const data =
     found &&
     (await throughCache(blogID, path, found, (local) => fs.readFile(local)));
 
@@ -373,12 +373,12 @@ async function read(blogID, relPath) {
 // The stream is returned at once and the object opened when it starts, so
 // any failure is emitted as its "error" event, never thrown
 function createReadStream(blogID, relPath, options) {
-  var path = locate(blogID, relPath);
-  var stream = new PassThrough();
-  var source;
-  var start = options && options.start;
-  var end = options && options.end;
-  var range;
+  const path = locate(blogID, relPath);
+  const stream = new PassThrough();
+  let source;
+  let start = options && options.start;
+  const end = options && options.end;
+  let range;
 
   if (start !== undefined || end !== undefined) {
     start = start === undefined ? 0 : start;
@@ -390,7 +390,7 @@ function createReadStream(blogID, relPath, options) {
     ) {
       // fs.createReadStream throws this straight away; here it is the
       // stream's error, like every other failure
-      var err = new RangeError(
+      const err = new RangeError(
         "storage/folder: invalid range " + start + "-" + end
       );
       err.code = "ERR_OUT_OF_RANGE";
@@ -408,7 +408,7 @@ function createReadStream(blogID, relPath, options) {
   function fromCache(found) {
     return throughCache(blogID, path, found, function (local) {
       return new Promise(function (resolve, reject) {
-        var file = fs.createReadStream(local, { start: start, end: end });
+        const file = fs.createReadStream(local, { start: start, end: end });
 
         file.on("open", function () {
           resolve(file);
@@ -420,7 +420,7 @@ function createReadStream(blogID, relPath, options) {
 
   smallFile(blogID, path, relPath)
     .then(async function (found) {
-      var file = found && (await fromCache(found));
+      const file = found && (await fromCache(found));
 
       if (file) return file;
 
@@ -452,7 +452,7 @@ function createReadStream(blogID, relPath, options) {
 async function serve(req, res, blogID, relPath, options) {
   options = options || {};
 
-  var path = locate(blogID, relPath);
+  let path = locate(blogID, relPath);
 
   // A trailing slash is the directory's index.html, as it is for sendFile
   if (!relPath || relPath.slice(-1) === "/")
@@ -467,8 +467,8 @@ async function serve(req, res, blogID, relPath, options) {
     throw new NotFoundError();
   }
 
-  var found = await smallFile(blogID, path, relPath);
-  var sent =
+  const found = await smallFile(blogID, path, relPath);
+  const sent =
     found &&
     (await throughCache(blogID, path, found, (local) =>
       sendCached(res, local, found, options, objectKey(blogID, path))
@@ -521,13 +521,13 @@ function sendCached(res, local, found, options, key) {
 }
 
 async function write(blogID, relPath, data, options) {
-  var flags = ((options && options.flags) || []).map(File.flags.normalize);
+  const flags = ((options && options.flags) || []).map(File.flags.normalize);
 
   // The stream can fail during the awaits below, before pipeline listens for
   // it, and an "error" with no listener would take down the process
   if (data instanceof Readable) data.on("error", noop);
 
-  var path = locate(blogID, relPath);
+  const path = locate(blogID, relPath);
 
   if (path === "/")
     throw new Error("storage/folder: write needs a path inside the folder");
@@ -535,8 +535,8 @@ async function write(blogID, relPath, data, options) {
   await checkWritable(blogID, path, "file");
 
   if (!(data instanceof Readable)) {
-    var body = Buffer.isBuffer(data) ? data : Buffer.from(data);
-    var written = await record(
+    const body = Buffer.isBuffer(data) ? data : Buffer.from(data);
+    const written = await record(
       blogID,
       path,
       await s3.putBuffer(objectKey(blogID, path), body),
@@ -557,14 +557,14 @@ async function write(blogID, relPath, data, options) {
   // S3, so the object already there is kept. The spool is copied into the
   // cache rather than renamed: it is at most max_file_bytes by then, and a
   // copy keeps the cache's one checked way in.
-  var spool = join(config.tmp_directory, SPOOL_DIRECTORY, uuid());
+  const spool = join(config.tmp_directory, SPOOL_DIRECTORY, uuid());
 
   try {
     await fs.ensureDir(dirname(spool));
     await pipeline(data, fs.createWriteStream(spool));
 
-    var uploaded = await s3.uploadFile(objectKey(blogID, path), spool);
-    var recorded = await record(blogID, path, uploaded, Date.now(), flags);
+    const uploaded = await s3.uploadFile(objectKey(blogID, path), spool);
+    const recorded = await record(blogID, path, uploaded, Date.now(), flags);
 
     await writeThrough(blogID, path, recorded, async () =>
       fs.createReadStream(spool)
@@ -581,29 +581,32 @@ async function write(blogID, relPath, data, options) {
 // moved there: it is the caller's file, maybe on another disk, and copying
 // leaves what happens to it exactly as before, whatever the cache does.
 async function writeFrom(blogID, relPath, srcPath, options) {
-  var move = !!(options && options.move);
-  var given = options && options.modified;
-  var path = locate(blogID, relPath);
+  const move = !!(options && options.move);
+  const given = options && options.modified;
+  const path = locate(blogID, relPath);
 
   if (path === "/")
     throw new Error("storage/folder: write needs a path inside the folder");
 
   await checkWritable(blogID, path, "file");
 
+  let modified;
+  let uploaded;
+
   try {
-    var modified =
+    modified =
       given !== undefined
         ? given
         : move
           ? (await fs.stat(srcPath)).mtimeMs
           : Date.now();
-    var uploaded = await s3.uploadFile(objectKey(blogID, path), srcPath);
+    uploaded = await s3.uploadFile(objectKey(blogID, path), srcPath);
   } catch (err) {
     if (err.code === "ENOENT") throw new NotFoundError(err.message);
     throw err;
   }
 
-  var written = await record(blogID, path, uploaded, modified);
+  const written = await record(blogID, path, uploaded, modified);
 
   await writeThrough(blogID, path, written, async () =>
     fs.createReadStream(srcPath)
@@ -615,7 +618,7 @@ async function writeFrom(blogID, relPath, srcPath, options) {
 // A staging place for a tool which writes to a path itself. commit uploads
 // whatever is there, through writeFrom so it fills the cache, and deletes it.
 async function path(blogID, relPath) {
-  var p = locate(blogID, relPath);
+  const p = locate(blogID, relPath);
 
   return join(
     config.tmp_directory,
@@ -628,9 +631,9 @@ async function path(blogID, relPath) {
 // Uploads the file a tool wrote to path(blogID, relPath), or every file
 // below it for a directory. Nothing there is not an error, as on disk.
 async function commit(blogID, relPath) {
-  var p = locate(blogID, relPath);
-  var staged = await path(blogID, p);
-  var stat;
+  const p = locate(blogID, relPath);
+  const staged = await path(blogID, p);
+  let stat;
 
   try {
     stat = await fs.stat(staged);
@@ -639,16 +642,16 @@ async function commit(blogID, relPath) {
     throw err;
   }
 
-  var files = [];
+  const files = [];
 
   if (stat.isDirectory()) {
-    for await (var file of walkLocal(staged)) files.push(posix.join(p, file));
+    for await (const file of walkLocal(staged)) files.push(posix.join(p, file));
   } else {
     files.push(p);
   }
 
-  for (var target of files) {
-    var local = await path(blogID, target);
+  for (const target of files) {
+    const local = await path(blogID, target);
 
     await writeFrom(blogID, target, local);
     await fs.remove(local).catch(noop);
@@ -657,7 +660,7 @@ async function commit(blogID, relPath) {
 
 // The index record of the file at path, which must be a file
 async function fileAt(blogID, path, relPath) {
-  var found = await File.get(blogID, path);
+  const found = await File.get(blogID, path);
 
   if (!found) throw new NotFoundError("No such file: " + relPath);
   if (found.type === "dir")
@@ -679,14 +682,14 @@ async function ensureLocal(blogID, relPath) {
 // fetched for, so a caller which wants both reads the index once, and they
 // describe the bytes at localPath even if a write lands in between.
 async function ensureLocalWithStat(blogID, relPath) {
-  var path = locate(blogID, relPath);
+  const path = locate(blogID, relPath);
 
   // A second try picks up the index catching up with a write in progress
-  for (var attempt = 0; ; attempt++) {
-    var found = await fileAt(blogID, path, relPath);
+  for (let attempt = 0; ; attempt++) {
+    const found = await fileAt(blogID, path, relPath);
 
     try {
-      var localPath = await contentCache().get(
+      const localPath = await contentCache().get(
         cached(blogID, path, found),
         opener(blogID, path)
       );
@@ -705,11 +708,11 @@ async function ensureLocalWithStat(blogID, relPath) {
 // and is not valid after fn returns. fn is also given { size, modified } from
 // the index record the copy was fetched for, as stat gives them.
 async function withLocal(blogID, relPath, fn) {
-  var path = locate(blogID, relPath);
+  const path = locate(blogID, relPath);
 
-  for (var attempt = 0; ; attempt++) {
-    var found = await fileAt(blogID, path, relPath);
-    var failedInside = false;
+  for (let attempt = 0; ; attempt++) {
+    const found = await fileAt(blogID, path, relPath);
+    let failedInside = false;
 
     try {
       return await contentCache().use(
@@ -734,12 +737,12 @@ async function withLocal(blogID, relPath, fn) {
 }
 
 async function mkdir(blogID, relPath) {
-  var path = locate(blogID, relPath);
+  const path = locate(blogID, relPath);
 
   // The folder itself always exists
   if (path === "/") return;
 
-  var found = await checkWritable(blogID, path, "dir");
+  const found = await checkWritable(blogID, path, "dir");
 
   if (found) return;
 
@@ -761,13 +764,13 @@ async function removePath(blogID, path, found) {
 }
 
 async function removeOne(blogID, relPath, onlyDirectory) {
-  var path = locate(blogID, relPath);
+  const path = locate(blogID, relPath);
 
   // Emptying the folder is not a remove: removeAll deletes the blog
   if (path === "/")
     throw new Error("storage/folder: remove needs a path inside the folder");
 
-  var found = await File.get(blogID, path);
+  const found = await File.get(blogID, path);
 
   if (onlyDirectory && found && found.type !== "dir") {
     throw failure("ENOTDIR", "Not a directory: " + relPath);
@@ -787,10 +790,10 @@ function remove(blogID, relPath) {
 
 // The index records of everything below a directory, a batch at a time
 async function* recordsBelow(blogID, dir) {
-  var batch = [];
+  let batch = [];
 
   async function flush() {
-    var records = await Promise.all(
+    const records = await Promise.all(
       batch.map(function (p) {
         return File.get(blogID, p);
       })
@@ -801,7 +804,7 @@ async function* recordsBelow(blogID, dir) {
     });
   }
 
-  for await (var p of File.subtree(blogID, dir)) {
+  for await (const p of File.subtree(blogID, dir)) {
     batch.push(p);
 
     if (batch.length >= 500) {
@@ -817,14 +820,14 @@ async function* recordsBelow(blogID, dir) {
 // destination's records keep the source's sizes, times and hashes, as a
 // rename keeps them on disk.
 async function move(blogID, from, to) {
-  var source = locate(blogID, from);
-  var destination = locate(blogID, to);
+  const source = locate(blogID, from);
+  const destination = locate(blogID, to);
 
   if (source === "/" || destination === "/") {
     throw new Error("storage/folder: move needs paths inside the folder");
   }
 
-  var found = await File.get(blogID, source);
+  const found = await File.get(blogID, source);
 
   if (!found) throw new NotFoundError("No such file or directory: " + from);
 
@@ -843,7 +846,7 @@ async function move(blogID, from, to) {
   }
 
   // Whatever is at the destination is replaced, but not anything above it
-  var replaced = await File.get(blogID, destination);
+  const replaced = await File.get(blogID, destination);
 
   await checkWritable(
     blogID,
@@ -865,14 +868,14 @@ async function move(blogID, from, to) {
     return;
   }
 
-  var from_ = prefixOf(blogID, source);
-  var to_ = prefixOf(blogID, destination);
-  var pool = createPool(COPY_CONCURRENCY);
-  var copied = 0;
+  const from_ = prefixOf(blogID, source);
+  const to_ = prefixOf(blogID, destination);
+  const pool = createPool(COPY_CONCURRENCY);
+  let copied = 0;
 
   try {
-    for await (var entry of s3.listEntries(from_)) {
-      var target = to_ + entry.key.slice(from_.length);
+    for await (const entry of s3.listEntries(from_)) {
+      const target = to_ + entry.key.slice(from_.length);
       copied++;
       // A file's type follows its new name; a marker stays a marker
       await pool.add(
@@ -898,7 +901,7 @@ async function move(blogID, from, to) {
 
   await File.set(blogID, destination, found);
 
-  for await (var batch of recordsBelow(blogID, source)) {
+  for await (const batch of recordsBelow(blogID, source)) {
     await Promise.all(
       batch.map(function (item) {
         if (item.record) return purgeCdnCopy(blogID, item.path, item.record);
@@ -925,13 +928,13 @@ async function move(blogID, from, to) {
 }
 
 async function stat(blogID, relPath, options) {
-  var path = locate(blogID, relPath);
-  var found = await File.get(blogID, path);
+  const path = locate(blogID, relPath);
+  const found = await File.get(blogID, path);
 
   if (!found) throw new NotFoundError("No such file or directory: " + relPath);
 
-  var isDirectory = found.type === "dir";
-  var result = {
+  const isDirectory = found.type === "dir";
+  const result = {
     isDirectory: isDirectory,
     size: isDirectory ? 0 : found.size,
     modified: found.modified,
@@ -973,7 +976,7 @@ async function stat(blogID, relPath, options) {
 // (flag's code must be a placeholder code), so nothing mistakes it for a
 // file which really is empty
 async function writePlaceholder(blogID, relPath, flag) {
-  var normalized = File.flags.normalize(flag);
+  const normalized = File.flags.normalize(flag);
 
   if (!File.flags.CODES[normalized.code].placeholder) {
     throw new Error(
@@ -986,7 +989,7 @@ async function writePlaceholder(blogID, relPath, flag) {
 
 // Whether the file at path is a placeholder. Nothing there is not one.
 async function isPlaceholder(blogID, relPath) {
-  var found = await File.get(blogID, locate(blogID, relPath));
+  const found = await File.get(blogID, locate(blogID, relPath));
   return File.flags.isPlaceholder(found);
 }
 
@@ -1001,7 +1004,7 @@ async function setFlags(blogID, relPath, source, flags, options) {
 // every flagged file in the folder, for scripts and disconnects: it reads
 // the whole index
 async function* flagged(blogID) {
-  for await (var found of File.flagged(blogID, "/")) {
+  for await (const found of File.flagged(blogID, "/")) {
     yield {
       path: found.path,
       size: found.size,
@@ -1024,7 +1027,7 @@ async function exists(blogID, relPath) {
 
 // A directory's entries, in listing order, or NotFoundError
 async function entriesOf(blogID, path, relDir) {
-  var entries = await File.listAll(blogID, path);
+  const entries = await File.listAll(blogID, path);
 
   if (!entries) throw new NotFoundError("No such directory: " + relDir);
 
@@ -1032,8 +1035,8 @@ async function entriesOf(blogID, path, relDir) {
 }
 
 function toEntry(entry) {
-  var isDirectory = entry.type === "dir";
-  var result = {
+  const isDirectory = entry.type === "dir";
+  const result = {
     name: entry.name,
     isDirectory: isDirectory,
     size: isDirectory ? 0 : entry.size,
@@ -1058,15 +1061,15 @@ function toEntry(entry) {
 async function list(blogID, relDir, options) {
   options = options || {};
 
-  var limit = options.limit === undefined ? DEFAULT_LIMIT : options.limit;
+  const limit = options.limit === undefined ? DEFAULT_LIMIT : options.limit;
 
   if (!Number.isInteger(limit) || limit < 1) {
     throw new Error("storage/folder: limit must be a positive integer");
   }
 
-  var after = options.cursor ? decodeCursor(options.cursor) : null;
-  var path = locate(blogID, relDir);
-  var page = await File.list(blogID, path, { after: after, limit: limit });
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const path = locate(blogID, relDir);
+  const page = await File.list(blogID, path, { after: after, limit: limit });
 
   if (!page) throw new NotFoundError("No such directory: " + relDir);
 
@@ -1079,8 +1082,8 @@ async function list(blogID, relDir, options) {
 // A page of a directory's visible entries by position, for pages a person
 // picks by number (models/file's range)
 async function listPage(blogID, relDir, options) {
-  var path = locate(blogID, relDir);
-  var page = await File.range(blogID, path, options);
+  const path = locate(blogID, relDir);
+  const page = await File.range(blogID, path, options);
 
   if (!page) throw new NotFoundError("No such directory: " + relDir);
 
@@ -1088,7 +1091,7 @@ async function listPage(blogID, relDir, options) {
 }
 
 async function listNames(blogID, relDir) {
-  var path = locate(blogID, relDir);
+  const path = locate(blogID, relDir);
 
   return (await entriesOf(blogID, path, relDir)).map(function (entry) {
     return { name: entry.name, isDirectory: entry.type === "dir" };
@@ -1096,7 +1099,7 @@ async function listNames(blogID, relDir) {
 }
 
 async function listAll(blogID, relDir) {
-  var path = locate(blogID, relDir);
+  const path = locate(blogID, relDir);
 
   return (await entriesOf(blogID, path, relDir)).map(toEntry);
 }
@@ -1106,12 +1109,12 @@ async function listAll(blogID, relDir) {
 // without its sorted set, see models/file's README). A directory
 // which vanishes mid-walk is skipped; the one asked for must exist.
 async function* walk(blogID, relDir, options) {
-  var path = locate(blogID, relDir);
-  var directories = !!(options && options.directories);
+  const path = locate(blogID, relDir);
+  const directories = !!(options && options.directories);
 
   async function* visit(current, top) {
-    var pages = File.pages(blogID, current);
-    var page;
+    const pages = File.pages(blogID, current);
+    let page;
 
     while (true) {
       try {
@@ -1124,8 +1127,8 @@ async function* walk(blogID, relDir, options) {
 
       if (page.done) return;
 
-      for (var entry of page.value) {
-        var full =
+      for (const entry of page.value) {
+        const full =
           current === "/" ? "/" + entry.name : current + "/" + entry.name;
 
         if (entry.type === "dir") {
@@ -1142,8 +1145,8 @@ async function* walk(blogID, relDir, options) {
 }
 
 async function resolveCaseInsensitive(blogID, relPath) {
-  var path = locate(blogID, relPath);
-  var found = await File.resolveCaseInsensitive(blogID, path);
+  const path = locate(blogID, relPath);
+  const found = await File.resolveCaseInsensitive(blogID, path);
 
   if (found === null) throw new NotFoundError("No path matches: " + relPath);
 
@@ -1164,10 +1167,10 @@ async function removeAll(blogID) {
 }
 
 async function sha1Of(key) {
-  var hash = crypto.createHash("sha1");
-  var data = await s3.get(key);
+  const hash = crypto.createHash("sha1");
+  const data = await s3.get(key);
 
-  for await (var chunk of data.Body) hash.update(chunk);
+  for await (const chunk of data.Body) hash.update(chunk);
 
   return hash.digest("hex");
 }
@@ -1180,12 +1183,12 @@ async function sha1Of(key) {
 async function* indexRecords(blogID, options) {
   checkBlogID(blogID);
 
-  var prefix = root(blogID);
-  var hash = !!(options && options.hash);
+  const prefix = root(blogID);
+  const hash = !!(options && options.hash);
 
-  for await (var entry of s3.listEntries(prefix)) {
-    var rel = entry.key.slice(prefix.length);
-    var modified = entry.modified ? new Date(entry.modified).getTime() : 0;
+  for await (const entry of s3.listEntries(prefix)) {
+    const rel = entry.key.slice(prefix.length);
+    const modified = entry.modified ? new Date(entry.modified).getTime() : 0;
 
     // The folder's own marker, if anything made one
     if (!rel || rel === "/") continue;

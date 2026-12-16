@@ -1,5 +1,5 @@
-var protocols = ["http:", "https:"];
-var Url = require("url");
+const protocols = ["http:", "https:"];
+const Url = require("url");
 
 // Cheap sanity check on a URL before we try to download it. This is NOT the
 // SSRF control - destination IP filtering (private ranges, cloud metadata,
@@ -7,7 +7,7 @@ var Url = require("url");
 // Rejecting credentials in the URL here just removes a common trick for
 // hiding an internal host from a naive check.
 function invalid(url) {
-  var parsed;
+  let parsed;
 
   try {
     parsed = Url.parse(url);

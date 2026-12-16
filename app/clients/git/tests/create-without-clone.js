@@ -4,16 +4,16 @@
 describe("git client create without a live clone", function () {
   require("./setup")({ setClientToGit: false, clone: false });
 
-  var util = require("util");
-  var Client = require("./setup/client");
-  var repo = require("../repo");
-  var database = require("../database");
-  var create = require("../create");
-  var setClientToGit = util.promisify(require("./setup/setClientToGit"));
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const util = require("util");
+  const Client = require("./setup/client");
+  const repo = require("../repo");
+  const database = require("../database");
+  const create = require("../create");
+  const setClientToGit = util.promisify(require("./setup/setClientToGit"));
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
-  var inStore = repo.exists;
+  const inStore = repo.exists;
 
   // git in a clone, its output
   async function inClone(local, args) {
@@ -28,7 +28,7 @@ describe("git client create without a live clone", function () {
 
   // The clone URL of a blog whose repository is already set up
   async function setClientToGitUrl(ctx) {
-    var token = await database.getToken(ctx.blog.owner);
+    const token = await database.getToken(ctx.blog.owner);
     return (
       "http://" +
       encodeURIComponent(ctx.user.email) +
@@ -52,7 +52,7 @@ describe("git client create without a live clone", function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
     await folder.write(this.blog.id, "/Sub Folder/ünï côdé.txt", "World");
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(await folder.has(this.blog.id, "/.git")).toBe(false);
     expect((await local.read("/first.txt")).toString()).toBe("Hello");
@@ -76,7 +76,7 @@ describe("git client create without a live clone", function () {
   });
 
   it("syncs a first push when no applied commit is recorded", async function () {
-    var local = await connect(this);
+    const local = await connect(this);
 
     await database.removeApplied(this.blog.id);
     await local.writeAndPush("/pushed.txt", "Pushed");
@@ -89,7 +89,7 @@ describe("git client create without a live clone", function () {
 
   it("records the import as the commit Blot has applied", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(await database.getApplied(this.blog.id)).toBe(
       await local.remoteHead()
@@ -97,11 +97,11 @@ describe("git client create without a live clone", function () {
   });
 
   it("commits a big folder in one commit", async function () {
-    for (var i = 0; i < 60; i++) {
+    for (let i = 0; i < 60; i++) {
       await folder.write(this.blog.id, "/file-" + i + ".txt", "File " + i);
     }
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(Object.keys(await local.tree()).length).toBe(60);
     expect(
@@ -110,7 +110,7 @@ describe("git client create without a live clone", function () {
   });
 
   it("makes an initial commit for an empty folder", async function () {
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(Object.keys(await local.tree())).toEqual([]);
     expect(
@@ -128,7 +128,7 @@ describe("git client create without a live clone", function () {
     await folder.write(this.blog.id, "/post.txt", "Post");
     await folder.write(this.blog.id, "/notes.private", "Notes");
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(Object.keys(await local.tree()).sort()).toEqual([
       ".gitignore",
@@ -141,8 +141,8 @@ describe("git client create without a live clone", function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
     await require("../../../models/blog").set(this.blog.id, { client: "git" });
 
-    var release = await repo.holdRefLock(this.blog.id);
-    var creating = create(this.blog);
+    const release = await repo.holdRefLock(this.blog.id);
+    const creating = create(this.blog);
 
     await sleep(1500);
 
@@ -154,7 +154,7 @@ describe("git client create without a live clone", function () {
 
     expect(await inStore(this.blog.id)).toBe(true);
 
-    var local = await Client.forContext(this, {
+    const local = await Client.forContext(this, {
       url: await setClientToGitUrl(this),
     });
     expect(Object.keys(await local.tree())).toEqual(["first.txt"]);
@@ -163,7 +163,7 @@ describe("git client create without a live clone", function () {
   it("removes what it made if it fails, and leaves a .git directory in the folder alone", async function () {
     await folder.write(this.blog.id, "/.git/HEAD", "ref: refs/heads/master\n");
 
-    var error = null;
+    let error = null;
 
     try {
       await create(this.blog);

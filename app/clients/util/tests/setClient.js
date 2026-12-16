@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 describe("setClient", function () {
   // Loads setClient with the clients and Blog.set stubbed, recording calls
@@ -19,12 +18,8 @@ describe("setClient", function () {
         set: async (blogID, data) => calls.push(["set", blogID, data]),
       },
     };
-    const module = { exports: {} };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../setClient"), "utf8"),
-      { module, exports: module.exports, require: (name) => stubs[name] }
-    );
-    return { setClient: module.exports, calls };
+    const setClient = loadWithStubs(require.resolve("../setClient"), stubs);
+    return { setClient, calls };
   }
 
   it("disconnects the client the blog had before setting the new one", async function () {

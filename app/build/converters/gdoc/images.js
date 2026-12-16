@@ -47,9 +47,7 @@ async function processImages(blogID, docPath, $) {
     try {
       const src = $(elem).attr("src");
 
-      let buffer;
       let ext;
-      let filename;
 
       const commaIndex = src.indexOf(",");
 
@@ -63,7 +61,7 @@ async function processImages(blogID, docPath, $) {
       const mimeType = metadataParts.shift() || "";
       const isBase64 = metadataParts.includes("base64");
 
-      buffer = Buffer.from(
+      const buffer = Buffer.from(
         isBase64 ? dataPart : decodeURIComponent(dataPart),
         isBase64 ? "base64" : "utf8"
       );
@@ -77,7 +75,7 @@ async function processImages(blogID, docPath, $) {
         ext = meta.format;
       }
 
-      filename = hash(src) + "." + ext;
+      const filename = hash(src) + "." + ext;
       await assets.write(blogID, assetDir + "/" + filename, buffer);
 
       $(elem).attr("src", "/_assets/" + docHash + "/" + filename);

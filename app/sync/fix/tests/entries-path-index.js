@@ -1,7 +1,7 @@
 describe("sync/fix/entries-path-index", function () {
-  var client = require("../../../models/client");
-  var pathIndex = require("../../../models/entries/pathIndex");
-  var fixEntriesPathIndex = require("../entries-path-index");
+  const client = require("../../../models/client");
+  const pathIndex = require("../../../models/entries/pathIndex");
+  const fixEntriesPathIndex = require("../entries-path-index");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
   const settle_fixEntriesPathIndex = (...args) =>
@@ -11,7 +11,7 @@ describe("sync/fix/entries-path-index", function () {
     );
 
   it("does nothing when entry count and path index count match", async function () {
-    var zcard = spyOn(client, "zCard").and.returnValues(
+    const zcard = spyOn(client, "zCard").and.returnValues(
       Promise.resolve("2"),
       Promise.resolve("2")
     );
@@ -48,7 +48,7 @@ describe("sync/fix/entries-path-index", function () {
   });
 
   it("returns errors from backfill when counts do not match", async function () {
-    var backfillError = new Error("backfill exploded");
+    const backfillError = new Error("backfill exploded");
 
     spyOn(client, "zCard").and.returnValues(
       Promise.resolve("5"),
@@ -66,7 +66,7 @@ describe("sync/fix/entries-path-index", function () {
   });
 
   it("returns errors from the initial redis query", async function () {
-    var redisError = new Error("redis exploded");
+    const redisError = new Error("redis exploded");
 
     spyOn(client, "zCard").and.returnValues(
       Promise.reject(redisError),

@@ -3,13 +3,13 @@
 describe("git client: removing leftover live clones", function () {
   require("./setup")({ clone: false, client: true });
 
-  var liveClones = require("../liveClones");
-  var folder = require("./setup/folder");
+  const liveClones = require("../liveClones");
+  const folder = require("./setup/folder");
 
   // A .git in the blog folder as the live-clone code left one: origin at the
   // blog's bare repository on Blot's disk, HEAD on master at `commit`
   async function plantClone(ctx, commit, origin) {
-    var url = origin || "/var/www/blot/data/git/" + ctx.blog.handle + ".git";
+    const url = origin || "/var/www/blot/data/git/" + ctx.blog.handle + ".git";
 
     await folder.write(ctx.blog.id, "/.git/HEAD", "ref: refs/heads/master\n");
     await folder.write(
@@ -28,7 +28,7 @@ describe("git client: removing leftover live clones", function () {
 
   it("removes a clone whose HEAD the store has on master, only with apply", async function () {
     await this.local.writeAndPush("/a.txt", "A");
-    var behind = await this.local.head();
+    const behind = await this.local.head();
     await this.local.writeAndPush("/b.txt", "B");
 
     // Behind master is fine: the store has everything it holds
@@ -56,7 +56,7 @@ describe("git client: removing leftover live clones", function () {
 
     await plantClone(this, await this.local.head());
 
-    var result = await check(this, { apply: true });
+    const result = await check(this, { apply: true });
 
     expect(result.outcome).toBe("kept");
     expect(result.reason).toBe("ahead");
@@ -68,12 +68,13 @@ describe("git client: removing leftover live clones", function () {
     await plantClone(this, await this.local.head());
 
     // Master names the commit, but its pack is gone from the store
-    var store = this.stores[this.blog.id];
-    for await (var entry of store.list("packs/")) await store.delete(entry.key);
+    const store = this.stores[this.blog.id];
+    for await (const entry of store.list("packs/"))
+      await store.delete(entry.key);
     await require("../served/context").cache().clear();
     require("../served/context")._reset();
 
-    var result = await check(this, { apply: true });
+    const result = await check(this, { apply: true });
 
     expect(result.outcome).toBe("kept");
     expect(result.reason).toBe("unreadable");
@@ -89,7 +90,7 @@ describe("git client: removing leftover live clones", function () {
       "https://github.com/someone/blog.git"
     );
 
-    var result = await check(this, { apply: true });
+    const result = await check(this, { apply: true });
 
     expect(result.outcome).toBe("kept");
     expect(result.reason).toBe("other-origin");
@@ -104,7 +105,7 @@ describe("git client: removing leftover live clones", function () {
     await plantClone(this, await this.local.head());
     await require("../../../models/blog").set(this.blog.id, { client: "" });
 
-    var result = await check(this, { apply: true });
+    const result = await check(this, { apply: true });
 
     expect(result.reason).toBe("not-git");
     expect(await folder.has(this.blog.id, "/.git/config")).toBe(true);
@@ -114,8 +115,8 @@ describe("git client: removing leftover live clones", function () {
     await this.local.writeAndPush("/a.txt", "A");
     await plantClone(this, await this.local.head());
 
-    var seen = [];
-    var counts = await liveClones.run({
+    const seen = [];
+    const counts = await liveClones.run({
       apply: true,
       ids: [this.blog.id, "blog_doesnotexist"],
       onResult: (r) => seen.push(r),

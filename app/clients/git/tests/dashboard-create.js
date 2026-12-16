@@ -4,17 +4,17 @@
 describe("git client dashboard: a setup in progress", function () {
   require("./setup")({ setClientToGit: false, clone: false });
 
-  var Express = require("express");
-  var client = require("../../../models/client");
-  var database = require("../database");
-  var disconnect = require("../disconnect");
-  var setStatus = database.setStatus;
-  var setCreating = database.setCreating;
-  var isCreating = database.isCreating;
+  const Express = require("express");
+  const client = require("../../../models/client");
+  const database = require("../database");
+  const disconnect = require("../disconnect");
+  const setStatus = database.setStatus;
+  const setCreating = database.setCreating;
+  const isCreating = database.isCreating;
 
   beforeEach(async function () {
-    var blog = this.blog;
-    var ctx = this;
+    const blog = this.blog;
+    const ctx = this;
     ctx.rendered = null;
 
     this.app = Express()
@@ -35,16 +35,16 @@ describe("git client dashboard: a setup in progress", function () {
       })
       .use(require("../routes").dashboard);
 
-    var app = this.app;
+    const app = this.app;
     this.listener = await new Promise(function (resolve) {
-      var server = app.listen(0, function () {
+      const server = app.listen(0, function () {
         resolve(server);
       });
     });
   });
 
   afterEach(async function () {
-    var listener = this.listener;
+    const listener = this.listener;
     await new Promise(function (resolve) {
       listener.close(resolve);
     });
@@ -52,7 +52,7 @@ describe("git client dashboard: a setup in progress", function () {
 
   // Where GET / sends the dashboard: "create", or "page" if it shows the page
   async function landing(ctx) {
-    var response = await fetch(
+    const response = await fetch(
       "http://127.0.0.1:" + ctx.listener.address().port + "/",
       { redirect: "manual" }
     );
@@ -86,7 +86,7 @@ describe("git client dashboard: a setup in progress", function () {
   it("marks the setup with an expiry, and clears it when the setup ends", async function () {
     await setCreating(this.blog.id);
 
-    var ttl = await client.ttl(database.creatingKey(this.blog.id));
+    const ttl = await client.ttl(database.creatingKey(this.blog.id));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(database.CREATING_TTL_SECONDS);
 
@@ -97,7 +97,7 @@ describe("git client dashboard: a setup in progress", function () {
   });
 
   it("renews the mark while the setup runs, so it can expire soon after one is cut off", async function () {
-    var every = database.CREATING_REFRESH_MS;
+    const every = database.CREATING_REFRESH_MS;
     database.CREATING_REFRESH_MS = 50;
     spyOn(database, "refreshCreating").and.callThrough();
 
@@ -119,7 +119,7 @@ describe("git client dashboard: a setup in progress", function () {
 
     await setCreating(this.blog.id);
     await database.refreshCreating(this.blog.id);
-    var ttl = await client.ttl(database.creatingKey(this.blog.id));
+    const ttl = await client.ttl(database.creatingKey(this.blog.id));
     expect(ttl).toBeGreaterThan(database.CREATING_TTL_SECONDS - 5);
   });
 

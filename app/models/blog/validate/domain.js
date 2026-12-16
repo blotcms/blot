@@ -1,20 +1,20 @@
-var ensure = require("../../../helper/ensure");
-var punycode = require("../../../helper/punycode");
-var url = require("url");
-var HOST =
+const ensure = require("../../../helper/ensure");
+const punycode = require("../../../helper/punycode");
+const url = require("url");
+const HOST =
   /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])$/;
 
-var INVALID = "Please enter a valid hostname";
-var IN_USE = "That domain was already in use.";
-var SUBDOMAIN =
+const INVALID = "Please enter a valid hostname";
+const IN_USE = "That domain was already in use.";
+const SUBDOMAIN =
   "Do not enter a Blot subdomain. This is for custom domains only.";
-var TOO_LONG = "Please choose a domain shorter than 70 letters.";
+const TOO_LONG = "Please choose a domain shorter than 70 letters.";
 
-var config = require("../../../config");
+const config = require("../../../config");
 
 // Resolves to the valid domain. Rejects with a message (a string) or an Error.
 module.exports = async function validateDomain(blogID, domain) {
-  var get = require("../get");
+  const get = require("../get");
 
   try {
     ensure(blogID, "string").and(domain, "string");
@@ -47,7 +47,7 @@ module.exports = async function validateDomain(blogID, domain) {
   }
 
   // A failed lookup is treated as the domain being free, as it was
-  var blog;
+  let blog;
   try {
     blog = await get({ domain: domain });
   } catch (err) {}

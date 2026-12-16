@@ -1,4 +1,4 @@
-var tags = buildTags("{}", {
+const tags = buildTags("{}", {
   "<>": "wide",
   "<<": "wide left",
   ">>": "wide right",
@@ -11,18 +11,18 @@ var tags = buildTags("{}", {
   "||||": "four column",
 });
 
-var start = function (tag) {
+const start = function (tag) {
   return '<div class="' + tags[tag] + '">\n';
 };
 
-var END = "\n</div>";
+const END = "\n</div>";
 
 // Should we really add the clear?
 // Is it strictly neccessary?
 
 // What if we want to float something left inside?
-var CLEAR = '\n<div class="clear"></div>';
-var FOUR_SPACES = "    ";
+const CLEAR = '\n<div class="clear"></div>';
+const FOUR_SPACES = "    ";
 
 function hasIndent(line) {
   return line.indexOf("\t") === 0 || line.indexOf(FOUR_SPACES) === 0;
@@ -40,15 +40,15 @@ function layout(text) {
 
   // {||} A column
 
-  var lines = text.split("\n");
-  var totalLines = lines.length;
-  var out = [];
+  let lines = text.split("\n");
+  const totalLines = lines.length;
+  const out = [];
 
   // Indented lines are merged into the tag line above them as we pass, rather
   // than spliced out of the array, which is quadratic in the number of merges.
-  for (var i = 0; i < totalLines; i++) {
-    var line = lines[i];
-    var tag = hasTag(line);
+  for (let i = 0; i < totalLines; i++) {
+    let line = lines[i];
+    const tag = hasTag(line);
 
     if (!tag) {
       out.push(line);
@@ -57,9 +57,9 @@ function layout(text) {
 
     // If the next line is indented by a tab, or four or five
     // spaces then merge it into this tag
-    var y = i + 1;
+    let y = i + 1;
     for (; y < totalLines; y++) {
-      var nextLine = lines[y];
+      const nextLine = lines[y];
 
       if (!hasIndent(nextLine)) break;
 
@@ -73,7 +73,7 @@ function layout(text) {
 
     if (isColumn(tag)) {
       // CLEAR if the next non-blank line is NOT a column
-      for (var x = i + 1; x < totalLines; x++) {
+      for (let x = i + 1; x < totalLines; x++) {
         if (lines[x].trim() === "") continue;
 
         if (isColumn(hasTag(lines[x]))) break;
@@ -97,9 +97,9 @@ function escape(str) {
 }
 
 function hasTag(line) {
-  var tag = null;
+  let tag = null;
 
-  for (var x in tags) if (line.indexOf(x) === 0) tag = x;
+  for (const x in tags) if (line.indexOf(x) === 0) tag = x;
 
   return tag;
 }
@@ -109,11 +109,11 @@ function isColumn(tag) {
 }
 
 function buildTags(wrapper, tags) {
-  var start = wrapper[0];
-  var end = wrapper[1];
+  const start = wrapper[0];
+  const end = wrapper[1];
 
-  for (var i in tags) {
-    var tag = start + i + end;
+  for (const i in tags) {
+    const tag = start + i + end;
 
     tags[tag] = tags[escape(tag)] = tags[i];
 

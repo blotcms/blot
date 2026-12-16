@@ -445,7 +445,7 @@ const JOB_LIMIT_CODES = [
 const BUSY_TRIES = 6;
 const BUSY_DELAY_MS = 5000;
 
-let waiting = []; // { args, path, resolve, reject }
+const waiting = []; // { args, path, resolve, reject }
 let windowTimer = null;
 let batchRunning = false;
 

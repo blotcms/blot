@@ -1,14 +1,14 @@
 // will randomize all the dates associated with each blog post
 // useful for testing template designs
 
-var get = require("../get/blog");
-var moment = require("moment");
-var Entries = require("../../app/models/entries");
-var Entry = require("../../app/models/entry");
+const get = require("../get/blog");
+const moment = require("moment");
+const Entries = require("../../app/models/entries");
+const Entry = require("../../app/models/entry");
 
-var identifier = process.argv[2];
-var limit = process.argv[3];
-var end = moment();
+const identifier = process.argv[2];
+let limit = process.argv[3];
+const end = moment();
 
 if (limit) {
   limit = moment(new Date(limit));
@@ -34,14 +34,14 @@ async function setEntry(blogID, path, updates) {
 }
 
 async function main() {
-  var blog = await getBlog(identifier);
+  const blog = await getBlog(identifier);
 
   await eachEntry(blog.id, async function (entry) {
     if (entry.deleted || entry.draft || entry.scheduled || entry.page) return;
 
     // if (entry.metadata.date) return next();
 
-    var newDateStamp =
+    const newDateStamp =
       limit.valueOf() +
       Math.floor(Math.random() * (end.valueOf() - limit.valueOf()));
 

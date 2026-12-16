@@ -1,10 +1,10 @@
-var ensure = require("../ensure");
-var hash = require("../hash");
+const ensure = require("../ensure");
+const hash = require("../hash");
 
 module.exports = function (blogID, name) {
   ensure(blogID, "string").and(name, "string");
 
-  var prefix = "blog:" + blogID + ":store:" + name;
+  const prefix = "blog:" + blogID + ":store:" + name;
 
   return {
     everything: prefix + ":" + "everything",

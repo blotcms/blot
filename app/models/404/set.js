@@ -1,17 +1,17 @@
-var client = require("../client");
-var ensure = require("../../helper/ensure");
-var Key = require("./key");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const Key = require("./key");
 
-var MAX_404s = 500;
+const MAX_404s = 500;
 
 module.exports = async function (blogID, url) {
   ensure(blogID, "string").and(url, "string");
 
-  var key = Key.everything(blogID);
-  var now = Date.now();
-  var thirtyDaysAgo = now - 1000 * 60 * 60 * 24 * 30;
+  const key = Key.everything(blogID);
+  const now = Date.now();
+  const thirtyDaysAgo = now - 1000 * 60 * 60 * 24 * 30;
 
-  var multi = client.multi();
+  const multi = client.multi();
 
   // Add the new 404
   multi.zAdd(key, {

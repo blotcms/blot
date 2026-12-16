@@ -1,7 +1,7 @@
 describe("storage/s3", function () {
-  var s3 = require("../s3");
-  var config = require("../../config");
-  var useBucket = require("./minio");
+  const s3 = require("../s3");
+  const config = require("../../config");
+  const useBucket = require("./minio");
 
   useBucket();
 
@@ -13,7 +13,7 @@ describe("storage/s3", function () {
     });
 
     it("fails with a clear error when there is no bucket", function () {
-      var bucket = config.storage.bucket;
+      const bucket = config.storage.bucket;
 
       config.storage.bucket = "";
 
@@ -27,8 +27,8 @@ describe("storage/s3", function () {
     });
 
     it("is refused by every call that needs the bucket", async function () {
-      var bucket = config.storage.bucket;
-      var error;
+      const bucket = config.storage.bucket;
+      let error;
 
       config.storage.bucket = "";
 

@@ -19,7 +19,10 @@ function endResponse(res) {
   } catch (e) {}
 }
 
-async function renderDraft(req, res, next, filePath, callback) {
+// Resolves to { html, bodyHTML } for the draft's page, or to undefined once
+// it has handed the request on to next (or ended the stream) because there is
+// no draft or it could not be rendered
+async function renderDraft(req, res, next, filePath) {
   const blog = req.blog;
   const blogID = blog.id;
 
@@ -37,39 +40,25 @@ async function renderDraft(req, res, next, filePath, callback) {
   await attachAdjacent(blogID, entry);
   res.locals.entry = entry;
 
-  await new Promise(function (resolve) {
-    let settled = false;
-    function settle() {
-      if (settled) return;
-      settled = true;
-      resolve();
+  function renderNext(err) {
+    if (res.headersSent) {
+      endResponse(res);
+    } else {
+      next(err);
     }
+  }
 
-    function renderNext(err) {
-      if (res.headersSent) {
-        endResponse(res);
-      } else {
-        next(err);
-      }
-      settle();
-    }
+  let output;
 
-    res.renderViewToString("entry.html").then(function (output) {
-      if (output === null) return renderNext();
+  try {
+    output = await res.renderViewToString("entry.html");
+  } catch (err) {
+    return renderNext(err);
+  }
 
-      try {
-        drafts.injectScript(output, filePath, function (html, bodyHTML) {
-          try {
-            callback(html, bodyHTML);
-          } finally {
-            settle();
-          }
-        });
-      } catch (err) {
-        renderNext(err);
-      }
-    }, renderNext);
-  });
+  if (output === null) return renderNext();
+
+  return drafts.injectScript(output, filePath);
 }
 
 function createRenderQueue({ render, isClosed }) {
@@ -144,14 +133,13 @@ module.exports = function register(blog) {
       isClosed: responseIsClosed,
       render: async function () {
         if (responseIsClosed()) return;
-        await renderDraft(req, res, next, filePath, function (_html, bodyHTML) {
-          if (responseIsClosed()) return;
-          try {
-            res.write("\n");
-            res.write("data: " + JSON.stringify(bodyHTML.trim()) + "\n\n");
-            res.flushHeaders();
-          } catch (e) {}
-        });
+        const draft = await renderDraft(req, res, next, filePath);
+        if (!draft || responseIsClosed()) return;
+        try {
+          res.write("\n");
+          res.write("data: " + JSON.stringify(draft.bodyHTML.trim()) + "\n\n");
+          res.flushHeaders();
+        } catch (e) {}
       },
     });
 
@@ -201,20 +189,23 @@ module.exports = function register(blog) {
     res.set("X-Robots-Tag", "noindex");
     res.set("Cache-Control", "no-cache");
 
-    try {
-      await renderDraft(req, res, next, filePath, function (html) {
-        // Remove the frame protection headers added by the server
-        // middleware. They prevent Firefox from rendering the iframe
-        // used in the preview file.
-        res.removeHeader("X-Frame-Options");
-        res.removeHeader("Content-Security-Policy");
+    let draft;
 
-        // bodyHTML is passed after HTML
-        res.send(html);
-      });
+    try {
+      draft = await renderDraft(req, res, next, filePath);
     } catch (err) {
       return next(err);
     }
+
+    if (!draft) return;
+
+    // Remove the frame protection headers added by the server
+    // middleware. They prevent Firefox from rendering the iframe
+    // used in the preview file.
+    res.removeHeader("X-Frame-Options");
+    res.removeHeader("Content-Security-Policy");
+
+    res.send(draft.html);
   });
 };
 

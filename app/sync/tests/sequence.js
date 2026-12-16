@@ -1,5 +1,5 @@
 describe("sync/update/sequence", function () {
-  var Sequence = require("../update/sequence");
+  const Sequence = require("../update/sequence");
 
   function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -8,11 +8,11 @@ describe("sync/update/sequence", function () {
   // Runs n tickets which each do serial work, a build of ms(i), then serial
   // work, recording what happened
   async function runAll(seq, n, ms) {
-    var log = [];
-    var serial = 0;
-    var overlaps = 0;
-    var building = 0;
-    var peak = 0;
+    const log = [];
+    let serial = 0;
+    let overlaps = 0;
+    let building = 0;
+    let peak = 0;
 
     function inSerial(label) {
       serial++;
@@ -27,7 +27,7 @@ describe("sync/update/sequence", function () {
           await sleep(1);
           serial--;
 
-          var built = await turn.outside(async () => {
+          const built = await turn.outside(async () => {
             building++;
             peak = Math.max(peak, building);
             await sleep(ms(i));
@@ -46,33 +46,33 @@ describe("sync/update/sequence", function () {
   }
 
   it("never overlaps serial sections and runs the code after a build in ticket order", async function () {
-    var seq = Sequence({ max: 4 });
+    const seq = Sequence({ max: 4 });
     // The first files take longest, so they finish last
-    var { log, overlaps } = await runAll(seq, 6, (i) => 30 - i * 4);
+    const { log, overlaps } = await runAll(seq, 6, (i) => 30 - i * 4);
 
     expect(overlaps).toBe(0);
 
-    var posts = log.filter((l) => l.startsWith("post"));
+    const posts = log.filter((l) => l.startsWith("post"));
     expect(posts).toEqual(
       [0, 1, 2, 3, 4, 5].map((i) => "post" + i + ":built" + i)
     );
 
-    var pres = log.filter((l) => l.startsWith("pre"));
+    const pres = log.filter((l) => l.startsWith("pre"));
     expect(pres).toEqual([0, 1, 2, 3, 4, 5].map((i) => "pre" + i));
   });
 
   it("builds several at once, up to max", async function () {
-    var { peak } = await runAll(Sequence({ max: 3 }), 8, () => 20);
+    const { peak } = await runAll(Sequence({ max: 3 }), 8, () => 20);
     expect(peak).toBe(3);
 
-    var one = await runAll(Sequence({ max: 1 }), 4, () => 5);
+    const one = await runAll(Sequence({ max: 1 }), 4, () => 5);
     expect(one.peak).toBe(1);
   });
 
   it("runs a build alone when asked, and holds others back", async function () {
-    var seq = Sequence({ max: 4 });
-    var events = [];
-    var building = 0;
+    const seq = Sequence({ max: 4 });
+    const events = [];
+    let building = 0;
 
     await Promise.all(
       [0, 1, 2, 3].map((i) =>
@@ -105,10 +105,10 @@ describe("sync/update/sequence", function () {
   });
 
   it("rethrows a build's error in its own turn and carries on", async function () {
-    var seq = Sequence({ max: 2 });
-    var order = [];
+    const seq = Sequence({ max: 2 });
+    const order = [];
 
-    var results = await Promise.all(
+    const results = await Promise.all(
       [0, 1, 2].map((i) =>
         seq
           .run(async (turn) => {
@@ -134,9 +134,9 @@ describe("sync/update/sequence", function () {
   });
 
   it("releases everything when serial code throws", async function () {
-    var seq = Sequence({ max: 1 });
+    const seq = Sequence({ max: 1 });
 
-    var failed = await seq
+    const failed = await seq
       .run(async () => {
         throw new Error("early");
       })
@@ -144,7 +144,7 @@ describe("sync/update/sequence", function () {
 
     expect(failed).toBe("early");
 
-    var failedAfter = await seq
+    const failedAfter = await seq
       .run(async (turn) => {
         await turn.outside(async () => {});
         throw new Error("late");
@@ -156,17 +156,17 @@ describe("sync/update/sequence", function () {
   });
 
   it("allows several builds in one turn", async function () {
-    var seq = Sequence({ max: 2 });
-    var seen = [];
+    const seq = Sequence({ max: 2 });
+    const seen = [];
 
     await Promise.all(
       [0, 1, 2].map((i) =>
         seq.run(async (turn) => {
-          var a = await turn.outside(async () => {
+          const a = await turn.outside(async () => {
             await sleep(5);
             return i + "a";
           });
-          var b = await turn.outside(async () => i + "b");
+          const b = await turn.outside(async () => i + "b");
           seen.push(a + b);
         })
       )
@@ -176,8 +176,8 @@ describe("sync/update/sequence", function () {
   });
 
   it("says when a build started before every earlier ticket finished", async function () {
-    var seq = Sequence({ max: 4 });
-    var turns = [];
+    const seq = Sequence({ max: 4 });
+    const turns = [];
 
     await Promise.all(
       [30, 1].map((ms) =>
@@ -192,8 +192,8 @@ describe("sync/update/sequence", function () {
     expect(turns[0].overlapped).toBe(false);
     expect(turns[1].overlapped).toBe(true);
 
-    var alone = Sequence({ max: 4 });
-    var later;
+    const alone = Sequence({ max: 4 });
+    let later;
     await alone.run((turn) => turn.outside(() => sleep(1)));
     await alone.run(async (turn) => {
       later = turn;
@@ -204,8 +204,8 @@ describe("sync/update/sequence", function () {
   });
 
   it("says when another ticket's serial code ran during a build", async function () {
-    var seq = Sequence({ max: 4 });
-    var first;
+    const seq = Sequence({ max: 4 });
+    let first;
 
     await Promise.all([
       seq.run(async (turn) => {

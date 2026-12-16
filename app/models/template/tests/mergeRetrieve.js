@@ -1,5 +1,5 @@
 describe("mergeRetrieve", function () {
-  var mergeRetrieve = require("../util/mergeRetrieve");
+  const mergeRetrieve = require("../util/mergeRetrieve");
 
   it("merges projected fields from two retrieve objects", function () {
     expect(

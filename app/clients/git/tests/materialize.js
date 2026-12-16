@@ -10,16 +10,16 @@ describe("git client: materialize", function () {
   // blog ID, and the specs look at it the same way.
   global.test.blog();
 
-  var fs = require("fs-extra");
-  var os = require("os");
-  var crypto = require("crypto");
-  var path = require("path");
-  var { execFile } = require("child_process");
-  var materialize = require("../served/materialize");
-  var importRepo = require("../store/import");
-  var storage = require("../../../storage/folder");
-  var folder = require("./setup/folder");
-  var {
+  const fs = require("fs-extra");
+  const os = require("os");
+  const crypto = require("crypto");
+  const path = require("path");
+  const { execFile } = require("child_process");
+  const materialize = require("../served/materialize");
+  const importRepo = require("../store/import");
+  const storage = require("../../../storage/folder");
+  const folder = require("./setup/folder");
+  const {
     createCache,
     createMemoryStore,
     createFsStore,
@@ -27,8 +27,8 @@ describe("git client: materialize", function () {
     manifest,
   } = require("../store");
 
-  var EMPTY_TREE = materialize.EMPTY_TREE;
-  var IDENTITY = {
+  const EMPTY_TREE = materialize.EMPTY_TREE;
+  const IDENTITY = {
     GIT_AUTHOR_NAME: "Test",
     GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "Test",
@@ -59,7 +59,7 @@ describe("git client: materialize", function () {
   // Runs git in the repository, resolving with its output as text
   function run(spec, args, input, env) {
     return new Promise(function (resolve, reject) {
-      var child = execFile(
+      const child = execFile(
         "git",
         args,
         {
@@ -109,10 +109,10 @@ describe("git client: materialize", function () {
   // A directory in the way of a file, or the reverse, is replaced.
   async function commit(spec, changes) {
     // update-index wants a work tree, though it does not read it here
-    var env = { GIT_INDEX_FILE: spec.index, GIT_WORK_TREE: spec.outside };
+    const env = { GIT_INDEX_FILE: spec.index, GIT_WORK_TREE: spec.outside };
 
-    for (var name of Object.keys(changes)) {
-      var change = changes[name];
+    for (const name of Object.keys(changes)) {
+      const change = changes[name];
 
       if (change === null) {
         await run(
@@ -124,8 +124,8 @@ describe("git client: materialize", function () {
         continue;
       }
 
-      var mode = change.mode || "100644";
-      var oid = await write(
+      const mode = change.mode || "100644";
+      const oid = await write(
         spec,
         change.contents === undefined ? change : change.contents
       );
@@ -145,12 +145,12 @@ describe("git client: materialize", function () {
   // refuses. A tree is { name: contents-or-tree }, names may be Buffers.
   async function commitExactly(spec, tree) {
     async function build(entries) {
-      var records = [];
+      const records = [];
 
-      for (var name of Object.keys(entries)) {
-        var entry = entries[name];
-        var isTree = typeof entry === "object" && !Buffer.isBuffer(entry);
-        var oid = isTree ? await build(entry) : await write(spec, entry);
+      for (const name of Object.keys(entries)) {
+        const entry = entries[name];
+        const isTree = typeof entry === "object" && !Buffer.isBuffer(entry);
+        const oid = isTree ? await build(entry) : await write(spec, entry);
 
         records.push(
           Buffer.from((isTree ? "040000 tree " : "100644 blob ") + oid + "\t")
@@ -173,7 +173,7 @@ describe("git client: materialize", function () {
 
     store = store || createMemoryStore();
 
-    var cache = createCache({
+    const cache = createCache({
       dir: spec.tmp + "/cache-" + crypto.randomBytes(4).toString("hex"),
       maxBytes: 256 * 1024 * 1024,
     });
@@ -194,9 +194,9 @@ describe("git client: materialize", function () {
 
   // Brings the folder from one commit to another, resolving with the paths
   async function apply(spec, from, to) {
-    var { store, cache } = await load(spec);
-    var current = await manifest.read(store);
-    var reader = createReader({
+    const { store, cache } = await load(spec);
+    const current = await manifest.read(store);
+    const reader = createReader({
       store: store,
       cache: cache,
       manifest: current,
@@ -226,7 +226,7 @@ describe("git client: materialize", function () {
   // 1 MiB semi-space collects the chunks every few MiB, whatever the size of
   // the file, and the sampler collects before each sample, so the peak counts
   // only what is still referenced. The store is a directory, which the child opens.
-  var MEASURE_MEMORY = `
+  const MEASURE_MEMORY = `
     var [materialize, store, directory, cacheDirectory, blogID, from, to, folderModule] = process.argv.slice(1);
     var { createCache, createReader, createFsStore, manifest } = require(store);
     var objects = createFsStore({ root: directory });
@@ -269,7 +269,7 @@ describe("git client: materialize", function () {
   `;
 
   async function memoryGrowth(spec, from, to) {
-    var directory = spec.tmp + "/fs-store";
+    const directory = spec.tmp + "/fs-store";
 
     await load(spec, createFsStore({ root: directory }));
 
@@ -301,12 +301,12 @@ describe("git client: materialize", function () {
   // Everything in the blog folder as { "relative/path": Buffer }, with its
   // directories as "relative/path/": true, through storage/folder
   async function listBlog(spec) {
-    var found = {};
+    const found = {};
 
-    for await (var entry of storage.walk(spec.blog.id, "/", {
+    for await (const entry of storage.walk(spec.blog.id, "/", {
       directories: true,
     })) {
-      var name = entry.slice(1).replace(/\/$/, "");
+      const name = entry.slice(1).replace(/\/$/, "");
       if (await folder.isDirectory(spec.blog.id, entry))
         found[name + "/"] = true;
       else found[name] = await storage.read(spec.blog.id, entry);
@@ -318,12 +318,12 @@ describe("git client: materialize", function () {
   // Everything below a directory on disk (outside the blog folder), in the
   // same shape
   async function list(directory, prefix) {
-    var found = {};
+    const found = {};
 
     prefix = prefix || "";
 
-    for (var name of await fs.readdir(directory)) {
-      var stat = await fs.lstat(path.join(directory, name));
+    for (const name of await fs.readdir(directory)) {
+      const stat = await fs.lstat(path.join(directory, name));
 
       if (stat.isDirectory()) {
         found[prefix + name + "/"] = true;
@@ -340,7 +340,7 @@ describe("git client: materialize", function () {
   }
 
   it("writes the files of a first sync, from nothing", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "a.txt": "A",
       "nested/deeper/b.txt": "B",
       "empty.txt": "",
@@ -361,14 +361,14 @@ describe("git client: materialize", function () {
   });
 
   it("writes nothing for an empty first sync", async function () {
-    var first = await commit(this, {});
+    const first = await commit(this, {});
 
     expect(await apply(this, EMPTY_TREE, first)).toEqual([]);
     expect(await listBlog(this)).toEqual({});
   });
 
   it("touches only the paths that changed", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "same.txt": "Same",
       "changed.txt": "Before",
     });
@@ -380,7 +380,7 @@ describe("git client: materialize", function () {
     await folder.write(this.blog.id, "/same.txt", "Drifted");
     await folder.write(this.blog.id, "/untracked.txt", "Not in the repository");
 
-    var second = await commit(this, {
+    const second = await commit(this, {
       "changed.txt": "After",
       "added.txt": "Added",
     });
@@ -398,7 +398,7 @@ describe("git client: materialize", function () {
   });
 
   it("removes deleted files and the directories they leave empty", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "top/only/deep/file.txt": "Only",
       "top/sibling.txt": "Stays",
       "kept.txt": "Kept",
@@ -407,7 +407,7 @@ describe("git client: materialize", function () {
     await apply(this, EMPTY_TREE, first);
     await storage.mkdir(this.blog.id, "/was-already-empty");
 
-    var second = await commit(this, { "top/only/deep/file.txt": null });
+    const second = await commit(this, { "top/only/deep/file.txt": null });
 
     expect(await apply(this, first, second)).toEqual([
       "top/only/deep/file.txt",
@@ -421,28 +421,28 @@ describe("git client: materialize", function () {
   });
 
   it("passes on a symbolic link deleted from the repository, which it never wrote", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "kept.txt": "Kept",
       "link.txt": { contents: "kept.txt", mode: "120000" },
     });
 
     await apply(this, EMPTY_TREE, first);
 
-    var second = await commit(this, { "link.txt": null });
+    const second = await commit(this, { "link.txt": null });
 
     expect(await apply(this, first, second)).toEqual(["link.txt"]);
     expect(await listBlog(this)).toEqual({ "kept.txt": Buffer.from("Kept") });
   });
 
   it("applies a rename", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "old/name.txt": "Contents",
       "other.txt": "Other",
     });
 
     await apply(this, EMPTY_TREE, first);
 
-    var second = await commit(this, {
+    const second = await commit(this, {
       "old/name.txt": null,
       "new/name.txt": "Contents",
     });
@@ -459,11 +459,11 @@ describe("git client: materialize", function () {
   });
 
   it("replaces a file with a directory of the same name", async function () {
-    var first = await commit(this, { swap: "A file" });
+    const first = await commit(this, { swap: "A file" });
 
     await apply(this, EMPTY_TREE, first);
 
-    var second = await commit(this, {
+    const second = await commit(this, {
       swap: null,
       "swap/inner.txt": "In a directory",
     });
@@ -477,14 +477,14 @@ describe("git client: materialize", function () {
   });
 
   it("replaces a directory with a file of the same name", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "swap/one.txt": "One",
       "swap/two/three.txt": "Three",
     });
 
     await apply(this, EMPTY_TREE, first);
 
-    var second = await commit(this, {
+    const second = await commit(this, {
       "swap/one.txt": null,
       "swap/two/three.txt": null,
       swap: "A file",
@@ -496,14 +496,14 @@ describe("git client: materialize", function () {
   });
 
   it("handles a rename which only changes the case of the name", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "Readme.txt": "Contents",
       "Dir/File.txt": "Nested",
     });
 
     await apply(this, EMPTY_TREE, first);
 
-    var second = await commit(this, {
+    const second = await commit(this, {
       "Readme.txt": null,
       "readme.txt": "Contents",
       "Dir/File.txt": null,
@@ -522,26 +522,26 @@ describe("git client: materialize", function () {
   });
 
   it("keeps non-ASCII names, names with spaces and names that need quoting", async function () {
-    var names = {
+    const names = {
       "日本語/こんにちは 世界.txt": "Japanese",
       "café/crème  brûlée.txt": "Accents and two spaces",
       'emoji 🎉/it\'s "quoted" $(echo).txt': "Emoji and quotes",
       "tab\tand\nnewline.txt": "Control characters",
     };
-    var first = await commit(this, names);
+    const first = await commit(this, names);
 
     expect((await apply(this, EMPTY_TREE, first)).sort()).toEqual(
       Object.keys(names).sort()
     );
 
-    for (var name of Object.keys(names))
+    for (const name of Object.keys(names))
       expect(await folder.read(this.blog.id, "/" + name)).toEqual(
         Buffer.from(names[name])
       );
   });
 
   it("skips a name which is not valid UTF-8", async function () {
-    var first = await commitExactly(this, {
+    const first = await commitExactly(this, {
       "b\xff.txt": "Not text",
       "fine.txt": "Fine",
     });
@@ -554,7 +554,7 @@ describe("git client: materialize", function () {
   // The blog folder has no executable bit (storage/folder), so an executable
   // file is written like any other, and a change of mode alone rewrites it
   it("writes executable files, and passes on a change of mode alone", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "run.sh": { contents: "#!/bin/sh\n", mode: "100755" },
       "plain.txt": "Plain",
     });
@@ -569,7 +569,7 @@ describe("git client: materialize", function () {
     });
 
     // Only the modes change, in both directions at once
-    var second = await commit(this, {
+    const second = await commit(this, {
       "run.sh": { contents: "#!/bin/sh\n", mode: "100644" },
       "plain.txt": { contents: "Plain", mode: "100755" },
     });
@@ -585,13 +585,13 @@ describe("git client: materialize", function () {
   // under its NFC name, and a later change, rename or removal of that NFD
   // name in git acts on the same file, leaving nothing behind.
   describe("a name which is not in NFC", function () {
-    var nfd = "cafe\u0301";
-    var nfc = nfd.normalize("NFC");
+    const nfd = "cafe\u0301";
+    const nfc = nfd.normalize("NFC");
 
     it("is written, changed and removed under its NFC name", async function () {
       expect(nfd).not.toBe(nfc);
 
-      var first = await commit(this, {
+      const first = await commit(this, {
         [nfd + "/" + nfd + ".txt"]: "First",
         "kept.txt": "Kept",
       });
@@ -615,7 +615,9 @@ describe("git client: materialize", function () {
         ).toString()
       ).toBe("First");
 
-      var second = await commit(this, { [nfd + "/" + nfd + ".txt"]: "Second" });
+      const second = await commit(this, {
+        [nfd + "/" + nfd + ".txt"]: "Second",
+      });
 
       expect(await apply(this, first, second)).toEqual([
         nfc + "/" + nfc + ".txt",
@@ -626,7 +628,7 @@ describe("git client: materialize", function () {
         [nfc + "/" + nfc + ".txt"]: Buffer.from("Second"),
       });
 
-      var third = await commit(this, { [nfd + "/" + nfd + ".txt"]: null });
+      const third = await commit(this, { [nfd + "/" + nfd + ".txt"]: null });
 
       expect(await apply(this, second, third)).toEqual([
         nfc + "/" + nfc + ".txt",
@@ -635,12 +637,12 @@ describe("git client: materialize", function () {
     });
 
     it("is renamed to its NFC form without losing the file", async function () {
-      var first = await commit(this, { [nfd + ".txt"]: "Contents" });
+      const first = await commit(this, { [nfd + ".txt"]: "Contents" });
 
       await apply(this, EMPTY_TREE, first);
 
       // The removal of the NFD name comes first, then the write of the NFC one
-      var second = await commit(this, {
+      const second = await commit(this, {
         [nfd + ".txt"]: null,
         [nfc + ".txt"]: "Contents",
       });
@@ -651,7 +653,7 @@ describe("git client: materialize", function () {
         [nfc + ".txt"]: Buffer.from("Contents"),
       });
 
-      var third = await commit(this, { [nfc + ".txt"]: null });
+      const third = await commit(this, { [nfc + ".txt"]: null });
 
       await apply(this, second, third);
 
@@ -660,7 +662,7 @@ describe("git client: materialize", function () {
   });
 
   it("writes the same blob to several paths", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "one.txt": "Same",
       "two/copy.txt": "Same",
       "three.txt": "Same",
@@ -679,9 +681,9 @@ describe("git client: materialize", function () {
   // Each write held for a moment, so writes running at once overlap. Resolves
   // the most that were running at once, and counts storage.mkdir's calls.
   function watchWrites(spec) {
-    var write = storage.write;
-    var mkdir = storage.mkdir;
-    var running = 0;
+    const write = storage.write;
+    const mkdir = storage.mkdir;
+    let running = 0;
 
     spec.mostAtOnce = 0;
     spec.made = {};
@@ -704,17 +706,17 @@ describe("git client: materialize", function () {
   }
 
   it("writes several files at once, making each directory once", async function () {
-    var changes = {};
-    var expected = { "posts/": true };
+    const changes = {};
+    const expected = { "posts/": true };
 
-    for (var i = 0; i < 30; i++) {
-      var name = "posts/" + (i % 3) + "/post-" + i + ".txt";
+    for (let i = 0; i < 30; i++) {
+      const name = "posts/" + (i % 3) + "/post-" + i + ".txt";
       changes[name] = "Post " + i;
       expected[name] = Buffer.from("Post " + i);
       expected["posts/" + (i % 3) + "/"] = true;
     }
 
-    var first = await commit(this, changes);
+    const first = await commit(this, changes);
 
     // A file in the way of the directory every write needs, which only one
     // of them may clear
@@ -737,7 +739,7 @@ describe("git client: materialize", function () {
   });
 
   it("writes one file at a time when two names differ only in case", async function () {
-    var first = await commitExactly(this, {
+    const first = await commitExactly(this, {
       "a.txt": "Lower",
       "A.txt": "Upper",
       "b.txt": "B",
@@ -762,7 +764,7 @@ describe("git client: materialize", function () {
   // The three names below look alike but are A with a combining ring (NFD),
   // U+00C5 (NFC) and U+212B, the Angstrom sign: keep their bytes.
   it("checks each directory afresh when a file replaces one in the same run", async function () {
-    var first = await commit(this, {
+    const first = await commit(this, {
       "Å/one.txt": "One",
       Å: "File",
       "Å/two.txt": "Two",
@@ -780,18 +782,18 @@ describe("git client: materialize", function () {
   // Three files alike, so the pack stores two of them as deltas, each built
   // from more than a write may build in memory at once
   it("builds a large file stored as a delta in scratch space, not in memory", async function () {
-    var size = materialize.IN_MEMORY_DELTA_BYTES + 2 * 1024 * 1024;
-    var base = crypto.randomBytes(size);
-    var files = {};
+    const size = materialize.IN_MEMORY_DELTA_BYTES + 2 * 1024 * 1024;
+    const base = crypto.randomBytes(size);
+    const files = {};
 
-    for (var i = 0; i < 3; i++) {
-      var copy = Buffer.from(base);
+    for (let i = 0; i < 3; i++) {
+      const copy = Buffer.from(base);
       copy.write("Edit " + i, i * 1024 * 1024);
       files["copy-" + i + ".bin"] = copy;
     }
 
-    var first = await commit(this, files);
-    var reserve = null;
+    const first = await commit(this, files);
+    let reserve = null;
 
     this.watchScratch = function (scratch) {
       reserve = spyOn(scratch, "reserve").and.callThrough();
@@ -800,7 +802,7 @@ describe("git client: materialize", function () {
     await apply(this, EMPTY_TREE, first);
 
     expect(reserve.calls.count()).toBeGreaterThanOrEqual(2);
-    for (var name of Object.keys(files))
+    for (const name of Object.keys(files))
       expect(
         Buffer.compare(await folder.read(this.blog.id, "/" + name), files[name])
       ).toBe(0);
@@ -811,21 +813,21 @@ describe("git client: materialize", function () {
     async function () {
       // Random data with NULs and newlines where a parser of cat-file's output
       // could be confused, and far more than a chunk. It ends in a newline too.
-      var blob = Buffer.alloc(96 * 1024 * 1024);
-      var block = crypto.randomBytes(1024 * 1024);
+      const blob = Buffer.alloc(96 * 1024 * 1024);
+      const block = crypto.randomBytes(1024 * 1024);
 
       block[0] = 0;
       block[1] = 10;
       block[block.length - 1] = 10;
 
-      for (var offset = 0; offset < blob.length; offset += block.length)
+      for (let offset = 0; offset < blob.length; offset += block.length)
         block.copy(blob, offset);
 
-      var first = await commit(this, {
+      const first = await commit(this, {
         "big.bin": blob,
         "after.txt": "After the large file",
       });
-      var growth = await memoryGrowth(this, EMPTY_TREE, first);
+      const growth = await memoryGrowth(this, EMPTY_TREE, first);
 
       // Buffering the file would add at least its size
       expect(growth).toBeLessThan(blob.length / 2);
@@ -847,7 +849,7 @@ describe("git client: materialize", function () {
         "The live clone's config"
       );
 
-      var first = await commitExactly(this, {
+      const first = await commitExactly(this, {
         ".git": {
           config: "Overwritten",
           hooks: { "post-checkout": "#!/bin/sh\n" },
@@ -858,7 +860,7 @@ describe("git client: materialize", function () {
 
       expect(await apply(this, EMPTY_TREE, first)).toEqual(["fine.txt"]);
 
-      var second = await commitExactly(this, { "fine.txt": "Fine" });
+      const second = await commitExactly(this, { "fine.txt": "Fine" });
 
       expect(await apply(this, first, second)).toEqual([]);
       expect(await listBlog(this)).toEqual({
@@ -869,7 +871,7 @@ describe("git client: materialize", function () {
     });
 
     it("never writes outside the folder", async function () {
-      var first = await commitExactly(this, {
+      const first = await commitExactly(this, {
         "..": { outside: { "pwned.txt": "Escaped" } },
         nested: {
           "..": { "pwned.txt": "Escaped" },
@@ -896,7 +898,7 @@ describe("git client: materialize", function () {
   it("fails if the store does not have a commit", async function () {
     await commit(this, { "a.txt": "A" });
 
-    var err = await failure(
+    const err = await failure(
       apply(this, EMPTY_TREE, "0123456789012345678901234567890123456789")
     );
 

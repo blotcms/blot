@@ -1,17 +1,17 @@
 describe("regenerateTemplateManifests", function () {
-  var client = require("../../models/client");
-  var key = require("../../models/template/key");
-  var Template = require("../../models/template");
-  var regenerateTemplateManifests = require("../update/regenerateTemplateManifests");
+  const client = require("../../models/client");
+  const key = require("../../models/template/key");
+  const Template = require("../../models/template");
+  const regenerateTemplateManifests = require("../update/regenerateTemplateManifests");
 
   global.test.blog();
 
-  var run = (blogID, log) => regenerateTemplateManifests(blogID, { log });
+  const run = (blogID, log) => regenerateTemplateManifests(blogID, { log });
 
   beforeEach(async function () {
     await Template.create(this.blog.id, "template", {});
 
-    var templates = await Template.getTemplateList(this.blog.id);
+    const templates = await Template.getTemplateList(this.blog.id);
 
     this.templateID = templates.filter(
       (t) => t.name === "template" && t.owner === this.blog.id
@@ -27,11 +27,11 @@ describe("regenerateTemplateManifests", function () {
   });
 
   it("puts a template whose regeneration failed back in the pending set", async function () {
-    var log = jasmine.createSpy("log");
+    const log = jasmine.createSpy("log");
 
     await client.sAdd(this.pendingKey, [this.templateID, this.missingID]);
 
-    var count = await run(this.blog.id, log);
+    const count = await run(this.blog.id, log);
 
     expect(count).toBe(1);
     expect(log).toHaveBeenCalled();
@@ -44,7 +44,7 @@ describe("regenerateTemplateManifests", function () {
   });
 
   it("leaves the pending set empty when every regeneration succeeds", async function () {
-    var log = jasmine.createSpy("log");
+    const log = jasmine.createSpy("log");
 
     await client.sAdd(this.pendingKey, [this.templateID]);
 
@@ -62,8 +62,8 @@ describe("regenerateTemplateManifests", function () {
   });
 
   it("keeps a template pending until its manifest is regenerated", async function () {
-    var pendingKey = this.pendingKey;
-    var templateID = this.templateID;
+    const pendingKey = this.pendingKey;
+    const templateID = this.templateID;
 
     await client.sAdd(pendingKey, [templateID]);
 
@@ -84,7 +84,7 @@ describe("regenerateTemplateManifests", function () {
       Promise.reject(new Error("killed"))
     );
 
-    var log = jasmine.createSpy("log");
+    const log = jasmine.createSpy("log");
 
     expect(await run(this.blog.id, log)).toBe(1);
     expect(log).toHaveBeenCalled();

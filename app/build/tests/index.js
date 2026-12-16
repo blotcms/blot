@@ -1,10 +1,10 @@
 describe("build", function () {
-  var build = require("../index");
-  var fs = require("fs-extra");
-  var folder = require("../../storage/folder");
-  var os = require("os");
-  var express = require("express");
-  var app = express();
+  const build = require("../index");
+  const fs = require("fs-extra");
+  const folder = require("../../storage/folder");
+  const os = require("os");
+  const express = require("express");
+  const app = express();
 
   // Only serve a test image when query contains valid user and password
   app.get("/small.jpg", function (req, res) {
@@ -21,11 +21,11 @@ describe("build", function () {
 
   global.test.server(app);
 
-  var buildEntry = (blog, path) => build(blog, path);
+  const buildEntry = (blog, path) => build(blog, path);
 
   // Writes a file into the blog's folder with the given modified time (ms)
-  var put = async (blogID, path, contents, modified) => {
-    var local =
+  const put = async (blogID, path, contents, modified) => {
+    const local =
       os.tmpdir() + "/build-tests-" + blogID + "-" + Date.now() + Math.random();
     await fs.outputFile(local, contents);
     try {
@@ -46,12 +46,12 @@ describe("build", function () {
     // The test server defined above will only respond with an image if
     // the query string is preserved. I was running into an ampersand
     // encoding issue where the & was replaced with &amp;
-    var contents = "<img src='" + this.origin + "/small.jpg?user=x&pass=y'/>";
-    var path = "/hello.txt";
+    const contents = "<img src='" + this.origin + "/small.jpg?user=x&pass=y'/>";
+    const path = "/hello.txt";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // verify the image was cached
     expect(entry.html).toContain("/_image_cache/");
@@ -70,7 +70,7 @@ describe("build", function () {
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.tags).toEqual(["foo", "bar", "baz"]);
   });
@@ -81,7 +81,7 @@ describe("build", function () {
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.title).toEqual("Hello");
     expect(entry.page).toEqual(true);
@@ -93,53 +93,53 @@ describe("build", function () {
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.title).toEqual("Hello");
     expect(entry.page).toEqual(true);
   });
 
   it("includes inline code tags in the summary", async function () {
-    var path = "/hello.txt";
-    var contents = "# Title\n\nThis `should` appear ```in``` the summary";
+    const path = "/hello.txt";
+    const contents = "# Title\n\nThis `should` appear ```in``` the summary";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.summary).toEqual("This should appear in the summary");
   });
 
   it("excludes block code tags in the summary", async function () {
-    var path = "/hello.txt";
-    var contents = "# Title\n\n```\nNot in\n```\n\nthe summary";
+    const path = "/hello.txt";
+    const contents = "# Title\n\n```\nNot in\n```\n\nthe summary";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.summary).toEqual("the summary");
   });
 
   it("resolves relative paths inside files", async function () {
-    var path = "/blog/foo.txt";
-    var contents = "![Image](_foo.jpg)";
-    var absolutePathToImage = "/blog/_foo.jpg";
+    const path = "/blog/foo.txt";
+    const contents = "![Image](_foo.jpg)";
+    const absolutePathToImage = "/blog/_foo.jpg";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // It won't be cached since the image doesn't exist
     expect(entry.html).toContain(absolutePathToImage);
   });
 
   it("generates a blog post from an image with quotes in its filename", async function () {
-    var pathToImage = '/Hell"o\'W "orld.jpg';
+    const pathToImage = '/Hell"o\'W "orld.jpg';
 
     await folder.writeFrom(this.blog.id, pathToImage, __dirname + "/small.jpg");
 
-    var entry = await buildEntry(this.blog, pathToImage);
+    const entry = await buildEntry(this.blog, pathToImage);
 
     // verify the image was cached
     expect(entry.html).toContain("/_image_cache/");
@@ -153,7 +153,7 @@ describe("build", function () {
   });
 
   it("attaches sanitized EXIF data to image entries", async function () {
-    var path = "/gps.jpg";
+    const path = "/gps.jpg";
 
     await folder.writeFrom(
       this.blog.id,
@@ -161,7 +161,7 @@ describe("build", function () {
       require("path").join(__dirname, "../converters/img/tests/gps.jpg")
     );
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.exif).toEqual({
       ImageDescription: "                               ",
@@ -176,10 +176,10 @@ describe("build", function () {
   });
 
   describe("an image's caption", function () {
-    var fixtures = require("path").join(__dirname, "../converters/img/tests");
+    const fixtures = require("path").join(__dirname, "../converters/img/tests");
 
     async function build(test, name, fixture) {
-      var path = "/" + name;
+      const path = "/" + name;
       await folder.writeFrom(test.blog.id, path, fixtures + fixture);
       test.blog.plugins.imageCaption.enabled = true;
       return buildEntry(test.blog, path);
@@ -188,12 +188,12 @@ describe("build", function () {
     it("is its EXIF ImageDescription", async function () {
       this.blog.imageExif = "basic";
 
-      var entry = await build(
+      const entry = await build(
         this,
         "Sunset.jpg",
         "/descriptions/described.jpg"
       );
-      var caption =
+      const caption =
         'Sunset at <strong>Point Reyes</strong>, by <a href="https://ann.example">Ann</a><br>IMG_2041_final_v2';
 
       expect(entry.exif.ImageDescription).toEqual(caption);
@@ -207,7 +207,7 @@ describe("build", function () {
     it("is its title when EXIF is off", async function () {
       this.blog.imageExif = "off";
 
-      var entry = await build(
+      const entry = await build(
         this,
         "Sunset.jpg",
         "/descriptions/described.jpg"
@@ -220,7 +220,7 @@ describe("build", function () {
     it("is its title when a camera wrote the description", async function () {
       this.blog.imageExif = "basic";
 
-      var entry = await build(this, "Camera.jpg", "/captions/camera.jpg");
+      const entry = await build(this, "Camera.jpg", "/captions/camera.jpg");
 
       expect(entry.exif.ImageDescription).toEqual("OLYMPUS DIGITAL CAMERA");
       expect(entry.html).toContain('<span class="caption">Camera</span>');
@@ -229,21 +229,21 @@ describe("build", function () {
     it("is its title when the description is blank", async function () {
       this.blog.imageExif = "basic";
 
-      var entry = await build(this, "gps.jpg", "/gps.jpg");
+      const entry = await build(this, "gps.jpg", "/gps.jpg");
 
       expect(entry.html).toContain('<span class="caption">gps</span>');
     });
   });
 
   it("handles images with accents and spaces in their filename", async function () {
-    var path = "/blog/Hello world.txt";
-    var contents = "![Best Image Ever](óå g.jpg)";
-    var pathToImage = "/blog/óå g.jpg";
+    const path = "/blog/Hello world.txt";
+    const contents = "![Best Image Ever](óå g.jpg)";
+    const pathToImage = "/blog/óå g.jpg";
 
     await folder.write(this.blog.id, path, contents);
     await folder.writeFrom(this.blog.id, pathToImage, __dirname + "/small.jpg");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // verify the image was cached
     expect(entry.html).toContain("/_image_cache/");
@@ -257,20 +257,20 @@ describe("build", function () {
   });
 
   it("will handle empty metadata", async function () {
-    var path = "/Hello.txt";
-    var contents = "menu: \n\nHey";
+    const path = "/Hello.txt";
+    const contents = "menu: \n\nHey";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.menu).toEqual(false);
   });
 
   it("will not use as image to become a thumbnail if it is too small", async function () {
-    var path = "/Hello world.txt";
-    var contents = "![Best Image Ever](test.jpg)";
-    var pathToImage = "/test.jpg";
+    const path = "/Hello world.txt";
+    const contents = "![Best Image Ever](test.jpg)";
+    const pathToImage = "/test.jpg";
 
     await folder.write(this.blog.id, path, contents);
     await folder.writeFrom(
@@ -279,49 +279,49 @@ describe("build", function () {
       __dirname + "/too-small.jpg"
     );
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // verify no thumbnail was generated from the image
     expect(entry.thumbnail).toEqual({});
   });
 
   it("will not include caption text in summaries", async function () {
-    var path = "/Hello world.txt";
-    var contents = "# Hello\n\n![Image caption](file.jpg)\n\nWorld";
+    const path = "/Hello world.txt";
+    const contents = "# Hello\n\n![Image caption](file.jpg)\n\nWorld";
 
     await folder.write(this.blog.id, path, contents);
 
-    let blog = this.blog;
+    const blog = this.blog;
     blog.plugins.imageCaption.enabled = true;
 
-    var entry = await buildEntry(blog, path);
+    const entry = await buildEntry(blog, path);
 
     // verify a thumbnail was generated from the image
     expect(entry.summary).toEqual("World");
   });
 
   it("will not generate a publish dateStamp for files without a date in their metadata or path", async function () {
-    var path = "/No-date-in-this-path.txt";
-    var contents = "No date in this file";
+    const path = "/No-date-in-this-path.txt";
+    const contents = "No date in this file";
 
     await folder.write(this.blog.id, path, contents);
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dateStamp).toEqual(undefined);
   });
 
   describe("dateStamp and the entry's creation time", function () {
-    var Entry = require("../../models/entry");
-    var moment = require("moment");
+    const Entry = require("../../models/entry");
+    const moment = require("moment");
 
-    var setEntry = async (blogID, path, entry) => {
+    const setEntry = async (blogID, path, entry) => {
       await Entry.set(blogID, path, entry);
     };
 
     it("uses the current time for a brand new entry whose date-only metadata matches today", async function () {
-      var path = "/date-only-brand-new.txt";
-      var blog = this.blog;
-      var dateOnly = moment.utc().format("M/D/YYYY");
+      const path = "/date-only-brand-new.txt";
+      const blog = this.blog;
+      const dateOnly = moment.utc().format("M/D/YYYY");
 
       await folder.write(
         blog.id,
@@ -329,10 +329,10 @@ describe("build", function () {
         "Date: " + dateOnly + "\n\nBrand new post"
       );
 
-      var before = Date.now();
+      const before = Date.now();
 
-      var entry = await buildEntry(blog, path);
-      var after = Date.now();
+      const entry = await buildEntry(blog, path);
+      const after = Date.now();
 
       // A brand new entry has no stored 'created' yet - Entry.set is
       // about to assign it Date.now() moments after this build
@@ -344,16 +344,16 @@ describe("build", function () {
     });
 
     it("uses the entry's original creation time when a rebuild's date-only metadata falls on the same day", async function () {
-      var path = "/date-only-same-day.txt";
-      var blog = this.blog;
+      const path = "/date-only-same-day.txt";
+      const blog = this.blog;
 
       await folder.write(blog.id, path, "No date in this file yet");
 
-      var entry = await buildEntry(blog, path);
+      const entry = await buildEntry(blog, path);
 
       // Simulate this entry having first been created earlier today,
       // at a specific time, by directly setting its 'created' field.
-      var createdAt = moment
+      const createdAt = moment
         .utc()
         .startOf("day")
         .add(15, "hours")
@@ -366,14 +366,14 @@ describe("build", function () {
         Object.assign({}, entry, { created: createdAt })
       );
 
-      var dateOnly = moment.utc().format("M/D/YYYY");
+      const dateOnly = moment.utc().format("M/D/YYYY");
       await folder.write(
         blog.id,
         path,
         "Date: " + dateOnly + "\n\nNow with a date"
       );
 
-      var rebuiltEntry = await buildEntry(blog, path);
+      const rebuiltEntry = await buildEntry(blog, path);
 
       expect(
         moment.utc(rebuiltEntry.dateStamp).format("YYYY-MM-DD HH:mm")
@@ -381,14 +381,14 @@ describe("build", function () {
     });
 
     it("does not use the entry's creation time when the metadata date is a different day", async function () {
-      var path = "/date-only-different-day.txt";
-      var blog = this.blog;
+      const path = "/date-only-different-day.txt";
+      const blog = this.blog;
 
       await folder.write(blog.id, path, "No date in this file yet");
 
-      var entry = await buildEntry(blog, path);
+      const entry = await buildEntry(blog, path);
 
-      var createdAt = moment
+      const createdAt = moment
         .utc()
         .subtract(10, "days")
         .add(15, "hours")
@@ -400,14 +400,14 @@ describe("build", function () {
         Object.assign({}, entry, { created: createdAt })
       );
 
-      var dateOnly = moment.utc().format("M/D/YYYY");
+      const dateOnly = moment.utc().format("M/D/YYYY");
       await folder.write(
         blog.id,
         path,
         "Date: " + dateOnly + "\n\nNow with a date"
       );
 
-      var rebuiltEntry = await buildEntry(blog, path);
+      const rebuiltEntry = await buildEntry(blog, path);
 
       // Falls back to midnight since the metadata date doesn't
       // match the day the entry was originally created.
@@ -418,15 +418,15 @@ describe("build", function () {
   });
 
   it("will not cache image an image using the static query string", async function () {
-    var path = "/Hello world.txt";
-    var contents = "<img src='" + this.origin + "/public.jpg?static=1'>";
+    const path = "/Hello world.txt";
+    const contents = "<img src='" + this.origin + "/public.jpg?static=1'>";
 
     // we use an img tag instead of a markdown image because for
     // some reason the version of Pandoc running on Blot's CI server
     // creates <embed>'s instead of <img> for certain URLs
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // verify the image was not cached
     expect(entry.html).not.toContain("/_image_cache/");
@@ -529,22 +529,22 @@ describe("build", function () {
   });
 
   describe("'updated' and contentHash", function () {
-    var Entry = require("../../models/entry");
-    var moment = require("moment");
+    const Entry = require("../../models/entry");
+    const moment = require("moment");
 
-    var setEntry = async (blogID, path, entry) => {
+    const setEntry = async (blogID, path, entry) => {
       await Entry.set(blogID, path, entry);
     };
 
     // Builds a file already in the blog's folder, leaving its mtime alone
-    var buildExisting = buildEntry;
+    const buildExisting = buildEntry;
 
     it("takes 'updated' from the file's mtime to the millisecond", async function () {
-      var path = "/updated-precise.txt";
+      const path = "/updated-precise.txt";
 
       await put(this.blog.id, path, "Some content", 1700000000123);
 
-      var entry = await buildExisting(this.blog, path);
+      const entry = await buildExisting(this.blog, path);
 
       expect(entry.updated).toEqual(1700000000123);
       expect(entry.updated).toEqual(
@@ -553,16 +553,19 @@ describe("build", function () {
     });
 
     it("hashes the SHA-1 of the source's bytes, from the index without reading the file", async function () {
-      var crypto = require("crypto");
-      var path = "/hash-once.txt";
-      var contents = "Hash me";
+      const crypto = require("crypto");
+      const path = "/hash-once.txt";
+      const contents = "Hash me";
 
       await folder.write(this.blog.id, path, contents);
 
-      var blogID = this.blog.id;
-      var read = spyOn(folder, "createReadStream").and.callThrough();
-      var entry = await buildExisting(this.blog, path);
-      var sourceHash = crypto.createHash("sha1").update(contents).digest("hex");
+      const blogID = this.blog.id;
+      const read = spyOn(folder, "createReadStream").and.callThrough();
+      const entry = await buildExisting(this.blog, path);
+      const sourceHash = crypto
+        .createHash("sha1")
+        .update(contents)
+        .digest("hex");
 
       expect(entry.contentHash).toEqual(
         crypto
@@ -578,7 +581,7 @@ describe("build", function () {
     });
 
     it("fails to hash a source which is a directory", async function () {
-      var blog = this.blog;
+      const blog = this.blog;
 
       await folder.mkdir(blog.id, "/a-directory");
 
@@ -588,41 +591,41 @@ describe("build", function () {
     });
 
     it("keeps 'updated' unchanged when only the file's mtime changes", async function () {
-      var path = "/updated-mtime-only.txt";
-      var blog = this.blog;
+      const path = "/updated-mtime-only.txt";
+      const blog = this.blog;
 
       await folder.write(blog.id, path, "Same content");
 
-      var entry = await buildEntry(blog, path);
+      const entry = await buildEntry(blog, path);
 
       await setEntry(blog.id, path, entry);
 
       // Bump the file's mtime without touching its bytes - this
       // mirrors a Dropbox/Drive/iCloud reconnect or full resync
       // re-downloading an unchanged file.
-      var newMtime = new Date(Date.now() + 60 * 60 * 1000);
+      const newMtime = new Date(Date.now() + 60 * 60 * 1000);
       await put(blog.id, path, "Same content", newMtime.getTime());
 
-      var rebuiltEntry = await buildEntry(blog, path);
+      const rebuiltEntry = await buildEntry(blog, path);
 
       expect(rebuiltEntry.contentHash).toEqual(entry.contentHash);
       expect(rebuiltEntry.updated).toEqual(entry.updated);
     });
 
     it("changes 'updated' to the new mtime when the file's content changes", async function () {
-      var path = "/updated-content-changed.txt";
-      var blog = this.blog;
+      const path = "/updated-content-changed.txt";
+      const blog = this.blog;
 
       await folder.write(blog.id, path, "Original content");
 
-      var entry = await buildEntry(blog, path);
+      const entry = await buildEntry(blog, path);
 
       await setEntry(blog.id, path, entry);
 
-      var newMtime = new Date(Date.now() + 60 * 60 * 1000);
+      const newMtime = new Date(Date.now() + 60 * 60 * 1000);
       await put(blog.id, path, "Changed content", newMtime.getTime());
 
-      var rebuiltEntry = await buildEntry(blog, path);
+      const rebuiltEntry = await buildEntry(blog, path);
 
       expect(rebuiltEntry.contentHash).not.toEqual(entry.contentHash);
       expect(rebuiltEntry.updated).toEqual(moment.utc(newMtime).valueOf());

@@ -1,6 +1,6 @@
-var dirname = require("path").dirname;
-var resolve_path = require("path").resolve;
-var debug = require("debug")("blot:build:dependencies:resolve");
+const dirname = require("path").dirname;
+const resolve_path = require("path").resolve;
+const debug = require("debug")("blot:build:dependencies:resolve");
 
 function resolve(path, value) {
   if (!path || !value) return value;
@@ -13,7 +13,7 @@ function resolve(path, value) {
     return value;
   }
 
-  var folder = dirname(path);
+  let folder = dirname(path);
 
   if (!value) {
     debug(path, value, "is null");

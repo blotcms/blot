@@ -45,7 +45,7 @@ module.exports = ({
   // One queue per proxy. Entries are { host, score }, where score is the
   // score of the host's pending record, or null when it has none.
   function proxyQueue(target) {
-    let queue = new Map(); // host -> score
+    const queue = new Map(); // host -> score
     let isProcessing = false;
     let lastRequestTime = 0;
     let resolvers = [];

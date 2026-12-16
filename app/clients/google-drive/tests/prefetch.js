@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs-extra");
 const os = require("os");
 const path = require("path");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const { Readable } = require("stream");
 
 describe("google drive prefetch", function () {
@@ -23,23 +23,12 @@ describe("google drive prefetch", function () {
     dir = await fs.mkdtemp(path.join(os.tmpdir(), "prefetch-"));
     fetched = [];
     let n = 0;
-    const module = { exports: {} };
     const stubs = {
       "../../../helper/tempDir": () => dir,
       "../../../helper/guid": () => "file-" + n++,
       "./verifyContent": require("../util/verifyContent"),
     };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../util/prefetch"), "utf8"),
-      {
-        module,
-        exports: module.exports,
-        setTimeout,
-        clearTimeout,
-        require: (name) => (name in stubs ? stubs[name] : require(name)),
-      }
-    );
-    prefetch = module.exports;
+    prefetch = loadWithStubs(require.resolve("../util/prefetch"), stubs);
   });
 
   afterEach(async function () {

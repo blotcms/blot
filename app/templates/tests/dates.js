@@ -58,7 +58,7 @@ describe("date integration tests", function () {
 
     await Template.create(test.blog.id, templateName, {});
     const templates = await Template.getTemplateList(test.blog.id);
-    let templateId = templates.filter(({ name }) => name === templateName)[0]
+    const templateId = templates.filter(({ name }) => name === templateName)[0]
       .id;
     await Template.setView(templateId, view);
     await Blog.set(test.blog.id, { forceSSL: false, template: templateId });
@@ -84,9 +84,8 @@ describe("date integration tests", function () {
 
   // Create a webserver for testing remote files
   beforeEach(function (done) {
-    let server;
     const test = this;
-    server = Express();
+    const server = Express();
     server.use(function (req, res, next) {
       const _get = req.get;
       req.get = function (arg) {

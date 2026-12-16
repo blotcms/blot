@@ -5,18 +5,18 @@
 //
 // Usage: node scripts/user/list-paused-subscribers.js
 
-var each = require("../each/user");
-var Blog = require("../../app/models/blog");
+const each = require("../each/user");
+const Blog = require("../../app/models/blog");
 
-var found = [];
+const found = [];
 
 async function main() {
   await each(async function (user) {
     if (!user.subscription || !user.subscription.pause_collection) return;
 
-    var blogs = await Promise.all(
+    const blogs = await Promise.all(
       (user.blogs || []).map(async function (blogID) {
-        var blog = await Blog.get({ id: blogID });
+        const blog = await Blog.get({ id: blogID });
         return blog ? blog.domain || blog.handle : blogID + " (missing)";
       })
     );

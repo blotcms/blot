@@ -1,9 +1,9 @@
-var announce = require("./announce.js");
-var checkboxes = document.querySelectorAll(".plugin input[type=checkbox]");
+const announce = require("./announce.js");
+const checkboxes = document.querySelectorAll(".plugin input[type=checkbox]");
 
 // Shown above the form when a save fails, and read out by screen readers
 function showError(form, text) {
-  var box = document.querySelector("[data-autosave-error]");
+  let box = document.querySelector("[data-autosave-error]");
 
   if (!box) {
     box = document.createElement("div");
@@ -15,7 +15,7 @@ function showError(form, text) {
   }
 
   // Cleared first, so the same error a second time is read again
-  var span = box.querySelector("span");
+  const span = box.querySelector("span");
   span.textContent = "";
   setTimeout(function () {
     span.textContent = text;
@@ -38,7 +38,7 @@ function submitForm(form, onFail) {
 
   report("saving");
 
-  var xhr = new XMLHttpRequest();
+  const xhr = new XMLHttpRequest();
   // getAttribute, since a field named "action" shadows form.action
   xhr.open("POST", form.getAttribute("action") || window.location.href);
 
@@ -50,7 +50,7 @@ function submitForm(form, onFail) {
       return;
     }
 
-    var box = document.querySelector("[data-autosave-error]");
+    const box = document.querySelector("[data-autosave-error]");
     if (box) box.parentNode.removeChild(box);
     announce("Saved");
     report("saved");
@@ -87,7 +87,7 @@ function markPlugin(el) {
 if (checkboxes.length) {
   checkboxes.forEach(function (checkbox) {
     checkbox.addEventListener("change", function () {
-      var el = this;
+      const el = this;
 
       markPlugin(el);
 
@@ -96,7 +96,7 @@ if (checkboxes.length) {
       if (el.hasAttribute("data-reveal")) {
         el.setAttribute("aria-expanded", el.checked ? "true" : "false");
         if (el.checked) {
-          var field = el
+          const field = el
             .closest(".plugin")
             .querySelector(".pluginOptions input");
           if (field) field.focus();
@@ -117,7 +117,7 @@ if (checkboxes.length) {
 // closed select fires a change per key, so only the choice made once the
 // keys stop is saved.
 document.querySelectorAll("form[data-autosave]").forEach(function (form) {
-  var timer;
+  let timer;
   form.addEventListener("change", function (event) {
     if (!event.target.matches("input[type=radio], select")) return;
     clearTimeout(timer);

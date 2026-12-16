@@ -1,5 +1,5 @@
 describe("multiple blogs", function () {
-  var sync = require("../index");
+  const sync = require("../index");
 
   // Set up array of 20 test blogs before each test
   // and remove them afterwards
@@ -8,7 +8,7 @@ describe("multiple blogs", function () {
   // Locks held by a dead process expire after their TTL (10s) instead of
   // being freed by the OS, so retry until each one can be acquired.
   async function syncWhenFree(blogID) {
-    var deadline = Date.now() + 25 * 1000;
+    const deadline = Date.now() + 25 * 1000;
 
     for (;;) {
       try {
@@ -25,9 +25,9 @@ describe("multiple blogs", function () {
   it(
     "locks are freed when process dies",
     function (testDone) {
-      var child = require("child_process").fork(__dirname + "/kill");
-      var responses = 0;
-      var blogs = this.blogs;
+      const child = require("child_process").fork(__dirname + "/kill");
+      let responses = 0;
+      const blogs = this.blogs;
 
       blogs.forEach(function (blog) {
         child.send(blog.id);

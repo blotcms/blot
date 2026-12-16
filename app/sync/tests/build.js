@@ -144,11 +144,11 @@ describe("build", function () {
   });
 
   it("rebuilds dependent entries", async function (done) {
-    var path = "/post.txt";
-    var content = "![](/image.png)";
+    const path = "/post.txt";
+    const content = "![](/image.png)";
 
-    var imagePath = "/image.png";
-    var imageContent = await this.fake.image();
+    const imagePath = "/image.png";
+    const imageContent = await this.fake.image();
 
     const files = [
       { path, content },

@@ -1,19 +1,19 @@
 describe("user reads without a callback", function () {
-  var client = require("../../client");
-  var key = require("../key");
-  var getById = require("../getById");
-  var getByEmail = require("../getByEmail");
-  var getAllIds = require("../getAllIds");
-  var hashPassword = require("../hashPassword");
-  var checkPassword = require("../checkPassword");
-  var generateAccessToken = require("../generateAccessToken");
-  var checkAccessToken = require("../checkAccessToken");
+  const client = require("../../client");
+  const key = require("../key");
+  const getById = require("../getById");
+  const getByEmail = require("../getByEmail");
+  const getAllIds = require("../getAllIds");
+  const hashPassword = require("../hashPassword");
+  const checkPassword = require("../checkPassword");
+  const generateAccessToken = require("../generateAccessToken");
+  const checkAccessToken = require("../checkAccessToken");
 
-  var uid = "user_promise_forms_test";
-  var email = "promise-forms@example.com";
+  const uid = "user_promise_forms_test";
+  const email = "promise-forms@example.com";
 
   async function expectRejection(promise, message) {
-    var error;
+    let error;
     try {
       await promise;
     } catch (err) {
@@ -29,7 +29,7 @@ describe("user reads without a callback", function () {
   });
 
   it("returns promises for lookups", async function () {
-    var passwordHash = await hashPassword("correct horse");
+    const passwordHash = await hashPassword("correct horse");
     await client.sAdd(key.uids, uid);
     await client.set(key.email(email), uid);
     await client.set(
@@ -50,7 +50,7 @@ describe("user reads without a callback", function () {
   });
 
   it("returns promises for access tokens, which can be used once", async function () {
-    var token = await generateAccessToken({ uid: uid });
+    const token = await generateAccessToken({ uid: uid });
     expect(await checkAccessToken(token)).toBe(uid);
     await expectRejection(checkAccessToken(token), "Invalid access token");
   });

@@ -1,10 +1,10 @@
 describe("title parser", function () {
-  var cheerio = require("cheerio");
-  var Title = require("../title");
+  const cheerio = require("cheerio");
+  const Title = require("../title");
 
   beforeEach(function () {
     this.title = function (html, path) {
-      var $ = cheerio.load(html, { decodeEntities: false }, false);
+      const $ = cheerio.load(html, { decodeEntities: false }, false);
       return Title($, path || "/Hello.txt");
     };
   });

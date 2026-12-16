@@ -5,10 +5,10 @@
 
 module.exports = function Is(doThis) {
   return function () {
-    var args = Array.prototype.slice.call(arguments);
-    var expected = args.slice(-1)[0];
-    var inputs = args.slice(0, -1);
-    var result = doThis.apply(this, inputs);
+    const args = Array.prototype.slice.call(arguments);
+    const expected = args.slice(-1)[0];
+    const inputs = args.slice(0, -1);
+    const result = doThis.apply(this, inputs);
 
     expect(expected).toEqual(
       result,

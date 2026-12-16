@@ -5,13 +5,13 @@
 describe("git client push and the sync", function () {
   require("./setup")({ clone: false, client: true });
 
-  var client = require("../../../models/client");
-  var lock = require("../../../helper/lock");
-  var database = require("../database");
-  var write = require("../write");
-  var helpers = require("./setup/helpers");
+  const client = require("../../../models/client");
+  const lock = require("../../../helper/lock");
+  const database = require("../database");
+  const write = require("../write");
+  const helpers = require("./setup/helpers");
 
-  var ALARM = "alarm:due:git-follow-up-sync";
+  const ALARM = "alarm:due:git-follow-up-sync";
 
   function sleep(ms) {
     return new Promise(function (resolve) {
@@ -25,8 +25,8 @@ describe("git client push and the sync", function () {
   }
 
   it("starts no sync for a push which is refused", async function () {
-    var local = this.local;
-    var syncs = watchSyncs();
+    const local = this.local;
+    const syncs = watchSyncs();
 
     await local.git(["checkout", "--quiet", "-b", "feature"]);
     await local.commitFiles({ "/refused.txt": "Refused" });
@@ -40,16 +40,16 @@ describe("git client push and the sync", function () {
   });
 
   it("starts one sync for two pushes from the same base, and only the winner's", async function () {
-    var local = this.local;
-    var other = await local.cloneAgain();
+    const local = this.local;
+    const other = await local.cloneAgain();
 
     await local.writeAndPush("/first.txt", "First");
     await other.pull();
     await other.commitFiles({ "/other.txt": "Other" });
     await local.commitFiles({ "/second.txt": "Second" });
 
-    var syncs = watchSyncs();
-    var results = await Promise.all([local.tryPush(), other.tryPush()]);
+    const syncs = watchSyncs();
+    const results = await Promise.all([local.tryPush(), other.tryPush()]);
 
     // One of them has to lose
     expect(
@@ -68,10 +68,10 @@ describe("git client push and the sync", function () {
   });
 
   it("writes the follow-up before the client is told, and takes it back once synced", async function () {
-    var local = this.local;
-    var blogID = this.blog.id;
-    var original = database.getApplied;
-    var seen = [];
+    const local = this.local;
+    const blogID = this.blog.id;
+    const original = database.getApplied;
+    const seen = [];
 
     spyOn(database, "getApplied").and.callFake(function () {
       // The sync is running, so the push has been acknowledged by now
@@ -91,8 +91,8 @@ describe("git client push and the sync", function () {
   });
 
   it("leaves a follow-up which was already waiting", async function () {
-    var blogID = this.blog.id;
-    var due = Date.now() + 60 * 60 * 1000;
+    const blogID = this.blog.id;
+    const due = Date.now() + 60 * 60 * 1000;
 
     await client.zAdd(ALARM, { score: due, value: blogID });
     await this.local.commitFiles({ "/waiting.txt": "Waiting" });
@@ -105,10 +105,10 @@ describe("git client push and the sync", function () {
   });
 
   it("fails the push, and moves nothing, when the follow-up can't be written", async function () {
-    var local = this.local;
-    var syncs = watchSyncs();
-    var before = await local.remoteHead();
-    var multi = client.multi;
+    const local = this.local;
+    const syncs = watchSyncs();
+    const before = await local.remoteHead();
+    const multi = client.multi;
 
     // Only the follow-up is written with a transaction on the way to "ok"
     spyOn(client, "multi").and.callFake(function () {
@@ -119,7 +119,7 @@ describe("git client push and the sync", function () {
 
     await local.commitFiles({ "/unrecorded.txt": "Unrecorded" });
 
-    var refused = await local.tryPush();
+    const refused = await local.tryPush();
 
     expect(refused.code).not.toBe(0);
     expect(refused.stderr).toContain("could not record the push");
@@ -132,13 +132,13 @@ describe("git client push and the sync", function () {
   });
 
   it("makes Blot's own write wait while the refs are locked", async function () {
-    var local = this.local;
-    var held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
+    const local = this.local;
+    const held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
       ttl: 10000,
       heartbeat: 3000,
     });
-    var written = false;
-    var writing = write(this.blog.id, "/from-blot.txt", "From Blot").then(
+    let written = false;
+    const writing = write(this.blog.id, "/from-blot.txt", "From Blot").then(
       function () {
         written = true;
       }
@@ -158,16 +158,16 @@ describe("git client push and the sync", function () {
   });
 
   it("makes a user's push wait while the refs are locked, then applies it", async function () {
-    var local = this.local;
-    var held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
+    const local = this.local;
+    const held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
       ttl: 10000,
       heartbeat: 3000,
     });
-    var pushed = false;
+    let pushed = false;
 
     await local.commitFiles({ "/from-user.txt": "From the user" });
 
-    var pushing = local.tryPush().then(function (result) {
+    const pushing = local.tryPush().then(function (result) {
       pushed = true;
       return result;
     });
@@ -192,8 +192,8 @@ describe("git client push and the sync", function () {
   it(
     "gives up with a message if the refs stay locked",
     async function () {
-      var local = this.local;
-      var held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
+      const local = this.local;
+      const held = await lock("blog:" + this.blog.id + ":git:ref-lock", {
         ttl: 30000,
         heartbeat: 10000,
       });
@@ -201,7 +201,7 @@ describe("git client push and the sync", function () {
       await local.commitFiles({ "/locked-out.txt": "Locked out" });
 
       try {
-        var refused = await local.tryPush();
+        const refused = await local.tryPush();
 
         expect(refused.code).not.toBe(0);
         expect(refused.stderr).toContain(

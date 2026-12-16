@@ -1,11 +1,11 @@
-var key = require("./key");
-var client = require("../client");
-var deserialize = require("./util/deserialize");
-var metadataModel = require("./metadataModel");
+const key = require("./key");
+const client = require("../client");
+const deserialize = require("./util/deserialize");
+const metadataModel = require("./metadataModel");
 
 module.exports = async function getMetadata(id) {
-  var metadata = await client.hGetAll(key.metadata(id));
-  var rawHasFields = metadata && Object.keys(metadata).length > 0;
+  let metadata = await client.hGetAll(key.metadata(id));
+  const rawHasFields = metadata && Object.keys(metadata).length > 0;
 
   if (!rawHasFields) {
     const err = new Error("No template: " + id);
@@ -15,7 +15,7 @@ module.exports = async function getMetadata(id) {
 
   metadata = deserialize(metadata, metadataModel);
 
-  var metadataHasFields = metadata && Object.keys(metadata).length > 0;
+  const metadataHasFields = metadata && Object.keys(metadata).length > 0;
 
   if (!metadataHasFields) {
     const err = new Error("No template: " + id);

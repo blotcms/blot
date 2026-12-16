@@ -1,12 +1,12 @@
-var client = require("../client");
-var ensure = require("../../helper/ensure");
-var key = require("./key");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const key = require("./key");
 
 // Resolves to the number of URLs removed
 async function unignore(blogID, url) {
   ensure(blogID, "string").and(url, "string");
 
-  var ignoreKey = key.ignore(blogID);
+  const ignoreKey = key.ignore(blogID);
 
   ensure(ignoreKey, "string");
 

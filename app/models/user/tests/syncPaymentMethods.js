@@ -1,11 +1,11 @@
-var syncPaymentMethods = require("../syncPaymentMethods");
-var User = require("../index");
+const syncPaymentMethods = require("../syncPaymentMethods");
+const User = require("../index");
 
 // A fake Stripe client. Specs override customers.retrieveSubscription and
 // customers.listCards, named for what they fake: the subscription is read
 // with subscriptions.retrieve and the legacy cards with customers.listSources.
 function baseStripeClient(overrides) {
-  var customers = Object.assign(
+  const customers = Object.assign(
     {
       retrieveSubscription: jasmine
         .createSpy("retrieveSubscription")
@@ -33,7 +33,7 @@ function baseStripeClient(overrides) {
     }),
     subscriptions: {
       retrieve: async function (subscriptionId) {
-        var subscription = await customers.retrieveSubscription(
+        const subscription = await customers.retrieveSubscription(
           "cus_123",
           subscriptionId
         );
@@ -56,13 +56,13 @@ describe("user syncPaymentMethods", function () {
   });
 
   it("returns an empty list and does not call Stripe for a user without a Stripe customer", async function () {
-    var paymentMethods = await syncPaymentMethods(this.user);
+    const paymentMethods = await syncPaymentMethods(this.user);
     expect(paymentMethods).toEqual([]);
   });
 
   describe("with a Stripe customer", function () {
     beforeEach(async function () {
-      var test = this;
+      const test = this;
 
       await User.set(this.user.uid, {
         subscription: { id: "sub_123", customer: "cus_123" },
@@ -72,7 +72,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("caches payment methods from Stripe, marking the customer's default", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -115,9 +115,9 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var test = this;
+      const test = this;
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(paymentMethods.length).toBe(2);
       expect(paymentMethods[0]).toEqual(
@@ -135,12 +135,12 @@ describe("user syncPaymentMethods", function () {
         })
       );
 
-      var user = await User.getById(test.user.uid);
+      const user = await User.getById(test.user.uid);
       expect(user.paymentMethods.length).toBe(2);
     });
 
     it("prefers the subscription-level default over the customer-level default", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -191,7 +191,7 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(
         paymentMethods.find(function (pm) {
@@ -206,7 +206,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("treats a missing subscription as having no override, falling back to the customer default", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -220,7 +220,7 @@ describe("user syncPaymentMethods", function () {
           retrieveSubscription: jasmine
             .createSpy("retrieveSubscription")
             .and.callFake(function (customerId, subscriptionId) {
-              var notFound = new Error("No such subscription");
+              const notFound = new Error("No such subscription");
               notFound.code = "resource_missing";
               return Promise.reject(notFound);
             }),
@@ -247,12 +247,12 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
       expect(paymentMethods[0].isDefault).toBe(true);
     });
 
     it("propagates a non-resource_missing error from the subscription fetch instead of silently falling back", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -284,7 +284,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("honors a subscription-level legacy default_source over the customer's default", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -331,7 +331,7 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(
         paymentMethods.find(function (pm) {
@@ -346,7 +346,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("follows has_more to fetch every page of legacy cards", async function () {
-      var pageOne = {
+      const pageOne = {
         data: [
           {
             id: "card_1",
@@ -358,7 +358,7 @@ describe("user syncPaymentMethods", function () {
         ],
         has_more: true,
       };
-      var pageTwo = {
+      const pageTwo = {
         data: [
           {
             id: "card_2",
@@ -371,7 +371,7 @@ describe("user syncPaymentMethods", function () {
         has_more: false,
       };
 
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -394,7 +394,7 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(paymentMethods.length).toBe(2);
       expect(
@@ -405,7 +405,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("follows has_more to fetch every page of payment methods", async function () {
-      var pageOne = {
+      const pageOne = {
         data: [
           {
             id: "pm_1",
@@ -419,7 +419,7 @@ describe("user syncPaymentMethods", function () {
         ],
         has_more: true,
       };
-      var pageTwo = {
+      const pageTwo = {
         data: [
           {
             id: "pm_2",
@@ -434,7 +434,7 @@ describe("user syncPaymentMethods", function () {
         has_more: false,
       };
 
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -457,7 +457,7 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(paymentMethods.length).toBe(2);
       expect(
@@ -468,7 +468,7 @@ describe("user syncPaymentMethods", function () {
     });
 
     it("includes every legacy card, marking only the default source as default", async function () {
-      var stripeClient = baseStripeClient({
+      const stripeClient = baseStripeClient({
         customers: {
           retrieve: jasmine
             .createSpy("retrieve")
@@ -506,7 +506,7 @@ describe("user syncPaymentMethods", function () {
 
       syncPaymentMethods._setStripeClient(stripeClient);
 
-      var paymentMethods = await syncPaymentMethods(this.user);
+      const paymentMethods = await syncPaymentMethods(this.user);
 
       expect(paymentMethods.length).toBe(2);
       expect(paymentMethods).toEqual(

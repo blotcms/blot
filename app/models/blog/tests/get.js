@@ -1,7 +1,7 @@
 describe("Blog.get", function () {
-  var get = require("../get");
-  var key = require("../key");
-  var client = require("../../client");
+  const get = require("../get");
+  const key = require("../key");
+  const client = require("../../client");
 
   global.test.blog();
 

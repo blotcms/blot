@@ -6,9 +6,9 @@
 describe("git client sync: history", function () {
   require("./setup")({ clone: false, client: true });
 
-  var Entry = require("../../../models/entry");
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const Entry = require("../../../models/entry");
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
   afterEach(async function () {
     await this.local.expectSynced();
@@ -21,11 +21,11 @@ describe("git client sync: history", function () {
   it(
     "syncs 200 files in a single push, and builds their entries",
     async function () {
-      var files = {};
-      var paths = [];
+      const files = {};
+      const paths = [];
 
-      for (var i = 0; i < 200; i++) {
-        var path = "/bulk/" + (i % 10) + "/file-" + i + ".txt";
+      for (let i = 0; i < 200; i++) {
+        const path = "/bulk/" + (i % 10) + "/file-" + i + ".txt";
         paths.push(path);
         files[path] = "File number " + i;
       }
@@ -35,7 +35,7 @@ describe("git client sync: history", function () {
 
       expect(Object.keys(await helpers.blogFiles(this)).length).toBe(200);
 
-      var built = await entries(this.blog.id, paths);
+      const built = await entries(this.blog.id, paths);
 
       expect(built.length).toBe(200);
       expect(
@@ -48,7 +48,7 @@ describe("git client sync: history", function () {
   );
 
   it("removes every file in a single push", async function () {
-    var one = "/one.txt";
+    const one = "/one.txt";
 
     await this.local.commitFiles({
       [one]: "One",
@@ -76,7 +76,7 @@ describe("git client sync: history", function () {
   });
 
   it("handles a revert commit", async function () {
-    var path = "/reverted.txt";
+    const path = "/reverted.txt";
 
     await this.local.writeAndPush(path, "Added, then reverted");
     expect(await helpers.blogHas(this, path)).toBe(true);
@@ -94,7 +94,7 @@ describe("git client sync: history", function () {
       "Before the empty commit"
     );
 
-    var before = await helpers.blogFiles(this);
+    const before = await helpers.blogFiles(this);
 
     await this.local.commit("Nothing changed", { allowEmpty: true });
     await this.local.push();
@@ -123,7 +123,7 @@ describe("git client sync: history", function () {
     ]);
 
     // A plain push is refused, a forced one is not
-    var refused = await this.local.tryPush();
+    const refused = await this.local.tryPush();
     expect(refused.code).not.toBe(0);
 
     await this.local.push(["--force", "origin", "master"]);
@@ -160,7 +160,7 @@ describe("git client sync: history", function () {
   });
 
   it("accepts a pushed tag, and does not change the blog for it", async function () {
-    var local = this.local;
+    const local = this.local;
 
     await local.writeAndPush("/before-tag.txt", "Before the tag");
     await local.git(["tag", "light"]);
@@ -172,11 +172,11 @@ describe("git client sync: history", function () {
       "annotated",
     ]);
 
-    var pushed = await local.tryPush(["origin", "light", "annotated"]);
+    const pushed = await local.tryPush(["origin", "light", "annotated"]);
 
     expect(pushed.code).toBe(0);
 
-    var tags = (await local.git(["ls-remote", "--tags", "origin"])).stdout;
+    const tags = (await local.git(["ls-remote", "--tags", "origin"])).stdout;
 
     expect(tags).toContain("refs/tags/light");
     expect(tags).toContain("refs/tags/annotated");

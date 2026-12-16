@@ -1,11 +1,11 @@
-var ensure = require("../../helper/ensure");
-var type = require("../../helper/type");
+const ensure = require("../../helper/ensure");
+const type = require("../../helper/type");
 
-var redis = require("../client");
-var entryKey = require("./key").entry;
-var codec = require("./codec");
+const redis = require("../client");
+const entryKey = require("./key").entry;
+const codec = require("./codec");
 
-var Entry = require("./instance");
+const Entry = require("./instance");
 
 // Entries are read in full, so one MGET over a whole catalog (e.g. every
 // entry of a blog, for archives) returns tens of MB that are then parsed
@@ -19,7 +19,7 @@ var Entry = require("./instance");
 // (blotcms/blot#2041). On the current host the same catalog reads in 10-17ms
 // at 10 to 100 per MGET with no stalls (render-probe --sweep, 8 Oct 2026), so
 // 25 is kept only to keep each parse short on large catalogs.
-var BATCH_SIZE = 25;
+let BATCH_SIZE = 25;
 
 // async get(blogID, entryIDs, [fields])
 //
@@ -35,7 +35,7 @@ var BATCH_SIZE = 25;
 async function get(blogID, entryIDs) {
   ensure(blogID, "string");
 
-  var single = false;
+  let single = false;
 
   // Empty list of entry IDs, leave now!
   if (type(entryIDs, "array") && !entryIDs.length) {
@@ -54,7 +54,7 @@ async function get(blogID, entryIDs) {
 
   ensure(entryIDs, "array");
 
-  var entries;
+  let entries;
 
   try {
     entries = await readInBatches(entryIDs);
@@ -71,13 +71,13 @@ async function get(blogID, entryIDs) {
 // Resolves the entries that exist, in the order requested. Rejects if any
 // batch fails, so a partial list is never mistaken for the whole one.
 async function readInBatches(keys) {
-  var entries = [];
+  const entries = [];
 
-  for (var i = 0; i < keys.length; i += BATCH_SIZE) {
+  for (let i = 0; i < keys.length; i += BATCH_SIZE) {
     // Let other requests run before the next batch is read and parsed
     if (i > 0) await new Promise(setImmediate);
 
-    var values = (await redis.mGet(keys.slice(i, i + BATCH_SIZE))) || [];
+    const values = (await redis.mGet(keys.slice(i, i + BATCH_SIZE))) || [];
 
     values.forEach(function (value) {
       if (value) entries.push(new Entry(codec.decode(value)));

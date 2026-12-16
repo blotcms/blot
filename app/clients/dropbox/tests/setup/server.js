@@ -1,9 +1,9 @@
-var Express = require("express");
+const Express = require("express");
 
 module.exports = {
   start: function attempt(done) {
-    var port = 10000 + Math.round(Math.random() * 10000);
-    var mount = "/clients/dropbox";
+    const port = 10000 + Math.round(Math.random() * 10000);
+    const mount = "/clients/dropbox";
     this.server = Express()
       .use(mount, require("../../index").site_routes)
       .listen(port, function (err) {

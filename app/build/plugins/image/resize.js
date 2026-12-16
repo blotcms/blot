@@ -1,15 +1,15 @@
-var debug = require("debug")("blot:entry:build:plugins:images");
-var sandbox = require("../../../sandbox");
-var ensure = require("../../../helper/ensure");
-var tempDir = require("../../../helper/tempDir")();
-var fs = require("fs-extra");
-var { v4: uuid } = require("uuid");
-var extname = require("path").extname;
-var hashBuffer = require("../../../helper/transformer/hash").buffer;
+const debug = require("debug")("blot:entry:build:plugins:images");
+const sandbox = require("../../../sandbox");
+const ensure = require("../../../helper/ensure");
+const tempDir = require("../../../helper/tempDir")();
+const fs = require("fs-extra");
+const { v4: uuid } = require("uuid");
+const extname = require("path").extname;
+const hashBuffer = require("../../../helper/transformer/hash").buffer;
 
 // We don't do .gif because sharp cannot handle animated
 // gifs at the moment. Perhaps in future...
-var RESIZE_EXTENSION_WHITELIST = [".jpg", ".jpeg", ".png"];
+const RESIZE_EXTENSION_WHITELIST = [".jpg", ".jpeg", ".png"];
 
 // Resolves to the image's info. With thumbnails, the arguments of the
 // sandbox's thumbnail job (build/thumbnail/seed.js), the resize job also makes
@@ -22,9 +22,9 @@ var RESIZE_EXTENSION_WHITELIST = [".jpg", ".jpeg", ".png"];
 async function resize(path, thumbnails) {
   ensure(path, "string");
 
-  var output = tempDir + uuid();
-  var extension = extname(path).toLowerCase();
-  var withThumbnails = thumbnails !== undefined;
+  const output = tempDir + uuid();
+  const extension = extname(path).toLowerCase();
+  const withThumbnails = thumbnails !== undefined;
 
   // Since this image is not one we can resize, we fetch
   // its dimensions and continue...
@@ -44,11 +44,11 @@ async function resize(path, thumbnails) {
   if (withThumbnails) args.thumbnail = thumbnails;
 
   const result = await sandbox.run("resize", args, { path: path });
-  var info = result.meta;
+  let info = result.meta;
 
   if (!info || !result.outputs.length) throw "No info";
 
-  var thumbnail = null;
+  let thumbnail = null;
 
   // Not part of the image's info, which is stored as the image's result
   if (info.thumbnail) {

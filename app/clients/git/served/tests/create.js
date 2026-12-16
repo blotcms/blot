@@ -4,19 +4,19 @@
 describe("git store: new-folder setup", function () {
   require("../../tests/setup")({ setClientToGit: false, clone: false });
 
-  var fs = require("fs-extra");
-  var util = require("util");
-  var childProcess = require("child_process");
-  var storage = require("../../../../storage/folder");
-  var folder = require("../../tests/setup/folder");
-  var Client = require("../../tests/setup/client");
-  var database = require("../../database");
-  var context = require("../context");
-  var setClientToGit = util.promisify(
+  const fs = require("fs-extra");
+  const util = require("util");
+  const childProcess = require("child_process");
+  const storage = require("../../../../storage/folder");
+  const folder = require("../../tests/setup/folder");
+  const Client = require("../../tests/setup/client");
+  const database = require("../../database");
+  const context = require("../context");
+  const setClientToGit = util.promisify(
     require("../../tests/setup/setClientToGit")
   );
-  var { manifest } = require("../../store");
-  var { verifyImport } = require("../../store/import");
+  const { manifest } = require("../../store");
+  const { verifyImport } = require("../../store/import");
 
   async function connect(ctx) {
     ctx.repoUrl = await setClientToGit(ctx.user, ctx.blog, ctx.server.port);
@@ -41,13 +41,13 @@ describe("git store: new-folder setup", function () {
 
     spyOn(storage, "ensureLocal").and.callThrough();
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(storage.ensureLocal).not.toHaveBeenCalled();
     expect(await folder.has(this.blog.id, "/.git")).toBe(false);
 
-    var current = await manifest.read(this.stores[this.blog.id]);
-    var master = await local.remoteHead();
+    const current = await manifest.read(this.stores[this.blog.id]);
+    const master = await local.remoteHead();
 
     expect(current.refs["refs/heads/master"]).toBe(master);
     expect(await database.getApplied(this.blog.id)).toBe(master);
@@ -74,7 +74,7 @@ describe("git store: new-folder setup", function () {
   });
 
   it("makes an initial commit for an empty folder", async function () {
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(
       (await local.git(["log", "--format=%s", "master"])).stdout.trim()
@@ -87,8 +87,8 @@ describe("git store: new-folder setup", function () {
   it("leaves the store empty when recording the setup fails, so a retry works", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
 
-    var setApplied = database.setApplied;
-    var failed = false;
+    const setApplied = database.setApplied;
+    let failed = false;
 
     spyOn(database, "setApplied").and.callFake(async function () {
       if (failed) return setApplied.apply(database, arguments);
@@ -96,7 +96,7 @@ describe("git store: new-folder setup", function () {
       throw new Error("Redis is down");
     });
 
-    var first = await setClientToGit(
+    const first = await setClientToGit(
       this.user,
       this.blog,
       this.server.port
@@ -108,7 +108,7 @@ describe("git store: new-folder setup", function () {
     expect(first).not.toBe(null);
     expect(await isEmpty(this)).toBe(true);
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect((await local.read("/first.txt")).toString()).toBe("Hello");
     expect(
@@ -119,16 +119,16 @@ describe("git store: new-folder setup", function () {
   it("records the first commit as applied before the store has it, so a setup killed after the swap leaves the first sync its base", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
 
-    var ctx = this;
-    var setApplied = database.setApplied;
-    var emptyWhenRecorded = null;
+    const ctx = this;
+    const setApplied = database.setApplied;
+    let emptyWhenRecorded = null;
 
     spyOn(database, "setApplied").and.callFake(async function () {
       if (emptyWhenRecorded === null) emptyWhenRecorded = await isEmpty(ctx);
       return setApplied.apply(database, arguments);
     });
 
-    var local = await connect(this);
+    const local = await connect(this);
 
     expect(emptyWhenRecorded).toBe(true);
     expect(await database.getApplied(this.blog.id)).toBe(
@@ -139,14 +139,14 @@ describe("git store: new-folder setup", function () {
   it("stops a setup whose lock a disconnect seized, leaving the store empty", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
 
-    var controller = new AbortController();
-    var stub = {
+    const controller = new AbortController();
+    const stub = {
       signal: controller.signal,
       status: function () {},
       log: function () {},
     };
 
-    var err = await require("../create")(this.blog, stub, {
+    const err = await require("../create")(this.blog, stub, {
       beforeSave: async function () {
         controller.abort(
           Object.assign(new Error("Sync cancelled: disconnect"), {
@@ -167,10 +167,10 @@ describe("git store: new-folder setup", function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
     await connect(this);
 
-    var store = this.stores[this.blog.id];
-    var before = await manifest.read(store);
+    const store = this.stores[this.blog.id];
+    const before = await manifest.read(store);
 
-    var failed = await setClientToGit(
+    const failed = await setClientToGit(
       this.user,
       this.blog,
       this.server.port
@@ -185,7 +185,7 @@ describe("git store: new-folder setup", function () {
       "already has a repository in the git store"
     );
 
-    var after = await manifest.read(store);
+    const after = await manifest.read(store);
     expect(after.seq).toBe(before.seq);
     expect(after.refs).toEqual(before.refs);
   });
@@ -193,7 +193,7 @@ describe("git store: new-folder setup", function () {
   it("leaves the store empty when it fails before the import", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
 
-    var spawn = childProcess.spawn;
+    const spawn = childProcess.spawn;
     spyOn(childProcess, "spawn").and.callFake(
       function (command, args, options) {
         if (command === "git" && args.indexOf("fast-import") !== -1) {
@@ -203,7 +203,7 @@ describe("git store: new-folder setup", function () {
       }
     );
 
-    var failed = await setClientToGit(
+    const failed = await setClientToGit(
       this.user,
       this.blog,
       this.server.port
@@ -217,10 +217,10 @@ describe("git store: new-folder setup", function () {
   });
 
   it("never sets up over a repository the blog has, or takes it back", async function () {
-    var local = await connect(this);
-    var master = await local.remoteHead();
+    const local = await connect(this);
+    const master = await local.remoteHead();
 
-    var again = await require("../../create")(this.blog).then(
+    const again = await require("../../create")(this.blog).then(
       () => null,
       (err) => err
     );

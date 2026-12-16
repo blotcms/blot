@@ -19,7 +19,7 @@ describe("template", function () {
   });
 
   it("sets a template's metadata", async function () {
-    var updates = { description: "A test template description" };
+    const updates = { description: "A test template description" };
     await setMetadata(this.template.id, updates);
     const template = await getMetadata(this.template.id);
     expect(template.description).toEqual(updates.description);
@@ -27,15 +27,15 @@ describe("template", function () {
 
   it("updates the cache ID of the blog which has the template installed after updating", async function () {
     await setBlog(this.blog.id, { template: this.template.id });
-    var initialCacheID = (await getBlog({ id: this.blog.id })).cacheID;
-    var updates = { description: "Updated template description" };
+    const initialCacheID = (await getBlog({ id: this.blog.id })).cacheID;
+    const updates = { description: "Updated template description" };
     await setMetadata(this.template.id, updates);
     const blog = await getBlog({ id: this.template.owner });
     expect(blog.cacheID).not.toEqual(initialCacheID);
   });
 
   it("leaves the owner blog's cache ID alone when the template is not installed", async function () {
-    var initialCacheID = (await getBlog({ id: this.blog.id })).cacheID;
+    const initialCacheID = (await getBlog({ id: this.blog.id })).cacheID;
     await setMetadata(this.template.id, { description: "Not installed" });
     const blog = await getBlog({ id: this.template.owner });
     expect(blog.cacheID).toEqual(initialCacheID);
@@ -86,7 +86,7 @@ describe("template", function () {
   });
 
   it("it will inject the font styles when you simply supply an id", async function () {
-    var updates = { locals: { body_font: { id: "system-sans" } } };
+    const updates = { locals: { body_font: { id: "system-sans" } } };
     await setMetadata(this.template.id, updates);
     const { locals } = await getMetadata(this.template.id);
     const { body_font } = locals;
@@ -99,7 +99,7 @@ describe("template", function () {
   });
 
   it("it will inject the syntax highlighter styles when you simply supply an id", async function () {
-    var updates = { locals: { syntax_highlighter: { id: "agate" } } };
+    const updates = { locals: { syntax_highlighter: { id: "agate" } } };
     await setMetadata(this.template.id, updates);
     const { locals } = await getMetadata(this.template.id);
     const { syntax_highlighter } = locals;

@@ -1,8 +1,8 @@
-var key = require("./key");
-var client = require("../client");
-var ensure = require("../../helper/ensure");
-var getMultipleViews = require("./getMultipleViews");
-var getMetadata = require("./getMetadata");
+const key = require("./key");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const getMultipleViews = require("./getMultipleViews");
+const getMetadata = require("./getMetadata");
 
 // Resolves to { views, metadata }. Rejects with an ENOENT error when the
 // template has no metadata.

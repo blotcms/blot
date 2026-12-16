@@ -1,8 +1,8 @@
-var makeTeaser = require("../teaser");
+const makeTeaser = require("../teaser");
 
 describe("teaser parser", function () {
   function test(html, expected, expectedNewHTML, expectedMore) {
-    var teaser = makeTeaser(html) || html;
+    const teaser = makeTeaser(html) || html;
 
     it("generates a correct teaser for " + html, function () {
       expect(teaser).toEqual(expected);

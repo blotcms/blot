@@ -1,13 +1,13 @@
 describe("user", function () {
   global.test.user();
 
-  var User = require("..");
-  var client = require("../../client");
+  const User = require("..");
+  const client = require("../../client");
 
-  var email = require("../../../helper/email");
-  var scheduleWelcomeEmail = require("../scheduleWelcomeEmail");
-  var alarms = scheduleWelcomeEmail.alarm;
-  var DELAY = scheduleWelcomeEmail.WELCOME_EMAIL_DELAY_MS;
+  const email = require("../../../helper/email");
+  const scheduleWelcomeEmail = require("../scheduleWelcomeEmail");
+  const alarms = scheduleWelcomeEmail.alarm;
+  const DELAY = scheduleWelcomeEmail.WELCOME_EMAIL_DELAY_MS;
 
   function setUser(uid, updates) {
     return User.set(uid, updates);
@@ -47,8 +47,8 @@ describe("user", function () {
   });
 
   it("sets an alarm for two hours after the user was created", async function () {
-    var uid = this.user.uid;
-    var created = Date.now() - 60 * 1000;
+    const uid = this.user.uid;
+    const created = Date.now() - 60 * 1000;
 
     await setUser(uid, { created: created, welcomeEmailSent: false });
     await schedule(uid);
@@ -58,7 +58,7 @@ describe("user", function () {
   });
 
   it("cancels the alarm when the email was already sent", async function () {
-    var uid = this.user.uid;
+    const uid = this.user.uid;
 
     await setUser(uid, { created: Date.now(), welcomeEmailSent: false });
     await schedule(uid);
@@ -71,10 +71,10 @@ describe("user", function () {
   });
 
   it("sends once when the handler runs twice at the same time; the loser throws", async function () {
-    var uid = this.user.uid;
+    const uid = this.user.uid;
 
     await setUser(uid, { welcomeEmailSent: false });
-    var results = await Promise.allSettled([
+    const results = await Promise.allSettled([
       scheduleWelcomeEmail.handler(uid),
       scheduleWelcomeEmail.handler(uid),
     ]);
@@ -85,7 +85,7 @@ describe("user", function () {
   });
 
   it("is blocked by a stale sending claim only until it expires", async function () {
-    var uid = this.user.uid;
+    const uid = this.user.uid;
 
     await setUser(uid, { welcomeEmailSent: false });
     // A claim left by a process that died mid-send. Its TTL is long enough
@@ -93,7 +93,7 @@ describe("user", function () {
     // shortened below to stand in for the wait.
     await client.set(sentKey(uid), "1", { PX: 30 * 1000 });
 
-    var failed = false;
+    let failed = false;
     try {
       await scheduleWelcomeEmail.handler(uid);
     } catch (err) {
@@ -105,7 +105,7 @@ describe("user", function () {
     await client.pExpire(sentKey(uid), 100);
 
     // Retry until the claim has expired and the handler wins it
-    for (var i = 0; i < 100 && !this.sends.length; i++) {
+    for (let i = 0; i < 100 && !this.sends.length; i++) {
       await sleep(100);
       try {
         await scheduleWelcomeEmail.handler(uid);
@@ -120,7 +120,7 @@ describe("user", function () {
 
   describe("reconcile", function () {
     it("sets an alarm for a recent user without one", async function () {
-      var uid = this.user.uid;
+      const uid = this.user.uid;
 
       await setUser(uid, {
         created: Date.now() - 1000,
@@ -134,7 +134,7 @@ describe("user", function () {
     });
 
     it("sets nothing for a user who was already sent the email", async function () {
-      var uid = this.user.uid;
+      const uid = this.user.uid;
 
       await setUser(uid, {
         created: Date.now() - 1000,
@@ -148,7 +148,7 @@ describe("user", function () {
     });
 
     it("sets nothing for a user older than the window", async function () {
-      var uid = this.user.uid;
+      const uid = this.user.uid;
 
       await setUser(uid, {
         created: Date.now() - 10 * 24 * 60 * 60 * 1000,
@@ -163,7 +163,7 @@ describe("user", function () {
   });
 
   it("skips users who were already sent the email", async function () {
-    var uid = this.user.uid;
+    const uid = this.user.uid;
 
     await setUser(uid, { welcomeEmailSent: true });
     await scheduleWelcomeEmail.handler(uid);
@@ -178,8 +178,8 @@ describe("user", function () {
   });
 
   it("clears its claim when the send fails so a retry sends", async function () {
-    var uid = this.user.uid;
-    var sends = this.sends;
+    const uid = this.user.uid;
+    const sends = this.sends;
 
     await setUser(uid, { welcomeEmailSent: false });
 
@@ -187,7 +187,7 @@ describe("user", function () {
       throw new Error("mail is down");
     });
 
-    var failed = false;
+    let failed = false;
     try {
       await scheduleWelcomeEmail.handler(uid);
     } catch (err) {
@@ -209,7 +209,7 @@ describe("user", function () {
   });
 
   it("sends an overdue email when the alarm is polled", async function () {
-    var uid = this.user.uid;
+    const uid = this.user.uid;
 
     await setUser(uid, {
       created: Date.now() - 3 * 60 * 60 * 1000,

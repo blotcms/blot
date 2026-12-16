@@ -1,6 +1,6 @@
-var clfdate = require("../helper/clfdate");
-var { pipeline } = require("stream/promises");
-var s3 = require("./s3");
+const clfdate = require("../helper/clfdate");
+const { pipeline } = require("stream/promises");
+const s3 = require("./s3");
 
 // Sends an object in the storage bucket as the response, the way
 // res.sendFile sends a file: Range, If-None-Match and If-Modified-Since are
@@ -14,8 +14,8 @@ var s3 = require("./s3");
 
 // Formats a Cache-Control the way send (and so res.sendFile) does: maxAge is
 // milliseconds or a string like "1y", and is capped at a year.
-var MAX_MAXAGE = 31536000000;
-var UNITS = {
+const MAX_MAXAGE = 31536000000;
+const UNITS = {
   ms: 1,
   s: 1000,
   m: 60000,
@@ -28,7 +28,9 @@ var UNITS = {
 function toMilliseconds(value) {
   if (typeof value === "number") return value;
 
-  var match = /^\s*(-?\d*\.?\d+)\s*(ms|s|m|h|d|w|y)?\s*$/i.exec(String(value));
+  const match = /^\s*(-?\d*\.?\d+)\s*(ms|s|m|h|d|w|y)?\s*$/i.exec(
+    String(value)
+  );
 
   if (!match) return 0;
 
@@ -36,11 +38,11 @@ function toMilliseconds(value) {
 }
 
 function cacheControl(options) {
-  var maxAge = Math.min(
+  const maxAge = Math.min(
     Math.max(0, toMilliseconds(options.maxAge || 0)),
     MAX_MAXAGE
   );
-  var value = "public, max-age=" + Math.floor(maxAge / 1000);
+  let value = "public, max-age=" + Math.floor(maxAge / 1000);
 
   if (options.immutable) value += ", immutable";
 
@@ -62,8 +64,8 @@ function applyHeaders(res, headers) {
 async function sendObject(req, res, objectKey, options, hooks) {
   options = options || {};
 
-  var isHead = req.method === "HEAD";
-  var object;
+  const isHead = req.method === "HEAD";
+  let object;
 
   try {
     object = await s3.open(objectKey, {

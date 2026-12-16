@@ -1,5 +1,5 @@
-var extend = require("../../../helper/extend");
-var type = require("../../../helper/type");
+const extend = require("../../../helper/extend");
+const type = require("../../../helper/type");
 
 // Where one side of the merge has a bare `true` and the other a structured
 // value, promote the boolean to `{}` so `extend` deep-merges the object into
@@ -7,8 +7,8 @@ var type = require("../../../helper/type");
 // plugin: { katex: { css: true } } keeps the katex leaf).
 function reconcileBooleans(target, source) {
   Object.keys(source).forEach(function (key) {
-    var targetVal = target[key];
-    var sourceVal = source[key];
+    let targetVal = target[key];
+    const sourceVal = source[key];
 
     if (targetVal === true && type(sourceVal, "object")) {
       target[key] = {};

@@ -1,9 +1,9 @@
-var amountInWords = require("../../helper/amountInWords");
-var prettyDate = require("../../helper/prettyDate");
-var plans = require("../plans");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
-var markPaymentMethodExpiry = require("./paymentMethodExpiry");
-var deletionDates = require("./deletionDates");
+const amountInWords = require("../../helper/amountInWords");
+const prettyDate = require("../../helper/prettyDate");
+const plans = require("../plans");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
+const markPaymentMethodExpiry = require("./paymentMethodExpiry");
+const deletionDates = require("./deletionDates");
 
 module.exports = function extend(user) {
   // True if the user has set a password, false otherwise
@@ -18,15 +18,15 @@ module.exports = function extend(user) {
 
   user.pretty = {};
 
-  var subscription = user.subscription;
+  const subscription = user.subscription;
 
   if (subscription) {
     if (subscription.plan) {
       // Priced in the subscription's own currency, from the price list or
       // the Price: on a multi-currency Price the plan's amount is in USD.
       // Null for a price that can't be told, which shows no price.
-      var stripePlan = plans.fromSubscription(subscription);
-      var interval = stripePlan
+      const stripePlan = plans.fromSubscription(subscription);
+      const interval = stripePlan
         ? stripePlan.interval
         : subscription.plan.interval;
 
@@ -87,7 +87,7 @@ module.exports = function extend(user) {
   // PayPal only takes over from Stripe once it is ACTIVE, or suspended for
   // missed payments with the Stripe subscription over
   // (subscriptionLifecycle.paypalTakesOver).
-  var paypalIsCurrent = subscriptionLifecycle.paypalIsCurrent(user);
+  const paypalIsCurrent = subscriptionLifecycle.paypalIsCurrent(user);
 
   user.usesPaypal = paypalIsCurrent;
 
@@ -133,8 +133,8 @@ module.exports = function extend(user) {
     user.pretty.amount_in_words = amountInWords(quantity);
 
     // if the user has cancelled their subscription, next_billing_time will be null
-    var billing = user.paypal.billing_info || {};
-    var lastPayment = billing.last_payment && billing.last_payment.time;
+    const billing = user.paypal.billing_info || {};
+    const lastPayment = billing.last_payment && billing.last_payment.time;
 
     if (billing.next_billing_time) {
       user.pretty.expiry = prettyDate(
@@ -156,7 +156,7 @@ module.exports = function extend(user) {
   // A cancelled account closes when its paid period ends and Blot deletes
   // it a month later: the dates the cancel page, the closed account page
   // and the cancellation emails give
-  var cancelled = deletionDates.cancelled(user);
+  const cancelled = deletionDates.cancelled(user);
 
   if (cancelled) {
     user.pretty.closes = cancelled.closes;

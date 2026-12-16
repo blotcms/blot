@@ -11,7 +11,7 @@ module.exports = () => {
     this.buildAndCheck = async ({ path, contents }, expectedEntry) => {
       await global.test.folder.writeFiles(this.blog.id, { [path]: contents });
       const entry = await build(this.blog, path);
-      for (let key in expectedEntry)
+      for (const key in expectedEntry)
         expect(expectedEntry[key]).toEqual(entry[key]);
     };
   });

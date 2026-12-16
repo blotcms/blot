@@ -1,5 +1,5 @@
-var FALSY = ["", "no", "non", "not", "false", "off"];
-var type = require("./type");
+const FALSY = ["", "no", "non", "not", "false", "off"];
+const type = require("./type");
 
 module.exports = function (str) {
   if (str === undefined) return true;

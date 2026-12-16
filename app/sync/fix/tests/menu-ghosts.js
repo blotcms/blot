@@ -1,7 +1,7 @@
 describe("sync/fix/menu-ghosts", function () {
-  var Entry = require("../../../models/entry");
-  var Blog = require("../../../models/blog");
-  var fixMenuGhosts = require("../menu-ghosts");
+  const Entry = require("../../../models/entry");
+  const Blog = require("../../../models/blog");
+  const fixMenuGhosts = require("../menu-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
   const settle_fixMenuGhosts = (...args) =>
@@ -11,8 +11,8 @@ describe("sync/fix/menu-ghosts", function () {
     );
 
   it("does not touch the blog when the menu needs no changes", async function () {
-    var item = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
-    var blog = { id: "blog-id", menu: [item] };
+    const item = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({
@@ -31,14 +31,14 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("removes a menu item whose entry has been deleted", async function () {
-    var item = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
-    var blog = { id: "blog-id", menu: [item] };
+    const item = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({ id: "/gone", deleted: true });
     });
     // what is stored, before Fix() edits blog.menu in place
-    var stored = JSON.parse(JSON.stringify(blog.menu));
+    const stored = JSON.parse(JSON.stringify(blog.menu));
     spyOn(Blog, "get").and.callFake(async function (by) {
       return { id: blog.id, menu: stored };
     });
@@ -53,12 +53,12 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("keeps a menu item whose id does not correspond to any entry", async function () {
-    var item = {
+    const item = {
       id: "https://example.com",
       label: "External",
       url: "https://example.com",
     };
-    var blog = { id: "blog-id", menu: [item] };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve(undefined);
@@ -72,13 +72,13 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("updates a menu item's label, metadata and url to match its entry", async function () {
-    var item = {
+    const item = {
       id: "/foo",
       label: "Old label",
       url: "/old-url",
       metadata: { old: true },
     };
-    var blog = { id: "blog-id", menu: [item] };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({
@@ -89,7 +89,7 @@ describe("sync/fix/menu-ghosts", function () {
       });
     });
     // what is stored, before Fix() edits blog.menu in place
-    var stored = JSON.parse(JSON.stringify(blog.menu));
+    const stored = JSON.parse(JSON.stringify(blog.menu));
     spyOn(Blog, "get").and.callFake(async function (by) {
       return { id: blog.id, menu: stored };
     });
@@ -115,9 +115,14 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("removes a menu item that duplicates an entry already kept in the menu", async function () {
-    var first = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
-    var second = { id: "/foo", label: "Foo (dupe)", url: "/foo", metadata: {} };
-    var blog = { id: "blog-id", menu: [first, second] };
+    const first = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
+    const second = {
+      id: "/foo",
+      label: "Foo (dupe)",
+      url: "/foo",
+      metadata: {},
+    };
+    const blog = { id: "blog-id", menu: [first, second] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({
@@ -128,7 +133,7 @@ describe("sync/fix/menu-ghosts", function () {
       });
     });
     // what is stored, before Fix() edits blog.menu in place
-    var stored = JSON.parse(JSON.stringify(blog.menu));
+    const stored = JSON.parse(JSON.stringify(blog.menu));
     spyOn(Blog, "get").and.callFake(async function (by) {
       return { id: blog.id, menu: stored };
     });
@@ -143,15 +148,15 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("propagates an error from Blog.set", async function () {
-    var setError = new Error("set exploded");
-    var item = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
-    var blog = { id: "blog-id", menu: [item] };
+    const setError = new Error("set exploded");
+    const item = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({ id: "/gone", deleted: true });
     });
     // what is stored, before Fix() edits blog.menu in place
-    var stored = JSON.parse(JSON.stringify(blog.menu));
+    const stored = JSON.parse(JSON.stringify(blog.menu));
     spyOn(Blog, "get").and.callFake(async function (by) {
       return { id: blog.id, menu: stored };
     });
@@ -164,10 +169,10 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("keeps a menu item added by a concurrent sync after the menu was read", async function () {
-    var ghost = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
-    var kept = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
-    var added = { id: "/new", label: "New", url: "/new", metadata: {} };
-    var blog = { id: "blog-id", menu: [ghost, kept] };
+    const ghost = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
+    const kept = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
+    const added = { id: "/new", label: "New", url: "/new", metadata: {} };
+    const blog = { id: "blog-id", menu: [ghost, kept] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       if (id === "/gone")
@@ -194,8 +199,8 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("does not write when a concurrent change already removed the ghost", async function () {
-    var ghost = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
-    var blog = { id: "blog-id", menu: [ghost] };
+    const ghost = { id: "/gone", label: "Gone", url: "/gone", metadata: {} };
+    const blog = { id: "blog-id", menu: [ghost] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return Promise.resolve({ id: "/gone", deleted: true });
@@ -211,12 +216,12 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("removes a duplicate whose raw id differs but normalizes to the same entry", async function () {
-    var nfc = "/caf\u00e9.txt";
-    var nfd = "/cafe\u0301.txt";
-    var first = { id: nfc, label: "Cafe", url: "/cafe", metadata: {} };
-    var second = { id: nfd, label: "Cafe", url: "/cafe", metadata: {} };
-    var blog = { id: "blog-id", menu: [first, second] };
-    var stored = JSON.parse(JSON.stringify(blog.menu));
+    const nfc = "/caf\u00e9.txt";
+    const nfd = "/cafe\u0301.txt";
+    const first = { id: nfc, label: "Cafe", url: "/cafe", metadata: {} };
+    const second = { id: nfd, label: "Cafe", url: "/cafe", metadata: {} };
+    const blog = { id: "blog-id", menu: [first, second] };
+    const stored = JSON.parse(JSON.stringify(blog.menu));
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return new Promise(function (resolve) {
@@ -243,11 +248,11 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("keeps a normalized duplicate when a concurrent change removed the item it duplicates", async function () {
-    var nfc = "/caf\u00e9.txt";
-    var nfd = "/cafe\u0301.txt";
-    var first = { id: nfc, label: "Cafe", url: "/cafe", metadata: {} };
-    var second = { id: nfd, label: "Cafe", url: "/cafe", metadata: {} };
-    var blog = { id: "blog-id", menu: [first, second] };
+    const nfc = "/caf\u00e9.txt";
+    const nfd = "/cafe\u0301.txt";
+    const first = { id: nfc, label: "Cafe", url: "/cafe", metadata: {} };
+    const second = { id: nfd, label: "Cafe", url: "/cafe", metadata: {} };
+    const blog = { id: "blog-id", menu: [first, second] };
 
     spyOn(Entry, "get").and.callFake(function (blogID, id) {
       return new Promise(function (resolve) {
@@ -271,8 +276,8 @@ describe("sync/fix/menu-ghosts", function () {
   });
 
   it("returns a promise when called without a callback", async function () {
-    var item = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
-    var blog = { id: "blog-id", menu: [item] };
+    const item = { id: "/foo", label: "Foo", url: "/foo", metadata: {} };
+    const blog = { id: "blog-id", menu: [item] };
 
     spyOn(Entry, "get").and.callFake(async function () {
       return { id: "/foo", title: "Bar", url: "/foo", metadata: {} };
@@ -282,7 +287,7 @@ describe("sync/fix/menu-ghosts", function () {
     });
     spyOn(Blog, "set").and.callFake(async function () {});
 
-    var report = await fixMenuGhosts(blog);
+    const report = await fixMenuGhosts(blog);
 
     expect(report).toEqual([["Changed label of", item]]);
     expect(Blog.set).toHaveBeenCalled();

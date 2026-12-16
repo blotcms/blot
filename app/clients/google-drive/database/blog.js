@@ -123,25 +123,25 @@ const blog = {
     return await client.sMembers(this._globalSetKey());
   },
 
-  async iterate(callback) {
+  async iterate(visit) {
     const blogIDs = await this.list();
 
     for (const blogID of blogIDs) {
       const blogData = await this.get(blogID);
       if (blogData) {
-        await callback(blogID, blogData);
+        await visit(blogID, blogData);
       }
     }
   },
 
-  async iterateByServiceAccountId(serviceAccountId, callback) {
+  async iterateByServiceAccountId(serviceAccountId, visit) {
     const setKey = this._serviceAccountSetKey(serviceAccountId);
     const blogIDs = await client.sMembers(setKey);
 
     for (const blogID of blogIDs) {
       const blogData = await this.get(blogID);
       if (blogData) {
-        await callback(blogID, blogData);
+        await visit(blogID, blogData);
       }
     }
   },

@@ -128,18 +128,13 @@ function noteHeap(heapUsed) {
   }
 }
 
-// Wraps a function so each call is counted as a step. If fn takes a callback,
-// it is the argument at callbackIndex (the last one by default) and the step
-// ends when it is called; a call with no function there is taken to return a
-// promise (the plugins' render and prerender, the lookups, Entry.get), and
-// the step ends when that settles. measure, if given, is passed the results
-// the step ended with - the callback's arguments, or [resolvedValue] for a
-// promise - and returns { items, bytes } to record what the step produced
-// (e.g. entries loaded and their size).
-function stepped(label, fn, callbackIndex, measure) {
+// Wraps a function so each call is counted as a step. fn returns a promise
+// (the plugins' render and prerender, the lookups, entries.get, Entry.get),
+// and the step ends when that settles. measure, if given, is passed
+// [resolvedValue] and returns { items, bytes } to record what the step
+// produced (e.g. entries loaded and their size).
+function stepped(label, fn, measure) {
   return function (...args) {
-    const index = callbackIndex === undefined ? args.length - 1 : callbackIndex;
-    const callback = args[index];
     if (!phases.current()) return fn.apply(this, args);
 
     const stats = stepStats(label);
@@ -165,14 +160,6 @@ function stepped(label, fn, callbackIndex, measure) {
           stats.itemBytes += bytes;
         } catch (err) {}
       }
-    }
-
-    if (typeof callback === "function") {
-      args[index] = function (...results) {
-        finish(results);
-        return callback.apply(this, results);
-      };
-      return fn.apply(this, args);
     }
 
     let result;
@@ -201,14 +188,14 @@ function stepped(label, fn, callbackIndex, measure) {
 // Replaces a module's export (or one of its properties) with a stepped
 // version. Done before the app is required, so modules that capture the
 // function at load time (wikilinks' lookups) get the wrapped one.
-function wrapModule(moduleName, key, label, callbackIndex, measure) {
+function wrapModule(moduleName, key, label, measure) {
   const resolved = require.resolve(moduleName);
   const exported = require(moduleName);
   if (key) {
-    exported[key] = stepped(label, exported[key], callbackIndex, measure);
+    exported[key] = stepped(label, exported[key], measure);
   } else {
     require.cache[resolved].exports = Object.assign(
-      stepped(label, exported, callbackIndex, measure),
+      stepped(label, exported, measure),
       exported
     );
   }
@@ -241,28 +228,16 @@ function instrumentBuild() {
   }
 
   // Loaded lazily by the lookups above (circular with build), so wrapping
-  // the property they read at call time is enough. entries.get calls back
-  // (err, { entries: [...], pages: [...] }); Entry.get resolves with the entry.
-  wrapModule(
-    "models/entries",
-    "get",
-    "models/entries.get",
-    undefined,
-    ([, response]) => ({
-      items: countEntries(response),
-      bytes: instrument.approxSize(response),
-    })
-  );
-  wrapModule(
-    "models/entry",
-    "get",
-    "models/entry.get",
-    undefined,
-    ([entry]) => ({
-      items: countEntries(entry && [].concat(entry)),
-      bytes: instrument.approxSize(entry),
-    })
-  );
+  // the property they read at call time is enough. entries.get resolves with
+  // { entries: [...], pages: [...] }; Entry.get resolves with the entry.
+  wrapModule("models/entries", "get", "models/entries.get", ([response]) => ({
+    items: countEntries(response),
+    bytes: instrument.approxSize(response),
+  }));
+  wrapModule("models/entry", "get", "models/entry.get", ([entry]) => ({
+    items: countEntries(entry && [].concat(entry)),
+    bytes: instrument.approxSize(entry),
+  }));
 
   // The plugins list holds these same objects and reads render/prerender
   // at call time. They return promises: render($, options) and

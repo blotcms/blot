@@ -2,16 +2,16 @@ describe("dropbox client", function () {
   // Create test user and tmp directory
   require("./setup")({ root: true });
 
-  var folder = require("../../../storage/folder");
-  var write = require("../write");
-  var sync = require("../sync");
+  const folder = require("../../../storage/folder");
+  const write = require("../write");
+  const sync = require("../sync");
 
   xit("syncs changes to the root folder of a Dropbox", function (done) {
-    var blog = this.blog;
+    const blog = this.blog;
 
-    var path = this.fake.path(".txt");
-    var contents = this.fake.file();
-    var contentsInBlogDirectory;
+    const path = this.fake.path(".txt");
+    const contents = this.fake.file();
+    let contentsInBlogDirectory;
 
     write(blog.id, path, contents).then(function () {
       sync(blog)
@@ -31,7 +31,7 @@ describe("dropbox client", function () {
             })
             .catch(function (e) {
               return folder.listNames(blog.id, "/").then(function (names) {
-                var message = [
+                const message = [
                   "Error " + e.message + " " + e.code,
                   "Contents of blog folder: " + names,
                 ].join("\n");

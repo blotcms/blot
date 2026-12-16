@@ -1,16 +1,16 @@
 describe("template", function () {
-  var folder = require("../../../storage/folder");
-  var get = require("../index").getView;
+  const folder = require("../../../storage/folder");
+  const get = require("../index").getView;
 
-  var create = require("../index").create;
-  var readFromFolder = require("../index").readFromFolder;
-  var setView = require("../index").setView;
-  var getViewByURL = require("../index").getViewByURL;
+  const create = require("../index").create;
+  const readFromFolder = require("../index").readFromFolder;
+  const setView = require("../index").setView;
+  const getViewByURL = require("../index").getViewByURL;
 
   require("./setup")({ createTemplate: true });
 
   beforeEach(async function () {
-    var name = this.blog.handle;
+    const name = this.blog.handle;
 
     // readFromFolder takes a path in the blog's folder, which is removed
     // along with the blog
@@ -26,39 +26,39 @@ describe("template", function () {
   it("reads template properties from package.json", async function () {
     await this.put("/package.json", JSON.stringify({ locals: { foo: "bar" } }));
 
-    var template = await readFromFolder(this.blog.id, this.dir);
+    const template = await readFromFolder(this.blog.id, this.dir);
     expect(template.locals.foo).toEqual("bar");
   });
 
   it("marks a template read from a folder without package.json as locally edited", async function () {
-    var setMetadata = require("../index").setMetadata;
-    var makeID = require("../util/makeID");
-    var test = this;
+    const setMetadata = require("../index").setMetadata;
+    const makeID = require("../util/makeID");
+    const test = this;
 
     await this.put("/entries.html", "{{title}}");
     await setMetadata(makeID(test.blog.id, test.blog.handle), {
       localEditing: false,
     });
 
-    var template = await readFromFolder(test.blog.id, test.dir);
+    const template = await readFromFolder(test.blog.id, test.dir);
     expect(template.localEditing).toEqual(true);
   });
 
   it("leaves the blog's cache alone when a sync reads an unchanged template", async function () {
-    var read = readFromFolder;
-    var getMetadata = require("../index").getMetadata;
-    var getBlog = (by) => require("../../blog").get(by);
-    var setBlog = (blogID, updates) =>
+    const read = readFromFolder;
+    const getMetadata = require("../index").getMetadata;
+    const getBlog = (by) => require("../../blog").get(by);
+    const setBlog = (blogID, updates) =>
       require("../../blog").set(blogID, updates);
-    var makeID = require("../util/makeID");
-    var id = makeID(this.blog.id, this.blog.handle);
+    const makeID = require("../util/makeID");
+    const id = makeID(this.blog.id, this.blog.handle);
 
     await this.put("/entries.html", "{{title}}");
     await read(this.blog.id, this.dir);
     await setBlog(this.blog.id, { template: id });
 
-    var blogCacheID = (await getBlog({ id: this.blog.id })).cacheID;
-    var templateCacheID = (await getMetadata(id)).cacheID;
+    const blogCacheID = (await getBlog({ id: this.blog.id })).cacheID;
+    const templateCacheID = (await getMetadata(id)).cacheID;
 
     await read(this.blog.id, this.dir);
 
@@ -76,8 +76,8 @@ describe("template", function () {
   it("explains what is wrong with an invalid package.json", async function () {
     await this.put("/package.json", '{\n  "name": "Example",\n}');
 
-    var template = await readFromFolder(this.blog.id, this.dir);
-    var message = template.errors["package.json"];
+    const template = await readFromFolder(this.blog.id, this.dir);
+    const message = template.errors["package.json"];
 
     // The message has to describe the file, not our own failure to
     // rewrite the parse error
@@ -92,8 +92,8 @@ describe("template", function () {
       require("crypto").randomBytes(3 * 1000 * 1000)
     );
 
-    var template = await readFromFolder(this.blog.id, this.dir);
-    var result = await getViewByURL(template.id, "/style.css");
+    const template = await readFromFolder(this.blog.id, this.dir);
+    const result = await getViewByURL(template.id, "/style.css");
     expect(result.viewName).toEqual(null);
   });
 
@@ -109,16 +109,16 @@ describe("template", function () {
       ),
     ]);
 
-    var template = await readFromFolder(this.blog.id, this.dir);
-    var result = await getViewByURL(template.id, "/test");
+    const template = await readFromFolder(this.blog.id, this.dir);
+    const result = await getViewByURL(template.id, "/test");
     expect(result.viewName).toEqual("style.css");
   });
 
   it("assigns a view a URL automatically", async function () {
     await this.put("/style.css", "body {color:pink}");
 
-    var template = await readFromFolder(this.blog.id, this.dir);
-    var result = await getViewByURL(template.id, "/style.css");
+    const template = await readFromFolder(this.blog.id, this.dir);
+    const result = await getViewByURL(template.id, "/style.css");
     expect(result.viewName).toEqual("style.css");
   });
 
@@ -128,16 +128,16 @@ describe("template", function () {
   // editor. We want to preserve this URL if the template is ever read
   // from a folder in future.
   it("will not clobber the URL for a view set elsewhere", async function () {
-    var templateFolder = this.dir;
-    var blogID = this.blog.id;
+    const templateFolder = this.dir;
+    const blogID = this.blog.id;
 
     await this.put("/style.css", "body {color:pink}");
-    var template = await readFromFolder(blogID, templateFolder);
+    let template = await readFromFolder(blogID, templateFolder);
 
     await setView(template.id, { name: "style.css", url: "/foo" });
 
     template = await readFromFolder(blogID, templateFolder);
-    var result = await getViewByURL(template.id, "/foo");
+    const result = await getViewByURL(template.id, "/foo");
     expect(result.viewName).toEqual("style.css");
   });
 
@@ -150,14 +150,14 @@ describe("template", function () {
       this.put("/test.html", "Hello, test!"),
     ]);
 
-    var template = await readFromFolder(blogID, dir);
-    var view = await get(template.id, "test.html");
+    const template = await readFromFolder(blogID, dir);
+    const view = await get(template.id, "test.html");
     expect(view.content).toEqual("Hello, test!");
 
     await folder.remove(blogID, dir + "/test.html");
     await readFromFolder(blogID, dir);
 
-    var missing;
+    let missing;
     try {
       missing = await get(template.id, "test.html");
       fail("should have thrown");
@@ -170,8 +170,8 @@ describe("template", function () {
   it("reads a view's content from a folder", async function () {
     await this.put("/style.css", "body {color:pink}");
 
-    var template = await readFromFolder(this.blog.id, this.dir);
-    var view = await get(template.id, "style");
+    const template = await readFromFolder(this.blog.id, this.dir);
+    const view = await get(template.id, "style");
     expect(view.content).toEqual("body {color:pink}");
   });
 
@@ -186,7 +186,7 @@ describe("template", function () {
       await readFromFolder(this.blog.id, this.dir);
 
       spyOn(folder, "read").and.callThrough();
-      var template = await readFromFolder(this.blog.id, this.dir);
+      const template = await readFromFolder(this.blog.id, this.dir);
 
       expect(viewReads(this.dir)).toEqual(0);
       expect((await get(template.id, "style.css")).content).toEqual(
@@ -200,7 +200,7 @@ describe("template", function () {
       await this.put("/style.css", "body {color:red}");
 
       spyOn(folder, "read").and.callThrough();
-      var template = await readFromFolder(this.blog.id, this.dir);
+      const template = await readFromFolder(this.blog.id, this.dir);
 
       expect(viewReads(this.dir)).toEqual(1);
       expect((await get(template.id, "style.css")).content).toEqual(
@@ -210,7 +210,7 @@ describe("template", function () {
 
     it("is read again after the view was saved elsewhere", async function () {
       await this.put("/style.css", "body {color:pink}");
-      var template = await readFromFolder(this.blog.id, this.dir);
+      const template = await readFromFolder(this.blog.id, this.dir);
 
       await setView(template.id, { name: "style.css", content: "edited" });
       await readFromFolder(this.blog.id, this.dir);
@@ -232,7 +232,7 @@ describe("template", function () {
       await readFromFolder(this.blog.id, this.dir);
       await pkg("red");
 
-      var template = await readFromFolder(this.blog.id, this.dir);
+      const template = await readFromFolder(this.blog.id, this.dir);
       expect((await get(template.id, "style.css")).locals.colour).toEqual(
         "red"
       );
@@ -240,19 +240,19 @@ describe("template", function () {
   });
 
   describe("the CDN manifest", function () {
-    var reloaded = ["readFromFolder", "setView", "setMetadata", "package"];
-    var originals = {};
-    var updateCdnManifest;
+    const reloaded = ["readFromFolder", "setView", "setMetadata", "package"];
+    let originals = {};
+    let updateCdnManifest;
 
     // readFromFolder and the modules it saves with, loaded again with a spy
     // in place of util/updateCdnManifest
     function readFromFolderCounting() {
-      var real = require("../util/updateCdnManifest");
+      const real = require("../util/updateCdnManifest");
       updateCdnManifest = jasmine
         .createSpy("updateCdnManifest")
         .and.callFake((id) => real(id));
 
-      var stubbed = require.resolve("../util/updateCdnManifest");
+      const stubbed = require.resolve("../util/updateCdnManifest");
       originals[stubbed] = require.cache[stubbed];
       require.cache[stubbed] = {
         id: stubbed,
@@ -262,7 +262,7 @@ describe("template", function () {
       };
 
       reloaded.forEach(function (name) {
-        var path = require.resolve("../" + name);
+        const path = require.resolve("../" + name);
         originals[path] = require.cache[path];
         delete require.cache[path];
       });
@@ -296,7 +296,7 @@ describe("template", function () {
       await readFromFolder(this.blog.id, this.dir);
       await this.put("/style.css", "body {color:red}");
 
-      var read = readFromFolderCounting();
+      const read = readFromFolderCounting();
       updateCdnManifest.and.callFake(() => Promise.reject(new Error("Redis")));
 
       try {
@@ -330,11 +330,11 @@ describe("template", function () {
   // rejecting writes during a host cutover) never rejects the call the blog
   // can't sync again until the process restarts.
   describe("when Redis fails", function () {
-    var originals = {};
+    let originals = {};
 
     function readFromFolderWith(stubs) {
       Object.keys(stubs).forEach(function (name) {
-        var path = require.resolve("../" + name);
+        const path = require.resolve("../" + name);
         originals[path] = require.cache[path];
         require.cache[path] = {
           id: path,
@@ -344,7 +344,7 @@ describe("template", function () {
         };
       });
 
-      var path = require.resolve("../readFromFolder");
+      const path = require.resolve("../readFromFolder");
       originals[path] = require.cache[path];
       delete require.cache[path];
       return require("../readFromFolder");
@@ -363,9 +363,9 @@ describe("template", function () {
     }
 
     it("passes an error creating a new template to the callback", async function () {
-      var dir = this.dir + "/new-template";
-      var error = redisError();
-      var create = jasmine.createSpy("create").and.callFake(function () {
+      const dir = this.dir + "/new-template";
+      const error = redisError();
+      const create = jasmine.createSpy("create").and.callFake(function () {
         return Promise.reject(error);
       });
 
@@ -385,9 +385,9 @@ describe("template", function () {
     });
 
     it("passes an error reading the template's metadata to the callback", async function () {
-      var error = redisError();
-      var create = jasmine.createSpy("create");
-      var getMetadata = function () {
+      const error = redisError();
+      const create = jasmine.createSpy("create");
+      const getMetadata = function () {
         return Promise.reject(error);
       };
 
@@ -407,8 +407,8 @@ describe("template", function () {
     });
 
     it("passes an error saving the template's metadata to the callback", async function () {
-      var error = redisError();
-      var setMetadata = function () {
+      const error = redisError();
+      const setMetadata = function () {
         return Promise.reject(error);
       };
 

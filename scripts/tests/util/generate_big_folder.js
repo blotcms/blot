@@ -1,6 +1,6 @@
-var output = process.argv[2];
-var fs = require("fs-extra");
-var join = require("path").join;
+let output = process.argv[2];
+const fs = require("fs-extra");
+const join = require("path").join;
 
 module.exports = function () {
   output = join(__dirname, output);
@@ -13,7 +13,7 @@ module.exports = function () {
 };
 
 function randomWord() {
-  var len = 2 + Math.floor(Math.random() * 12);
+  const len = 2 + Math.floor(Math.random() * 12);
   return Math.random()
     .toString(36)
     .replace(/[^a-z]+/g, "")
@@ -21,8 +21,8 @@ function randomWord() {
 }
 
 function randomSentence() {
-  var len = 3 + Math.floor(Math.random() * 12);
-  var words = [];
+  const len = 3 + Math.floor(Math.random() * 12);
+  const words = [];
   while (words.length < len) words.push(randomWord());
   // capitalize first word in sentence
   words[0] = words[0][0].toUpperCase() + words[0].slice(1);
@@ -30,30 +30,30 @@ function randomSentence() {
 }
 
 function randomParagraph() {
-  var len = 10 + Math.floor(Math.random() * 12);
-  var sentences = [];
+  const len = 10 + Math.floor(Math.random() * 12);
+  const sentences = [];
   while (sentences.length < len) sentences.push(randomSentence());
   return sentences.join(" ");
 }
 
 function randomDocument() {
-  var len = 50 + Math.floor(Math.random() * 50);
-  var paragraphs = [];
+  const len = 50 + Math.floor(Math.random() * 50);
+  const paragraphs = [];
   while (paragraphs.length < len) paragraphs.push(randomParagraph());
   return paragraphs.join("\n\n");
 }
 
 function randomPath() {
-  var len = 1 + Math.floor(Math.random() * 4);
-  var folderNames = [];
+  const len = 1 + Math.floor(Math.random() * 4);
+  const folderNames = [];
   while (folderNames.length < len) folderNames.push(randomWord());
   return folderNames.join("/");
 }
 
 function randomFolder() {
-  var path = randomPath();
-  var documents = [];
-  var len = 1 + Math.floor(Math.random() * 20);
+  const path = randomPath();
+  const documents = [];
+  const len = 1 + Math.floor(Math.random() * 20);
   while (documents.length < len) documents.push(randomDocument());
   documents.forEach(function (document) {
     fs.outputFileSync(join(output, path, randomWord() + ".txt"), document);
@@ -61,7 +61,7 @@ function randomFolder() {
 }
 
 function folder() {
-  var len = 50 + Math.floor(Math.random() * 50);
+  let len = 50 + Math.floor(Math.random() * 50);
   while (len) {
     len--;
     randomFolder();

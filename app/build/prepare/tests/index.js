@@ -1,5 +1,5 @@
 describe("prepare", function () {
-  var prepare = require("../index");
+  const prepare = require("../index");
 
   beforeEach(function () {
     this.entry = {
@@ -29,7 +29,7 @@ describe("prepare", function () {
 
   // Front matter reads "title: 537" as a number
   it("takes a title that is a number as its text, for the slug too", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>Hey there.</p>";
     entry.metadata = { title: 537 };
@@ -41,7 +41,7 @@ describe("prepare", function () {
   });
 
   it("takes other numbers in front matter as text, whatever the key's case", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>Hey there.</p>";
     entry.metadata = { Title: 12, slug: 537, summary: 42 };
@@ -54,7 +54,7 @@ describe("prepare", function () {
   });
 
   it("makes the slug from the document when the title is not text", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<h1>Hello world</h1><p>Hey there.</p>";
     entry.metadata = { title: true };
@@ -72,7 +72,7 @@ describe("prepare", function () {
   // 'Hello world!' was in the auto-generated title but not the metadata
   // title. The summary generated is now passed the metadata title too...
   it("includes what would become the title, in the summary, if the title is set to empty in the file's metadata", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>Hey there.</p>";
     entry.metadata = {
@@ -86,7 +86,7 @@ describe("prepare", function () {
   });
 
   it("will not remove non-h1 title tags from the body", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>Bar bat.</p><h3>How</h3><p>Now</p>";
     entry.metadata = {
@@ -101,7 +101,7 @@ describe("prepare", function () {
   });
 
   it("will generate a title from an ampersand", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>&amp;</p>";
 
@@ -112,7 +112,7 @@ describe("prepare", function () {
   });
 
   it("uses mixed-case metadata keys for page, menu and permalink", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.path = "/post.txt";
     entry.html = "<p>Hello there</p>";
@@ -131,7 +131,7 @@ describe("prepare", function () {
   });
 
   it("overwrites titleTag from canonical metadata key", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<h1>Generated title</h1><p>Body</p>";
     entry.metadata = {
@@ -144,7 +144,7 @@ describe("prepare", function () {
   });
 
   it("overwrites titleTag from mixed-case metadata key", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<h1>Generated title</h1><p>Body</p>";
     entry.metadata = {
@@ -157,7 +157,7 @@ describe("prepare", function () {
   });
 
   it("overwrites teaserBody from metadata", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "<p>Generated teaser body</p>";
     entry.metadata = {
@@ -192,7 +192,7 @@ describe("prepare", function () {
   });
 
   it("generates an empty title when given an empty file", function () {
-    var entry = this.entry;
+    const entry = this.entry;
 
     entry.html = "";
 

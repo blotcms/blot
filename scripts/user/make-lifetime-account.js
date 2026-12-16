@@ -1,9 +1,9 @@
-var from = process.argv[2];
-var stripe = require("../../app/helper/stripe");
-var User = require("../../app/models/user");
+const from = process.argv[2];
+const stripe = require("../../app/helper/stripe");
+const User = require("../../app/models/user");
 
 async function main() {
-  var user;
+  let user;
 
   try {
     user = await User.getByEmail(from);
@@ -15,7 +15,7 @@ async function main() {
 
   console.log("Removing:", user.subscription);
 
-  var subscriptionID = user.subscription.id;
+  const subscriptionID = user.subscription.id;
 
   try {
     await stripe.client().subscriptions.cancel(subscriptionID);

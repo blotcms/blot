@@ -1,23 +1,23 @@
-var Mustache = require("mustache");
-var type = require("../../helper/type");
-var client = require("../client");
-var key = require("./key");
-var urlNormalizer = require("../../helper/urlNormalizer");
-var ensure = require("../../helper/ensure");
-var extend = require("../../helper/extend");
-var viewModel = require("./viewModel");
-var getView = require("./getView");
-var serialize = require("./util/serialize");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var parseTemplate = require("./parseTemplate");
-var ERROR = require("../../blog/render/error");
-var updateCdnManifest = require("./util/updateCdnManifest");
-var cacheID = require("./util/cacheID");
-var serializeRedisHashValues = require("../redisHashSerializer");
-var clfdate = require("../../helper/clfdate");
-var applyUserRetrieveOptions = require("./util/applyUserRetrieveOptions");
-var isReadme = require("./util/isReadme");
+const Mustache = require("mustache");
+const type = require("../../helper/type");
+const client = require("../client");
+const key = require("./key");
+const urlNormalizer = require("../../helper/urlNormalizer");
+const ensure = require("../../helper/ensure");
+const extend = require("../../helper/extend");
+const viewModel = require("./viewModel");
+const getView = require("./getView");
+const serialize = require("./util/serialize");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const parseTemplate = require("./parseTemplate");
+const ERROR = require("../../blog/render/error");
+const updateCdnManifest = require("./util/updateCdnManifest");
+const cacheID = require("./util/cacheID");
+const serializeRedisHashValues = require("../redisHashSerializer");
+const clfdate = require("../../helper/clfdate");
+const applyUserRetrieveOptions = require("./util/applyUserRetrieveOptions");
+const isReadme = require("./util/isReadme");
 const MAX_VIEW_PAYLOAD_SIZE = 2 * 1024 * 1024;
 
 // options.source is the fingerprint of the folder file the view was read
@@ -28,14 +28,14 @@ const MAX_VIEW_PAYLOAD_SIZE = 2 * 1024 * 1024;
 module.exports = async function setView(templateID, updates, options = {}) {
   ensure(templateID, "string").and(updates, "object");
 
-  var source = options.source;
+  const source = options.source;
 
   if (updates.partials !== undefined && type(updates.partials) !== "object") {
     updates.partials = {};
     console.log(templateID, updates, "Partials are wrong type");
   }
 
-  var name = updates.name;
+  const name = updates.name;
 
   if (!name || !type(name, "string")) {
     throw new Error("The view's name is invalid");
@@ -54,7 +54,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
   // A README is stored as written, with no URL, and is never parsed as
   // Mustache (util/isReadme). Saving one also clears any URL it was given
   // before READMEs stopped being pages.
-  var readme = isReadme(name);
+  const readme = isReadme(name);
 
   if (readme) updates.url = [];
 
@@ -69,17 +69,17 @@ module.exports = async function setView(templateID, updates, options = {}) {
     Mustache.render(updates.content, {});
   }
 
-  var allViews = key.allViews(templateID);
-  var viewKey = key.view(templateID, name);
+  const allViews = key.allViews(templateID);
+  const viewKey = key.view(templateID, name);
 
-  var metadata = await getMetadata(templateID);
+  const metadata = await getMetadata(templateID);
 
   if (!metadata) throw new Error("There is no template called " + templateID);
 
   await client.sAdd(allViews, name);
 
   // Look up previous state of view if applicable
-  var view;
+  let view;
 
   try {
     view = await getView(templateID, name);
@@ -102,11 +102,11 @@ module.exports = async function setView(templateID, updates, options = {}) {
     view.urlPatterns = [urlNormalizer(view.url)];
   }
 
-  var changes;
+  let changes;
 
   // Handle `url` logic
-  var shouldRemoveUrl = false;
-  var shouldRemoveUrlPatterns = false;
+  let shouldRemoveUrl = false;
+  let shouldRemoveUrlPatterns = false;
 
   if (updates.url !== undefined) {
     if (type(updates.url, "array")) {
@@ -150,16 +150,16 @@ module.exports = async function setView(templateID, updates, options = {}) {
 
   // SHORT-CIRCUIT: Check if content and other critical fields are unchanged
   // This avoids expensive operations (parsing, dependency detection, Redis writes, CDN updates)
-  var contentUnchanged =
+  const contentUnchanged =
     updates.content === undefined || updates.content === view.content;
-  var urlUnchanged;
+  let urlUnchanged;
   if (shouldRemoveUrl) {
     // If we're removing url, check if view currently has one
     urlUnchanged = !view.url;
   } else {
     urlUnchanged = !updates.url || updates.url === view.url;
   }
-  var urlPatternsUnchanged;
+  let urlPatternsUnchanged;
   if (shouldRemoveUrlPatterns) {
     // If we're removing urlPatterns, check if view currently has one
     urlPatternsUnchanged = !view.urlPatterns;
@@ -168,10 +168,10 @@ module.exports = async function setView(templateID, updates, options = {}) {
       !updates.urlPatterns ||
       JSON.stringify(updates.urlPatterns) === JSON.stringify(view.urlPatterns);
   }
-  var localsUnchanged =
+  const localsUnchanged =
     !updates.locals ||
     JSON.stringify(updates.locals || {}) === JSON.stringify(view.locals || {});
-  var partialsUnchanged = true; // Default to true
+  let partialsUnchanged = true; // Default to true
   if (updates.partials !== undefined) {
     // If partials are provided, we need to compare the final merged result
     // Since partials are merged with parsed partials from content, we need
@@ -179,8 +179,10 @@ module.exports = async function setView(templateID, updates, options = {}) {
     if (contentUnchanged && view.content) {
       // Content unchanged, so parse it to get the same parseResult.partials
       // that would be merged with updates.partials
-      var parseResultForComparison = readme ? {} : parseTemplate(view.content);
-      var expectedPartials = {};
+      const parseResultForComparison = readme
+        ? {}
+        : parseTemplate(view.content);
+      const expectedPartials = {};
       // Start with updates.partials (normalized to object)
       if (type(updates.partials, "object")) {
         extend(expectedPartials).and(updates.partials);
@@ -202,7 +204,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
       partialsUnchanged = false;
     }
   }
-  var retrieveUnchanged =
+  const retrieveUnchanged =
     !updates.retrieve ||
     JSON.stringify(updates.retrieve || {}) ===
       JSON.stringify(view.retrieve || {});
@@ -241,9 +243,9 @@ module.exports = async function setView(templateID, updates, options = {}) {
 
   console.log(clfdate(), templateID.slice(0, 12), "setView:", name);
 
-  var existingRetrieve = view.retrieve || {};
+  const existingRetrieve = view.retrieve || {};
 
-  for (var i in updates) {
+  for (const i in updates) {
     if (updates[i] !== view[i]) changes = true;
     view[i] = updates[i];
   }
@@ -278,15 +280,15 @@ module.exports = async function setView(templateID, updates, options = {}) {
   view.retrieve = view.retrieve || {};
   view.partials = view.partials || {};
 
-  var parseResult = readme
+  const parseResult = readme
     ? { partials: {}, retrieve: {} }
     : parseTemplate(view.content);
 
   // TO DO REMOVE THIS
   if (type(view.partials, "array")) {
-    var _partials = {};
+    const _partials = {};
 
-    for (var p = 0; p < view.partials.length; p++)
+    for (let p = 0; p < view.partials.length; p++)
       _partials[view.partials[p]] = null;
 
     view.partials = _partials;
@@ -298,7 +300,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
   // doesn't linger in the persisted map forever. Markers the caller
   // still declares are kept: they may back a file referenced only
   // inside an inline partial's body, which parseTemplate can't see.
-  for (var storedPartial in view.partials) {
+  for (const storedPartial in view.partials) {
     if (
       storedPartial.charAt(0) === "/" &&
       !view.partials[storedPartial] &&
@@ -329,7 +331,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
   view = serializeRedisHashValues(serialize(view, viewModel));
 
   // Delete url and urlPatterns from Redis hash if they were removed
-  var multi = client.multi();
+  const multi = client.multi();
   multi.hSet(viewKey, view);
 
   if (shouldRemoveUrl) {
@@ -364,17 +366,17 @@ module.exports = async function setView(templateID, updates, options = {}) {
 };
 
 async function detectInfinitePartialDependency(templateID, view, parseResult) {
-  var viewName = view && view.name;
-  var viewAlias = null;
+  const viewName = view && view.name;
+  let viewAlias = null;
   if (type(viewName, "string") && viewName.indexOf(".") > -1) {
     viewAlias = viewName.slice(0, viewName.lastIndexOf("."));
   }
 
-  var stack = [];
-  var cache = {};
-  var visited = {};
+  const stack = [];
+  const cache = {};
+  const visited = {};
 
-  var rootInlinePartials = {};
+  const rootInlinePartials = {};
   if (type(view && view.partials, "object")) {
     extend(rootInlinePartials).and(view.partials);
   }
@@ -393,7 +395,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
 
     stack.push(name);
 
-    var node;
+    let node;
 
     try {
       node = await resolveNode(name, contextInlinePartials);
@@ -412,8 +414,8 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
       return;
     }
 
-    var deps = node.deps || [];
-    var childContext = {};
+    const deps = node.deps || [];
+    const childContext = {};
     if (type(contextInlinePartials, "object"))
       extend(childContext).and(contextInlinePartials);
     if (type(node.inlinePartials, "object"))
@@ -422,7 +424,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
       extend(childContext).and(rootInlinePartials);
 
     try {
-      for (var dep of deps) {
+      for (const dep of deps) {
         await traverse(dep, childContext);
       }
     } catch (err) {
@@ -465,7 +467,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
       return cache[name];
     }
 
-    var fetchedView;
+    let fetchedView;
 
     try {
       fetchedView = await getView(templateID, name);
@@ -491,7 +493,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
   }
 
   function buildFromView(view, parseResult) {
-    var inlinePartials = {};
+    const inlinePartials = {};
 
     if (type(view && view.partials, "object")) {
       extend(inlinePartials).and(view.partials);
@@ -509,13 +511,13 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
   }
 
   function buildFromFetchedView(fetchedView) {
-    var inlinePartials = {};
+    const inlinePartials = {};
 
     if (type(fetchedView && fetchedView.partials, "object")) {
       extend(inlinePartials).and(fetchedView.partials);
     }
 
-    var parsed = parseTemplate((fetchedView && fetchedView.content) || "");
+    const parsed = parseTemplate((fetchedView && fetchedView.content) || "");
 
     if (type(parsed && parsed.partials, "object")) {
       extend(inlinePartials).and(parsed.partials);
@@ -529,8 +531,8 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
   }
 
   function buildFromInline(partialValue) {
-    var inlinePartials = {};
-    var content = "";
+    const inlinePartials = {};
+    let content = "";
 
     if (type(partialValue, "object")) {
       if (type(partialValue.partials, "object")) {
@@ -544,7 +546,7 @@ async function detectInfinitePartialDependency(templateID, view, parseResult) {
       content = partialValue;
     }
 
-    var parsed = parseTemplate(content || "");
+    const parsed = parseTemplate(content || "");
 
     if (type(parsed && parsed.partials, "object")) {
       extend(inlinePartials).and(parsed.partials);

@@ -1,9 +1,9 @@
-var mustache = require("mustache");
-var type = require("../type");
+const mustache = require("mustache");
+const type = require("../type");
 
 function parseTemplate(template) {
-  var locals = [];
-  var partials = [];
+  const locals = [];
+  const partials = [];
 
   try {
     process(mustache.parse(template));
@@ -14,7 +14,7 @@ function parseTemplate(template) {
   function process(list, context = "") {
     if (context) context = context + ".";
 
-    for (var token of list) {
+    for (const token of list) {
       // Is a partial
       if (token[0] === ">") {
         // this is dangerous but used to avoid fetching partials twice
@@ -31,9 +31,9 @@ function parseTemplate(template) {
         token[0] === "&"
       ) {
         // e.g. all_entries.length
-        var variable = token[1];
+        const variable = token[1];
         // e.g. all_entries
-        var variableRoot =
+        const variableRoot =
           variable.indexOf(".") > -1 &&
           variable.slice(0, variable.indexOf("."));
 

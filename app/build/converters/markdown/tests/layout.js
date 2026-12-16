@@ -3,10 +3,10 @@ const layout = require("../layout");
 describe("layout", function () {
   it("works", function () {
     expect(function () {
-      var assert = require("assert");
+      const assert = require("assert");
 
       function testLayout(input, expected) {
-        var output = layout(input);
+        const output = layout(input);
 
         try {
           assert(output === expected);
@@ -30,12 +30,12 @@ describe("layout", function () {
       }
 
       function m() {
-        var args = Array.prototype.slice.call(arguments);
+        const args = Array.prototype.slice.call(arguments);
 
         return args.join("\n");
       }
 
-      var ai = m(
+      const ai = m(
         "{||} Hey",
         "A line",
         "{||||} This",
@@ -43,7 +43,7 @@ describe("layout", function () {
         "Another line"
       );
 
-      var ao = m(
+      const ao = m(
         '<div class="two column">',
         "Hey",
         "</div>",
@@ -61,9 +61,9 @@ describe("layout", function () {
 
       testLayout(ai, ao);
 
-      var bi = m("{<|} Hey", "A line", "{>|} This");
+      const bi = m("{<|} Hey", "A line", "{>|} This");
 
-      var bo = m(
+      const bo = m(
         "{<|} Hey",
         "A line",
         '<div class="left margin">',
@@ -73,7 +73,7 @@ describe("layout", function () {
 
       testLayout(bi, bo);
 
-      var ci = m(
+      const ci = m(
         "A line we should ignore!",
         "{>|} First line",
         "     Another line.",
@@ -85,7 +85,7 @@ describe("layout", function () {
         "A final line to ignore."
       );
 
-      var co = m(
+      const co = m(
         "A line we should ignore!",
         '<div class="left margin">',
         "First line",

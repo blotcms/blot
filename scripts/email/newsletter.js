@@ -1,9 +1,9 @@
-var send = require("../../app/helper/email").send;
-var letter = process.argv[2];
-var fs = require("fs");
-var config = require("../../app/config");
-var client = require("../../app/models/client");
-var newsletter = require("../../app/documentation/newsletter");
+const send = require("../../app/helper/email").send;
+const letter = process.argv[2];
+const fs = require("fs");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const newsletter = require("../../app/documentation/newsletter");
 
 if (!letter) {
   console.log("Select an email to send:");
@@ -27,18 +27,18 @@ main(letter).then(
 );
 
 async function main(letter) {
-  var emailPath = __dirname + "/../../app/helper/email/newsletters/" + letter;
+  const emailPath = __dirname + "/../../app/helper/email/newsletters/" + letter;
 
   if (!fs.statSync(emailPath).isFile()) throw new Error("Not a file");
 
-  var emails = await getAllSubscribers();
+  let emails = await getAllSubscribers();
 
   console.log(
     "Sending " + letter + " out to " + emails.length + " subscribers"
   );
 
   // Checked in parallel, and the order of the list is kept
-  var unsent = await Promise.all(emails.map((email) => alreadySent(email)));
+  const unsent = await Promise.all(emails.map((email) => alreadySent(email)));
   emails = emails.filter((email, i) => unsent[i]);
 
   // When we want to preview a newsletter before it goes out
@@ -51,7 +51,7 @@ async function main(letter) {
 
     // Each subscriber's own link, in the footer and the List-Unsubscribe
     // header. A preview gets a dummy one, so it stores no token.
-    var unsubscribe =
+    const unsubscribe =
       process.env.PREVIEW_NEWSLETTER === "true"
         ? "https://" + config.host + "/updates/cancel/preview"
         : await newsletter.unsubscribeLink(email);
@@ -68,7 +68,7 @@ function getAllSubscribers() {
 }
 
 async function alreadySent(email) {
-  var member = await client.sIsMember("newsletter:letter:" + letter, email);
+  const member = await client.sIsMember("newsletter:letter:" + letter, email);
   if (member) console.log("Email already sent to", email);
   return !member;
 }

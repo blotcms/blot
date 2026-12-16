@@ -12,7 +12,7 @@ async function hashFile(path) {
   const read = fs.createReadStream(path);
 
   let blockPos = 0;
-  let overallHasher = crypto.createHash("sha256");
+  const overallHasher = crypto.createHash("sha256");
   let blockHasher = crypto.createHash("sha256");
   let hash;
 
@@ -24,9 +24,9 @@ async function hashFile(path) {
         blockHasher = crypto.createHash("sha256");
         blockPos = 0;
       }
-      let spaceInBlock = BLOCK_SIZE - blockPos;
-      let inputPartEnd = Math.min(data.length, offset + spaceInBlock);
-      let inputPartLength = inputPartEnd - offset;
+      const spaceInBlock = BLOCK_SIZE - blockPos;
+      const inputPartEnd = Math.min(data.length, offset + spaceInBlock);
+      const inputPartLength = inputPartEnd - offset;
       blockHasher.update(data.slice(offset, inputPartEnd));
       blockPos += inputPartLength;
       offset = inputPartEnd;

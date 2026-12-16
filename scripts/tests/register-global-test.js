@@ -1,4 +1,4 @@
-var eachLimit = require("../../app/helper/eachLimit");
+const eachLimit = require("../../app/helper/eachLimit");
 
 // Calls a spec util, which takes a callback and reads this from its context
 function callUtil(util, context) {
@@ -43,8 +43,8 @@ module.exports = function registerGlobalTest() {
     templates: require("./util/templates"),
 
     timeout: function (ms) {
-      var originalTimeout;
-      var hasOriginalTimeout = false;
+      let originalTimeout;
+      let hasOriginalTimeout = false;
 
       beforeAll(function () {
         if (
@@ -69,13 +69,13 @@ module.exports = function registerGlobalTest() {
     },
 
     blogs: function (total, options = {}) {
-      var skipTeardown = options.skipTeardown === true;
+      const skipTeardown = options.skipTeardown === true;
 
       beforeEach(require("./util/createUser"));
       if (!skipTeardown) afterEach(require("./util/removeUser"));
 
       beforeEach(async function () {
-        var context = this;
+        const context = this;
         context.blogs = new Array(total);
 
         // Blog.create() reads the owning user's `blogs` array, appends the
@@ -102,7 +102,7 @@ module.exports = function registerGlobalTest() {
           Array.from({ length: total }, (_, index) => index),
           40,
           async function (index) {
-            var result = { user: context.user };
+            const result = { user: context.user };
             await callUtil(require("./util/createBlog"), result);
             context.blogs[index] = result.blog;
           }
@@ -111,7 +111,7 @@ module.exports = function registerGlobalTest() {
 
       if (!skipTeardown) {
         afterEach(async function () {
-          var context = this;
+          const context = this;
           await Promise.all(
             this.blogs.map((blog) =>
               callUtil(require("./util/removeBlog"), {
@@ -128,9 +128,9 @@ module.exports = function registerGlobalTest() {
     // (beforeAll/afterAll) instead of for every spec, for specs that only
     // read them.
     blog: function (options = {}) {
-      var skipTeardown = options.skipTeardown === true;
-      var before = options.once ? beforeAll : beforeEach;
-      var after = options.once ? afterAll : afterEach;
+      const skipTeardown = options.skipTeardown === true;
+      const before = options.once ? beforeAll : beforeEach;
+      const after = options.once ? afterAll : afterEach;
 
       before(require("./util/createUser"));
       if (!skipTeardown) after(require("./util/removeUser"));
@@ -140,8 +140,8 @@ module.exports = function registerGlobalTest() {
     },
 
     tmp: function (options = {}) {
-      var before = options.once ? beforeAll : beforeEach;
-      var after = options.once ? afterAll : afterEach;
+      const before = options.once ? beforeAll : beforeEach;
+      const after = options.once ? afterAll : afterEach;
 
       before(require("./util/createTmpDir"));
       after(require("./util/removeTmpDir"));

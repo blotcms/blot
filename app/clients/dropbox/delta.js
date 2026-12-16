@@ -81,9 +81,9 @@ function listDropboxFolderEntries(client, path) {
       recursive: false,
     })
     .then(function (response) {
-      var entries = response.result.entries || [];
-      var cursor = response.result.cursor;
-      var hasMore = response.result.has_more;
+      let entries = response.result.entries || [];
+      let cursor = response.result.cursor;
+      let hasMore = response.result.has_more;
 
       function next() {
         if (!hasMore) return Promise.resolve(entries);
@@ -324,7 +324,7 @@ async function injectCaseOnlyDeletes(entries, blogID, client) {
 // the path the change relative to the folder for this blog.
 module.exports = function delta(client, folderID, blogID) {
   async function get(cursor) {
-    var requests = [];
+    const requests = [];
 
     if (cursor) {
       // We pass in a tag which tells Dropbox what we know
@@ -388,7 +388,7 @@ module.exports = function delta(client, folderID, blogID) {
         await waitForErrorTimeout(err);
       }
     } catch (err) {
-      var message, error;
+      let message;
 
       // Professional programmers wrote this SDK
       // Anyway, reset typically means the folder
@@ -407,7 +407,7 @@ module.exports = function delta(client, folderID, blogID) {
         message = "Failed to fetch changes from Dropbox";
       }
 
-      error = new Error(message);
+      const error = new Error(message);
       error.status = err.status || 400;
 
       throw error;

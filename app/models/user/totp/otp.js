@@ -1,24 +1,24 @@
-var crypto = require("crypto");
+const crypto = require("crypto");
 
 // Time-based one-time passwords (RFC 6238) as authenticator apps make them:
 // HMAC-SHA1, six digits, a new code every 30 seconds.
-var STEP_SECONDS = 30;
-var DIGITS = 6;
+const STEP_SECONDS = 30;
+const DIGITS = 6;
 
 // A code from the step before or after the current one is still accepted,
 // for a phone whose clock is a little off. So a code works for up to 90
 // seconds, and claimCode() remembers used codes for longer than that.
-var WINDOW = 1;
-var VALID_FOR_MS = (2 * WINDOW + 1) * STEP_SECONDS * 1000;
+const WINDOW = 1;
+const VALID_FOR_MS = (2 * WINDOW + 1) * STEP_SECONDS * 1000;
 
-var ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 function base32Encode(buffer) {
-  var bits = 0;
-  var value = 0;
-  var output = "";
+  let bits = 0;
+  let value = 0;
+  let output = "";
 
-  for (var i = 0; i < buffer.length; i++) {
+  for (let i = 0; i < buffer.length; i++) {
     value = (value << 8) | buffer[i];
     bits += 8;
     while (bits >= 5) {
@@ -33,14 +33,14 @@ function base32Encode(buffer) {
 }
 
 function base32Decode(string) {
-  var bits = 0;
-  var value = 0;
-  var bytes = [];
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
 
   string = string.toUpperCase().replace(/[\s=]/g, "");
 
-  for (var i = 0; i < string.length; i++) {
-    var index = ALPHABET.indexOf(string[i]);
+  for (let i = 0; i < string.length; i++) {
+    const index = ALPHABET.indexOf(string[i]);
     if (index === -1) throw new Error("Invalid base32 secret");
     value = (value << 5) | index;
     bits += 5;
@@ -59,19 +59,19 @@ function generateSecret() {
 }
 
 function generate(secret, now) {
-  var counter = Math.floor(
+  const counter = Math.floor(
     (now === undefined ? Date.now() : now) / 1000 / STEP_SECONDS
   );
-  var message = Buffer.alloc(8);
+  const message = Buffer.alloc(8);
   message.writeBigUInt64BE(BigInt(counter));
 
-  var hmac = crypto
+  const hmac = crypto
     .createHmac("sha1", base32Decode(secret))
     .update(message)
     .digest();
 
-  var offset = hmac[hmac.length - 1] & 15;
-  var code = (hmac.readUInt32BE(offset) & 0x7fffffff) % Math.pow(10, DIGITS);
+  const offset = hmac[hmac.length - 1] & 15;
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % Math.pow(10, DIGITS);
 
   return String(code).padStart(DIGITS, "0");
 }
@@ -81,8 +81,8 @@ function verify(secret, code, now) {
 
   now = now === undefined ? Date.now() : now;
 
-  for (var step = -WINDOW; step <= WINDOW; step++) {
-    var expected = generate(secret, now + step * STEP_SECONDS * 1000);
+  for (let step = -WINDOW; step <= WINDOW; step++) {
+    const expected = generate(secret, now + step * STEP_SECONDS * 1000);
     if (crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(code)))
       return true;
   }

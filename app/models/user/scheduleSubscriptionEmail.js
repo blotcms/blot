@@ -1,23 +1,23 @@
-var getById = require("./getById");
-var getAllIds = require("./getAllIds");
-var email = require("../../helper/email");
-var lock = require("../../helper/lock");
-var client = require("../client");
-var debug = require("debug")("blot:user:scheduleSubscriptionEmail");
-var plans = require("../plans");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
+const getById = require("./getById");
+const getAllIds = require("./getAllIds");
+const email = require("../../helper/email");
+const lock = require("../../helper/lock");
+const client = require("../client");
+const debug = require("debug")("blot:user:scheduleSubscriptionEmail");
+const plans = require("../plans");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
 
 // The number of days before a subscription is renewed or
 // expired to send an email notification to the customer.
-var DAYS_WARNING = 8;
-var SECONDS_IN_DAY = 24 * 60 * 60;
-var MS_IN_DAY = SECONDS_IN_DAY * 1000;
-var MIN_MONTH_SECONDS = 27 * SECONDS_IN_DAY;
-var MAX_MONTH_SECONDS = 32 * SECONDS_IN_DAY;
+const DAYS_WARNING = 8;
+const SECONDS_IN_DAY = 24 * 60 * 60;
+const MS_IN_DAY = SECONDS_IN_DAY * 1000;
+const MIN_MONTH_SECONDS = 27 * SECONDS_IN_DAY;
+const MAX_MONTH_SECONDS = 32 * SECONDS_IN_DAY;
 
 // The warning goes out at most DAYS_WARNING days before the period ends, so
 // the marker outlives the period it guards by a wide margin
-var SENT_MARKER_TTL_MS = 40 * MS_IN_DAY;
+const SENT_MARKER_TTL_MS = 40 * MS_IN_DAY;
 
 function roughlyOneMonth(seconds) {
   return seconds >= MIN_MONTH_SECONDS && seconds <= MAX_MONTH_SECONDS;
@@ -31,14 +31,14 @@ function isFirstMonthlyRenewal(subscription) {
   )
     return false;
 
-  var created = subscription.created;
-  var periodStart = subscription.current_period_start;
-  var periodEnd = subscription.current_period_end;
+  const created = subscription.created;
+  const periodStart = subscription.current_period_start;
+  const periodEnd = subscription.current_period_end;
 
   if (!created || !periodStart || !periodEnd) return false;
 
-  var currentPeriodLength = periodEnd - periodStart;
-  var timeFromStartToRenewal = periodEnd - created;
+  const currentPeriodLength = periodEnd - periodStart;
+  const timeFromStartToRenewal = periodEnd - created;
 
   return (
     roughlyOneMonth(currentPeriodLength) &&
@@ -51,7 +51,7 @@ function sentKey(uid, periodEnd) {
 }
 
 // Short claim held while a send is in progress (longer than any send)
-var SENDING_CLAIM_TTL_MS = 10 * 60 * 1000;
+const SENDING_CLAIM_TTL_MS = 10 * 60 * 1000;
 
 function sendingKey(uid, periodEnd) {
   return "subscription-email:sending:" + uid + ":" + periodEnd;
@@ -70,7 +70,7 @@ function decide(user, now) {
   if (!user || !user.subscription || !user.subscription.current_period_end)
     return null;
 
-  var subscription = user.subscription;
+  const subscription = user.subscription;
 
   // For monthly subscriptions, we only send a warning for the first renewal.
   if (
@@ -81,9 +81,9 @@ function decide(user, now) {
     return null;
 
   // Stripe uses a seconds timestamp vs. JavaScript's ms
-  var periodEnd = subscription.current_period_end;
-  var periodEndMs = periodEnd * 1000;
-  var warningMs = periodEndMs - DAYS_WARNING * MS_IN_DAY;
+  const periodEnd = subscription.current_period_end;
+  const periodEndMs = periodEnd * 1000;
+  const warningMs = periodEndMs - DAYS_WARNING * MS_IN_DAY;
 
   if (now < warningMs || now >= periodEndMs) return null;
 
@@ -116,18 +116,18 @@ function paypalRenews(user) {
 // monthly renewal email offers switching to annual billing, which PayPal
 // subscriptions can't do. The period is keyed in seconds, as for Stripe.
 function decidePaypal(user, now) {
-  var plan = plans.fromPaypal(user.paypal.plan_id);
+  const plan = plans.fromPaypal(user.paypal.plan_id);
   if (!plan || plan.interval !== "year") return null;
 
   // Behind on payments: the overdue emails speak for it
   if (subscriptionLifecycle.paypalOverdueStartedAtMs(user.paypal)) return null;
 
-  var next = subscriptionLifecycle.toMs(
+  const next = subscriptionLifecycle.toMs(
     user.paypal.billing_info && user.paypal.billing_info.next_billing_time
   );
   if (!next) return null;
 
-  var warningMs = next - DAYS_WARNING * MS_IN_DAY;
+  const warningMs = next - DAYS_WARNING * MS_IN_DAY;
   if (now < warningMs || now >= next) return null;
 
   return { name: "UPCOMING_RENEWAL", periodEnd: Math.floor(next / 1000) };
@@ -173,17 +173,17 @@ async function sendEmail(name, uid) {
 // the send and the durable marker can resend after the claim expires, which
 // is accepted: a duplicate warning beats a lost one.
 async function sendForUser(uid, now) {
-  var user = await withNextBillingTime(await getUser(uid));
-  var decision = decide(user, now);
+  const user = await withNextBillingTime(await getUser(uid));
+  const decision = decide(user, now);
 
   if (!decision) return null;
 
-  var durable = sentKey(uid, decision.periodEnd);
-  var claim = sendingKey(uid, decision.periodEnd);
+  const durable = sentKey(uid, decision.periodEnd);
+  const claim = sendingKey(uid, decision.periodEnd);
 
   if (await client.exists(durable)) return null;
 
-  var won = await lock.once(claim, SENDING_CLAIM_TTL_MS);
+  const won = await lock.once(claim, SENDING_CLAIM_TTL_MS);
 
   if (!won) return null;
 
@@ -214,10 +214,10 @@ async function sendForUser(uid, now) {
 // processes. An error for one user doesn't stop the rest. Resolves to the
 // number of emails sent.
 async function scan(now) {
-  var uids = await getAllIds();
-  var sent = 0;
+  const uids = await getAllIds();
+  let sent = 0;
 
-  for (var i = 0; i < uids.length; i++) {
+  for (let i = 0; i < uids.length; i++) {
     try {
       if (await sendForUser(uids[i], now)) sent++;
     } catch (err) {

@@ -1,16 +1,16 @@
-var ensure = require("../../helper/ensure");
-var extend = require("../../helper/extend");
-var getAllViews = require("./getAllViews");
-var setMultipleViews = require("./setMultipleViews");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var updateCdnManifest = require("./util/updateCdnManifest");
-var cacheID = require("./util/cacheID");
+const ensure = require("../../helper/ensure");
+const extend = require("../../helper/extend");
+const getAllViews = require("./getAllViews");
+const setMultipleViews = require("./setMultipleViews");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const updateCdnManifest = require("./util/updateCdnManifest");
+const cacheID = require("./util/cacheID");
 
 module.exports = async function clone(fromID, toID, metadata) {
   ensure(fromID, "string").and(toID, "string").and(metadata, "object");
 
-  var allViews;
+  let allViews;
 
   try {
     allViews = (await getAllViews(fromID)).views;
@@ -19,13 +19,13 @@ module.exports = async function clone(fromID, toID, metadata) {
   }
 
   if (!allViews) {
-    var message = "No theme with that name exists to clone from " + fromID;
+    const message = "No theme with that name exists to clone from " + fromID;
     throw new Error(message);
   }
 
   await setMultipleViews(toID, allViews);
 
-  var existingMetadata;
+  let existingMetadata;
 
   try {
     existingMetadata = await getMetadata(fromID);
@@ -61,7 +61,7 @@ module.exports = async function clone(fromID, toID, metadata) {
     metadata.owner !== existingMetadata.owner
   ) {
     Object.keys(metadata.locals).forEach(function (key) {
-      var value = metadata.locals[key];
+      const value = metadata.locals[key];
       if (key.endsWith("_image") && value && value.url) {
         metadata.locals[key] = {};
       }

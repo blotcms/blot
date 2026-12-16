@@ -51,7 +51,7 @@ module.exports = asRetriever(function (req, res) {
 
       text = render(text);
 
-      let $ = cheerio.load(text, null, false);
+      const $ = cheerio.load(text, null, false);
 
       absolute_urls(base, $);
       text = $.html();

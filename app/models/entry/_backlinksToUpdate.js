@@ -43,7 +43,7 @@ async function backlinksToUpdate(
   debug(entry.path, ":formerInternalLinks", formerInternalLinks);
   debug(entry.path, ":allInternalLinks", allInternalLinks);
 
-  let changes = {};
+  const changes = {};
 
   // All the lookups run in parallel
   const found = await Promise.all(
@@ -97,7 +97,7 @@ async function backlinksToUpdate(
       }
     });
 
-  let result = {};
+  const result = {};
 
   for (const url in changes) {
     const previousBacklinks = changes[url].previousBacklinks;

@@ -1,6 +1,6 @@
-var ensure = require("../../../helper/ensure");
+const ensure = require("../../../helper/ensure");
 
-var moment = require("moment");
+const moment = require("moment");
 require("moment-timezone");
 
 module.exports = async function validateTimeZone(blogID, timeZone) {

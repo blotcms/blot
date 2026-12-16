@@ -1,5 +1,5 @@
-var cheerio = require("cheerio");
-var makeUid = require("../../../helper/makeUid");
+const cheerio = require("cheerio");
+const makeUid = require("../../../helper/makeUid");
 
 module.exports = function (html) {
   // Only a ".footnotes" element is rewritten (decodeEntities is off, so the
@@ -7,31 +7,31 @@ module.exports = function (html) {
   // whole document for the common case of a post without footnotes.
   if (html.indexOf("footnotes") === -1) return html;
 
-  var $ = cheerio.load(html, { decodeEntities: false }, false);
+  const $ = cheerio.load(html, { decodeEntities: false }, false);
 
-  var changes = false;
-  var postfix = makeUid(3);
+  let changes = false;
+  const postfix = makeUid(3);
 
   // Index links and ids once, rather than running three whole-document
   // selector queries per footnote (quadratic in the number of footnotes).
   // Each lookup re-checks the element's current attribute, so the result
   // matches what a live selector query would have returned.
-  var linksByHref = Object.create(null);
-  var elementsById = Object.create(null);
+  const linksByHref = Object.create(null);
+  const elementsById = Object.create(null);
 
   $("a[href]").each(function () {
-    var href = $(this).attr("href");
+    const href = $(this).attr("href");
     (linksByHref[href] || (linksByHref[href] = [])).push(this);
   });
 
   $("[id]").each(function () {
-    var id = $(this).attr("id");
+    const id = $(this).attr("id");
     (elementsById[id] || (elementsById[id] = [])).push(this);
   });
 
   // Anything that is not a plain identifier keeps the original selector
   // query, so odd ids behave exactly as before.
-  var PLAIN = /^[\w-]+$/;
+  const PLAIN = /^[\w-]+$/;
 
   function links(href) {
     if (!PLAIN.test(href.slice(1))) return $('a[href="' + href + '"]');
@@ -58,7 +58,7 @@ module.exports = function (html) {
   $(".footnotes ol li").each(function () {
     changes = true;
 
-    var noteID = $(this).attr("id");
+    const noteID = $(this).attr("id");
 
     // Sometimes people make their own footnotes...
     // the colon fucks with cheerio so I just ignore
@@ -68,11 +68,11 @@ module.exports = function (html) {
       return;
     }
 
-    var id = noteID.slice("fn".length);
-    var refID = "fnref" + id;
+    const id = noteID.slice("fn".length);
+    const refID = "fnref" + id;
 
-    var newNoteID = "footnote-" + id + postfix;
-    var newRefID = "ref-" + id + postfix;
+    const newNoteID = "footnote-" + id + postfix;
+    const newRefID = "ref-" + id + postfix;
 
     $(this).attr("id", newNoteID);
 

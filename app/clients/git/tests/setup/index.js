@@ -21,22 +21,22 @@
 module.exports = function setup(options) {
   options = options || {};
 
-  var config = require("../../../../config");
-  var disconnect = require("../../disconnect");
-  var context = require("../../served/context");
-  var upkeep = require("../../served/upkeep");
-  var removal = require("../../served/remove");
-  var { createMemoryStore } = require("../../store");
-  var Express = require("express");
-  var fs = require("fs-extra");
-  var path = require("path");
-  var tempDir = require("../../../../helper/tempDir");
+  const config = require("../../../../config");
+  const disconnect = require("../../disconnect");
+  const context = require("../../served/context");
+  const upkeep = require("../../served/upkeep");
+  const removal = require("../../served/remove");
+  const { createMemoryStore } = require("../../store");
+  const Express = require("express");
+  const fs = require("fs-extra");
+  const path = require("path");
+  const tempDir = require("../../../../helper/tempDir");
 
-  var setClientToGit = require("./setClientToGit");
+  const setClientToGit = require("./setClientToGit");
 
-  var server = {
+  const server = {
     start: function attempt(done) {
-      var port = 10000 + Math.round(Math.random() * 10000);
+      const port = 10000 + Math.round(Math.random() * 10000);
       this.server = Express()
         .use("/clients/git", require("../../routes").site)
         .listen(port, function (err) {
@@ -52,8 +52,8 @@ module.exports = function setup(options) {
     },
   };
 
-  var before = options.once ? beforeAll : beforeEach;
-  var after = options.once ? afterAll : afterEach;
+  const before = options.once ? beforeAll : beforeEach;
+  const after = options.once ? afterAll : afterEach;
 
   global.test.blog({ once: options.once });
 
@@ -63,11 +63,11 @@ module.exports = function setup(options) {
   // Increase individual spec timeout to 60 seconds
   global.test.timeout(60 * 1000);
 
-  var saved;
+  let saved;
 
   // The store: a memory object store per blog, the cache in tmp, no log file
   before(function () {
-    var ctx = this;
+    const ctx = this;
 
     // Not in this.tmp, which specs list
     ctx.storeScratch = fs.mkdtempSync(path.join(tempDir(), "git-store-spec-"));
@@ -91,9 +91,9 @@ module.exports = function setup(options) {
     // With { lines: true }, what the store logs is kept, for storeLines
     ctx.lines = [];
     if (options.lines) {
-      var log = console.log;
+      const log = console.log;
       spyOn(console, "log").and.callFake(function () {
-        var line = Array.prototype.join.call(arguments, " ");
+        const line = Array.prototype.join.call(arguments, " ");
         if (line.indexOf("[git-store-served]") !== -1) ctx.lines.push(line);
         log.apply(console, arguments);
       });
@@ -132,7 +132,7 @@ module.exports = function setup(options) {
 
   if (options.setClientToGit !== false)
     before(function (done) {
-      var context = this;
+      const context = this;
 
       setClientToGit(
         this.user,
@@ -156,17 +156,10 @@ module.exports = function setup(options) {
     });
 
   if (options.clone !== false)
-    before(function (done) {
-      var context = this;
-
-      require("./git")(this.tmp)
-        .silent(true)
-        .clone(this.repoUrl, function (err) {
-          if (err) return done(new Error(err));
-          context.repoDirectory = context.tmp + "/" + context.blog.handle;
-          context.git = require("./git")(context.repoDirectory).silent(true);
-          done(null);
-        });
+    before(async function () {
+      await require("./git")(this.tmp).silent(true).clone(this.repoUrl);
+      this.repoDirectory = this.tmp + "/" + this.blog.handle;
+      this.git = require("./git")(this.repoDirectory).silent(true);
     });
 
   // Declared last, so it runs first, while the server is still up: a spec

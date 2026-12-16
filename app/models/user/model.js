@@ -1,4 +1,4 @@
-var MODEL = {
+const MODEL = {
   uid: "string",
   email: "string",
   blogs: "array",

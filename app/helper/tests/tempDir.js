@@ -1,6 +1,6 @@
 describe("tempDir", function () {
-  var tempDir = require("../tempDir");
-  var fs = require("fs-extra");
+  const tempDir = require("../tempDir");
+  const fs = require("fs-extra");
 
   it("returns the temporary directory", function () {
     expect(tempDir()).toMatch(/\/$/);
@@ -11,7 +11,7 @@ describe("tempDir", function () {
   });
 
   it("rejects a path that does not exist", async function () {
-    var message;
+    let message;
 
     try {
       await tempDir.isInside(__dirname + "/foo.jpg");
@@ -23,7 +23,7 @@ describe("tempDir", function () {
   });
 
   it("checks a valid dir", async function () {
-    var validDir = tempDir() + "foo";
+    const validDir = tempDir() + "foo";
 
     await fs.mkdir(validDir);
 

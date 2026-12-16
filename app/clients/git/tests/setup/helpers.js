@@ -1,8 +1,8 @@
 // Small helpers shared by the git client's specs which use the real git
 // client (./client.js).
 
-var Entry = require("../../../../models/entry");
-var folder = require("./folder");
+const Entry = require("../../../../models/entry");
+const folder = require("./folder");
 
 // Resolves with the blog's entry at a path (a deleted entry stays in the
 // database as a tombstone with deleted: true), or undefined if there is none.
@@ -13,8 +13,8 @@ exports.entry = function (blogID, path) {
 // A path made only of lowercase latin words, so a spec's failure is never
 // down to an odd name that a random generator happened to produce.
 exports.randomPath = function (fake, extension) {
-  var depth = 1 + Math.floor(Math.random() * 3);
-  var parts = [];
+  const depth = 1 + Math.floor(Math.random() * 3);
+  const parts = [];
 
   while (parts.length < depth) parts.push(fake.lorem.word().toLowerCase());
 

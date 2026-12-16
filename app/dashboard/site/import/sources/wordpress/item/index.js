@@ -1,7 +1,7 @@
 const lifecycle = require("../../../lifecycle");
-var helper = require("../../../helper");
-var extract_entry = require("./extract_entry");
-var tidy = require("./tidy");
+const helper = require("../../../helper");
+const extract_entry = require("./extract_entry");
+const tidy = require("./tidy");
 
 async function processItem(item, output_directory, write = helper.write) {
   // Filter out items which should not become posts or pages

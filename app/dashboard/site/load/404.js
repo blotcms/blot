@@ -1,7 +1,7 @@
-var fourOhFour = require("../../../models/404");
-var List = fourOhFour.list;
+const fourOhFour = require("../../../models/404");
+const List = fourOhFour.list;
 
-var MAX_SHOWN = 100;
+const MAX_SHOWN = 100;
 
 // A visitor's request path, encoded for the Add redirect link's query string
 // (the view escapes it for HTML; this keeps "&" or "#" in a path intact)
@@ -12,14 +12,14 @@ function withCreateParam(item) {
 module.exports = async function (req, res, next) {
   try {
     // The raw list is every path; the page formats only the latest 100
-    var options = req.query.raw ? {} : { limit: MAX_SHOWN };
+    const options = req.query.raw ? {} : { limit: MAX_SHOWN };
 
-    var { list, ignored, totals } = await List(req.blog.id, options);
+    let { list, ignored, totals } = await List(req.blog.id, options);
 
-    var has_ignored;
+    let has_ignored;
 
     if (req.query.raw) {
-      for (var i in list) list[i] = list[i].url;
+      for (const i in list) list[i] = list[i].url;
 
       res.setHeader("Content-type", "text/plain");
       res.charset = "UTF-8";

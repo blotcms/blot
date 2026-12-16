@@ -1,11 +1,11 @@
-var bcrypt = require("bcryptjs");
-var getById = require("./getById");
-var ensure = require("../../helper/ensure");
+const bcrypt = require("bcryptjs");
+const getById = require("./getById");
+const ensure = require("../../helper/ensure");
 
 module.exports = async function checkPassword(uid, password) {
   ensure(uid, "string").and(password, "string");
 
-  var user = await getById(uid);
+  const user = await getById(uid);
 
   if (!user) throw new Error("No user");
 

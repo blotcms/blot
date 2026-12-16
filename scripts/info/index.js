@@ -11,16 +11,16 @@
 // - user ID, see its blogs, subscription info
 // - email, see its blogs, subscription info
 
-var User = require("../../app/models/user");
-var getEntry = require("../get/entry");
-var getBlog = require("../get/blog");
-var config = require("../../app/config");
-var colors = require("colors/safe");
-var access = require("../blog/access");
-var identifier = process.argv[2];
-var moment = require("moment");
-var prettyPrice = require("../../app/helper/prettyPrice");
-var plans = require("../../app/models/plans");
+const User = require("../../app/models/user");
+const getEntry = require("../get/entry");
+const getBlog = require("../get/blog");
+const config = require("../../app/config");
+const colors = require("colors/safe");
+const access = require("../blog/access");
+const identifier = process.argv[2];
+const moment = require("moment");
+const prettyPrice = require("../../app/helper/prettyPrice");
+const plans = require("../../app/models/plans");
 
 if (!identifier) throw "Please pass an identifier for a user, blog or entry.";
 
@@ -88,7 +88,7 @@ main().then(
 );
 
 function showEntry(entry, blog, user) {
-  var origin =
+  const origin =
     "http" +
     (config.environment === "development" ? "" : "s") +
     "://" +
@@ -106,7 +106,7 @@ function showEntry(entry, blog, user) {
 }
 
 function showBlog(blog, user) {
-  var origin =
+  const origin =
     "http" +
     (config.environment === "development" ? "" : "s") +
     "://" +
@@ -124,13 +124,13 @@ async function showUser(user) {
   console.log(colors.dim("Found " + user.uid));
   console.log("Email: " + user.email);
 
-  var subscriptionMessage;
+  let subscriptionMessage;
 
   if (user.subscription.status) {
     subscriptionMessage = user.subscription.status + ", ";
   }
 
-  var plan = user.subscription && plans.fromSubscription(user.subscription);
+  const plan = user.subscription && plans.fromSubscription(user.subscription);
 
   if (plan) {
     subscriptionMessage =
@@ -143,7 +143,7 @@ async function showUser(user) {
   }
 
   if (user.subscription.status) {
-    var end = moment
+    const end = moment
       .utc(user.subscription.current_period_end * 1000)
       .format("LL");
 

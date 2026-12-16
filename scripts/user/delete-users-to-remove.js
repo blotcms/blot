@@ -1,14 +1,14 @@
-var colors = require("colors/safe");
-var eachUser = require("../each/user");
-var getConfirmation = require("../util/getConfirmation");
-var Blog = require("../../app/models/blog");
-var removal = require("../../app/models/user/removal");
-var deletionWarning = require("../../app/models/user/deletionWarning");
+const colors = require("colors/safe");
+const eachUser = require("../each/user");
+const getConfirmation = require("../util/getConfirmation");
+const Blog = require("../../app/models/blog");
+const removal = require("../../app/models/user/removal");
+const deletionWarning = require("../../app/models/user/deletionWarning");
 
-var argv = process.argv.slice(2);
-var FAST_MODE = argv.indexOf("-fast") !== -1 || argv.indexOf("--fast") !== -1;
-var HELP_FLAG = argv.indexOf("-h") !== -1 || argv.indexOf("--help") !== -1;
-var FAST_CONFIRMATION_PROMPT = "Delete all <count> users? (y/n)";
+const argv = process.argv.slice(2);
+const FAST_MODE = argv.indexOf("-fast") !== -1 || argv.indexOf("--fast") !== -1;
+const HELP_FLAG = argv.indexOf("-h") !== -1 || argv.indexOf("--help") !== -1;
+const FAST_CONFIRMATION_PROMPT = "Delete all <count> users? (y/n)";
 
 function printUsage() {
   console.log("Usage: node scripts/user/delete-users-to-remove.js [-fast]");
@@ -33,7 +33,7 @@ function overdueFor(user) {
 }
 
 function describeUser(candidate, blogs) {
-  var lines = [];
+  const lines = [];
 
   lines.push(
     "Delete " +
@@ -89,7 +89,7 @@ function logUserError(user, action, err) {
 // The same checks as the daily job just before it removes an account: still
 // closed, still due, and Stripe and PayPal agree
 async function deleteAccount(user) {
-  var fresh = await removal.confirmRemoval(user.uid);
+  const fresh = await removal.confirmRemoval(user.uid);
 
   if (fresh.keep) throw new Error("kept, " + fresh.keep);
 
@@ -97,10 +97,10 @@ async function deleteAccount(user) {
 }
 
 async function collectCandidates() {
-  var candidates = [];
+  const candidates = [];
 
   async function withBlogs(user, candidate) {
-    var blogs;
+    let blogs;
 
     try {
       blogs = await Promise.all(
@@ -118,7 +118,7 @@ async function collectCandidates() {
   }
 
   await eachUser(async function (user) {
-    var overdue;
+    let overdue;
 
     try {
       overdue = await overdueFor(user);
@@ -127,13 +127,13 @@ async function collectCandidates() {
       return;
     }
 
-    var candidate = removal.removalCandidate(user, overdue);
+    const candidate = removal.removalCandidate(user, overdue);
 
     if (!candidate) return;
 
     // Not until the daily job has warned the customer and the date the
     // warning gave has come (confirmRemoval checks this again)
-    var held;
+    let held;
 
     try {
       held = await deletionWarning.holdReason(
@@ -163,16 +163,16 @@ async function runFastMode(candidates) {
     console.log(index + 1 + ". " + describeCandidateSummary(candidate));
   });
 
-  var prompt = FAST_CONFIRMATION_PROMPT.replace("<count>", candidates.length);
+  const prompt = FAST_CONFIRMATION_PROMPT.replace("<count>", candidates.length);
 
-  var yes = await getConfirmation(prompt);
+  const yes = await getConfirmation(prompt);
 
   if (!yes) {
     console.log(colors.red("Deletion cancelled."));
     return 0;
   }
 
-  var deleted = 0;
+  let deleted = 0;
 
   for (const candidate of candidates) {
     try {
@@ -190,10 +190,10 @@ async function runFastMode(candidates) {
 }
 
 async function runInteractiveMode(candidates) {
-  var deleted = 0;
+  let deleted = 0;
 
   for (const candidate of candidates) {
-    var yes = await getConfirmation(describeUser(candidate, candidate.blogs));
+    const yes = await getConfirmation(describeUser(candidate, candidate.blogs));
 
     if (!yes) {
       console.log(colors.red("Skipped " + candidate.user.email));
@@ -222,9 +222,9 @@ async function run() {
     console.log("Tip: use -fast to review all candidates and confirm once.");
   }
 
-  var candidates = await collectCandidates();
+  const candidates = await collectCandidates();
 
-  var deleted = FAST_MODE
+  const deleted = FAST_MODE
     ? await runFastMode(candidates)
     : await runInteractiveMode(candidates);
 

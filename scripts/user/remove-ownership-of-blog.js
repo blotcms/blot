@@ -1,20 +1,20 @@
-var userID = process.argv[2];
-var blogID = process.argv[3];
+const userID = process.argv[2];
+const blogID = process.argv[3];
 
 if (!userID) throw new Error("Please pass userID as first argument");
 if (!blogID) throw new Error("Please pass blogID as second argument");
 
-var User = require("../../app/models/user");
+const User = require("../../app/models/user");
 
 async function main() {
-  var user = await User.getById(userID);
+  const user = await User.getById(userID);
 
   if (!user) throw new Error("No user with userID " + userID);
 
   if (user.blogs.indexOf(blogID) === -1)
     throw new Error("User " + userID + " does not have blog " + blogID);
 
-  var before = user.blogs.slice();
+  const before = user.blogs.slice();
 
   user.blogs = user.blogs.filter(function (otherBlogID) {
     return otherBlogID !== blogID;

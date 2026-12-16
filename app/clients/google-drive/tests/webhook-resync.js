@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // Loads routes/site.js with its dependencies stubbed and returns the handler
 // for POST /webhook/changes.watch/:serviceAccountId. Follow-ups for blogs
@@ -15,74 +14,37 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
     },
   };
   const router = { route: () => route };
-  const module = { exports: {} };
+  // The real follow-up queue module, over a stubbed followUpSync, and the real
+  // syncOrThrow, over the stubbed sync
+  const followUps = loadWithStubs(require.resolve("../sync/followUps"), {
+    "clients/google-drive/sync": sync,
+    "./syncOrThrow": loadWithStubs(require.resolve("../sync/syncOrThrow"), {
+      "clients/google-drive/sync": sync,
+    }),
+    "clients/util/followUpSync": function (followUpName, fn) {
+      syncBlog = fn;
+      return { run };
+    },
+  });
 
-  vm.runInNewContext(
-    fs.readFileSync(require.resolve("../routes/site"), "utf8"),
-    {
-      module,
-      exports: module.exports,
-      console: { log: function () {}, error: function () {} },
-      require: function (name) {
-        if (name === "config") return {};
-        if (name === "../../../helper/clfdate") return () => "[date]";
-        if (name === "express")
-          return {
-            Router: function () {
-              return router;
-            },
-          };
-        // The real follow-up queue module, over a stubbed followUpSync
-        if (name === "../sync/followUps") {
-          const followUps = { exports: {} };
-          vm.runInNewContext(
-            fs.readFileSync(require.resolve("../sync/followUps"), "utf8"),
-            {
-              module: followUps,
-              exports: followUps.exports,
-              require: function (name) {
-                if (name === ".") return sync;
-                // The real syncOrThrow, over the stubbed sync
-                if (name === "./syncOrThrow") {
-                  const syncOrThrow = { exports: {} };
-                  vm.runInNewContext(
-                    fs.readFileSync(
-                      require.resolve("../sync/syncOrThrow"),
-                      "utf8"
-                    ),
-                    {
-                      module: syncOrThrow,
-                      exports: syncOrThrow.exports,
-                      require: (name) => (name === "." ? sync : require(name)),
-                    }
-                  );
-                  return syncOrThrow.exports;
-                }
-                if (name === "../../util/followUpSync")
-                  return function (followUpName, fn) {
-                    syncBlog = fn;
-                    return { run };
-                  };
-                return require(name);
-              },
-            }
-          );
-          return followUps.exports;
-        }
-        if (name === "../database") {
-          return {
-            blog: {
-              iterateByServiceAccountId: async function (id, fn) {
-                if (lookupError) throw lookupError;
-                for (const blogID of blogIDs) await fn(blogID, {});
-              },
-            },
-          };
-        }
-        return require(name);
+  loadWithStubs(require.resolve("../routes/site"), {
+    config: {},
+    "helper/clfdate": () => "[date]",
+    express: {
+      Router: function () {
+        return router;
       },
-    }
-  );
+    },
+    "clients/google-drive/sync/followUps": followUps,
+    "clients/google-drive/database": {
+      blog: {
+        iterateByServiceAccountId: async function (id, fn) {
+          if (lookupError) throw lookupError;
+          for (const blogID of blogIDs) await fn(blogID, {});
+        },
+      },
+    },
+  });
 
   function deliver() {
     const res = { sendStatus: jasmine.createSpy("sendStatus") };

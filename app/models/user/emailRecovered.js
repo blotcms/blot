@@ -1,10 +1,10 @@
-var client = require("../client");
-var email = require("../../helper/email");
-var key = require("./key");
+const client = require("../client");
+const email = require("../../helper/email");
+const key = require("./key");
 
 // Long enough to cover the Stripe webhook arriving after the overdue
 // payment page, or the other way round
-var CLAIM_SECONDS = 60 * 60;
+const CLAIM_SECONDS = 60 * 60;
 
 // Sends the RECOVERED email for a subscription that was overdue and is now
 // active. When an overdue customer pays, the overdue payment page and the
@@ -13,7 +13,7 @@ var CLAIM_SECONDS = 60 * 60;
 // Resolves to whether this call sent it. It never rejects: a missed admin
 // email must not fail the payment page or the webhook.
 module.exports = async function emailRecovered(uid, subscriptionId) {
-  var claimed;
+  let claimed;
 
   try {
     claimed = await client.set(key.recoveredEmail(uid, subscriptionId), "1", {

@@ -1,6 +1,6 @@
-var titleFromSlug = require("../helper/titleFromSlug");
+const titleFromSlug = require("../helper/titleFromSlug");
 
-var TITLES = {
+const TITLES = {
   how: "Documentation",
   terms: "Terms of use",
   privacy: "Privacy policy",
@@ -74,14 +74,14 @@ module.exports = function (req, res, next) {
 
   res.locals.base = "";
   res.locals.selected = {};
-  var url = require("url").parse(req.originalUrl).pathname;
+  let url = require("url").parse(req.originalUrl).pathname;
 
   // Trim trailing slash from the URL before working out which
   // slugs to set as selected. This ensures that the following url
   // https://blot.im/how/ will set {{publishingIndex}} as selected
   if (url.length > 1 && url.slice(-1) === "/") url = url.slice(0, -1);
 
-  var slugs = url.split("/");
+  const slugs = url.split("/");
 
   slugs.forEach(function (slug) {
     res.locals.selected[slug] = "selected";
@@ -119,8 +119,8 @@ module.exports = function (req, res, next) {
   // A plain value for the layout's <body class>
   res.locals.bodyClass = res.locals.selected.watch ? "watch-page" : "";
 
-  let slug = slugs.pop() || "Blot";
-  let title = TITLES[slug] || titleFromSlug(slug);
+  const slug = slugs.pop() || "Blot";
+  const title = TITLES[slug] || titleFromSlug(slug);
   res.locals.title = title;
   // So ./page-title.js can tell a title made from the address from one a
   // route set

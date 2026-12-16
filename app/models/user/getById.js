@@ -1,11 +1,11 @@
-var ensure = require("../../helper/ensure");
-var client = require("../client");
-var key = require("./key");
+const ensure = require("../../helper/ensure");
+const client = require("../client");
+const key = require("./key");
 
 module.exports = async function getById(uid) {
   ensure(uid, "string");
 
-  var user = await client.get(key.user(uid));
+  let user = await client.get(key.user(uid));
 
   if (!user) return null;
 

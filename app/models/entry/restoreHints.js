@@ -1,7 +1,7 @@
-var client = require("../client");
-var ensure = require("../../helper/ensure");
-var pathNormalize = require("../../helper/pathNormalizer");
-var key = require("./key");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const pathNormalize = require("../../helper/pathNormalizer");
+const key = require("./key");
 
 // What each entry had on the site a restore came from (app/export's
 // entries.json), so the first build of each file here keeps it. An entry
@@ -13,10 +13,10 @@ var key = require("./key");
 // an entry which already exists. They expire with the hash, long after any
 // restore has finished.
 
-var TTL_SECONDS = 30 * 24 * 60 * 60;
+const TTL_SECONDS = 30 * 24 * 60 * 60;
 
 // How many hints are written per command
-var BATCH = 500;
+const BATCH = 500;
 
 function valid(hint) {
   return (
@@ -35,16 +35,16 @@ function valid(hint) {
 async function set(blogID, hints) {
   ensure(blogID, "string").and(hints, "object");
 
-  var hashKey = key.restoreHints(blogID);
-  var fields = [];
+  const hashKey = key.restoreHints(blogID);
+  const fields = [];
 
-  for (var path in hints) {
-    var hint = hints[path];
+  for (const path in hints) {
+    const hint = hints[path];
 
     if (typeof path !== "string" || !pathNormalize(path) || !valid(hint))
       continue;
 
-    var value = { guid: hint.guid, created: hint.created };
+    const value = { guid: hint.guid, created: hint.created };
 
     if (typeof hint.updated === "number" && Number.isFinite(hint.updated))
       value.updated = hint.updated;
@@ -55,8 +55,8 @@ async function set(blogID, hints) {
     fields.push([pathNormalize(path), JSON.stringify(value)]);
   }
 
-  for (var i = 0; i < fields.length; i += BATCH) {
-    var multi = client.multi();
+  for (let i = 0; i < fields.length; i += BATCH) {
+    const multi = client.multi();
     multi.hSet(hashKey, Object.fromEntries(fields.slice(i, i + BATCH)));
     multi.expire(hashKey, TTL_SECONDS);
     await multi.exec();
@@ -69,12 +69,15 @@ async function set(blogID, hints) {
 async function get(blogID, path) {
   ensure(blogID, "string").and(path, "string");
 
-  var value = await client.hGet(key.restoreHints(blogID), pathNormalize(path));
+  const value = await client.hGet(
+    key.restoreHints(blogID),
+    pathNormalize(path)
+  );
 
   if (!value) return;
 
   try {
-    var hint = JSON.parse(value);
+    const hint = JSON.parse(value);
     return valid(hint) ? hint : undefined;
   } catch (err) {
     return;

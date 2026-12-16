@@ -1,33 +1,33 @@
-var joinpath = require("path").join;
-var sep = require("path").sep;
-var isOwner = require("./isOwner");
-var getAllViews = require("./getAllViews");
-var folder = require("../../storage/folder"); // reads only
-var blogFolder = require("../../clients/folder");
-var generatePackage = require("./package").generate;
-var determineTemplateFolder = require("./determineTemplateFolder");
-var withFolderLock = require("./withFolderLock");
-var PACKAGE = "package.json";
+const joinpath = require("path").join;
+const sep = require("path").sep;
+const isOwner = require("./isOwner");
+const getAllViews = require("./getAllViews");
+const folder = require("../../storage/folder"); // reads only
+const blogFolder = require("../../clients/folder");
+const generatePackage = require("./package").generate;
+const determineTemplateFolder = require("./determineTemplateFolder");
+const withFolderLock = require("./withFolderLock");
+const PACKAGE = "package.json";
 const shouldIgnoreFile = require("../../clients/util/shouldIgnoreFile");
 const fs = require("fs-extra");
 const tempDir = require("../../helper/tempDir")();
 const { randomUUID } = require("crypto");
 
 async function writeToFolderUnlocked(blogID, templateID) {
-  var owner = await isOwner(blogID, templateID);
+  const owner = await isOwner(blogID, templateID);
 
   if (!owner) throw badPermission(blogID, templateID);
 
-  var result = await getAllViews(templateID);
-  var views = result.views;
-  var metadata = result.metadata;
+  const result = await getAllViews(templateID);
+  const views = result.views;
+  const metadata = result.metadata;
 
   if (!views || !metadata) throw noTemplate(blogID, templateID);
 
-  var folderName = await determineTemplateFolder(blogID);
-  var dir = joinpath(folderName, metadata.slug);
-  var shouldCompareWrites = true;
-  var existingFiles = await listLocalFiles(blogID, dir);
+  const folderName = await determineTemplateFolder(blogID);
+  const dir = joinpath(folderName, metadata.slug);
+  const shouldCompareWrites = true;
+  const existingFiles = await listLocalFiles(blogID, dir);
 
   await writeTemplateContents(blogID, dir, metadata, views, {
     compare: shouldCompareWrites,
@@ -46,8 +46,8 @@ async function needsWrite(blogID, path, content, compare) {
   }
 
   if (compare) {
-    var existing;
-    var unreadable = false;
+    let existing;
+    let unreadable = false;
 
     try {
       existing = await folder.read(blogID, path);
@@ -70,22 +70,22 @@ async function needsWrite(blogID, path, content, compare) {
 async function writeChanges(blogID, changes, slug) {
   if (!changes.length) return;
 
-  var blog =
+  const blog =
     changes.length > 1 && (await require("../blog").get({ id: blogID }));
 
   if (!blog || !blogFolder.writesAtOnce(blog)) {
-    for (var change of changes)
+    for (const change of changes)
       await blogFolder.write(blogID, change.path, change.content);
     return;
   }
 
-  var scratch = joinpath(tempDir, "template-write", randomUUID());
+  const scratch = joinpath(tempDir, "template-write", randomUUID());
 
   try {
-    var files = [];
+    const files = [];
 
-    for (var i = 0; i < changes.length; i++) {
-      var sourcePath = joinpath(scratch, String(i));
+    for (let i = 0; i < changes.length; i++) {
+      const sourcePath = joinpath(scratch, String(i));
       await fs.outputFile(sourcePath, changes[i].content);
       files.push({ path: changes[i].path, sourcePath: sourcePath });
     }
@@ -101,21 +101,21 @@ async function writeChanges(blogID, changes, slug) {
 async function writeTemplateContents(blogID, dir, metadata, views, options) {
   options = options || {};
 
-  var compare = options.compare !== false;
-  var existingFiles = Array.isArray(options.existingFiles)
+  const compare = options.compare !== false;
+  const existingFiles = Array.isArray(options.existingFiles)
     ? options.existingFiles.map(normalizePath)
     : null;
-  var written = existingFiles ? new Set([normalizePath(PACKAGE)]) : null;
+  const written = existingFiles ? new Set([normalizePath(PACKAGE)]) : null;
 
-  var files = [
+  const files = [
     {
       path: joinpath(dir, PACKAGE),
       content: generatePackage(blogID, metadata, views),
     },
   ];
 
-  for (var name of Object.keys(views)) {
-    var view = views[name];
+  for (const name of Object.keys(views)) {
+    const view = views[name];
 
     if (!view || !view.name || !view.content) continue;
 
@@ -124,9 +124,9 @@ async function writeTemplateContents(blogID, dir, metadata, views, options) {
     if (written) written.add(normalizePath(view.name));
   }
 
-  var changes = [];
+  const changes = [];
 
-  for (var file of files) {
+  for (const file of files) {
     if (await needsWrite(blogID, file.path, file.content, compare))
       changes.push(file);
   }
@@ -139,7 +139,7 @@ async function writeTemplateContents(blogID, dir, metadata, views, options) {
 }
 
 async function listLocalFiles(blogID, dir) {
-  var entries;
+  let entries;
 
   try {
     entries = await folder.listNames(blogID, dir);
@@ -164,12 +164,12 @@ async function listLocalFiles(blogID, dir) {
 }
 
 async function removeOrphanedFiles(blogID, dir, existingFiles, written) {
-  var toRemove = existingFiles.filter(function (file) {
+  const toRemove = existingFiles.filter(function (file) {
     return !written.has(normalizePath(file));
   });
 
-  for (var file of toRemove) {
-    var relativePath = joinpath(dir, file);
+  for (const file of toRemove) {
+    const relativePath = joinpath(dir, file);
 
     // The client's remove also removes Blot's copy
     try {

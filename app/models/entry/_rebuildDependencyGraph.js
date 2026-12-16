@@ -1,7 +1,7 @@
-var client = require("../client");
-var keys = require("./key");
-var dependentsKey = keys.dependents;
-var _ = require("lodash");
+const client = require("../client");
+const keys = require("./key");
+const dependentsKey = keys.dependents;
+const _ = require("lodash");
 
 // The purpose of this function is to store the
 // fact that a given blog post is dependent on
@@ -15,9 +15,9 @@ var _ = require("lodash");
 // case share one set.
 
 module.exports = async function (blogID, entry, previous_dependencies) {
-  var removed_dependencies;
-  var current_dependencies = [];
-  var multi = client.multi();
+  let removed_dependencies;
+  let current_dependencies = [];
+  const multi = client.multi();
 
   // Since this post is no longer available, none of its current or former
   // dependencies are still dependencies. Remove everything.
@@ -37,14 +37,14 @@ module.exports = async function (blogID, entry, previous_dependencies) {
 
   // Dependencies which differ only by case share a key, so a removed one
   // must not take the entry out of a set a remaining one still needs.
-  var wantedKeys = new Set(
+  const wantedKeys = new Set(
     current_dependencies.map(function (path) {
       return dependentsKey(blogID, path);
     })
   );
 
   removed_dependencies.forEach(function (path) {
-    var key = dependentsKey(blogID, path);
+    const key = dependentsKey(blogID, path);
     if (!wantedKeys.has(key)) multi.sRem(key, entry.path);
   });
 

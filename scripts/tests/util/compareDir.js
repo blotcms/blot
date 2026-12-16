@@ -1,5 +1,5 @@
-var dircompare = require("dir-compare");
-var format = require("util").format;
+const dircompare = require("dir-compare");
+const format = require("util").format;
 
 // Docs
 // https://github.com/gliviu/dir-compare
@@ -17,21 +17,21 @@ module.exports = function (path1, path2, options, callback) {
     .then(function (res) {
       if (!res.differences) return callback();
 
-      var message = [
+      const message = [
         path1 + "<>" + path2 + " has " + res.differences + " differences",
       ];
 
       res.diffSet.forEach(function (entry) {
         if (entry.state === "equal") return;
 
-        var state = {
+        const state = {
           left: "->",
           right: "<-",
           distinct: "<>",
         }[entry.state];
 
-        var name1 = entry.name1 ? entry.name1 : "";
-        var name2 = entry.name2 ? entry.name2 : "";
+        const name1 = entry.name1 ? entry.name1 : "";
+        const name2 = entry.name2 ? entry.name2 : "";
 
         message.push(
           format(

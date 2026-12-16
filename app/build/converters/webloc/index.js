@@ -1,11 +1,11 @@
-var fs = require("fs");
-var bplist = require("bplist-parser");
-var ensure = require("../../../helper/ensure");
-var titlify = require("../../prepare/titlify");
-var withLocal = require("../folderStat").withLocal;
-var extname = require("path").extname;
+const fs = require("fs");
+const bplist = require("bplist-parser");
+const ensure = require("../../../helper/ensure");
+const titlify = require("../../prepare/titlify");
+const withLocal = require("../folderStat").withLocal;
+const extname = require("path").extname;
 
-var INVALID = "Invalid webloc file";
+const INVALID = "Invalid webloc file";
 
 function is(path) {
   return (
@@ -46,7 +46,7 @@ async function extractFromURL(localPath) {
 }
 
 async function extractFromXML(localPath) {
-  var reg = /<string>(.*)<\/string>/g;
+  const reg = /<string>(.*)<\/string>/g;
 
   const contents = await fs.promises.readFile(localPath, "utf-8");
 

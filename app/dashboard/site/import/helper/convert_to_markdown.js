@@ -1,4 +1,4 @@
-var htmlAssets = require("./html_assets");
+const htmlAssets = require("./html_assets");
 
 // The conversion (turndown, with the options the importers need: no escaping,
 // GFM, audio, video and iframes kept) runs in the sandbox's parse-html job, in

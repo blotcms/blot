@@ -1,5 +1,5 @@
-var Blog = require("../../app/models/blog");
-var getConfirmation = require("../util/getConfirmation");
+const Blog = require("../../app/models/blog");
+const getConfirmation = require("../util/getConfirmation");
 
 // A failed lookup counts as no match
 async function lookup(by) {
@@ -17,7 +17,7 @@ async function main() {
   const blogFromDomain = await lookup({ domain: process.argv[2] });
   const blogFromID = await lookup({ id: process.argv[2] });
 
-  var blog = blogFromID || blogFromHandle || blogFromDomain;
+  const blog = blogFromID || blogFromHandle || blogFromDomain;
 
   if (!blog || !blog.id) throw new Error("No blog: " + process.argv[2]);
 

@@ -12,10 +12,11 @@
 # flushed Redis.
 #
 # Env: LANES (JSON from plan.js --runner: [[{suite, part, files}, ...], ...]),
-# IMAGE_TAG, and the BLOT_STRIPE_* secrets. With COVERAGE=1 the processes run
-# under nyc (the nightly run; every other run skips it for speed). Writes coverage to ./.nyc_output,
-# per-file seconds to ./.test-timings/<job>.json (for timings.json) and a
-# table to $GITHUB_STEP_SUMMARY. Exits non-zero if any process failed.
+# IMAGE_TAG, and the BLOT_STRIPE_* secrets. With COVERAGE=1 (the nightly run)
+# Node writes V8 coverage for every process and thread (NODE_V8_COVERAGE), which
+# is pruned to app/ and collected in ./.v8-coverage. Writes per-file seconds
+# to ./.test-timings/<job>.json (for timings.json) and a table to
+# $GITHUB_STEP_SUMMARY. Exits non-zero if any process failed.
 set -uo pipefail
 
 # REDIS_VERSION and MINIO_IMAGE come from config/versions.env
@@ -24,11 +25,12 @@ REDIS_IMAGE="redis:${REDIS_VERSION}"
 # A spec that starves the event loop stops Jasmine's own timeout firing, so
 # cap each process rather than hold the runner.
 PROCESS_TIMEOUT="${PROCESS_TIMEOUT:-12m}"
-NYC_ARGS="--include=app/**/*.js --exclude=**/tests/** --exclude=**/tests.js --exclude=app/views-built/** --exclude=app/templates/source/**"
 
-# nyc instruments every app file as it loads, which slows the specs down
-RUN_TESTS="node scripts/tests"
-[ -n "${COVERAGE:-}" ] && RUN_TESTS="nyc --silent --no-clean $NYC_ARGS node scripts/tests"
+# V8 coverage covers ES modules (the macserver) and child processes, which nyc's
+# require hook never saw, and needs no instrumentation. Only the nightly run
+# collects it: writing it out at each process's exit takes a little time.
+COVERAGE_ENV=()
+[ -n "${COVERAGE:-}" ] && COVERAGE_ENV=(-e NODE_V8_COVERAGE=/usr/src/app/.v8-coverage)
 
 WORKSPACE="$(pwd)"
 # Field separator for the results. Not a tab: `read` folds runs of whitespace
@@ -38,7 +40,7 @@ ROOT="${RUNNER_TEMP:-/tmp}/lanes"
 LANE_COUNT=$(jq 'length' <<< "$LANES")
 
 rm -rf "$WORKSPACE/.test-timings"; sudo -n rm -rf "$ROOT" 2> /dev/null || rm -rf "$ROOT"
-mkdir -p "$ROOT" "$WORKSPACE/.nyc_output" "$WORKSPACE/.test-timings"
+mkdir -p "$ROOT" "$WORKSPACE/.v8-coverage" "$WORKSPACE/.test-timings"
 
 lane_tree() {
   if [ -e "$ROOT/$1/use-checkout" ]; then echo "$WORKSPACE"; else echo "$ROOT/$1/tree"; fi
@@ -47,7 +49,7 @@ lane_tree() {
 start_lane() {
   local lane=$1 dir="$ROOT/$1" tree
   tree=$(lane_tree "$lane")
-  mkdir -p "$dir/logs" "$dir/meta" "$dir/.nyc_output"
+  mkdir -p "$dir/logs" "$dir/meta"
   # An overlay of the checkout: instant, and the lane's writes land in its
   # own upper directory, never in the checkout the other lanes see. Where it
   # can't mount, the first lane uses the checkout itself and the others a copy.
@@ -81,6 +83,10 @@ run_process() {
   # Some suites leave keys behind; the next process needs an empty database
   docker exec "lane-$lane-redis" redis-cli flushall > /dev/null
 
+  # Each process its own folder: V8 names its files by pid and time, which
+  # can repeat across containers
+  mkdir -p "$dir/coverage/$n"
+
   start=$(date +%s)
   timeout "$PROCESS_TIMEOUT" docker run --rm --name "$name" \
     --network "lane-$lane" \
@@ -92,14 +98,15 @@ run_process() {
     -e BLOT_AWS_SECRET=blot-test-secret \
     -e BLOT_STRIPE_KEY -e BLOT_STRIPE_SECRET -e BLOT_STRIPE_PRODUCT \
     -e BLOT_TEST_TIMINGS="/lane/$n.json" \
+    "${COVERAGE_ENV[@]}" \
     -v "$tree/app:/usr/src/app/app" \
     -v "$tree/scripts:/usr/src/app/scripts" \
     -v "$tree/config:/usr/src/app/config" \
     -v "$tree/proxy:/usr/src/app/proxy" \
-    -v "$dir/.nyc_output:/usr/src/app/.nyc_output" \
+    -v "$dir/coverage/$n:/usr/src/app/.v8-coverage" \
     -v "$dir/meta:/lane" \
     "$IMAGE_TAG" \
-    sh -c "$RUN_TESTS '$suite' --files-from=/lane/$n.files" \
+    sh -c "node scripts/tests '$suite' --files-from=/lane/$n.files" \
     > "$log" 2>&1
   status=$?
   if [ "$status" = 124 ]; then
@@ -145,7 +152,18 @@ failed=0
 
 for lane in $(seq 0 $((LANE_COUNT - 1))); do
   dir="$ROOT/$lane"
-  cp -a "$dir/.nyc_output/." "$WORKSPACE/.nyc_output/" 2>/dev/null || true
+  if [ -n "${COVERAGE:-}" ]; then
+    # The containers run as root and V8 writes its files readable by their
+    # owner only
+    sudo -n chown -R "$(id -u):$(id -g)" "$dir/coverage" 2> /dev/null || true
+    for cov in "$dir"/coverage/*/; do
+      [ -d "$cov" ] || continue
+      node "$(dirname "$0")/prune-coverage.js" "$cov"
+      for f in "$cov"*.json; do
+        [ -e "$f" ] && mv "$f" "$WORKSPACE/.v8-coverage/r${RUNNER_INDEX:-0}-l$lane-p$(basename "$cov")-$(basename "$f")"
+      done
+    done
+  fi
   while IFS="$SEP" read -r n suite part status seconds; do
     label="$suite $part"
     files=$(wc -l < "$dir/meta/$n.files" | tr -d ' ')
@@ -178,6 +196,11 @@ done
 # Every process's per-file seconds, merged
 jq -s 'add // {}' "$ROOT"/*/meta/*.json > "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json" 2>/dev/null \
   || echo '{}' > "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json"
+
+# Warn when timings.json no longer matches what the specs take (not when
+# collecting coverage, which slows the specs down)
+[ -z "${COVERAGE:-}" ] && node "$(dirname "$0")/drift.js" \
+  "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json" || true
 
 for lane in $(seq 0 $((LANE_COUNT - 1))); do
   docker rm -f "lane-$lane-redis" "lane-$lane-minio" > /dev/null 2>&1

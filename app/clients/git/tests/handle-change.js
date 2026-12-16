@@ -5,9 +5,9 @@ describe("git client handle changes", function () {
     clone: false,
   });
 
-  var http = require("http");
-  var host = require("../../../config").host;
-  var setBlog = require("../../../models/blog/set");
+  const http = require("http");
+  const host = require("../../../config").host;
+  const setBlog = require("../../../models/blog/set");
 
   function rename(blogID, handle) {
     return setBlog(blogID, { handle: handle, client: "git" });
@@ -16,7 +16,7 @@ describe("git client handle changes", function () {
   // Resolves with the response's status and Location
   function request(port, path, headers) {
     return new Promise(function (resolve, reject) {
-      var req = http.request(
+      const req = http.request(
         {
           method: "GET",
           hostname: "127.0.0.1",
@@ -36,21 +36,21 @@ describe("git client handle changes", function () {
   }
 
   it("redirects old handles to the new one", async function () {
-    var oldHandle = this.blog.handle;
-    var newHandle = oldHandle + "renamed";
+    const oldHandle = this.blog.handle;
+    const newHandle = oldHandle + "renamed";
 
     await rename(this.blog.id, newHandle);
     this.blog.handle = newHandle;
 
-    var paths = [
+    const paths = [
       [".git/HEAD", { Host: "attacker.example", "X-Forwarded-Proto": "http" }],
       [".git/git-upload-pack"],
       [".git/info/refs?service=git-receive-pack"],
       [".git/git-receive-pack"],
     ];
 
-    for (var [path, headers] of paths) {
-      var res = await request(
+    for (const [path, headers] of paths) {
+      const res = await request(
         this.server.port,
         "/clients/git/end/" + oldHandle + path,
         headers
@@ -64,14 +64,14 @@ describe("git client handle changes", function () {
   });
 
   it("publicly resolves historical handles without authentication", async function () {
-    var oldHandle = this.blog.handle;
-    var newHandle = oldHandle + "renamed";
+    const oldHandle = this.blog.handle;
+    const newHandle = oldHandle + "renamed";
 
     await rename(this.blog.id, newHandle);
     this.blog.handle = newHandle;
 
     // Deliberately no Authorization: handle history is public
-    var res = await request(
+    const res = await request(
       this.server.port,
       "/clients/git/end/" + oldHandle + ".git/HEAD"
     );

@@ -1,11 +1,11 @@
-var client = require("../../client");
-var email = require("../../../helper/email");
-var key = require("../key");
-var emailRecovered = require("../emailRecovered");
+const client = require("../../client");
+const email = require("../../../helper/email");
+const key = require("../key");
+const emailRecovered = require("../emailRecovered");
 
 describe("user emailRecovered", function () {
-  var uid = "user_recovered_email_test";
-  var subscriptionId = "sub_recovered_email_test";
+  const uid = "user_recovered_email_test";
+  const subscriptionId = "sub_recovered_email_test";
 
   beforeEach(async function () {
     await client.del(key.recoveredEmail(uid, subscriptionId));
@@ -17,7 +17,7 @@ describe("user emailRecovered", function () {
   });
 
   it("sends the email once when the page and the webhook race", async function () {
-    var sent = await Promise.all([
+    const sent = await Promise.all([
       emailRecovered(uid, subscriptionId),
       emailRecovered(uid, subscriptionId),
     ]);
@@ -30,7 +30,7 @@ describe("user emailRecovered", function () {
   it("expires the claim within an hour", async function () {
     await emailRecovered(uid, subscriptionId);
 
-    var ttl = await client.ttl(key.recoveredEmail(uid, subscriptionId));
+    const ttl = await client.ttl(key.recoveredEmail(uid, subscriptionId));
     expect(ttl).toBeGreaterThan(3500);
     expect(ttl).toBeLessThanOrEqual(3600);
   });

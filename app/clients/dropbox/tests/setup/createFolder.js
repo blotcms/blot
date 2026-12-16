@@ -1,11 +1,11 @@
-var { v4: uuid } = require("uuid");
-var retry = require("../../util/retry");
+const { v4: uuid } = require("uuid");
+const retry = require("../../util/retry");
 module.exports = function (client, options, callback) {
   if (options.root) {
     return callback();
   }
 
-  var create = retry(Create);
+  const create = retry(Create);
 
   create(client).then(function ([folder, folderID]) {
     callback(null, folder, folderID);
@@ -13,7 +13,7 @@ module.exports = function (client, options, callback) {
 };
 
 async function Create(client) {
-  var path = "/" + uuid();
+  const path = "/" + uuid();
 
   try {
     const { result } = await client.filesCreateFolder({ path: path });

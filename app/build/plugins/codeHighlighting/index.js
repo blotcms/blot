@@ -4,13 +4,13 @@ const hljs = require("highlight.js");
 async function render($) {
   $("pre code").each(function () {
     try {
-      var lang = $(this).parent().attr("class").split(" ")[0];
+      const lang = $(this).parent().attr("class").split(" ")[0];
 
       if (!lang) return;
 
-      var code = $(this).text();
+      const code = $(this).text();
 
-      var highlighted = highlight(code, lang);
+      const highlighted = highlight(code, lang);
 
       $(this).html(highlighted).addClass("hljs").addClass(lang);
 

@@ -1,12 +1,12 @@
-var User = require("../../../app/models/user");
-var randomString = require("./randomString");
+const User = require("../../../app/models/user");
+const randomString = require("./randomString");
 
 module.exports = function (done) {
-  var context = this;
-  var fakePassword = "XXX-" + Date.now();
-  var fakeEmail = randomString(20) + "@example.com";
-  var finished = false;
-  var timeout = setTimeout(function () {
+  const context = this;
+  const fakePassword = "XXX-" + Date.now();
+  const fakeEmail = randomString(20) + "@example.com";
+  let finished = false;
+  const timeout = setTimeout(function () {
     finish(new Error("createUser timed out"));
   }, 10000);
 

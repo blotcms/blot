@@ -11,19 +11,19 @@
 //     if a template slug is passed, switches the blog to that template, then
 //     starts the folder watcher and prints url=...
 
-var User = require("../../../app/models/user");
-var Blog = require("../../../app/models/blog");
-var Template = require("../../../app/models/template");
-var validate = require("../../../app/models/blog/validate/handle");
-var rebuild = require("../../../app/sync/rebuild");
-var client = require("../../../app/models/client");
-var config = require("../../../app/config");
-var fs = require("fs-extra");
+const User = require("../../../app/models/user");
+const Blog = require("../../../app/models/blog");
+const Template = require("../../../app/models/template");
+const validate = require("../../../app/models/blog/validate/handle");
+const rebuild = require("../../../app/sync/rebuild");
+const client = require("../../../app/models/client");
+const config = require("../../../app/config");
+const fs = require("fs-extra");
 
 // app/clients/local/init.js listens here to start watching a new folder
-var LOCAL_CLIENT_CHANNEL = "clients:local:new-folder";
+const LOCAL_CLIENT_CHANNEL = "clients:local:new-folder";
 
-var EMAIL = "example@example.com";
+const EMAIL = "example@example.com";
 
 function done(err) {
   if (err) {
@@ -34,7 +34,7 @@ function done(err) {
 }
 
 async function freeHandle(base, attempt) {
-  var candidate = attempt ? base + attempt : base;
+  const candidate = attempt ? base + attempt : base;
 
   try {
     return await validate("", candidate);
@@ -45,7 +45,7 @@ async function freeHandle(base, attempt) {
 }
 
 async function create(base, settings) {
-  var user = await User.getByEmail(EMAIL).catch(function () {});
+  const user = await User.getByEmail(EMAIL).catch(function () {});
 
   if (!user) {
     throw new Error(
@@ -53,15 +53,15 @@ async function create(base, settings) {
     );
   }
 
-  var handle = await freeHandle(
+  const handle = await freeHandle(
     base.toLowerCase().replace(/[^a-z0-9]/g, ""),
     0
   );
-  var blog = await Blog.create(user.uid, { handle: handle });
+  const blog = await Blog.create(user.uid, { handle: handle });
 
   // Production settings first, then the same overrides
   // app/configure-local-blogs.js gives local blogs
-  var changes = Object.assign({}, settings, {
+  const changes = Object.assign({}, settings, {
     forceSSL: false,
     client: "local",
   });
@@ -96,14 +96,14 @@ async function watch(blogID) {
     JSON.stringify({ blogID: blogID })
   );
 
-  var blog = await Blog.get({ id: blogID });
+  const blog = await Blog.get({ id: blogID });
 
   console.log("url=https://" + blog.handle + "." + config.host);
 }
 
 async function activate(blogID, slug) {
-  var templateID = Template.makeID(blogID, slug);
-  var template;
+  const templateID = Template.makeID(blogID, slug);
+  let template;
 
   try {
     template = await Template.getMetadata(templateID);
@@ -117,7 +117,7 @@ async function activate(blogID, slug) {
 }
 
 async function readSettings() {
-  var input = await fs.readFile(0, "utf-8");
+  const input = await fs.readFile(0, "utf-8");
 
   try {
     return input.trim() ? JSON.parse(input) : {};
@@ -127,7 +127,7 @@ async function readSettings() {
 }
 
 async function main() {
-  var command = process.argv[2];
+  const command = process.argv[2];
 
   if (command === "create" && process.argv[3]) {
     await create(process.argv[3], await readSettings());

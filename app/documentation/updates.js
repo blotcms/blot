@@ -1,16 +1,16 @@
-var Express = require("express");
-var news = new Express.Router();
-var Email = require("../helper/email");
-var parse = require("../helper/bodyParser").urlencoded({ extended: false });
-var { v4: uuid } = require("uuid");
-var config = require("../config");
-var client = require("../models/client");
-var gitCommits = require("./tools/git-commits").middleware;
+const Express = require("express");
+const news = new Express.Router();
+const Email = require("../helper/email");
+const parse = require("../helper/bodyParser").urlencoded({ extended: false });
+const { v4: uuid } = require("uuid");
+const config = require("../config");
+const client = require("../models/client");
+const gitCommits = require("./tools/git-commits").middleware;
 const todo = require("./tools/todo");
 const newsletter = require("./newsletter");
-var listKey = newsletter.LIST;
-var moment = require("moment");
-var TTL = 60 * 60 * 24; // 1 day in seconds
+const listKey = newsletter.LIST;
+const moment = require("moment");
+const TTL = 60 * 60 * 24; // 1 day in seconds
 const astro = require("../helper/astro");
 const { sidebar } = require("./about");
 
@@ -85,11 +85,11 @@ function cancellationKey(guid) {
 // Anyone can ask us to email any address from these forms, so each
 // address gets at most one email of each kind per EMAIL_COOLDOWN seconds.
 // A throttled request looks the same as a sent one.
-var EMAIL_COOLDOWN = 60 * 60; // 1 hour in seconds
+const EMAIL_COOLDOWN = 60 * 60; // 1 hour in seconds
 
 async function mayEmail(kind, email) {
-  var key = "newsletter:throttle:" + kind + ":" + email;
-  var set = await client.set(key, "1", { NX: true, EX: EMAIL_COOLDOWN });
+  const key = "newsletter:throttle:" + kind + ":" + email;
+  const set = await client.set(key, "1", { NX: true, EX: EMAIL_COOLDOWN });
   return set === "OK";
 }
 
@@ -112,15 +112,15 @@ news.post("/cancel", parse, async function (req, res, next) {
       throw new Error("No email");
     }
 
-    var email = req.body.email.trim().toLowerCase();
+    const email = req.body.email.trim().toLowerCase();
 
     // The reply is the same whether or not the address is subscribed, so
     // the form can't be used to find out who is, neither by the page
     // or by how long it takes: the throttle is taken for every address
     // and the email is not awaited (the email function logs a failed send)
-    var mayCancel = await mayEmail("cancel", email);
+    const mayCancel = await mayEmail("cancel", email);
     if ((await client.sIsMember(listKey, email)) && mayCancel) {
-      var cancel = await newsletter.unsubscribeLink(email);
+      const cancel = await newsletter.unsubscribeLink(email);
       Email.NEWSLETTER_CANCELLATION_CONFIRMATION(null, {
         email: email,
         cancel: cancel,
@@ -158,15 +158,15 @@ news.get("/cancel/:guid", async function (req, res, next) {
 // apps send to the List-Unsubscribe link with List-Unsubscribe=One-Click
 news.post("/cancel/:guid", parse, async function (req, res, next) {
   try {
-    var guid = req.params.guid;
-    var email = await emailForCancelLink(guid);
+    const guid = req.params.guid;
+    const email = await emailForCancelLink(guid);
 
     if (!email) {
       res.locals.title = "Cancel your subscription";
       return res.render("updates/unsubscribe");
     }
 
-    var removed = await newsletter.unsubscribe(email);
+    const removed = await newsletter.unsubscribe(email);
     await client.del(cancellationKey(guid));
 
     if (removed) {
@@ -184,18 +184,18 @@ news.post("/cancel/:guid", parse, async function (req, res, next) {
 
 news.get("/confirm/:guid", async function (req, res, next) {
   try {
-    var guid = decodeURIComponent(req.params.guid);
-    var email = await client.get(confirmationKey(guid));
+    const guid = decodeURIComponent(req.params.guid);
+    const email = await client.get(confirmationKey(guid));
 
     if (!email) throw new Error("No email");
 
-    var added = await client.sAdd(listKey, email);
+    const added = await client.sAdd(listKey, email);
 
     // The first time the user clicks the confirmation
     // link we send out a confirmation email, subsequent
     // clicks they just see the confirmation page.
     if (added) {
-      var cancel = await newsletter.unsubscribeLink(email);
+      const cancel = await newsletter.unsubscribeLink(email);
       // Not awaited: the email function logs a failed send
       Email.NEWSLETTER_SUBSCRIPTION_CONFIRMED(null, {
         email: email,
@@ -211,8 +211,7 @@ news.get("/confirm/:guid", async function (req, res, next) {
 
 news.post("/sign-up", parse, async function (req, res, next) {
   try {
-    var confirm, email, locals;
-    var guid = uuid();
+    let guid = uuid();
 
     if (!req.body || !req.body.contact_gfhkj) {
       throw new Error("No email");
@@ -223,11 +222,11 @@ news.post("/sign-up", parse, async function (req, res, next) {
       throw new Error("Honeypot triggered");
     }
 
-    email = req.body.contact_gfhkj.trim().toLowerCase();
+    const email = req.body.contact_gfhkj.trim().toLowerCase();
     guid = guid.split("-").join("");
     guid = encodeURIComponent(guid);
-    confirm = confirmationLink(guid);
-    locals = { email: email, confirm: confirm };
+    const confirm = confirmationLink(guid);
+    const locals = { email: email, confirm: confirm };
 
     if (await mayEmail("sign-up", email)) {
       await client.setEx(confirmationKey(guid), TTL, email);

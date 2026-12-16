@@ -1,9 +1,9 @@
-var Entry = require("../../models/entry");
-var build = require("../../build");
-var buildFlags = require("../../build/flags");
-var stalledBuilds = require("./stalledBuilds");
-var storeBuildFlags = require("./storeBuildFlags");
-var folderPostSource = require("./folderPostSourceFolder");
+const Entry = require("../../models/entry");
+const build = require("../../build");
+const buildFlags = require("../../build/flags");
+const stalledBuilds = require("./stalledBuilds");
+const storeBuildFlags = require("./storeBuildFlags");
+const folderPostSource = require("./folderPostSourceFolder");
 
 // Rebuilds an existing entry from its source file and stores the result,
 // without touching anything else about the sync: no dropping, no previews,
@@ -15,10 +15,10 @@ var folderPostSource = require("./folderPostSourceFolder");
 // so it is rebuilt through its source folder; otherwise build() would fail
 // with ENOENT/WRONGTYPE for a perfectly valid aggregate.
 module.exports = async function rebuildEntry(blog, entry) {
-  var folderSource = folderPostSource(entry);
-  var buildPath = folderSource || entry.path;
+  const folderSource = folderPostSource(entry);
+  const buildPath = folderSource || entry.path;
 
-  var { result: updated, flags } = await buildFlags.collect(() =>
+  const { result: updated, flags } = await buildFlags.collect(() =>
     stalledBuilds(blog, buildPath, () => build(blog, buildPath))
   );
 

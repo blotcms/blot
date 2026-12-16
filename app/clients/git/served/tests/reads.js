@@ -7,9 +7,9 @@ describe("git store: reads", function () {
     lines: true,
   });
 
-  var Client = require("../../tests/setup/client");
-  var http = require("http");
-  var path = require("path");
+  const Client = require("../../tests/setup/client");
+  const http = require("http");
+  const path = require("path");
 
   function lines(ctx, pattern) {
     return ctx.storeLines().filter(function (line) {
@@ -18,8 +18,8 @@ describe("git store: reads", function () {
   }
 
   async function lineMatching(ctx, pattern) {
-    for (var i = 0; i < 100; i++) {
-      var found = lines(ctx, pattern);
+    for (let i = 0; i < 100; i++) {
+      const found = lines(ctx, pattern);
       if (found.length) return found;
       await new Promise(function (resolve) {
         setTimeout(resolve, 20);
@@ -32,18 +32,18 @@ describe("git store: reads", function () {
   function request(ctx, method, suffix, options) {
     options = options || {};
 
-    var parsed = new URL(ctx.repoUrl);
-    var user = decodeURIComponent(parsed.username);
-    var token =
+    const parsed = new URL(ctx.repoUrl);
+    const user = decodeURIComponent(parsed.username);
+    const token =
       options.auth === "wrong" ? "wrong" : decodeURIComponent(parsed.password);
-    var headers = Object.assign({}, options.headers);
+    const headers = Object.assign({}, options.headers);
 
     if (options.auth !== "none")
       headers.Authorization =
         "Basic " + Buffer.from(user + ":" + token).toString("base64");
 
     return new Promise(function (resolve, reject) {
-      var req = http.request(
+      const req = http.request(
         {
           method: method,
           hostname: "127.0.0.1",
@@ -52,7 +52,7 @@ describe("git store: reads", function () {
           headers: headers,
         },
         function (res) {
-          var chunks = [];
+          const chunks = [];
           res.on("data", function (chunk) {
             chunks.push(chunk);
           });
@@ -93,13 +93,14 @@ describe("git store: reads", function () {
     await this.local.git(["tag", "-a", "annotated", "-m", "An annotated tag"]);
     await this.local.push(["origin", "--tags"]);
 
-    var head = await this.local.head();
-    var light = (await this.local.git(["rev-parse", "light"])).stdout.trim();
-    var annotated = (
+    const head = await this.local.head();
+    const light = (await this.local.git(["rev-parse", "light"])).stdout.trim();
+    const annotated = (
       await this.local.git(["rev-parse", "annotated"])
     ).stdout.trim();
 
-    var advertised = (await this.local.git(["ls-remote", this.repoUrl])).stdout;
+    const advertised = (await this.local.git(["ls-remote", this.repoUrl]))
+      .stdout;
     expect(advertised).toBe(
       [
         head + "\tHEAD",
@@ -113,7 +114,7 @@ describe("git store: reads", function () {
 
     // The receive-pack advertisement: sorted refs, the capabilities on the
     // first, no HEAD and no peeled tags
-    var receiving = await request(
+    const receiving = await request(
       this,
       "GET",
       "/info/refs?service=git-receive-pack"
@@ -134,7 +135,7 @@ describe("git store: reads", function () {
         "0000"
     );
 
-    var clone = await Client.clone({
+    const clone = await Client.clone({
       url: this.repoUrl,
       directory: directory(this, "clone"),
     });
@@ -151,7 +152,7 @@ describe("git store: reads", function () {
     ).toBe(await this.local.head());
     expect((await clone.try(["fsck", "--strict"])).code).toBe(0);
 
-    var id = this.blog.id;
+    const id = this.blog.id;
 
     expect((await lineMatching(this, / op=advertise /))[0]).toMatch(
       new RegExp(
@@ -171,7 +172,7 @@ describe("git store: reads", function () {
     ).toBeGreaterThan(0);
 
     // IDs only
-    var handle = this.blog.handle;
+    const handle = this.blog.handle;
     this.storeLines().forEach(function (line) {
       expect(line).not.toContain(handle);
     });
@@ -183,18 +184,18 @@ describe("git store: reads", function () {
     // The first asks for the manifest after the one this process keeps (and
     // reads the hint, if it keeps none); the second is that GET alone,
     // answered 404. Lines from before (the push's own setup) are left out.
-    var ctx = this;
-    var earlier = lines(ctx, / op=advertise outcome=ok /).length;
+    const ctx = this;
+    const earlier = lines(ctx, / op=advertise outcome=ok /).length;
 
-    for (var i = 0; i < 2; i++) {
+    for (let i = 0; i < 2; i++) {
       expect(
         (await request(this, "GET", "/info/refs?service=git-upload-pack"))
           .status
       ).toBe(200);
     }
 
-    var advertised = [];
-    for (var tries = 0; tries < 100 && advertised.length < 2; tries++) {
+    let advertised = [];
+    for (let tries = 0; tries < 100 && advertised.length < 2; tries++) {
       advertised = lines(ctx, / op=advertise outcome=ok /).slice(earlier);
       await new Promise(function (resolve) {
         setTimeout(resolve, 20);
@@ -209,7 +210,7 @@ describe("git store: reads", function () {
   it("answers the HEAD probe from the manifest", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var served = await request(this, "GET", "/HEAD");
+    const served = await request(this, "GET", "/HEAD");
 
     expect(served.status).toBe(200);
     expect(served.body).toBe("ref: refs/heads/master\n");
@@ -218,7 +219,7 @@ describe("git store: reads", function () {
   it("refuses a shallow clone with a remote error", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var shallow = await Client.clone({
+    const shallow = await Client.clone({
       url: this.repoUrl,
       directory: directory(this, "shallow"),
       args: ["--depth", "1"],
@@ -240,9 +241,9 @@ describe("git store: reads", function () {
   it("logs why it refused a clone: shallow, filter or other", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var head = await this.local.head();
-    var want = pktLine("want " + head + " ofs-delta side-band-64k\n");
-    var cases = [
+    const head = await this.local.head();
+    const want = pktLine("want " + head + " ofs-delta side-band-64k\n");
+    const cases = [
       ["shallow", want + pktLine("deepen 1\n") + "0000" + pktLine("done\n")],
       [
         "shallow",
@@ -263,17 +264,17 @@ describe("git store: reads", function () {
       ],
     ];
 
-    for (var [reason, body] of cases) {
-      var before = this.storeLines().length;
-      var response = await request(this, "POST", "/git-upload-pack", {
+    for (const [reason, body] of cases) {
+      const before = this.storeLines().length;
+      const response = await request(this, "POST", "/git-upload-pack", {
         body: body,
         headers: { "Content-Type": "application/x-git-upload-pack-request" },
       });
 
       expect(response.body).toContain("ERR ");
 
-      var line = undefined;
-      for (var i = 0; i < 100 && !line; i++) {
+      let line = undefined;
+      for (let i = 0; i < 100 && !line; i++) {
         line = this.storeLines()
           .slice(before)
           .find((l) => / outcome=refused /.test(l));
@@ -287,8 +288,8 @@ describe("git store: reads", function () {
   });
 
   it("tells a shallow request from a filter and anything else", function () {
-    var { refusalReason } = require("../reads");
-    var want = pktLine("want " + "a".repeat(40) + "\n");
+    const { refusalReason } = require("../reads");
+    const want = pktLine("want " + "a".repeat(40) + "\n");
 
     expect(
       refusalReason(
@@ -317,7 +318,7 @@ describe("git store: reads", function () {
   it("says so when the store has no copy, and never serves an empty repository", async function () {
     emptyStore(this);
 
-    var advertised = await request(
+    const advertised = await request(
       this,
       "GET",
       "/info/refs?service=git-upload-pack"
@@ -325,14 +326,14 @@ describe("git store: reads", function () {
     expect(advertised.status).toBe(503);
     expect(advertised.body).toContain("no copy");
 
-    var receiving = await request(
+    const receiving = await request(
       this,
       "GET",
       "/info/refs?service=git-receive-pack"
     );
     expect(receiving.status).toBe(503);
 
-    var clone = await Client.clone({
+    const clone = await Client.clone({
       url: this.repoUrl,
       directory: directory(this, "nothing"),
     }).then(
@@ -349,8 +350,8 @@ describe("git store: reads", function () {
   it("refuses bad authentication", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    for (var auth of ["wrong", "none"]) {
-      var response = await request(
+    for (const auth of ["wrong", "none"]) {
+      const response = await request(
         this,
         "GET",
         "/info/refs?service=git-upload-pack",
@@ -358,7 +359,7 @@ describe("git store: reads", function () {
       );
       expect(response.status).toBe(401);
 
-      var post = await request(this, "POST", "/git-upload-pack", {
+      const post = await request(this, "POST", "/git-upload-pack", {
         auth: auth,
         body: "0000",
       });

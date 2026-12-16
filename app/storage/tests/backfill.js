@@ -2,16 +2,16 @@ describe("storage/backfill", function () {
   global.test.blog();
   global.test.tmp();
 
-  var s3 = require("../s3");
-  var config = require("../../config");
-  var fs = require("fs-extra");
-  var join = require("path").join;
-  var { backfill, summarise, failed, isOddKey } = require("../backfill");
-  var useBucket = require("./minio");
+  const s3 = require("../s3");
+  const config = require("../../config");
+  const fs = require("fs-extra");
+  const join = require("path").join;
+  const { backfill, summarise, failed, isOddKey } = require("../backfill");
+  const useBucket = require("./minio");
 
   useBucket();
 
-  var lines;
+  let lines;
 
   // A directory of blogs' assets: blog_*/{path}
   async function populate(directory) {
@@ -34,8 +34,8 @@ describe("storage/backfill", function () {
   }
 
   async function keys() {
-    var found = {};
-    for await (var entry of s3.listEntries("")) found[entry.key] = entry.size;
+    const found = {};
+    for await (const entry of s3.listEntries("")) found[entry.key] = entry.size;
     return found;
   }
 
@@ -67,7 +67,7 @@ describe("storage/backfill", function () {
   });
 
   it("uploads every file in blog directories and ignores everything else", async function () {
-    var stats = await run.call(this);
+    const stats = await run.call(this);
 
     expect(stats.uploaded).toEqual(5);
     expect(stats.scanned).toEqual(5);
@@ -85,14 +85,14 @@ describe("storage/backfill", function () {
       "blog_c/_image_cache/c.jpg": 6,
     });
 
-    var object = await s3.head("blog_a/_avatars/me.png");
+    const object = await s3.head("blog_a/_avatars/me.png");
 
     expect(object.contentType).toEqual("image/png");
     expect(object.cacheControl).toEqual("public, max-age=31536000, immutable");
   });
 
   it("considers only the underscore directories, locally and in the bucket", async function () {
-    var directory = this.directory;
+    const directory = this.directory;
 
     await fs.outputFile(
       join(directory, "blog_a/folder/local.txt"),
@@ -107,7 +107,7 @@ describe("storage/backfill", function () {
       })
     );
 
-    var stats = await run.call(this);
+    let stats = await run.call(this);
 
     expect(stats.scanned).toEqual(5);
     expect(stats.uploaded).toEqual(5);
@@ -132,7 +132,7 @@ describe("storage/backfill", function () {
   });
 
   it("uploads only what is missing or a different size", async function () {
-    var directory = this.directory;
+    const directory = this.directory;
 
     await run.call(this);
     await fs.outputFile(
@@ -141,7 +141,7 @@ describe("storage/backfill", function () {
     );
     await fs.outputFile(join(directory, "blog_c/_image_cache/new.jpg"), "new");
 
-    var stats = await run.call(this);
+    let stats = await run.call(this);
 
     expect(stats.uploaded).toEqual(2);
     expect(stats.missing).toEqual(1);
@@ -155,17 +155,17 @@ describe("storage/backfill", function () {
   });
 
   it("re-uploads a file changed on disk since it was uploaded, even at the same size", async function () {
-    var directory = this.directory;
-    var file = join(directory, "blog_a/_avatars/me.png");
+    const directory = this.directory;
+    const file = join(directory, "blog_a/_avatars/me.png");
 
     await run.call(this);
 
     // a newer local overwrite of the same size whose upload failed
     await fs.outputFile(file, "AVATAR");
-    var future = new Date(Date.now() + 60 * 60 * 1000);
+    const future = new Date(Date.now() + 60 * 60 * 1000);
     await fs.utimes(file, future, future);
 
-    var stats = await run.call(this, { verify: true });
+    let stats = await run.call(this, { verify: true });
 
     expect(stats.stale).toEqual(1);
     expect(stats.missing + stats.mismatched).toEqual(0);
@@ -182,14 +182,14 @@ describe("storage/backfill", function () {
     expect(stats.stale).toEqual(1);
     expect(stats.uploaded).toEqual(1);
 
-    var body = await s3.get("blog_a/_avatars/me.png");
+    const body = await s3.get("blog_a/_avatars/me.png");
     expect(
       Buffer.from(await body.Body.transformToByteArray()).toString()
     ).toEqual("AVATAR");
   });
 
   it("can be limited to one blog or resumed from one", async function () {
-    var stats = await run.call(this, { blog: "blog_b" });
+    let stats = await run.call(this, { blog: "blog_b" });
 
     expect(stats.uploaded).toEqual(2);
     expect(Object.keys(await keys()).length).toEqual(2);
@@ -207,20 +207,20 @@ describe("storage/backfill", function () {
   });
 
   it("reports a blog which isn't there as an error", async function () {
-    var stats = await run.call(this, { blog: "blog_zzz" });
+    const stats = await run.call(this, { blog: "blog_zzz" });
 
     expect(stats.errors).toEqual(1);
     expect(failed(stats, {})).toBe(true);
   });
 
   it("uploads with a concurrency of one", async function () {
-    var stats = await run.call(this, { concurrency: 1 });
+    const stats = await run.call(this, { concurrency: 1 });
 
     expect(stats.uploaded).toEqual(5);
   });
 
   it("uploads nothing in a dry run, saying what it would", async function () {
-    var stats = await run.call(this, { dryRun: true });
+    const stats = await run.call(this, { dryRun: true });
 
     expect(stats.uploaded).toEqual(0);
     expect(stats.missing).toEqual(5);
@@ -231,7 +231,7 @@ describe("storage/backfill", function () {
   });
 
   it("verifies, failing when files are missing or different, by directory", async function () {
-    var directory = this.directory;
+    const directory = this.directory;
 
     await run.call(this, { blog: "blog_a" });
     await run.call(this, { blog: "blog_b" });
@@ -240,7 +240,7 @@ describe("storage/backfill", function () {
       "bigger than before"
     );
 
-    var stats = await run.call(this, { verify: true });
+    let stats = await run.call(this, { verify: true });
 
     expect(stats.uploaded).toEqual(0);
     expect(stats.missing).toEqual(1);
@@ -274,8 +274,8 @@ describe("storage/backfill", function () {
   });
 
   it("lists keys which may not survive a plain URL", async function () {
-    var directory = this.directory;
-    var odd = [
+    const directory = this.directory;
+    const odd = [
       "_assets/a+b.png",
       "_assets/100%.png",
       "_assets/a#b.png",
@@ -287,11 +287,11 @@ describe("storage/backfill", function () {
       "_assets/tab\tname.png",
     ];
 
-    for (var relPath of odd) {
+    for (const relPath of odd) {
       await fs.outputFile(join(directory, "blog_c", relPath), "x");
     }
 
-    var stats = await run.call(this, { dryRun: true });
+    const stats = await run.call(this, { dryRun: true });
 
     expect(stats.oddKeys.count).toEqual(odd.length - 1);
     expect(stats.oddKeys.keys).not.toContain("blog_c/_assets/trail .png/x.png");
@@ -303,10 +303,10 @@ describe("storage/backfill", function () {
   });
 
   it("counts errors and carries on", async function () {
-    var directory = this.directory;
+    const directory = this.directory;
 
-    var endpoint = config.storage.endpoint;
-    var stats;
+    const endpoint = config.storage.endpoint;
+    let stats;
 
     config.storage.endpoint = "http://127.0.0.1:1";
     s3.reset();

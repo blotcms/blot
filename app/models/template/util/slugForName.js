@@ -1,4 +1,4 @@
-var makeID = require("./makeID");
+const makeID = require("./makeID");
 
 // A template is resolved everywhere by its id. writeToFolder names a locally
 // edited template's on-disk directory after its stored slug and readFromFolder

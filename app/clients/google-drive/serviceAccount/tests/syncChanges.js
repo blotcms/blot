@@ -1,5 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../../scripts/tests/util/loadWithStubs");
 
 describe("google drive syncChanges", function () {
   const DOCUMENT = "application/vnd.google-apps.document";
@@ -62,17 +61,8 @@ describe("google drive syncChanges", function () {
         start: (drive, file) => prefetched.push(file.id),
       },
     };
-    const module = { exports: {} };
-    vm.runInNewContext(
-      fs.readFileSync(require.resolve("../syncChanges"), "utf8"),
-      {
-        module,
-        exports: module.exports,
-        console: { log() {}, error() {} },
-        require: (name) => (name in stubs ? stubs[name] : require(name)),
-      }
-    );
-    return { syncChanges: module.exports, calls, sources, touched, prefetched };
+    const loaded = loadWithStubs(require.resolve("../syncChanges"), stubs);
+    return { syncChanges: loaded, calls, sources, touched, prefetched };
   }
 
   const entry = (blogID, fileId, file = {}, place = {}) => ({

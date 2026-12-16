@@ -1,5 +1,5 @@
 // Define a dictionary to map language codes to their display names
-var dictionary = {
+const dictionary = {
   markdown: "Markdown",
   html: "HTML",
 };
@@ -12,7 +12,7 @@ document
     if (block.querySelector(".lang-tabs")) return;
 
     // Create a <ul> element to hold the language tabs
-    var tabs = document.createElement("ul");
+    const tabs = document.createElement("ul");
     tabs.classList.add("lang-tabs");
 
     // Insert the tabs into the block after the last code block
@@ -20,7 +20,7 @@ document
 
     // Iterate over each <pre> element within the block
     block.querySelectorAll("pre").forEach(function (code, i) {
-      var lang = code.getAttribute("data-lang") || code.getAttribute("lang");
+      const lang = code.getAttribute("data-lang") || code.getAttribute("lang");
 
       // If it's not the first code block, hide it
       if (i > 0) {
@@ -31,18 +31,18 @@ document
       code.textContent = code.textContent.trim();
 
       // Create a <li> element for the tab
-      var tab = document.createElement("li");
+      const tab = document.createElement("li");
 
       // Generate a unique ID for the code block
       // (letters, digits and dashes only, so it is safe in the tab's href)
-      var id =
+      const id =
         String(lang).replace(/[^a-z0-9-]/gi, "") + "-" + blockIndex + "-" + i;
 
       // Get the display name for the language from the dictionary, or use the language code itself if not found
-      var text = dictionary[lang] || lang;
+      const text = dictionary[lang] || lang;
 
       // Set the tab's HTML content
-      var link = document.createElement("a");
+      const link = document.createElement("a");
       link.href = "#" + id;
       link.textContent = text;
       tab.appendChild(link);
@@ -56,7 +56,7 @@ document
 
     // Add a copy button just before the tabs
     // and set the 'data-copy' attribute to the text content of the first code block
-    var copy = document.createElement("button");
+    const copy = document.createElement("button");
     // add the html <span class="icon-copy"></span> to the button
     copy.innerHTML = '<span class="icon-copy"></span> Copy';
     copy.classList.add("copy");
@@ -70,7 +70,7 @@ document.querySelectorAll(".lang-tabs a").forEach(function (tab) {
     e.preventDefault();
 
     // Get the ID of the code block associated with the clicked tab
-    var id = tab.getAttribute("href").slice(1);
+    const id = tab.getAttribute("href").slice(1);
 
     // Hide all code blocks within the same multilingual block
     tab.parentElement.parentElement.parentElement
@@ -108,7 +108,7 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
 // Detect runs of adjacent <pre> elements that end with a <pre> having class "output"
 // (e.g. html template, json view, html output) and wrap them with a tab UI + copy button.
 (function () {
-  var groups = [];
+  const groups = [];
 
   function hasClass(el, name) {
     return (
@@ -119,10 +119,10 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
   }
 
   function viewTypeForPre(pre) {
-    var classList = (pre.getAttribute("class") || "")
+    const classList = (pre.getAttribute("class") || "")
       .split(/\s+/)
       .filter(Boolean);
-    var generic = ["code", "window", "output"];
+    const generic = ["code", "window", "output"];
 
     // Known language-ish classes → view types
     if (classList.indexOf("html") !== -1) return "HTML";
@@ -134,7 +134,7 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
     )
       return "JS";
 
-    var candidate = classList.find(function (c) {
+    const candidate = classList.find(function (c) {
       return generic.indexOf(c) === -1;
     });
     if (!candidate) return "Code";
@@ -143,12 +143,12 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
 
   function labelForPane(pre, i, total) {
     // If a data-file attribute is present, prefer showing the filename
-    var file = pre.getAttribute("data-file");
+    const file = pre.getAttribute("data-file");
     if (file) {
       return { html: '<span class="icon-file"></span> ' + file };
     }
 
-    var viewType = viewTypeForPre(pre);
+    const viewType = viewTypeForPre(pre);
 
     // First pane: "Template $VIEWTYPE"
     if (i === 0) return { text: "Template " + viewType };
@@ -164,13 +164,13 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
   }
 
   document.querySelectorAll("pre.output").forEach(function (secondPre) {
-    var firstPre = secondPre.previousElementSibling;
+    const firstPre = secondPre.previousElementSibling;
     if (!firstPre || firstPre.tagName !== "PRE") return;
     if (secondPre.closest(".code-block")) return;
 
     // Walk backwards to collect all immediately preceding <pre> siblings
-    var pres = [];
-    var current = secondPre;
+    const pres = [];
+    let current = secondPre;
     while (current && current.tagName === "PRE") {
       pres.unshift(current);
       current = current.previousElementSibling;
@@ -181,23 +181,23 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
   });
 
   groups.forEach(function (pres, index) {
-    var container = document.createElement("div");
+    const container = document.createElement("div");
     container.className = "code-block";
 
-    var toolbar = document.createElement("div");
+    const toolbar = document.createElement("div");
     toolbar.className = "code-block-toolbar";
 
-    var tabs = document.createElement("ul");
+    const tabs = document.createElement("ul");
     tabs.className = "code-block-tabs";
 
-    var ids = pres.map(function (_, i) {
+    const ids = pres.map(function (_, i) {
       return "code-block-" + index + "-" + i;
     });
 
     pres.forEach(function (pre, i) {
-      var label = labelForPane(pre, i, pres.length);
-      var li = document.createElement("li");
-      var a = document.createElement("a");
+      const label = labelForPane(pre, i, pres.length);
+      const li = document.createElement("li");
+      const a = document.createElement("a");
       a.setAttribute("href", "#" + ids[i]);
       if (label && label.html) {
         a.innerHTML = label.html;
@@ -210,7 +210,7 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
       tabs.appendChild(li);
     });
 
-    var copy = document.createElement("button");
+    const copy = document.createElement("button");
     copy.innerHTML = '<span class="icon-copy"></span> Copy';
     copy.classList.add("copy");
     copy.setAttribute("data-copy", pres[0].textContent);
@@ -222,7 +222,7 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
     container.appendChild(toolbar);
 
     pres.forEach(function (pre, i) {
-      var pane = document.createElement("div");
+      const pane = document.createElement("div");
       pane.className = "code-block-wrapper" + (i === 0 ? " active" : "");
       pane.setAttribute("data-pane-id", ids[i]);
       if (i > 0) pane.style.display = "none";
@@ -235,7 +235,7 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
     tabs.querySelectorAll("a").forEach(function (a) {
       a.addEventListener("click", function (e) {
         e.preventDefault();
-        var id = a.getAttribute("href").slice(1);
+        const id = a.getAttribute("href").slice(1);
         container
           .querySelectorAll(".code-block-wrapper")
           .forEach(function (pane) {
@@ -249,8 +249,10 @@ document.querySelectorAll(".lang-tabs").forEach(function (tabs) {
         tabs.querySelectorAll("a").forEach(function (link) {
           link.classList.toggle("active", link === a);
         });
-        var activePane = container.querySelector(".code-block-wrapper.active");
-        var text = activePane ? activePane.textContent : "";
+        const activePane = container.querySelector(
+          ".code-block-wrapper.active"
+        );
+        const text = activePane ? activePane.textContent : "";
         copy.setAttribute("data-copy", text.trim());
       });
     });

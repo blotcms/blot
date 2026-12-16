@@ -1,6 +1,6 @@
 describe("isHidden", function () {
-  var assert = require("assert");
-  var extractTags = require("../tags");
+  const assert = require("assert");
+  const extractTags = require("../tags");
 
   it("works", function () {
     expect(function () {

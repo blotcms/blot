@@ -3,12 +3,12 @@
 // app/dashboard/site/template/screenshots.js) is asked for again a few times,
 // so it replaces the old image without a reload. The image's URL redirects
 // to whichever screenshot is current.
-var RETRIES = [10000, 25000, 60000];
+const RETRIES = [10000, 25000, 60000];
 
 document
   .querySelectorAll('img[data-screenshot="pending"]')
   .forEach(function (img) {
-    var base = img.getAttribute("src");
+    const base = img.getAttribute("src");
 
     RETRIES.forEach(function (delay) {
       setTimeout(function () {

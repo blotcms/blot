@@ -1,12 +1,12 @@
-var User = require("../../app/models/user");
-var Blog = require("../../app/models/blog");
-var get = require("../get/user");
-var each = require("../each/user");
-var config = require("../../app/config");
-var stripe = require("../../app/helper/stripe");
-var getConfirmation = require("../util/getConfirmation");
-var moment = require("moment");
-var colors = require("colors/safe");
+const User = require("../../app/models/user");
+const Blog = require("../../app/models/blog");
+const get = require("../get/user");
+const each = require("../each/user");
+const config = require("../../app/config");
+const stripe = require("../../app/helper/stripe");
+const getConfirmation = require("../util/getConfirmation");
+const moment = require("moment");
+const colors = require("colors/safe");
 
 async function getUser(identifier) {
   const { user } = await get(identifier);
@@ -14,10 +14,10 @@ async function getUser(identifier) {
 }
 
 async function main(user) {
-  var message = [""];
+  const message = [""];
 
   if (user.subscription && user.subscription.current_period_end) {
-    var ed =
+    const ed =
       user.subscription.current_period_end * 1000 > Date.now() ? "s " : "ed ";
     message.push(
       "User " +
@@ -44,7 +44,7 @@ async function main(user) {
     );
   }
 
-  var blogs = await Promise.all(
+  const blogs = await Promise.all(
     (user.blogs || []).map(async function (blogID) {
       try {
         return await Blog.get({ id: blogID });
@@ -80,7 +80,7 @@ async function main(user) {
     "Are you sure you want to disable " + colors.yellow(user.email) + "? (y/n)"
   );
 
-  var ok = await getConfirmation(message.join("\n"));
+  const ok = await getConfirmation(message.join("\n"));
 
   if (!ok) {
     console.log(colors.red("Did not disable " + user.email));
@@ -94,7 +94,7 @@ async function main(user) {
 
 async function run() {
   if (process.argv[2]) {
-    var user = await getUser(process.argv[2]);
+    const user = await getUser(process.argv[2]);
     await main(user);
     process.exit();
   } else {
@@ -121,7 +121,7 @@ async function run() {
         return;
       }
 
-      var subscription;
+      let subscription;
 
       try {
         subscription = await stripe.retrieveSubscription(

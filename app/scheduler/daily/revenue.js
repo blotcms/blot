@@ -31,13 +31,13 @@ function toUSDCents(amount, currency, rates) {
 }
 
 async function main({ getRates = defaultRates } = {}) {
-  var annual_recurring_revenue = 0;
-  var annual_billed_revenue = 0;
-  var paypal_annual_recurring_revenue = 0;
-  var total_active_blogs = 0;
-  var total_active_blogs_paypal = 0;
-  var total_customers = 0;
-  var total_customers_paypal = 0;
+  let annual_recurring_revenue = 0;
+  let annual_billed_revenue = 0;
+  let paypal_annual_recurring_revenue = 0;
+  let total_active_blogs = 0;
+  let total_active_blogs_paypal = 0;
+  let total_customers = 0;
+  let total_customers_paypal = 0;
 
   const uids = await User.getAllIds();
   const users = await Promise.all(uids.map((uid) => User.getById(uid)));

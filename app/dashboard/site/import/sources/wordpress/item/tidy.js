@@ -1,9 +1,9 @@
-var insert_video_embeds = require("../../../helper").insert_video_embeds;
-var debug = require("debug")("blot:importer:wordpress:tidy");
-var remove_inline_images = require("./remove_inline_images.js");
+const insert_video_embeds = require("../../../helper").insert_video_embeds;
+const debug = require("debug")("blot:importer:wordpress:tidy");
+const remove_inline_images = require("./remove_inline_images.js");
 
 module.exports = function (entry) {
-  var html = entry.html;
+  let html = entry.html;
 
   html = fix_missing_p_tags(html);
   html = remove_caption(html);
@@ -18,9 +18,9 @@ module.exports = function (entry) {
 
 function remove_caption(html) {
   while (html.indexOf("[caption") > -1) {
-    var opening_index = html.indexOf("[caption");
-    var remainder = html.slice(opening_index);
-    var closing_index = remainder.indexOf("]");
+    const opening_index = html.indexOf("[caption");
+    const remainder = html.slice(opening_index);
+    const closing_index = remainder.indexOf("]");
 
     html =
       html.slice(0, opening_index) +
@@ -33,9 +33,9 @@ function remove_caption(html) {
 
 function remove_embed(html) {
   while (html.indexOf("[embed") > -1) {
-    var opening_index = html.indexOf("[embed");
-    var remainder = html.slice(opening_index);
-    var closing_index = remainder.indexOf("]");
+    const opening_index = html.indexOf("[embed");
+    const remainder = html.slice(opening_index);
+    const closing_index = remainder.indexOf("]");
 
     html =
       html.slice(0, opening_index) +
@@ -53,8 +53,8 @@ function fix_missing_p_tags(html) {
 
   // Check for the closing tag instead of the
   // opening tag to avoid matching <p> and <p id="..."> etc...
-  var has_p_tag = html.indexOf("</p>") > -1;
-  var doesnt_have_double_line_break = html.indexOf("\n\n") === -1;
+  const has_p_tag = html.indexOf("</p>") > -1;
+  const doesnt_have_double_line_break = html.indexOf("\n\n") === -1;
 
   if (has_p_tag || doesnt_have_double_line_break) {
     if (has_p_tag)

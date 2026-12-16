@@ -1,13 +1,13 @@
 describe("entry.get", function () {
   require("./setup")();
 
-  var get = require("../get");
-  var redis = require("../../client");
+  const get = require("../get");
+  const redis = require("../../client");
 
-  var original = get.BATCH_SIZE;
-  var paths = ["/a.txt", "/b.txt", "/c.txt", "/d.txt", "/e.txt"];
+  const original = get.BATCH_SIZE;
+  const paths = ["/a.txt", "/b.txt", "/c.txt", "/d.txt", "/e.txt"];
 
-  var getMany = function (blogID, ids) {
+  const getMany = function (blogID, ids) {
     return get(blogID, ids).then(
       function (entries) {
         return { entries: entries };
@@ -23,12 +23,12 @@ describe("entry.get", function () {
   });
 
   it("reads entries in batches, preserving order and skipping missing ones", async function () {
-    for (var path of paths) await this.set(path, "Hello from " + path);
+    for (const path of paths) await this.set(path, "Hello from " + path);
 
     get.BATCH_SIZE = 2;
     spyOn(redis, "mGet").and.callThrough();
 
-    var ids = [
+    const ids = [
       "/a.txt",
       "/b.txt",
       "/missing.txt",
@@ -36,7 +36,7 @@ describe("entry.get", function () {
       "/d.txt",
       "/e.txt",
     ];
-    var result = await getMany(this.blog.id, ids);
+    const result = await getMany(this.blog.id, ids);
 
     expect(redis.mGet).toHaveBeenCalledTimes(3);
     expect(result.err).toBeUndefined();
@@ -49,7 +49,7 @@ describe("entry.get", function () {
     // Each fake read resolves in a microtask, so without a macrotask hop
     // between batches every read would finish before the setImmediate
     // scheduled here ran.
-    var events = [];
+    const events = [];
     spyOn(redis, "mGet").and.callFake(function (keys) {
       events.push("mGet");
       return Promise.resolve(
@@ -68,17 +68,17 @@ describe("entry.get", function () {
   });
 
   it("rejects with the error if any batch fails", async function () {
-    for (var path of paths) await this.set(path, "Hello from " + path);
+    for (const path of paths) await this.set(path, "Hello from " + path);
 
     get.BATCH_SIZE = 2;
-    var calls = 0;
-    var mGet = redis.mGet.bind(redis);
+    let calls = 0;
+    const mGet = redis.mGet.bind(redis);
     spyOn(console, "error");
     spyOn(redis, "mGet").and.callFake(function (keys) {
       return ++calls === 2 ? Promise.reject(new Error("boom")) : mGet(keys);
     });
 
-    var result = await getMany(this.blog.id, paths);
+    const result = await getMany(this.blog.id, paths);
 
     expect(result.entries).toBeUndefined();
     expect(result.err.message).toEqual("boom");
@@ -86,11 +86,11 @@ describe("entry.get", function () {
 
   it("rejects with the error for a single path too", async function () {
     spyOn(console, "error");
-    var mGet = spyOn(redis, "mGet").and.callFake(() =>
+    const mGet = spyOn(redis, "mGet").and.callFake(() =>
       Promise.reject(new Error("boom"))
     );
 
-    var error;
+    let error;
 
     try {
       await get(this.blog.id, "/a.txt");
@@ -110,8 +110,8 @@ describe("entry.get", function () {
   it("still resolves a single path to one entry, or nothing", async function () {
     await this.set("/a.txt", "Hello");
 
-    var found = await this.get("/a.txt");
-    var missing = await this.get("/missing.txt");
+    const found = await this.get("/a.txt");
+    const missing = await this.get("/missing.txt");
 
     expect(found.path).toEqual("/a.txt");
     expect(missing).toBeUndefined();

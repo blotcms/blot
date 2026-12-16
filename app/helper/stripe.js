@@ -5,15 +5,15 @@
 // (still 2011-11-17) never applies. It resolves to null when no secret is
 // configured. The webhook endpoint must be pinned to the same version.
 
-var config = require("../config");
-var Stripe = require("stripe");
+const config = require("../config");
+const Stripe = require("stripe");
 
-var API_VERSION = "2026-11-18.endive";
+const API_VERSION = "2026-11-18.endive";
 
-var stripeClient = null;
+let stripeClient = null;
 
 // Set by specs through _set
-var fakes = {};
+let fakes = {};
 
 function configured() {
   return !!(config.stripe && config.stripe.secret);
@@ -50,7 +50,7 @@ function item(subscription) {
 // where the current API version returns it with the status "canceled". So
 // this rejects the way Stripe did, and everything that reads a
 // subscription through it, the webhook included, behaves as before.
-var ENDED = ["canceled", "incomplete_expired"];
+const ENDED = ["canceled", "incomplete_expired"];
 
 async function retrieveSubscription(customer, id, stripe) {
   return await retrieve(customer, id, stripe, false);
@@ -66,7 +66,7 @@ async function retrieveEndedSubscription(customer, id, stripe) {
 async function retrieve(customer, id, stripe, ended) {
   // The Price's currency_options say what it charges in each currency,
   // which toStored keeps for the subscription's own
-  var subscription = await (stripe || client()).subscriptions.retrieve(id, {
+  const subscription = await (stripe || client()).subscriptions.retrieve(id, {
     expand: STORED_EXPAND,
   });
 
@@ -75,7 +75,7 @@ async function retrieve(customer, id, stripe, ended) {
     ((customer && subscription.customer !== customer) ||
       (!ended && ENDED.indexOf(subscription.status) !== -1))
   ) {
-    var err = new Error("No such subscription: '" + id + "'");
+    const err = new Error("No such subscription: '" + id + "'");
     err.type = "StripeInvalidRequestError";
     err.code = "resource_missing";
     err.param = "id";
@@ -90,11 +90,11 @@ async function retrieve(customer, id, stripe, ended) {
 // through its item when Blot knows its id, as the API prefers, otherwise
 // through the top-level parameters, which it still accepts
 function itemChange(subscription, change) {
-  var first = item(subscription);
+  const first = item(subscription);
 
   if (!first || !first.id) return Object.assign({}, change);
 
-  var itemParams = { id: first.id };
+  const itemParams = { id: first.id };
 
   if (change.plan !== undefined) itemParams.price = change.plan;
   if (change.quantity !== undefined) itemParams.quantity = change.quantity;
@@ -112,7 +112,7 @@ function itemChange(subscription, change) {
 //
 // The copies can go once the readers take them from the items or from the
 // price list (steps 4 and 6 of #3096).
-var ITEM_FIELDS = [
+const ITEM_FIELDS = [
   "plan",
   "quantity",
   "current_period_start",
@@ -124,18 +124,18 @@ var ITEM_FIELDS = [
 // subscription's own. Without it, a Price whose lookup_key has moved to a
 // newer one can't say what it charges in a currency other than USD
 // (models/plans fromStripe)
-var STORED_EXPAND = ["items.data.price.currency_options"];
+const STORED_EXPAND = ["items.data.price.currency_options"];
 
 function toStored(subscription) {
   if (!subscription || typeof subscription !== "object") return subscription;
 
   subscription = trimCurrencyOptions(subscription);
 
-  var first = item(subscription);
+  const first = item(subscription);
 
   if (!first) return subscription;
 
-  var missing = ITEM_FIELDS.filter(function (field) {
+  const missing = ITEM_FIELDS.filter(function (field) {
     return (
       (subscription[field] === undefined || subscription[field] === null) &&
       first[field] !== undefined &&
@@ -145,7 +145,7 @@ function toStored(subscription) {
 
   if (!missing.length) return subscription;
 
-  var stored = Object.assign({}, subscription);
+  const stored = Object.assign({}, subscription);
 
   missing.forEach(function (field) {
     stored[field] = first[field];
@@ -158,21 +158,21 @@ function toStored(subscription) {
 // currency_options is expanded). Only the subscription's own currency
 // matters to Blot, so the stored copy keeps just that one.
 function trimCurrencyOptions(subscription) {
-  var first = item(subscription);
-  var price = first && first.price;
-  var options = price && price.currency_options;
+  const first = item(subscription);
+  const price = first && first.price;
+  const options = price && price.currency_options;
 
   if (!options || typeof options !== "object") return subscription;
 
-  var currency = String(subscription.currency || price.currency || "");
-  var keys = Object.keys(options);
+  const currency = String(subscription.currency || price.currency || "");
+  const keys = Object.keys(options);
 
   if (keys.length === 1 && keys[0] === currency) return subscription;
 
-  var trimmed = {};
+  const trimmed = {};
   if (options[currency]) trimmed[currency] = options[currency];
 
-  var items = Object.assign({}, subscription.items, {
+  const items = Object.assign({}, subscription.items, {
     data: [
       Object.assign({}, first, {
         price: Object.assign({}, price, { currency_options: trimmed }),
@@ -192,24 +192,24 @@ function trimCurrencyOptions(subscription) {
 // Until scripts/billing/stripe.js has created the Prices, USD falls back to
 // the plan's legacy Plan id (monthly_6), the same price, so sign-ups keep
 // working. Other currencies have no fallback and reject.
-var PRICE_TTL_MS = 10 * 60 * 1000;
-var priceIds = {};
+const PRICE_TTL_MS = 10 * 60 * 1000;
+let priceIds = {};
 
 async function priceFor(plan) {
   if (!plan) throw new Error("No plan to price");
 
-  var key = plan.stripe && plan.stripe.lookup_key;
-  var cached = key && priceIds[key];
-  var id = cached && cached.expires > Date.now() ? cached.id : null;
+  const key = plan.stripe && plan.stripe.lookup_key;
+  const cached = key && priceIds[key];
+  let id = cached && cached.expires > Date.now() ? cached.id : null;
 
   if (key && !id) {
-    var prices = await client().prices.list({
+    const prices = await client().prices.list({
       lookup_keys: [key],
       active: true,
       limit: 1,
     });
 
-    var price = prices && prices.data && prices.data[0];
+    const price = prices && prices.data && prices.data[0];
 
     if (price && price.lookup_key === key) {
       id = price.id;
@@ -259,13 +259,13 @@ function invoiceRefundTarget(invoice) {
   if (!invoice) return null;
   if (invoice.charge) return { charge: idOf(invoice.charge) };
 
-  var payments = (invoice.payments && invoice.payments.data) || [];
+  const payments = (invoice.payments && invoice.payments.data) || [];
 
-  var paid = payments.find(function (payment) {
+  const paid = payments.find(function (payment) {
     return payment && payment.status === "paid" && payment.payment;
   });
 
-  var payment = paid && paid.payment;
+  const payment = paid && paid.payment;
 
   if (payment && payment.payment_intent)
     return { payment_intent: idOf(payment.payment_intent) };
@@ -281,8 +281,8 @@ function invoiceRefundTarget(invoice) {
 function invoiceSubscription(invoice) {
   if (!invoice) return null;
 
-  var details = invoice.parent && invoice.parent.subscription_details;
-  var subscription =
+  const details = invoice.parent && invoice.parent.subscription_details;
+  const subscription =
     invoice.subscription || (details && details.subscription) || null;
 
   return subscription ? idOf(subscription) : null;
@@ -295,9 +295,9 @@ function invoiceSubscription(invoice) {
 function invoicePaymentIntent(invoice) {
   if (!invoice) return null;
 
-  var payments = (invoice.payments && invoice.payments.data) || [];
+  const payments = (invoice.payments && invoice.payments.data) || [];
 
-  var latest = payments.find(function (payment) {
+  let latest = payments.find(function (payment) {
     return payment && payment.is_default && payment.payment;
   });
 
@@ -320,7 +320,7 @@ function invoicePaymentIntent(invoice) {
 async function invoiceProcessing(invoice) {
   if (!invoice || invoice.status !== "open") return false;
 
-  var intent = invoicePaymentIntent(invoice);
+  let intent = invoicePaymentIntent(invoice);
 
   if (intent && typeof intent !== "object")
     intent = await client().paymentIntents.retrieve(intent);
@@ -331,7 +331,7 @@ async function invoiceProcessing(invoice) {
 // The invoices in a list the customer owes: unpaid, collectable and not
 // already being paid
 async function owedInvoices(invoices) {
-  var owed = [];
+  const owed = [];
 
   for (const invoice of invoices || []) {
     if (invoiceOwed(invoice) && !(await invoiceProcessing(invoice)))

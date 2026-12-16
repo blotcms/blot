@@ -1,5 +1,5 @@
-var stripeClients = require("../../helper/stripe");
-var set = require("./set");
+const stripeClients = require("../../helper/stripe");
+const set = require("./set");
 
 // The Stripe client (see helper/stripe), or null when Stripe isn't
 // configured
@@ -11,7 +11,7 @@ function getStripeClient() {
 // Express"); modern PaymentMethod objects use lowercase slugs ("visa",
 // "amex"). Normalize to the latter so the view/CSS only need to know one
 // vocabulary.
-var LEGACY_BRANDS = {
+const LEGACY_BRANDS = {
   Visa: "visa",
   MasterCard: "mastercard",
   Mastercard: "mastercard",
@@ -42,13 +42,13 @@ function buildPaymentMethod(pm, defaultId) {
 // the same way, so a customer with more than one page of either would
 // otherwise silently lose access to everything past the first page.
 async function listAll(list) {
-  var all = [];
-  var startingAfter;
+  let all = [];
+  let startingAfter;
 
   while (true) {
-    var page = await list(startingAfter);
+    const page = await list(startingAfter);
 
-    var data = page.data || [];
+    const data = page.data || [];
     all = all.concat(data);
 
     if (page.has_more && data.length) {
@@ -62,7 +62,7 @@ async function listAll(list) {
 
 function listAllPaymentMethods(stripe, customerId) {
   return listAll(function (startingAfter) {
-    var params = { customer: customerId, type: "card", limit: 100 };
+    const params = { customer: customerId, type: "card", limit: 100 };
     if (startingAfter) params.starting_after = startingAfter;
     return stripe.paymentMethods.list(params);
   });
@@ -75,11 +75,11 @@ function listAllPaymentMethods(stripe, customerId) {
 // object: "payment_method" instead of object: "card". We still fetch
 // the customer's card sources too, to tell which cards are legacy ones.
 async function fetchLegacyCards(stripe, customerId, defaultSourceId) {
-  var cards;
+  let cards;
 
   try {
     cards = await listAll(function (startingAfter) {
-      var params = { object: "card", limit: 100 };
+      const params = { object: "card", limit: 100 };
       if (startingAfter) params.starting_after = startingAfter;
       return stripe.customers.listSources(customerId, params);
     });
@@ -109,7 +109,7 @@ async function fetchLegacyCards(stripe, customerId, defaultSourceId) {
 async function fetchSubscriptionDefault(stripe, customerId, subscriptionId) {
   if (!subscriptionId) return null;
 
-  var subscription;
+  let subscription;
 
   try {
     subscription = await stripeClients.retrieveSubscription(
@@ -143,15 +143,15 @@ async function fetchSubscriptionDefault(stripe, customerId, subscriptionId) {
 async function syncPaymentMethods(user) {
   if (!user || !user.subscription || !user.subscription.customer) return [];
 
-  var stripe = getStripeClient();
+  const stripe = getStripeClient();
 
   if (!stripe) throw new Error("Stripe secret is not configured");
 
-  var customerId = user.subscription.customer;
+  const customerId = user.subscription.customer;
 
-  var customer = await stripe.customers.retrieve(customerId);
+  const customer = await stripe.customers.retrieve(customerId);
 
-  var subscriptionDefaultId = await fetchSubscriptionDefault(
+  const subscriptionDefaultId = await fetchSubscriptionDefault(
     stripe,
     customerId,
     user.subscription.id
@@ -164,16 +164,16 @@ async function syncPaymentMethods(user) {
   // already folds the first two together; this folds in the rest.
   // The result is a single id we can match against either a modern
   // PaymentMethod or a legacy Card, whichever it turns out to be.
-  var defaultId =
+  const defaultId =
     subscriptionDefaultId ||
     (customer.invoice_settings &&
       customer.invoice_settings.default_payment_method) ||
     customer.default_source ||
     null;
 
-  var methods = await listAllPaymentMethods(stripe, customerId);
+  const methods = await listAllPaymentMethods(stripe, customerId);
 
-  var paymentMethods = methods
+  let paymentMethods = methods
     .filter(function (pm) {
       return pm.card;
     })
@@ -181,11 +181,11 @@ async function syncPaymentMethods(user) {
       return buildPaymentMethod(pm, defaultId);
     });
 
-  var legacyCards = await fetchLegacyCards(stripe, customerId, defaultId);
+  const legacyCards = await fetchLegacyCards(stripe, customerId, defaultId);
 
   // Same card_ id from both APIs is one card, not two. Keep the
   // legacy row so isLegacy stays accurate for remove/default.
-  var seen = {};
+  const seen = {};
   legacyCards.forEach(function (card) {
     seen[card.id] = true;
   });

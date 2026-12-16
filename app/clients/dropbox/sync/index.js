@@ -1,29 +1,29 @@
-var debug = require("debug")("blot:clients:dropbox:sync");
-var loadClient = require("../util/loadClient");
-var Download = require("../util/download");
-var _require = require("../util/constants");
-var MAX_FILE_SIZE = _require.MAX_FILE_SIZE;
-var hasUnsupportedExtension = _require.hasUnsupportedExtension;
-var isDotfileOrDotfolder = _require.isDotfileOrDotfolder;
-var transferIncomplete = _require.transferIncomplete;
-var Database = require("../database");
-var statusPath = require("../../util/statusPath");
-var persistError = require("../util/persistError");
-var cancelled = require("../util/cancelled");
-var hashes = require("../util/hashes");
-var localContentHash = require("../util/localContentHash");
-var {
+const debug = require("debug")("blot:clients:dropbox:sync");
+const loadClient = require("../util/loadClient");
+const Download = require("../util/download");
+const _require = require("../util/constants");
+const MAX_FILE_SIZE = _require.MAX_FILE_SIZE;
+const hasUnsupportedExtension = _require.hasUnsupportedExtension;
+const isDotfileOrDotfolder = _require.isDotfileOrDotfolder;
+const transferIncomplete = _require.transferIncomplete;
+const Database = require("../database");
+const statusPath = require("../../util/statusPath");
+const persistError = require("../util/persistError");
+const cancelled = require("../util/cancelled");
+const hashes = require("../util/hashes");
+const localContentHash = require("../util/localContentHash");
+const {
   SOURCES,
   classify,
   dropboxTag,
   keepsErrorAfterDownload,
 } = require("../util/classifyError");
-var Path = require("path");
-var join = Path.join;
-var Delta = require("../delta");
-var storage = require("../../../storage/folder");
-var Sync = require("../../../sync");
-var isRedisUnavailableError =
+const Path = require("path");
+const join = Path.join;
+const Delta = require("../delta");
+const storage = require("../../../storage/folder");
+const Sync = require("../../../sync");
+const isRedisUnavailableError =
   require("../../../helper/redisUnavailable").isRedisUnavailableError;
 
 // How many files are downloaded from Dropbox at once
@@ -75,7 +75,7 @@ function Serial() {
 // is what marks a blog as recently synced by a webhook, so a catch-up must
 // leave whatever stamp is there.
 module.exports = async function main(blog, options) {
-  var stampLastSync = !options || options.stampLastSync !== false;
+  const stampLastSync = !options || options.stampLastSync !== false;
 
   debug("Blog:", blog.id, "Attempting to acquire lock on the blog folder.");
 
@@ -133,10 +133,10 @@ async function sync(blog, folder, stampLastSync) {
 
   folder.log("Constructing methods to sync changes");
 
-  var delta = new Delta(client, account.folder_id, blog.id);
+  const delta = new Delta(client, account.folder_id, blog.id);
   // Files download concurrently but are written into the folder one at a
   // time (see util/download)
-  var apply = Apply(
+  const apply = Apply(
     client,
     blog.id,
     folder.log,
@@ -145,7 +145,7 @@ async function sync(blog, folder, stampLastSync) {
     signal
   );
 
-  var cursor = account.cursor;
+  let cursor = account.cursor;
 
   // Delta retrieves changes to the folder on Dropbox for a given
   // blog. It returns a list of changes. It also adds a new property
@@ -374,7 +374,7 @@ function Apply(client, blogID, log, status, publish, signal) {
   return async function apply(changes) {
     debug("Retrieved changes", changes);
 
-    var deleted = changes
+    const deleted = changes
       .filter(function (item) {
         return item[".tag"] === "deleted";
       })
@@ -382,7 +382,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         return !isDotfileOrDotfolder(item.relative_path);
       });
 
-    var folders = changes
+    const folders = changes
       .filter(function (item) {
         return item[".tag"] === "folder";
       })
@@ -390,7 +390,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         return !isDotfileOrDotfolder(item.relative_path);
       });
 
-    var files = changes
+    const files = changes
       .filter(function (item) {
         return item[".tag"] === "file";
       })
@@ -464,11 +464,11 @@ function Apply(client, blogID, log, status, publish, signal) {
 
       await determinePathOnDisk(blogID, item);
 
-      var pathForUnsupportedCheck =
+      const pathForUnsupportedCheck =
         item.path_display || item.resolved_relative_path || "";
 
       if (hasUnsupportedExtension(pathForUnsupportedCheck)) {
-        var unsupportedMessage =
+        const unsupportedMessage =
           "Skipping download because file extension is unsupported";
         log(item.resolved_relative_path, unsupportedMessage);
         status("Skipping " + shown(item) + " (not supported)");
@@ -493,7 +493,7 @@ function Apply(client, blogID, log, status, publish, signal) {
       }
 
       if (typeof item.size === "number" && item.size > MAX_FILE_SIZE) {
-        var message =
+        const message =
           "Skipping download because file exceeds size limit (" +
           item.size +
           " > " +
@@ -504,7 +504,7 @@ function Apply(client, blogID, log, status, publish, signal) {
 
         // A file we uploaded ourselves (upload sessions allow >100MB) comes
         // back as a change: leave the real local copy alone if it matches.
-        var localHash = await contentHash(
+        const localHash = await contentHash(
           blogID,
           item.resolved_relative_path,
           item.size,
@@ -544,7 +544,7 @@ function Apply(client, blogID, log, status, publish, signal) {
 
       log(item.resolved_relative_path, "Hashing any existing file contents");
 
-      var content_hash = await contentHash(
+      const content_hash = await contentHash(
         blogID,
         item.resolved_relative_path,
         item.size,
@@ -566,7 +566,7 @@ function Apply(client, blogID, log, status, publish, signal) {
         "Hash does not match, downloading from Dropbox"
       );
 
-      var err = null;
+      let err = null;
 
       try {
         await Download(

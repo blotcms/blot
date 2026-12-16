@@ -152,7 +152,7 @@ describe("storage/sweep/permaCache", function () {
 
     zone([`/${gone}/_thumbnails/a/small.jpg`, `/${gone}/folder/v-1/a.txt`]);
 
-    let { totals } = await report({ only: gone });
+    const { totals } = await report({ only: gone });
 
     expect(totals.deletedBlogs).toBe(1);
     expect(removed).toEqual([]);

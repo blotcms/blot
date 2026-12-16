@@ -12,21 +12,21 @@
 // Typing "/Posts/2" suggests the directories inside "/Posts", fetched one
 // level at a time from data-folders-url.
 
-var MISSING = "This folder doesn't exist";
+const MISSING = "This folder doesn't exist";
 
 // root is the element with data-folder-picker. options.onChange, if given,
 // runs when the person finishes editing the field (the template editor saves
 // the value there); it may return a promise, and false from it skips the
 // check that the folder exists.
 function init(root, options) {
-  var input = root.querySelector('input[type="text"]');
-  var list = root.querySelector("datalist");
-  var status = root.querySelector("[data-folder-picker-status]");
-  var foldersURL = root.getAttribute("data-folders-url");
-  var defaultPath = root.getAttribute("data-default-path") || "/";
+  const input = root.querySelector('input[type="text"]');
+  const list = root.querySelector("datalist");
+  const status = root.querySelector("[data-folder-picker-status]");
+  const foldersURL = root.getAttribute("data-folders-url");
+  const defaultPath = root.getAttribute("data-default-path") || "/";
   // The importers say "This folder will be created" instead
-  var missing = root.getAttribute("data-missing-message") || MISSING;
-  var levels = {};
+  const missing = root.getAttribute("data-missing-message") || MISSING;
+  const levels = {};
 
   if (!input || !list || !foldersURL) return null;
 
@@ -62,20 +62,20 @@ function init(root, options) {
 
   // "/Posts/2" -> "/Posts", "/Po" -> "/", "" -> "/"
   function parentOf(value) {
-    var trimmed = value.trim();
-    var slash = trimmed.lastIndexOf("/");
+    const trimmed = value.trim();
+    const slash = trimmed.lastIndexOf("/");
     return slash > 0 ? trimmed.slice(0, slash) : "/";
   }
 
   function suggest() {
-    var parent = parentOf(input.value);
+    const parent = parentOf(input.value);
 
     load(parent).then(function (level) {
       if (!level.directories || parentOf(input.value) !== parent) return;
 
       list.textContent = "";
       level.directories.forEach(function (name) {
-        var option = document.createElement("option");
+        const option = document.createElement("option");
         option.value = (level.path === "/" ? "" : level.path) + "/" + name;
         list.appendChild(option);
       });
@@ -84,7 +84,7 @@ function init(root, options) {
 
   // Say whether the folder exists. An empty field means the default path.
   function check() {
-    var path = input.value.trim() || defaultPath;
+    const path = input.value.trim() || defaultPath;
 
     delete levels[path];
     return load(path).then(function (level) {
@@ -98,7 +98,7 @@ function init(root, options) {
   input.addEventListener("input", suggest);
 
   input.addEventListener("change", function () {
-    var done = options && options.onChange ? options.onChange(input) : null;
+    const done = options && options.onChange ? options.onChange(input) : null;
 
     Promise.resolve(done)
       .then(function (proceed) {

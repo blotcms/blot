@@ -1,5 +1,5 @@
-var express = require("express");
-var site = express.Router();
+const express = require("express");
+const site = express.Router();
 
 // N.B. In production a GET/HEAD to /sites/:handle/... is served by blue but any
 // other method (POST etc.) is served by green - see $dashboard_upstream in
@@ -12,11 +12,11 @@ var site = express.Router();
 // run entirely on green because import state lives in per-container temp files.
 // A GET that mutates or does heavy work (e.g. the Dropbox OAuth callback) stays on
 // blue unless pinned: make it a POST, or add a location in blot-site.conf.
-var load = require("./load");
-var save = require("./save");
-var trace = require("../../helper/trace");
-var flags = require("./flags");
-var loadClient = require("./load/client");
+const load = require("./load");
+const save = require("./save");
+const trace = require("../../helper/trace");
+const flags = require("./flags");
+const loadClient = require("./load/client");
 const sse = require("../../helper/sse")({
   channel: (req) => `sync:status:${req.blog.id}`,
 });

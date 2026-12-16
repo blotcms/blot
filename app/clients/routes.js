@@ -1,6 +1,6 @@
-var Express = require("express");
-var Clients = require(".");
-var clients = Express.Router();
+const Express = require("express");
+const Clients = require(".");
+const clients = Express.Router();
 
 // Some of the clients, like Dropbox, require publicly exposed
 // routes. Dropbox uses one to recieve webhooks when it needs
@@ -9,9 +9,9 @@ var clients = Express.Router();
 // I should probably consolidate this under /webhooks along with the
 // Stripe webhook in ./webhook.js but that's for another day...
 
-var Client;
+let Client;
 
-for (var i in Clients) {
+for (const i in Clients) {
   Client = Clients[i];
 
   if (!Client.site_routes) continue;

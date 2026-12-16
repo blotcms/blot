@@ -1,22 +1,7 @@
-const fs = require("fs");
-const vm = require("vm");
-const { createRequire } = require("module");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 function load(file, stubs) {
-  const module = { exports: {} };
-  const resolved = require.resolve(file);
-  // What isn't stubbed is required as the module itself would
-  const requireFromFile = createRequire(resolved);
-  vm.runInNewContext(fs.readFileSync(resolved, "utf8"), {
-    module,
-    exports: module.exports,
-    console,
-    require: (name) =>
-      Object.prototype.hasOwnProperty.call(stubs, name)
-        ? stubs[name]
-        : requireFromFile(name),
-  });
-  return module.exports;
+  return loadWithStubs(require.resolve(file), stubs);
 }
 
 // database stubbed with the accounts given ({ blogID: account }), recording

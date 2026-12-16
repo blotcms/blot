@@ -1,34 +1,34 @@
-var announce = require("./announce.js");
+const announce = require("./announce.js");
 
 /**
  * Folder toast: top-center confirmation toasts for download, upload, remove.
  * Usage: showFolderToast('Message') or showFolderToast({ message: '...', type: 'success' })
  */
 function showFolderToast(messageOrOptions) {
-  var message =
+  const message =
     typeof messageOrOptions === "string"
       ? messageOrOptions
       : (messageOrOptions && messageOrOptions.message) || "";
-  var type = (messageOrOptions && messageOrOptions.type) || "success";
+  const type = (messageOrOptions && messageOrOptions.type) || "success";
 
-  var root = document.getElementById("folder-toast-root");
+  let root = document.getElementById("folder-toast-root");
   if (!root) {
     root = document.createElement("div");
     root.id = "folder-toast-root";
     document.body.appendChild(root);
   }
 
-  var toast = document.createElement("div");
+  const toast = document.createElement("div");
   toast.className = "folder-toast";
 
-  var icon = document.createElement("span");
+  const icon = document.createElement("span");
   icon.className = "folder-toast__icon folder-toast__icon--" + type;
   if (type === "success") {
     icon.classList.add("icon-small-check");
   }
   toast.appendChild(icon);
 
-  var text = document.createElement("span");
+  const text = document.createElement("span");
   text.className = "folder-toast__text";
   text.textContent = message;
   toast.appendChild(text);

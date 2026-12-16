@@ -2,7 +2,7 @@
   "use strict";
 
   function setExpanded(callout, expanded) {
-    var title = callout.querySelector(".callout-title");
+    const title = callout.querySelector(".callout-title");
     callout.classList.toggle("is-expanded", expanded);
     callout.classList.toggle("is-collapsed", !expanded);
     title.setAttribute("aria-expanded", expanded ? "true" : "false");
@@ -17,7 +17,7 @@
       return;
     }
     if (event.type === "keydown") event.preventDefault();
-    var callout = event.currentTarget.parentElement;
+    const callout = event.currentTarget.parentElement;
     setExpanded(callout, !callout.classList.contains("is-expanded"));
   }
 
@@ -25,7 +25,7 @@
     document
       .querySelectorAll(".callout[data-callout-fold]")
       .forEach(function (callout) {
-        var title = callout.firstElementChild;
+        const title = callout.firstElementChild;
         if (!title || !title.classList.contains("callout-title")) return;
         setExpanded(callout, callout.getAttribute("data-callout-fold") === "+");
         callout.classList.add("callout-fold-ready");

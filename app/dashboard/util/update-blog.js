@@ -6,7 +6,7 @@ module.exports = async (blogID, updates) => {
   try {
     changes = await Blog.set(blogID, updates);
   } catch (errors) {
-    for (var i in errors) if (errors[i] instanceof Error) throw errors[i];
+    for (const i in errors) if (errors[i] instanceof Error) throw errors[i];
 
     throw errors;
   }

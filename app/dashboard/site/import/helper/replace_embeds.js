@@ -1,12 +1,12 @@
-var cheerio = require("cheerio");
-var parse = require("url").parse;
+const cheerio = require("cheerio");
+const parse = require("url").parse;
 
 module.exports = function replaceEmbeds(html) {
-  var $ = cheerio.load(html, { decodeEntities: false });
+  const $ = cheerio.load(html, { decodeEntities: false });
 
   $("iframe").each(function () {
-    var src = $(this).attr("src");
-    var vid;
+    const src = $(this).attr("src");
+    let vid;
 
     if (src.indexOf("youtube.com") > -1) {
       vid = parse(src).pathname;

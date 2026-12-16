@@ -1,10 +1,10 @@
 describe("clients/util/placeholders", function () {
-  var storage = require("../../../storage/folder");
-  var placeholders = require("../placeholders");
+  const storage = require("../../../storage/folder");
+  const placeholders = require("../placeholders");
 
   global.test.blog();
 
-  var TOO_LARGE = { code: "SYNC_TOO_LARGE", size: 200, limit: 100 };
+  const TOO_LARGE = { code: "SYNC_TOO_LARGE", size: 200, limit: 100 };
 
   beforeEach(async function () {
     await storage.writePlaceholder(this.blog.id, "/big.mov", TOO_LARGE);
@@ -17,7 +17,7 @@ describe("clients/util/placeholders", function () {
   });
 
   it("lists the folder's placeholders and why each was written", async function () {
-    var found = await placeholders.list(this.blog.id);
+    const found = await placeholders.list(this.blog.id);
 
     found.sort(function (a, b) {
       return a.path < b.path ? -1 : 1;
@@ -33,12 +33,12 @@ describe("clients/util/placeholders", function () {
   });
 
   it("removes only placeholders, and syncs each removal", async function () {
-    var folder = {
+    const folder = {
       status: function () {},
       update: jasmine.createSpy("update").and.returnValue(Promise.resolve()),
     };
 
-    var removed = await placeholders.remove(this.blog.id, folder);
+    const removed = await placeholders.remove(this.blog.id, folder);
 
     expect(removed.sort()).toEqual(["/big.mov", "/notes/plan.paper"]);
     expect(

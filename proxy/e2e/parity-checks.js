@@ -1585,11 +1585,9 @@ async function runPass(name, specs, { settleMs = 40, only, skipSSE } = {}) {
     if (only && !only(spec)) continue;
     if (skipSSE && spec.sse) continue;
     if (FILTER && !FILTER.test(spec.group)) continue;
-    let ra;
-    let rb;
     let ea;
     let eb;
-    [ra, rb] = await Promise.all([
+    const [ra, rb] = await Promise.all([
       send(M, spec).catch((e) => ((ea = e), null)),
       send(B, spec).catch((e) => ((eb = e), null)),
     ]);
@@ -1888,7 +1886,7 @@ function report(countDiffs) {
 // Node request counts that may differ, by path: a PR whose change makes Node
 // be asked a different number of times for some paths lists them here
 // (empty on master)
-let COUNT_EXPLAINED = new Set([
+const COUNT_EXPLAINED = new Set([
   // head-fills: Node is asked once for a page first requested with HEAD
   "/head.html",
   "/head-after-get.html",

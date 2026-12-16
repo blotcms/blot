@@ -1,17 +1,17 @@
-var fourOhFour = require("../../../models/404");
+const fourOhFour = require("../../../models/404");
 
 module.exports = async function (req, res, next) {
   try {
-    var blog = req.blog;
-    var blogID = blog.id;
+    const blog = req.blog;
+    const blogID = blog.id;
 
     if (!req.body) return next();
 
-    var ignore = req.body.ignore;
-    var unignore = req.body.unignore;
+    const ignore = req.body.ignore;
+    const unignore = req.body.unignore;
 
-    var doThis;
-    var url;
+    let doThis;
+    let url;
 
     if (ignore) {
       doThis = fourOhFour.ignore;

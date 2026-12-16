@@ -82,7 +82,7 @@ const validateAllBlogs = async ({ idleSlice } = {}) => {
       }
 
       let blog;
-      let phase = "validation";
+      const phase = "validation";
 
       try {
         blog = await Blog.get({ id: blogID });

@@ -3,15 +3,6 @@ const Email = require("../../../helper/email");
 const config = require("../../../config");
 const prettyPrice = require("../../../helper/prettyPrice");
 
-function runMiddleware(middleware, req) {
-  return new Promise((resolve, reject) => {
-    middleware(req, {}, (err) => {
-      if (err) return reject(err);
-      resolve();
-    });
-  });
-}
-
 describe("Dashboard account deletion refunds", function () {
   const paypalDefaults = {
     client_id: config.paypal.client_id,
@@ -87,7 +78,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.invoices.list).toHaveBeenCalledWith({
       customer: "cus_123",
@@ -155,7 +146,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.invoices.list).toHaveBeenCalled();
     expect(stripeClient.refunds.create).toHaveBeenCalledWith({
@@ -220,7 +211,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.refunds.create).toHaveBeenCalledTimes(2);
     expect(stripeClient.refunds.create).toHaveBeenCalledWith({
@@ -266,7 +257,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.invoices.list).not.toHaveBeenCalled();
     expect(stripeClient.refunds.create).not.toHaveBeenCalled();
@@ -323,7 +314,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(fetchSpy.calls.count()).toBe(2);
     expect(req.refund).toEqual(
@@ -353,7 +344,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(req.refund).toBeUndefined();
@@ -391,7 +382,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.invoices.list).toHaveBeenCalled();
     expect(stripeClient.refunds.create).toHaveBeenCalled();
@@ -435,7 +426,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(stripeClient.refunds.create).toHaveBeenCalled();
     expect(req.refund).toEqual(
@@ -501,7 +492,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(fetchSpy.calls.count()).toBe(2);
     expect(req.refund).toEqual(
@@ -558,7 +549,7 @@ describe("Dashboard account deletion refunds", function () {
       },
     };
 
-    await runMiddleware(Delete.exports.refund, req);
+    await Delete.exports.refund(req);
 
     expect(fetchSpy.calls.count()).toBe(2);
     expect(req.refund).toEqual(
@@ -602,7 +593,7 @@ describe("Dashboard account deletion refunds", function () {
     spyOn(console, "warn");
     spyOn(console, "error");
 
-    await runMiddleware(Delete.exports.subscription, req);
+    await Delete.exports.subscription(req);
 
     expect(stripeClient.customers.del).toHaveBeenCalledWith("cus_missing");
     expect(console.warn).toHaveBeenCalledWith(
@@ -646,9 +637,9 @@ describe("Dashboard account deletion refunds", function () {
     spyOn(console, "warn");
     spyOn(console, "error");
 
-    await expectAsync(
-      runMiddleware(Delete.exports.subscription, req)
-    ).toBeRejectedWith(stripeError);
+    await expectAsync(Delete.exports.subscription(req)).toBeRejectedWith(
+      stripeError
+    );
 
     expect(stripeClient.customers.del).toHaveBeenCalledWith("cus_broken");
     expect(console.warn).not.toHaveBeenCalled();
@@ -676,11 +667,7 @@ describe("Dashboard account deletion refunds", function () {
       refund,
     };
 
-    const err = await new Promise(function (resolve) {
-      Delete.exports.email(req, {}, resolve);
-    });
-
-    expect(err).toBeUndefined();
+    await Delete.exports.email(req);
     expect(Email.DELETED_FIRST_PERIOD).toHaveBeenCalledWith(
       "",
       jasmine.objectContaining({ refund, email: "user@example.com" })
@@ -706,11 +693,7 @@ describe("Dashboard account deletion refunds", function () {
       refund,
     };
 
-    const err = await new Promise(function (resolve) {
-      Delete.exports.email(req, {}, resolve);
-    });
-
-    expect(err).toBeUndefined();
+    await Delete.exports.email(req);
     expect(Email.REFUND_FAILED).toHaveBeenCalledWith(
       "",
       jasmine.objectContaining({ refund, email: "user@example.com" })
@@ -736,9 +719,7 @@ describe("Dashboard account deletion refunds", function () {
       refund,
     };
 
-    await new Promise(function (resolve) {
-      Delete.exports.email(req, {}, resolve);
-    });
+    await Delete.exports.email(req);
 
     expect(Email.REFUND_FAILED).toHaveBeenCalled();
     expect(Email.DELETED_FIRST_PERIOD).toHaveBeenCalled();

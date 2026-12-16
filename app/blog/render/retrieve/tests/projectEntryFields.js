@@ -1,5 +1,5 @@
 describe("projectEntryFields", function () {
-  var projectEntryFields = require("../helpers/projectEntryFields");
+  const projectEntryFields = require("../helpers/projectEntryFields");
 
   function entry(overrides) {
     return Object.assign(
@@ -20,7 +20,7 @@ describe("projectEntryFields", function () {
   }
 
   it("strips every heavy field when the view references only light fields", function () {
-    var entries = [entry(), entry({ id: "2", url: "/two" })];
+    const entries = [entry(), entry({ id: "2", url: "/two" })];
 
     projectEntryFields(
       entries,
@@ -40,7 +40,7 @@ describe("projectEntryFields", function () {
   });
 
   it("keeps heavy fields the view references", function () {
-    var entries = [entry()];
+    const entries = [entry()];
 
     projectEntryFields(
       entries,
@@ -53,7 +53,7 @@ describe("projectEntryFields", function () {
   });
 
   it("does nothing for legacy boolean retrieve metadata", function () {
-    var entries = [entry()];
+    const entries = [entry()];
 
     projectEntryFields(entries, { all_entries: true }, ["all_entries"]);
 
@@ -62,7 +62,7 @@ describe("projectEntryFields", function () {
   });
 
   it("does nothing for non-field access such as all_entries.length", function () {
-    var entries = [entry()];
+    const entries = [entry()];
 
     projectEntryFields(entries, { all_entries: { length: true } }, [
       "all_entries",
@@ -72,7 +72,7 @@ describe("projectEntryFields", function () {
   });
 
   it("does nothing when the local is not referenced at all", function () {
-    var entries = [entry()];
+    const entries = [entry()];
 
     projectEntryFields(
       entries,
@@ -84,7 +84,7 @@ describe("projectEntryFields", function () {
   });
 
   it("still projects when a kept field's markup contains Mustache tags", function () {
-    var entries = [
+    const entries = [
       entry({
         id: "2",
         html: "{{#all_entries}}{{{summary}}}{{/all_entries}}",
@@ -112,7 +112,7 @@ describe("projectEntryFields", function () {
   });
 
   it("still projects when a retained light field contains Mustache tags", function () {
-    var entries = [
+    const entries = [
       entry({ id: "2", title: "{{#all_entries}}{{summary}}{{/all_entries}}" }),
     ];
 
@@ -128,9 +128,9 @@ describe("projectEntryFields", function () {
   });
 
   it("projects a single entry object in place (latest_entry)", function () {
-    var single = entry();
+    const single = entry();
 
-    var returned = projectEntryFields(
+    const returned = projectEntryFields(
       single,
       { latest_entry: { fields: { title: true } } },
       ["latest_entry"]
@@ -143,7 +143,7 @@ describe("projectEntryFields", function () {
   });
 
   it("leaves a single entry object untouched for legacy metadata", function () {
-    var single = entry();
+    const single = entry();
 
     projectEntryFields(single, { latest_entry: true }, ["latest_entry"]);
 

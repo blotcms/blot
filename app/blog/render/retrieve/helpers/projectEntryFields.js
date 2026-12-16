@@ -21,7 +21,7 @@
 
 // Large, render-only fields. None of these are read by the render pipeline
 // itself (blog/render/load/augment.js, ...), only by templates.
-var HEAVY_FIELDS = ["html", "body", "teaser", "teaserBody", "summary"];
+const HEAVY_FIELDS = ["html", "body", "teaser", "teaserBody", "summary"];
 
 // Given the full retrieve object and the alias keys a retrieve module answers
 // to (e.g. ["all_entries"]), work out the union of referenced
@@ -31,11 +31,11 @@ var HEAVY_FIELDS = ["html", "body", "teaser", "teaserBody", "summary"];
 function resolveFields(retrieve, keys) {
   if (!retrieve || typeof retrieve !== "object") return null;
 
-  var referenced = false;
-  var merged = {};
+  let referenced = false;
+  const merged = {};
 
-  for (var i = 0; i < keys.length; i++) {
-    var value = retrieve[keys[i]];
+  for (let i = 0; i < keys.length; i++) {
+    const value = retrieve[keys[i]];
 
     if (value === undefined) continue;
 
@@ -65,27 +65,27 @@ function resolveFields(retrieve, keys) {
 // caches) so in-place deletion never touches shared or frozen instances.
 // Returns the same value it was given for convenience.
 function projectEntryFields(entries, retrieve, keys) {
-  var isList = Array.isArray(entries);
-  var list = isList ? entries : entries ? [entries] : [];
+  const isList = Array.isArray(entries);
+  const list = isList ? entries : entries ? [entries] : [];
 
   if (!list.length) return entries;
 
-  var fields = resolveFields(retrieve, Array.isArray(keys) ? keys : [keys]);
+  const fields = resolveFields(retrieve, Array.isArray(keys) ? keys : [keys]);
 
   if (!fields) return entries;
 
-  var strip = HEAVY_FIELDS.filter(function (field) {
+  const strip = HEAVY_FIELDS.filter(function (field) {
     return !fields[field];
   });
 
   if (!strip.length) return entries;
 
-  for (var k = 0; k < list.length; k++) {
-    var entry = list[k];
+  for (let k = 0; k < list.length; k++) {
+    const entry = list[k];
 
     if (!entry || typeof entry !== "object") continue;
 
-    for (var j = 0; j < strip.length; j++) {
+    for (let j = 0; j < strip.length; j++) {
       if (entry[strip[j]] !== undefined) delete entry[strip[j]];
     }
   }
@@ -97,7 +97,7 @@ function projectEntryFields(entries, retrieve, keys) {
 // ones projectEntryFields would leave, so the model strips the rest before
 // storing. undefined (keep them all) when projection would be skipped.
 function heavyFieldsToKeep(retrieve, keys) {
-  var fields = resolveFields(retrieve, Array.isArray(keys) ? keys : [keys]);
+  const fields = resolveFields(retrieve, Array.isArray(keys) ? keys : [keys]);
   if (!fields) return undefined;
   return HEAVY_FIELDS.filter(function (field) {
     return fields[field];

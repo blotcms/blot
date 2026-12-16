@@ -63,8 +63,8 @@ function errorHandler(err, req, res, next) {
     return next(err);
   }
 
-  var redirect = req.body.redirect || req.baseUrl + req.path;
-  var message;
+  const redirect = req.body.redirect || req.baseUrl + req.path;
+  let message;
 
   // this should not be an object but I made
   // some bad decisions in the past. eventually
@@ -72,7 +72,7 @@ function errorHandler(err, req, res, next) {
   if (err && typeof err.message === "string" && err.message) {
     message = err.message;
   } else if (type(err, "object")) {
-    for (var i in err) if (type(err[i], "string") && err[i]) message = err[i];
+    for (const i in err) if (type(err[i], "string") && err[i]) message = err[i];
   }
 
   message = message || "Error";

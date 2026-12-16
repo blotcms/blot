@@ -128,16 +128,16 @@ async function read(blog, path) {
     $(this).replaceWith("<h2>" + $(this).html() + "</h2>");
   });
 
-  var metadata = {};
+  const metadata = {};
 
   // restore the original URL of all links and strip Google's nasty tracking
   // redirect e.g. map https://www.google.com/url?q=https://example.com&amp;sa=D&amp;source=editors&amp;ust=1751016887642460&amp;usg=AOvVaw05ZCiUPYVBgPd61MWsgljs -> https://example.com
   $("a").each(function (i, elem) {
-    var href = $(this).attr("href");
+    const href = $(this).attr("href");
     // parse the URL to get the original URL and ensure the current url host is 'google.com'
-    var url = new URL(href, "https://example.com");
+    const url = new URL(href, "https://example.com");
     if (url.hostname === "www.google.com" && url.searchParams.has("q")) {
-      var originalUrl = url.searchParams.get("q");
+      const originalUrl = url.searchParams.get("q");
       if (originalUrl) {
         $(this).attr("href", originalUrl);
       }
@@ -148,7 +148,7 @@ async function read(blog, path) {
 
   // parse metadata from paragraphs
   $("p").each(function (i) {
-    var text = $(this).text();
+    const text = $(this).text();
 
     // If the first paragraph is a YAML front matter opening tag
     // then we should remove it if and only if the next paragraph
@@ -169,12 +169,12 @@ async function read(blog, path) {
 
     if (text.indexOf(":") === -1) return false;
 
-    var key = text.slice(0, text.indexOf(":"));
+    const key = text.slice(0, text.indexOf(":"));
 
     // Key has space
     if (/\s/.test(key.trim())) return false;
 
-    var parsed = Metadata(text);
+    const parsed = Metadata(text);
 
     if (parsed.html === text) return false;
 

@@ -7,22 +7,22 @@ describe("git store: daily maintenance", function () {
     lines: true,
   });
 
-  var maintenance = require("../maintenance");
-  var gitStoreMaintenance = require("../../../../scheduler/git-store-maintenance");
-  var { manifest, layout, createMemoryStore } = require("../../store");
+  const maintenance = require("../maintenance");
+  const gitStoreMaintenance = require("../../../../scheduler/git-store-maintenance");
+  const { manifest, layout, createMemoryStore } = require("../../store");
 
-  var DAY = 24 * 60 * 60 * 1000;
+  const DAY = 24 * 60 * 60 * 1000;
 
   beforeEach(function () {
-    var ctx = this;
+    const ctx = this;
 
     // The bucket's git/ prefixes are the memory stores with anything in them
     maintenance._setPrefixLister(async function* () {
-      for (var blogID of Object.keys(ctx.stores)) {
-        var store = ctx.stores[blogID];
+      for (const blogID of Object.keys(ctx.stores)) {
+        const store = ctx.stores[blogID];
         if (!store) continue;
         // eslint-disable-next-line no-unused-vars
-        for await (var entry of store.list("")) {
+        for await (const entry of store.list("")) {
           yield blogID;
           break;
         }
@@ -57,8 +57,8 @@ describe("git store: daily maintenance", function () {
   });
 
   async function keys(store) {
-    var found = [];
-    for await (var entry of store.list("")) found.push(entry.key);
+    const found = [];
+    for await (const entry of store.list("")) found.push(entry.key);
     return found;
   }
 
@@ -78,10 +78,10 @@ describe("git store: daily maintenance", function () {
       ]);
       await this.local.push(["origin", "--tags"]);
 
-      var result = await this.check();
+      const result = await this.check();
 
       expect(result.findings).toEqual([]);
-      var line = this.storeLines("verify")[0];
+      const line = this.storeLines("verify")[0];
       expect(line).toContain("outcome=ok");
       expect(line).toContain("check=cheap");
       expect(line).not.toContain(this.blog.handle);
@@ -89,13 +89,13 @@ describe("git store: daily maintenance", function () {
 
     it("finds a pack the manifest names missing, after checking again", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var named = await current(this);
+      const named = await current(this);
 
       await this.stores[this.blog.id].delete(
         layout.packKey(named.packs[0].name)
       );
 
-      var result = await this.check();
+      const result = await this.check();
 
       expect(result.findings.length).toBe(1);
       expect(result.findings[0].kind).toBe("missing");
@@ -108,13 +108,13 @@ describe("git store: daily maintenance", function () {
 
     it("finds a file of the wrong size", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var named = await current(this);
-      var store = this.stores[this.blog.id];
-      var key = layout.idxKey(named.packs[0].name);
+      const named = await current(this);
+      const store = this.stores[this.blog.id];
+      const key = layout.idxKey(named.packs[0].name);
 
       await store.put(key, Buffer.from("too short"));
 
-      var result = await this.check();
+      const result = await this.check();
 
       expect(result.findings.length).toBe(1);
       expect(result.findings[0].kind).toBe("mismatch");
@@ -125,7 +125,7 @@ describe("git store: daily maintenance", function () {
       this.stores[this.blog.id] = createMemoryStore();
       require("../context")._reset();
 
-      var result = await this.check();
+      const result = await this.check();
 
       expect(result.findings.length).toBe(1);
       expect(result.findings[0].kind).toBe("missing");
@@ -135,9 +135,9 @@ describe("git store: daily maintenance", function () {
     it("passes the deep check on a good repository and fails it on a corrupted pack", async function () {
       await this.local.writeAndPush("/a.txt", "A".repeat(2000));
       await this.local.writeAndPush("/b.txt", "B".repeat(2000));
-      var named = await current(this);
+      const named = await current(this);
 
-      var result = await this.check({ deep: true });
+      let result = await this.check({ deep: true });
       expect(result.deep).toBe(true);
       expect(result.findings).toEqual([]);
       expect(
@@ -145,10 +145,10 @@ describe("git store: daily maintenance", function () {
       ).toContain("outcome=ok");
 
       // The same size, so only a clone notices
-      var store = this.stores[this.blog.id];
-      var key = layout.packKey(named.packs[named.packs.length - 1].name);
-      var bytes = Buffer.from(await store.get(key, { maxBytes: 1e8 }));
-      for (var i = 20; i < bytes.length - 20; i++) bytes[i] ^= 0xff;
+      const store = this.stores[this.blog.id];
+      const key = layout.packKey(named.packs[named.packs.length - 1].name);
+      const bytes = Buffer.from(await store.get(key, { maxBytes: 1e8 }));
+      for (let i = 20; i < bytes.length - 20; i++) bytes[i] ^= 0xff;
       await store.put(key, bytes);
       await require("../context").cache().clear();
 
@@ -162,10 +162,10 @@ describe("git store: daily maintenance", function () {
       await this.local.writeAndPush("/a.txt", "A");
 
       // Scratch is a file, so the clone has nowhere to go
-      var file = this.tmp + "/not-a-directory";
+      const file = this.tmp + "/not-a-directory";
       require("fs").writeFileSync(file, "x");
 
-      var result = await this.check({
+      const result = await this.check({
         deep: true,
         scratchDir: file + "/scratch",
       });
@@ -183,15 +183,15 @@ describe("git store: daily maintenance", function () {
         client: "",
       });
 
-      var result = await this.check();
+      const result = await this.check();
 
       expect(result.skipped).toBe(true);
       expect(result.findings).toEqual([]);
     });
 
     it("tells a verdict on the store from trouble on this machine", function () {
-      var { CorruptError, NotFoundError } = require("../../store").errors;
-      var coded = function (message, code) {
+      const { CorruptError, NotFoundError } = require("../../store").errors;
+      const coded = function (message, code) {
         return Object.assign(new Error(message), { code: code });
       };
 
@@ -266,8 +266,8 @@ describe("git store: daily maintenance", function () {
       await this.local.writeAndPush("/a.txt", "A");
       await this.local.writeAndPush("/b.txt", "B");
 
-      var lists = this.stores[this.blog.id].stats.lists;
-      var stats = await maintenance.sweepBlog(this.blog.id);
+      const lists = this.stores[this.blog.id].stats.lists;
+      const stats = await maintenance.sweepBlog(this.blog.id);
 
       expect(stats.manifestsDeleted).toBe(0);
       expect(stats.packsDeleted).toBe(0);
@@ -280,7 +280,7 @@ describe("git store: daily maintenance", function () {
 
   describe("prefixes left behind", function () {
     function old(ctx, blogID, ago) {
-      var store = createMemoryStore({
+      const store = createMemoryStore({
         now: function () {
           return Date.now() - ago;
         },
@@ -297,12 +297,12 @@ describe("git store: daily maintenance", function () {
     it("deletes a deleted blog's prefix, spares a recent one, and never touches a live git blog's", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var gone = await old(this, "blog_gone", 3 * DAY);
-      var recent = await old(this, "blog_recent", 60 * 1000);
-      var live = this.stores[this.blog.id];
-      var liveKeys = await keys(live);
+      const gone = await old(this, "blog_gone", 3 * DAY);
+      const recent = await old(this, "blog_recent", 60 * 1000);
+      const live = this.stores[this.blog.id];
+      const liveKeys = await keys(live);
 
-      var counts = await maintenance.orphans({ now: Date.now() });
+      let counts = await maintenance.orphans({ now: Date.now() });
 
       expect(await keys(gone)).toEqual([]);
       expect((await keys(recent)).length).toBe(2);
@@ -334,10 +334,10 @@ describe("git store: daily maintenance", function () {
     it("deletes the manifests a disconnect's removal keeps without reporting them", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var gone = await old(this, "blog_gone", 3 * DAY);
+      const gone = await old(this, "blog_gone", 3 * DAY);
       await gone.delete("packs/pack-" + "a".repeat(40) + ".pack");
 
-      var counts = await maintenance.orphans({ now: Date.now() });
+      const counts = await maintenance.orphans({ now: Date.now() });
 
       expect(await keys(gone)).toEqual([]);
       expect(counts.removed).toBe(1);
@@ -352,8 +352,8 @@ describe("git store: daily maintenance", function () {
     it("reports a prefix it could not clean up, and goes on to the rest", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var ctx = this;
-      var gone = await old(this, "blog_gone", 3 * DAY);
+      const ctx = this;
+      const gone = await old(this, "blog_gone", 3 * DAY);
       this.stores.blog_broken = {
         id: "broken",
         // eslint-disable-next-line require-yield -- a listing that fails at once
@@ -367,7 +367,7 @@ describe("git store: daily maintenance", function () {
         yield ctx.blog.id;
       });
 
-      var counts = await maintenance.orphans();
+      const counts = await maintenance.orphans();
 
       expect(counts.errors).toBe(1);
       expect(counts.removed).toBe(1);
@@ -388,8 +388,8 @@ describe("git store: daily maintenance", function () {
       ]);
 
       // The daily run emails it
-      var sent = [];
-      var result = await gitStoreMaintenance.run(
+      const sent = [];
+      const result = await gitStoreMaintenance.run(
         this.daily({
           deepCount: 0,
           orphanSweep: true,
@@ -415,16 +415,16 @@ describe("git store: daily maintenance", function () {
     it("looks for prefixes left behind only on the first of the month", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var gone = await old(this, "blog_gone", 3 * DAY);
-      var options = this.daily({ deepCount: 0 });
+      const gone = await old(this, "blog_gone", 3 * DAY);
+      const options = this.daily({ deepCount: 0 });
 
-      var second = await maintenance.daily(
+      const second = await maintenance.daily(
         Object.assign({ now: Date.UTC(2099, 0, 2) }, options)
       );
       expect(second.orphans).toBe(null);
       expect((await keys(gone)).length).toBe(2);
 
-      var first = await maintenance.daily(
+      const first = await maintenance.daily(
         Object.assign({ now: Date.UTC(2099, 0, 1) }, options)
       );
       expect(first.orphans.removed).toBe(1);
@@ -432,7 +432,7 @@ describe("git store: daily maintenance", function () {
       expect(first.findings.map((f) => f.kind)).toEqual(["orphan"]);
 
       // And the alert email says so
-      var sent = [];
+      const sent = [];
       await gitStoreMaintenance.run(
         Object.assign(
           { orphanSweep: true, sendEmail: async (view) => sent.push(view) },
@@ -469,8 +469,8 @@ describe("git store: daily maintenance", function () {
     it("sends no email when all is well, and deep checks the blog", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var sent = [];
-      var result = await run(this, sent);
+      const sent = [];
+      const result = await run(this, sent);
 
       expect(sent).toEqual([]);
       expect(result.sent).toBe(false);
@@ -478,7 +478,7 @@ describe("git store: daily maintenance", function () {
       expect(result.report.sweeps.ok).toBe(1);
       expect(result.report.deepChecked).toBe(1);
       // The blog's sweep, and the scratch directory's (source=scratch)
-      var sweeps = this.storeLines("sweep");
+      const sweeps = this.storeLines("sweep");
       expect(
         sweeps.filter((line) => / source=scratch /.test(line)).length
       ).toBe(1);
@@ -490,16 +490,16 @@ describe("git store: daily maintenance", function () {
     it("sends one email for several findings", async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var named = await current(this);
-      var store = this.stores[this.blog.id];
+      const named = await current(this);
+      const store = this.stores[this.blog.id];
       await store.delete(layout.idxKey(named.packs[0].name));
       await store.put(
         layout.packKey(named.packs[0].name),
         Buffer.from("too short")
       );
 
-      var sent = [];
-      var result = await run(this, sent);
+      const sent = [];
+      const result = await run(this, sent);
 
       expect(result.sent).toBe(true);
       expect(sent.length).toBe(1);

@@ -1,9 +1,9 @@
-var client = require("../client");
-var key = require("./key");
-var _ = require("lodash");
-var ensure = require("../../helper/ensure");
-var normalize = require("./normalize");
-var model = require("../entry/model");
+const client = require("../client");
+const key = require("./key");
+const _ = require("lodash");
+const ensure = require("../../helper/ensure");
+const normalize = require("./normalize");
+const model = require("../entry/model");
 
 // a normalized tag is lowercased, and can be part of a url
 
@@ -28,7 +28,7 @@ async function set(blogID, entry) {
   ensure(blogID, "string").and(entry, model);
 
   // Clone the list of tags
-  var prettyTags = entry.tags.slice();
+  let prettyTags = entry.tags.slice();
 
   prettyTags = prettyTags.filter(function (tag) {
     return tag && tag.trim && tag.trim().length;
@@ -36,20 +36,20 @@ async function set(blogID, entry) {
 
   // Remove the tags from a hiddden entry before saving, so it doesn't
   // show up in the tag search results page. Entry has already been set
-  var hide = shouldHide(entry);
+  const hide = shouldHide(entry);
 
   if (hide) {
     prettyTags = [];
   }
 
-  var normalizedMap = Object.create(null);
-  var uniquePrettyTags = [];
-  var tags = [];
+  const normalizedMap = Object.create(null);
+  const uniquePrettyTags = [];
+  let tags = [];
 
   // First we make a slug from each tag name so that duplicates collapse and can
   // be part of a url
   prettyTags.forEach(function (tag) {
-    var normalized = normalize(tag);
+    const normalized = normalize(tag);
 
     if (normalizedMap[normalized]) return;
 
@@ -64,38 +64,38 @@ async function set(blogID, entry) {
     tags = [];
   }
 
-  var existingKey = key.entry(blogID, entry.id);
+  const existingKey = key.entry(blogID, entry.id);
 
   // First we retrieve a list of all the tags used
   // across the user's blog
-  var existing = (await client.sMembers(existingKey)) || [];
+  const existing = (await client.sMembers(existingKey)) || [];
 
   // Then we compute a list of tags which the entry
   // should NOT be present on (intersection of entry's
   // current tags and all the tags used on the blog)
-  var removed = _.difference(existing, tags);
-  var added = _.difference(tags, existing);
+  const removed = _.difference(existing, tags);
+  const added = _.difference(tags, existing);
 
   // A tag's display name is shared by every entry whose tag has the same
   // slug ("Cats" and "cats"), and the last entry saved sets it, so saving
   // an entry can rename a tag on others even when the entry is unchanged
-  var nameKeys = tags.map(function (tag) {
+  const nameKeys = tags.map(function (tag) {
     return key.name(blogID, tag);
   });
-  var storedNames = nameKeys.length ? await client.mGet(nameKeys) : [];
-  var renamed = storedNames.some(function (name, i) {
+  const storedNames = nameKeys.length ? await client.mGet(nameKeys) : [];
+  const renamed = storedNames.some(function (name, i) {
     return name !== prettyTags[i];
   });
 
-  var multi = client.multi();
-  var popularityKey = key.popular(blogID);
+  const multi = client.multi();
+  const popularityKey = key.popular(blogID);
 
   added.forEach(function (tag) {
     multi.zIncrBy(popularityKey, 1, tag);
   });
 
   tags.forEach(function (tag, i) {
-    var score = entry.dateStamp;
+    let score = entry.dateStamp;
     if (typeof score !== "number" || isNaN(score)) {
       score = Date.now();
     }

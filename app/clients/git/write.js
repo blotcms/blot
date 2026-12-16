@@ -1,5 +1,5 @@
-var debug = require("debug")("blot:clients:git:write");
-var repo = require("./repo");
+const debug = require("debug")("blot:clients:git:write");
+const repo = require("./repo");
 const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 
 // Used to write a file to the user's blog folder

@@ -1,20 +1,20 @@
-var arrayify = require("../../../helper/arrayify");
-var previewHost = "https://preview-of";
-var config = require("../../../config");
-var Template = require("../../../models/template");
-var screenshots = require("./screenshots");
+const arrayify = require("../../../helper/arrayify");
+const previewHost = "https://preview-of";
+const config = require("../../../config");
+const Template = require("../../../models/template");
+const screenshots = require("./screenshots");
 
 // Adds the URLs and labels the dashboard shows for a template
 function decorate(template, req, res) {
-  var blog = req.blog;
-  var currentTemplate = blog.template;
-  var cdn = typeof res.locals.cdn === "function" ? res.locals.cdn() : null;
+  const blog = req.blog;
+  const currentTemplate = blog.template;
+  const cdn = typeof res.locals.cdn === "function" ? res.locals.cdn() : null;
 
   // /template and /template-folder both mount this same router (see
   // app/dashboard/site/index.js) — express.Router sets req.baseUrl to
   // whichever prefix actually matched, so this tells the two apart without
   // needing a different param name or resolution rule for either.
-  var onFolderMount = /\/template-folder$/.test(req.baseUrl);
+  const onFolderMount = /\/template-folder$/.test(req.baseUrl);
 
   if (template.owner === blog.id) template.isMine = true;
 
@@ -36,14 +36,14 @@ function decorate(template, req, res) {
 
   if (template.id === currentTemplate) template.checked = "checked";
 
-  var mySubDomain = template.isMine ? "my-" : "";
+  const mySubDomain = template.isMine ? "my-" : "";
 
   // A template moved into the blog's local editing folder gets its own
   // URL under /template-folder/ instead of /template/ — otherwise it'd
   // share a slug (and a URL, since /template/:slug prefers the blog's
   // own copy once one exists) with the SITE-owned template it was
   // forked from, and the sidebar couldn't tell which row was open.
-  var inFolder = template.isMine && template.localEditing;
+  const inFolder = template.isMine && template.localEditing;
 
   template.editURL = inFolder
     ? "/sites/" + blog.handle + "/template-folder/" + template.slug
@@ -69,7 +69,7 @@ function decorate(template, req, res) {
     template.thumbnailSlug = template.slug;
   }
 
-  var thumbnailPath = `/images/examples/${template.thumbnailSlug}/0-thumb.png`;
+  const thumbnailPath = `/images/examples/${template.thumbnailSlug}/0-thumb.png`;
   template.thumbnailURL = cdn
     ? cdn(thumbnailPath, (path) => path)
     : thumbnailPath;
@@ -99,14 +99,14 @@ function decorate(template, req, res) {
 }
 
 module.exports = async function (req, res, next) {
-  var blog = req.blog,
+  const blog = req.blog,
     blogID = blog.id,
     currentTemplate = blog.template;
 
   try {
     let templates = await Template.getTemplateList(blogID);
-    var yourTemplates = [];
-    var blotTemplates = [];
+    const yourTemplates = [];
+    const blotTemplates = [];
 
     // Turn the dictionary of templates returned
     // from the DB into a list that Mustache can render
@@ -120,7 +120,7 @@ module.exports = async function (req, res, next) {
 
     // A template of the blog's with the slug of a default one is a copy of it
     // too, even without cloneFrom (e.g. one created in the local folder)
-    var defaultSlugs = {};
+    const defaultSlugs = {};
     blotTemplates.forEach(function (template) {
       defaultSlugs[template.slug.toLowerCase()] = true;
     });
@@ -168,9 +168,9 @@ module.exports = async function (req, res, next) {
 
       if (b.isMine && !a.isMine) return 1;
 
-      var aName = a.name.trim().toLowerCase();
+      const aName = a.name.trim().toLowerCase();
 
-      var bName = b.name.trim().toLowerCase();
+      const bName = b.name.trim().toLowerCase();
 
       if (aName < bName) return -1;
 
@@ -180,7 +180,7 @@ module.exports = async function (req, res, next) {
     });
 
     templates.forEach(function (template) {
-      var isOpenInEditor = !!template.selected;
+      const isOpenInEditor = !!template.selected;
 
       template.switcherClass = isOpenInEditor
         ? "site-switcher__site is-current"

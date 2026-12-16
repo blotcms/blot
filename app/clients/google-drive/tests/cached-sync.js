@@ -1,22 +1,9 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // Runs fn's source (a module of the client) in a sandbox, with stubs for the
 // modules it requires
 function load(file, stubs) {
-  const module = {
-    exports: {},
-  };
-  vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
-    module,
-    exports: module.exports,
-    console: {
-      log() {},
-      error() {},
-    },
-    require: (name) => (name in stubs ? stubs[name] : require(name)),
-  });
-  return module.exports;
+  return loadWithStubs(require.resolve(file), stubs);
 }
 
 function harness(count = 1) {

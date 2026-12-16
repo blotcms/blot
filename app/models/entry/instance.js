@@ -13,5 +13,5 @@ module.exports = function Entry(init) {
     !Object.getOwnPropertySymbols(init).length
   )
     return { __proto__: Entry.prototype, ...init };
-  for (var i in init) this[i] = init[i];
+  for (const i in init) this[i] = init[i];
 };

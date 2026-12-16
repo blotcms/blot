@@ -1,15 +1,15 @@
-var Entry = require("../../models/entry");
-var Preview = require("./preview");
-var isDraft = require("./drafts").isDraft;
-var dependents = require("./dependents");
-var removeConvertedAssets = require("./removeConvertedAssets");
+const Entry = require("../../models/entry");
+const Preview = require("./preview");
+const isDraft = require("./drafts").isDraft;
+const dependents = require("./dependents");
+const removeConvertedAssets = require("./removeConvertedAssets");
 
 // track is the sync's dependents tracker (./dependents.js)
 module.exports = async function drop(blogID, path, track) {
   // We don't know if this file used to be a draft based
   // on its metadata. We should probably look this up?
   // An error is ignored: the file is then treated as not a draft.
-  var is_draft;
+  let is_draft;
 
   try {
     is_draft = await isDraft(blogID, path);

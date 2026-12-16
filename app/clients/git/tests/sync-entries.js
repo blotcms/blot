@@ -6,17 +6,17 @@
 describe("git client sync: entries", function () {
   require("./setup")({ clone: false, client: true, once: true });
 
-  var fs = require("fs-extra");
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const fs = require("fs-extra");
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
   afterEach(async function () {
     await this.local.expectSynced();
   });
 
   it("builds an entry for a new file", async function () {
-    var path = "/entries/added.txt";
-    var unicodePath = "/entries/café ☕.txt";
+    const path = "/entries/added.txt";
+    const unicodePath = "/entries/café ☕.txt";
 
     await this.local.commitFiles({
       [path]: "# Added\n\nThe body of the added post",
@@ -24,14 +24,14 @@ describe("git client sync: entries", function () {
     });
     await this.local.push();
 
-    var entry = await helpers.entry(this.blog.id, path);
+    const entry = await helpers.entry(this.blog.id, path);
 
     expect(entry).toBeDefined();
     expect(entry.path).toBe(path);
     expect(entry.deleted).toBe(false);
     expect(entry.html).toContain("The body of the added post");
 
-    var unicodeEntry = await helpers.entry(
+    const unicodeEntry = await helpers.entry(
       this.blog.id,
       unicodePath.normalize()
     );
@@ -42,14 +42,14 @@ describe("git client sync: entries", function () {
   });
 
   it("rebuilds the entry for an updated file", async function () {
-    var path = "/entries/updated.txt";
+    const path = "/entries/updated.txt";
 
     await this.local.writeAndPush(
       path,
       "# Updated\n\nThe first version of the body"
     );
 
-    var first = await helpers.entry(this.blog.id, path);
+    const first = await helpers.entry(this.blog.id, path);
 
     expect(first.html).toContain("The first version of the body");
 
@@ -58,7 +58,7 @@ describe("git client sync: entries", function () {
       "# Updated\n\nThe second version of the body"
     );
 
-    var second = await helpers.entry(this.blog.id, path);
+    const second = await helpers.entry(this.blog.id, path);
 
     expect(second.deleted).toBe(false);
     expect(second.html).toContain("The second version of the body");
@@ -67,12 +67,12 @@ describe("git client sync: entries", function () {
 
   it("drops the entry of a renamed file and builds one at the new path", async function () {
     // The old path sorts before the new one, so a sync finds the removal first
-    var path = "/entries/a-before-rename.txt";
-    var newPath = "/entries/b-after-rename.txt";
+    const path = "/entries/a-before-rename.txt";
+    const newPath = "/entries/b-after-rename.txt";
 
     await this.local.writeAndPush(path, "# Renamed\n\nA post which is renamed");
 
-    var before = await helpers.entry(this.blog.id, path);
+    const before = await helpers.entry(this.blog.id, path);
 
     expect(before.deleted).toBe(false);
 
@@ -80,8 +80,8 @@ describe("git client sync: entries", function () {
     await this.local.commit("Rename the post");
     await this.local.push();
 
-    var old = await helpers.entry(this.blog.id, path);
-    var renamed = await helpers.entry(this.blog.id, newPath);
+    const old = await helpers.entry(this.blog.id, path);
+    const renamed = await helpers.entry(this.blog.id, newPath);
 
     expect(old.deleted).toBe(true);
     expect(renamed.deleted).toBe(false);
@@ -93,7 +93,7 @@ describe("git client sync: entries", function () {
   });
 
   it("marks the entry of a deleted file as deleted", async function () {
-    var path = "/entries/deleted.txt";
+    const path = "/entries/deleted.txt";
 
     await this.local.writeAndPush(path, "# Deleted\n\nA post which is deleted");
 
@@ -104,7 +104,7 @@ describe("git client sync: entries", function () {
     await this.local.push();
 
     // The entry stays in the database as a tombstone
-    var entry = await helpers.entry(this.blog.id, path);
+    const entry = await helpers.entry(this.blog.id, path);
 
     expect(entry).toBeDefined();
     expect(entry.deleted).toBe(true);
@@ -115,8 +115,8 @@ describe("git client sync: entries", function () {
   // pushed with a name in NFD is written, built, changed and removed under its
   // NFC name, so its entry is at the path Blot uses and nothing is left over.
   it("builds, rebuilds and deletes the entry of a file named in NFD under its NFC path", async function () {
-    var nfd = "/entries/nfd-cafe\u0301.txt";
-    var nfc = nfd.normalize("NFC");
+    const nfd = "/entries/nfd-cafe\u0301.txt";
+    const nfc = nfd.normalize("NFC");
 
     expect(nfc).not.toBe(nfd);
 
@@ -125,7 +125,7 @@ describe("git client sync: entries", function () {
       "# Café\n\nThe first version of the body"
     );
 
-    var names = await folder.names(this.blog.id, "/entries");
+    const names = await folder.names(this.blog.id, "/entries");
 
     expect(names).toContain("nfd-caf\u00e9.txt");
     expect(names).not.toContain("nfd-cafe\u0301.txt");
@@ -133,7 +133,7 @@ describe("git client sync: entries", function () {
       "The first version of the body"
     );
 
-    var first = await helpers.entry(this.blog.id, nfc);
+    const first = await helpers.entry(this.blog.id, nfc);
 
     expect(first).toBeDefined();
     expect(first.path).toBe(nfc);

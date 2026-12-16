@@ -10,7 +10,7 @@ module.exports = function removeDiacritics(str) {
   str = decodeURIComponent(str); // lol we shouldnt do this
   str = str.toLowerCase();
 
-  var swaps = [
+  const swaps = [
     { from: "œ", to: "oe" },
     { from: "ö", to: "oe" },
     { from: "æ", to: "ae" },
@@ -26,10 +26,10 @@ module.exports = function removeDiacritics(str) {
     str = str.replace(new RegExp(from, "g"), to);
   }
 
-  var from = "àáâãåāçćčèéêëēėęîïíīįìłñńôòóøōõśšûùúūųŵÿýŷžźż";
-  var to = "aaaaaaccceeeeeeeiiiiiilnnoooooossuuuuuwyyyzzz";
+  const from = "àáâãåāçćčèéêëēėęîïíīįìłñńôòóøōõśšûùúūųŵÿýŷžźż";
+  const to = "aaaaaaccceeeeeeeiiiiiilnnoooooossuuuuuwyyyzzz";
 
-  for (var i = 0, l = from.length; i < l; i++)
+  for (let i = 0, l = from.length; i < l; i++)
     str = str.replace(new RegExp(from.charAt(i), "g"), to.charAt(i));
 
   str = encodeURIComponent(str);

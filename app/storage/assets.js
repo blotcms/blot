@@ -1,13 +1,13 @@
-var config = require("../config");
-var ensure = require("../helper/ensure");
-var fs = require("fs-extra");
-var crypto = require("crypto");
-var { pipeline } = require("stream/promises");
-var { Readable } = require("stream");
-var { join, dirname, resolve, relative, sep } = require("path");
-var s3 = require("./s3");
-var sendObject = require("./sendObject");
-var {
+const config = require("../config");
+const ensure = require("../helper/ensure");
+const fs = require("fs-extra");
+const crypto = require("crypto");
+const { pipeline } = require("stream/promises");
+const { Readable } = require("stream");
+const { join, dirname, resolve, relative, sep } = require("path");
+const s3 = require("./s3");
+const sendObject = require("./sendObject");
+const {
   isMissing,
   isScopeName,
   walkLocal,
@@ -66,8 +66,8 @@ function root(blogID) {
   if (!blogID)
     throw new Error("storage/assets: blogID must be a non-empty string");
 
-  var base = stagingRoot();
-  var directory = join(base, blogID);
+  const base = stagingRoot();
+  const directory = join(base, blogID);
 
   // A blogID which is a path (or ".."), not a name
   if (dirname(directory) !== base) {
@@ -93,11 +93,11 @@ class OutOfScopeError extends Error {
 // one of the directories of the assets scope: its first segment must start
 // with "_".
 function path(blogID, ...segments) {
-  var base = root(blogID);
+  const base = root(blogID);
 
   if (!segments.length) return base;
 
-  var full = join(base, ...segments);
+  const full = join(base, ...segments);
 
   if (full !== base && full.indexOf(base + sep) !== 0) {
     throw new Error(
@@ -106,7 +106,7 @@ function path(blogID, ...segments) {
     );
   }
 
-  var rel = relative(base, full);
+  const rel = relative(base, full);
 
   if (rel && !isScopeName(rel)) {
     throw new OutOfScopeError(
@@ -124,7 +124,7 @@ function strip(relPath) {
 }
 
 function notFound(blogID, relPath, err) {
-  var error = new NotFoundError(
+  const error = new NotFoundError(
     "storage/assets: not found: " + blogID + "/" + strip(relPath)
   );
   if (err) error.cause = err;
@@ -198,10 +198,10 @@ async function uploadAndRemove(blogID, file) {
 // (the pruner removes them when they've been empty a while); anything deeper
 // is removed only if nothing is in it.
 async function removeEmptyDirectories(blogID, rels) {
-  var directories = new Set();
+  const directories = new Set();
 
   rels.forEach(function (rel) {
-    var parts = rel.split("/").slice(0, -1);
+    const parts = rel.split("/").slice(0, -1);
 
     while (parts.length >= 2) {
       directories.add(parts.join("/"));
@@ -209,11 +209,11 @@ async function removeEmptyDirectories(blogID, rels) {
     }
   });
 
-  var deepestFirst = Array.from(directories).sort(function (a, b) {
+  const deepestFirst = Array.from(directories).sort(function (a, b) {
     return b.split("/").length - a.split("/").length;
   });
 
-  for (var i = 0; i < deepestFirst.length; i++) {
+  for (let i = 0; i < deepestFirst.length; i++) {
     await fs.rmdir(path(blogID, deepestFirst[i])).catch(function () {});
   }
 }
@@ -226,9 +226,9 @@ async function removeEmptyDirectories(blogID, rels) {
 // Nothing existing at relPath (e.g. a converter whose document had no media)
 // is not an error.
 async function commit(blogID, relPath) {
-  var local = path(blogID, relPath);
-  var rel = normalise(blogID, relPath);
-  var stat;
+  const local = path(blogID, relPath);
+  const rel = normalise(blogID, relPath);
+  let stat;
 
   try {
     stat = await fs.stat(local);
@@ -237,12 +237,12 @@ async function commit(blogID, relPath) {
     throw err;
   }
 
-  var files = [];
+  const files = [];
 
   if (!stat.isDirectory()) {
     files.push({ rel: rel, local: local });
   } else {
-    for await (var file of walkLocal(local)) {
+    for await (const file of walkLocal(local)) {
       files.push({
         rel: rel ? rel + "/" + file : file,
         local: join(local, file),
@@ -250,10 +250,10 @@ async function commit(blogID, relPath) {
     }
   }
 
-  var pool = createPool(COMMIT_CONCURRENCY);
+  const pool = createPool(COMMIT_CONCURRENCY);
 
   try {
-    for (var i = 0; i < files.length; i++) {
+    for (let i = 0; i < files.length; i++) {
       await pool.add(uploadAndRemove.bind(null, blogID, files[i]));
     }
 
@@ -298,7 +298,7 @@ async function write(blogID, relPath, data) {
 async function writeFrom(blogID, relPath, srcPath, options) {
   options = options || {};
 
-  var destination = path(blogID, relPath);
+  const destination = path(blogID, relPath);
 
   await fs.ensureDir(dirname(destination));
 
@@ -312,7 +312,7 @@ async function read(blogID, relPath) {
   inScope(blogID, relPath);
 
   return fromS3(blogID, relPath, async function () {
-    var data = await s3.get(keyFor(blogID, relPath));
+    const data = await s3.get(keyFor(blogID, relPath));
     return Buffer.from(await data.Body.transformToByteArray());
   });
 }
@@ -366,12 +366,12 @@ async function existsRecently(blogID, relPath) {
 // An empty relDir is the blog's root, where only the names which start with
 // "_" (the assets scope) are listed.
 async function list(blogID, relDir) {
-  var rel = normalise(blogID, relDir || "");
-  var prefix = blogID + "/" + (rel ? rel + "/" : "");
-  var found = new Set();
+  const rel = normalise(blogID, relDir || "");
+  const prefix = blogID + "/" + (rel ? rel + "/" : "");
+  const found = new Set();
 
-  for await (var entry of s3.listEntries(prefix, "/")) {
-    var name = (entry.key || entry.prefix)
+  for await (const entry of s3.listEntries(prefix, "/")) {
+    const name = (entry.key || entry.prefix)
       .slice(prefix.length)
       .replace(/\/$/, "");
 
@@ -379,7 +379,7 @@ async function list(blogID, relDir) {
     if (name) found.add(name);
   }
 
-  var names = Array.from(found).sort();
+  const names = Array.from(found).sort();
 
   // At the blog's root only the assets scope's directories are listed
   return rel ? names : names.filter(isScopeName);
@@ -389,7 +389,7 @@ async function list(blogID, relDir) {
 // relPaths with no leading slash. Other keys under {blogID}/ in the bucket
 // are not listed.
 async function* walk(blogID) {
-  for await (var entry of walkEntries(blogID)) yield entry.relPath;
+  for await (const entry of walkEntries(blogID)) yield entry.relPath;
 }
 
 // As walk, with each file's last-modified time and size:
@@ -397,10 +397,10 @@ async function* walk(blogID) {
 async function* walkEntries(blogID) {
   root(blogID);
 
-  var prefix = blogID + "/";
+  const prefix = blogID + "/";
 
-  for await (var entry of s3.listScope(blogID)) {
-    var rel = entry.key.slice(prefix.length);
+  for await (const entry of s3.listScope(blogID)) {
+    const rel = entry.key.slice(prefix.length);
 
     if (rel && !/\/$/.test(rel))
       yield { relPath: rel, modified: entry.modified, size: entry.size };
@@ -412,10 +412,10 @@ async function* walkEntries(blogID) {
 // caller can queue many streams without holding connections open.
 function createReadStream(blogID, relPath) {
   // Throws if relPath tries to leave the blog's asset directory
-  var objectKey = keyFor(blogID, relPath);
-  var source;
-  var started = false;
-  var stream = new Readable({
+  const objectKey = keyFor(blogID, relPath);
+  let source;
+  let started = false;
+  const stream = new Readable({
     read: function () {
       if (!started) {
         started = true;
@@ -456,23 +456,28 @@ function createReadStream(blogID, relPath) {
   return stream;
 }
 
-var downloads = new Map();
+const downloads = new Map();
 
 // Downloads an object into the cache under the app's tmp directory and
 // resolves to its path. A cached copy is reused while it is at least as new
 // as the object. The file appears in the cache only once complete, so
 // concurrent callers never see part of it.
 async function download(blogID, relPath) {
-  var rel = normalise(blogID, relPath);
-  var objectKey = s3.key(blogID, rel);
-  var destination = join(config.tmp_directory, DOWNLOAD_DIRECTORY, blogID, rel);
+  const rel = normalise(blogID, relPath);
+  const objectKey = s3.key(blogID, rel);
+  const destination = join(
+    config.tmp_directory,
+    DOWNLOAD_DIRECTORY,
+    blogID,
+    rel
+  );
 
-  var info = await s3.head(objectKey);
+  const info = await s3.head(objectKey);
 
   if (!info) throw notFound(blogID, relPath);
 
   try {
-    var cached = await fs.stat(destination);
+    const cached = await fs.stat(destination);
 
     if (
       cached.size === info.size &&
@@ -486,16 +491,16 @@ async function download(blogID, relPath) {
 
   if (downloads.has(destination)) return downloads.get(destination);
 
-  var attempt = (async function () {
+  const attempt = (async function () {
     // The tmp directory is pruned, which can remove the directory between
     // creating it and writing into it
-    for (var tries = 1; ; tries++) {
-      var temporary =
+    for (let tries = 1; ; tries++) {
+      const temporary =
         destination + "." + crypto.randomBytes(6).toString("hex") + ".download";
 
       try {
         await fs.ensureDir(dirname(destination));
-        var data = await s3.get(objectKey);
+        const data = await s3.get(objectKey);
         await pipeline(data.Body, fs.createWriteStream(temporary));
         await fs.rename(temporary, destination);
         return destination;
@@ -531,7 +536,7 @@ async function ensureLocal(blogID, relPath) {
 // Serves the object like res.sendFile would serve the file (see
 // sendObject.js)
 async function serveS3(req, res, blogID, relPath, options) {
-  var rel = normalise(blogID, relPath);
+  const rel = normalise(blogID, relPath);
 
   if (!rel) throw notFound(blogID, relPath);
 
@@ -577,7 +582,7 @@ async function serve(req, res, blogID, relPath, options) {
 // Removes a file or a whole directory, from the bucket and from staging if a
 // tool left anything there. A missing path is not an error.
 async function remove(blogID, relPath) {
-  var local = path(blogID, relPath);
+  const local = path(blogID, relPath);
 
   // An empty relPath would be a scope-wide delete, which only removeAll does
   if (resolve(local) === resolve(root(blogID))) {
@@ -601,11 +606,11 @@ async function remove(blogID, relPath) {
 // which guarded the deletion of a blog's directory on disk still applies to
 // the staging directory.
 async function removeAll(blogID) {
-  var folder = root(blogID);
+  const folder = root(blogID);
 
   await s3.removeScope(blogID);
 
-  var realpathToFolder;
+  let realpathToFolder;
 
   try {
     realpathToFolder = await fs.realpath(folder);
@@ -615,7 +620,7 @@ async function removeAll(blogID) {
   }
 
   if (realpathToFolder) {
-    var realpathToRoot = await fs.realpath(stagingRoot());
+    const realpathToRoot = await fs.realpath(stagingRoot());
 
     if (realpathToFolder.indexOf(realpathToRoot + sep) !== 0) {
       throw new Error("Could not safely remove directory: " + folder);

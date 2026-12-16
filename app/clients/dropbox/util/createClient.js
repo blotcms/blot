@@ -49,11 +49,11 @@ module.exports = async function createClient(blogID, options = {}) {
   // since new access tokens now expire after 4 hours
   if (!account.refresh_token) return { error: null, client, account };
 
-  let clientId = account.full_access
+  const clientId = account.full_access
     ? config.dropbox.full.key
     : config.dropbox.app.key;
 
-  let clientSecret = account.full_access
+  const clientSecret = account.full_access
     ? config.dropbox.full.secret
     : config.dropbox.app.secret;
 
@@ -79,7 +79,7 @@ module.exports = async function createClient(blogID, options = {}) {
     return { error, client: null, account };
   }
 
-  let latestToken = client.auth.getAccessToken();
+  const latestToken = client.auth.getAccessToken();
 
   if (latestToken === (cached ? cached.access_token : account.access_token)) {
     return { error: null, client, account };

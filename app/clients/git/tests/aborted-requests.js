@@ -5,15 +5,15 @@ describe("git client aborted requests", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var fs = require("fs-extra");
-  var http = require("http");
-  var net = require("net");
-  var url = require("url");
-  var crypto = require("crypto");
-  var childProcess = require("child_process");
-  var spawn = childProcess.spawn;
-  var limiter = require("../limiter");
-  var context = require("../served/context");
+  const fs = require("fs-extra");
+  const http = require("http");
+  const net = require("net");
+  const url = require("url");
+  const crypto = require("crypto");
+  const childProcess = require("child_process");
+  const spawn = childProcess.spawn;
+  const limiter = require("../limiter");
+  const context = require("../served/context");
 
   // A client dropping its connection part way through a request once threw an
   // unhandled 'error' event, which killed the whole process (and every other
@@ -23,19 +23,19 @@ describe("git client aborted requests", function () {
   // scratch space still reserved from the store's cache.
 
   // Roughly 24MB of random (so incompressible) data across a few files.
-  var BIG_FILES = 3;
-  var BIG_FILE_BYTES = 8 * 1024 * 1024;
+  const BIG_FILES = 3;
+  const BIG_FILE_BYTES = 8 * 1024 * 1024;
 
   // Let the server notice the dropped connection before we check on it.
-  var SETTLE_MS = 1000;
+  const SETTLE_MS = 1000;
 
   // How long git has to wind down once its client has gone away. The server
   // closes git's input straight away, so this only needs to cover git
   // noticing, cleaning up and exiting.
-  var CLEANUP_MS = 10 * 1000;
+  const CLEANUP_MS = 10 * 1000;
 
   beforeEach(function () {
-    var ctx = this;
+    const ctx = this;
 
     ctx.uncaught = [];
     ctx.onUncaught = function (err) {
@@ -50,11 +50,11 @@ describe("git client aborted requests", function () {
   });
 
   afterEach(function (done) {
-    var ctx = this;
+    const ctx = this;
 
     process.removeListener("uncaughtException", ctx.onUncaught);
 
-    var pending = ctx.proxies.length;
+    let pending = ctx.proxies.length;
 
     if (!pending) return done();
 
@@ -78,11 +78,11 @@ describe("git client aborted requests", function () {
   //   fromClient: destroy after this many bytes have been sent to the server
   //   fromServer: destroy after this many bytes have been sent to the client
   function startAbortingProxy(ctx, limits, callback) {
-    var sockets = new Set();
-    var proxy = net.createServer(function (client) {
-      var upstream = net.connect(ctx.server.port, "127.0.0.1");
-      var fromClient = 0;
-      var fromServer = 0;
+    const sockets = new Set();
+    const proxy = net.createServer(function (client) {
+      const upstream = net.connect(ctx.server.port, "127.0.0.1");
+      let fromClient = 0;
+      let fromServer = 0;
 
       sockets.add(client);
       sockets.add(upstream);
@@ -131,7 +131,7 @@ describe("git client aborted requests", function () {
 
     proxy.aborted = false;
     proxy.listen(0, "127.0.0.1", function () {
-      var originalClose = proxy.close.bind(proxy);
+      const originalClose = proxy.close.bind(proxy);
 
       proxy.close = function (done) {
         sockets.forEach(function (socket) {
@@ -162,12 +162,12 @@ describe("git client aborted requests", function () {
   // Runs git, resolving with its exit code and output when it exits.
   function runGit(args, cwd) {
     return new Promise(function (resolve, reject) {
-      var child = spawn("git", args, {
+      const child = spawn("git", args, {
         cwd: cwd,
         env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: "0" }),
       });
-      var output = "";
-      var timeout = setTimeout(function () {
+      let output = "";
+      const timeout = setTimeout(function () {
         child.kill("SIGKILL");
         reject(new Error("git " + args[0] + " did not exit: " + output));
       }, 45 * 1000);
@@ -191,7 +191,7 @@ describe("git client aborted requests", function () {
 
   // Commits a few tens of MB of random data to the user's local repo.
   async function commitBigFiles(ctx) {
-    for (var i = 0; i < BIG_FILES; i++) {
+    for (let i = 0; i < BIG_FILES; i++) {
       await fs.outputFile(
         ctx.repoDirectory + "/big-" + i + ".bin",
         crypto.randomBytes(BIG_FILE_BYTES)
@@ -205,14 +205,14 @@ describe("git client aborted requests", function () {
   // Sends a request with a Content-Length longer than the body we actually
   // write, then drops the connection while the server is waiting for the rest.
   function sendAbortedPost(ctx, service, body) {
-    var parsed = new url.URL(ctx.repoUrl);
-    var auth =
+    const parsed = new url.URL(ctx.repoUrl);
+    const auth =
       decodeURIComponent(parsed.username) +
       ":" +
       decodeURIComponent(parsed.password);
 
     return new Promise(function (resolve) {
-      var req = http.request({
+      const req = http.request({
         method: "POST",
         hostname: "127.0.0.1",
         port: ctx.server.port,
@@ -242,18 +242,18 @@ describe("git client aborted requests", function () {
     return ("0000" + (content.length + 4).toString(16)).slice(-4) + content;
   }
 
-  var ZERO = new Array(41).join("0");
-  var SHA = new Array(41).join("a");
+  const ZERO = new Array(41).join("0");
+  const SHA = new Array(41).join("a");
 
   // An aborted request must not leave the store holding a place in a lane of
   // the git limiter (a git command still waiting on a client that has gone)
   // or scratch space reserved from its cache, so wait for it to let go.
   async function expectGitToCleanUp() {
-    var deadline = Date.now() + CLEANUP_MS;
-    var held;
+    const deadline = Date.now() + CLEANUP_MS;
+    let held;
 
     do {
-      var lanes = limiter.stats();
+      const lanes = limiter.stats();
       held = {
         interactive: lanes.interactive.running,
         background: lanes.background.running,
@@ -278,19 +278,19 @@ describe("git client aborted requests", function () {
     await expectGitToCleanUp();
     expect(ctx.server.listening).toBe(true);
 
-    var result = await runGit(["ls-remote", ctx.repoUrl], ctx.tmp);
+    const result = await runGit(["ls-remote", ctx.repoUrl], ctx.tmp);
 
     expect(result.output).not.toMatch(/fatal|error/i);
     expect(result.code).toBe(0);
   }
 
   it("survives a large branch push aborted part way through", async function () {
-    var ctx = this;
-    var proxy = await startProxy(ctx, { fromClient: 4 * 1024 * 1024 });
+    const ctx = this;
+    const proxy = await startProxy(ctx, { fromClient: 4 * 1024 * 1024 });
 
     await commitBigFiles(ctx);
 
-    var result = await runGit(
+    const result = await runGit(
       ["push", proxy.repoUrl, "HEAD:refs/heads/master"],
       ctx.repoDirectory
     );
@@ -302,13 +302,13 @@ describe("git client aborted requests", function () {
   });
 
   it("survives a large tag-only push aborted part way through", async function () {
-    var ctx = this;
-    var proxy = await startProxy(ctx, { fromClient: 4 * 1024 * 1024 });
+    const ctx = this;
+    const proxy = await startProxy(ctx, { fromClient: 4 * 1024 * 1024 });
 
     await commitBigFiles(ctx);
     await ctx.git.addTag("v1");
 
-    var result = await runGit(
+    const result = await runGit(
       ["push", proxy.repoUrl, "refs/tags/v1"],
       ctx.repoDirectory
     );
@@ -320,7 +320,7 @@ describe("git client aborted requests", function () {
   });
 
   it("survives a push aborted before its commands could be read", async function () {
-    var ctx = this;
+    const ctx = this;
 
     // pushover only identifies the push from the first chunk of the body, so
     // a body that doesn't look like one never reaches a 'push' listener.
@@ -329,30 +329,30 @@ describe("git client aborted requests", function () {
   });
 
   it("survives an aborted tag push request", async function () {
-    var ctx = this;
-    var command = ZERO + " " + SHA + " refs/tags/v1\u0000 report-status\n";
+    const ctx = this;
+    const command = ZERO + " " + SHA + " refs/tags/v1\u0000 report-status\n";
 
     await sendAbortedPost(ctx, "receive-pack", pktLine(command));
     await expectServerStillWorks(ctx);
   });
 
   it("survives an aborted fetch request", async function () {
-    var ctx = this;
+    const ctx = this;
 
     await sendAbortedPost(ctx, "upload-pack", pktLine("want " + SHA + "\n"));
     await expectServerStillWorks(ctx);
   });
 
   it("survives a clone aborted part way through the download", async function () {
-    var ctx = this;
-    var proxy = await startProxy(ctx, { fromServer: 2 * 1024 * 1024 });
+    const ctx = this;
+    const proxy = await startProxy(ctx, { fromServer: 2 * 1024 * 1024 });
 
     await commitBigFiles(ctx);
 
     // Something large for the server to send
     await ctx.git.push("origin", "HEAD:refs/heads/master");
 
-    var result = await runGit(
+    const result = await runGit(
       ["clone", proxy.repoUrl, ctx.tmp + "/aborted-clone"],
       ctx.tmp
     );

@@ -1,5 +1,5 @@
-var Blog = require("../../../app/models/blog");
-var randomString = require("./randomString");
+const Blog = require("../../../app/models/blog");
+const randomString = require("./randomString");
 const folder = require("../../../app/storage/folder");
 const { promisify } = require("util");
 const rebuild = require("../../../app/sync/rebuild");
@@ -17,10 +17,10 @@ const checkEntry = require("./checkEntry");
 // whole create here, which re-reads the user's current blogs from scratch,
 // clears that contention without having to throttle concurrency so low
 // that building a 1000-site corpus blows the spec's own timeout.
-var MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = 8;
 
 module.exports = function (done) {
-  var context = this;
+  const context = this;
 
   attempt(context, 0, done);
 };

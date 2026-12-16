@@ -27,7 +27,6 @@ async function watch(blogID, dir) {
   const pending = new Set();
   let flushTimer;
   let running = false;
-  let watcher;
 
   const handle = { close, dir };
 
@@ -132,7 +131,7 @@ async function watch(blogID, dir) {
     watchers[blogID].close();
   }
 
-  watcher = chokidar.watch(dir, {
+  const watcher = chokidar.watch(dir, {
     cwd: dir,
     ignored: shouldIgnoreFile,
     ignoreInitial: true,

@@ -2,7 +2,7 @@
 // header), return an absolute expiry timestamp in ms, or null if the
 // response cannot be reused without revalidation.
 function expire(str, ageSeconds) {
-  var now = Date.now();
+  const now = Date.now();
 
   if (!str) return null;
 
@@ -17,22 +17,22 @@ function expire(str, ageSeconds) {
   // sliced to the start of "max-age=" but never past it, so parseInt
   // always saw "max-age=..." and returned NaN - meaning max-age was
   // silently ignored and such responses were re-downloaded every build.
-  var match = /(?:^|[,\s])max-age\s*=\s*"?(\d+)"?/i.exec(str);
+  const match = /(?:^|[,\s])max-age\s*=\s*"?(\d+)"?/i.exec(str);
 
   if (!match) return null;
 
-  var seconds = parseInt(match[1], 10);
+  const seconds = parseInt(match[1], 10);
 
   if (isNaN(seconds)) return null;
 
   // A response relayed by a CDN/proxy may already be part-way through its
   // life; Age tells us how far. Charge that against max-age so we don't
   // restart the freshness lifetime on every hop.
-  var age = parseInt(ageSeconds, 10);
+  let age = parseInt(ageSeconds, 10);
 
   if (isNaN(age) || age < 0) age = 0;
 
-  var remaining = seconds - age;
+  const remaining = seconds - age;
 
   if (remaining <= 0) return null;
 
@@ -40,7 +40,7 @@ function expire(str, ageSeconds) {
 }
 
 function date(str) {
-  var date;
+  let date;
 
   try {
     date = new Date(str).valueOf();

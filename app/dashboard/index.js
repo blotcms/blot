@@ -337,7 +337,7 @@ dashboard.use(function (err, req, res, next) {
 
     let from;
     try {
-      let referrer = require("url").parse(req.get("Referrer"));
+      const referrer = require("url").parse(req.get("Referrer"));
       if (referrer.host === config.host) from = referrer.path;
     } catch (e) {}
 

@@ -1,16 +1,16 @@
-var ensure = require("../../helper/ensure");
+const ensure = require("../../helper/ensure");
 
-var set = require("./set");
-var get = require("./get");
-var isRedisUnavailableError =
+const set = require("./set");
+const get = require("./get");
+const isRedisUnavailableError =
   require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 function sanitize(entry) {
-  var now = Date.now();
-  var created = typeof entry.created === "number" ? entry.created : now;
-  var dateStamp =
+  const now = Date.now();
+  const created = typeof entry.created === "number" ? entry.created : now;
+  const dateStamp =
     typeof entry.dateStamp === "number" ? entry.dateStamp : created;
-  var updated = typeof entry.updated === "number" ? entry.updated : created;
+  const updated = typeof entry.updated === "number" ? entry.updated : created;
 
   return {
     id: entry.id || "",
@@ -51,7 +51,7 @@ function sanitize(entry) {
 async function drop(blogID, path) {
   ensure(blogID, "string").and(path, "string");
 
-  var entry;
+  let entry;
 
   try {
     entry = await get(blogID, path);

@@ -1,8 +1,8 @@
-var retry = require("../../util/retry");
-var createClient = require("../../util/createClient");
+const retry = require("../../util/retry");
+const createClient = require("../../util/createClient");
 
 async function remove() {
-  var client = createClient(process.env.BLOT_DROPBOX_TEST_ACCOUNT_APP_TOKEN);
+  const client = createClient(process.env.BLOT_DROPBOX_TEST_ACCOUNT_APP_TOKEN);
 
   function checkBatchStatus(result) {
     return client.filesDeleteBatchCheck(result).then(function (res) {

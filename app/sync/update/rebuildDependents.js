@@ -1,17 +1,17 @@
-var Entry = require("../../models/entry");
-var client = require("../../models/client");
-var Blog = require("../../models/blog");
-var dependentsKey = Entry.key.dependents;
-var templateKey = require("../../models/template/key");
-var templateDependentsKey = templateKey.templateDependents;
-var templateManifestsPendingKey = templateKey.templateManifestsPending;
+const Entry = require("../../models/entry");
+const client = require("../../models/client");
+const Blog = require("../../models/blog");
+const dependentsKey = Entry.key.dependents;
+const templateKey = require("../../models/template/key");
+const templateDependentsKey = templateKey.templateDependents;
+const templateManifestsPendingKey = templateKey.templateManifestsPending;
 const clfdate = require("../../helper/clfdate");
-var Preview = require("./preview");
-var isHidden = require("../../build/prepare/isHidden");
-var isUnsafeFolderPostPreview = require("./isUnsafeFolderPostPreview");
-var rebuildEntry = require("./rebuildEntry");
+const Preview = require("./preview");
+const isHidden = require("../../build/prepare/isHidden");
+const isUnsafeFolderPostPreview = require("./isUnsafeFolderPostPreview");
+const rebuildEntry = require("./rebuildEntry");
 
-var NO_LONGER_VALID_ERRORS = [
+const NO_LONGER_VALID_ERRORS = [
   "WRONGTYPE",
   "ENOENT",
   "EMPTY",
@@ -124,7 +124,7 @@ function isMissingFile(err) {
 function shouldDropDependent(err) {
   if (!err) return false;
 
-  var code = err.code || err.cause || "";
+  let code = err.code || err.cause || "";
 
   if (typeof code === "string") {
     code = code.toString().toUpperCase();

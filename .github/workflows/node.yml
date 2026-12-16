@@ -356,15 +356,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-${{ matrix.runner }}
-          path: .nyc_output
+          path: .v8-coverage
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
           # A re-run of this job (e.g. after a flaky failure) reuses the same
           # workflow run, so without this the previous attempt's artifact of
           # the same name sticks around too. node-ok then downloads
-          # both copies into one folder and nyc chokes on the stale/partial
-          # one. Overwriting keeps only the latest attempt's coverage.
+          # both copies into one folder and the report counts the stale/partial
+          # one too. Overwriting keeps only the latest attempt's coverage.
           overwrite: true
 
       - name: Upload timings
@@ -397,7 +397,7 @@ jobs:
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      # nyc only needs the sources it reports on (for the HTML report), so skip
+      # c8 only needs the sources it reports on, so skip
       # the ~300MB of templates, images and fixtures
       - name: Checkout code
         if: env.COLLECT_COVERAGE == 'true'
@@ -456,31 +456,40 @@ jobs:
         id: merge-coverage
         if: env.COLLECT_COVERAGE == 'true'
         run: |
-          mkdir -p .nyc_output coverage
+          mkdir -p .v8-coverage coverage
 
-          # Each job's raw coverage json files are the direct children of
+          # Each job's raw V8 coverage files are the direct children of
           # coverage-raw/<artifact-name>/ - flatten them into one directory so
-          # `nyc report` can treat it as a single temp dir. Filenames are
-          # content-addressed UUIDs, so collisions across jobs aren't a concern.
+          # `c8 report` can treat it as a single temp dir. run-lanes.sh names
+          # them by runner, lane and process, so they don't collide.
           find coverage-raw -mindepth 2 -maxdepth 2 -type f -name '*.json' \
-            -exec cp {} .nyc_output/ \;
+            -exec cp {} .v8-coverage/ \;
 
-          echo "Merging $(ls .nyc_output | wc -l) raw coverage files from $(ls coverage-raw | wc -l) jobs"
+          echo "Merging $(ls .v8-coverage | wc -l) raw coverage files from $(ls coverage-raw | wc -l) jobs"
 
           # The coverage was recorded in the test containers, where the
-          # checkout is /usr/src/app; point that at this checkout so the
-          # report finds the sources.
-          sudo mkdir -p /usr/src
-          sudo ln -sfn "$GITHUB_WORKSPACE" /usr/src/app
-          cd /usr/src/app
+          # checkout is /usr/src/app; rewrite those file:// URLs to this
+          # checkout so the report finds the sources. (A /usr/src/app symlink is
+          # not enough: --include is relative to the working directory, which
+          # node resolves to the real path, so it would match no file.)
+          find .v8-coverage -name '*.json' -exec sed -i "s#\"file:///usr/src/app/#\"file://$GITHUB_WORKSPACE/#g" {} +
 
-          # Same nyc as package.json
-          NYC_VERSION=$(jq -r '.devDependencies.nyc // .dependencies.nyc' "$GITHUB_WORKSPACE/package.json" 2>/dev/null || true)
-          NYC_ARGS="--include=app/**/*.js --exclude=**/tests/** --exclude=**/tests.js --exclude=app/views-built/** --exclude=app/templates/source/** --exclude=app/helper/pane/qa/**"
+          # V8 coverage needs nothing in the image, so c8 is pinned here
+          # rather than in package.json. The pane QA helpers stay excluded:
+          # they are tooling, and leaving them out keeps the totals comparable
+          # with the nyc reports before.
+          C8_ARGS="--include=app/**/*.js --exclude=**/tests/** --exclude=**/tests.js --exclude=app/views-built/** --exclude=app/templates/source/** --exclude=app/helper/pane/qa/**"
           set -o pipefail
-          npx --yes "nyc@${NYC_VERSION:-17.1.0}" report -t .nyc_output $NYC_ARGS \
-            --reporter=text --reporter=text-summary --reporter=lcov --reporter=json-summary -o coverage \
+          npx --yes c8@12.0.0 report --temp-directory .v8-coverage --merge-async $C8_ARGS \
+            --reporter=text --reporter=text-summary --reporter=lcov --reporter=json-summary --reports-dir coverage \
             | tee coverage/text-report.txt
+
+          # An empty report means the merge is broken, not that nothing ran
+          LINES=$(jq '.total.lines.total' coverage/coverage-summary.json)
+          if [ "${LINES:-0}" -eq 0 ]; then
+            echo "[FAIL] The merged coverage report covers no lines"
+            exit 1
+          fi
 
       - name: Add coverage summary to job summary
         if: steps.merge-coverage.outcome == 'success'
@@ -499,8 +508,8 @@ jobs:
           # within the same workflow run (e.g. re-running just one flaky test
           # job) a prior successful attempt's merged report would otherwise
           # get swept back in as if it were a raw per-shard coverage file,
-          # which crashes nyc ("Invalid file coverage object, missing keys")
-          # since a coverage-summary.json isn't shaped like raw nyc output.
+          # which c8 can't read, since a coverage-summary.json isn't shaped
+          # like raw V8 coverage.
           name: merged-coverage-report-${{ github.sha }}
           path: coverage
           if-no-files-found: warn

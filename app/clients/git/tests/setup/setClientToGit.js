@@ -1,9 +1,9 @@
-var url = require("url");
+const url = require("url");
 
 // As the dashboard does: the blog is set to the git client, then its
 // repository is set up from its folder. Calls back with the clone URL.
 module.exports = function setClientToGit(user, blog, port, callback) {
-  var repoUrl;
+  let repoUrl;
 
   require("../../../../models/blog")
     .set(blog.id, { client: "git" })

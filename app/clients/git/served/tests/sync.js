@@ -3,12 +3,12 @@ describe("git store: the blog folder from the store", function () {
   // blog folder is looked at through storage/folder
   require("../../tests/setup")({ clone: false, client: true });
 
-  var fs = require("fs-extra");
-  var storage = require("../../../../storage/folder");
-  var folder = require("../../tests/setup/folder");
-  var database = require("../../database");
-  var gitSync = require("../../sync");
-  var { EMPTY_TREE } = require("../materialize");
+  const fs = require("fs-extra");
+  const storage = require("../../../../storage/folder");
+  const folder = require("../../tests/setup/folder");
+  const database = require("../../database");
+  const gitSync = require("../../sync");
+  const { EMPTY_TREE } = require("../materialize");
 
   function applied(blogID) {
     return database.getApplied(blogID);
@@ -113,8 +113,8 @@ describe("git store: the blog folder from the store", function () {
   });
 
   it("keeps a file renamed from its NFD name to its NFC name", async function () {
-    var nfd = "/Cafe\u0301.txt";
-    var nfc = "/Caf\u00e9.txt";
+    const nfd = "/Cafe\u0301.txt";
+    const nfc = "/Caf\u00e9.txt";
 
     await this.local.writeAndPush(nfd, "Same bytes");
 
@@ -157,12 +157,12 @@ describe("git store: the blog folder from the store", function () {
 
   it("fails, and records nothing, when the store has no copy", async function () {
     await this.local.writeAndPush("/a.txt", "A");
-    var before = await applied(this.blog.id);
+    const before = await applied(this.blog.id);
 
     this.stores[this.blog.id] = require("../../store").createMemoryStore();
     require("../context")._reset();
 
-    var failed = await syncAgain(this).then(
+    const failed = await syncAgain(this).then(
       () => null,
       (err) => err
     );

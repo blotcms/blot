@@ -258,18 +258,18 @@ function replaceDisplayRange($, range) {
   });
 }
 
-function eachTextNode(node, cb) {
+function eachTextNode(node, visit) {
   if (!node || !node.children) return;
 
   node.children.slice().forEach((child) => {
     if (child.type === "text") {
-      cb(child);
+      visit(child);
       return;
     }
 
     if (SKIP_TAGS.includes(child.name)) return;
 
-    eachTextNode(child, cb);
+    eachTextNode(child, visit);
   });
 }
 

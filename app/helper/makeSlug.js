@@ -3,12 +3,11 @@ const MAX_LENGTH = 100;
 
 // This must always return a string but it can be empty
 module.exports = function makeSlug(string) {
-  var words;
-  var trimmed;
+  let trimmed;
 
   ensure(string, "string");
 
-  var slug = string;
+  let slug = string;
 
   // Remove query sluging
   if (slug.indexOf("?=") > -1) slug = slug.slice(0, slug.indexOf("?="));
@@ -65,10 +64,10 @@ module.exports = function makeSlug(string) {
     .replace(/\s+/g, "-") // collapse whitespace and replace by -
     .replace(/-+/g, "-"); // collapse dashes
 
-  words = slug.split("-");
+  const words = slug.split("-");
   trimmed = words.shift();
 
-  for (var x = 0; x < words.length; x++) {
+  for (let x = 0; x < words.length; x++) {
     if (trimmed.length + words[x].length > MAX_LENGTH) break;
 
     trimmed += "-" + words[x];

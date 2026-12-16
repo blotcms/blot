@@ -1,4 +1,4 @@
-var sessions = require("./sessions");
+const sessions = require("./sessions");
 
 module.exports = {
   endSessions: sessions.endSessions,

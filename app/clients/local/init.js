@@ -12,7 +12,7 @@ module.exports = async () => {
   // This communication channel allows us to load in and out
   // new blogs in external scripts. We send a message to this
   // channel in scripts/load/info.js
-  var CHANNEL = "clients:local:new-folder";
+  const CHANNEL = "clients:local:new-folder";
   console.log(prefix(), "Listening");
 
   const subscription = redisSubscriber({
@@ -20,7 +20,7 @@ module.exports = async () => {
     onMessage: function (message, channel) {
       debug("recieved", message, "on", channel);
       if (channel !== CHANNEL) return;
-      let { blogID } = JSON.parse(message);
+      const { blogID } = JSON.parse(message);
       setup(blogID).catch(function (err) {
         console.error(err);
       });
@@ -30,6 +30,9 @@ module.exports = async () => {
     },
   });
 
+  // Assigned once, below, but cleanup can run before then (a signal while
+  // the subscription sets up), where a const would throw
+  // eslint-disable-next-line prefer-const -- cleanup reads it before it is set
   let initialSetupTimer;
 
   const cleanup = function () {

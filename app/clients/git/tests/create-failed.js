@@ -3,21 +3,21 @@
 describe("git client: a failed setup", function () {
   require("./setup")({ setClientToGit: false, clone: false });
 
-  var Express = require("express");
-  var client = require("../../../models/client");
-  var Blog = require("../../../models/blog");
-  var database = require("../database");
-  var create = require("../create");
-  var disconnect = require("../disconnect");
-  var establishSyncLock = require("../../../sync/establishSyncLock");
-  var folder = require("./setup/folder");
+  const Express = require("express");
+  const client = require("../../../models/client");
+  const Blog = require("../../../models/blog");
+  const database = require("../database");
+  const create = require("../create");
+  const disconnect = require("../disconnect");
+  const establishSyncLock = require("../../../sync/establishSyncLock");
+  const folder = require("./setup/folder");
 
   beforeEach(async function () {
-    var blog = this.blog;
-    var ctx = this;
+    const blog = this.blog;
+    const ctx = this;
     ctx.rendered = null;
 
-    var app = Express()
+    const app = Express()
       .use(function (req, res, next) {
         req.blog = blog;
         req.body = {};
@@ -31,14 +31,14 @@ describe("git client: a failed setup", function () {
       .use(require("../routes").dashboard);
 
     this.listener = await new Promise(function (resolve) {
-      var server = app.listen(0, function () {
+      const server = app.listen(0, function () {
         resolve(server);
       });
     });
   });
 
   afterEach(async function () {
-    var listener = this.listener;
+    const listener = this.listener;
     await new Promise(function (resolve) {
       listener.close(resolve);
     });
@@ -46,9 +46,9 @@ describe("git client: a failed setup", function () {
 
   // What the dashboard shows at GET /, following its redirect to /create
   async function page(ctx) {
-    var base = "http://127.0.0.1:" + ctx.listener.address().port;
-    var response = await fetch(base + "/", { redirect: "manual" });
-    var location = response.headers.get("location");
+    const base = "http://127.0.0.1:" + ctx.listener.address().port;
+    const response = await fetch(base + "/", { redirect: "manual" });
+    const location = response.headers.get("location");
 
     if (location && /\/create$/.test(location)) {
       await fetch(base + "/create");
@@ -75,11 +75,11 @@ describe("git client: a failed setup", function () {
     expect(await setupError(this.blog)).toEqual(jasmine.any(Error));
 
     expect(await database.isCreating(this.blog.id)).toBe(false);
-    var shown = await page(this);
+    const shown = await page(this);
     expect(shown.create).toBe(true);
     expect(shown.failed).toMatch(/couldn’t finish setting up the repository/);
 
-    var ttl = await client.ttl(database.failedKey(this.blog.id));
+    const ttl = await client.ttl(database.failedKey(this.blog.id));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(database.FAILED_TTL_SECONDS);
   });
@@ -92,9 +92,9 @@ describe("git client: a failed setup", function () {
     await setupError(this.blog);
 
     // The messenger doesn't wait for its status to be stored
-    var messages = [];
+    let messages = [];
     for (
-      var i = 0;
+      let i = 0;
       i < 20 && !messages.includes("Couldn't set up your repository");
       i++
     ) {
@@ -115,7 +115,7 @@ describe("git client: a failed setup", function () {
   });
 
   it("says to try again when the folder is busy syncing", async function () {
-    var lock = await establishSyncLock(this.blog.id);
+    const lock = await establishSyncLock(this.blog.id);
 
     try {
       expect(await setupError(this.blog)).toEqual(jasmine.any(Error));
@@ -156,7 +156,7 @@ describe("git client: a failed setup", function () {
   it("records nothing when the blog already has a repository", async function () {
     await create(this.blog);
 
-    var error = await setupError(this.blog);
+    const error = await setupError(this.blog);
 
     expect(error && error.code).toBe("EEXIST");
     expect(await database.getFailed(this.blog.id)).toBe(null);

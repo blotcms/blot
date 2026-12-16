@@ -43,7 +43,7 @@ describe("Blog.setStatus", function () {
     await setStatus(this.blog.id, {
       message: "Hey",
     });
-    let { status } = await get({ id: this.blog.id });
+    const { status } = await get({ id: this.blog.id });
     expect(status.syncID).toEqual("");
     expect(status.datestamp).toEqual(jasmine.any(Number));
   });

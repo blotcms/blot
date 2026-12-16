@@ -3,23 +3,23 @@
 // see app/index.js) ends any request well inside two hours, so these belong to
 // a request that is gone and are holding memory and a pack. It is run daily by
 // the scheduler (app/scheduler/sweep-git.js).
-var execFile = require("child_process").execFile;
+const execFile = require("child_process").execFile;
 
-var MAX_AGE_SECONDS = 2 * 60 * 60;
+const MAX_AGE_SECONDS = 2 * 60 * 60;
 
 // The git store (#2259) runs index-pack, rev-list and pack-objects for
 // pushes, clones, imports and compaction, with its own -c settings, and
 // new-folder setup runs fast-import (--git-dir= and --work-tree= may come
 // first). receive-pack and upload-pack are only what a container from before
 // the store would still be running.
-var GIT_PROCESS =
+const GIT_PROCESS =
   /^(\S*\/)?git(-|(\s+(-c\s+\S+|--git-dir=\S+|--work-tree=\S+))*\s+)(receive-pack|upload-pack|index-pack|rev-list|pack-objects|fast-import)(\s|$)/;
 
 // The container's busybox ps has no `etimes`, only `etime`, which it prints
 // as mm:ss, then 2h15 (hours, minutes), then 3d04 (days, hours). procps
 // prints [[dd-]hh:]mm:ss.
 function parseElapsed(etime) {
-  var match = /^(\d+)h(\d+)$/.exec(etime);
+  let match = /^(\d+)h(\d+)$/.exec(etime);
 
   if (match) return Number(match[1]) * 60 * 60 + Number(match[2]) * 60;
 
@@ -32,7 +32,7 @@ function parseElapsed(etime) {
 
   if (!match) return NaN;
 
-  var seconds = match[2].split(":").reduce(function (total, part) {
+  const seconds = match[2].split(":").reduce(function (total, part) {
     return total * 60 + Number(part);
   }, 0);
 
@@ -41,7 +41,7 @@ function parseElapsed(etime) {
 
 // busybox prints large RSS values with a suffix, e.g. 503m; plain numbers are KB
 function parseRssKb(rss) {
-  var match = /^(\d+)([mgt]?)$/i.exec(rss);
+  const match = /^(\d+)([mgt]?)$/i.exec(rss);
 
   if (!match) return NaN;
 
@@ -65,19 +65,19 @@ function ps() {
 module.exports = async function stuckProcesses(options) {
   options = options || {};
 
-  var maxAgeSeconds =
+  const maxAgeSeconds =
     options.maxAgeSeconds === undefined
       ? MAX_AGE_SECONDS
       : options.maxAgeSeconds;
-  var output = await (options.ps || ps)();
-  var stuck = [];
+  const output = await (options.ps || ps)();
+  const stuck = [];
 
   output.split("\n").forEach(function (line) {
-    var match = /^\s*(\d+)\s+(\S+)\s+(\S+)\s+(.*)$/.exec(line);
+    const match = /^\s*(\d+)\s+(\S+)\s+(\S+)\s+(.*)$/.exec(line);
 
     if (!match || !GIT_PROCESS.test(match[4])) return;
 
-    var seconds = parseElapsed(match[2]);
+    const seconds = parseElapsed(match[2]);
 
     if (!(seconds > maxAgeSeconds)) return;
 

@@ -1,11 +1,11 @@
 describe("sync", function () {
-  var sync = require("../index");
-  var establishSyncLock = require("../establishSyncLock");
+  const sync = require("../index");
+  const establishSyncLock = require("../establishSyncLock");
 
   // A lock held by a dead process is freed by TTL expiry (10s) rather than
   // by the OS, so poll until the next sync can acquire it.
   async function syncWhenFree(blogID) {
-    var deadline = Date.now() + 25 * 1000;
+    const deadline = Date.now() + 25 * 1000;
 
     for (;;) {
       try {
@@ -23,7 +23,7 @@ describe("sync", function () {
   global.test.blog();
 
   it("acquires a lease for a blog", async function () {
-    var result = await sync(this.blog.id, async function (folder) {
+    const result = await sync(this.blog.id, async function (folder) {
       expect(folder.update).toEqual(jasmine.any(Function));
       expect(folder.status).toEqual(jasmine.any(Function));
       return "result";
@@ -33,8 +33,8 @@ describe("sync", function () {
   });
 
   it("rethrows the error the function throws, after releasing the lock", async function () {
-    var blogID = this.blog.id;
-    var thrown = new Error("boom");
+    const blogID = this.blog.id;
+    const thrown = new Error("boom");
 
     await expectAsync(
       sync(blogID, async function () {
@@ -47,8 +47,8 @@ describe("sync", function () {
   });
 
   it("rejects when the blog does not exist, without calling the function", async function () {
-    var called = false;
-    var err;
+    let called = false;
+    let err;
 
     try {
       await sync("blog_nonexistent" + Date.now(), async function () {
@@ -63,7 +63,7 @@ describe("sync", function () {
   });
 
   it("throws a TypeError without a function", function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     expect(function () {
       sync(blogID);
@@ -71,14 +71,14 @@ describe("sync", function () {
   });
 
   it("establishSyncLock resolves the folder and an async done", async function () {
-    var blogID = this.blog.id;
-    var { folder, done } = await establishSyncLock(blogID);
+    const blogID = this.blog.id;
+    const { folder, done } = await establishSyncLock(blogID);
 
     expect(folder.update).toEqual(jasmine.any(Function));
     await done(null);
 
-    var thrown = new Error("boom");
-    var lock = await establishSyncLock(blogID);
+    const thrown = new Error("boom");
+    const lock = await establishSyncLock(blogID);
     await expectAsync(lock.done(thrown)).toBeRejectedWith(thrown);
 
     // The lock was released
@@ -88,8 +88,8 @@ describe("sync", function () {
   it(
     "will only allow one sync at once",
     async function () {
-      var blog = this.blog;
-      var err;
+      const blog = this.blog;
+      let err;
 
       await sync(blog.id, async function () {
         try {
@@ -107,11 +107,11 @@ describe("sync", function () {
   it(
     "will free the lock when the process dies due to an uncaught exception",
     function (testDone) {
-      var child = require("child_process").fork(__dirname + "/error", {
+      const child = require("child_process").fork(__dirname + "/error", {
         execArgv: ["--unhandled-rejections=strict"],
         silent: false,
       });
-      var blog = this.blog;
+      const blog = this.blog;
 
       // Did sync release the child's lock on the blog when the child
       // died (was killed)? We test this by trying to acquire a lock.
@@ -131,8 +131,8 @@ describe("sync", function () {
   it(
     "will free the lock when the process is killed",
     function (testDone) {
-      var child = require("child_process").fork(__dirname + "/kill");
-      var blog = this.blog;
+      const child = require("child_process").fork(__dirname + "/kill");
+      const blog = this.blog;
 
       child.send(blog.id);
 
@@ -157,7 +157,7 @@ describe("sync", function () {
   );
 
   it("will allow you to sync, release and re-sync", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await sync(blog.id, async function () {});
     await sync(blog.id, async function () {});

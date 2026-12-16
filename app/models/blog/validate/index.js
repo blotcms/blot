@@ -1,8 +1,8 @@
-var _ = require("lodash");
-var MODEL = require("../scheme").TYPE;
-var type = require("../../../helper/type");
-var ensure = require("../../../helper/ensure");
-var validator = {
+const _ = require("lodash");
+const MODEL = require("../scheme").TYPE;
+const type = require("../../../helper/type");
+const ensure = require("../../../helper/ensure");
+const validator = {
   client: require("./client"),
   domain: require("./domain"),
   handle: require("./handle"),
@@ -24,11 +24,11 @@ var validator = {
 module.exports = async function validate(blogID, updates) {
   ensure(blogID, "string").and(updates, MODEL);
 
-  var validUpdates = {},
+  const validUpdates = {},
     errors = {},
     pending = [];
 
-  for (var i in updates)
+  for (const i in updates)
     if (type(validator[i]) === "function") {
       pending.push(i);
     } else {
@@ -36,7 +36,7 @@ module.exports = async function validate(blogID, updates) {
     }
 
   // The validators all start together and finish in any order
-  var results = await Promise.all(
+  const results = await Promise.all(
     pending.map(function (key) {
       return validator[key](blogID, updates[key]).then(
         function (validUpdate) {

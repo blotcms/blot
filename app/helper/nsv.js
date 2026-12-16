@@ -1,16 +1,16 @@
-var ensure = require("./ensure");
-var fs = require("fs");
-var _ = require("lodash");
+const ensure = require("./ensure");
+const fs = require("fs");
+const _ = require("lodash");
 
 module.exports = function parse(path) {
   ensure(path, "string");
 
-  var _list = fs.readFileSync(path).toString().split("\n");
+  const _list = fs.readFileSync(path).toString().split("\n");
 
-  var list = [];
+  const list = [];
 
-  for (var i in _list) {
-    var item = _list[i];
+  for (const i in _list) {
+    const item = _list[i];
 
     if (item === "") continue;
 

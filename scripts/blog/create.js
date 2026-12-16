@@ -1,8 +1,8 @@
-var getConfirmation = require("../util/getConfirmation");
-var Blog = require("../../app/models/blog");
-var User = require("../../app/models/user");
-var validate = require("../../app/models/blog/validate/handle");
-var access = require("./access");
+const getConfirmation = require("../util/getConfirmation");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
+const validate = require("../../app/models/blog/validate/handle");
+const access = require("./access");
 
 if (require.main === module) {
   main(process.argv[2], process.argv[3]).then(
@@ -36,7 +36,7 @@ async function main(email, handle) {
     throw new Error("No user with email " + email + " found in database");
   }
 
-  var message =
+  const message =
     "Email: " +
     user.email +
     "\nUser ID: " +

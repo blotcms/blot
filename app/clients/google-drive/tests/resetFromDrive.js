@@ -1,49 +1,36 @@
-const fs = require("fs");
-const vm = require("vm");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 const TRASHED =
   "The Google Drive folder for this site was moved to the trash. Please select a new folder.";
 
 function load(accounts, syncResult) {
-  const module = { exports: {} };
   const calls = { sync: [], prune: 0 };
 
-  vm.runInNewContext(
-    fs.readFileSync(require.resolve("../sync/resetFromDrive"), "utf8"),
+  const resetFromDrive = loadWithStubs(
+    require.resolve("../sync/resetFromDrive"),
     {
-      module,
-      exports: module.exports,
-      require: function (name) {
-        if (name === "../database") {
+      "../database": {
+        blog: {
+          get: async function () {
+            return accounts.length > 1 ? accounts.shift() : accounts[0];
+          },
+        },
+        folder: function () {
           return {
-            blog: {
-              get: async function () {
-                return accounts.length > 1 ? accounts.shift() : accounts[0];
-              },
-            },
-            folder: function () {
-              return {
-                pruneApplied: async function () {
-                  calls.prune++;
-                },
-              };
+            pruneApplied: async function () {
+              calls.prune++;
             },
           };
-        }
-        if (name === "./sync") {
-          return async function () {
-            calls.sync.push(Array.prototype.slice.call(arguments));
-            return syncResult;
-          };
-        }
-        if (name === "../database/error") return require("../database/error");
-        if (name === "../../health") return require("../../health");
-        return require(name);
+        },
+      },
+      "./sync": async function () {
+        calls.sync.push(Array.prototype.slice.call(arguments));
+        return syncResult;
       },
     }
   );
 
-  return { resetFromDrive: module.exports, calls: calls };
+  return { resetFromDrive, calls: calls };
 }
 
 async function rejection(promise) {

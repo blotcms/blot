@@ -113,13 +113,14 @@ function base(sel) {
             setTimeout(() => r(new Error("timeout")), 15000)
           ),
         ]);
+      let matched;
       try {
         await withTimeout(
           page.evaluate(() =>
             document.querySelectorAll("details").forEach((d) => (d.open = true))
           )
         );
-        var matched = await withTimeout(
+        matched = await withTimeout(
           page.evaluate(
             (bases) =>
               bases.filter((b) => {

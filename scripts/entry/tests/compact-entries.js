@@ -1,8 +1,8 @@
 describe("scripts/entry/compact-entries", function () {
-  var client = require("../../../app/models/client");
-  var codec = require("../../../app/models/entry/codec");
-  var entryKey = require("../../../app/models/entry/key").entry;
-  var compactEntries = require("../compact-entries");
+  const client = require("../../../app/models/client");
+  const codec = require("../../../app/models/entry/codec");
+  const entryKey = require("../../../app/models/entry/key").entry;
+  const compactEntries = require("../compact-entries");
 
   global.test.blog();
 
@@ -10,8 +10,8 @@ describe("scripts/entry/compact-entries", function () {
     spyOn(console, "log");
   });
 
-  var title = "<h1>A title</h1>";
-  var rest = "<p>" + "Some words in a post. ".repeat(30) + "</p>";
+  const title = "<h1>A title</h1>";
+  const rest = "<p>" + "Some words in a post. ".repeat(30) + "</p>";
 
   // An entry as stored before the compact form, every field written out
   function whole(path, fields) {
@@ -41,20 +41,20 @@ describe("scripts/entry/compact-entries", function () {
   }
 
   it("compacts entries, keeps a deleted entry's TTL, and --expand gives back the same bytes", async function () {
-    var blogID = this.blog.id;
-    var live = whole("/live.txt");
-    var deleted = whole("/deleted.txt", { deleted: true });
+    const blogID = this.blog.id;
+    const live = whole("/live.txt");
+    const deleted = whole("/deleted.txt", { deleted: true });
 
     await store(blogID, "/live.txt", live);
     await store(blogID, "/deleted.txt", deleted, 1000);
 
-    var dryRun = await compactEntries({ identifier: blogID });
+    const dryRun = await compactEntries({ identifier: blogID });
 
     expect(dryRun.rewritten).toEqual(2);
     expect(dryRun.written).toEqual(0);
     expect(await read(blogID, "/live.txt")).toEqual(live);
 
-    var applied = await compactEntries({ identifier: blogID, apply: true });
+    const applied = await compactEntries({ identifier: blogID, apply: true });
 
     expect(applied.written).toEqual(2);
     expect(applied.bytesAfter).toBeLessThan(applied.bytesBefore / 1.5);
@@ -68,11 +68,11 @@ describe("scripts/entry/compact-entries", function () {
       0
     );
 
-    var again = await compactEntries({ identifier: blogID, apply: true });
+    const again = await compactEntries({ identifier: blogID, apply: true });
 
     expect(again.rewritten).toEqual(0);
 
-    var expanded = await compactEntries({
+    const expanded = await compactEntries({
       identifier: blogID,
       apply: true,
       expand: true,
@@ -87,18 +87,20 @@ describe("scripts/entry/compact-entries", function () {
   });
 
   it("leaves an entry alone if it was saved between the read and the write", async function () {
-    var blogID = this.blog.id;
-    var saved = whole("/a.txt", { html: "<p>Saved by a build meanwhile</p>" });
+    const blogID = this.blog.id;
+    const saved = whole("/a.txt", {
+      html: "<p>Saved by a build meanwhile</p>",
+    });
 
     await store(blogID, "/a.txt", whole("/a.txt"));
 
-    var evalCommand = client.eval.bind(client);
+    const evalCommand = client.eval.bind(client);
     spyOn(client, "eval").and.callFake(async function () {
       await store(blogID, "/a.txt", saved);
       return evalCommand.apply(null, arguments);
     });
 
-    var totals = await compactEntries({ identifier: blogID, apply: true });
+    const totals = await compactEntries({ identifier: blogID, apply: true });
 
     expect(totals.written).toEqual(0);
     expect(totals.changed).toEqual(1);

@@ -1,4 +1,4 @@
-var pathNormalizer = require("../../helper/pathNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
 
 // The Redis keys of a blog's file index. Every key starts blog:{blogID}:file
 // so blog deletion's blog:{blogID}:* sweep removes the index with the rest.
@@ -83,10 +83,10 @@ module.exports.normalize = function normalize(path) {
 // point, so more leading zeros sort first, as the dashboard has always
 // ordered them. A name is at most 1,024 bytes, so neither code point can
 // reach NUL or a surrogate, and no run is ever split.
-var DIACRITICS = /[\u0300-\u036f]/g;
+const DIACRITICS = /[\u0300-\u036f]/g;
 // eslint-disable-next-line no-control-regex -- it is meant to match control characters
-var CONTROLS = /[\u0000-\u001f]/g;
-var DIGITS = /[0-9]+/g;
+const CONTROLS = /[\u0000-\u001f]/g;
+const DIGITS = /[0-9]+/g;
 
 function hiddenEverywhere(name) {
   return name.startsWith(".") || name.endsWith(".preview.html");
@@ -99,8 +99,8 @@ function sortKey(name) {
     .replace(CONTROLS, "")
     .toLowerCase()
     .replace(DIGITS, function (run) {
-      var digits = run.replace(/^0+/, "");
-      var zeros = run.length - digits.length;
+      const digits = run.replace(/^0+/, "");
+      const zeros = run.length - digits.length;
 
       return (
         "\u0001" +

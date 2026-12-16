@@ -1,13 +1,13 @@
-var ensure = require("../../helper/ensure");
-var redis = require("../client");
-var model = require("./model");
+const ensure = require("../../helper/ensure");
+const redis = require("../client");
+const model = require("./model");
 
 module.exports = async function (blogID, entry) {
   ensure(blogID, "string").and(entry, model);
 
   if (!entry.draft) return;
 
-  var channel = "blog:" + blogID + ":draft:" + entry.path;
+  const channel = "blog:" + blogID + ":draft:" + entry.path;
 
   // Now the entry has been updated,
   // tell the server to send a SSE event

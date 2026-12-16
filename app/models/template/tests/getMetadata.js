@@ -1,16 +1,16 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true });
 
-  var getMetadata = require("../index").getMetadata;
+  const getMetadata = require("../index").getMetadata;
 
   it("gets a template", async function () {
-    var test = this;
-    var template = await getMetadata(test.template.id);
+    const test = this;
+    const template = await getMetadata(test.template.id);
     expect(template).toEqual(test.template);
   });
 
   it("returns ENOENT when template does not exist", async function () {
-    var template;
+    let template;
     try {
       template = await getMetadata("nonexistent:template");
       fail("should have thrown");
@@ -22,10 +22,10 @@ describe("template", function () {
   });
 
   it("returns a promise when called without a callback", async function () {
-    var template = await getMetadata(this.template.id);
+    const template = await getMetadata(this.template.id);
     expect(template.id).toEqual(this.template.id);
 
-    var error;
+    let error;
     try {
       await getMetadata("nonexistent:template");
     } catch (e) {

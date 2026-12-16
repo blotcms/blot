@@ -174,7 +174,7 @@ async function Graph(blogID, { signal } = {}) {
   // poller) it sends once, and throws at once while the account is paused.
   async function send(method, url, options = {}) {
     const { headers = {}, auth = true, stall = false, retry = true } = options;
-    let { body } = options;
+    const { body } = options;
 
     // A stream can't be sent twice
     const attempts = isStream(body) || !retry ? 1 : MAX_ATTEMPTS;

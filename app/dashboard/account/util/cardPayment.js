@@ -9,17 +9,17 @@
 //
 // Blot owns the checkout (#3096): never send people to a Stripe-hosted page.
 
-var config = require("../../../config");
-var stripeClients = require("../../../helper/stripe");
+const config = require("../../../config");
+const stripeClients = require("../../../helper/stripe");
 
 function client() {
-  var stripe = stripeClients.client();
+  const stripe = stripeClients.client();
   if (!stripe) throw new Error("Stripe is not configured");
   return stripe;
 }
 
 function paymentMethodFrom(body) {
-  var id = body && body.paymentMethod;
+  const id = body && body.paymentMethod;
 
   if (typeof id !== "string" || id.indexOf("pm_") !== 0)
     throw new Error("No card details submitted");
@@ -29,7 +29,7 @@ function paymentMethodFrom(body) {
 
 // The id of an intent posted back by confirm-payment.html, or null
 function returnedIntent(body, prefix) {
-  var id = body && body.intent;
+  const id = body && body.intent;
   return typeof id === "string" && id.indexOf(prefix) === 0 ? id : null;
 }
 
@@ -37,7 +37,7 @@ function returnedIntent(body, prefix) {
 // paying, so they are shown as they are ("Your card has insufficient
 // funds."). The error's userMessage says so to the routes
 function declined(message) {
-  var err = new Error(message || "Your card was declined. Try another card.");
+  const err = new Error(message || "Your card was declined. Try another card.");
   err.userMessage = true;
   return err;
 }
@@ -59,8 +59,8 @@ function customerMessage(error) {
 // The error for an intent Stripe says has failed. paymentFailed tells it
 // apart from not being able to read the intent at all.
 function intentError(intent) {
-  var error = intent.last_payment_error || intent.last_setup_error;
-  var err = declined(customerMessage(error));
+  const error = intent.last_payment_error || intent.last_setup_error;
+  const err = declined(customerMessage(error));
   err.paymentFailed = true;
   return err;
 }
@@ -96,7 +96,7 @@ function succeeded(intent) {
 // Makes a new card the one Stripe charges, for the customer and for their
 // subscription, which may name an older card that would win otherwise
 async function attachAsDefault(customer, paymentMethod, subscription) {
-  var stripe = client();
+  const stripe = client();
 
   await stripe.paymentMethods.attach(paymentMethod, { customer: customer });
 
@@ -113,8 +113,8 @@ async function attachAsDefault(customer, paymentMethod, subscription) {
 // Pays an open invoice on-session. Resolves to null once paid, or to the
 // PaymentIntent when the bank wants 3D Secure first.
 async function payInvoice(invoiceId, paymentMethod) {
-  var stripe = client();
-  var options = { off_session: false };
+  const stripe = client();
+  const options = { off_session: false };
 
   if (paymentMethod) options.payment_method = paymentMethod;
 
@@ -125,11 +125,11 @@ async function payInvoice(invoiceId, paymentMethod) {
     if (err.code !== "invoice_payment_intent_requires_action") throw err;
   }
 
-  var invoice = await stripe.invoices.retrieve(invoiceId, {
+  const invoice = await stripe.invoices.retrieve(invoiceId, {
     expand: ["payments.data.payment.payment_intent"],
   });
 
-  var intent = stripeClients.invoicePaymentIntent(invoice);
+  const intent = stripeClients.invoicePaymentIntent(invoice);
 
   if (requiresAction(intent)) return intent;
 
@@ -139,7 +139,7 @@ async function payInvoice(invoiceId, paymentMethod) {
 // The invoices a customer still owes, oldest first. One whose payment is
 // under way (stripeClients.invoiceProcessing) isn't charged again.
 async function unpaidInvoices(customer) {
-  var invoices = await client().invoices.list({
+  const invoices = await client().invoices.list({
     customer: customer,
     limit: 100,
     expand: ["data.payments"],
@@ -152,7 +152,7 @@ async function unpaidInvoices(customer) {
 // or to the PaymentIntent of the first one that needs 3D Secure.
 async function payUnpaidInvoices(customer, paymentMethod) {
   for (const invoice of await unpaidInvoices(customer)) {
-    var intent = await payInvoice(invoice.id, paymentMethod);
+    const intent = await payInvoice(invoice.id, paymentMethod);
     if (intent) return intent;
   }
 
@@ -162,7 +162,7 @@ async function payUnpaidInvoices(customer, paymentMethod) {
 // A PaymentIntent posted back from confirm-payment.html, checked against
 // the customer it should belong to
 async function returnedPaymentIntent(id, customer) {
-  var intent = await client().paymentIntents.retrieve(id);
+  const intent = await client().paymentIntents.retrieve(id);
 
   if (intent.customer !== customer)
     throw new Error("That payment belongs to another account");
@@ -175,7 +175,7 @@ async function returnedPaymentIntent(id, customer) {
 // Saves a card for future renewals, with 3D Secure when the bank wants it.
 // Resolves to null once saved, or to the SetupIntent that needs 3D Secure.
 async function setupCard(customer, paymentMethod) {
-  var intent = await client().setupIntents.create({
+  const intent = await client().setupIntents.create({
     customer: customer,
     payment_method: paymentMethod,
     // 2026-11-18.endive refuses payment_method_types. The card is already
@@ -194,7 +194,7 @@ async function setupCard(customer, paymentMethod) {
 // A SetupIntent posted back from confirm-payment.html. Resolves to the id of
 // the card it saved.
 async function returnedSetupIntent(id, customer) {
-  var intent = await client().setupIntents.retrieve(id);
+  const intent = await client().setupIntents.retrieve(id);
 
   if (intent.customer !== customer)
     throw new Error("That card belongs to another account");
@@ -207,9 +207,9 @@ async function returnedSetupIntent(id, customer) {
 // The subscription in the shape stored on the user. Stripe marks it active
 // moments after its first invoice is paid, so wait briefly for that.
 async function storedSubscription(customer, subscription) {
-  var latest;
+  let latest;
 
-  for (var attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     latest = await stripeClients.retrieveSubscription(customer, subscription);
 
     if (latest.status !== "incomplete") return stripeClients.toStored(latest);
@@ -241,7 +241,7 @@ async function createCustomer(email, paymentMethod, requestOptions) {
 // failed. Stripe cancels an incomplete subscription itself after a day, so
 // a failure here only leaves an orphan behind.
 async function discard(pending) {
-  var stripe = client();
+  const stripe = client();
 
   try {
     if (pending.subscription)
@@ -258,7 +258,7 @@ async function discard(pending) {
 // null once it is out of the way: discarded while still unpaid, or already
 // cancelled. Rejects if Stripe can't say which, so nothing is lost.
 async function resumeOrDiscard(pending, flow) {
-  var subscription = pending.subscription
+  const subscription = pending.subscription
     ? await client().subscriptions.retrieve(pending.subscription)
     : await createdFor(pending);
 
@@ -273,10 +273,10 @@ async function resumeOrDiscard(pending, flow) {
   // Its first payment may have gone through a moment before Stripe marks
   // the subscription active: only one whose payment hasn't is discarded
   if (subscription.status === "incomplete") {
-    var invoice = subscription.latest_invoice;
-    var invoiceId =
+    const invoice = subscription.latest_invoice;
+    const invoiceId =
       typeof invoice === "string" ? invoice : invoice && invoice.id;
-    var intent = invoiceId
+    const intent = invoiceId
       ? await firstPaymentIntent(
           await client().invoices.retrieve(invoiceId, { expand: ["payments"] })
         )
@@ -293,7 +293,7 @@ async function resumeOrDiscard(pending, flow) {
       : null;
   }
 
-  var paid =
+  const paid =
     subscription.status === "active" || subscription.status === "trialing";
 
   if (paid && pending.flow === flow)
@@ -305,7 +305,7 @@ async function resumeOrDiscard(pending, flow) {
 // The subscription made for a pending payment whose create failed without
 // saying whether Stripe made it (a dropped connection), or null
 async function createdFor(pending) {
-  var list = await client().subscriptions.list({
+  const list = await client().subscriptions.list({
     customer: pending.customer,
     status: "all",
     limit: 1,
@@ -338,7 +338,7 @@ function nothingCreated(err) {
 // With an idempotencyKey, the same request sent twice starts one
 // subscription: Stripe answers the second with the first's result
 async function startSubscription(req, res, options) {
-  var pending = {
+  const pending = {
     keep: options.keep || {},
     flow: options.flow,
     customer: options.customer,
@@ -349,7 +349,7 @@ async function startSubscription(req, res, options) {
   // A payment this session left on the confirm page before starting again.
   // If the customer paid it after all, finish that one rather than start
   // a second subscription, and drop the customer this attempt made.
-  var abandoned = req.session && req.session.pendingSubscription;
+  let abandoned = req.session && req.session.pendingSubscription;
 
   // The same request sent again (a double click whose second request saw
   // the first's session, or the form resent after 3D Secure) is this
@@ -361,7 +361,7 @@ async function startSubscription(req, res, options) {
     options.idempotencyKey &&
     abandoned.idempotencyKey === options.idempotencyKey
   ) {
-    var current = abandoned.subscription
+    const current = abandoned.subscription
       ? await client().subscriptions.retrieve(abandoned.subscription)
       : await createdFor(abandoned);
 
@@ -371,7 +371,7 @@ async function startSubscription(req, res, options) {
     ) {
       // Cleared only once it's read: if the read fails, the next try
       // still finds this payment rather than starting another
-      var resent = await storedSubscription(abandoned.customer, current.id);
+      const resent = await storedSubscription(abandoned.customer, current.id);
       delete req.session.pendingSubscription;
       return resent;
     }
@@ -380,7 +380,7 @@ async function startSubscription(req, res, options) {
   }
 
   if (abandoned) {
-    var resumed = await resumeOrDiscard(abandoned, options.flow);
+    const resumed = await resumeOrDiscard(abandoned, options.flow);
 
     delete req.session.pendingSubscription;
 
@@ -391,9 +391,9 @@ async function startSubscription(req, res, options) {
     }
   }
 
-  var subscription;
+  let subscription;
 
-  var params = {
+  const params = {
     customer: options.customer,
     items: [{ price: options.plan, quantity: options.quantity }],
     default_payment_method: options.paymentMethod,
@@ -427,14 +427,14 @@ async function startSubscription(req, res, options) {
     // subscription rather than charging for another
     req.session.pendingSubscription = pending;
 
-    var stored = await storedSubscription(options.customer, subscription.id);
+    const stored = await storedSubscription(options.customer, subscription.id);
 
     delete req.session.pendingSubscription;
 
     return stored;
   }
 
-  var intent;
+  let intent;
 
   try {
     intent = await firstPaymentIntent(subscription.latest_invoice);
@@ -453,7 +453,7 @@ async function startSubscription(req, res, options) {
   // confirmed since. Never discarded
   if (succeeded(intent)) {
     req.session.pendingSubscription = pending;
-    var paid = await storedSubscription(options.customer, subscription.id);
+    const paid = await storedSubscription(options.customer, subscription.id);
     delete req.session.pendingSubscription;
     return paid;
   }
@@ -466,7 +466,7 @@ async function startSubscription(req, res, options) {
 // invoice names it in its payments, which can't be expanded that deep from
 // the subscription, so it is read on its own.
 async function firstPaymentIntent(invoice) {
-  var intent = stripeClients.invoicePaymentIntent(invoice);
+  const intent = stripeClients.invoicePaymentIntent(invoice);
   if (!intent || typeof intent === "object") return intent;
   return client().paymentIntents.retrieve(intent);
 }
@@ -475,10 +475,10 @@ async function firstPaymentIntent(invoice) {
 // confirm-payment.html posts the PaymentIntent back. Resolves to the
 // subscription (stored shape). A failed payment discards it and rejects.
 async function finishSubscription(req, flow, intentId) {
-  var pending = req.session && req.session.pendingSubscription;
+  const pending = req.session && req.session.pendingSubscription;
 
   if (!pending || pending.flow !== flow) {
-    var expired = new Error("Your payment took too long. Please try again.");
+    const expired = new Error("Your payment took too long. Please try again.");
     expired.userMessage = true;
     throw expired;
   }
@@ -498,7 +498,7 @@ async function finishSubscription(req, flow, intentId) {
 
   // Cleared only once the subscription is read, so a failed read can be
   // retried by posting the confirm page again
-  var subscription = await storedSubscription(
+  const subscription = await storedSubscription(
     pending.customer,
     pending.subscription
   );
@@ -515,7 +515,7 @@ async function voidIfOpen(invoiceId) {
   if (!invoiceId) return;
 
   try {
-    var invoice = await client().invoices.retrieve(invoiceId);
+    const invoice = await client().invoices.retrieve(invoiceId);
     if (invoice.status === "open")
       await client().invoices.voidInvoice(invoiceId);
   } catch (err) {
@@ -539,19 +539,19 @@ async function voidIfOpen(invoiceId) {
 // one stored on the user and keep holds anything else the route needs to
 // finish, such as the form the customer sent.
 async function raiseQuantity(req, res, options) {
-  var subscription = options.subscription;
+  const subscription = options.subscription;
 
   // A raise this session left on the confirm page: its invoice is dropped
   // before another is made. Had the customer paid it after all, the
   // subscription already has the quantity, and this raise charges nothing.
-  var abandoned = req.session && req.session.pendingQuantity;
+  const abandoned = req.session && req.session.pendingQuantity;
 
   if (abandoned) {
     await voidIfOpen(abandoned.invoice);
     delete req.session.pendingQuantity;
   }
 
-  var updated = await client().subscriptions.update(subscription.id, {
+  const updated = await client().subscriptions.update(subscription.id, {
     ...stripeClients.itemChange(subscription, { quantity: options.quantity }),
     proration_behavior: "always_invoice",
     payment_behavior: "pending_if_incomplete",
@@ -561,7 +561,7 @@ async function raiseQuantity(req, res, options) {
   // Paid, or nothing to pay: Stripe applied the change at once
   if (!updated.pending_update) return stripeClients.toStored(updated);
 
-  var pending = {
+  const pending = {
     flow: options.flow,
     customer: subscription.customer,
     subscription: subscription.id,
@@ -570,7 +570,7 @@ async function raiseQuantity(req, res, options) {
     keep: options.keep || {},
   };
 
-  var intent;
+  let intent;
 
   try {
     intent = await firstPaymentIntent(
@@ -599,21 +599,21 @@ async function raiseQuantity(req, res, options) {
 // Stripe applies it as the invoice is paid, so this waits only briefly.
 // Rejects if it still hasn't, rather than create a site that isn't paid for.
 async function appliedQuantity(pending) {
-  var invoice = await client().invoices.retrieve(pending.invoice);
+  const invoice = await client().invoices.retrieve(pending.invoice);
 
   if (invoice.status !== "paid" || invoice.customer !== pending.customer)
     throw new Error("Your payment for the new site hasn't gone through yet");
 
-  var latest;
+  let latest;
 
-  for (var attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     latest = await stripeClients.retrieveSubscription(
       pending.customer,
       pending.subscription
     );
 
-    var item = stripeClients.item(latest);
-    var quantity = item ? item.quantity : latest.quantity;
+    const item = stripeClients.item(latest);
+    const quantity = item ? item.quantity : latest.quantity;
 
     if (!latest.pending_update && quantity >= pending.quantity)
       return stripeClients.toStored(latest);
@@ -632,10 +632,10 @@ async function appliedQuantity(pending) {
 // posts the PaymentIntent back. Resolves to the subscription (stored shape).
 // A failed payment voids the invoice and rejects.
 async function finishQuantity(req, flow, intentId) {
-  var pending = req.session && req.session.pendingQuantity;
+  const pending = req.session && req.session.pendingQuantity;
 
   if (!pending || pending.flow !== flow) {
-    var expired = new Error("Your payment took too long. Please try again.");
+    const expired = new Error("Your payment took too long. Please try again.");
     expired.userMessage = true;
     throw expired;
   }
@@ -655,7 +655,7 @@ async function finishQuantity(req, flow, intentId) {
 
   // The invoice itself must be paid, whichever intent was posted back.
   // Cleared only once that's read, so a failed read can be retried.
-  var subscription = await appliedQuantity(pending);
+  const subscription = await appliedQuantity(pending);
 
   delete req.session.pendingQuantity;
 
@@ -664,7 +664,7 @@ async function finishQuantity(req, flow, intentId) {
 
 // The form a raise left on the confirm page kept, or null
 function pendingQuantityForm(req, flow) {
-  var pending = req.session && req.session.pendingQuantity;
+  const pending = req.session && req.session.pendingQuantity;
   return pending && pending.flow === flow ? pending.keep : null;
 }
 

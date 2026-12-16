@@ -1,7 +1,7 @@
-var User = require("../../app/models/user");
-var get = require("../get/user");
+const User = require("../../app/models/user");
+const get = require("../get/user");
 
-var handle = process.argv[2];
+const handle = process.argv[2];
 
 if (!handle) throw "Please pass the user's handle as an argument.";
 
@@ -12,7 +12,7 @@ async function getUser(handle) {
 }
 
 async function run() {
-  var user = await getUser(handle);
+  const user = await getUser(handle);
 
   await User.enable(user);
 

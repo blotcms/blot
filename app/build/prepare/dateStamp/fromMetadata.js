@@ -1,5 +1,5 @@
-var moment = require("moment");
-var formatList = {
+const moment = require("moment");
+const formatList = {
   "D/M/YYYY": formats("DMY"),
   "M/D/YYYY": formats("MDY"),
   "YYYY/M/D": formats("YMD"),
@@ -44,7 +44,7 @@ function fromMetadata(dateString, userFormat) {
     // enumerated formats accept the same timestamps without a timezone and
     // interpret them as UTC. Date-only, reduced-precision, ordinal-date, and
     // week-date forms are not handled by this parser.
-    let rfcNormalized = moment.utc(
+    const rfcNormalized = moment.utc(
       dateString,
       [
         "YYYY-MM-DD[T]HH:mm:ssZ",
@@ -88,17 +88,18 @@ function fromMetadata(dateString, userFormat) {
 }
 
 function formats(dateFormat) {
-  var M = ["M", "MM", "MMM"];
-  var D = ["D", "DD"];
-  var Y = ["YY", "YYYY"];
+  const M = ["M", "MM", "MMM"];
+  const D = ["D", "DD"];
+  const Y = ["YY", "YYYY"];
 
-  var list = [];
+  const list = [];
 
-  for (var a in M) for (var b in D) for (var c in Y) append(M[a], D[b], Y[c]);
+  for (const a in M)
+    for (const b in D) for (const c in Y) append(M[a], D[b], Y[c]);
 
   function append(m, d, y) {
     // dateFormat === 'MDY'
-    var arr = [m, d, y];
+    let arr = [m, d, y];
 
     if (dateFormat === "DMY") arr = [d, m, y];
 

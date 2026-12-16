@@ -10,9 +10,9 @@ describe("git client sync", function () {
   // server's side, so they hold however the server stores it.
   require("./setup")({ clone: false, client: true });
 
-  var fs = require("fs-extra");
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const fs = require("fs-extra");
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
   // After every spec: the clone, the server's master and the blog folder
   // agree (the blog folder is compared with the clone's working tree, without
@@ -26,8 +26,8 @@ describe("git client sync", function () {
   }
 
   it("handles a new file", async function () {
-    var path = helpers.randomPath(this.fake);
-    var text = content(this);
+    const path = helpers.randomPath(this.fake);
+    const text = content(this);
 
     await this.local.writeAndPush(path, text);
 
@@ -35,10 +35,10 @@ describe("git client sync", function () {
   });
 
   it("syncs a push when the response never reports finish", async function () {
-    var http = require("http");
-    var on = http.ServerResponse.prototype.on;
-    var path = helpers.randomPath(this.fake);
-    var text = content(this);
+    const http = require("http");
+    const on = http.ServerResponse.prototype.on;
+    const path = helpers.randomPath(this.fake);
+    const text = content(this);
 
     // What a client which hangs up on reading the push's result looks like.
     // Only the git client misses the event: node needs it to finish the
@@ -58,8 +58,8 @@ describe("git client sync", function () {
   });
 
   it("handles updates to a file", async function () {
-    var path = helpers.randomPath(this.fake);
-    var changed = content(this) + "\nAn extra line";
+    const path = helpers.randomPath(this.fake);
+    const changed = content(this) + "\nAn extra line";
 
     await this.local.writeAndPush(path, content(this));
     await this.local.writeAndPush(path, changed);
@@ -68,9 +68,9 @@ describe("git client sync", function () {
   });
 
   it("handles a renamed file", async function () {
-    var path = "/rename-me.txt";
-    var newPath = "/new-rename-me.txt";
-    var text = content(this);
+    const path = "/rename-me.txt";
+    const newPath = "/new-rename-me.txt";
+    const text = content(this);
 
     await this.local.writeAndPush(path, text);
 
@@ -85,7 +85,7 @@ describe("git client sync", function () {
   it("handles a removed file", async function () {
     // The folder comparison has trouble with nested paths since git does not
     // keep track of empty directories
-    var path = "/" + this.fake.lorem.word() + ".txt";
+    const path = "/" + this.fake.lorem.word() + ".txt";
 
     await this.local.writeAndPush(path, content(this));
     expect(await helpers.blogHas(this, path)).toBe(true);
@@ -98,9 +98,9 @@ describe("git client sync", function () {
   });
 
   it("handles multiple commits pushed at once", async function () {
-    var files = {};
+    const files = {};
 
-    for (var i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++)
       files["/commit-" + i + "/" + this.fake.lorem.word() + ".txt"] =
         content(this);
 
@@ -118,15 +118,15 @@ describe("git client sync", function () {
   });
 
   it("handles two pushes during a single sync", async function () {
-    var files = {};
+    const files = {};
 
-    for (var i = 0; i < 10; i++)
+    for (let i = 0; i < 10; i++)
       files["/first-push/" + i + ".txt"] = content(this);
 
     await this.local.commitFiles(files, "Ten files");
 
     // Does not wait for the sync of the first push
-    var first = await this.local.tryPush();
+    const first = await this.local.tryPush();
     expect(first.code).toBe(0);
 
     await this.local.writeAndPush("/second-push.txt", content(this));
@@ -135,7 +135,7 @@ describe("git client sync", function () {
   });
 
   it("resets any uncommitted changes in the server's blog folder", async function () {
-    var path = "/Hello world.txt";
+    const path = "/Hello world.txt";
 
     await this.local.writeAndPush(path, "Hello, World!");
 
@@ -151,8 +151,8 @@ describe("git client sync", function () {
   });
 
   it("handles a force push", async function () {
-    var path = "/Hello world.txt";
-    var local = this.local;
+    const path = "/Hello world.txt";
+    const local = this.local;
 
     await local.writeAndPush(path, "Hello, World!");
 
@@ -163,7 +163,7 @@ describe("git client sync", function () {
     await local.git(["remote", "add", "origin", local.url]);
     await local.commitFiles({ [path]: "Good, World!" });
 
-    var refused = await local.tryPush(["--set-upstream", "origin", "master"]);
+    const refused = await local.tryPush(["--set-upstream", "origin", "master"]);
 
     expect(refused.code).not.toBe(0);
     expect(refused.stderr).toContain("[rejected]");

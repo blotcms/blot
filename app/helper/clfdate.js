@@ -1,6 +1,6 @@
 const CONTAINER_NAME = require("../config").container;
 
-var CLF_MONTH = [
+const CLF_MONTH = [
   "Jan",
   "Feb",
   "Mar",
@@ -16,20 +16,20 @@ var CLF_MONTH = [
 ];
 
 function pad2(num) {
-  var str = String(num);
+  const str = String(num);
 
   return (str.length === 1 ? "0" : "") + str;
 }
 
 module.exports = function clfdate() {
-  var dateTime = new Date();
+  const dateTime = new Date();
 
-  var date = dateTime.getDate();
-  var hour = dateTime.getHours();
-  var mins = dateTime.getMinutes();
-  var secs = dateTime.getSeconds();
-  var year = dateTime.getFullYear();
-  var offset = dateTime.getTimezoneOffset() / 60;
+  const date = dateTime.getDate();
+  const hour = dateTime.getHours();
+  const mins = dateTime.getMinutes();
+  const secs = dateTime.getSeconds();
+  const year = dateTime.getFullYear();
+  let offset = dateTime.getTimezoneOffset() / 60;
 
   if (offset > 0) {
     offset = "-" + pad2(offset) + "00";
@@ -37,7 +37,7 @@ module.exports = function clfdate() {
     offset = "+" + pad2(offset) + "00";
   }
 
-  var month = CLF_MONTH[dateTime.getMonth()];
+  const month = CLF_MONTH[dateTime.getMonth()];
 
   return (
     "[" +

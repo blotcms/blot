@@ -1,5 +1,5 @@
 async function main() {
-  var client = require("../../models/client");
+  const client = require("../../models/client");
 
   const subscribers = await client.sMembers("newsletter:list");
 

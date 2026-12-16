@@ -3,7 +3,7 @@
 const CERT_DIR = "/etc/resty-auto-ssl/letsencrypt/certs";
 const get = require("../get/blog");
 const client = require("../../app/models/client");
-var getConfirmation = require("../util/getConfirmation");
+const getConfirmation = require("../util/getConfirmation");
 
 // This deletes the Redis certificate keys, then prints the commands to run on
 // the proxy host to remove the certificate files (once: both proxies share the

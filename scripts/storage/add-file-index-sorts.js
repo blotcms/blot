@@ -36,7 +36,7 @@ const PAUSE_MS = 2;
 function estimate(found, limit) {
   if (!found.expected) return 0;
 
-  var ziplist = found.expected <= ZIPLIST_ENTRIES && found.longest <= limit;
+  const ziplist = found.expected <= ZIPLIST_ENTRIES && found.longest <= limit;
 
   return ziplist
     ? 64 + found.bytes + 4 * found.expected

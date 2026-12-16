@@ -16,7 +16,7 @@ module.exports = asRetriever(function (req, res) {
           return typeof render === "function" ? render(text) : text;
         }
 
-        let rendered = typeof render === "function" ? render(text) : text;
+        const rendered = typeof render === "function" ? render(text) : text;
         if (!rendered || !String(rendered).trim()) return "";
 
         const renderedNormalized = String(rendered).trim().replace(/^\//, "");

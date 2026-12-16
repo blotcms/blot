@@ -1,18 +1,18 @@
-var eachBlog = require("./blog");
-var Template = require("../../app/models/template");
-var progress = require("./progress");
+const eachBlog = require("./blog");
+const Template = require("../../app/models/template");
+const progress = require("./progress");
 
 // Calls doThis(user, blog, template) for every template a blog owns. doThis
 // may be async; a rejection stops the run.
 function eachTemplate(doThis) {
   return eachBlog(async function (user, blog) {
-    var templates = await Template.getTemplateList(blog.id);
+    const templates = await Template.getTemplateList(blog.id);
 
-    var owned = (templates || []).filter(function (template) {
+    const owned = (templates || []).filter(function (template) {
       return template.owner === blog.id;
     });
 
-    var bar = progress.push("Template", owned.length);
+    const bar = progress.push("Template", owned.length);
 
     try {
       for (const template of owned) {

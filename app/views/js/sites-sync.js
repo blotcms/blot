@@ -2,13 +2,13 @@
 // every site, each message naming its site. The server renders the column;
 // this updates a row as its site syncs.
 
-var ReconnectingEventSource = require("./reconnecting-event-source.js");
+const ReconnectingEventSource = require("./reconnecting-event-source.js");
 
-var summarise = require("./sync-summarise.js");
-var syncProgress = require("./sync-progress.js");
+const summarise = require("./sync-summarise.js");
+const syncProgress = require("./sync-progress.js");
 
 function span(className, text) {
-  var el = document.createElement("span");
+  const el = document.createElement("span");
   el.className = className;
   el.textContent = text;
   return el;
@@ -17,9 +17,9 @@ function span(className, text) {
 // One polite live region for the page: told only when a site finishes
 // syncing or fails, not on every progress message
 function announce(cell, state) {
-  var region = document.getElementById("sites-sync-announcer");
+  const region = document.getElementById("sites-sync-announcer");
   if (!region) return;
-  var name =
+  const name =
     cell.getAttribute("data-site-name") || cell.getAttribute("data-sites-sync");
   // Clear first so the same message is read again if it repeats
   region.textContent = "";
@@ -29,7 +29,7 @@ function announce(cell, state) {
 // A row's pill shows its site's last status message and its progress
 // together (js/sync-summarise.js); each is kept on the cell
 function render(cell) {
-  var summary = summarise(cell.syncMessage, cell.syncProgress);
+  let summary = summarise(cell.syncMessage, cell.syncProgress);
 
   // A client health issue the server rendered (Reconnect required, Folder
   // missing) outlasts any sync message: only a sync in progress shows over
@@ -37,9 +37,9 @@ function render(cell) {
   if (cell.healthIssue && summary.state !== "syncing") {
     summary = { state: "error", label: cell.healthIssue.textContent };
   }
-  var previous = cell.className;
-  var text = cell.querySelector(".sites-sync__text");
-  var hasProgress = summary.progress !== undefined;
+  const previous = cell.className;
+  const text = cell.querySelector(".sites-sync__text");
+  const hasProgress = summary.progress !== undefined;
 
   cell.className =
     "sites-sync is-" + summary.state + (hasProgress ? " has-progress" : "");
@@ -62,7 +62,7 @@ function render(cell) {
   } else if (summary.state === "synced") {
     text.textContent = "Just now";
     // Sorting by this column puts the site first again
-    var td = cell.closest("td");
+    const td = cell.closest("td");
     if (td) td.setAttribute("data-sort-value", String(Date.now()));
   } else if (cell.healthIssue) {
     text.appendChild(cell.healthIssue.cloneNode(true));
@@ -72,34 +72,34 @@ function render(cell) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  var cells = document.querySelectorAll("[data-sites-sync]");
+  const cells = document.querySelectorAll("[data-sites-sync]");
   if (!cells.length) return;
 
-  var byHandle = {};
+  const byHandle = {};
   cells.forEach(function (cell) {
     byHandle[cell.getAttribute("data-sites-sync")] = cell;
     // What the server rendered the row from
     cell.syncMessage = cell.getAttribute("data-message") || "Synced";
     cell.syncProgress = syncProgress.fromAttribute(cell);
-    var issue = cell.querySelector(".sites-sync__issue");
+    const issue = cell.querySelector(".sites-sync__issue");
     cell.healthIssue = issue ? issue.cloneNode(true) : null;
   });
 
-  var stream = new ReconnectingEventSource("/sites/status");
+  const stream = new ReconnectingEventSource("/sites/status");
 
   stream.onmessage = function (event) {
-    var data;
+    let data;
     try {
       data = JSON.parse(event.data);
     } catch (e) {
       return;
     }
-    var cell = byHandle[data.handle];
+    const cell = byHandle[data.handle];
     if (!cell) return;
 
     // The progress, not a status (js/sync-progress.js)
     if (syncProgress.isProgress(data.message)) {
-      var progress = syncProgress.parse(data.message);
+      const progress = syncProgress.parse(data.message);
       // The snapshot each connection sends says "nothing running" for every
       // idle site: that is no sync, so the row keeps its date and sort value
       if (!progress && !cell.syncProgress) return;

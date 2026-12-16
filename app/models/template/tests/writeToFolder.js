@@ -1,15 +1,15 @@
-var folder = require("../../../storage/folder");
-var join = require("path").posix.join;
+const folder = require("../../../storage/folder");
+const join = require("path").posix.join;
 require("../../../clients");
 
 describe("template", function () {
-  var writeToFolder = require("../index").writeToFolder;
-  var setView = require("../index").setView;
-  var setMetadata = require("../index").setMetadata;
-  var packageAPI = require("../index").package;
-  var removeEnabledFromAllTemplates =
+  const writeToFolder = require("../index").writeToFolder;
+  const setView = require("../index").setView;
+  const setMetadata = require("../index").setMetadata;
+  const packageAPI = require("../index").package;
+  const removeEnabledFromAllTemplates =
     require("../index").removeEnabledFromAllTemplates;
-  var writeChangeToFolder = require("../../../dashboard/site/template/save/writeChangeToFolder");
+  const writeChangeToFolder = require("../../../dashboard/site/template/save/writeChangeToFolder");
 
   require("./setup")({ createTemplate: true });
 
@@ -21,8 +21,8 @@ describe("template", function () {
   });
 
   it("writes a template to a folder", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "post.html",
       content: "<h1>Post content</h1>",
     };
@@ -30,9 +30,9 @@ describe("template", function () {
     await setView(this.template.id, view);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var upperPath = "/Templates/" + test.template.slug + "/" + view.name;
-    var lowerPath = "/templates/" + test.template.slug + "/" + view.name;
-    var targetPath = (await exists(test, upperPath)) ? upperPath : lowerPath;
+    const upperPath = "/Templates/" + test.template.slug + "/" + view.name;
+    const lowerPath = "/templates/" + test.template.slug + "/" + view.name;
+    const targetPath = (await exists(test, upperPath)) ? upperPath : lowerPath;
 
     expect(await readText(test, targetPath)).toEqual(view.content);
 
@@ -44,13 +44,13 @@ describe("template", function () {
   });
 
   it("writes template metadata to package.json in a folder", async function () {
-    var test = this;
-    var metadata = { locals: { foo: "bar" } };
+    const test = this;
+    const metadata = { locals: { foo: "bar" } };
 
     await setMetadata(this.template.id, metadata);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var targetPath = await getTemplatePath(test, "package.json");
+    const targetPath = await getTemplatePath(test, "package.json");
 
     expect(JSON.parse(await readText(test, targetPath)).locals).toEqual(
       metadata.locals
@@ -58,22 +58,22 @@ describe("template", function () {
   });
 
   it("removeEnabledFromAllTemplates disables all templates with enabled: true", async function () {
-    var test = this;
-    var templatesRoot = "/Templates";
-    var template1Dir = join(templatesRoot, "template-1");
-    var template2Dir = join(templatesRoot, "template-2");
-    var template3Dir = join(templatesRoot, "template-3");
-    var package1 = JSON.stringify(
+    const test = this;
+    const templatesRoot = "/Templates";
+    const template1Dir = join(templatesRoot, "template-1");
+    const template2Dir = join(templatesRoot, "template-2");
+    const template3Dir = join(templatesRoot, "template-3");
+    const package1 = JSON.stringify(
       { name: "Template 1", enabled: true },
       null,
       2
     );
-    var package2 = JSON.stringify(
+    const package2 = JSON.stringify(
       { name: "Template 2", enabled: true },
       null,
       2
     );
-    var package3 = JSON.stringify(
+    const package3 = JSON.stringify(
       { name: "Template 3", enabled: false },
       null,
       2
@@ -95,7 +95,7 @@ describe("template", function () {
       package3
     );
 
-    var modifiedSlugs = await removeEnabledFromAllTemplates(test.blog.id);
+    const modifiedSlugs = await removeEnabledFromAllTemplates(test.blog.id);
 
     // Templates with enabled: true should be disabled
     expect(
@@ -121,9 +121,9 @@ describe("template", function () {
   });
 
   it("regenerates package.json in the local folder when local editing is enabled via package save", async function () {
-    var test = this;
-    var packageMetadata = { localEditing: true, name: "Local Package" };
-    var staleTemplate = Object.assign({}, this.template, {
+    const test = this;
+    const packageMetadata = { localEditing: true, name: "Local Package" };
+    const staleTemplate = Object.assign({}, this.template, {
       localEditing: false,
     });
 
@@ -132,15 +132,15 @@ describe("template", function () {
       name: "package.json",
     });
 
-    var packagePath = await getTemplatePath(test, "package.json");
+    const packagePath = await getTemplatePath(test, "package.json");
     expect(JSON.parse(await readText(test, packagePath)).name).toEqual(
       packageMetadata.name
     );
   });
 
   it("writes view metadata to package.json to a folder", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "about.html",
       content: "<h1>About page</h1>",
       locals: { foo: "bar" },
@@ -149,7 +149,7 @@ describe("template", function () {
     await setView(this.template.id, view);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var targetPath = await getTemplatePath(test, "package.json");
+    const targetPath = await getTemplatePath(test, "package.json");
 
     expect(
       JSON.parse(await readText(test, targetPath)).views[view.name].locals
@@ -157,13 +157,13 @@ describe("template", function () {
   });
 
   it("reuses an existing lowercase templates directory", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "welcome.html",
       content: "<h1>Welcome</h1>",
     };
-    var lowercaseBase = "/templates";
-    var expectedPath =
+    const lowercaseBase = "/templates";
+    const expectedPath =
       lowercaseBase + "/" + test.template.slug + "/" + view.name;
 
     await folder.mkdir(test.blog.id, lowercaseBase);
@@ -176,12 +176,12 @@ describe("template", function () {
   });
 
   it("creates lowercase templates when root entries are lowercase", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "lowercase.html",
       content: "<h1>Lowercase template</h1>",
     };
-    var lowercasePath = "/templates/" + test.template.slug + "/" + view.name;
+    const lowercasePath = "/templates/" + test.template.slug + "/" + view.name;
 
     await folder.mkdir(test.blog.id, "/posts");
     await folder.mkdir(test.blog.id, "/drafts");
@@ -194,8 +194,8 @@ describe("template", function () {
   });
 
   it("skips rewriting files when contents have not changed", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "static.html",
       content: "<h1>Static content</h1>",
     };
@@ -203,20 +203,20 @@ describe("template", function () {
     await setView(this.template.id, view);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var targetPath = await getTemplatePath(test, view.name);
-    var originalStat = await folder.stat(test.blog.id, targetPath);
+    const targetPath = await getTemplatePath(test, view.name);
+    const originalStat = await folder.stat(test.blog.id, targetPath);
 
     await writeToFolder(test.blog.id, test.template.id);
 
-    var updatedStat = await folder.stat(test.blog.id, targetPath);
+    const updatedStat = await folder.stat(test.blog.id, targetPath);
     expect(updatedStat.modified).toEqual(originalStat.modified);
   });
 
   it("hands a client that writes many files at once the whole template as one change", async function () {
-    var blogFolder = require("../../../clients/folder");
-    var fs = require("fs-extra");
-    var test = this;
-    var calls = [];
+    const blogFolder = require("../../../clients/folder");
+    const fs = require("fs-extra");
+    const test = this;
+    const calls = [];
 
     await setView(this.template.id, { name: "a.html", content: "<p>A</p>" });
     await setView(this.template.id, { name: "b.html", content: "<p>B</p>" });
@@ -226,7 +226,7 @@ describe("template", function () {
     spyOn(blogFolder, "writeMany").and.callFake(
       async function (blog, files, options) {
         calls.push({ paths: files.map((file) => file.path), options: options });
-        for (var file of files)
+        for (const file of files)
           await folder.write(
             test.blog.id,
             file.path,
@@ -249,8 +249,8 @@ describe("template", function () {
   });
 
   it("removes orphaned files left in the template directory", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "clean.html",
       content: "<h1>Clean template</h1>",
     };
@@ -258,8 +258,8 @@ describe("template", function () {
     await setView(this.template.id, view);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var templateDir = await getTemplateDir(test);
-    var orphanPath = join(templateDir, "orphan.html");
+    const templateDir = await getTemplateDir(test);
+    const orphanPath = join(templateDir, "orphan.html");
     await folder.write(test.blog.id, orphanPath, "orphan");
 
     await writeToFolder(test.blog.id, test.template.id);
@@ -271,11 +271,11 @@ describe("template", function () {
   });
 
   it("leaves a file with a backslash in its name, which can't be a view", async function () {
-    var test = this;
+    const test = this;
 
     await writeToFolder(test.blog.id, test.template.id);
 
-    var filePath = join(await getTemplateDir(test), "notes\\backup.txt");
+    const filePath = join(await getTemplateDir(test), "notes\\backup.txt");
     await folder.write(test.blog.id, filePath, "keep");
 
     await writeToFolder(test.blog.id, test.template.id);
@@ -284,8 +284,8 @@ describe("template", function () {
   });
 
   it("removes orphans while preserving existing files with the local client", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "local.html",
       content: "<h1>Local template</h1>",
     };
@@ -294,16 +294,16 @@ describe("template", function () {
     await setView(test.template.id, view);
     await writeToFolder(test.blog.id, test.template.id);
 
-    var templateDir = await getTemplateDir(test);
-    var viewPath = join(templateDir, view.name);
-    var originalStat = await folder.stat(test.blog.id, viewPath);
-    var orphanPath = join(templateDir, "orphan.html");
+    const templateDir = await getTemplateDir(test);
+    const viewPath = join(templateDir, view.name);
+    const originalStat = await folder.stat(test.blog.id, viewPath);
+    const orphanPath = join(templateDir, "orphan.html");
 
     await folder.write(test.blog.id, orphanPath, "orphan");
 
     await writeToFolder(test.blog.id, test.template.id);
 
-    var rewrittenStat = await folder.stat(test.blog.id, viewPath);
+    const rewrittenStat = await folder.stat(test.blog.id, viewPath);
 
     expect(await exists(test, orphanPath)).toEqual(false);
     expect(rewrittenStat.modified).toEqual(originalStat.modified);
@@ -311,15 +311,15 @@ describe("template", function () {
   });
 
   it("waits for the folder lock to be released before writing", async function () {
-    var folderLock = require("../../../sync/lock");
+    const folderLock = require("../../../sync/lock");
 
     await setView(this.template.id, {
       name: "post.html",
       content: "<h1>Locked</h1>",
     });
 
-    var held = await folderLock.lock(this.blog.id, { ttl: 10000 });
-    var released = false;
+    const held = await folderLock.lock(this.blog.id, { ttl: 10000 });
+    let released = false;
 
     setTimeout(function () {
       released = true;
@@ -337,14 +337,14 @@ describe("template", function () {
   });
 
   it("releases the lock if the client left while the request waited for it", async function () {
-    var folderLock = require("../../../sync/lock");
-    var { holdForRequest } = require("../withFolderLock");
-    var EventEmitter = require("events");
-    var blogID = this.blog.id;
-    var res = new EventEmitter();
-    var nextCalled = false;
+    const folderLock = require("../../../sync/lock");
+    const { holdForRequest } = require("../withFolderLock");
+    const EventEmitter = require("events");
+    const blogID = this.blog.id;
+    const res = new EventEmitter();
+    let nextCalled = false;
 
-    var held = await folderLock.lock(blogID, { ttl: 10000 });
+    const held = await folderLock.lock(blogID, { ttl: 10000 });
 
     holdForRequest({ blog: { id: blogID } }, res, function () {
       nextCalled = true;
@@ -360,12 +360,12 @@ describe("template", function () {
   });
 
   it("does not lock again inside a request that already holds the lock", async function () {
-    var folderLock = require("../../../sync/lock");
-    var { holdForRequest } = require("../withFolderLock");
-    var EventEmitter = require("events");
-    var blogID = this.blog.id;
-    var templateID = this.template.id;
-    var res = new EventEmitter();
+    const folderLock = require("../../../sync/lock");
+    const { holdForRequest } = require("../withFolderLock");
+    const EventEmitter = require("events");
+    const blogID = this.blog.id;
+    const templateID = this.template.id;
+    const res = new EventEmitter();
 
     await setView(this.template.id, {
       name: "post.html",
@@ -402,14 +402,14 @@ describe("template", function () {
 // Blog paths, in the blog's folder: the templates directory is "Templates"
 // unless the folder already has a lowercase "templates"
 async function getTemplateDir(test) {
-  var upperPath = "/Templates/" + test.template.slug;
-  var lowerPath = "/templates/" + test.template.slug;
+  const upperPath = "/Templates/" + test.template.slug;
+  const lowerPath = "/templates/" + test.template.slug;
 
   return (await exists(test, upperPath)) ? upperPath : lowerPath;
 }
 
 async function getTemplatePath(test, fileName) {
-  var templateDir = await getTemplateDir(test);
+  const templateDir = await getTemplateDir(test);
   return join(templateDir, fileName);
 }
 

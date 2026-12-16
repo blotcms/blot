@@ -1,13 +1,13 @@
-var resetToBlot = require("../../app/clients/dropbox/sync/reset-to-blot");
-var sync = require("../../app/sync");
-var eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
+const resetToBlot = require("../../app/clients/dropbox/sync/reset-to-blot");
+const sync = require("../../app/sync");
+const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 console.warn("Warning: this uses an internal method of the Dropbox client.");
 console.log('Consider debugging with "export DEBUG=clients:dropbox*"');
-var fixEntryDates = require("./fix-entry-dates");
+const fixEntryDates = require("./fix-entry-dates");
 
 async function runFullSync(blog) {
-  var publish = function () {
-    var args = Array.prototype.slice.call(arguments);
+  const publish = function () {
+    const args = Array.prototype.slice.call(arguments);
     console.log.apply(
       console,
       ["Dropbox sync", blog.title, blog.id + ":"].concat(args)

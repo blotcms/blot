@@ -1,15 +1,15 @@
-var makeSlug = require("../../../helper/makeSlug");
-var {
+const makeSlug = require("../../../helper/makeSlug");
+const {
   MAX_DEDUPLICATION_ATTEMPTS,
 } = require("../../../dashboard/site/template/save/constants");
-var makeID = require("./makeID");
-var getMetadata = require("../getMetadata");
+const makeID = require("./makeID");
+const getMetadata = require("../getMetadata");
 
 function buildSlug(baseSlug, attempt) {
   if (attempt === 1) return baseSlug;
 
-  var suffix = "-" + attempt;
-  var trimmedBase = baseSlug.slice(0, 30 - suffix.length) || baseSlug;
+  const suffix = "-" + attempt;
+  const trimmedBase = baseSlug.slice(0, 30 - suffix.length) || baseSlug;
 
   return makeSlug((trimmedBase + suffix).slice(0, 30));
 }
@@ -19,29 +19,30 @@ function buildSlug(baseSlug, attempt) {
 // or the original template ID if no forking was required.
 module.exports = async function forkSiteTemplate(blogID, templateID) {
   // circular dependency so we import here
-  var create = require("../create");
+  const create = require("../create");
 
   if (!templateID || templateID.indexOf("SITE:") !== 0) return templateID;
 
-  var siteTemplate = await getMetadata(templateID);
-  var baseName = siteTemplate.name;
-  var baseSlug = siteTemplate.slug || makeSlug(siteTemplate.name).slice(0, 30);
+  const siteTemplate = await getMetadata(templateID);
+  const baseName = siteTemplate.name;
+  const baseSlug =
+    siteTemplate.slug || makeSlug(siteTemplate.name).slice(0, 30);
 
-  for (var attempt = 1; attempt <= MAX_DEDUPLICATION_ATTEMPTS; attempt++) {
-    var suffix = attempt === 1 ? "" : " " + attempt;
-    var deduplicatedName = baseName + suffix;
-    var deduplicatedSlug = buildSlug(baseSlug, attempt);
-    var forkID = makeID(blogID, deduplicatedName);
+  for (let attempt = 1; attempt <= MAX_DEDUPLICATION_ATTEMPTS; attempt++) {
+    const suffix = attempt === 1 ? "" : " " + attempt;
+    const deduplicatedName = baseName + suffix;
+    const deduplicatedSlug = buildSlug(baseSlug, attempt);
+    const forkID = makeID(blogID, deduplicatedName);
 
     try {
-      var existingFork = await getMetadata(forkID);
+      const existingFork = await getMetadata(forkID);
       if (existingFork) return forkID;
     } catch (err) {
       if (err.code !== "ENOENT") throw err;
     }
 
     try {
-      var forkMetadata = await create(blogID, deduplicatedName, {
+      const forkMetadata = await create(blogID, deduplicatedName, {
         name: deduplicatedName,
         slug: deduplicatedSlug,
         cloneFrom: templateID,

@@ -1,48 +1,48 @@
 module.exports = function setup(options) {
-  var Transformer = require("../index");
-  var fs = require("fs-extra");
-  var Express = require("express");
-  var server = Express();
-  var responseBody = "Hello, World!";
-  var etag = '"test-etag"';
-  var lastModified = new Date("2020-01-01T00:00:00Z").toUTCString();
-  var sequenceQueue = [];
-  var zlib = require("zlib");
+  const Transformer = require("../index");
+  const fs = require("fs-extra");
+  const Express = require("express");
+  const server = Express();
+  const responseBody = "Hello, World!";
+  const etag = '"test-etag"';
+  const lastModified = new Date("2020-01-01T00:00:00Z").toUTCString();
+  const sequenceQueue = [];
+  const zlib = require("zlib");
 
   // A remote URL must serve an image now (the sandbox's fetch-image job
   // refuses anything else), so each text body is served as a PNG as many
   // pixels wide as the text is long: different bodies stay different images,
   // and the transform below reads the length back from the width.
-  var CRC_TABLE = Array.from({ length: 256 }, function (_, n) {
-    for (var k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  const CRC_TABLE = Array.from({ length: 256 }, function (_, n) {
+    for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
     return n >>> 0;
   });
 
   function crc32(buffer) {
-    var crc = 0xffffffff;
-    for (var i = 0; i < buffer.length; i++) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < buffer.length; i++) {
       crc = CRC_TABLE[(crc ^ buffer[i]) & 0xff] ^ (crc >>> 8);
     }
     return (crc ^ 0xffffffff) >>> 0;
   }
 
   function chunk(type, data) {
-    var length = Buffer.alloc(4);
+    const length = Buffer.alloc(4);
     length.writeUInt32BE(data.length);
-    var body = Buffer.concat([Buffer.from(type), data]);
-    var crc = Buffer.alloc(4);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
     crc.writeUInt32BE(crc32(body));
     return Buffer.concat([length, body, crc]);
   }
 
   function imageFor(text) {
-    var width = Math.max(1, Buffer.byteLength(text));
-    var header = Buffer.alloc(13);
+    const width = Math.max(1, Buffer.byteLength(text));
+    const header = Buffer.alloc(13);
     header.writeUInt32BE(width, 0);
     header.writeUInt32BE(1, 4);
     header[8] = 8; // bit depth
     header[9] = 0; // greyscale
-    var row = Buffer.alloc(width + 1); // a filter byte, then the pixels
+    const row = Buffer.alloc(width + 1); // a filter byte, then the pixels
     return Buffer.concat([
       Buffer.from("89504e470d0a1a0a", "hex"),
       chunk("IHDR", header),
@@ -51,7 +51,7 @@ module.exports = function setup(options) {
     ]);
   }
 
-  var PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
+  const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 
   // Only server an image at this route if
   // the request passes the correct query
@@ -62,8 +62,8 @@ module.exports = function setup(options) {
       "Last-Modified": lastModified,
     });
 
-    var ifNoneMatch = req.get("If-None-Match");
-    var ifModifiedSince = req.get("If-Modified-Since");
+    const ifNoneMatch = req.get("If-None-Match");
+    const ifModifiedSince = req.get("If-Modified-Since");
 
     if (ifNoneMatch === etag || ifModifiedSince === lastModified) {
       return res.status(304).end();
@@ -77,7 +77,7 @@ module.exports = function setup(options) {
       return res.status(500).send("No queued response");
     }
 
-    var config = sequenceQueue.shift() || {};
+    const config = sequenceQueue.shift() || {};
 
     // Simulate the connection dropping part-way through the body: promise
     // the client 1000 bytes, send a handful, then kill the socket.
@@ -87,12 +87,12 @@ module.exports = function setup(options) {
       return res.socket.destroy();
     }
 
-    var status = config.status === undefined ? 200 : config.status;
-    var body = config.body === undefined ? responseBody : config.body;
-    var etagValue = config.etag === undefined ? etag : config.etag;
-    var lastModifiedValue =
+    const status = config.status === undefined ? 200 : config.status;
+    const body = config.body === undefined ? responseBody : config.body;
+    const etagValue = config.etag === undefined ? etag : config.etag;
+    const lastModifiedValue =
       config.lastModified === undefined ? lastModified : config.lastModified;
-    var headers = Object.assign(
+    const headers = Object.assign(
       { "Cache-Control": "max-age=0, must-revalidate" },
       config.headers || {}
     );
@@ -112,7 +112,7 @@ module.exports = function setup(options) {
     // compressed size, which is smaller than the bytes the fetch-image job
     // reads after decoding.
     if (config.gzip) {
-      var gz = zlib.gzipSync(imageFor(body));
+      const gz = zlib.gzipSync(imageFor(body));
       res.set({
         "Content-Encoding": "gzip",
         "Content-Length": String(gz.length),

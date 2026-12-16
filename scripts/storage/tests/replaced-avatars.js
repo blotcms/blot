@@ -1,18 +1,18 @@
 describe("scripts/storage/replaced-avatars", function () {
-  var Blog = require("../../../app/models/blog");
-  var assets = require("../../../app/storage/assets");
-  var { removeReplaced } = require("../replaced-avatars");
+  const Blog = require("../../../app/models/blog");
+  const assets = require("../../../app/storage/assets");
+  const { removeReplaced } = require("../replaced-avatars");
 
   global.test.blog();
 
-  var DAY = 24 * 60 * 60 * 1000;
+  const DAY = 24 * 60 * 60 * 1000;
 
   async function names(blogID) {
     return (await assets.list(blogID, "_avatars")).sort();
   }
 
   beforeEach(async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     await assets.write(blogID, "_avatars/old.png", "old");
     await assets.write(blogID, "_avatars/current.png", "current");
@@ -23,8 +23,8 @@ describe("scripts/storage/replaced-avatars", function () {
   });
 
   it("reports without deleting, and deletes only the replaced ones with apply", async function () {
-    var blogID = this.blog.id;
-    var later = Date.now() + 2 * DAY;
+    const blogID = this.blog.id;
+    const later = Date.now() + 2 * DAY;
 
     expect(await removeReplaced(blogID, false, later)).toEqual({
       count: 1,
@@ -43,7 +43,7 @@ describe("scripts/storage/replaced-avatars", function () {
   });
 
   it("keeps files less than a day old", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     expect(await removeReplaced(blogID, true)).toEqual({
       count: 0,
@@ -54,7 +54,7 @@ describe("scripts/storage/replaced-avatars", function () {
   });
 
   it("skips a blog whose avatar is not under _avatars", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     await Blog.set(blogID, { avatar: "https://example.com/me.png" });
 

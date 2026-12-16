@@ -51,7 +51,7 @@ site.get("/authenticate", cookieParser(), function (req, res, next) {
 // sync of the blog's folder. This is because I can't
 // work out how to do something asynchronous after we've
 // accepted a push but before we've sent the response.
-var activeSyncs = {};
+const activeSyncs = {};
 
 function started(blogID) {
   if (activeSyncs[blogID] === undefined) activeSyncs[blogID] = 0;
@@ -193,10 +193,10 @@ async function handleWebhook(accounts) {
 }
 
 site.post("/webhook", function (req, res) {
-  var data = "";
-  var accounts = [];
-  var signature = req.headers["x-dropbox-signature"];
-  var secret;
+  let data = "";
+  let accounts = [];
+  const signature = req.headers["x-dropbox-signature"];
+  let secret;
 
   if (req.query.full_access) {
     secret = config.dropbox.full.secret;
@@ -204,7 +204,7 @@ site.post("/webhook", function (req, res) {
     secret = config.dropbox.app.secret;
   }
 
-  var verification = crypto.createHmac("SHA256", secret);
+  const verification = crypto.createHmac("SHA256", secret);
 
   req.setEncoding("utf8");
 

@@ -16,9 +16,9 @@
 // Readers ignore a code they don't know, so units on either side of a
 // deploy can share records. Writers refuse one, which catches typos.
 
-var SOURCES = ["sync", "upload", "build", "assets", "references"];
+const SOURCES = ["sync", "upload", "build", "assets", "references"];
 
-var CODES = {
+const CODES = {
   // Getting the file into Blot's folder
   SYNC_TOO_LARGE: {
     source: "sync",
@@ -167,8 +167,8 @@ var CODES = {
 };
 
 // Detail is capped so one file can't swell its directory's record
-var MAX_TEXT = 200;
-var MAX_TARGETS = 20;
+const MAX_TEXT = 200;
+const MAX_TARGETS = 20;
 
 function cap(value) {
   if (typeof value === "string")
@@ -177,8 +177,8 @@ function cap(value) {
   if (Array.isArray(value)) return value.slice(0, MAX_TARGETS).map(cap);
 
   if (value && typeof value === "object") {
-    var result = {};
-    for (var key in value) result[key] = cap(value[key]);
+    const result = {};
+    for (const key in value) result[key] = cap(value[key]);
     return result;
   }
 
@@ -189,15 +189,15 @@ function cap(value) {
 // capped. A list of targets longer than the cap keeps its full length in
 // count.
 function normalize(flag) {
-  var definition = flag && CODES[flag.code];
+  const definition = flag && CODES[flag.code];
 
   if (!definition) {
     throw new Error("models/file: unknown flag code " + (flag && flag.code));
   }
 
-  var result = { code: flag.code };
+  const result = { code: flag.code };
 
-  for (var key of definition.detail) {
+  for (const key of definition.detail) {
     if (flag[key] === undefined || flag[key] === null) continue;
 
     result[key] = cap(flag[key]);
@@ -220,12 +220,12 @@ function replace(existing, source, flags) {
     throw new Error("models/file: unknown flag source " + source);
   }
 
-  var kept = (existing || []).filter(function (flag) {
+  const kept = (existing || []).filter(function (flag) {
     return sourceOf(flag.code) !== source;
   });
 
-  var added = (flags || []).map(function (flag) {
-    var normalized = normalize(flag);
+  const added = (flags || []).map(function (flag) {
+    const normalized = normalize(flag);
 
     if (sourceOf(normalized.code) !== source) {
       throw new Error(

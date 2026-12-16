@@ -22,7 +22,7 @@ dashboard.use(async function loadDropboxAccount(req, res, next) {
     const account = await Database.get(req.blog.id);
 
     if (account) {
-      var last_sync = account.last_sync;
+      const last_sync = account.last_sync;
 
       res.locals.account = req.account = account;
 
@@ -67,7 +67,7 @@ dashboard.get("/", async function (req, res, next) {
 
   // Ask to user to authenticate with Dropbox if they have not yet
   if (!req.account && !req.session.dropbox) {
-    var query = "";
+    let query = "";
     if (req.query.setup) query = "?setup=true";
     return res.redirect(req.baseUrl + "/setup" + query);
   }
@@ -102,8 +102,8 @@ dashboard.get("/", async function (req, res, next) {
     }
   }
 
-  var dropboxBreadcrumbs = [];
-  var folder;
+  let dropboxBreadcrumbs = [];
+  let folder;
 
   if (res.locals.account.folder !== undefined) {
     if (res.locals.account.full_access) {
@@ -112,7 +112,7 @@ dashboard.get("/", async function (req, res, next) {
       folder = join("Apps", "Blot", res.locals.account.folder);
     }
 
-    var folderSegments = folder.split("/").filter(Boolean);
+    const folderSegments = folder.split("/").filter(Boolean);
 
     // https://www.dropbox.com/home/<path> opens a folder in the Dropbox web
     // app; the path mirrors the same folder path within the user's Dropbox
@@ -150,7 +150,7 @@ dashboard.get("/", async function (req, res, next) {
   // Dropbox OAuth app (see redirectToDropbox below), so getting this wrong
   // would silently switch the user's permission level.
   if (res.locals.blog.healthIssue) {
-    var issueCode = res.locals.blog.healthIssue.code;
+    const issueCode = res.locals.blog.healthIssue.code;
     if (
       issueCode === health.CODES.REAUTH_REQUIRED ||
       issueCode === health.CODES.SOURCE_MISSING
@@ -241,9 +241,9 @@ dashboard.get("/redirect", async function (req, res, next) {
 });
 
 function redirectToDropbox(req, res) {
-  var redirectUri, key, secret;
+  let redirectUri, key, secret;
 
-  var redirectHost =
+  const redirectHost =
     config.environment === "development"
       ? config.webhooks.relay_host
       : config.host;

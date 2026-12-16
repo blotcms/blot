@@ -2,18 +2,18 @@
 // Redis client: models/redis gives test clients a longer connect timeout.
 process.env.BLOT_TESTS = "1";
 
-var Jasmine = require("jasmine");
-var jasmine = new Jasmine();
-var colors = require("colors");
-var client = require("../../app/models/client");
-var clfdate = require("../../app/helper/clfdate");
-var seedrandom = require("seedrandom");
-var registerGlobalTest = require("./register-global-test");
-var listSpecFiles = require("./util/listSpecFiles");
-var fs = require("fs");
-var path = require("path");
-var seed;
-var config = {
+const Jasmine = require("jasmine");
+const jasmine = new Jasmine();
+const colors = require("colors");
+const client = require("../../app/models/client");
+const clfdate = require("../../app/helper/clfdate");
+const seedrandom = require("seedrandom");
+const registerGlobalTest = require("./register-global-test");
+const listSpecFiles = require("./util/listSpecFiles");
+const fs = require("fs");
+const path = require("path");
+let seed;
+const config = {
   spec_dir: "",
   spec_files: [
     "**/tests/**/*.js",
@@ -191,7 +191,7 @@ if (shardFiles) {
 
 // Build command for re-running with DEBUG
 function buildDebugCommand() {
-  var cmd = "DEBUG=blot* npm test";
+  let cmd = "DEBUG=blot* npm test";
   if (args[0]) cmd += " " + args[0];
   if (args[1]) cmd += " " + args[1];
   if (flags.shard || flags.exclude) {
@@ -220,8 +220,8 @@ jasmine.addReporter({
   },
 });
 
-var startTimes = {};
-var durations = {};
+const startTimes = {};
+const durations = {};
 
 jasmine.addReporter({
   specStarted: function (result) {

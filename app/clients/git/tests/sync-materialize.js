@@ -4,14 +4,14 @@
 describe("git client sync: materializing the blog folder", function () {
   require("./setup")({ clone: false, client: true });
 
-  var database = require("../database");
-  var write = require("../write");
-  var remove = require("../remove");
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const database = require("../database");
+  const write = require("../write");
+  const remove = require("../remove");
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
-  var getApplied = database.getApplied;
-  var setApplied = database.setApplied;
+  const getApplied = database.getApplied;
+  const setApplied = database.setApplied;
 
   it("lets Blot write on top of a push that removed and changed files", async function () {
     await this.local.commitFiles({

@@ -1,5 +1,5 @@
-var client = require("../client");
-var key = require("./key");
+const client = require("../client");
+const key = require("./key");
 
 // A customer who deletes a site from the dashboard has their Stripe
 // subscription reduced after the removal. The route records that here before
@@ -21,10 +21,10 @@ async function clear(blogID) {
 
 // Resolves to [{ blogID, uid, at }]
 async function pending() {
-  var all = await client.hGetAll(key.removalBilling);
+  const all = await client.hGetAll(key.removalBilling);
 
   return Object.keys(all).map(function (blogID) {
-    var parsed = {};
+    let parsed = {};
 
     try {
       parsed = JSON.parse(all[blogID]);
@@ -38,7 +38,7 @@ async function pending() {
 
 // An account being deleted cancels its whole subscription instead
 async function clearForUser(uid) {
-  for (var entry of await pending()) {
+  for (const entry of await pending()) {
     if (entry.uid === uid) await clear(entry.blogID);
   }
 }

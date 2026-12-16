@@ -1,15 +1,15 @@
-var User = require("../../models/user");
-var LogInError = require("./logInError");
-var authenticate = require("./authenticate");
-var pendingTotp = require("./pendingTotp");
-var { passwordIsTooLong } = require("../../models/user/auth-limits");
-var safeThen = require("./safeThen");
+const User = require("../../models/user");
+const LogInError = require("./logInError");
+const authenticate = require("./authenticate");
+const pendingTotp = require("./pendingTotp");
+const { passwordIsTooLong } = require("../../models/user/auth-limits");
+const safeThen = require("./safeThen");
 
 module.exports = async function checkPassword(req, res, next) {
   try {
-    var user = req.user;
-    var password = req.body && req.body.password;
-    var then = safeThen(req.query.then || req.body.then);
+    const user = req.user;
+    const password = req.body && req.body.password;
+    const then = safeThen(req.query.then || req.body.then);
 
     if (password === "") {
       return next(new LogInError("NOPASSWORD"));

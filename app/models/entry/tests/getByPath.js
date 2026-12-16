@@ -1,9 +1,9 @@
 describe("entry.getByPath", function () {
   require("./setup")();
 
-  var getByPath = require("../getByPath");
+  const getByPath = require("../getByPath");
 
-  var lookup = function (blogID, path) {
+  const lookup = function (blogID, path) {
     return getByPath(blogID, path);
   };
 
@@ -11,15 +11,15 @@ describe("entry.getByPath", function () {
     await this.set("/Pages/Home.txt", "Hello from home");
 
     spyOn(console, "error");
-    var redis = require("../../client");
-    var mGet = spyOn(redis, "mGet").and.callFake(() =>
+    const redis = require("../../client");
+    const mGet = spyOn(redis, "mGet").and.callFake(() =>
       Promise.reject(new Error("boom"))
     );
-    var zRange = spyOn(redis, "zRange").and.callFake(() =>
+    const zRange = spyOn(redis, "zRange").and.callFake(() =>
       Promise.reject(new Error("boom"))
     );
 
-    var entry = await lookup(this.blog.id, "/pages/home.txt");
+    const entry = await lookup(this.blog.id, "/pages/home.txt");
 
     // the blog cleanup needs the real commands
     mGet.and.callThrough();
@@ -31,7 +31,7 @@ describe("entry.getByPath", function () {
   it("returns the entry when the path matches exactly", async function () {
     await this.set("/Pages/Home.txt", "Hello from home");
 
-    var entry = await lookup(this.blog.id, "/Pages/Home.txt");
+    const entry = await lookup(this.blog.id, "/Pages/Home.txt");
 
     expect(entry).toBeTruthy();
     expect(entry.path).toEqual("/Pages/Home.txt");
@@ -40,7 +40,7 @@ describe("entry.getByPath", function () {
   it("resolves a differently-cased path to its canonical entry", async function () {
     await this.set("/Pages/Home.txt", "Hello from home");
 
-    var entry = await lookup(this.blog.id, "/pages/home.txt");
+    const entry = await lookup(this.blog.id, "/pages/home.txt");
 
     expect(entry).toBeTruthy();
     expect(entry.path).toEqual("/Pages/Home.txt");
@@ -49,7 +49,7 @@ describe("entry.getByPath", function () {
   it("returns nothing when no entry matches case-insensitively", async function () {
     await this.set("/Pages/Home.txt", "Hello from home");
 
-    var entry = await lookup(this.blog.id, "/pages/missing.txt");
+    const entry = await lookup(this.blog.id, "/pages/missing.txt");
 
     expect(entry).toBeUndefined();
   });
@@ -59,7 +59,7 @@ describe("entry.getByPath", function () {
     await this.drop("/pages/home.txt");
     await this.set("/Pages/Home.txt", "New true-case entry");
 
-    var entry = await lookup(this.blog.id, "/pages/home.txt");
+    const entry = await lookup(this.blog.id, "/pages/home.txt");
 
     expect(entry).toBeTruthy();
     expect(entry.path).toEqual("/Pages/Home.txt");
@@ -70,7 +70,7 @@ describe("entry.getByPath", function () {
     await this.set("/pages/home.txt", "Only entry");
     await this.drop("/pages/home.txt");
 
-    var entry = await lookup(this.blog.id, "/pages/home.txt");
+    const entry = await lookup(this.blog.id, "/pages/home.txt");
 
     expect(entry).toBeTruthy();
     expect(entry.path).toEqual("/pages/home.txt");

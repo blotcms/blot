@@ -1,10 +1,10 @@
-var safeRedirect = require("../../util/safe-redirect");
-var Blog = require("../../../models/blog");
-var pendingRebuilds = require("../../../sync/pendingRebuilds");
-var assets = require("../../../storage/assets");
-var avatar = require("./avatar");
+const safeRedirect = require("../../util/safe-redirect");
+const Blog = require("../../../models/blog");
+const pendingRebuilds = require("../../../sync/pendingRebuilds");
+const assets = require("../../../storage/assets");
+const avatar = require("./avatar");
 
-var dictionary = {
+const dictionary = {
   permalink: "Saved changes to your link format",
   forceSSL: "Saved SSL redirect setting",
   roundAvatar: "Saved photo settings",
@@ -23,17 +23,17 @@ var dictionary = {
 module.exports = (req, res, next) => saveAndFinish(req, res, next).catch(next);
 
 async function saveAndFinish(req, res, next) {
-  var updates = req.updates || {};
+  const updates = req.updates || {};
   // req.path is relative to the router mount, so fall back to the full
   // dashboard path (req.baseUrl + req.path) rather than "/", which would
   // bounce the user out to the site homepage.
-  var redirect = safeRedirect(
+  const redirect = safeRedirect(
     req.body.redirect,
     (req.baseUrl || "") + req.path,
     req.hostname
   );
 
-  var previousAvatar = req.blog.avatar;
+  const previousAvatar = req.blog.avatar;
 
   let changes;
   try {
@@ -54,7 +54,7 @@ async function saveAndFinish(req, res, next) {
       }
     }
 
-    for (var i in errors)
+    for (const i in errors)
       if (errors[i] instanceof Error) return next(errors[i]);
     return next(errors);
   }
@@ -68,7 +68,7 @@ async function saveAndFinish(req, res, next) {
   // matches their setting. Thumbnails and cached images are kept. The work
   // is queued in Redis first, so it finishes even if a deploy kills the
   // process running it (sync/pendingRebuilds); the page doesn't wait for it.
-  var flags = [];
+  const flags = [];
 
   if (changes.indexOf("permalink") > -1) flags.push("resave");
 

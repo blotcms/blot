@@ -1,6 +1,6 @@
 describe("helper/transformer/ownHost", function () {
-  var ownHost = require("../ownHost");
-  var config = require("../../../config");
+  const ownHost = require("../ownHost");
+  const config = require("../../../config");
 
   describe("hostnames", function () {
     it("includes the custom domain, stripped of a leading www.", function () {
@@ -28,7 +28,7 @@ describe("helper/transformer/ownHost", function () {
   });
 
   describe("resolve", function () {
-    var ownHostnames = ownHost.hostnames({
+    const ownHostnames = ownHost.hostnames({
       domain: "example.com",
       handle: "foo",
     });

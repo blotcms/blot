@@ -42,21 +42,21 @@ async function build() {
       // A line ending in a period puts its site in group 1, the rest are in
       // group 0. The people lists show the two groups in equal numbers
       // (documentation/featured/mix.js)
-      var group = /\.\s*$/.test(line) ? 1 : 0;
+      const group = /\.\s*$/.test(line) ? 1 : 0;
       line = line.replace(/\.\s*$/, "");
-      var words = line.split(" ");
-      var link = "https://" + words[0];
-      var rest = words.slice(1).join(" ");
-      var parts = rest.split(",").map((p) => p.trim());
-      var name = parts[0];
-      var tenureStartYear = null;
-      var bioPart = parts.slice(1).join(", ");
+      const words = line.split(" ");
+      const link = "https://" + words[0];
+      const rest = words.slice(1).join(" ");
+      const parts = rest.split(",").map((p) => p.trim());
+      const name = parts[0];
+      let tenureStartYear = null;
+      let bioPart = parts.slice(1).join(", ");
       if (parts.length >= 2 && /^\d{4}$/.test(parts[parts.length - 1])) {
         tenureStartYear = parseInt(parts[parts.length - 1], 10);
         bioPart = parts.slice(1, -1).join(", ");
       }
-      var bio = tidy(bioPart);
-      var host = toUnicode(parse(link).host);
+      const bio = tidy(bioPart);
+      const host = toUnicode(parse(link).host);
 
       if (!avatars.find((i) => i.startsWith(host)))
         throw new Error("Missing avatar for " + host);
@@ -82,7 +82,7 @@ async function build() {
   );
 
   // remove the avatars without a corresponding site
-  for (let avatar of missingAvatars) {
+  for (const avatar of missingAvatars) {
     console.log("Removing avatar without corresponding site", avatar);
     await fs.remove(join(avatarDirectory, avatar));
   }
@@ -174,7 +174,7 @@ async function generateImages(sites) {
   );
   const generatedImages = new Set();
 
-  for (let site of sites) {
+  for (const site of sites) {
     const filename = site.host + ".jpg";
     const path = join(outputDirectory, filename);
     await sharp(site.avatar)

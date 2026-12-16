@@ -1,28 +1,28 @@
-var client = require("../client");
-var email = require("../../helper/email");
-var overdueSince = require("./overdueSince");
-var key = require("./key");
-var deletionDates = require("./deletionDates");
-var paypalOverdue = require("./paypalOverdue");
+const client = require("../client");
+const email = require("../../helper/email");
+const overdueSince = require("./overdueSince");
+const key = require("./key");
+const deletionDates = require("./deletionDates");
+const paypalOverdue = require("./paypalOverdue");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // How long after a renewal falls overdue the reminder goes out. The first
 // email (OVERDUE, or CONFIRM_PAYMENT when the bank wants 3D Secure) goes out
 // straight away.
-var AFTER_MS = 7 * DAY_MS;
+const AFTER_MS = 7 * DAY_MS;
 
 // The least notice of its closure an overdue account gets: Blot closes it no
 // sooner than this after the reminder, which gives that date
-var NOTICE_MS = 7 * DAY_MS;
+const NOTICE_MS = 7 * DAY_MS;
 
 // Longer than an invoice stays open before Blot closes the account. The
 // claim's value is when the reminder was sent, in ms.
-var CLAIM_SECONDS = 90 * 24 * 60 * 60;
+const CLAIM_SECONDS = 90 * 24 * 60 * 60;
 
 // "your site", "your sites", or null when the account has no sites
 function sites(user) {
-  var count = (user.blogs && user.blogs.length) || 0;
+  const count = (user.blogs && user.blogs.length) || 0;
   if (!count) return null;
   return count === 1 ? "your site" : "your sites";
 }
@@ -33,15 +33,15 @@ function sites(user) {
 async function sentAt(uid, invoiceId, now) {
   now = now || Date.now();
 
-  var claim = key.overdueReminderEmail(uid, invoiceId);
-  var value = await client.get(claim);
+  const claim = key.overdueReminderEmail(uid, invoiceId);
+  const value = await client.get(claim);
 
   if (!value) return null;
 
-  var sent = parseInt(value, 10);
+  const sent = parseInt(value, 10);
   if (sent > 1) return sent;
 
-  var ttl = await client.pTTL(claim);
+  const ttl = await client.pTTL(claim);
   if (ttl < 0) return null;
 
   return now - (CLAIM_SECONDS * 1000 - ttl);
@@ -59,7 +59,7 @@ async function allowsClosure(user, overdue, now) {
 
   if (user.subscription && user.subscription.cancel_at_period_end) return true;
 
-  var sent = await sentAt(user.uid, overdue.invoiceId, now);
+  const sent = await sentAt(user.uid, overdue.invoiceId, now);
 
   return Boolean(sent && sent + NOTICE_MS <= now);
 }
@@ -76,12 +76,12 @@ async function send(user, now) {
   // A PayPal customer behind on payments: the first email too, in case
   // PayPal's webhook never brought it, then the reminder a week after it
   if (paypalOverdue.episode(user || {})) {
-    var first = await paypalOverdue.sendFirst(user, now);
-    var reminded = await paypalOverdue.sendReminder(user, now);
+    const first = await paypalOverdue.sendFirst(user, now);
+    const reminded = await paypalOverdue.sendReminder(user, now);
     return first || reminded;
   }
 
-  var subscription = user && user.subscription;
+  const subscription = user && user.subscription;
 
   if (!overdueSince.overdueStatus(user)) return false;
 
@@ -92,13 +92,13 @@ async function send(user, now) {
   )
     return false;
 
-  var invoice = await overdueSince.openInvoice(user);
+  const invoice = await overdueSince.openInvoice(user);
 
   if (!invoice || now - invoice.overdueAt * 1000 < AFTER_MS) return false;
 
-  var claim = key.overdueReminderEmail(user.uid, invoice.id);
+  const claim = key.overdueReminderEmail(user.uid, invoice.id);
 
-  var claimed = await client.set(claim, String(now), {
+  const claimed = await client.set(claim, String(now), {
     NX: true,
     EX: CLAIM_SECONDS,
   });

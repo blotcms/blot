@@ -1,5 +1,5 @@
 describe("sync/update/drafts", function () {
-  var drafts = require("../update/drafts");
+  const drafts = require("../update/drafts");
 
   it("isDraft and isPreview return promises without a callback", async function () {
     expect(await drafts.isDraft("blog-id", "/[draft] hello.txt")).toBe(true);

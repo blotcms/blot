@@ -1,6 +1,6 @@
-var set = require("./set");
-var clfdate = require("../../helper/clfdate");
-var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
+const set = require("./set");
+const clfdate = require("../../helper/clfdate");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
 // Render caches are keyed on the blog's cacheID and never expire, so a bump
 // rejected because Redis is unavailable (or frozen for a host cutover) would
@@ -8,11 +8,11 @@ var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 // those in the background for about a minute. The promise settles after the
 // first attempt, rejecting with its error, so callers aren't held open;
 // onRetried fires if a later attempt succeeds. Any other error is not retried.
-var RETRY_MS = 5 * 1000;
-var RETRY_FOR_MS = 60 * 1000;
+const RETRY_MS = 5 * 1000;
+const RETRY_FOR_MS = 60 * 1000;
 
 module.exports = async function bumpCacheID(blogID, onRetried) {
-  var startedAt = Date.now();
+  const startedAt = Date.now();
 
   try {
     await set(blogID, { cacheID: Date.now() });
@@ -22,7 +22,7 @@ module.exports = async function bumpCacheID(blogID, onRetried) {
   }
 
   function retry(err) {
-    var givingUp = Date.now() - startedAt >= RETRY_FOR_MS;
+    const givingUp = Date.now() - startedAt >= RETRY_FOR_MS;
 
     console.error(
       clfdate(),
@@ -36,7 +36,7 @@ module.exports = async function bumpCacheID(blogID, onRetried) {
 
     if (givingUp) return;
 
-    var timeout = setTimeout(async function () {
+    const timeout = setTimeout(async function () {
       try {
         await set(blogID, { cacheID: Date.now() });
       } catch (err) {

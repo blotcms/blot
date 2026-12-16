@@ -1,12 +1,12 @@
-var plans = require("../plans");
+const plans = require("../plans");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
-var ONE_MONTH_MS = 30 * DAY_MS;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ONE_MONTH_MS = 30 * DAY_MS;
 
 // The furthest before a PayPal failure the missed payment's due date is
 // trusted (see paypalOverdueStartedAtMs): PayPal's retries of one missed
 // payment span about ten days
-var DUE_BEFORE_FAILURE_MS = 15 * DAY_MS;
+const DUE_BEFORE_FAILURE_MS = 15 * DAY_MS;
 
 function toMs(value) {
   if (!value) return null;
@@ -19,7 +19,7 @@ function toMs(value) {
   }
 
   if (typeof value === "string") {
-    var parsed = Date.parse(value);
+    const parsed = Date.parse(value);
     return Number.isNaN(parsed) ? null : parsed;
   }
 
@@ -29,7 +29,7 @@ function toMs(value) {
 function resolvePaypalIntervalMs(paypal) {
   if (!paypal || !paypal.plan_id) return null;
 
-  var plan = plans.fromPaypal(paypal.plan_id);
+  const plan = plans.fromPaypal(paypal.plan_id);
   return plan ? plan.intervalMs : null;
 }
 
@@ -40,14 +40,14 @@ function resolvePaypalIntervalMs(paypal) {
 function stripePeriodEndAtMs(subscription) {
   if (!subscription) return null;
 
-  var item =
+  const item =
     subscription.items && subscription.items.data && subscription.items.data[0];
 
-  var periodEnd = toMs(
+  const periodEnd = toMs(
     subscription.current_period_end || (item && item.current_period_end)
   );
 
-  var endedAt =
+  const endedAt =
     subscription.status === "canceled" ? toMs(subscription.ended_at) : null;
 
   if (endedAt && (!periodEnd || endedAt < periodEnd)) return endedAt;
@@ -62,27 +62,27 @@ function paypalPeriodEndAtMs(paypal) {
   // paid period ends (dashboard/account/restart-paypal), so until it has
   // taken a payment it is paid up to its start, even cancelled before then
   // and after that date has passed
-  var startMs = toMs(paypal.start_time);
-  var endMs = paypalBilledUntilMs(paypal);
-  var paid = paypal.billing_info && paypal.billing_info.last_payment;
+  const startMs = toMs(paypal.start_time);
+  const endMs = paypalBilledUntilMs(paypal);
+  const paid = paypal.billing_info && paypal.billing_info.last_payment;
   if (startMs && !paid && !(endMs && endMs > startMs)) return startMs;
 
   return endMs;
 }
 
 function paypalBilledUntilMs(paypal) {
-  var nextBilling = toMs(
+  const nextBilling = toMs(
     paypal.billing_info && paypal.billing_info.next_billing_time
   );
   if (nextBilling) return nextBilling;
 
-  var lastPayment = toMs(
+  const lastPayment = toMs(
     paypal.billing_info &&
       paypal.billing_info.last_payment &&
       paypal.billing_info.last_payment.time
   );
 
-  var intervalMs = resolvePaypalIntervalMs(paypal);
+  const intervalMs = resolvePaypalIntervalMs(paypal);
   if (lastPayment && intervalMs) return lastPayment + intervalMs;
 
   return toMs(paypal.status_update_time);
@@ -90,7 +90,7 @@ function paypalBilledUntilMs(paypal) {
 
 // Stripe statuses of a subscription Stripe is still running or collecting
 // for: while it has one, the Stripe subscription is the customer's plan
-var STRIPE_LIVE = ["active", "trialing", "past_due", "unpaid"];
+const STRIPE_LIVE = ["active", "trialing", "past_due", "unpaid"];
 
 function stripeIsLive(stripe) {
   return Boolean(stripe && STRIPE_LIVE.indexOf(stripe.status) > -1);
@@ -102,10 +102,10 @@ function stripeIsLive(stripe) {
 // old, cancelled Stripe record). The suspended one is overdue, not
 // cancelled through the old Stripe period.
 function paypalTakesOver(user) {
-  var paypal = user && user.paypal;
+  const paypal = user && user.paypal;
   if (!paypal || !paypal.status) return false;
 
-  var status = String(paypal.status).toUpperCase();
+  const status = String(paypal.status).toUpperCase();
   if (status === "ACTIVE") return true;
 
   return (
@@ -119,10 +119,10 @@ function paypalTakesOver(user) {
 // leftover PayPal record is history, and PayPal only takes over from Stripe
 // as paypalTakesOver says (the same rule as models/user/extend)
 function paypalIsCurrent(user) {
-  var paypal = user && user.paypal;
+  const paypal = user && user.paypal;
   if (!paypal || !paypal.status) return false;
 
-  var stripe = user.subscription;
+  const stripe = user.subscription;
   return paypalTakesOver(user) || !(stripe && stripe.customer);
 }
 
@@ -142,28 +142,28 @@ function paypalIsCurrent(user) {
 function paypalOverdueStartedAtMs(paypal) {
   if (!paypal || !paypal.status) return null;
 
-  var status = String(paypal.status).toUpperCase();
+  const status = String(paypal.status).toUpperCase();
   if (status !== "ACTIVE" && status !== "SUSPENDED") return null;
 
-  var billing = paypal.billing_info || {};
-  var failed = toMs(
+  const billing = paypal.billing_info || {};
+  const failed = toMs(
     billing.last_failed_payment && billing.last_failed_payment.time
   );
-  var paid = toMs(billing.last_payment && billing.last_payment.time);
-  var failures = parseInt(billing.failed_payments_count, 10) || 0;
-  var outstanding = parseFloat(
+  const paid = toMs(billing.last_payment && billing.last_payment.time);
+  const failures = parseInt(billing.failed_payments_count, 10) || 0;
+  const outstanding = parseFloat(
     billing.outstanding_balance && billing.outstanding_balance.value
   );
 
-  var behind =
+  const behind =
     failures > 0 ||
     (failed && (!paid || failed > paid)) ||
     (status === "SUSPENDED" && outstanding > 0);
 
   if (!behind) return null;
 
-  var intervalMs = resolvePaypalIntervalMs(paypal);
-  var due = paid && intervalMs ? paid + intervalMs : null;
+  const intervalMs = resolvePaypalIntervalMs(paypal);
+  const due = paid && intervalMs ? paid + intervalMs : null;
 
   if (due && failed)
     return Math.min(failed, Math.max(due, failed - DUE_BEFORE_FAILURE_MS));
@@ -179,7 +179,7 @@ function shouldDisableFromStripeSubscription(subscription, now) {
   if (subscription.status === "canceled") return true;
 
   if (subscription.cancel_at_period_end) {
-    var periodEnd = stripePeriodEndAtMs(subscription);
+    const periodEnd = stripePeriodEndAtMs(subscription);
     return Boolean(periodEnd && periodEnd <= now);
   }
 
@@ -191,7 +191,7 @@ function shouldDisableFromPaypalSubscription(paypal, now) {
 
   if (!paypal || !paypal.status) return false;
 
-  var status = paypal.status.toUpperCase();
+  const status = paypal.status.toUpperCase();
   if (status === "EXPIRED") return true;
 
   // A subscription PayPal suspended for missed payments is overdue, like a
@@ -202,28 +202,28 @@ function shouldDisableFromPaypalSubscription(paypal, now) {
 
   if (status !== "CANCELLED") return false;
 
-  var periodEnd = paypalPeriodEndAtMs(paypal);
+  const periodEnd = paypalPeriodEndAtMs(paypal);
   return Boolean(periodEnd && periodEnd <= now);
 }
 
 function cancellationDetails(user, now) {
   now = now || Date.now();
 
-  var stripe = user && user.subscription;
-  var paypal = user && user.paypal;
+  const stripe = user && user.subscription;
+  const paypal = user && user.paypal;
 
-  var stripePeriodEnd = stripePeriodEndAtMs(stripe);
-  var stripeStatus = stripe && stripe.status;
-  var stripeIsActiveStatus =
+  const stripePeriodEnd = stripePeriodEndAtMs(stripe);
+  const stripeStatus = stripe && stripe.status;
+  const stripeIsActiveStatus =
     stripeStatus === "active" || stripeStatus === "trialing";
-  var stripeActive =
+  const stripeActive =
     Boolean(stripe && stripeIsActiveStatus) &&
     (!stripePeriodEnd || stripePeriodEnd > now);
 
-  var paypalStatus = paypal && paypal.status && paypal.status.toUpperCase();
+  const paypalStatus = paypal && paypal.status && paypal.status.toUpperCase();
   // Suspended for missed payments, once it has taken over from Stripe, is
   // overdue rather than cancelled (see overdueDetails)
-  var paypalActive = paypalTakesOver(user);
+  const paypalActive = paypalTakesOver(user);
 
   if (stripeActive || paypalActive) {
     return {
@@ -234,10 +234,10 @@ function cancellationDetails(user, now) {
     };
   }
 
-  var cancellationCandidates = [];
+  const cancellationCandidates = [];
 
   if (stripe) {
-    var stripeCancelled =
+    const stripeCancelled =
       stripe.status === "canceled" || stripe.cancel_at_period_end;
 
     if (stripeCancelled) {
@@ -251,10 +251,10 @@ function cancellationDetails(user, now) {
   }
 
   if (paypalStatus) {
-    var paypalPeriodEnd = paypalPeriodEndAtMs(paypal);
+    const paypalPeriodEnd = paypalPeriodEndAtMs(paypal);
     // Suspended for missed payments is overdue, not cancelled: see
     // overdueDetails
-    var cancelled =
+    const cancelled =
       paypalStatus === "CANCELLED" ||
       paypalStatus === "EXPIRED" ||
       (paypalStatus === "SUSPENDED" && !paypalOverdueStartedAtMs(paypal));
@@ -294,7 +294,7 @@ function cancellationDetails(user, now) {
 function isFirstPeriod(user, now) {
   now = now || Date.now();
 
-  var startMs =
+  const startMs =
     toMs(user && user.paypal && user.paypal.start_time) ||
     toMs(user && user.subscription && user.subscription.created) ||
     toMs(user && user.subscription && user.subscription.current_period_start);
@@ -307,7 +307,7 @@ function deletionDue(user, now, graceMs) {
   now = now || Date.now();
   graceMs = typeof graceMs === "number" ? graceMs : ONE_MONTH_MS;
 
-  var details = cancellationDetails(user, now);
+  const details = cancellationDetails(user, now);
   if (!details.cancelled || !details.periodEndedAt) return false;
 
   return details.periodEndedAt + graceMs <= now;
@@ -320,14 +320,14 @@ function deletionDue(user, now, graceMs) {
 function cancelledPeriodEndAtMs(user, now) {
   now = now || Date.now();
 
-  var details = cancellationDetails(user, now);
+  const details = cancellationDetails(user, now);
   if (details.cancelled) return details.periodEndedAt || null;
 
-  var stripe = user && user.subscription;
+  const stripe = user && user.subscription;
   if (stripe && stripe.cancel_at_period_end && stripe.status !== "canceled")
     return stripePeriodEndAtMs(stripe);
 
-  var paypal = user && user.paypal;
+  const paypal = user && user.paypal;
   if (paypal && String(paypal.status).toUpperCase() === "CANCELLED")
     return paypalPeriodEndAtMs(paypal);
 
@@ -340,7 +340,7 @@ function cancelledPeriodEndAtMs(user, now) {
 // is deleted a month after that (see overdueDetails). Null when neither
 // applies.
 function cancelledSchedule(user, now) {
-  var periodEnd = cancelledPeriodEndAtMs(user, now);
+  const periodEnd = cancelledPeriodEndAtMs(user, now);
   if (!periodEnd) return null;
 
   return { closesAt: periodEnd, deletesAt: periodEnd + ONE_MONTH_MS };
@@ -362,7 +362,7 @@ function paypalOverdueSince(user) {
   return paypalOverdueStartedAtMs(user.paypal);
 }
 
-var NOT_OVERDUE = {
+const NOT_OVERDUE = {
   overdue: false,
   startedAt: null,
   phase: null,
@@ -379,13 +379,13 @@ var NOT_OVERDUE = {
 function overdueDetails(user, now, startedAtMs, paypalStartedAtMs) {
   now = now || Date.now();
 
-  var stripe = user && user.subscription;
-  var startedAt = null;
+  const stripe = user && user.subscription;
+  let startedAt = null;
 
   if (stripe && (stripe.status === "past_due" || stripe.status === "unpaid"))
     startedAt = startedAtMs || stripePeriodEndAtMs(stripe);
 
-  var provider = startedAt && startedAt <= now ? "stripe" : null;
+  let provider = startedAt && startedAt <= now ? "stripe" : null;
 
   // Not once Stripe has taken over: a Stripe subscription that isn't
   // overdue means the PayPal record is history
@@ -398,8 +398,8 @@ function overdueDetails(user, now, startedAtMs, paypalStartedAtMs) {
 
   if (!startedAt || startedAt > now) return Object.assign({}, NOT_OVERDUE);
 
-  var elapsed = now - startedAt;
-  var phase = "grace_active";
+  const elapsed = now - startedAt;
+  let phase = "grace_active";
 
   if (elapsed >= 2 * ONE_MONTH_MS) phase = "deletion_flow";
   else if (elapsed >= ONE_MONTH_MS) phase = "disabled_grace";

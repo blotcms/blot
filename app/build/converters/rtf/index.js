@@ -1,12 +1,12 @@
-var folder = require("../../../storage/folder");
-var ensure = require("../../../helper/ensure");
-var time = require("../../../helper/time");
-var extname = require("path").extname;
-var Metadata = require("../../metadata");
-var cheerio = require("cheerio");
-var extend = require("../../../helper/extend");
-var convert = require("./convert");
-var folderStat = require("../folderStat");
+const folder = require("../../../storage/folder");
+const ensure = require("../../../helper/ensure");
+const time = require("../../../helper/time");
+const extname = require("path").extname;
+const Metadata = require("../../metadata");
+const cheerio = require("cheerio");
+const extend = require("../../../helper/extend");
+const convert = require("./convert");
+const folderStat = require("../folderStat");
 
 function is(path) {
   return [".rtf"].indexOf(extname(path).toLowerCase()) > -1;
@@ -17,7 +17,7 @@ async function read(blog, path) {
 
   time("stat");
 
-  var stat;
+  let stat;
 
   try {
     stat = await folderStat(blog.id, path);
@@ -27,7 +27,7 @@ async function read(blog, path) {
 
   time("readFile");
 
-  var buffer;
+  let buffer;
 
   try {
     buffer = await folder.read(blog.id, path);
@@ -35,27 +35,27 @@ async function read(blog, path) {
     time.end("readFile");
   }
 
-  var text = buffer.toString("utf-8");
+  const text = buffer.toString("utf-8");
 
-  var html = await convert(blog, text, path);
-  var metadata = {};
-  var $ = cheerio.load(html, { decodeEntities: false }, false);
+  let html = await convert(blog, text, path);
+  const metadata = {};
+  const $ = cheerio.load(html, { decodeEntities: false }, false);
 
   $("p").each(function (i) {
     if (i === 0 && $(this).prev().length) {
       return false;
     }
 
-    var text = $(this).text();
+    const text = $(this).text();
 
     if (text.indexOf(":") === -1) return false;
 
-    var key = text.slice(0, text.indexOf(":"));
+    const key = text.slice(0, text.indexOf(":"));
 
     // Key has space
     if (/\s/.test(key.trim())) return false;
 
-    var parsed = Metadata(text);
+    const parsed = Metadata(text);
 
     if (parsed.html === text) return false;
 
@@ -70,9 +70,9 @@ async function read(blog, path) {
 
   html = $.html().trim();
 
-  var metadataString = "<!--";
+  let metadataString = "<!--";
 
-  for (var i in metadata) metadataString += "\n" + i + ": " + metadata[i];
+  for (const i in metadata) metadataString += "\n" + i + ": " + metadata[i];
 
   if (metadataString !== "<!--") {
     metadataString += "\n-->\n";

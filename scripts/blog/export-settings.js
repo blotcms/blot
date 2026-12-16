@@ -6,10 +6,10 @@
 //   node scripts/blog/export-settings <blog ID>
 
 // Blog.get rather than scripts/get/blog, which mints a dashboard login token
-var Blog = require("../../app/models/blog");
-var scheme = require("../../app/models/blog/scheme");
+const Blog = require("../../app/models/blog");
+const scheme = require("../../app/models/blog/scheme");
 
-var EXCLUDED = [
+const EXCLUDED = [
   "handle",
   "domain",
   "client",
@@ -41,7 +41,7 @@ async function main() {
     return process.exit(1);
   }
 
-  var settings = {};
+  const settings = {};
 
   scheme.WRITEABLE.forEach(function (key) {
     if (EXCLUDED.indexOf(key) === -1 && blog[key] !== undefined)

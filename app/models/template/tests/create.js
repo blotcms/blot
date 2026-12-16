@@ -1,9 +1,9 @@
 describe("template", function () {
   require("./setup")();
 
-  var create = require("../index").create;
-  var getTemplateList = require("../index").getTemplateList;
-  var makeID = require("../index").makeID;
+  const create = require("../index").create;
+  const getTemplateList = require("../index").getTemplateList;
+  const makeID = require("../index").makeID;
 
   it("creates a template", async function () {
     await create(this.blog.id, "template", {});
@@ -15,7 +15,7 @@ describe("template", function () {
   // a locally edited copy is read back from its folder as another template
   // and overwrites it. The stored slug must always round-trip to the id.
   it("keeps the stored slug in step with the id", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     // A slug long enough that makeID's 30-character truncation shortens it,
     // deliberately unrelated to the name so the two cannot coincide.
@@ -32,8 +32,8 @@ describe("template", function () {
   // still resolve to the template's id or every folder sync would treat it
   // as a different template.
   it("leaves a folder-name slug which already resolves to the id untouched", async function () {
-    var blogID = this.blog.id;
-    var folderName = "My Local Theme";
+    const blogID = this.blog.id;
+    const folderName = "My Local Theme";
 
     const template = await create(blogID, folderName, {
       slug: folderName,
@@ -65,8 +65,8 @@ describe("template", function () {
   });
 
   it("creates a template whose name contains a slash", async function () {
-    var test = this;
-    var name = "template/folder";
+    const test = this;
+    const name = "template/folder";
     await create(test.blog.id, name, {});
     const templates = await getTemplateList(test.blog.id);
 
@@ -78,8 +78,8 @@ describe("template", function () {
   });
 
   it("creates multiple templates in parallel", async function () {
-    var test = this;
-    var templateNames = [];
+    const test = this;
+    const templateNames = [];
 
     while (templateNames.length < 1000)
       templateNames.push(test.fake.random.uuid());
@@ -99,8 +99,8 @@ describe("template", function () {
   });
 
   it("returns an error if you try to create a template which already exists", async function () {
-    var name = "template";
-    var test = this;
+    const name = "template";
+    const test = this;
     await create(this.blog.id, name, {});
     let err;
     try {
@@ -113,26 +113,24 @@ describe("template", function () {
   });
 
   it("creates a template from an existing template", async function () {
-    var test = this;
-    var blogID = test.blog.id;
-    var original = "template";
-    var cloned = Date.now().toString(); // prevents same name as original
-    var description = "A test template description";
-    var originalTemplate, clonedTemplate;
-
+    const test = this;
+    const blogID = test.blog.id;
+    const original = "template";
+    const cloned = Date.now().toString(); // prevents same name as original
+    const description = "A test template description";
     await create(blogID, original, {
       locals: { description: description },
     });
 
     let templates = await getTemplateList(test.blog.id);
-    originalTemplate = templates.filter(function (template) {
+    const originalTemplate = templates.filter(function (template) {
       return template.name === original;
     })[0];
 
     await create(blogID, cloned, { cloneFrom: originalTemplate.id });
 
     templates = await getTemplateList(test.blog.id);
-    clonedTemplate = templates.filter(function (template) {
+    const clonedTemplate = templates.filter(function (template) {
       return template.name === cloned;
     })[0];
 

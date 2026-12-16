@@ -226,12 +226,12 @@ An IIFE exposing:
 
 | Export | Description |
 |---|---|
-| `isDraft(blogID, path, cb)` | `true` if the filename has a `[draft]` prefix or the path is inside `/drafts/` (and is not itself a preview). |
-| `isPreview(blogID, path, cb)` | `true` if the file ends in `.preview.html`, starts with `[preview]`, or contains `<meta data-blot-document="preview-container"/>`. |
+| `isDraft(blogID, path)` | Resolves `true` if the filename has a `[draft]` prefix or the path is inside `/drafts/` (and is not itself a preview). |
+| `isPreview(blogID, path)` | Resolves `true` if the file ends in `.preview.html`, starts with `[preview]`, or contains `<meta data-blot-document="preview-container"/>`. |
 | `previewPath(filePath)` | Returns the expected path of the preview file for a given draft path. |
-| `previewFile(handle, path, cb)` | Renders the preview wrapper HTML for a draft at `path`. |
+| `previewFile(handle, path)` | Resolves to the preview wrapper HTML for a draft at `path`. |
 | `viewURL(handle, filePath)` | Constructs the full URL for a draft preview. |
-| `injectScript(html, filePath, cb)` | Inserts the SSE stream script tag into the `<head>` of a rendered page. |
+| `injectScript(html, filePath)` | Inserts the SSE stream script tag into the `<head>` of a rendered page. Resolves to `{ html, bodyHTML }` and never rejects. |
 | `viewRoute` | Route pattern: `/draft/view/*` |
 | `streamRoute` | Route pattern: `/draft/stream/*` |
 

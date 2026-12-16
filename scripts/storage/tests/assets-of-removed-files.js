@@ -1,23 +1,23 @@
 describe("scripts/storage/assets-of-removed-files", function () {
-  var assets = require("../../../app/storage/assets");
-  var folder = require("../../../app/storage/folder");
-  var hash = require("../../../app/helper/hash");
-  var client = require("../../../app/models/client");
-  var Keys = require("../../../app/helper/transformer/keys");
-  var Entries = require("../../../app/models/entries");
-  var Entry = require("../../../app/models/entry");
-  var { cleanBlog } = require("../assets-of-removed-files");
+  const assets = require("../../../app/storage/assets");
+  const folder = require("../../../app/storage/folder");
+  const hash = require("../../../app/helper/hash");
+  const client = require("../../../app/models/client");
+  const Keys = require("../../../app/helper/transformer/keys");
+  const Entries = require("../../../app/models/entries");
+  const Entry = require("../../../app/models/entry");
+  const { cleanBlog } = require("../assets-of-removed-files");
 
   global.test.blog();
 
-  var TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
+  const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
 
   async function names(blogID) {
     return (await assets.list(blogID, "_assets")).sort();
   }
 
   beforeEach(async function () {
-    var id = this.blog.id;
+    const id = this.blog.id;
 
     await folder.write(id, "/Kept.docx", "x");
     await folder.write(id, "/Folder/Mixed Case.docx", "x");
@@ -30,7 +30,7 @@ describe("scripts/storage/assets-of-removed-files", function () {
       stale: hash("/Gone.docx"),
     };
 
-    for (var name of Object.values(this.hashes))
+    for (const name of Object.values(this.hashes))
       await assets.write(id, "_assets/" + name + "/image.png", "png");
 
     // a directory which isn't a hash isn't ours
@@ -38,8 +38,8 @@ describe("scripts/storage/assets-of-removed-files", function () {
   });
 
   it("writes nothing in report mode", async function () {
-    var before = await names(this.blog.id);
-    var result = await cleanBlog(this.blog.id, false, Date.now() + TWO_DAYS);
+    const before = await names(this.blog.id);
+    const result = await cleanBlog(this.blog.id, false, Date.now() + TWO_DAYS);
 
     expect(result.stale).toBe(1);
     expect(result.objects).toBe(1);
@@ -47,8 +47,8 @@ describe("scripts/storage/assets-of-removed-files", function () {
   });
 
   it("deletes an unmatched directory and keeps the others", async function () {
-    var result = await cleanBlog(this.blog.id, true, Date.now() + TWO_DAYS);
-    var remaining = await names(this.blog.id);
+    const result = await cleanBlog(this.blog.id, true, Date.now() + TWO_DAYS);
+    const remaining = await names(this.blog.id);
 
     expect(result.stale).toBe(1);
     expect(remaining).not.toContain(this.hashes.stale);
@@ -58,14 +58,14 @@ describe("scripts/storage/assets-of-removed-files", function () {
 
   it("keeps a directory whose source differs only by case or normalization", async function () {
     await cleanBlog(this.blog.id, true, Date.now() + TWO_DAYS);
-    var remaining = await names(this.blog.id);
+    const remaining = await names(this.blog.id);
 
     expect(remaining).toContain(this.hashes.lower);
     expect(remaining).toContain(this.hashes.unicode);
   });
 
   it("keeps a directory newer than a day", async function () {
-    var result = await cleanBlog(this.blog.id, true);
+    const result = await cleanBlog(this.blog.id, true);
 
     expect(result.stale).toBe(0);
     expect(result.recent).toBe(1);
@@ -73,9 +73,9 @@ describe("scripts/storage/assets-of-removed-files", function () {
   });
 
   it("matches a folder key with a space, a % and a CJK character", async function () {
-    var id = this.blog.id;
-    var path = "/My Notes 100% 日本語.docx";
-    var directory = hash(path);
+    const id = this.blog.id;
+    const path = "/My Notes 100% 日本語.docx";
+    const directory = hash(path);
 
     await folder.write(id, path, "x");
     await assets.write(id, "_assets/" + directory + "/image.png", "png");
@@ -86,9 +86,9 @@ describe("scripts/storage/assets-of-removed-files", function () {
   });
 
   it("keeps a directory an entry still links, but not one only a deleted entry links", async function () {
-    var id = this.blog.id;
-    var linked = hash("/copy-of-a-file.docx");
-    var forgotten = hash("/deleted-entry-file.docx");
+    const id = this.blog.id;
+    const linked = hash("/copy-of-a-file.docx");
+    const forgotten = hash("/deleted-entry-file.docx");
 
     await assets.write(id, "_assets/" + linked + "/image.png", "png");
     await assets.write(id, "_assets/" + forgotten + "/image.png", "png");
@@ -99,8 +99,8 @@ describe("scripts/storage/assets-of-removed-files", function () {
       { deleted: true, html: '<img src="/_assets/' + forgotten + '/a.png">' },
     ]);
 
-    var result = await cleanBlog(id, true, Date.now() + TWO_DAYS);
-    var remaining = await names(id);
+    const result = await cleanBlog(id, true, Date.now() + TWO_DAYS);
+    const remaining = await names(id);
 
     expect(result.referenced).toBe(1);
     expect(remaining).toContain(linked);
@@ -108,25 +108,25 @@ describe("scripts/storage/assets-of-removed-files", function () {
   });
 
   it("skips a blog whose folder listing has no files", async function () {
-    var id = this.blog.id;
+    const id = this.blog.id;
 
     await folder.remove(id, "/Kept.docx");
     await folder.remove(id, "/Folder");
     await folder.remove(id, "/café.docx".normalize("NFD"));
 
-    var before = await names(id);
-    var result = await cleanBlog(id, true, Date.now() + TWO_DAYS);
+    const before = await names(id);
+    const result = await cleanBlog(id, true, Date.now() + TWO_DAYS);
 
     expect(result.skipped).toBe(1);
     expect(await names(id)).toEqual(before);
   });
 
   it("deletes the cached conversions which name a deleted directory, and no others", async function () {
-    var id = this.blog.id;
-    var doomed = Keys(id, "img-converter");
-    var kept = Keys(id, "img-converter");
-    var content = doomed.content("c1");
-    var other = kept.content("c2");
+    const id = this.blog.id;
+    const doomed = Keys(id, "img-converter");
+    const kept = Keys(id, "img-converter");
+    const content = doomed.content("c1");
+    const other = kept.content("c2");
 
     await client.set(
       content,

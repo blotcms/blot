@@ -1,11 +1,11 @@
-var config = require("../../app/config");
-var Delete = require("../../app/dashboard/account/delete");
-var get = require("../get/user");
-var getConfirmation = require("../util/getConfirmation");
-var colors = require("colors");
-var Blog = require("../../app/models/blog");
-var each = require("../each/user");
-var moment = require("moment");
+const config = require("../../app/config");
+const Delete = require("../../app/dashboard/account/delete");
+const get = require("../get/user");
+const getConfirmation = require("../util/getConfirmation");
+const colors = require("colors");
+const Blog = require("../../app/models/blog");
+const each = require("../each/user");
+const moment = require("moment");
 
 async function getUser(identifier) {
   const { user } = await get(identifier);
@@ -14,23 +14,23 @@ async function getUser(identifier) {
 
 // Runs one of the Delete steps and records its outcome, so the next step
 // still runs when this one fails (what async.reflect did).
-function reflectStep(step, req, res) {
-  return new Promise(function (resolve) {
-    step(req, res, function (err) {
-      if (err) return resolve({ error: err });
-      resolve({ value: undefined });
-    });
-  });
+async function reflectStep(step, req) {
+  try {
+    await step(req);
+    return { value: undefined };
+  } catch (error) {
+    return { error };
+  }
 }
 
 async function main(user) {
-  var blogs = await Promise.all(
+  const blogs = await Promise.all(
     (user.blogs || []).map(function (blogID) {
       return Blog.get({ id: blogID });
     })
   );
 
-  var message = [
+  const message = [
     "Do you want to delete account " + colors.red(user.email) + "?",
   ];
 
@@ -71,24 +71,23 @@ async function main(user) {
     message.push("- No blogs to delete");
   }
 
-  var yes = await getConfirmation(message.join("\n"));
+  const yes = await getConfirmation(message.join("\n"));
 
   if (!yes) {
     console.log("\nDid not delete " + user.email);
     return;
   }
 
-  var req = { user: user, blogs: blogs };
-  var res = {};
+  const req = { user: user, blogs: blogs };
 
-  var results = [];
+  const results = [];
 
   for (const step of [
     Delete.exports.subscription,
     Delete.exports.blogs,
     Delete.exports.user,
   ]) {
-    results.push(await reflectStep(step, req, res));
+    results.push(await reflectStep(step, req));
   }
 
   console.log();
@@ -133,7 +132,7 @@ async function run() {
     console.log("Search complete!");
     process.exit();
   } else {
-    var user = await getUser(process.argv[2]);
+    const user = await getUser(process.argv[2]);
     await main(user);
     process.exit();
   }

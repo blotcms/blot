@@ -1,6 +1,4 @@
-const fs = require("fs");
-const vm = require("vm");
-const { dirname, resolve } = require("path");
+const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 
 // util/fetchDoc.js with Google, the bucket, the folder and Redis stubbed
 describe("google drive fetchDoc", function () {
@@ -50,28 +48,16 @@ describe("google drive fetchDoc", function () {
           state.files.has(path) ? { sha1: String(state.files.get(path)) } : {},
       },
     };
-    const module = { exports: {} };
-    vm.runInNewContext(fs.readFileSync(file, "utf8"), {
-      module,
-      exports: module.exports,
-      console: { log() {}, error() {} },
-      Buffer,
-      AbortController,
-      setTimeout,
-      clearTimeout,
-      fetch: async (uri) => {
-        state.fetched.push(uri);
-        return {
-          ok: true,
-          headers: { get: () => "image/png" },
-          arrayBuffer: async () => Buffer.from("bytes of " + uri),
-        };
-      },
-      require: (name) =>
-        name in stubs
-          ? stubs[name]
-          : require(name.startsWith(".") ? resolve(dirname(file), name) : name),
+    // The images Google serves, which the doc's loader fetches
+    spyOn(global, "fetch").and.callFake(async (uri) => {
+      state.fetched.push(uri);
+      return {
+        ok: true,
+        headers: { get: () => "image/png" },
+        arrayBuffer: async () => Buffer.from("bytes of " + uri),
+      };
     });
+    const loaded = loadWithStubs(file, stubs);
     const docs = {
       documents: {
         get: async () => {
@@ -81,12 +67,7 @@ describe("google drive fetchDoc", function () {
       },
     };
     state.fetch = (path = "/post.gdoc") =>
-      module.exports(
-        "blog_a",
-        path,
-        { id: "doc" },
-        { serviceAccountId: "sa", docs }
-      );
+      loaded("blog_a", path, { id: "doc" }, { serviceAccountId: "sa", docs });
     return state;
   }
 

@@ -1,6 +1,6 @@
-var redis = require("../client");
-var clfdate = require("../../helper/clfdate");
-var entryKey = require("../entry/key").entry;
+const redis = require("../client");
+const clfdate = require("../../helper/clfdate");
+const entryKey = require("../entry/key").entry;
 
 // A deleted entry keeps its key for this long (models/entry/set.js) so a
 // file re-added at the same path - or a rename - can pick up its guid,
@@ -10,35 +10,35 @@ var entryKey = require("../entry/key").entry;
 // write that sets the TTL, so a "deleted" member scored more than this long
 // ago is one whose key has expired - and that score is what this sweep uses
 // to find and remove the dangling ids.
-var DELETED_ENTRY_TTL_SECONDS = 24 * 60 * 60;
+const DELETED_ENTRY_TTL_SECONDS = 24 * 60 * 60;
 
-var BATCH_SIZE = 100;
+const BATCH_SIZE = 100;
 
 async function sweep(blogID) {
-  var allKey = "blog:" + blogID + ":all";
-  var deletedKey = "blog:" + blogID + ":deleted";
-  var cutoff = Date.now() - DELETED_ENTRY_TTL_SECONDS * 1000;
-  var removed = [];
+  const allKey = "blog:" + blogID + ":all";
+  const deletedKey = "blog:" + blogID + ":deleted";
+  const cutoff = Date.now() - DELETED_ENTRY_TTL_SECONDS * 1000;
+  let removed = [];
   // Ids skipped below stay at the front of the range, so step past
   // them rather than reading the same batch again.
-  var offset = 0;
+  let offset = 0;
 
   while (true) {
-    var ids = await redis.zRangeByScore(deletedKey, "-inf", cutoff, {
+    const ids = await redis.zRangeByScore(deletedKey, "-inf", cutoff, {
       LIMIT: { offset: offset, count: BATCH_SIZE },
     });
 
     if (!ids.length) break;
 
-    var existsMulti = redis.multi();
+    const existsMulti = redis.multi();
     ids.forEach(function (id) {
       existsMulti.exists(entryKey(blogID, id));
     });
-    var exists = await existsMulti.exec();
+    const exists = await existsMulti.exec();
 
     // An old score with the key still present shouldn't happen (re-saving
     // a deleted entry re-scores it), but leave such ids alone.
-    var batch = ids.filter(function (id, i) {
+    const batch = ids.filter(function (id, i) {
       return !exists[i];
     });
 

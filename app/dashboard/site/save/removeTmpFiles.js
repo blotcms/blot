@@ -1,4 +1,4 @@
-var fs = require("fs-extra");
+const fs = require("fs-extra");
 module.exports = async function (req, res, next) {
   try {
     if (!req.files) return next();

@@ -1,8 +1,8 @@
-var User = require("../../app/models/user");
-var stripe = require("../../app/helper/stripe");
-var getConfirmation = require("../util/getConfirmation");
-var each = require("../each/user");
-var colors = require("colors/safe");
+const User = require("../../app/models/user");
+const stripe = require("../../app/helper/stripe");
+const getConfirmation = require("../util/getConfirmation");
+const each = require("../each/user");
+const colors = require("colors/safe");
 
 async function setUserSubscription(uid, subscription) {
   await User.set(uid, { subscription: subscription });
@@ -26,7 +26,7 @@ async function main(user) {
     return;
   }
 
-  var subscription;
+  let subscription;
 
   try {
     subscription = await stripe.retrieveSubscription(
@@ -69,12 +69,12 @@ async function main(user) {
 
 async function run() {
   if (process.argv[2]) {
-    var user = await User.getByEmail(process.argv[2]);
+    const user = await User.getByEmail(process.argv[2]);
     if (!user) throw new Error("No user");
 
     await main(user);
   } else {
-    var ok = await getConfirmation(
+    const ok = await getConfirmation(
       "Fetch latest subscription information from Stripe for all users? (y/N)"
     );
 

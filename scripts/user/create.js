@@ -1,9 +1,9 @@
-var User = require("../../app/models/user");
-var format = require("url").format;
-var config = require("../../app/config");
+const User = require("../../app/models/user");
+const format = require("url").format;
+const config = require("../../app/config");
 
 async function createWithPassword(email, password, subscription, paypal) {
-  var passwordHash = await User.hashPassword(password);
+  const passwordHash = await User.hashPassword(password);
 
   await User.create(email, passwordHash, subscription, paypal);
 
@@ -14,10 +14,10 @@ async function createWithPassword(email, password, subscription, paypal) {
 async function createAccessLink() {
   const expires = 60 * 60 * 24 * 180; // 180 days time
 
-  var token = await User.generateAccessToken({ expires });
+  const token = await User.generateAccessToken({ expires });
 
   // The full one-time log-in link to be sent to the user
-  var url = format({
+  const url = format({
     protocol: "https",
     host: config.host,
     pathname: `/sign-up/paid/${token}`,
@@ -44,12 +44,12 @@ async function createAccessLink() {
 }
 
 if (require.main === module) {
-  var email = process.argv[2];
-  var subscription = {};
-  var paypal = {};
-  var password = process.argv[3];
+  const email = process.argv[2];
+  const subscription = {};
+  const paypal = {};
+  const password = process.argv[3];
 
-  var run = password
+  const run = password
     ? createWithPassword(email, password, subscription, paypal)
     : createAccessLink();
 

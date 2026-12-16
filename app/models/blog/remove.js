@@ -1,27 +1,27 @@
-var client = require("../client");
-var config = require("../../config");
-var folder = require("../../storage/folder");
-var assets = require("../../storage/assets");
-var get = require("./get");
-var set = require("./set");
-var key = require("./key");
-var templateKey = require("../template/key");
-var BackupDomain = require("./util/backupDomain");
-var flushCache = require("./flushCache");
-var folderLock = require("../../sync/lock");
-var purgeQueue = require("../../cdn/purgeQueue");
-var dropTemplate = require("../template/drop");
+const client = require("../client");
+const config = require("../../config");
+const folder = require("../../storage/folder");
+const assets = require("../../storage/assets");
+const get = require("./get");
+const set = require("./set");
+const key = require("./key");
+const templateKey = require("../template/key");
+const BackupDomain = require("./util/backupDomain");
+const flushCache = require("./flushCache");
+const folderLock = require("../../sync/lock");
+const purgeQueue = require("../../cdn/purgeQueue");
+const dropTemplate = require("../template/drop");
 
-var START_CURSOR = "0";
-var SCAN_SIZE = 1000;
-var BLOG_ID_REGEX = /^blog_[a-f0-9]+$/;
+const START_CURSOR = "0";
+const SCAN_SIZE = 1000;
+const BLOG_ID_REGEX = /^blog_[a-f0-9]+$/;
 
 function isValidBlogID(blogID) {
   return typeof blogID === "string" && BLOG_ID_REGEX.test(blogID);
 }
 
 // How long a removal has to finish before the scheduler resumes it
-var RESUME_AFTER_MS = 10 * 60 * 1000;
+const RESUME_AFTER_MS = 10 * 60 * 1000;
 
 // Resolves to the removed blog. Rejects with the error that stopped the
 // removal: an invalid id, no such blog, or a failed step.
@@ -31,10 +31,10 @@ var RESUME_AFTER_MS = 10 * 60 * 1000;
 // and dropped after the last, and every step can be run again on a half
 // removed blog, so scheduler/resume-blog-removal can finish what was
 // interrupted by calling remove again.
-var remove = async function remove(blogID) {
+const remove = async function remove(blogID) {
   if (!isValidBlogID(blogID)) throw new Error("Invalid blog id");
 
-  var blog = await get({ id: blogID });
+  const blog = await get({ id: blogID });
 
   if (!blog || !blog.id) {
     // The hash is deleted with the last step but one, so a blog that is
@@ -90,7 +90,7 @@ var remove = async function remove(blogID) {
 };
 
 async function markRemoved(blogID) {
-  var multi = client.multi();
+  const multi = client.multi();
 
   multi.zRem(key.removing, blogID);
   multi.hDel(key.removalAttempts, blogID);
@@ -130,10 +130,10 @@ async function wipeFolders(blog) {
 // of its CDN urls. Template.drop does both. A template that fails to drop is
 // logged and doesn't stop the removal.
 async function dropTemplates(blog) {
-  var templateIDs = await client.sMembers(templateKey.blogTemplates(blog.id));
-  var prefix = blog.id + ":";
+  const templateIDs = await client.sMembers(templateKey.blogTemplates(blog.id));
+  const prefix = blog.id + ":";
 
-  for (var templateID of templateIDs) {
+  for (const templateID of templateIDs) {
     try {
       if (templateID.indexOf(prefix) !== 0)
         throw new Error("Template is not owned by the blog");
@@ -146,10 +146,10 @@ async function dropTemplates(blog) {
 }
 
 async function deleteKeys(blog) {
-  var multi = client.multi();
-  var patterns = ["template:" + blog.id + ":*", "blog:" + blog.id + ":*"];
+  const multi = client.multi();
+  const patterns = ["template:" + blog.id + ":*", "blog:" + blog.id + ":*"];
 
-  var remove = [
+  let remove = [
     "template:owned_by:" + blog.id,
     templateKey.folderPendingRemoval(blog.id),
     templateKey.folderFresh(blog.id),
@@ -166,10 +166,10 @@ async function deleteKeys(blog) {
   }
 
   for (const pattern of patterns) {
-    var cursor = START_CURSOR;
+    let cursor = START_CURSOR;
 
     do {
-      var res = await client.scan(cursor, {
+      const res = await client.scan(cursor, {
         MATCH: pattern,
         COUNT: SCAN_SIZE,
       });
@@ -192,7 +192,7 @@ async function deleteKeys(blog) {
   // releases it, or it expires on its own within the lock's TTL. So do
   // the keys a disconnect's seize (sync/seize.js) leaves: without them, a
   // holder it took the lock from would crash instead of stopping.
-  var lockKeys = [
+  const lockKeys = [
     folderLock.key(blog.id),
     folderLock.cancelKey(blog.id),
     folderLock.seizedKey(blog.id),
@@ -211,7 +211,7 @@ async function deleteKeys(blog) {
 // apex form of a domain can name it too. Run once the blog has left the
 // blogs set, so its current handle stays claimed until then. Compared and
 // deleted in one step: a key which names another blog by then must stay.
-var DELETE_IF_NAMES_BLOG = `
+const DELETE_IF_NAMES_BLOG = `
 for i, name in ipairs(KEYS) do
   if redis.call("GET", name) == ARGV[1] then redis.call("DEL", name) end
 end
@@ -219,10 +219,10 @@ return 0`;
 
 async function deleteLookups(blogID) {
   for (const pattern of ["handle:*", "domain:*"]) {
-    var cursor = START_CURSOR;
+    let cursor = START_CURSOR;
 
     do {
-      var res = await client.scan(cursor, {
+      const res = await client.scan(cursor, {
         MATCH: pattern,
         COUNT: SCAN_SIZE,
       });
@@ -234,8 +234,8 @@ async function deleteLookups(blogID) {
       cursor = String(res.cursor);
 
       if (Array.isArray(res.keys) && res.keys.length) {
-        var values = await client.sendCommand(["MGET", ...res.keys]);
-        var naming = res.keys.filter(function (name, i) {
+        const values = await client.sendCommand(["MGET", ...res.keys]);
+        const naming = res.keys.filter(function (name, i) {
           return values[i] === blogID;
         });
 
@@ -250,7 +250,7 @@ async function deleteLookups(blogID) {
 }
 
 async function disconnectClient(blog) {
-  var clients = require("../../clients");
+  const clients = require("../../clients");
 
   if (!blog.client || !clients[blog.client]) return;
 
@@ -263,16 +263,16 @@ async function disconnectClient(blog) {
 }
 
 async function updateUser(blog) {
-  var User = require("../user");
-  var user = await User.getById(blog.owner);
+  const User = require("../user");
+  const user = await User.getById(blog.owner);
 
   // If the user has already been deleted then
   // we don't need to worry about this.
   if (!user || !user.blogs) return;
 
-  var changes = {};
+  const changes = {};
 
-  var blogs = user.blogs.filter(function (otherBlogID) {
+  const blogs = user.blogs.filter(function (otherBlogID) {
     return otherBlogID !== blog.id;
   });
 

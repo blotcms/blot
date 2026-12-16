@@ -1,10 +1,10 @@
-var User = require("../../app/models/user");
-var identifier = process.argv[2];
+const User = require("../../app/models/user");
+const identifier = process.argv[2];
 
 if (!identifier) throw "Please pass the user's email as an argument.";
 
 async function main() {
-  var user = await User.getByEmail(identifier);
+  const user = await User.getByEmail(identifier);
 
   if (!user) throw new Error("No user");
 

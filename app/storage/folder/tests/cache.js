@@ -2,15 +2,15 @@
 // so these need no bucket. The backend's use of it is specified in
 // app/storage/tests/folder.js, under "on S3".
 describe("storage/folder cache", function () {
-  var config = require("../../../config");
-  var fs = require("fs-extra");
-  var crypto = require("crypto");
-  var { join } = require("path");
-  var { Readable } = require("stream");
-  var { createCache } = require("../cache");
+  const config = require("../../../config");
+  const fs = require("fs-extra");
+  const crypto = require("crypto");
+  const { join } = require("path");
+  const { Readable } = require("stream");
+  const { createCache } = require("../cache");
 
-  var dir;
-  var caches;
+  let dir;
+  let caches;
 
   beforeEach(async function () {
     await fs.ensureDir(config.tmp_directory);
@@ -30,7 +30,7 @@ describe("storage/folder cache", function () {
   // No periodic check and no grace period unless a spec asks, so evictions
   // happen exactly when the budget says
   function open(options) {
-    var cache = createCache(
+    const cache = createCache(
       Object.assign(
         { dir: dir, maxBytes: 1000, graceMs: 0, checkIntervalMs: 0 },
         options
@@ -56,20 +56,20 @@ describe("storage/folder cache", function () {
 
   // Stands in for S3: counts the opens of each path
   function source(text) {
-    var opener = jasmine.createSpy("open").and.callFake(async function () {
+    const opener = jasmine.createSpy("open").and.callFake(async function () {
       return Readable.from([Buffer.from(text)]);
     });
     return opener;
   }
 
   async function files() {
-    var found = [];
+    const found = [];
 
     async function visit(current) {
-      for (var entry of await fs
+      for (const entry of await fs
         .readdir(current, { withFileTypes: true })
         .catch(() => [])) {
-        var full = join(current, entry.name);
+        const full = join(current, entry.name);
         if (entry.isDirectory()) await visit(full);
         else found.push(full);
       }
@@ -81,7 +81,7 @@ describe("storage/folder cache", function () {
 
   // Makes an entry look last used `ago` milliseconds ago, on disk
   async function age(local, ago) {
-    var then = new Date(Date.now() - ago);
+    const then = new Date(Date.now() - ago);
     await fs.utimes(local, then, then);
   }
 
@@ -94,11 +94,11 @@ describe("storage/folder cache", function () {
   }
 
   it("downloads on a miss and serves the copy on a hit", async function () {
-    var cache = open();
-    var a = source("hello");
+    const cache = open();
+    const a = source("hello");
 
-    var first = await cache.get(spec("/a.txt", "hello"), a);
-    var second = await cache.get(spec("/a.txt", "hello"), a);
+    const first = await cache.get(spec("/a.txt", "hello"), a);
+    const second = await cache.get(spec("/a.txt", "hello"), a);
 
     expect(first).toEqual(second);
     expect(first.indexOf(dir)).toEqual(0);
@@ -116,7 +116,7 @@ describe("storage/folder cache", function () {
   });
 
   it("keeps the file's own name, so its extension still means something", async function () {
-    var cache = open();
+    const cache = open();
 
     expect(
       await cache.get(spec("/photos/cat.JPG", "jpeg"), source("jpeg"))
@@ -124,21 +124,24 @@ describe("storage/folder cache", function () {
   });
 
   it("shortens a name the disk would refuse, keeping its extension", async function () {
-    var cache = open();
-    var name = "é".repeat(200) + ".md";
-    var local = await cache.get(spec("/posts/" + name, "post"), source("post"));
+    const cache = open();
+    const name = "é".repeat(200) + ".md";
+    const local = await cache.get(
+      spec("/posts/" + name, "post"),
+      source("post")
+    );
 
     expect(local).toMatch(/\/file\.md$/);
     expect(await fs.readFile(local, "utf8")).toBe("post");
   });
 
   it("uses a new key when the file's SHA-1 changes", async function () {
-    var cache = open();
-    var one = source("one");
-    var two = source("two");
+    const cache = open();
+    const one = source("one");
+    const two = source("two");
 
-    var before = await cache.get(spec("/a.txt", "one"), one);
-    var after = await cache.get(spec("/a.txt", "two"), two);
+    const before = await cache.get(spec("/a.txt", "one"), one);
+    const after = await cache.get(spec("/a.txt", "two"), two);
 
     expect(before).not.toEqual(after);
     expect(await fs.readFile(after, "utf8")).toEqual("two");
@@ -146,25 +149,25 @@ describe("storage/folder cache", function () {
   });
 
   it("keys by blog and path as well as content", async function () {
-    var cache = open();
+    const cache = open();
 
-    var a = await cache.get(spec("/a.txt", "same", "blog_a"), source("same"));
-    var b = await cache.get(spec("/b.txt", "same", "blog_a"), source("same"));
-    var c = await cache.get(spec("/a.txt", "same", "blog_b"), source("same"));
+    const a = await cache.get(spec("/a.txt", "same", "blog_a"), source("same"));
+    const b = await cache.get(spec("/b.txt", "same", "blog_a"), source("same"));
+    const c = await cache.get(spec("/a.txt", "same", "blog_b"), source("same"));
 
     expect(new Set([a, b, c]).size).toEqual(3);
   });
 
   it("evicts the least recently used entries when the budget is full", async function () {
-    var cache = open({ maxBytes: 10 });
+    const cache = open({ maxBytes: 10 });
 
-    var a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
-    var b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
+    const a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
+    const b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
 
     // a is now more recent than b
     await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
 
-    var c = await cache.get(spec("/c.txt", "cccc"), source("cccc"));
+    const c = await cache.get(spec("/c.txt", "cccc"), source("cccc"));
 
     expect(await fs.pathExists(a)).toBe(true);
     expect(await fs.pathExists(b)).toBe(false);
@@ -175,9 +178,9 @@ describe("storage/folder cache", function () {
   });
 
   it("stores a file bigger than the budget, and evicts it next", async function () {
-    var cache = open({ maxBytes: 4 });
+    const cache = open({ maxBytes: 4 });
 
-    var big = await cache.get(spec("/big.txt", "too big"), source("too big"));
+    const big = await cache.get(spec("/big.txt", "too big"), source("too big"));
 
     expect(await fs.readFile(big, "utf8")).toEqual("too big");
 
@@ -187,27 +190,27 @@ describe("storage/folder cache", function () {
   });
 
   it("does not evict anything used within the grace period", async function () {
-    var cache = open({ maxBytes: 4, graceMs: 60 * 1000 });
+    const cache = open({ maxBytes: 4, graceMs: 60 * 1000 });
 
-    var a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
-    var b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
+    const a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
+    const b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
 
     expect(await fs.pathExists(a)).toBe(true);
     expect(await fs.pathExists(b)).toBe(true);
   });
 
   it("shares one download between concurrent gets of one key", async function () {
-    var cache = open();
-    var release;
-    var gate = new Promise(function (resolve) {
+    const cache = open();
+    let release;
+    const gate = new Promise(function (resolve) {
       release = resolve;
     });
-    var slow = jasmine.createSpy("open").and.callFake(async function () {
+    const slow = jasmine.createSpy("open").and.callFake(async function () {
       await gate;
       return Readable.from([Buffer.from("slow")]);
     });
 
-    var gets = [1, 2, 3].map(function () {
+    const gets = [1, 2, 3].map(function () {
       return cache.get(spec("/s.txt", "slow"), slow);
     });
 
@@ -217,7 +220,7 @@ describe("storage/folder cache", function () {
     });
     release();
 
-    var paths = await Promise.all(gets);
+    const paths = await Promise.all(gets);
 
     expect(new Set(paths).size).toEqual(1);
     expect(slow.calls.count()).toEqual(1);
@@ -225,14 +228,14 @@ describe("storage/folder cache", function () {
   });
 
   it("never shows a download which fails part way", async function () {
-    var cache = open();
-    var seenDuring;
-    var failing = async function () {
-      var started = false;
+    const cache = open();
+    let seenDuring;
+    const failing = async function () {
+      let started = false;
 
       return new Readable({
         read: function () {
-          var stream = this;
+          const stream = this;
           if (started) return;
           started = true;
           stream.push("par");
@@ -244,7 +247,7 @@ describe("storage/folder cache", function () {
       });
     };
 
-    var err = await rejection(cache.get(spec("/p.txt", "partial"), failing));
+    const err = await rejection(cache.get(spec("/p.txt", "partial"), failing));
 
     expect(err.message).toEqual("connection reset");
 
@@ -268,9 +271,9 @@ describe("storage/folder cache", function () {
   });
 
   it("refuses bytes which are not the version the index describes", async function () {
-    var cache = open();
+    const cache = open();
 
-    var err = await rejection(
+    const err = await rejection(
       cache.get(spec("/a.txt", "index"), source("other"))
     );
 
@@ -280,8 +283,8 @@ describe("storage/folder cache", function () {
   });
 
   it("checks only the size where the index has no hash", async function () {
-    var cache = open();
-    var noHash = {
+    const cache = open();
+    const noHash = {
       blogID: "blog_a",
       path: "/a.txt",
       version: "5-1000",
@@ -305,10 +308,10 @@ describe("storage/folder cache", function () {
   });
 
   it("rebuilds its recency list from the directory when opened", async function () {
-    var first = open({ maxBytes: 8 });
+    const first = open({ maxBytes: 8 });
 
-    var a = await first.get(spec("/a.txt", "aaaa"), source("aaaa"));
-    var b = await first.get(spec("/b.txt", "bbbb"), source("bbbb"));
+    const a = await first.get(spec("/a.txt", "aaaa"), source("aaaa"));
+    const b = await first.get(spec("/b.txt", "bbbb"), source("bbbb"));
 
     // As if b was used long ago and a recently, by whichever process
     await age(b, 60 * 60 * 1000);
@@ -316,44 +319,44 @@ describe("storage/folder cache", function () {
 
     first.stop();
 
-    var second = open({ maxBytes: 8 });
+    const second = open({ maxBytes: 8 });
     await second.ready();
 
     expect(second.stats()).toEqual(
       jasmine.objectContaining({ entries: 2, bytes: 8 })
     );
 
-    var c = source("cccc");
+    const c = source("cccc");
     await second.get(spec("/c.txt", "cccc"), c);
 
     expect(await fs.pathExists(a)).toBe(true);
     expect(await fs.pathExists(b)).toBe(false);
 
     // and a hit on what the first one stored costs no download
-    var again = source("aaaa");
+    const again = source("aaaa");
     expect(await second.get(spec("/a.txt", "aaaa"), again)).toEqual(a);
     expect(again.calls.count()).toEqual(0);
   });
 
   it("finds an entry another process stored since its last scan", async function () {
-    var one = open();
-    var two = open();
+    const one = open();
+    const two = open();
     await two.ready();
 
-    var stored = await one.get(spec("/a.txt", "shared"), source("shared"));
-    var opener = source("shared");
+    const stored = await one.get(spec("/a.txt", "shared"), source("shared"));
+    const opener = source("shared");
 
     expect(await two.get(spec("/a.txt", "shared"), opener)).toEqual(stored);
     expect(opener.calls.count()).toEqual(0);
   });
 
   it("treats an entry another process evicted as a miss", async function () {
-    var cache = open();
-    var local = await cache.get(spec("/a.txt", "gone"), source("gone"));
+    const cache = open();
+    const local = await cache.get(spec("/a.txt", "gone"), source("gone"));
 
     await fs.remove(join(local, ".."));
 
-    var opener = source("gone");
+    const opener = source("gone");
 
     expect(
       await fs.readFile(await cache.get(spec("/a.txt", "gone"), opener), "utf8")
@@ -362,8 +365,8 @@ describe("storage/folder cache", function () {
   });
 
   it("clears temporary files a dead process left behind", async function () {
-    var abandoned = join(dir, "tmp", "abandoned");
-    var recent = join(dir, "tmp", "recent");
+    const abandoned = join(dir, "tmp", "abandoned");
+    const recent = join(dir, "tmp", "recent");
 
     await fs.outputFile(abandoned, "x");
     await fs.outputFile(recent, "x");
@@ -378,8 +381,8 @@ describe("storage/folder cache", function () {
   });
 
   it("does not evict a pinned entry", async function () {
-    var cache = open({ maxBytes: 4 });
-    var a;
+    const cache = open({ maxBytes: 4 });
+    let a;
 
     await cache.use(
       spec("/a.txt", "aaaa"),
@@ -403,7 +406,7 @@ describe("storage/folder cache", function () {
   describe("pinning across processes", function () {
     // Two caches on one directory stand in for two processes. A short grace
     // period keeps the specs quick; the holder touches three times in it.
-    var GRACE = 300;
+    const GRACE = 300;
 
     function sleep(ms) {
       return new Promise(function (resolve) {
@@ -413,11 +416,11 @@ describe("storage/folder cache", function () {
 
     // Pins /a.txt in holder, and resolves to { local, release } once fn runs
     async function hold(holder, never) {
-      var release;
-      var held = new Promise(function (resolve) {
+      let release;
+      const held = new Promise(function (resolve) {
         release = resolve;
       });
-      var started = new Promise(function (resolve) {
+      const started = new Promise(function (resolve) {
         holder
           .use(spec("/a.txt", "aaaa"), source("aaaa"), function (local) {
             resolve(local);
@@ -425,15 +428,15 @@ describe("storage/folder cache", function () {
           })
           .catch(function () {});
       });
-      var local = await started;
+      const local = await started;
 
       return { local: local, release: release };
     }
 
     it("keeps an entry another cache would evict, past the grace period", async function () {
-      var holder = open({ maxBytes: 100, graceMs: GRACE });
-      var held = await hold(holder);
-      var other = open({ maxBytes: 4, graceMs: GRACE });
+      const holder = open({ maxBytes: 100, graceMs: GRACE });
+      const held = await hold(holder);
+      const other = open({ maxBytes: 4, graceMs: GRACE });
 
       await other.ready();
       await sleep(GRACE * 2.5);
@@ -448,9 +451,9 @@ describe("storage/folder cache", function () {
     });
 
     it("lets go of the entry when it is released", async function () {
-      var holder = open({ maxBytes: 100, graceMs: GRACE });
-      var held = await hold(holder);
-      var other = open({ maxBytes: 4, graceMs: GRACE });
+      const holder = open({ maxBytes: 100, graceMs: GRACE });
+      const held = await hold(holder);
+      const other = open({ maxBytes: 4, graceMs: GRACE });
 
       await other.ready();
       await sleep(GRACE * 2.5);
@@ -465,9 +468,9 @@ describe("storage/folder cache", function () {
     });
 
     it("does not protect an entry whose holder died", async function () {
-      var holder = open({ maxBytes: 100, graceMs: GRACE });
-      var held = await hold(holder, true);
-      var other = open({ maxBytes: 4, graceMs: GRACE });
+      const holder = open({ maxBytes: 100, graceMs: GRACE });
+      const held = await hold(holder, true);
+      const other = open({ maxBytes: 4, graceMs: GRACE });
 
       await other.ready();
 
@@ -480,13 +483,13 @@ describe("storage/folder cache", function () {
     });
 
     it("lets the cache run over its budget rather than refuse a fill", async function () {
-      var cache = open({ maxBytes: 4, graceMs: GRACE });
+      const cache = open({ maxBytes: 4, graceMs: GRACE });
 
       await cache.use(
         spec("/a.txt", "aaaa"),
         source("aaaa"),
         async function () {
-          var b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
+          const b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
 
           expect(await fs.readFile(b, "utf8")).toEqual("bbbb");
           expect(cache.stats().bytes).toBeGreaterThan(4);
@@ -496,12 +499,12 @@ describe("storage/folder cache", function () {
   });
 
   it("gives room back when the disk runs low", async function () {
-    var cache = open({ maxBytes: 1000, minFreePercent: 10 });
+    const cache = open({ maxBytes: 1000, minFreePercent: 10 });
 
     await cache.ready();
 
-    var a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
-    var b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
+    const a = await cache.get(spec("/a.txt", "aaaa"), source("aaaa"));
+    const b = await cache.get(spec("/b.txt", "bbbb"), source("bbbb"));
 
     await age(a, 2000);
     await age(b, 1000);
@@ -521,12 +524,12 @@ describe("storage/folder cache", function () {
 
   describe("put", function () {
     it("stores bytes the caller has, so the next get is a hit", async function () {
-      var cache = open();
-      var s3 = source("written");
+      const cache = open();
+      const s3 = source("written");
 
       await cache.put(spec("/a.txt", "written"), source("written"));
 
-      var local = await cache.get(spec("/a.txt", "written"), s3);
+      const local = await cache.get(spec("/a.txt", "written"), s3);
 
       expect(await fs.readFile(local, "utf8")).toEqual("written");
       expect(s3).not.toHaveBeenCalled();
@@ -543,25 +546,25 @@ describe("storage/folder cache", function () {
     });
 
     it("doesn't pass its failure to a get which joined it: the get downloads", async function () {
-      var cache = open();
-      var s3 = source("written");
-      var release;
-      var gone = jasmine.createSpy("open").and.callFake(function () {
+      const cache = open();
+      const s3 = source("written");
+      let release;
+      const gone = jasmine.createSpy("open").and.callFake(function () {
         return new Promise(function (resolve, reject) {
           release = function () {
-            var err = new Error("source removed");
+            const err = new Error("source removed");
             err.code = "ENOENT";
             reject(err);
           };
         });
       });
 
-      var putting = rejection(cache.put(spec("/a.txt", "written"), gone));
+      const putting = rejection(cache.put(spec("/a.txt", "written"), gone));
 
       // Let the put start its fill, so the get joins it
       while (!release) await new Promise(setImmediate);
 
-      var getting = cache.get(spec("/a.txt", "written"), s3);
+      const getting = cache.get(spec("/a.txt", "written"), s3);
 
       await new Promise(setImmediate);
       release();
@@ -572,8 +575,8 @@ describe("storage/folder cache", function () {
     });
 
     it("leaves an entry which is there already, opening nothing", async function () {
-      var cache = open();
-      var again = source("same");
+      const cache = open();
+      const again = source("same");
 
       await cache.get(spec("/a.txt", "same"), source("same"));
       await cache.put(spec("/a.txt", "same"), again);
@@ -585,9 +588,9 @@ describe("storage/folder cache", function () {
     });
 
     it("refuses bytes which are not the version it was given", async function () {
-      var cache = open();
+      const cache = open();
 
-      var err = await rejection(
+      const err = await rejection(
         cache.put(spec("/a.txt", "recorded"), source("changed since"))
       );
 
@@ -601,7 +604,7 @@ describe("storage/folder cache", function () {
     });
 
     it("counts towards the budget like any other entry", async function () {
-      var cache = open({ maxBytes: 10 });
+      const cache = open({ maxBytes: 10 });
 
       // The scan on open would otherwise run alongside the puts
       await cache.ready();
@@ -622,10 +625,10 @@ describe("storage/folder cache", function () {
   });
 
   it("removes a blog's entries", async function () {
-    var cache = open();
+    const cache = open();
 
-    var a = await cache.get(spec("/a.txt", "a", "blog_a"), source("a"));
-    var b = await cache.get(spec("/a.txt", "b", "blog_b"), source("b"));
+    const a = await cache.get(spec("/a.txt", "a", "blog_a"), source("a"));
+    const b = await cache.get(spec("/a.txt", "b", "blog_b"), source("b"));
 
     await cache.removeBlog("blog_a");
 

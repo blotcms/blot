@@ -1,18 +1,18 @@
-var http = require("http");
-var URL = require("url");
-var crypto = require("crypto");
+const http = require("http");
+const URL = require("url");
+const crypto = require("crypto");
 
 module.exports = function (secret, baseUrl) {
   return {
     challenge: function (syn, callback) {
-      var challengeUrl;
+      let challengeUrl;
 
       challengeUrl = URL.parse(baseUrl, { parseQueryString: true });
       challengeUrl.query.challenge = syn || "Hello, World!";
       challengeUrl = URL.format(challengeUrl);
 
       http.get(challengeUrl, function check(res) {
-        var ack = "";
+        let ack = "";
 
         if (res.statusCode !== 200)
           return callback(
@@ -33,15 +33,15 @@ module.exports = function (secret, baseUrl) {
       });
     },
     notify: function (accountID, callback) {
-      var body = JSON.stringify({ list_folder: { accounts: [accountID] } });
-      var signature = crypto.createHmac("SHA256", secret);
+      const body = JSON.stringify({ list_folder: { accounts: [accountID] } });
+      let signature = crypto.createHmac("SHA256", secret);
 
       signature.update(body);
       signature = signature.digest("hex");
 
-      var notifyUrl = URL.parse(baseUrl, { parseQueryString: true });
+      const notifyUrl = URL.parse(baseUrl, { parseQueryString: true });
 
-      var options = {
+      const options = {
         hostname: notifyUrl.hostname,
         port: notifyUrl.port,
         path: notifyUrl.path,
@@ -52,7 +52,7 @@ module.exports = function (secret, baseUrl) {
         },
       };
 
-      var req = http.request(options, function (res) {
+      const req = http.request(options, function (res) {
         if (res.statusCode === 200) {
           callback(null);
         } else {

@@ -1,31 +1,31 @@
 describe("dependencies", function () {
-  var build = require("../index");
-  var folder = require("../../storage/folder");
-  var nock = require("nock");
-  var sharp = require("sharp");
+  const build = require("../index");
+  const folder = require("../../storage/folder");
+  const nock = require("nock");
+  const sharp = require("sharp");
 
   global.test.blog();
 
-  var buildEntry = (blog, path) => build(blog, path);
+  const buildEntry = (blog, path) => build(blog, path);
 
   it("are extracted inside entry contents", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](_foo.jpg)";
+    const path = "/Hello.txt";
+    const contents = "![Image](_foo.jpg)";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dependencies).toEqual(["/_foo.jpg"]);
   });
 
   it("are extracted from entry metadata", async function () {
-    var path = "/Hello.txt";
-    var contents = "Thumbnail: _bar.jpg";
+    const path = "/Hello.txt";
+    const contents = "Thumbnail: _bar.jpg";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dependencies).toEqual(["/_bar.jpg"]);
   });
@@ -35,13 +35,13 @@ describe("dependencies", function () {
   });
 
   it("resolves a relative link to a local file", async function () {
-    var path = "/Docs/report.txt";
-    var contents = "[Download](report.pdf)";
+    const path = "/Docs/report.txt";
+    const contents = "[Download](report.pdf)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/Docs/report.pdf", "fake pdf");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dependencies).toEqual(["/Docs/report.pdf"]);
     // The href is baked into a %%BLOT_CDN%%-prefixed, versioned URL at
@@ -53,13 +53,13 @@ describe("dependencies", function () {
   });
 
   it("resolves an image wrapped in a link to the same image", async function () {
-    var path = "/Photos/vacation.txt";
-    var contents = "[![Beach](beach.jpg)](beach.jpg)";
+    const path = "/Photos/vacation.txt";
+    const contents = "[![Beach](beach.jpg)](beach.jpg)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/Photos/beach.jpg", "fake image");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // The link points at a %%BLOT_CDN%%-prefixed, versioned URL for the
     // original file in the folder, baked at build time...
@@ -76,12 +76,12 @@ describe("dependencies", function () {
   });
 
   it("does not resolve fragment-only links, e.g. footnotes", async function () {
-    var path = "/Post.txt";
-    var contents = "Some text.[^1]\n\n[^1]: A footnote.";
+    const path = "/Post.txt";
+    const contents = "Some text.[^1]\n\n[^1]: A footnote.";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // Footnote refs/backlinks are fragment-only hrefs (e.g.
     // href="#footnote-xyz") - they must stay untouched rather
@@ -92,8 +92,8 @@ describe("dependencies", function () {
   });
 
   it("ignores URLs", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](//example.com/_foo.jpg)";
+    const path = "/Hello.txt";
+    const contents = "![Image](//example.com/_foo.jpg)";
 
     await folder.write(this.blog.id, path, contents);
 
@@ -111,7 +111,7 @@ describe("dependencies", function () {
     // The image caching plugin expects a real JPEG payload to proceed.
     nock("http://example.com").get("/_foo.jpg").reply(200, buffer);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dependencies).toEqual([]);
   });

@@ -1,14 +1,14 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true });
 
-  var update = require("../index").update;
-  var getMetadata = require("../index").getMetadata;
+  const update = require("../index").update;
+  const getMetadata = require("../index").getMetadata;
 
   it("updates a template", async function () {
-    var test = this;
-    var updates = { description: "Updated template description" };
+    const test = this;
+    const updates = { description: "Updated template description" };
     await update(test.blog.id, test.template.name, updates);
-    var template = await getMetadata(test.template.id);
+    const template = await getMetadata(test.template.id);
     expect(template.description).toEqual(updates.description);
   });
 

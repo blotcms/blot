@@ -1,5 +1,5 @@
-var ensure = require("../../helper/ensure");
-var redis = require("../client");
+const ensure = require("../../helper/ensure");
+const redis = require("../client");
 
 function entriesKey(blogID) {
   return "blog:" + blogID + ":entries";
@@ -11,16 +11,16 @@ function lexKey(blogID) {
 
 // async backfillIndex(blogID) rebuilds the lex index from the entries list and
 // resolves how many ids it holds.
-var backfillIndex = async function backfillIndex(blogID) {
+const backfillIndex = async function backfillIndex(blogID) {
   ensure(blogID, "string");
 
-  var ids = await redis.zRange(entriesKey(blogID), 0, -1);
-  var multi = redis.multi();
+  const ids = await redis.zRange(entriesKey(blogID), 0, -1);
+  const multi = redis.multi();
 
   multi.del(lexKey(blogID));
 
   if (ids && ids.length) {
-    for (var i = 0; i < ids.length; i++) {
+    for (let i = 0; i < ids.length; i++) {
       multi.zAdd(lexKey(blogID), { score: 0, value: ids[i] });
     }
   }

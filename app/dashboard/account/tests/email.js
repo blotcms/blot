@@ -1,19 +1,19 @@
-var Email = require("../email");
-var User = require("../../../models/user");
-var { MAX_EMAIL_LENGTH } = require("../../../models/user/auth-limits");
+const Email = require("../email");
+const User = require("../../../models/user");
+const { MAX_EMAIL_LENGTH } = require("../../../models/user/auth-limits");
 
 describe("account email update", function () {
   it("rejects an email that exceeds the RFC length limit", async function () {
     spyOn(User, "set");
-    var tooLong =
+    const tooLong =
       "a".repeat(MAX_EMAIL_LENGTH - "@example.com".length + 1) + "@example.com";
-    var req = {
+    const req = {
       method: "POST",
       url: "/",
       user: { uid: "email-route-user" },
       body: { email: tooLong },
     };
-    var result = await new Promise(function (resolve, reject) {
+    const result = await new Promise(function (resolve, reject) {
       Email.handle(
         req,
         {

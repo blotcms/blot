@@ -1,4 +1,4 @@
-var fromMetadata = require("../fromMetadata");
+const fromMetadata = require("../fromMetadata");
 
 // Blot parses dates according to the 'dateFormat' of the blog.
 // This allows Blot to determine what 5.1.2019 means: either
@@ -11,7 +11,7 @@ var fromMetadata = require("../fromMetadata");
 // metadata inputs, regardless of the blog's dateFormat.
 // For example, the date "2019-01-01T00:00:00Z"
 // should be parsed from "2019", "2019-01-01" etc...
-var supportedByAllFormats = [
+const supportedByAllFormats = [
   record(Date.UTC(2019, 0, 1), ["2019", "2019-01-01", "2019 01 01"]),
   record(Date.UTC(2017, 1, 14), ["2017-02-14", "2017/02/14"]),
   record(Date.UTC(2018, 0, 15), ["January 15th, 2018", "JANUARY 15th 2018"]),
@@ -48,7 +48,7 @@ function record(created, inputs, adjusted) {
 // The following date strings can only be parsed from blogs
 // with specific date formats. This is neccessary due to ambiguity
 // in the ordering of month and day in the date metadata.
-var supportedBySpecficFormat = {
+const supportedBySpecficFormat = {
   "D/M/YYYY": {
     "2016-04-18T00:00:00Z": ["18/04/2016"],
     "2018-07-19T00:00:00Z": ["19-07-2018"],

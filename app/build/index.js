@@ -1,26 +1,26 @@
-var debug = require("debug")("blot:build");
-var crypto = require("crypto");
-var basename = require("path").basename;
-var folder = require("../storage/folder");
-var isDraft = require("../sync/update/drafts").isDraft;
-var BuildSingle = require("./single");
-var BuildMultiple = require("./multiple");
-var Prepare = require("./prepare");
-var Thumbnail = require("./thumbnail");
-var DateStamp = require("./prepare/dateStamp");
-var Entry = require("../models/entry");
-var moment = require("moment");
-var enabledConverters = require("./converters/enabled");
-var pathNormalizer = require("../helper/pathNormalizer");
-var bakeHTML = require("./plugins/folderAssets").bakeHTML;
+const debug = require("debug")("blot:build");
+const crypto = require("crypto");
+const basename = require("path").basename;
+const folder = require("../storage/folder");
+const isDraft = require("../sync/update/drafts").isDraft;
+const BuildSingle = require("./single");
+const BuildMultiple = require("./multiple");
+const Prepare = require("./prepare");
+const Thumbnail = require("./thumbnail");
+const DateStamp = require("./prepare/dateStamp");
+const Entry = require("../models/entry");
+const moment = require("moment");
+const enabledConverters = require("./converters/enabled");
+const pathNormalizer = require("../helper/pathNormalizer");
+const bakeHTML = require("./plugins/folderAssets").bakeHTML;
 
 // Front matter can replace entry.body, teaser and teaserBody with markup the
 // author wrote, after the plugins ran, so folderAssets never saw it. Bake it
 // the same way and record the files it links to as dependencies, so the
 // entry is rebuilt when they change.
 async function bakeOverriddenMarkup(blog, entry) {
-  var fields = Prepare.overriddenMarkupFields(entry.metadata);
-  var dependencies = new Set(entry.dependencies);
+  const fields = Prepare.overriddenMarkupFields(entry.metadata);
+  const dependencies = new Set(entry.dependencies);
 
   for (const field of fields) {
     const result = await bakeHTML(entry[field], {
@@ -42,7 +42,7 @@ async function bakeOverriddenMarkup(blog, entry) {
 // This file cannot become a blog post because it is not
 // a type that Blot can process properly.
 function isWrongType(blog, path) {
-  var isWrong = true;
+  let isWrong = true;
 
   enabledConverters(blog).forEach(function (converter) {
     if (converter.is(path)) isWrong = false;
@@ -52,11 +52,11 @@ function isWrongType(blog, path) {
 }
 
 function findMultiFolder(path) {
-  var normalized = pathNormalizer(path);
+  const normalized = pathNormalizer(path);
   if (!normalized || normalized === "/") return null;
 
-  var segments = normalized.split("/").filter(Boolean);
-  var multiIndex = -1;
+  const segments = normalized.split("/").filter(Boolean);
+  let multiIndex = -1;
 
   // Use the OUTERMOST "+" segment as the folder boundary. Stripping "+" from
   // every ancestor would let distinct trees collide - "/foo+/bar+" and
@@ -64,7 +64,7 @@ function findMultiFolder(path) {
   // stored entry. A "+" folder nested inside another "+" folder is not an
   // independent post; its files are already skipped while walking the parent
   // (see collectConvertibleFiles in multiple.js).
-  for (var i = 0; i < segments.length; i++) {
+  for (let i = 0; i < segments.length; i++) {
     if (segments[i].slice(-1) === "+") {
       multiIndex = i;
       break;
@@ -73,11 +73,11 @@ function findMultiFolder(path) {
 
   if (multiIndex === -1) return null;
 
-  var folderSegments = segments.slice(0, multiIndex + 1);
-  var entrySegments = folderSegments.map(stripTrailingPlus);
+  const folderSegments = segments.slice(0, multiIndex + 1);
+  const entrySegments = folderSegments.map(stripTrailingPlus);
 
-  var folderPath = "/" + folderSegments.join("/");
-  var entryPath = "/" + entrySegments.join("/");
+  const folderPath = "/" + folderSegments.join("/");
+  let entryPath = "/" + entrySegments.join("/");
 
   if (!entryPath || entryPath === "//") entryPath = "/";
 
@@ -98,7 +98,7 @@ function stripTrailingPlus(segment) {
 // in a SHA-1 an index rebuilt without hashing left out). A directory has none,
 // and is refused as reading it would be.
 async function hashSource(blogID, sourcePath) {
-  var stat = await folder.stat(blogID, sourcePath, { sha1: true });
+  const stat = await folder.stat(blogID, sourcePath, { sha1: true });
 
   if (stat.isDirectory || !stat.sha1) {
     throw new Error("No SHA-1 for " + sourcePath);
@@ -118,13 +118,13 @@ async function hashSource(blogID, sourcePath) {
 // otherwise produce the same placeholder digest on every build and
 // permanently mask real changes.
 async function hashEntrySource(blog, sourcePaths) {
-  var hashes = await Promise.all(
+  const hashes = await Promise.all(
     sourcePaths.map(function (sourcePath) {
       return hashSource(blog.id, sourcePath);
     })
   );
 
-  var combined = sourcePaths
+  const combined = sourcePaths
     .map(function (sourcePath, i) {
       return sourcePath + ":" + hashes[i];
     })
@@ -136,14 +136,14 @@ async function hashEntrySource(blog, sourcePaths) {
 async function build(blog, path) {
   debug("Build:", process.pid, "processing", path);
 
-  var multiInfo = findMultiFolder(path);
+  const multiInfo = findMultiFolder(path);
 
   // findMultiFolder is a path-only check, so a plain file whose name ends in
   // "+" (e.g. /post.md+) matches too. Only treat it as a folder post when the
   // "+" segment is a real directory - otherwise it is just a file, and its
   // plus-stripped path (/post.md) may be a valid sibling we must not disturb.
   if (multiInfo) {
-    var stat;
+    let stat;
 
     try {
       stat = await folder.stat(blog.id, multiInfo.folderPath);
@@ -156,30 +156,30 @@ async function build(blog, path) {
 }
 
 async function buildWith(blog, path, multiInfo) {
-  var entryPath = multiInfo ? multiInfo.entryPath : path;
-  var builder = multiInfo ? BuildMultiple : BuildSingle;
-  var buildArgument = multiInfo ? multiInfo : entryPath;
+  const entryPath = multiInfo ? multiInfo.entryPath : path;
+  const builder = multiInfo ? BuildMultiple : BuildSingle;
+  const buildArgument = multiInfo ? multiInfo : entryPath;
 
   if (!multiInfo && isWrongType(blog, entryPath)) {
-    var err = new Error("Path is wrong type to convert");
+    const err = new Error("Path is wrong type to convert");
     err.code = "WRONGTYPE";
     throw err;
   }
 
   debug("Blog:", blog.id, entryPath, " checking if draft");
-  var is_draft = await isDraft(blog.id, entryPath);
+  const is_draft = await isDraft(blog.id, entryPath);
 
   debug("Blog:", blog.id, entryPath, " attempting to build html");
-  var built = await builder(blog, buildArgument);
+  const built = await builder(blog, buildArgument);
 
-  var html = built[0];
-  var metadata = built[1] || {};
-  var stat = built[2] || {};
-  var dependencies = built[3] || [];
-  var extras = built[4] || {};
+  const html = built[0];
+  const metadata = built[1] || {};
+  const stat = built[2] || {};
+  const dependencies = built[3] || [];
+  const extras = built[4] || {};
 
   debug("Blog:", blog.id, entryPath, " extracting thumbnail");
-  var thumbnail;
+  let thumbnail;
 
   try {
     thumbnail = await Thumbnail(blog, entryPath, metadata, html);
@@ -198,18 +198,18 @@ async function buildWith(blog, path, multiInfo) {
   // Otherwise a post created *and* dated for today would never
   // benefit from this until some later, unrelated rebuild.
   // A failed read is the same as no entry
-  var existingEntry = await Entry.get(blog.id, entryPath).catch(
+  const existingEntry = await Entry.get(blog.id, entryPath).catch(
     () => undefined
   );
 
   // A file a restore wrote (app/export) keeps what its entry had on the
   // site it came from, the first time it is built here. A failed read is the
   // same as no hint.
-  var hint = existingEntry
+  const hint = existingEntry
     ? undefined
     : await Entry.restoreHints.get(blog.id, entryPath).catch(() => undefined);
 
-  var previousCreated =
+  const previousCreated =
     existingEntry && typeof existingEntry.created === "number"
       ? existingEntry.created
       : hint
@@ -223,7 +223,7 @@ async function buildWith(blog, path, multiInfo) {
   // plain post, metadata comes straight from user-controlled front
   // matter, so a hand-written `_sourcePaths:` key must not be able
   // to redirect what gets hashed.
-  var sourcePaths =
+  const sourcePaths =
     multiInfo &&
     metadata &&
     Array.isArray(metadata._sourcePaths) &&
@@ -231,7 +231,7 @@ async function buildWith(blog, path, multiInfo) {
       ? metadata._sourcePaths
       : [entryPath];
 
-  var contentHash, hashErr;
+  let contentHash, hashErr;
 
   try {
     contentHash = await hashEntrySource(blog, sourcePaths);
@@ -239,7 +239,7 @@ async function buildWith(blog, path, multiInfo) {
     hashErr = e;
   }
 
-  var mtimeUpdated =
+  const mtimeUpdated =
     stat && stat.mtime ? moment.utc(stat.mtime).valueOf() : Date.now();
 
   // If any source couldn't be hashed, fall back to the pre-hash
@@ -249,7 +249,7 @@ async function buildWith(blog, path, multiInfo) {
   // storing one could make a later, genuinely unchanged build look
   // different, or worse, make repeated failures look identical to
   // each other and mask a real content change.
-  var storedContentHash =
+  const storedContentHash =
     existingEntry && typeof existingEntry.contentHash === "string"
       ? existingEntry.contentHash
       : "";
@@ -272,14 +272,14 @@ async function buildWith(blog, path, multiInfo) {
   // shouldn't bump 'updated' or the sitemap's <lastmod>. Entries
   // built before this change have no stored contentHash, so they
   // take the mtime this once and get a hash stored for next time.
-  var contentUnchanged =
+  const contentUnchanged =
     !hashErr &&
     existingEntry &&
     storedContentHash &&
     storedContentHash === contentHash &&
     typeof existingEntry.updated === "number";
 
-  var entry;
+  let entry;
 
   // Given the properties above
   // that we've extracted from the

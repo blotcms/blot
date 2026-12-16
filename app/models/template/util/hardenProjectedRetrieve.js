@@ -1,6 +1,6 @@
-var type = require("../../../helper/type");
-var projectableEntryFields = require("./projectableEntryFields");
-var referencedIdentifiers = require("./referencedIdentifiers");
+const type = require("../../../helper/type");
+const projectableEntryFields = require("./projectableEntryFields");
+const referencedIdentifiers = require("./referencedIdentifiers");
 
 // Field projection (blog/render/retrieve/helpers/projectEntryFields.js) drops
 // the heavy entry fields a view does not reference. Working that out from
@@ -24,10 +24,10 @@ module.exports = function hardenProjectedRetrieve(
 ) {
   if (!retrieve || typeof retrieve !== "object") return retrieve;
 
-  var referenced = referencedIdentifiers(viewContent, allPartials);
+  const referenced = referencedIdentifiers(viewContent, allPartials);
 
   Object.keys(retrieve).forEach(function (key) {
-    var value = retrieve[key];
+    const value = retrieve[key];
 
     // Only { fields: {...} } projection metadata is affected. A boolean (or
     // anything else) already means "don't project", leave it alone.

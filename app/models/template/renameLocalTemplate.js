@@ -1,18 +1,18 @@
-var Blog = require("../blog");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var drop = require("./drop");
+const Blog = require("../blog");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const drop = require("./drop");
 
 // Carries a locally-edited template over to the template that was just built
 // from its renamed folder: settings which live in Redis rather than in the
 // folder's files are copied across, the blog is switched over if the old
 // template was installed, and then the old template is dropped.
 module.exports = async function renameLocalTemplate(blogID, fromID, toID) {
-  var from = await getMetadata(fromID);
-  var to = await getMetadata(toID);
-  var blog = await Blog.get({ id: blogID });
+  const from = await getMetadata(fromID);
+  const to = await getMetadata(toID);
+  const blog = await Blog.get({ id: blogID });
 
-  var changes = { localEditing: true };
+  const changes = { localEditing: true };
 
   ["description", "thumb", "previewPath", "cloneFrom"].forEach(
     function (field) {

@@ -5,13 +5,13 @@ describe("git client branches", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var fs = require("fs-extra");
-  var http = require("http");
-  var url = require("url");
-  var folder = require("./setup/folder");
+  const fs = require("fs-extra");
+  const http = require("http");
+  const url = require("url");
+  const folder = require("./setup/folder");
 
   function waitForSync(ctx, done) {
-    var syncUrl = url.format({
+    const syncUrl = url.format({
       protocol: "http",
       hostname: "127.0.0.1",
       port: ctx.server.port,
@@ -19,7 +19,7 @@ describe("git client branches", function () {
     });
 
     http.get(syncUrl, function check(res) {
-      var response = "";
+      let response = "";
       res.setEncoding("utf8");
       res.on("data", function (chunk) {
         response += chunk;
@@ -33,67 +33,39 @@ describe("git client branches", function () {
     });
   }
 
-  it("accepts pushes to master", function (done) {
-    var ctx = this;
-    var path = ctx.fake.path(".txt");
-    var content = ctx.fake.file();
+  it("accepts pushes to master", async function () {
+    const ctx = this;
+    const path = ctx.fake.path(".txt");
+    const content = ctx.fake.file();
 
-    fs.outputFile(ctx.repoDirectory + path, content, function (err) {
-      if (err) return done.fail(err);
+    await fs.outputFile(ctx.repoDirectory + path, content);
+    await ctx.git.add(".");
+    await ctx.git.commit("add file");
+    await ctx.git.push();
+    await new Promise((resolve) => waitForSync(ctx, resolve));
 
-      ctx.git.add(".", function (err) {
-        if (err) return done.fail(err);
-
-        ctx.git.commit("add file", function (err) {
-          if (err) return done.fail(err);
-
-          ctx.git.push(function (err) {
-            if (err) return done.fail(err);
-
-            waitForSync(ctx, function () {
-              folder.has(ctx.blog.id, path).then(function (exists) {
-                expect(exists).toEqual(true);
-                done();
-              });
-            });
-          });
-        });
-      });
-    });
+    expect(await folder.has(ctx.blog.id, path)).toEqual(true);
   });
 
-  it("rejects pushes to non-master branches", function (done) {
-    var ctx = this;
-    var branch = "feature/branch-check";
-    var path = ctx.fake.path(".txt");
-    var content = ctx.fake.file();
+  it("rejects pushes to non-master branches", async function () {
+    const ctx = this;
+    const branch = "feature/branch-check";
+    const path = ctx.fake.path(".txt");
+    const content = ctx.fake.file();
 
-    ctx.git.checkoutLocalBranch(branch, function (err) {
-      if (err) return done.fail(err);
+    await ctx.git.checkoutLocalBranch(branch);
+    await fs.outputFile(ctx.repoDirectory + path, content);
+    await ctx.git.add(".");
+    await ctx.git.commit("add file on branch");
 
-      fs.outputFile(ctx.repoDirectory + path, content, function (err) {
-        if (err) return done.fail(err);
+    const err = await ctx.git.push("origin", branch).then(
+      () => null,
+      (error) => error
+    );
 
-        ctx.git.add(".", function (err) {
-          if (err) return done.fail(err);
+    expect(err).not.toBeNull();
+    expect(String(err)).toContain("only the master branch is allowed");
 
-          ctx.git.commit("add file on branch", function (err) {
-            if (err) return done.fail(err);
-
-            ctx.git.push("origin", branch, function (err) {
-              expect(err).not.toBeNull();
-              expect(String(err)).toContain(
-                "only the master branch is allowed"
-              );
-
-              folder.has(ctx.blog.id, path).then(function (exists) {
-                expect(exists).toEqual(false);
-                done();
-              });
-            });
-          });
-        });
-      });
-    });
+    expect(await folder.has(ctx.blog.id, path)).toEqual(false);
   });
 });

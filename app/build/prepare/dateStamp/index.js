@@ -24,8 +24,8 @@ module.exports = function (blog, path, metadata, previousCreated) {
   // try and parse a timestamp from it.
   if (metadataDate) {
     // Since there is the possibilty of using YAML, the date might not be a string
-    let dateMetadataString = String(metadataDate);
-    let parsedFromMetadata = fromMetadata(
+    const dateMetadataString = String(metadataDate);
+    const parsedFromMetadata = fromMetadata(
       dateMetadataString,
       dateFormat,
       timeZone
@@ -122,14 +122,14 @@ function useCreatedTimeIfSameDay(
   if (typeof previousCreated !== "number" || isNaN(previousCreated))
     return adjustedDateStamp;
 
-  var zone = timeZone && moment.tz.zone(timeZone) ? timeZone : "Etc/UTC";
+  const zone = timeZone && moment.tz.zone(timeZone) ? timeZone : "Etc/UTC";
 
   // intendedDateStamp is the calendar date exactly as written/parsed,
   // read as literal UTC fields - comparing it in UTC (rather than
   // re-deriving it through the blog's timezone) avoids a mismatch when a
   // timezone's offset changes between UTC midnight and local midnight.
-  var intendedDay = moment.utc(intendedDateStamp).format("YYYY-MM-DD");
-  var createdDay = moment.tz(previousCreated, zone).format("YYYY-MM-DD");
+  const intendedDay = moment.utc(intendedDateStamp).format("YYYY-MM-DD");
+  const createdDay = moment.tz(previousCreated, zone).format("YYYY-MM-DD");
 
   if (intendedDay !== createdDay) return adjustedDateStamp;
 
@@ -142,14 +142,14 @@ function useCreatedTimeIfSameDay(
 }
 
 function adjustByBlogTimezone(timeZone, stamp) {
-  var zone = moment.tz.zone(timeZone);
+  const zone = moment.tz.zone(timeZone);
 
   if (!zone) {
     debug("Timezone not found", timeZone);
     return stamp;
   }
 
-  var offset = zone.utcOffset(stamp);
+  const offset = zone.utcOffset(stamp);
   debug("Adjusting date by timezone", offset, timeZone);
   return moment.utc(stamp).add(offset, "minutes").valueOf();
 }

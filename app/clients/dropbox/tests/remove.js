@@ -2,9 +2,9 @@ describe("dropbox client", function () {
   // Create test user and tmp directory
   require("./setup")();
 
-  var folder = require("../../../storage/folder");
-  var write = require("../write");
-  var remove = require("../remove");
+  const folder = require("../../../storage/folder");
+  const write = require("../write");
+  const remove = require("../remove");
 
   beforeEach(function () {
     this.path = this.fake.path(".txt");
@@ -34,9 +34,9 @@ describe("dropbox client", function () {
   });
 
   xit("does not return an error when you remove a file which exists on Dropbox but not on Blot", async function () {
-    var path = this.path;
-    var blog = this.blog;
-    var contents = this.fake.file();
+    const path = this.path;
+    const blog = this.blog;
+    const contents = this.fake.file();
 
     await write(blog.id, path, contents);
     await folder.remove(blog.id, path);
@@ -44,17 +44,17 @@ describe("dropbox client", function () {
   });
 
   xit("does not return an error when you remove a file which exists on Blot but not on Dropbox", async function () {
-    var blog = this.blog;
-    var path = this.path;
+    const blog = this.blog;
+    const path = this.path;
 
     await folder.write(blog.id, path, this.fake.file());
     await remove(blog.id, path);
   });
 
   xit("removes a file", async function () {
-    var contents = this.fake.file();
-    var blog = this.blog;
-    var path = this.path;
+    const contents = this.fake.file();
+    const blog = this.blog;
+    const path = this.path;
 
     await write(blog.id, path, contents);
     await remove(blog.id, path);

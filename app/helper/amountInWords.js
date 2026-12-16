@@ -1,6 +1,6 @@
 // Taken from https://codereview.stackexchange.com/questions/90349/changing-number-to-words-in-javascript
 
-var ONE_TO_NINETEEN = [
+const ONE_TO_NINETEEN = [
   "one",
   "two",
   "three",
@@ -22,7 +22,7 @@ var ONE_TO_NINETEEN = [
   "nineteen",
 ];
 
-var TENS = [
+const TENS = [
   "ten",
   "twenty",
   "thirty",
@@ -34,7 +34,7 @@ var TENS = [
   "ninety",
 ];
 
-var SCALES = ["thousand", "million", "billion", "trillion"];
+const SCALES = ["thousand", "million", "billion", "trillion"];
 
 // helper function for use with Array.filter
 function isTruthy(item) {
@@ -43,7 +43,7 @@ function isTruthy(item) {
 
 // convert a number into "chunks" of 0-999
 function chunk(number) {
-  var thousands = [];
+  const thousands = [];
 
   while (number > 0) {
     thousands.push(number % 1000);
@@ -55,10 +55,9 @@ function chunk(number) {
 
 // translate a number from 1-999 into English
 function inEnglish(number) {
-  var hundreds,
-    tens,
-    ones,
-    words = [];
+  const words = [];
+  let tens;
+  let ones;
 
   if (number < 20) {
     return ONE_TO_NINETEEN[number - 1]; // may be undefined
@@ -74,7 +73,7 @@ function inEnglish(number) {
     return words.filter(isTruthy).join("-");
   }
 
-  hundreds = (number / 100) | 0;
+  const hundreds = (number / 100) | 0;
   words.push(inEnglish(hundreds));
   words.push("hundred");
   words.push(inEnglish(number % 100));
@@ -84,11 +83,10 @@ function inEnglish(number) {
 
 // append the word for a scale. Made for use with Array.map
 function appendScale(chunk, exp) {
-  var scale;
   if (!chunk) {
     return null;
   }
-  scale = SCALES[exp - 1];
+  const scale = SCALES[exp - 1];
   return [chunk, scale].filter(isTruthy).join(" ");
 }
 

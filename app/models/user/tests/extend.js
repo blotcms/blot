@@ -1,6 +1,6 @@
-var extend = require("../extend");
-var prettyDate = require("../../../helper/prettyDate");
-var prettyPrice = require("../../../helper/prettyPrice");
+const extend = require("../extend");
+const prettyDate = require("../../../helper/prettyDate");
+const prettyPrice = require("../../../helper/prettyPrice");
 
 describe("user extend", function () {
   function createUser(overrides) {
@@ -23,37 +23,37 @@ describe("user extend", function () {
 
   describe("sensitive field removal", function () {
     it("removes passwordHash", function () {
-      var user = createUser({ passwordHash: "secrethash" });
+      const user = createUser({ passwordHash: "secrethash" });
       extend(user);
       expect(user.passwordHash).toBeUndefined();
     });
 
     it("removes credentials", function () {
-      var user = createUser({ credentials: { key: "secret" } });
+      const user = createUser({ credentials: { key: "secret" } });
       extend(user);
       expect(user.credentials).toBeUndefined();
     });
 
     it("removes created", function () {
-      var user = createUser({ created: 1234567890 });
+      const user = createUser({ created: 1234567890 });
       extend(user);
       expect(user.created).toBeUndefined();
     });
 
     it("removes welcomeEmailSent", function () {
-      var user = createUser({ welcomeEmailSent: true });
+      const user = createUser({ welcomeEmailSent: true });
       extend(user);
       expect(user.welcomeEmailSent).toBeUndefined();
     });
 
     it("sets hasPassword true when passwordHash exists", function () {
-      var user = createUser({ passwordHash: "hash123" });
+      const user = createUser({ passwordHash: "hash123" });
       extend(user);
       expect(user.hasPassword).toBe(true);
     });
 
     it("sets hasPassword false when passwordHash is empty", function () {
-      var user = createUser({ passwordHash: "" });
+      const user = createUser({ passwordHash: "" });
       extend(user);
       expect(user.hasPassword).toBe(false);
     });
@@ -61,7 +61,7 @@ describe("user extend", function () {
 
   describe("blog plurality", function () {
     it("sets multipleBlogs false for single blog", function () {
-      var user = createUser({ blogs: ["blog1"] });
+      const user = createUser({ blogs: ["blog1"] });
       extend(user);
       expect(user.multipleBlogs).toBe(false);
       expect(user.s).toEqual("");
@@ -69,7 +69,7 @@ describe("user extend", function () {
     });
 
     it("sets multipleBlogs true for multiple blogs", function () {
-      var user = createUser({ blogs: ["blog1", "blog2"] });
+      const user = createUser({ blogs: ["blog1", "blog2"] });
       extend(user);
       expect(user.multipleBlogs).toBe(true);
       expect(user.s).toEqual("s");
@@ -77,7 +77,7 @@ describe("user extend", function () {
     });
 
     it("sets multipleBlogs true for zero blogs", function () {
-      var user = createUser({ blogs: [] });
+      const user = createUser({ blogs: [] });
       extend(user);
       expect(user.multipleBlogs).toBe(true);
     });
@@ -85,7 +85,7 @@ describe("user extend", function () {
 
   describe("Stripe subscription", function () {
     it("sets isSubscribed for active subscription", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -98,7 +98,7 @@ describe("user extend", function () {
     });
 
     it("sets isSubscribed for trialing subscription", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "trialing",
           customer: "cus_123",
@@ -111,7 +111,7 @@ describe("user extend", function () {
     });
 
     it("sets willCancel when cancel_at_period_end is true", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           cancel_at_period_end: true,
@@ -127,7 +127,7 @@ describe("user extend", function () {
     });
 
     it("sets isFreeForLife when no customer and no paypal", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: { status: "active" },
         paypal: {},
       });
@@ -136,7 +136,7 @@ describe("user extend", function () {
     });
 
     it("sets isUnpaid for unpaid status", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "unpaid",
           customer: "cus_123",
@@ -148,7 +148,7 @@ describe("user extend", function () {
     });
 
     it("sets isPastDue for past_due status", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "past_due",
           customer: "cus_123",
@@ -160,7 +160,7 @@ describe("user extend", function () {
     });
 
     it("sets isMonthly for monthly interval", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -173,7 +173,7 @@ describe("user extend", function () {
     });
 
     it("calculates totalFee correctly", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -186,8 +186,8 @@ describe("user extend", function () {
     });
 
     it("sets pretty fields for subscription", function () {
-      var currentPeriodEnd = Math.floor(Date.now() / 1000) + 86400;
-      var user = createUser({
+      const currentPeriodEnd = Math.floor(Date.now() / 1000) + 86400;
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -207,7 +207,7 @@ describe("user extend", function () {
     });
 
     it("prices one site in the subscription's own currency", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -237,7 +237,7 @@ describe("user extend", function () {
     });
 
     it("sets pretty.s empty for quantity 1", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           status: "active",
           customer: "cus_123",
@@ -251,14 +251,14 @@ describe("user extend", function () {
   });
 
   describe("PayPal subscription", function () {
-    var originalEnv;
+    let originalEnv;
 
     // Deterministic, test-only plan IDs so these specs exercise the real
     // code path regardless of whether BLOT_PAYPAL_* secrets are configured
     // in the environment running the tests (they aren't in CI). The price
     // list (config/billing/prices.js) reads the legacy plans' ids from
     // these variables.
-    var testPlans = {
+    const testPlans = {
       monthly_4: "P-TEST-MONTHLY-4",
       yearly_44: "P-TEST-YEARLY-44",
     };
@@ -273,14 +273,14 @@ describe("user extend", function () {
     });
 
     afterEach(function () {
-      for (var name in originalEnv) {
+      for (const name in originalEnv) {
         if (originalEnv[name] === undefined) delete process.env[name];
         else process.env[name] = originalEnv[name];
       }
     });
 
     it("shows the price and interval of a legacy plan", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -300,7 +300,7 @@ describe("user extend", function () {
     });
 
     it("doesn't crash on a plan that isn't in the price list", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -318,7 +318,7 @@ describe("user extend", function () {
     });
 
     it("sets isSubscribed for ACTIVE paypal status", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -334,7 +334,7 @@ describe("user extend", function () {
     });
 
     it("keeps a Stripe customer's plan over a historical PayPal record", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {
           customer: "cus_1",
           status: "active",
@@ -361,7 +361,7 @@ describe("user extend", function () {
     });
 
     it("sets willCancel for CANCELLED paypal status", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "CANCELLED",
@@ -378,7 +378,7 @@ describe("user extend", function () {
     });
 
     it("sets isMonthly for monthly PayPal plan", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -395,7 +395,7 @@ describe("user extend", function () {
     });
 
     it("sets yearly interval for yearly PayPal plan", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -413,20 +413,20 @@ describe("user extend", function () {
   });
 
   it("returns the modified user object", function () {
-    var user = createUser();
-    var result = extend(user);
+    const user = createUser();
+    const result = extend(user);
     expect(result).toBe(user);
   });
 
   describe("showPaymentMethodsLink", function () {
     it("is false with no Stripe or PayPal subscription", function () {
-      var user = createUser({ subscription: {}, paypal: {} });
+      const user = createUser({ subscription: {}, paypal: {} });
       extend(user);
       expect(user.showPaymentMethodsLink).toBe(false);
     });
 
     it("is true for a Stripe subscription with a status", function () {
-      var user = createUser({
+      const user = createUser({
         subscription: { status: "active", customer: "cus_123" },
         paypal: {},
       });
@@ -435,10 +435,10 @@ describe("user extend", function () {
     });
 
     it("is true for an active PayPal subscription, even though subscription.status is unset", function () {
-      var originalPlan = process.env.BLOT_PAYPAL_YEARLY_44;
+      const originalPlan = process.env.BLOT_PAYPAL_YEARLY_44;
       process.env.BLOT_PAYPAL_YEARLY_44 = "P-TEST-YEARLY-44";
 
-      var user = createUser({
+      const user = createUser({
         subscription: {},
         paypal: {
           status: "ACTIVE",
@@ -460,13 +460,13 @@ describe("user extend", function () {
   describe("payment methods", function () {
     function monthsFromNow(months) {
       // From the 1st: on the 31st, setMonth would overflow into the next month
-      var now = new Date();
-      var date = new Date(now.getFullYear(), now.getMonth() + months, 1);
+      const now = new Date();
+      const date = new Date(now.getFullYear(), now.getMonth() + months, 1);
       return { exp_month: date.getMonth() + 1, exp_year: date.getFullYear() };
     }
 
     it("flags an expired card and sets hasExpiredPaymentMethod", function () {
-      var user = createUser({
+      const user = createUser({
         paymentMethods: [
           Object.assign(
             { id: "pm_1", brand: "visa", last4: "4242", isDefault: true },
@@ -482,7 +482,7 @@ describe("user extend", function () {
     });
 
     it("flags a card expiring soon and sets hasExpiringSoonPaymentMethod", function () {
-      var user = createUser({
+      const user = createUser({
         paymentMethods: [
           Object.assign(
             { id: "pm_1", brand: "visa", last4: "4242", isDefault: true },
@@ -498,7 +498,7 @@ describe("user extend", function () {
     });
 
     it("does not flag a card with plenty of time left", function () {
-      var user = createUser({
+      const user = createUser({
         paymentMethods: [
           Object.assign(
             { id: "pm_1", brand: "visa", last4: "4242", isDefault: true },

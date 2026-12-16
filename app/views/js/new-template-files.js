@@ -1,4 +1,4 @@
-var collect = require("./collect-dropped-files.js");
+const collect = require("./collect-dropped-files.js");
 
 // Drag-and-drop upload on the 'New template' page. Ships in dashboard.min.js,
 // which every dashboard page loads, so do nothing unless the panel is present.
@@ -6,11 +6,11 @@ var collect = require("./collect-dropped-files.js");
 // Keep these in step with save/constants.js. Checking here means the common
 // mistake — dropping a whole site, or a folder full of images — gets a clear
 // message instead of the generic 413 page the multipart limit would produce.
-var MAX_RAW_FILES = 1000;
-var MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+const MAX_RAW_FILES = 1000;
+const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 
-var ZIP_PATTERN = /\.zip$/i;
-var ZIP_TYPES = ["application/zip", "application/x-zip-compressed"];
+const ZIP_PATTERN = /\.zip$/i;
+const ZIP_TYPES = ["application/zip", "application/x-zip-compressed"];
 
 function isZip(file) {
   return ZIP_PATTERN.test(file.name) || ZIP_TYPES.indexOf(file.type) > -1;
@@ -23,33 +23,33 @@ function totalBytes(entries) {
 }
 
 function init(root) {
-  var dropzone = root.querySelector("[data-template-upload-dropzone]");
-  var folderInput = root.querySelector("[data-template-upload-folder-input]");
-  var zipInput = root.querySelector("[data-template-upload-zip-input]");
+  const dropzone = root.querySelector("[data-template-upload-dropzone]");
+  const folderInput = root.querySelector("[data-template-upload-folder-input]");
+  const zipInput = root.querySelector("[data-template-upload-zip-input]");
 
-  var empty = root.querySelector("[data-template-upload-empty]");
-  var selected = root.querySelector("[data-template-upload-selected]");
-  var selectedLabel = root.querySelector(
+  const empty = root.querySelector("[data-template-upload-empty]");
+  const selected = root.querySelector("[data-template-upload-selected]");
+  const selectedLabel = root.querySelector(
     "[data-template-upload-selected-label]"
   );
-  var fileList = root.querySelector("[data-template-upload-files]");
-  var clear = root.querySelector("[data-template-upload-clear]");
+  const fileList = root.querySelector("[data-template-upload-files]");
+  const clear = root.querySelector("[data-template-upload-clear]");
 
-  var errorBox = root.querySelector("[data-template-upload-error]");
-  var errorMessage = root.querySelector("[data-template-upload-message]");
-  var problemList = root.querySelector("[data-template-upload-problems]");
-  var dismiss = root.querySelector("[data-template-upload-dismiss]");
+  const errorBox = root.querySelector("[data-template-upload-error]");
+  const errorMessage = root.querySelector("[data-template-upload-message]");
+  const problemList = root.querySelector("[data-template-upload-problems]");
+  const dismiss = root.querySelector("[data-template-upload-dismiss]");
 
-  var csrfToken = root.getAttribute("data-csrf");
-  var action = root.getAttribute("data-action");
+  const csrfToken = root.getAttribute("data-csrf");
+  const action = root.getAttribute("data-action");
 
   if (!dropzone || !action) return;
 
-  var dragDepth = 0;
-  var working = false;
+  let dragDepth = 0;
+  let working = false;
 
   // One row per file, keyed by path so the response can update them in place
-  var rows = {};
+  let rows = {};
 
   function setLabel(text) {
     if (selectedLabel) selectedLabel.textContent = text || "";
@@ -75,23 +75,23 @@ function init(root) {
     fileList.innerHTML = "";
 
     paths.forEach(function (path) {
-      var row = document.createElement("div");
+      const row = document.createElement("div");
       row.className = "file-drop__chip template-upload__file";
 
-      var name = document.createElement("span");
+      const name = document.createElement("span");
       name.className = "file-drop__name";
       name.textContent = path;
 
-      var state = document.createElement("span");
+      const state = document.createElement("span");
       state.className = "template-upload__file-state";
 
       // A dim dot while queued, a pulsing one while uploading and the
       // sync status tick once done
-      var indicator = document.createElement("span");
+      const indicator = document.createElement("span");
       indicator.className = "template-upload__file-indicator";
       indicator.setAttribute("aria-hidden", "true");
 
-      var tick = document.createElement("span");
+      const tick = document.createElement("span");
       tick.className = "icon-small-check";
       indicator.appendChild(tick);
 
@@ -110,7 +110,7 @@ function init(root) {
   }
 
   function setFileState(path, text, modifier) {
-    var entry = rows[path];
+    const entry = rows[path];
     if (!entry) return;
 
     // Finished files drop to the bottom, so the active file and the queue
@@ -131,11 +131,11 @@ function init(root) {
     list.innerHTML = "";
 
     (items || []).forEach(function (item) {
-      var li = document.createElement("li");
-      var path = withPath && item.path;
+      const li = document.createElement("li");
+      const path = withPath && item.path;
 
       if (path) {
-        var code = document.createElement("code");
+        const code = document.createElement("code");
         code.textContent = path;
         li.appendChild(code);
         li.appendChild(document.createTextNode(" "));
@@ -173,15 +173,15 @@ function init(root) {
   }
 
   function buildFormData(entries) {
-    var formData = new FormData();
+    const formData = new FormData();
 
     if (entries.length === 1 && isZip(entries[0].file)) {
       formData.append("zip", entries[0].file, entries[0].file.name);
     } else {
-      var relativePaths = [];
+      const relativePaths = [];
 
       entries.forEach(function (entry, index) {
-        var field = "upload-" + index;
+        const field = "upload-" + index;
         formData.append(field, entry.file, entry.file.name);
         relativePaths.push({
           field: field,
@@ -209,21 +209,21 @@ function init(root) {
   // and the next one pulses, as the importer does for its own steps.
   function send(entries, paths) {
     return new Promise(function (resolve, reject) {
-      var xhr = new XMLHttpRequest();
-      var sizes = entries.map(function (entry) {
+      const xhr = new XMLHttpRequest();
+      const sizes = entries.map(function (entry) {
         return entry.file.size || 0;
       });
-      var fileBytes = sizes.reduce(function (a, b) {
+      const fileBytes = sizes.reduce(function (a, b) {
         return a + b;
       }, 0);
-      var done = 0;
+      let done = 0;
 
       function markProgress(fraction) {
-        var sent = fraction * fileBytes;
-        var end = 0;
-        var active = -1;
+        const sent = fraction * fileBytes;
+        let end = 0;
+        let active = -1;
 
-        for (var i = 0; i < paths.length; i++) {
+        for (let i = 0; i < paths.length; i++) {
           end += sizes[i];
 
           if (i < done) continue;
@@ -261,7 +261,7 @@ function init(root) {
       };
 
       xhr.onload = function () {
-        var result;
+        let result;
 
         try {
           result = JSON.parse(xhr.responseText);
@@ -278,7 +278,7 @@ function init(root) {
         }
 
         if (xhr.status < 200 || xhr.status >= 300) {
-          var error = new Error(
+          const error = new Error(
             result.error || "This template could not be uploaded."
           );
           error.problems = result.problems;
@@ -327,7 +327,7 @@ function init(root) {
 
     setWorking(true);
 
-    var paths = entries.map(function (entry) {
+    const paths = entries.map(function (entry) {
       return entry.relativePath;
     });
 

@@ -1,6 +1,6 @@
-var crypto = require("crypto");
-var client = require("../client");
-var key = require("./key");
+const crypto = require("crypto");
+const client = require("../client");
+const key = require("./key");
 
 // A transfer the owner has offered and the recipient hasn't accepted yet
 // (dashboard/site/transfer.js, dashboard/account/transfer.js). A site has at
@@ -10,9 +10,9 @@ var key = require("./key");
 // transfer:<token>, a string: JSON { blogID, from, email, at }
 // blog:<id>:transfer, a string: the token, so the site's page can show and
 // cancel its offer. Under blog:<id>: so deleting the site removes it.
-var TTL_SECONDS = 7 * 24 * 60 * 60;
+const TTL_SECONDS = 7 * 24 * 60 * 60;
 
-var TOKEN = /^[a-f0-9]{48}$/;
+const TOKEN = /^[a-f0-9]{48}$/;
 
 function tokenKey(token) {
   return "transfer:" + token;
@@ -20,16 +20,16 @@ function tokenKey(token) {
 
 // Resolves to the new offer's token
 async function create(blogID, fromUid, email) {
-  var token = crypto.randomBytes(24).toString("hex");
-  var former = await client.get(key.transfer(blogID));
-  var record = JSON.stringify({
+  const token = crypto.randomBytes(24).toString("hex");
+  const former = await client.get(key.transfer(blogID));
+  const record = JSON.stringify({
     blogID: blogID,
     from: fromUid,
     email: email,
     at: Date.now(),
   });
 
-  var multi = client.multi();
+  const multi = client.multi();
   if (former) multi.del([tokenKey(former), reservationKey(former)]);
   multi.set(tokenKey(token), record, { EX: TTL_SECONDS });
   multi.set(key.transfer(blogID), token, { EX: TTL_SECONDS });
@@ -43,10 +43,10 @@ async function create(blogID, fromUid, email) {
 async function get(token) {
   if (typeof token !== "string" || !TOKEN.test(token)) return null;
 
-  var value = await client.get(tokenKey(token));
+  const value = await client.get(tokenKey(token));
   if (!value) return null;
 
-  var record;
+  let record;
 
   try {
     record = JSON.parse(value);
@@ -63,13 +63,13 @@ async function get(token) {
 
 // The site's offer, or null
 async function pending(blogID) {
-  var token = await client.get(key.transfer(blogID));
+  const token = await client.get(key.transfer(blogID));
   return token ? await get(token) : null;
 }
 
 async function cancel(blogID) {
-  var token = await client.get(key.transfer(blogID));
-  var multi = client.multi();
+  const token = await client.get(key.transfer(blogID));
+  const multi = client.multi();
   if (token) multi.del([tokenKey(token), reservationKey(token)]);
   multi.del(key.transfer(blogID));
   await multi.exec();
@@ -82,7 +82,7 @@ async function claim(record) {
   if ((await client.get(key.transfer(record.blogID))) !== record.token)
     return false;
 
-  var taken = await client.del(tokenKey(record.token));
+  const taken = await client.del(tokenKey(record.token));
   if (!taken) return false;
 
   await client.del(reservationKey(record.token));
@@ -99,15 +99,15 @@ async function claim(record) {
 // they'd pay for a site they never get. Resolves to true when uid holds the
 // reservation, newly or already (the bank's return); false when someone
 // else does. It lapses by itself.
-var RESERVE_SECONDS = 15 * 60;
+const RESERVE_SECONDS = 15 * 60;
 
 function reservationKey(token) {
   return "transfer:" + token + ":accepting";
 }
 
 async function reserve(record, uid) {
-  var reservation = reservationKey(record.token);
-  var set = await client.set(reservation, uid, {
+  const reservation = reservationKey(record.token);
+  const set = await client.set(reservation, uid, {
     NX: true,
     EX: RESERVE_SECONDS,
   });
@@ -119,7 +119,7 @@ async function reserve(record, uid) {
 
 // Whether someone is paying to accept the site's offer right now
 async function beingAccepted(blogID) {
-  var token = await client.get(key.transfer(blogID));
+  const token = await client.get(key.transfer(blogID));
   return Boolean(token && (await client.exists(reservationKey(token))));
 }
 

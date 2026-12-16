@@ -1,4 +1,4 @@
-var pathNormalizer = require("../../helper/pathNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
 
 // A folder post is synthesized at an extensionless path with no file behind
 // it. Outside /drafts/, previewPath("/album") is the bare "/album.html",

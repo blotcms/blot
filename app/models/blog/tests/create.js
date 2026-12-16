@@ -1,15 +1,15 @@
 describe("Blog.create", function () {
-  var create = require("../create");
-  var remove = require("../remove");
-  var getAllIDs = require("../getAllIDs");
-  var extend = require("../extend");
+  const create = require("../create");
+  const remove = require("../remove");
+  const getAllIDs = require("../getAllIDs");
+  const extend = require("../extend");
 
   // Create a test user before each spec
   global.test.user();
 
   // Clean up blogs created during tests
   afterEach(async function () {
-    var blogs = (this.blogs || []).slice();
+    const blogs = (this.blogs || []).slice();
 
     if (this.blog) blogs.push(this.blog);
 
@@ -24,7 +24,7 @@ describe("Blog.create", function () {
   });
 
   it("creates the blog's folder", async function () {
-    var folder = require("../../../storage/folder");
+    const folder = require("../../../storage/folder");
 
     this.blog = await create(this.user.uid, { handle: "exampleblog" });
 
@@ -59,14 +59,14 @@ describe("Blog.create", function () {
   });
 
   it("creates blogs with isolated plugin defaults", async function () {
-    var firstBlog = await create(this.user.uid, { handle: "firstblog" });
+    const firstBlog = await create(this.user.uid, { handle: "firstblog" });
 
     this.blogs = [firstBlog];
 
     firstBlog.plugins.typeset.enabled = false;
     firstBlog.plugins.typeset.options.smallCaps = false;
 
-    var secondBlog = await create(this.user.uid, { handle: "secondblog" });
+    const secondBlog = await create(this.user.uid, { handle: "secondblog" });
 
     this.blogs.push(secondBlog);
 
@@ -84,7 +84,7 @@ describe("Blog.create", function () {
   it("rejects with validate's errors object", async function () {
     this.blog = await create(this.user.uid, { handle: "exampleblog" });
 
-    var errors = await create(this.user.uid, { handle: "exampleblog" }).catch(
+    const errors = await create(this.user.uid, { handle: "exampleblog" }).catch(
       function (err) {
         return err;
       }

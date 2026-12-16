@@ -7,13 +7,13 @@
 //
 // Usage: node scripts/user/pause-account.js <email>
 
-var stripe = require("../../app/helper/stripe");
-var colors = require("colors/safe");
-var User = require("../../app/models/user");
-var get = require("../get/user");
-var getConfirmation = require("../util/getConfirmation");
+const stripe = require("../../app/helper/stripe");
+const colors = require("colors/safe");
+const User = require("../../app/models/user");
+const get = require("../get/user");
+const getConfirmation = require("../util/getConfirmation");
 
-var email = process.argv[2];
+const email = process.argv[2];
 
 if (!email) {
   console.log("Usage: node scripts/user/pause-account.js <email>");
@@ -26,8 +26,8 @@ if (!email) {
 // unless we clear it too. Open invoices are voided; draft invoices haven't
 // been finalized yet (never charged), so they're deleted outright instead.
 async function clearExistingInvoices(subscriptionId) {
-  var toVoid = [];
-  var toDelete = [];
+  const toVoid = [];
+  const toDelete = [];
 
   await Promise.all([
     stripe
@@ -68,7 +68,7 @@ async function clearExistingInvoices(subscriptionId) {
 }
 
 async function main() {
-  var { user } = await get(email);
+  const { user } = await get(email);
 
   if (
     !user.subscription ||
@@ -81,9 +81,9 @@ async function main() {
     return process.exit(1);
   }
 
-  var alreadyPaused = Boolean(user.subscription.pause_collection);
+  const alreadyPaused = Boolean(user.subscription.pause_collection);
 
-  var message = [
+  const message = [
     alreadyPaused
       ? "Collection is already paused for " +
         colors.yellow(user.email) +
@@ -103,7 +103,7 @@ async function main() {
     "the account from the overdue/cancellation deletion checks. (y/n)",
   ].join("\n");
 
-  var ok = await getConfirmation(message);
+  const ok = await getConfirmation(message);
 
   if (!ok) {
     console.log(colors.red("Did not pause " + user.email));
@@ -114,18 +114,18 @@ async function main() {
   // copy: pause_collection can have a resumes_at in the past, or the cache
   // can simply be stale, so "already paused" isn't reliable evidence that
   // it's still paused right now.
-  var liveSubscription = await stripe.retrieveSubscription(
+  const liveSubscription = await stripe.retrieveSubscription(
     user.subscription.customer,
     user.subscription.id
   );
 
-  var subscription = liveSubscription.pause_collection
+  const subscription = liveSubscription.pause_collection
     ? liveSubscription
     : await stripe.client().subscriptions.update(user.subscription.id, {
         pause_collection: { behavior: "void" },
       });
 
-  var cleared = await clearExistingInvoices(subscription.id);
+  const cleared = await clearExistingInvoices(subscription.id);
 
   if (cleared.voided.length) {
     console.log(

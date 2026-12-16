@@ -1,22 +1,22 @@
-var Transformer = require("../../../helper/transformer");
-var debug = require("debug")("blot:entry:build:plugins:image");
-var optimize = require("./optimize");
-var url = require("url");
-var isURL = require("../../../helper/transformer/isURL");
-var { report } = require("../../flags");
+const Transformer = require("../../../helper/transformer");
+const debug = require("debug")("blot:entry:build:plugins:image");
+const optimize = require("./optimize");
+const url = require("url");
+const isURL = require("../../../helper/transformer/isURL");
+const { report } = require("../../flags");
 
 // Images looked up at once for one entry. A lookup whose result is cached
 // costs a few Redis reads, so several overlap. One that isn't runs a sandbox
 // job (a fresh jail, ~70ms before any work) through the broker, which runs
 // two image decodes a unit at once and refuses jobs once its queue is full,
 // so an entry still transforms only TRANSFORMS at a time.
-var CONCURRENCY = 8;
-var TRANSFORMS = 2;
+const CONCURRENCY = 8;
+const TRANSFORMS = 2;
 
 // Runs fn with at most `limit` calls of one limiter in flight
 function limiter(limit) {
-  var running = 0;
-  var waiting = [];
+  let running = 0;
+  const waiting = [];
 
   return async function (fn) {
     if (running >= limit) await new Promise((resolve) => waiting.push(resolve));
@@ -33,7 +33,7 @@ function limiter(limit) {
 // What went wrong fetching a remote image. The downloader's error for an
 // HTTP failure is just the status, e.g. "404".
 function describeDownloadError(err) {
-  var message = String((err && err.message) || "");
+  const message = String((err && err.message) || "");
 
   if (/^\d{3}$/.test(message)) return "HTTP " + message;
   return message || "could not be downloaded";
@@ -45,7 +45,7 @@ function describeDownloadError(err) {
 // images. Only a guess: a wrong one costs thumbnails nobody uses, since they
 // are kept by the image's bytes, never a wrong thumbnail.
 function firstCandidateSrc($) {
-  var found = null;
+  let found = null;
 
   $("img, .videoContainer iframe").each(function (i, el) {
     if (found !== null) return false;
@@ -55,7 +55,7 @@ function firstCandidateSrc($) {
       return false;
     }
 
-    var src = $(el).attr("src");
+    const src = $(el).attr("src");
     if (src) found = src;
   });
 
@@ -63,7 +63,7 @@ function firstCandidateSrc($) {
 }
 
 async function render($, { blogID, seedThumbnail }) {
-  var cache = new Transformer(blogID, "image-cache");
+  const cache = new Transformer(blogID, "image-cache");
 
   // A cached result is linked without asking the bucket whether its file is
   // still there: every routine removal deletes the cache entry first, and
@@ -77,15 +77,15 @@ async function render($, { blogID, seedThumbnail }) {
   // src keeps that. Concurrent transforms of one source can still happen
   // across independent builds (e.g. parallel entry rebuilds); the transformer
   // does not de-duplicate in-flight lookups by design.
-  var els = [];
-  var srcs = [];
-  var thumbnailSrc = seedThumbnail ? firstCandidateSrc($) : null;
+  const els = [];
+  const srcs = [];
+  const thumbnailSrc = seedThumbnail ? firstCandidateSrc($) : null;
 
   $("img").each(function (i, el) {
     if (!el || el.name !== "img") return;
 
-    var src = $(el).attr("src");
-    var parsedSrc;
+    const src = $(el).attr("src");
+    let parsedSrc;
 
     // The image might not have an src attribute – it happens!
     if (!src) return;
@@ -110,14 +110,14 @@ async function render($, { blogID, seedThumbnail }) {
   });
 
   // Keyed by src, which is any string, so no inherited keys (e.g. "constructor")
-  var infos = Object.create(null);
-  var transforming = limiter(TRANSFORMS);
+  const infos = Object.create(null);
+  const transforming = limiter(TRANSFORMS);
 
   // Looks up one src. A failed lookup is logged and the image left alone.
   async function lookupSrc(src) {
     // Pass in the `pathname` component of the image src (no URL params or hash)
     // Also pass the original src so we can include the filename in the CDN URL
-    var transform = optimize(blogID, src, {
+    const transform = optimize(blogID, src, {
       thumbnail: src === thumbnailSrc,
     });
 
@@ -151,24 +151,24 @@ async function render($, { blogID, seedThumbnail }) {
   }
 
   // Works through srcs in order, with at most CONCURRENCY lookups in flight
-  var nextIndex = 0;
+  let nextIndex = 0;
   async function worker() {
     while (nextIndex < srcs.length) {
-      var src = srcs[nextIndex++];
+      const src = srcs[nextIndex++];
       await lookupSrc(src);
     }
   }
 
-  var workers = [];
-  for (var w = 0; w < Math.min(CONCURRENCY, srcs.length); w++)
+  const workers = [];
+  for (let w = 0; w < Math.min(CONCURRENCY, srcs.length); w++)
     workers.push(worker());
   await Promise.all(workers);
 
   els.forEach(function (item) {
-    var el = item.el;
-    var src = item.src;
-    var info = infos[src];
-    var width, height;
+    const el = item.el;
+    const src = item.src;
+    const info = infos[src];
+    let width, height;
 
     if (!info) return;
 

@@ -1,12 +1,12 @@
-var debug = require("debug")("blot:clients:dropbox:remove");
-var loadClient = require("./util/loadClient");
-var join = require("path").join;
-var folder = require("../../storage/folder");
-var guard = require("../../storage/folder/guard");
-var retry = require("./util/retry");
-var persistError = require("./util/persistError");
-var { SOURCES } = require("./util/classifyError");
-var waitForErrorTimeout = require("./util/waitForErrorTimeout");
+const debug = require("debug")("blot:clients:dropbox:remove");
+const loadClient = require("./util/loadClient");
+const join = require("path").join;
+const folder = require("../../storage/folder");
+const guard = require("../../storage/folder/guard");
+const retry = require("./util/retry");
+const persistError = require("./util/persistError");
+const { SOURCES } = require("./util/classifyError");
+const waitForErrorTimeout = require("./util/waitForErrorTimeout");
 
 // Remove should only ever be called inside the function returned
 // from Sync for a given blog, since it modifies the blog folder.
@@ -14,8 +14,6 @@ var waitForErrorTimeout = require("./util/waitForErrorTimeout");
 // if we fail to remove the file from Dropbox, then we do not
 // remove the file from Blot's folder for this blog.
 async function remove(blogID, path) {
-  var pathOnDropbox;
-
   debug("Blog:", blogID, "Removing", path);
 
   const { error, client, account } = await loadClient(blogID);
@@ -25,7 +23,7 @@ async function remove(blogID, path) {
     throw error;
   }
 
-  pathOnDropbox = join(account.folder || "/", path);
+  const pathOnDropbox = join(account.folder || "/", path);
 
   try {
     // A disconnect has stopped the sync this runs in (sync/seize.js): its

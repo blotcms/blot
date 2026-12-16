@@ -7,11 +7,11 @@ describe("git store: warming the cache on start", function () {
     lines: true,
   });
 
-  var fs = require("fs");
-  var path = require("path");
-  var config = require("../../../../config");
-  var warm = require("../warm");
-  var context = require("../context");
+  const fs = require("fs");
+  const path = require("path");
+  const config = require("../../../../config");
+  const warm = require("../warm");
+  const context = require("../context");
 
   beforeEach(async function () {
     await this.local.writeAndPush("/a.txt", "A");
@@ -19,10 +19,10 @@ describe("git store: warming the cache on start", function () {
   });
 
   it("fills an empty cache with the indexes and the history, and logs one line", async function () {
-    var cache = context.cache();
+    const cache = context.cache();
     await cache.clear();
 
-    var result = await warm.run({ ids: [this.blog.id] });
+    const result = await warm.run({ ids: [this.blog.id] });
 
     expect(result.outcome).toBe("warmed");
     expect(result.blogs).toBe(1);
@@ -30,7 +30,7 @@ describe("git store: warming the cache on start", function () {
     expect(result.cached).toBe(0);
     expect(result.bytes).toBeGreaterThan(0);
 
-    var line = this.storeLines("warm").pop();
+    const line = this.storeLines("warm").pop();
     expect(line).toContain("op=warm");
     expect(line).toContain("outcome=warmed");
     expect(line).toContain("fetched=" + result.fetched);
@@ -45,31 +45,31 @@ describe("git store: warming the cache on start", function () {
     expect((await warm.run({ ids: [this.blog.id] })).reason).toBe("warm");
     expect(this.storeLines("warm").pop()).toContain("reason=warm");
 
-    var again = await warm.run({ ids: [this.blog.id], force: true });
+    const again = await warm.run({ ids: [this.blog.id], force: true });
     expect(again.outcome).toBe("warmed");
     expect(again.fetched).toBe(0);
     expect(again.cached).toBeGreaterThan(0);
   });
 
   it("is skipped while another process warms", async function () {
-    var held = await context.cache().lock("warm", { staleMs: 60000 });
-    var result = await warm.run({ ids: [this.blog.id], force: true });
+    const held = await context.cache().lock("warm", { staleMs: 60000 });
+    const result = await warm.run({ ids: [this.blog.id], force: true });
     await held.release();
 
     expect(result.reason).toBe("locked");
   });
 
   it("removes the per-process caches which came before the shared one, once idle", async function () {
-    var root = config.git_store.cache_directory;
-    var old = path.join(root, "blot-blue-1");
-    var busy = path.join(root, "blot-green-1");
+    const root = config.git_store.cache_directory;
+    const old = path.join(root, "blot-blue-1");
+    const busy = path.join(root, "blot-green-1");
     fs.mkdirSync(path.join(old, "entries"), { recursive: true });
     fs.mkdirSync(path.join(busy, "tmp"), { recursive: true });
-    var hoursAgo = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
+    const hoursAgo = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
     fs.utimesSync(old, hoursAgo, hoursAgo);
 
     await context.cache().ready();
-    var removed = await warm.removeLegacy();
+    const removed = await warm.removeLegacy();
 
     expect(removed).toEqual(["blot-blue-1"]);
     expect(fs.existsSync(old)).toBe(false);
@@ -78,9 +78,9 @@ describe("git store: warming the cache on start", function () {
   });
 
   describe("the packs", function () {
-    var Client = require("../../tests/setup/client");
-    var Readable = require("stream").Readable;
-    var packcache = require("../../store/packcache");
+    const Client = require("../../tests/setup/client");
+    const Readable = require("stream").Readable;
+    const packcache = require("../../store/packcache");
 
     // A store which is only packs of the given sizes, to see the order and the
     // threshold without a repository
@@ -92,8 +92,8 @@ describe("git store: warming the cache on start", function () {
         },
         stream: function (key) {
           log.push(id + ":" + key);
-          var name = key.replace(/^packs\//, "").replace(/\.pack$/, "");
-          var pack = packs.filter(function (p) {
+          const name = key.replace(/^packs\//, "").replace(/\.pack$/, "");
+          const pack = packs.filter(function (p) {
             return p.name === name;
           })[0];
           return Readable.from([Buffer.alloc(pack.size, 7)]);
@@ -120,18 +120,18 @@ describe("git store: warming the cache on start", function () {
       };
     }
 
-    var options = { pause: 0, busyWait: 0, force: true };
+    const options = { pause: 0, busyWait: 0, force: true };
 
     it("fetches the packs of the most recently written repositories first, newest packs first", async function () {
       await context.cache().clear();
-      var log = [];
-      var repos = {
+      const log = [];
+      const repos = {
         old: repo("old", 1000, [pack(1, 100, 1)], log),
         new: repo("new", 3000, [pack(2, 100, 1), pack(3, 100, 2)], log),
         mid: repo("mid", 2000, [pack(4, 100, 1)], log),
       };
 
-      var result = await warm.runPacks({
+      const result = await warm.runPacks({
         ...options,
         ids: ["old", "new", "mid"],
         load: async function (id) {
@@ -147,7 +147,7 @@ describe("git store: warming the cache on start", function () {
       expect(log[2]).toMatch(/^mid:/);
       expect(log[3]).toMatch(/^old:/);
 
-      var line = this.storeLines("warm-packs").pop();
+      const line = this.storeLines("warm-packs").pop();
       expect(line).toContain("op=warm-packs");
       expect(line).toContain("outcome=warmed");
       expect(line).toContain("repos=3 packs=4 cached=0 skipped=0");
@@ -155,16 +155,16 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("skips a pack too big to cache without stopping the warm", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var log = [];
-      var huge = pack(9, 8 * 1024 * 1024 * 1024, 3);
-      var repos = {
+      const log = [];
+      const huge = pack(9, 8 * 1024 * 1024 * 1024, 3);
+      const repos = {
         a: repo("a", 2000, [huge, pack(1, 100, 2)], log),
         b: repo("b", 1000, [pack(2, 100, 1)], log),
       };
 
-      var result = await warm.runPacks({
+      const result = await warm.runPacks({
         ...options,
         ids: ["a", "b"],
         limit: cache.stats().entryBytes + 1500,
@@ -180,24 +180,24 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("destroys the download when the cache declines the pack", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var source;
-      var store = {
+      let source;
+      const store = {
         id: "declined",
         stream: function () {
           source = new Readable({ read: function () {} });
           return source;
         },
       };
-      var put = cache.putStream;
+      const put = cache.putStream;
       cache.putStream = async function (key, wrapper) {
         wrapper.destroy();
         return false;
       };
 
       try {
-        var outcome = await require("../../store/warm").warmPack({
+        const outcome = await require("../../store/warm").warmPack({
           store: store,
           cache: cache,
           pack: pack(1, 100, 1),
@@ -212,12 +212,12 @@ describe("git store: warming the cache on start", function () {
 
     it("takes no place in the git limiter, so a Blot commit is not delayed by it", async function () {
       await context.cache().clear();
-      var limiter = require("../../limiter");
-      var log = [];
-      var slow = repo("slow", 1, [pack(1, 100, 2), pack(2, 100, 1)], log);
-      var stream = slow.store.stream;
+      const limiter = require("../../limiter");
+      const log = [];
+      const slow = repo("slow", 1, [pack(1, 100, 2), pack(2, 100, 1)], log);
+      const stream = slow.store.stream;
       slow.store.stream = function (key) {
-        var source = stream(key);
+        const source = stream(key);
         return Readable.from(
           (async function* () {
             await new Promise(function (resolve) {
@@ -228,14 +228,14 @@ describe("git store: warming the cache on start", function () {
         );
       };
 
-      var started = limiter.stats().background.started;
-      var seen = 0;
-      var poll = setInterval(function () {
-        var lane = limiter.stats().background;
+      const started = limiter.stats().background.started;
+      let seen = 0;
+      const poll = setInterval(function () {
+        const lane = limiter.stats().background;
         seen = Math.max(seen, lane.running + lane.waiting);
       }, 10);
 
-      var result = await warm.runPacks({
+      const result = await warm.runPacks({
         ...options,
         ids: ["slow"],
         load: async () => slow,
@@ -248,18 +248,18 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("stops at the threshold, counting what is already cached", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var log = [];
-      var repos = {
+      const log = [];
+      const repos = {
         a: repo("a", 2000, [pack(1, 1000, 2), pack(2, 1000, 1)], log),
         b: repo("b", 1000, [pack(3, 1000, 1)], log),
       };
-      var base = cache.stats().entryBytes;
+      const base = cache.stats().entryBytes;
       // Room for one pack and a bit
-      var limit = base + 1500;
+      const limit = base + 1500;
 
-      var result = await warm.runPacks({
+      const result = await warm.runPacks({
         ...options,
         ids: ["a", "b"],
         limit: limit,
@@ -277,19 +277,25 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("skips the packs the cache already holds at the right size", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var log = [];
-      var repos = { a: repo("a", 1, [pack(1, 100, 2), pack(2, 100, 1)], log) };
-      var load = async function (id) {
+      const log = [];
+      const repos = {
+        a: repo("a", 1, [pack(1, 100, 2), pack(2, 100, 1)], log),
+      };
+      const load = async function (id) {
         return repos[id];
       };
 
-      var first = await warm.runPacks({ ...options, ids: ["a"], load: load });
+      const first = await warm.runPacks({ ...options, ids: ["a"], load: load });
       expect(first.packs).toBe(2);
 
       log.length = 0;
-      var second = await warm.runPacks({ ...options, ids: ["a"], load: load });
+      const second = await warm.runPacks({
+        ...options,
+        ids: ["a"],
+        load: load,
+      });
       expect(second.packs).toBe(0);
       expect(second.cached).toBe(2);
       expect(log).toEqual([]);
@@ -301,11 +307,11 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("stops when the cache declines a pack", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var log = [];
+      const log = [];
       // A cache which is nearly full (or short of disk) declines every put
-      var repos = {
+      const repos = {
         a: repo(
           "a",
           1,
@@ -313,22 +319,22 @@ describe("git store: warming the cache on start", function () {
           log
         ),
       };
-      var extra = 0;
-      var put = cache.putStream;
+      let extra = 0;
+      const put = cache.putStream;
       cache.putStream = async function (key, source) {
         source.destroy();
         extra++;
         return false;
       };
-      var stats = cache.stats;
+      const stats = cache.stats;
       cache.stats = function () {
-        var out = stats();
+        const out = stats();
         out.declined += extra;
         return out;
       };
 
       try {
-        var result = await warm.runPacks({
+        const result = await warm.runPacks({
           ...options,
           ids: ["a"],
           load: async function (id) {
@@ -345,23 +351,23 @@ describe("git store: warming the cache on start", function () {
     });
 
     it("makes a later clone read no pack from the store", async function () {
-      var cache = context.cache();
+      const cache = context.cache();
       await cache.clear();
-      var store = this.stores[this.blog.id];
+      const store = this.stores[this.blog.id];
 
-      var result = await warm.runPacks({ ...options, ids: [this.blog.id] });
+      const result = await warm.runPacks({ ...options, ids: [this.blog.id] });
       expect(result.packs).toBeGreaterThan(0);
 
-      var reads = [];
+      const reads = [];
       ["read", "stream", "get"].forEach(function (method) {
-        var original = store[method];
+        const original = store[method];
         store[method] = function (key) {
           if (/\.pack$/.test(key)) reads.push(method + " " + key);
           return original.apply(this, arguments);
         };
       });
 
-      var clone = await Client.clone({
+      const clone = await Client.clone({
         url: this.repoUrl,
         directory: path.join(this.tmp, "warmed-clone"),
       });
@@ -371,15 +377,15 @@ describe("git store: warming the cache on start", function () {
 
     it("does not run twice within 12 hours, and not while another process warms", async function () {
       await context.cache().clear();
-      var clock = Date.now();
-      var first = await warm.runPacks({
+      const clock = Date.now();
+      const first = await warm.runPacks({
         ids: [this.blog.id],
         pause: 0,
         now: () => clock,
       });
       expect(first.outcome).toBe("warmed");
 
-      var soon = await warm.runPacks({
+      const soon = await warm.runPacks({
         ids: [this.blog.id],
         pause: 0,
         now: () => clock + 11 * 60 * 60 * 1000,
@@ -387,15 +393,15 @@ describe("git store: warming the cache on start", function () {
       expect(soon.reason).toBe("warm");
       expect(this.storeLines("warm-packs").pop()).toContain("reason=warm");
 
-      var later = await warm.runPacks({
+      const later = await warm.runPacks({
         ids: [this.blog.id],
         pause: 0,
         now: () => clock + 13 * 60 * 60 * 1000,
       });
       expect(later.outcome).toBe("warmed");
 
-      var held = await context.cache().lock("warm", { staleMs: 60000 });
-      var locked = await warm.runPacks({ ids: [this.blog.id], force: true });
+      const held = await context.cache().lock("warm", { staleMs: 60000 });
+      const locked = await warm.runPacks({ ids: [this.blog.id], force: true });
       await held.release();
       expect(locked.reason).toBe("locked");
     });

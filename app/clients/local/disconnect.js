@@ -1,6 +1,6 @@
-var Blog = require("../../models/blog");
-var seize = require("../../sync/seize");
-var debug = require("debug")("blot:clients:local:disconnect");
+const Blog = require("../../models/blog");
+const seize = require("../../sync/seize");
+const debug = require("debug")("blot:clients:local:disconnect");
 
 // Removes the record which tells Blot that a given blog
 // is synced from a local source folder. When the server

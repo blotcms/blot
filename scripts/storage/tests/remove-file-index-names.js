@@ -1,15 +1,15 @@
 describe("scripts/storage/remove-file-index-names", function () {
-  var File = require("../../../app/models/file");
-  var client = require("../../../app/models/client");
-  var { removeNames } = require("../remove-file-index-names");
+  const File = require("../../../app/models/file");
+  const client = require("../../../app/models/client");
+  const { removeNames } = require("../remove-file-index-names");
 
   global.test.blog();
 
-  var FILE = { type: "file", size: 1, modified: 1700000000000, sha1: "" };
+  const FILE = { type: "file", size: 1, modified: 1700000000000, sha1: "" };
 
   // Names sets as code from before this one left them
   async function leave(blogID, dirs) {
-    for (var dir of dirs)
+    for (const dir of dirs)
       await client.zAdd(File.key.names(blogID, dir), { score: 0, value: "x" });
   }
 

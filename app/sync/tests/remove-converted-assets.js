@@ -1,17 +1,17 @@
 describe("sync removing a converted file", function () {
-  var sync = require("../index");
-  var assets = require("../../storage/assets");
-  var folder = require("../../storage/folder");
-  var hash = require("../../helper/hash");
-  var client = require("../../models/client");
-  var Keys = require("../../helper/transformer/keys");
+  const sync = require("../index");
+  const assets = require("../../storage/assets");
+  const folder = require("../../storage/folder");
+  const hash = require("../../helper/hash");
+  const client = require("../../models/client");
+  const Keys = require("../../helper/transformer/keys");
 
   global.test.blog();
 
   async function assetDirectory(blogID, path) {
-    var found = [];
+    const found = [];
 
-    for await (var relPath of assets.walk(blogID)) {
+    for await (const relPath of assets.walk(blogID)) {
       if (relPath.indexOf("_assets/" + hash(path) + "/") === 0)
         found.push(relPath);
     }
@@ -28,8 +28,8 @@ describe("sync removing a converted file", function () {
   }
 
   it("deletes the _assets of a removed .docx", async function () {
-    var path = "/Report.docx";
-    var other = "/Other.docx";
+    const path = "/Report.docx";
+    const other = "/Other.docx";
 
     await this.blog.write({ path: path, content: "not a real docx" });
     await assets.write(this.blog.id, "_assets/" + hash(path) + "/a.png", "a");
@@ -42,9 +42,9 @@ describe("sync removing a converted file", function () {
   });
 
   it("deletes the cached conversions which name the directory", async function () {
-    var path = "/Report.docx";
-    var keys = Keys(this.blog.id, "gdoc-images");
-    var content = keys.content("c1");
+    const path = "/Report.docx";
+    const keys = Keys(this.blog.id, "gdoc-images");
+    const content = keys.content("c1");
 
     await this.blog.write({ path: path, content: "not a real docx" });
     await client.set(
@@ -60,7 +60,7 @@ describe("sync removing a converted file", function () {
   });
 
   it("leaves _assets alone when an unrelated file is removed", async function () {
-    var path = "/note.md";
+    const path = "/note.md";
 
     await this.blog.write({ path: path, content: "Hello" });
     await assets.write(this.blog.id, "_assets/" + hash(path) + "/a.png", "a");
@@ -71,8 +71,8 @@ describe("sync removing a converted file", function () {
   });
 
   it("removes the old path's directory when a file is renamed", async function () {
-    var oldPath = "/Old.docx";
-    var newPath = "/New.docx";
+    const oldPath = "/Old.docx";
+    const newPath = "/New.docx";
 
     await this.blog.write({ path: oldPath, content: "not a real docx" });
     await assets.write(
@@ -97,7 +97,7 @@ describe("sync removing a converted file", function () {
   });
 
   it("does not fail the removal when deleting _assets fails", async function () {
-    var path = "/Report.docx";
+    const path = "/Report.docx";
 
     await this.blog.write({ path: path, content: "not a real docx" });
     await this.blog.rebuild();

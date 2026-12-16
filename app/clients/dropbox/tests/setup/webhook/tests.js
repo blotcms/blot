@@ -1,13 +1,13 @@
 describe("webhook", function () {
-  var Webhook = require("./index");
-  var server = require("../server");
+  const Webhook = require("./index");
+  const server = require("../server");
 
   // Set up a clean server for each test
   beforeEach(server.start);
   afterEach(server.close);
 
   xit("challenges", function (done) {
-    var webhook = new Webhook(
+    const webhook = new Webhook(
       process.env.BLOT_DROPBOX_APP_SECRET,
       "http://localhost:" + this.server.port + "/clients/dropbox/webhook"
     );
@@ -20,7 +20,7 @@ describe("webhook", function () {
   });
 
   xit("notifies", function (done) {
-    var webhook = new Webhook(
+    const webhook = new Webhook(
       process.env.BLOT_DROPBOX_APP_SECRET,
       "http://localhost:" + this.server.port + "/clients/dropbox/webhook"
     );

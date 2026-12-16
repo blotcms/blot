@@ -40,10 +40,10 @@ require("./tabs.js");
 require("../dashboard/template/js/template-overview.js");
 require("./template-screenshots.js");
 require("../dashboard/template/js/template-link-hints.js");
-var initRowMenu = require("./row-menu.js");
+const initRowMenu = require("./row-menu.js");
 
 if (typeof window !== "undefined" && window.__folderFileActionMenuConfig) {
-  var folderConfig = window.__folderFileActionMenuConfig;
+  const folderConfig = window.__folderFileActionMenuConfig;
   initRowMenu({
     container: folderConfig.container,
     menuElement: folderConfig.menuElement,
@@ -56,10 +56,10 @@ if (typeof window !== "undefined" && window.__folderFileActionMenuConfig) {
 
 // The sites table: each row's "..." button carries that site's URLs
 if (typeof document !== "undefined") {
-  var sitesMenu = document.getElementById("sites-row-menu");
-  var sitesTable = document.querySelector(".sites-table");
+  const sitesMenu = document.getElementById("sites-row-menu");
+  const sitesTable = document.querySelector(".sites-table");
   if (sitesMenu && sitesTable) {
-    var sitesLink = function (name) {
+    const sitesLink = function (name) {
       return function (dataset) {
         return dataset[name];
       };

@@ -7,17 +7,17 @@ describe("git client sync: paths and file contents", function () {
   // ends with the clone, the server and the blog folder in agreement.
   require("./setup")({ clone: false, client: true, once: true });
 
-  var fs = require("fs-extra");
-  var crypto = require("crypto");
-  var helpers = require("./setup/helpers");
-  var folder = require("./setup/folder");
+  const fs = require("fs-extra");
+  const crypto = require("crypto");
+  const helpers = require("./setup/helpers");
+  const folder = require("./setup/folder");
 
   afterEach(async function () {
     await this.local.expectSynced();
   });
 
   async function expectBlogFiles(ctx, files) {
-    for (var path of Object.keys(files)) {
+    for (const path of Object.keys(files)) {
       expect(await helpers.blogFile(ctx, path)).toEqual(
         Buffer.from(files[path]),
         "blog folder file " + path
@@ -26,7 +26,7 @@ describe("git client sync: paths and file contents", function () {
   }
 
   it("keeps paths with non-ASCII characters", async function () {
-    var files = {
+    const files = {
       "/unicode/日本語/こんにちは世界.txt": "Hello in Japanese",
       "/unicode/café/crème brûlée.txt": "Accents",
       "/unicode/ünï/ŝ-ł.txt": "More accents",
@@ -40,7 +40,7 @@ describe("git client sync: paths and file contents", function () {
   });
 
   it("keeps paths with spaces", async function () {
-    var files = {
+    const files = {
       "/spaces/a folder with spaces/a file with spaces.txt": "Spaces",
       "/spaces/two  spaces/in  a row.txt": "Two spaces",
     };
@@ -52,7 +52,7 @@ describe("git client sync: paths and file contents", function () {
   });
 
   it("keeps paths with quotes", async function () {
-    var files = {
+    const files = {
       "/quotes/it's.txt": "Apostrophe",
       '/quotes/say "hello".txt': "Double quotes",
       "/quotes/`tick` $dollar &amp; (brackets) [square].txt":
@@ -66,7 +66,7 @@ describe("git client sync: paths and file contents", function () {
   });
 
   it("keeps paths with a leading dash", async function () {
-    var files = {
+    const files = {
       "/-dash.txt": "A file starting with a dash",
       "/-dir/-file.txt": "A folder and file starting with a dash",
       "/--double.txt": "Two dashes",
@@ -79,12 +79,12 @@ describe("git client sync: paths and file contents", function () {
   });
 
   it("keeps deeply nested paths", async function () {
-    var folders = [];
+    const folders = [];
 
-    for (var i = 0; i < 40; i++) folders.push("level" + i);
+    for (let i = 0; i < 40; i++) folders.push("level" + i);
 
-    var path = "/deep/" + folders.join("/") + "/bottom.txt";
-    var files = { [path]: "Forty folders down" };
+    const path = "/deep/" + folders.join("/") + "/bottom.txt";
+    const files = { [path]: "Forty folders down" };
 
     await this.local.commitFiles(files);
     await this.local.push();
@@ -165,14 +165,14 @@ describe("git client sync: paths and file contents", function () {
   });
 
   it("keeps binary files byte for byte, and empty files", async function () {
-    var binary = crypto.randomBytes(8192);
+    const binary = crypto.randomBytes(8192);
 
     // NUL bytes at the start, middle and end
     binary[0] = 0;
     binary[4096] = 0;
     binary[binary.length - 1] = 0;
 
-    var files = {
+    const files = {
       "/binary/data.bin": binary,
       "/binary/all-bytes.bin": Buffer.from(
         Array.from({ length: 256 }, function (_, i) {
@@ -195,7 +195,7 @@ describe("git client sync: paths and file contents", function () {
     // Filter drivers are configured by the user in their own git config, never
     // by the repository, so a filter attribute names a driver the server
     // does not have and the file's committed bytes are what ends up in the folder
-    var files = {
+    const files = {
       "/.gitattributes": "/filtered/*.txt filter=shout\n",
       "/filtered/quiet.txt": "this text is not shouted\n",
     };
@@ -210,7 +210,7 @@ describe("git client sync: paths and file contents", function () {
   // storage/folder, which keeps no modes), so an executable file arrives as a
   // plain one, and a push which changes only the mode is still synced
   it("writes an executable file, and a change of its mode, as a plain file", async function () {
-    var path = "/mode/run.sh";
+    const path = "/mode/run.sh";
 
     await this.local.write(path, "#!/bin/sh\necho hello\n");
     await fs.chmod(this.local.path(path), 0o755);

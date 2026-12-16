@@ -1,4 +1,4 @@
-var capitalize = require("../../../../helper/capitalize");
+const capitalize = require("../../../../helper/capitalize");
 const moment = require("moment");
 
 // One line, whatever an export put in it: a line break in a tag or a title
@@ -15,8 +15,8 @@ function hasKey(metadata, name) {
 }
 
 module.exports = async function insert_metadata(post) {
-  var lines = [];
-  var content = post.content;
+  const lines = [];
+  const content = post.content;
 
   // Since we encode the post's date in the file's path, no need to do datestamp here?
   // MMMM Do, YYYY hh:mm
@@ -36,7 +36,7 @@ module.exports = async function insert_metadata(post) {
   if (post.summary) lines.push("Summary: " + one(post.summary));
 
   if (post.metadata)
-    for (var key in post.metadata)
+    for (const key in post.metadata)
       lines.push(capitalize(one(key)) + ": " + one(post.metadata[key]));
 
   if (post.title) {

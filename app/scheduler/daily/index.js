@@ -1,8 +1,8 @@
-var Email = require("../../helper/email");
-var clfdate = require("../../helper/clfdate");
+const Email = require("../../helper/email");
+const clfdate = require("../../helper/clfdate");
 
 async function main() {
-  var view = {};
+  const view = {};
 
   view.date = require("moment")().format("LL");
 
@@ -38,7 +38,7 @@ async function main() {
     // A step that fails leaves its lines out of the email; the rest still go
     try {
       const res = await step();
-      if (res) for (var i in res) view[i] = res[i];
+      if (res) for (const i in res) view[i] = res[i];
     } catch (err) {
       // carry on with the next step
     }

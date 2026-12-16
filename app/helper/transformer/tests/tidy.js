@@ -1,10 +1,10 @@
 describe("transformer/download/tidy", function () {
-  var tidy = require("../download/tidy");
+  const tidy = require("../download/tidy");
 
   describe("expire", function () {
     it("turns max-age into an absolute expiry", function () {
-      var before = Date.now();
-      var got = tidy.expire("public, max-age=3600, immutable");
+      const before = Date.now();
+      const got = tidy.expire("public, max-age=3600, immutable");
 
       expect(got).toEqual(jasmine.any(Number));
       expect(got).toBeGreaterThan(before + 3599 * 1000);
@@ -29,8 +29,8 @@ describe("transformer/download/tidy", function () {
     });
 
     it("charges the response Age against max-age", function () {
-      var now = Date.now();
-      var got = tidy.expire("max-age=3600", "3500");
+      const now = Date.now();
+      const got = tidy.expire("max-age=3600", "3500");
 
       // ~100s of life left, not a fresh hour
       expect(got).toBeGreaterThan(now);

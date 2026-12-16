@@ -6,8 +6,8 @@
 describe("current behaviour that #2259 changes", function () {
   require("./setup")({ clone: false, client: true });
 
-  var fs = require("fs-extra");
-  var helpers = require("./setup/helpers");
+  const fs = require("fs-extra");
+  const helpers = require("./setup/helpers");
 
   describe(".gitattributes", function () {
     // Changed by #2259 PR 7: files are written to the blog folder as the raw
@@ -53,7 +53,7 @@ describe("current behaviour that #2259 changes", function () {
     // folder, which `git add` in the live clone applied (here, text=auto
     // turned CRLF line endings into LF in the commit).
     it("commits the bytes it is given, ignoring text=auto", async function () {
-      var write = require("../write");
+      const write = require("../write");
 
       await this.local.writeAndPush("/.gitattributes", "* text=auto\n");
       await write(this.blog.id, "/lines.txt", "one\r\ntwo\r\n");
@@ -77,15 +77,17 @@ describe("current behaviour that #2259 changes", function () {
       it(
         "rejects a branch pushed together with master (" + order + ")",
         async function () {
-          var local = this.local;
-          var before = await local.remoteHead();
+          const local = this.local;
+          const before = await local.remoteHead();
 
           await local.commitFiles({
             "/with-a-branch.txt": "Pushed with a branch",
           });
           await local.git(["branch", "sneaky"]);
 
-          var pushed = await local.tryPush(["origin"].concat(order.split(" ")));
+          const pushed = await local.tryPush(
+            ["origin"].concat(order.split(" "))
+          );
 
           expect(pushed.code).not.toBe(0);
           expect(pushed.stderr).toContain("only the master branch is allowed");
@@ -104,14 +106,14 @@ describe("current behaviour that #2259 changes", function () {
     // Changed by #2259 PR 6: the push is refused, with a message, before the
     // client is told "ok". Nothing reaches the repository.
     it("refuses a push with a symbolic link, with a message", async function () {
-      var local = this.local;
-      var before = await local.remoteHead();
+      const local = this.local;
+      const before = await local.remoteHead();
 
       await local.write("/alongside.txt", "In the same commit as the link");
       await fs.symlink("alongside.txt", local.path("/link.txt"));
       await local.commit("Add a symbolic link");
 
-      var pushed = await local.tryPush();
+      const pushed = await local.tryPush();
 
       // The client is told why
       expect(pushed.code).not.toBe(0);
@@ -138,8 +140,8 @@ describe("current behaviour that #2259 changes", function () {
 
     // Changed by #2259 PR 6: as above.
     it("refuses a push with a submodule, with a message", async function () {
-      var local = this.local;
-      var before = await local.remoteHead();
+      const local = this.local;
+      const before = await local.remoteHead();
 
       await local.write(
         "/alongside.txt",
@@ -154,7 +156,7 @@ describe("current behaviour that #2259 changes", function () {
       ]);
       await local.git(["commit", "--quiet", "--message", "Add a submodule"]);
 
-      var pushed = await local.tryPush();
+      const pushed = await local.tryPush();
 
       expect(pushed.code).not.toBe(0);
       expect(pushed.stderr).toContain(

@@ -1,10 +1,10 @@
-var crypto = require("crypto");
-var { promisify } = require("util");
-var client = require("../client");
-var key = require("./key");
+const crypto = require("crypto");
+const { promisify } = require("util");
+const client = require("../client");
+const key = require("./key");
 
-var randomBytes = promisify(crypto.randomBytes);
-var TOKEN_LENGTH = 16; // characters long
+const randomBytes = promisify(crypto.randomBytes);
+const TOKEN_LENGTH = 16; // characters long
 
 // We can store anything against the generated access
 // token – in the case we want to use this token

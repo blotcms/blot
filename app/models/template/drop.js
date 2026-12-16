@@ -1,11 +1,11 @@
-var getAllViews = require("./getAllViews");
-var ensure = require("../../helper/ensure");
-var client = require("../client");
-var key = require("./key");
-var makeID = require("./util/makeID");
-var cacheID = require("./util/cacheID");
-var generateCdnUrl = require("./util/generateCdnUrl");
-var purgeQueue = require("../../cdn/purgeQueue");
+const getAllViews = require("./getAllViews");
+const ensure = require("../../helper/ensure");
+const client = require("../client");
+const key = require("./key");
+const makeID = require("./util/makeID");
+const cacheID = require("./util/cacheID");
+const generateCdnUrl = require("./util/generateCdnUrl");
+const purgeQueue = require("../../cdn/purgeQueue");
 
 // Deletes owner's template named templateName, found by the id makeID gives
 // that name. To delete a template you already have, use drop.byID with its id:
@@ -24,12 +24,12 @@ async function dropByID(owner, templateID) {
   if (templateID.indexOf(owner + ":") !== 0)
     throw new Error("Template " + templateID + " is not owned by " + owner);
 
-  var multi = client.multi();
+  const multi = client.multi();
 
-  var views, metadata;
+  let views, metadata;
 
   try {
-    var result = await getAllViews(templateID);
+    const result = await getAllViews(templateID);
     views = result.views;
     metadata = result.metadata;
   } catch (err) {
@@ -40,16 +40,16 @@ async function dropByID(owner, templateID) {
 
   views = views || {};
 
-  var cdnManifest =
+  const cdnManifest =
     metadata && metadata.cdn && typeof metadata.cdn === "object"
       ? metadata.cdn
       : {};
-  var purgeUrls = [];
+  const purgeUrls = [];
 
-  for (var target in cdnManifest) {
+  for (const target in cdnManifest) {
     if (!Object.prototype.hasOwnProperty.call(cdnManifest, target)) continue;
 
-    var hash = cdnManifest[target];
+    const hash = cdnManifest[target];
     if (typeof hash !== "string" || hash.length < 4) continue;
 
     try {
@@ -63,11 +63,11 @@ async function dropByID(owner, templateID) {
 
   // The template no longer depends on any files in its blog's folder
   // (see util/updateCdnManifest)
-  var fileDependencies =
+  const fileDependencies =
     metadata && Array.isArray(metadata.fileDependencies)
       ? metadata.fileDependencies
       : [];
-  var dependencyOwner = metadata && metadata.owner ? metadata.owner : owner;
+  const dependencyOwner = metadata && metadata.owner ? metadata.owner : owner;
 
   fileDependencies.forEach(function (file) {
     multi.sRem(key.templateDependents(dependencyOwner, file), templateID);
@@ -88,7 +88,7 @@ async function dropByID(owner, templateID) {
     multi.del(key.share(metadata.shareID));
   }
 
-  for (var i in views) {
+  for (const i in views) {
     multi.del(key.view(templateID, views[i].name));
     multi.del(key.url(templateID, views[i].url));
   }

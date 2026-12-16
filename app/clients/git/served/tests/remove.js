@@ -7,17 +7,17 @@ describe("git store: removing a blog's repository", function () {
     lines: true,
   });
 
-  var removal = require("../remove");
-  var disconnect = require("../../disconnect");
-  var { manifest } = require("../../store");
+  const removal = require("../remove");
+  const disconnect = require("../../disconnect");
+  const { manifest } = require("../../store");
 
   function disconnected(blogID) {
     return disconnect(blogID);
   }
 
   async function keys(store) {
-    var found = [];
-    for await (var entry of store.list("")) found.push(entry.key);
+    const found = [];
+    for await (const entry of store.list("")) found.push(entry.key);
     return found;
   }
 
@@ -34,20 +34,20 @@ describe("git store: removing a blog's repository", function () {
     return Object.assign({}, store, { id: store.id });
   }
 
-  var PACK = "packs/pack-" + "a".repeat(40) + ".pack";
+  const PACK = "packs/pack-" + "a".repeat(40) + ".pack";
 
   it("deletes everything under the blog's prefix but the manifests on disconnect, and leaves a tombstone", async function () {
     await this.local.writeAndPush("/a.txt", "A");
     await this.local.writeAndPush("/b.txt", "B");
 
-    var store = this.stores[this.blog.id];
-    var before = await manifest.read(store);
+    const store = this.stores[this.blog.id];
+    const before = await manifest.read(store);
     expect((await packsLeft(store)).length).toBeGreaterThan(0);
 
     await disconnected(this.blog.id);
 
     expect(await packsLeft(store)).toEqual([]);
-    var tombstone = await manifest.read(fresh(store));
+    const tombstone = await manifest.read(fresh(store));
     expect(tombstone.seq).toBe(before.seq + 1);
     expect(manifest.isEmpty(tombstone)).toBe(true);
     expect(this.storeLines("remove")[0]).toContain("outcome=ok");
@@ -56,7 +56,7 @@ describe("git store: removing a blog's repository", function () {
   it("deletes the copy again later, for work another process had started", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var store = this.stores[this.blog.id];
+    const store = this.stores[this.blog.id];
 
     await disconnected(this.blog.id);
 
@@ -71,7 +71,7 @@ describe("git store: removing a blog's repository", function () {
   it("keeps the copy when the blog is back on git by the second pass", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var store = this.stores[this.blog.id];
+    const store = this.stores[this.blog.id];
 
     await disconnected(this.blog.id);
 
@@ -89,9 +89,9 @@ describe("git store: removing a blog's repository", function () {
   it("keeps the copy when the later lookup of the blog fails", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var store = this.stores[this.blog.id];
-    var Blog = require("../../../../models/blog");
-    var get = Blog.get;
+    const store = this.stores[this.blog.id];
+    const Blog = require("../../../../models/blog");
+    const get = Blog.get;
 
     await disconnected(this.blog.id);
 

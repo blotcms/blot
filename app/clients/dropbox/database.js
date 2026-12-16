@@ -1,8 +1,7 @@
-var debug = require("debug")("blot:clients:dropbox:database");
-var redis = require("../../models/client");
-var Blog = require("../../models/blog");
-var ensure = require("../../helper/ensure");
-var Model;
+const debug = require("debug")("blot:clients:dropbox:database");
+const redis = require("../../models/client");
+const Blog = require("../../models/blog");
+const ensure = require("../../helper/ensure");
 
 function defaultFor(type) {
   if (type === "number") return 0;
@@ -11,7 +10,7 @@ function defaultFor(type) {
 }
 
 async function getAccount(blogID) {
-  var account = await redis.hGetAll(accountKey(blogID));
+  const account = await redis.hGetAll(accountKey(blogID));
 
   if (!account || !Object.keys(account).length) return null;
 
@@ -19,14 +18,14 @@ async function getAccount(blogID) {
   // of the account object before returning.
   // Missing keys (e.g. fields added after the row was written) get
   // a typed default so a later set() still satisfies the model.
-  for (var i in Model) {
+  for (const i in Model) {
     if (account[i] === undefined || account[i] === null) {
       account[i] = defaultFor(Model[i]);
       continue;
     }
 
     if (Model[i] === "number") {
-      var n = parseInt(account[i], 10);
+      const n = parseInt(account[i], 10);
       account[i] = isFinite(n) ? n : 0;
     }
 
@@ -37,11 +36,11 @@ async function getAccount(blogID) {
 }
 
 async function listAccountBlogs(account_id) {
-  var blogs = [];
+  const blogs = [];
 
   debug("Getting blogs conencted to Dropbox account", account_id);
 
-  var members = await redis.sMembers(blogsKey(account_id));
+  const members = await redis.sMembers(blogsKey(account_id));
 
   debug("Found these blog IDs", members);
 
@@ -68,11 +67,11 @@ async function listAccountBlogs(account_id) {
 }
 
 async function setAccount(blogID, changes) {
-  var multi = redis.multi();
+  const multi = redis.multi();
 
   debug("Setting dropbox account info for blog", blogID);
 
-  var account = await getAccount(blogID);
+  let account = await getAccount(blogID);
 
   // When saving account for the first time,
   // this will be null so we make a fresh object.
@@ -90,7 +89,7 @@ async function setAccount(blogID, changes) {
   }
 
   // Overwrite existing properties with any changes
-  for (var i in changes) account[i] = changes[i];
+  for (const i in changes) account[i] = changes[i];
 
   // transfer_pending was added to the model after this file already had
   // callers (including plenty of existing tests) that write a brand new
@@ -129,8 +128,8 @@ async function setAccount(blogID, changes) {
 
   // Redis v5 does not accept booleans in hash writes.
   // Store everything as strings; getAccount restores types.
-  var serialized = {};
-  for (var field in account) {
+  const serialized = {};
+  for (const field in account) {
     serialized[field] = String(account[field]);
   }
 
@@ -142,8 +141,8 @@ async function setAccount(blogID, changes) {
 }
 
 async function dropAccount(blogID) {
-  var multi = redis.multi();
-  var account = await getAccount(blogID);
+  const multi = redis.multi();
+  const account = await getAccount(blogID);
 
   // Deregister this blog from the set containing
   // the blog IDs associated with a particular dropbox.
@@ -192,7 +191,7 @@ async function setError(blogID, classification) {
   const account = await getAccount(blogID);
   if (!account) return;
 
-  var same =
+  const same =
     account.error_code === classification.status &&
     account.error_source === classification.source;
 
@@ -221,7 +220,7 @@ function blogsKey(account_id) {
   return "clients:dropbox:" + account_id;
 }
 
-Model = {
+const Model = {
   // Used to identify which blogs need to be updated
   // when we recieve a webhook from Dropbox
   account_id: "string",
