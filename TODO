@@ -53,16 +53,6 @@ Remove customer details and Gmail links from this list
 Give each site its own Git password
 - Git password is per account (28 Nov 2026, found planning #3026): `user:<uid>:git:token` and `authenticate.js` let one token push to every Git site its owner has, so a password shared for one site grants them all and can only be reset for all. Consider per-site tokens for the Git method too, alongside #3026 step 1.
 
-<<<<<<< HEAD
-Close three small security gaps found in the code scanning review
-- Security notes from the CodeQL triage, 15 Nov 2026 (#2707). None was flagged by CodeQL and none is urgent
-- `/questions/ask` (`app/documentation/questions/index.js`) emails the maintainer on each post, with only the proxy's per-IP limit in front of it. Add a per-address or per-IP throttle like the newsletter's (`app/documentation/updates.js`).
-- Dashboard forms redirect to `req.body.redirect` unchecked (`app/dashboard/util/message.js` and the template save routes). CSRF protection keeps another site from posting it, but run it through `app/dashboard/log-in/safeThen.js` so it can only be a same-site path.
-- The scheduled entries list renders `{{{path}}}` unescaped (`app/views/dashboard/site/index.html`). Only the blog owner sees it, so it is self-XSS; switch to `{{path}}` unless the markup is needed.
-=======
-Check the sync method when switching it
-- Fix this: Weak input validation. The blog schema only type-checks client as string. In app/dashboard/site/client.js, POST /switch disconnects the current client, then saves req.body.client without checking it names a real client. Later, clients[req.blog.client].disconnect hits undefined. It’s minor, but it’s the kind of thing a reviewer finds in five minutes and generalises from.
->>>>>>> f5fe23fde9b61b53cf857e69fc29cb85b043e87d
 
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
