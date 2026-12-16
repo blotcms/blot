@@ -5,6 +5,7 @@ const User = require("models/user");
 const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 const paypalAPI = require("helper/paypal");
 const prettyDate = require("helper/prettyDate");
+const email = require("helper/email");
 
 // Restarting a cancelled PayPal subscription. PayPal can't reactivate a
 // cancelled subscription, so the customer approves a new one on PayPal,
@@ -206,6 +207,8 @@ RestartPaypal.get("/approved", async function (req, res, next) {
   } catch (err) {
     console.error("Could not refresh PayPal subscription", id, err);
   }
+
+  email.PAYPAL_RESTART(req.user.uid);
 
   res.message("/sites/account", "Restarted your subscription");
 });
