@@ -7,7 +7,7 @@
 
 const config = require("../../../config");
 const { LRUCache } = require("lru-cache");
-const formatMoney = require("../../../helper/formatMoney");
+const formatMoney = require("./formatMoney");
 const plans = require("../../../models/plans");
 
 // "Dec 3, 2026", short enough for the table's first column on a phone

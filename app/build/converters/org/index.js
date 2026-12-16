@@ -1,6 +1,6 @@
 const folder = require("../../../storage/folder");
 const ensure = require("../../../helper/ensure");
-const time = require("../../../helper/time");
+const time = require("../../time");
 const extname = require("path").extname;
 const Metadata = require("../../metadata");
 const convert = require("./convert");

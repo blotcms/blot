@@ -1,4 +1,4 @@
-const firstSentence = require("../../helper/firstSentence");
+const firstSentence = require("./firstSentence");
 const titlify = require("./titlify");
 const titlecase = require("../../helper/titlecase");
 
