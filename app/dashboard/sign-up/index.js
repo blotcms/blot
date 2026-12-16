@@ -19,6 +19,7 @@ var { isRedisUnavailableError } = require("helper/redisUnavailable");
 var config = require("config");
 var cardPayment = require("dashboard/account/util/cardPayment");
 var User = require("models/user");
+var authenticate = require("dashboard/log-in/authenticate");
 var Template = require("models/template");
 var signupSteps = require("./steps");
 var plans = require("models/plans");
@@ -425,27 +426,14 @@ passwordForm.post(async function (req, res, next) {
         });
     }
 
-    delete req.session.email;
-    delete req.session.subscription;
-    delete req.session.paypal;
-
-    // if you change this also change log-in
-    res.cookie("signed_into_blot", "true", {
-      domain: "",
-      path: "/",
-      secure: true,
-      httpOnly: false,
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      sameSite: "Lax",
-    });
-
     // Scheduled in the background: the welcome email does not hold up sign up
     User.scheduleWelcomeEmail(user.uid).catch(function (err) {
       console.log(err);
     });
 
-    req.session.uid = user.uid;
-    req.session.authenticatedAt = Date.now();
+    // Signs in on a new session ID, which leaves the sign-up's email,
+    // subscription and PayPal fields behind with the old one
+    await authenticate(req, res, user);
     res.redirect("/sites/account/create-site");
   } catch (err) {
     next(err);

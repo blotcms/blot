@@ -41,10 +41,6 @@ Rotate the OneDrive app secrets
 
 ---
 
-Regenerate the session when someone logs in
-- Found reviewing #3345 (14 Dec 2026): nothing calls `req.session.regenerate`, so a session keeps its ID across log-in. A blog subdomain can set a `connect.sid` cookie scoped to `Domain=blot.im; Path=/sites`, so a fixated session survives log-in, and a password change keeps it signed in, since the session making the change stays valid (`endSessions` with `req`).
-- Fix by regenerating the session in `app/dashboard/log-in/authenticate.js` and sign-up, carrying over the fields set before log-in (`then`, the pending two-factor step, a transfer token), and consider a `__Host-` cookie name.
-
 Remove customer details and Gmail links from this list
 
 Give each site its own Git password
