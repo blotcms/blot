@@ -458,6 +458,59 @@ describe("tags work on sites", function () {
     expect((await res.text()).trim()).toBe("slug=design%2Fui;tag=Design/UI");
   });
 
+  it("escapes a tag from the URL in the title and description partials", async function () {
+    await this.publish({
+      path: "/rock.txt",
+      content: "Title: Rock\nTags: Rock & Roll\n\nBody",
+    });
+
+    await this.template(
+      {
+        "tagged.html":
+          '<title>{{> title}}</title><meta name="description" content="{{> description}}">',
+      },
+      {
+        views: {
+          "tagged.html": {
+            partials: {
+              title: "{{tag}} - T",
+              description: "tagged {{tag}}",
+            },
+          },
+        },
+      }
+    );
+
+    const markup = await this.text(
+      "/tagged/%3Cscript%3Ealert(1)%3C%2Fscript%3E"
+    );
+    expect(markup).not.toContain("<script>");
+    expect(markup).toContain("&lt;script&gt;");
+
+    const quote = await this.text(
+      "/tagged/%22%3E%3Csvg%20onload%3Dalert(1)%3E"
+    );
+    expect(quote).not.toContain("<svg");
+    expect(quote).toContain("&quot;&gt;&lt;svg");
+
+    const real = await this.text("/tagged/rock-roll");
+    expect(real).toContain("<title>Rock &amp; Roll - T</title>");
+  });
+
+  it("prints tags escaped in the bundled templates' partials", function () {
+    const fs = require("fs");
+    const path = require("path");
+    const dir = path.join(__dirname, "../../templates/source");
+    for (const name of fs.readdirSync(dir)) {
+      const file = path.join(dir, name, "package.json");
+      if (!fs.existsSync(file)) continue;
+      expect(fs.readFileSync(file, "utf8")).not.toMatch(
+        /\{\{\{\s*tag\s*\}\}\}/,
+        name
+      );
+    }
+  });
+
   it("reports total count when pagination options are provided", async function () {
     await this.publish({
       path: "/page-a.txt",
