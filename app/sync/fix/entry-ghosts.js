@@ -72,6 +72,40 @@ async function resolvePath(blogID, path) {
   for (const filePath of candidates) {
     if (await present(blogID, filePath)) return filePath;
   }
+
+  // The candidates above only ever lowercase, so an entry stored as
+  // /posts/a.md misses its file at /Posts/a.md, and was dropped as a ghost
+  // (15 Nov 2026: every older post of a blog). Look the path up ignoring
+  // case before deciding it's gone.
+  for (const filePath of new Set([path, path.trim()])) {
+    const found = await resolveIgnoringCase(blogID, filePath);
+    if (found) return found;
+  }
+}
+
+// The stored spelling of the path that path names ignoring case, or nothing
+// if there is none. Any error other than not found is thrown, as in present.
+async function resolveIgnoringCase(blogID, path) {
+  try {
+    return await storage.resolveCaseInsensitive(blogID, path);
+  } catch (err) {
+    if (err.code === "ENOENT") return;
+    throw err;
+  }
+}
+
+// A run that would drop more than this share of a blog's entries, and at
+// least MASS_DROP_MIN of them, drops none and fails instead. Ghosts are
+// leftovers, a few at a time; a run that finds a large share of the blog
+// missing more likely has the wrong idea of where its files are (a case or
+// normalisation mismatch, a folder that isn't there yet), and dropping them
+// would unpublish the posts. The error shows in the sync digest, for someone
+// to look at; a resync still removes entries whose files really are gone.
+const MASS_DROP_SHARE = 0.25;
+const MASS_DROP_MIN = 10;
+
+function massDrop(missing, live) {
+  return missing >= MASS_DROP_MIN && missing > live * MASS_DROP_SHARE;
 }
 // The purpose of this script was to resolve an issue with entries having
 // path properties that were not equal to the location of the file on disk
@@ -88,6 +122,7 @@ async function main(blog) {
   const edit = [];
   const report = [];
   let count = 0;
+  let live = 0;
 
   async function done() {
     count++;
@@ -101,6 +136,8 @@ async function main(blog) {
     if (!_entry) return done();
 
     if (_entry.deleted) return done();
+
+    live++;
 
     // Folder posts have no file at their own path; they are ghosts only if
     // the "+" folder they were built from is gone - or has been replaced by
@@ -154,6 +191,15 @@ async function main(blog) {
   }
 
   if (!missing.length && !edit.length) return;
+
+  if (massDrop(missing.length, live)) {
+    const err = new Error(
+      `entry-ghosts: refusing to drop ${missing.length} of ${live} entries in one run`
+    );
+    err.code = "EMASSDROP";
+    err.missing = missing.slice(0, 20).map((item) => item.path);
+    throw err;
+  }
 
   // One row per repair, like the other checks, so the report's length
   // is the number of repairs.

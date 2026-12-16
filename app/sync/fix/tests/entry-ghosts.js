@@ -90,6 +90,107 @@ describe("sync/fix/entry-ghosts", function () {
     ]);
   });
 
+  it("corrects an entry's path when the file on disk has capitals the entry lacks", async function () {
+    // 15 Nov 2026: entries stored under /posts/ with the folder on disk at
+    // /Posts/ were all dropped, because only lowercased candidates were tried
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/posts/a.md", path: "/posts/a.md" });
+    });
+    spyOn(storage, "stat").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(
+      async function (blogID, path) {
+        if (path === "/posts/a.md") return "/Posts/a.md";
+        throw missingError();
+      }
+    );
+    spyOn(Entry, "set").and.callFake(async function () {});
+    spyOn(Entry, "drop");
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.drop).not.toHaveBeenCalled();
+    expect(Entry.set).toHaveBeenCalledWith("blog-id", "/posts/a.md", {
+      path: "/Posts/a.md",
+    });
+    expect(report).toEqual([
+      ["CASE", { oldPath: "/posts/a.md", path: "/Posts/a.md" }],
+    ]);
+  });
+
+  it("refuses to drop a large share of a blog's entries in one run", async function () {
+    const entries = [];
+    for (let i = 0; i < 20; i++)
+      entries.push({ id: `/post-${i}.md`, path: `/post-${i}.md` });
+
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (const entry of entries) await iterator(entry);
+    });
+    // 12 of the 20 files are missing
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (Number(path.match(/\d+/)[0]) < 12) throw missingError();
+      return fileStat();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(Entry, "set");
+    spyOn(Entry, "drop");
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err.code).toBe("EMASSDROP");
+    expect(err.message).toContain("12 of 20");
+    expect(report).toBeUndefined();
+    expect(Entry.drop).not.toHaveBeenCalled();
+    expect(Entry.set).not.toHaveBeenCalled();
+  });
+
+  it("still drops ghosts that are a small share of the blog", async function () {
+    const entries = [];
+    for (let i = 0; i < 50; i++)
+      entries.push({ id: `/post-${i}.md`, path: `/post-${i}.md` });
+
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (const entry of entries) await iterator(entry);
+    });
+    // 10 of the 50 files are missing: past the minimum, under the share
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (Number(path.match(/\d+/)[0]) < 10) throw missingError();
+      return fileStat();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.drop).toHaveBeenCalledTimes(10);
+    expect(report.length).toBe(10);
+  });
+
+  it("does not drop an entry when the case-insensitive lookup fails for another reason", async function () {
+    const readError = Object.assign(new Error("redis down"), {
+      code: "ECONNREFUSED",
+    });
+
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/foo.txt", path: "/foo.txt" });
+    });
+    spyOn(storage, "stat").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw readError;
+    });
+    spyOn(Entry, "drop");
+
+    const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBe(readError);
+    expect(Entry.drop).not.toHaveBeenCalled();
+  });
+
   it("drops an entry when no file exists on disk for it", async function () {
     const entry = { id: "/missing.txt", path: "/missing.txt" };
 
