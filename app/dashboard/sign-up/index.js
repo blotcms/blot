@@ -116,7 +116,6 @@ signup.get("/paypal", function (req, res, next) {
 signup.use("/paypal", require("./paypal"));
 const alreadyPaid = signup.route("/paid/:token");
 const passwordForm = signup.route("/create-account");
-signup.route("/first-site");
 
 // For users who paid by PayPal or institutional customers
 // who paid on Stripe I have a tool to skip the form using

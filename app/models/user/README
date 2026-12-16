@@ -23,7 +23,7 @@ The module is consumed directly by the dashboard routes (sign-up, log-in, accoun
 
 | File | Description |
 |------|-------------|
-| `create.js` | Creates a new user record. Generates a UID, validates the initial field set, writes all Redis keys atomically via `MULTI`, and schedules a subscription renewal notification email. |
+| `create.js` | Creates a new user record. Generates a UID, validates the initial field set, claims the UID with `SETNX` and then writes the index keys via `MULTI`, and schedules a subscription renewal notification email. |
 | `set.js` | Updates an existing user by merging validated `updates` into the current record. Maintains secondary indexes (email, Stripe customer, PayPal subscription ID) and propagates email changes to Stripe via `updateBillingEmail`. |
 | `getById.js` | Fetches a user by UID. Applies defaults for `created`, `welcomeEmailSent`, and `paymentMethods` on records that pre-date those fields. Returns `null` if not found. |
 | `getByEmail.js` | Resolves a UID from the email index and delegates to `getById`. Normalizes the email to lowercase before lookup. |
@@ -141,7 +141,7 @@ All functions are exposed via `index.js`. These return a promise and no longer t
 
 ### `create(email, passwordHash, subscription, paypal)`
 
-Creates a user record. Validates all fields, generates a UID, writes atomically to Redis, and schedules a subscription renewal notification. Retries automatically on UID collision.
+Creates a user record. Validates all fields, generates a UID, claims it with `SETNX` before writing the indexes, and schedules a subscription renewal notification. Retries automatically on UID collision.
 
 - `subscription` and `paypal` must be objects (may be empty `{}`).
 - Resolves to the user.

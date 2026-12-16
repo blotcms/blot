@@ -1,0 +1,62 @@
+<!--page-meta {"title": "Host a website from OneDrive", "description": "Host a website from a folder in your OneDrive. Each file you add becomes a post or a page, and changes appear on your site within seconds of OneDrive syncing them."}-->
+<h1 class="sync-method-title">
+  OneDrive
+</h1>
+
+<p>
+  You can connect your site’s folder to Blot with
+  <a href="https://www.microsoft.com/microsoft-365/onedrive/online-cloud-storage">OneDrive</a>,
+  Microsoft’s file hosting service, which is available on most platforms. You
+  can switch your site to another sync method at any time.
+</p>
+
+{{> sync-illustration}}
+
+<h2>Which Microsoft accounts work?</h2>
+
+<p>
+  Personal Microsoft accounts, such as an Outlook.com or Hotmail address. Work
+  and school accounts are not supported yet.
+</p>
+
+<h2>Where is my site’s folder?</h2>
+
+<p>
+  Your site’s folder is inside the <code>Apps/Blot</code> folder in your
+  OneDrive, named after your site. OneDrive creates the <code>Apps</code>
+  folder for you when you connect.
+</p>
+
+<h2>Can Blot access all the files in my OneDrive?</h2>
+
+<p>
+  No, Blot only has access to its own folder, <code>Apps/Blot</code>. It
+  cannot see or open anything else in your OneDrive.
+</p>
+
+<h2>Bandwidth limits</h2>
+
+<p>
+  OneDrive’s limits on sharing do not apply because Blot serves your files
+  from its own servers.
+</p>
+
+<h2>File size limit</h2>
+
+<p>Blot can sync individual files up to 100 MB from OneDrive. Larger files are not synced.</p>
+
+{{> not-synced}}
+
+<h2>Multiple sites</h2>
+
+<p>
+  You can sync as many sites as you want with one Microsoft account. When you
+  add a site, Blot creates a separate folder for it inside
+  <code>Apps/Blot</code>.
+</p>
+
+<h2>Switching sync method</h2>
+
+<p>You can switch from OneDrive to another sync method at any time:</p>
+
+{{> client_list}}

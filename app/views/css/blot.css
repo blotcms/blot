@@ -446,58 +446,6 @@ background {
   }
 }
 
-.templates-hero-copy {
-  z-index: 1;
-  grid-column: 3 / 7;
-  grid-row: 2 / 5;
-  align-self: center;
-  text-align: center;
-}
-
-.templates-hero-copy h1 {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  font-size: 36px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.templates-hero-copy p {
-  max-width: 28rem;
-  margin: 1.75rem auto 0;
-  color: var(--medium-text-color);
-  font-size: var(--font-size);
-  line-height: 1.35;
-}
-
-.templates-hero .templates-hero-button {
-  margin-top: 1.75rem;
-}
-
-.templates-hero-image .home-avatar-card {
-  bottom: calc(100% + 16px);
-}
-
-@media (max-width: 900px) {
-  .templates-hero-copy {
-    grid-column: 2 / 6;
-  }
-}
-
-@media (max-width: 600px) {
-  .templates-hero-copy {
-    grid-column: 1 / -1;
-    grid-row: 3 / 6;
-    padding: 0 0.5rem;
-  }
-  .templates-hero-copy p {
-    max-width: 20rem;
-    margin-top: 1.25rem;
-    font-size: var(--font-size);
-  }
-}
-
 .form-container {
   margin: 0;
   width: 100%;
@@ -506,18 +454,6 @@ background {
   border-radius: 18px;
   background: var(--light-background-color);
   border: 1px solid var(--border-color);
-}
-
-a.bordered-button {
-  border: 1px solid var(--accent-color);
-  color: var(--accent-color);
-  text-decoration: none;
-  margin-top: 18px;
-  font-weight: 400;
-  line-height: 38px;
-  padding: 0 2rem;
-  display: inline-block;
-  border-radius: 4px;
 }
 
 /* At the top of the right column, the homepage carousel's arrows
@@ -772,25 +708,6 @@ a.bordered-button {
   background: var(--surface-muted-color, #f4f3f1);
 }
 
-/* With a ZIP the card is the download link: Download folder and its size
-   at the card's top, centred, the window under it; a hairline
-   when pointed at, as the buttons above get */
-.template-folder-download {
-  grid-template-rows: auto minmax(0, 1fr);
-  color: var(--text-color);
-  text-decoration: none;
-  transition: box-shadow 150ms ease;
-}
-
-.template-folder-download:hover {
-  box-shadow: inset 0 0 0 1px rgb(222, 222, 222);
-}
-
-.template-folder-download:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
 /* The folder behind the demo in the left column, under the screenshots,
    in a grey 4:3 card of its own as the screenshot's
    (.template-preview-link): 60% of the card's width, as the templates
@@ -951,7 +868,6 @@ a.bordered-button {
   padding: 0;
   border: 0;
 }
-
 
 /* Each group's name above its cards, small and grey, with no divider:
    the cards are 6px apart in both groups, and the second group's name
@@ -1215,31 +1131,6 @@ a.bordered-button {
   }
 }
 
-/* The label a gutter in from the card's top; the window centred in the
-   room left under it, a gutter clear of the card's foot */
-.template-folder-download-label {
-  grid-row: 1;
-  padding: 24px 16px 0;
-  color: var(--text-color);
-  font-size: 14px;
-  line-height: 20px;
-  text-align: center;
-}
-
-.template-folder-download .template-folder {
-  grid-row: 2;
-  margin-bottom: 24px;
-}
-
-.template-folder-download-label .icon-download {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-right: 2px;
-  vertical-align: -2px;
-  background-color: var(--text-color);
-}
-
 /* Its size and format, tiny and grey on the label's baseline */
 .template-folder-download-size {
   margin-left: 4px;
@@ -1469,48 +1360,12 @@ a.bordered-button {
   transform: rotate(90deg);
 }
 
-.faq--chevron summary::before {
-  content: '';
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid var(--medium-text-color);
-  border-bottom: 1.5px solid var(--medium-text-color);
-  transform: translate(-50%, -50%) rotate(-45deg);
-  transition: transform 0.2s ease;
-}
-
-.faq--chevron details {
-  margin-bottom: 0;
-  border-top: none;
-}
-
-.faq--chevron summary {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
-.faq--chevron details[open] summary::before {
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
 .faq details[open] {
   padding: 0 16px 16px 16px;
 }
 
 .faq details[open] > *:not(summary) {
   padding-left: 16px;
-}
-
-.faq--chevron details[open] {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.faq--chevron details[open] > *:not(summary) {
-  padding-left: 32px;
 }
 
 .faq--plus details[open] summary::after {
@@ -1575,78 +1430,6 @@ a.bordered-button {
 
 div.tex table td.not-symbol {
   font-family: inherit !important;
-}
-
-/* Horizontal menu of 'pills', links with backgrounds. The el is a ul */
-
-ul.pill-navigation {
-  max-width: none;
-  display: flex;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  margin-bottom: 1.5em;
-  flex-wrap: wrap;
-  font-size: var(--small-font-size);
-}
-
-.pill-navigation li {
-  margin: 0 0.5em 0.5em 0;
-  padding: 0;
-}
-
-.pill-navigation a {
-  display: block;
-  padding: 0.45em 0.75em;
-  font-size: 14px;
-  font-weight: 500;
-  border-radius: 2em;
-  text-decoration: none;
-  color: #5f6e9a;
-  background: var(--light-background-color);
-  transition: background 0.1s, color 0.1s;
-  transition-timing-function: ease;
-}
-
-.pill-navigation a:hover {
-  color: var(--accent-color);
-  background-color:  #e8ecf9;
-}
-
-.pill-navigation a.selected {
-  color: var(--background-color);
-  background-color: var(--accent-color);
-}
-
-/* A compact two-or-more-way sort/view toggle: a single bordered
-   segmented control, as opposed to pill-navigation's row of separate
-   filled pills. Shared by /questions (Recent / Most replies) and
-   /templates (Latest / Popular). */
-
-.toggle-tabs ul {
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 6px;
-  margin: 0;
-  font-size: 14px;
-  display: flex;
-  list-style: none;
-}
-
-.toggle-tabs ul li a {
-  margin: 0;
-  border: 1px solid transparent;
-  border-radius: 1em;
-  padding: 2px 4px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.toggle-tabs ul li a.selected {
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 2px 4px;
-  color: var(--text-color);
 }
 
 .sync-status.syncing .sync-status-icon .status-syncing {
@@ -1901,11 +1684,9 @@ body.watch-page .site-brand:focus-visible {
 }
 
 body.is-watching .site-navigation,
-body.is-watching .navigation-toggle,
 body.is-watching .call-to-action,
 body.is-watching .public-account,
 body.watch-page .site-navigation,
-body.watch-page .navigation-toggle,
 body.watch-page .call-to-action,
 body.watch-page .public-account {
   opacity: 0;
@@ -1958,264 +1739,6 @@ body.watch-page .main-section {
   padding: 0;
 }
 
-.pricing-card {
-  display: block;
-  color: var(--text-color);
-  padding: 24px;
-  margin: 24px 0 48px 0;
-  width: 400px;
-  max-width: 100%;
-  box-sizing: border-box;
-  text-decoration: none;
-}
-
-.pricing-card__period {
-  font-size: var(--medium-font-size);
-}
-
-.feature-list {
-  margin: 0 0 32px;
-}
-
-.feature-list {
-  list-style-type: none;
-  padding: 0;
-  margin-top: 0;
-}
-
-.feature-list li {
-  margin-bottom: 4px;
-}
-
-.feature-list [class*="icon-"] {
-  color: var(--light-text-color);
-  margin-right: 8px;
-}
-
-.icon-inline {
-  margin-right: 8px;
-}
-
-
-.home-avatar {
-  position: relative;
-  display: block;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  outline: none;
-}
-
-.home-avatar img {
-  display: block;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  opacity: 1;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.home-avatar:hover img,
-.home-avatar:focus-visible img {
-  opacity: 0.72;
-  transform: scale(1.04);
-}
-
-.home-avatar-card {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(100% + 12px);
-  left: 50%;
-  display: flex;
-  visibility: hidden;
-  width: max-content;
-  max-width: min(330px, calc(100vw - 32px));
-  box-sizing: border-box;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  padding: 12px 22px;
-  border-radius: var(--border-radius);
-  background: #fff;
-  color: var(--text-color);
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 6px);
-  box-shadow: inset 0 1px 0 #f5f4f5, 0 -1px 0 rgba(0,0,0,.11), 0 1px 0 rgba(0,0,0,.26), -1px 0 0 rgba(0,0,0,.13), 1px 0 0 rgba(0,0,0,.13);
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
-}
-
-.home-avatar:hover .home-avatar-card,
-.home-avatar:focus-visible .home-avatar-card,
-.templates-hero-image:hover .home-avatar-card,
-.templates-hero-image:focus-visible .home-avatar-card {
-  visibility: visible;
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.home-avatar-name {
-  color: var(--accent-color);
-  font-size: 16px;
-  line-height: 1.3;
-}
-
-.home-avatar-meta {
-  display: block;
-  margin-top: 4px;
-  color: var(--text-color);
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-.home-avatar-tenure {
-  display: block;
-  margin-top: 4px;
-  color: var(--light-text-color);
-  font-size: 12px;
-}
-
-.brochure-create-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 48px;
-  box-sizing: border-box;
-  border-radius: 24px;
-  background: var(--light-accent-color);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.brochure-create-button:hover,
-.brochure-create-button:focus-visible {
-  background: var(--dark-accent-color);
-  transform: translateY(-1px);
-}
-
-.home-folder-section {
-  width: calc(100% + 8rem);
-  box-sizing: border-box;
-  margin: 7rem -4rem 0;
-  padding: 5rem 4rem 3rem;
-  overflow: hidden;
-}
-
-.home-folder-heading {
-  max-width: 560px;
-  margin: 0 0 3rem;
-  text-align: left;
-}
-
-.home-folder-heading h2 {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--text-color);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.home-folder-heading p {
-  max-width: 30rem;
-  margin: 1.5rem 0 0;
-  color: var(--medium-text-color);
-  line-height: 1.45;
-}
-
-.home-folder-card-content {
-  position: relative;
-  min-height: 135px;
-  transition: min-height 650ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.home-folder-card.is-active .home-folder-card-content {
-  min-height: 280px;
-}
-
-.home-folder-card-folder {
-  position: absolute;
-  top: 0;
-  left: 20px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  width: 260px;
-  height: 220px;
-  overflow: hidden;
-  transition: left 650ms cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 1;
-}
-
-.home-folder-card.is-active .home-folder-card-folder {
-  left: 0;
-}
-
-.home-folder-card-folder .finder {
-  flex: 0 0 260px;
-  width: 260px;
-  max-width: none;
-  height: 175px;
-  margin: 0;
-  transform: scale(0.5);
-  transform-origin: top left;
-}
-
-.home-folder-card-folder .finder .contents {
-  height: 125px;
-  max-height: 125px;
-  min-height: 125px;
-  overflow: hidden;
-}
-
-.home-folder-controls {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  max-width: 1240px;
-  margin: 0 auto 0.5rem;
-}
-
-.home-folder-control {
-  display: inline-flex;
-  width: 40px;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--light-background-color);
-  color: var(--text-color);
-  font: inherit;
-  font-size: 21px;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.home-folder-control:hover,
-.home-folder-control:focus-visible {
-  background: var(--medium-background-color);
-}
-
-.home-folder-control:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-.home-actions {
-  margin-top: 30px;
-}
-
 .home-tools {
   max-width: 1240px;
   box-sizing: border-box;
@@ -2233,80 +1756,6 @@ body.watch-page .main-section {
   font-size: 20px;
   font-weight: 600;
   line-height: 1.15;
-}
-
-.home-tools-intro {
-  max-width: 820px;
-  margin: 2.75rem auto 0;
-  color: var(--medium-text-color);
-  font-size: var(--font-size);
-  line-height: 1.45;
-}
-
-.home-tools-list {
-  display: flex;
-  max-width: 820px;
-  margin: 4rem auto 0;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-}
-
-.home-tool-button {
-  display: inline-flex;
-  min-height: 48px;
-  box-sizing: border-box;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  border: 1px solid #e5e5e5;
-  border-radius: 999px;
-  background: var(--background-color);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
-  color: #292929;
-  font-size: var(--font-size);
-  line-height: 1;
-  text-decoration: none;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.home-tool-button img {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  object-fit: contain;
-}
-
-.home-tool-button:hover,
-.home-tool-button:focus-visible {
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.12);
-  color: #292929;
-  transform: translateY(-2px);
-}
-
-.home-tools-cta {
-  display: inline-flex;
-  min-height: 48px;
-  box-sizing: border-box;
-  align-items: center;
-  margin-top: 4.5rem;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: #f0f0f0;
-  color: var(--text-color);
-  font-size: var(--font-size);
-  font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.home-tools-cta:hover,
-.home-tools-cta:focus-visible {
-  background: #e7e7e7;
-  color: var(--text-color);
-  transform: translateY(-2px);
 }
 
 @media screen and (max-width: 768px) {

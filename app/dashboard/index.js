@@ -159,12 +159,6 @@ dashboard.get("/support", (req, res) => {
 // These need to be before ':handle'
 dashboard.use("/account", require("./account"));
 
-dashboard.use(
-  "/share-template",
-  require("dashboard/util/load-blogs"),
-  require("./site/template/share-template")
-);
-
 // Live sync messages for the Sites list, one stream for every site
 dashboard.get(
   "/status",
