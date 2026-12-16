@@ -50,6 +50,8 @@ module.exports = async function validate(user, updates) {
   if (user.paymentMethodsSyncedAt === undefined)
     user.paymentMethodsSyncedAt = 0;
 
+  if (user.paypalPrevious === undefined) user.paypalPrevious = [];
+
   // Check user properties are correct type
   ensure(user, MODEL, true);
 
