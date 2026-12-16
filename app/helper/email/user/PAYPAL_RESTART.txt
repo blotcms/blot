@@ -1,0 +1,5 @@
+You restarted your Blot subscription
+
+You restarted your Blot subscription on PayPal. PayPal will next charge you {{pretty.price}} on {{pretty.expiry}}.
+
+Please reply to this email if you did not make this change, or if you have any questions, thoughts or feedback about Blot.

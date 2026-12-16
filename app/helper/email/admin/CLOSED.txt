@@ -1,4 +1,3 @@
 User subscription has been canceled, their account is now disabled
 
-{{name}} with UID {{uid}} and handle {{handle}} has had their subscription canceled.
-
+{{email}} (UID {{uid}}) has had their subscription canceled.

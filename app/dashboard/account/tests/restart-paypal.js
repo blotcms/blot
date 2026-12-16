@@ -3,6 +3,7 @@ const paypal = require("dashboard/webhooks/paypal_webhook");
 const User = require("models/user");
 const plans = require("models/plans");
 const config = require("config");
+const email = require("helper/email");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = () => new Date().toISOString();
@@ -44,6 +45,7 @@ describe("restarting a PayPal subscription", function () {
     spyOn(User, "set").and.returnValue(Promise.resolve({}));
     spyOn(paypal, "updateSubscription").and.returnValue(Promise.resolve());
     spyOn(console, "error");
+    spyOn(email, "PAYPAL_RESTART").and.returnValue(Promise.resolve());
   });
 
   afterEach(function () {
@@ -127,6 +129,7 @@ describe("restarting a PayPal subscription", function () {
 
     expect(User.set).toHaveBeenCalledWith("uid", { paypal: subscription });
     expect(paypal.updateSubscription).toHaveBeenCalledWith("I-NEW");
+    expect(email.PAYPAL_RESTART).toHaveBeenCalledWith("uid");
     expect(result.url).toBe("/sites/account");
   });
 
