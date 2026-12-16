@@ -100,8 +100,8 @@ Something the load generator does not hide, printed in the summary:
   finishes.
 - A response cut after it had started, such as a 6-second event stream that
   a busy runner stretched past the 10-second drain, is counted the same way
-  when it came at least `DRAIN_CUT_MS` after a drain began and the request
-  started before it did. `swap-load.sh` writes the time of each "draining and
+  when it came between `DRAIN_CUT_MS` and `DRAIN_CUT_MS` + 5 s after a drain
+  began and the request started before it did. `swap-load.sh` writes the time of each "draining and
   stopping it" line to a file the load generator reads. A response cut sooner
   fails the run.
 

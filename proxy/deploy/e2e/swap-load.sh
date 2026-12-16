@@ -97,9 +97,9 @@ unit_ids() { docker inspect -f '{{.Id}}' blot-blue blot-green | tr '\n' ' '; }
 # swaps). A kernel since 5.14 hands such connections to the other listener when
 # net.ipv4.tcp_migrate_req=1, but not quite always: a reset the kernel counted
 # as a failed migration (TcpExt TCPMigrateReqFailure) is reported, not failed
-# on (swap-load.js, migrations()). That is a property of the host kernel, not of the
-# deploy scripts: production may not have it. The harness sets it so that CI
-# does not flake; TCP_MIGRATE_REQ=0 leaves the host as it is and reports the
+# on (swap-load.js, migrations()). That is a property of the host kernel, not of
+# the deploy scripts: production sets it (config/host/host/setup.sh), and the
+# harness sets it here too so that CI does not flake; TCP_MIGRATE_REQ=0 leaves the host as it is and reports the
 # resets (swap-load.js ALLOW_RESETS=1) instead of failing on them.
 if [ "${TCP_MIGRATE_REQ:-1}" = 1 ]; then
   if as_root sh -c 'echo 1 > /proc/sys/net/ipv4/tcp_migrate_req' 2>/dev/null; then

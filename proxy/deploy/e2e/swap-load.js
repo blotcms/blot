@@ -115,8 +115,9 @@ const isDrainCut = (e, ms) =>
 // drain doing its job, as above, when it came at least DRAIN_CUT_MS after a
 // drain began (DRAINS_FILE: swap-load.sh writes the time of each "draining and
 // stopping it" line, in ms) and the request started before that drain did
-// (the container closes its listeners within a second of the line). Anything
-// cut sooner fails the run.
+// (the container closes its listeners within a second of the line), and no
+// more than 5 s after the drain timeout, so a cut the next swap makes too soon
+// can't pass for the end of the drain before it. Anything else fails the run.
 const isResponseCut = (e) =>
   e.gotResponse && (e.code === "ABORTED" || e.code === "ECONNRESET");
 const drainStarts = () => {
@@ -131,7 +132,12 @@ const drainStarts = () => {
   }
 };
 const cutAtDrain = (drains, { started, at }) =>
-  drains.some((d) => started <= d + 1000 && at - d >= DRAIN_CUT_MS);
+  drains.some(
+    (d) =>
+      started <= d + 1000 &&
+      at - d >= DRAIN_CUT_MS &&
+      at - d <= DRAIN_CUT_MS + 5000
+  );
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
