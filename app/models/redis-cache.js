@@ -433,6 +433,10 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
       // Both commands go onto the client's write queue in this one
       // synchronous tick, so nothing can slip between them on the wire, and
       // Redis applies CACHING YES to the next command: the read.
+      // node-redis 6.4 and later reject this send (ClientSideCacheCommandError)
+      // and the catch hides it, so reads go untracked and are never
+      // invalidated: don't upgrade redis past 6.1 without moving to its own
+      // trackingMode "optin" (#3433).
       return this.sendRead(() => {
         client.sendCommand(["CLIENT", "CACHING", "YES"]).catch(() => {});
         return fn();
