@@ -20,7 +20,8 @@ function response(status, body, headers = {}) {
     status,
     headers: { get: (name) => lower[name.toLowerCase()] || null },
     text: async () => text,
-    body: Readable.from([Buffer.from(text)]),
+    // Node's fetch gives a web stream
+    body: Readable.toWeb(Readable.from([Buffer.from(text)])),
   };
 }
 
@@ -228,6 +229,72 @@ describe("onedrive graph", function () {
     expect(calls[0].options.headers.Authorization).toBe("Bearer access");
     expect(calls[1].url).toBe("https://files.example.com/blob?sig=1");
     expect(calls[1].options.headers.Authorization).toBeUndefined();
+  });
+
+  it("retries a network failure", async function () {
+    const graph = await Graph(this.blog.id);
+    const failed = () => {
+      const err = new TypeError("fetch failed");
+      err.code = "ECONNRESET";
+      throw err;
+    };
+    respond(failed, response(200, { id: "me" }));
+
+    expect(await graph.request("GET", "/me")).toEqual({ id: "me" });
+    expect(calls.length).toBe(2);
+  });
+
+  it("downloads and uploads streams through Node's fetch", async function () {
+    const http = require("http");
+    const fs = require("fs");
+    const { join } = require("path");
+    const os = require("os");
+    let received = null;
+    const server = http.createServer((req, res) => {
+      if (req.method === "GET") return res.end("file bytes");
+      const chunks = [];
+      req.on("data", (chunk) => chunks.push(chunk));
+      req.on("end", () => {
+        received = {
+          body: Buffer.concat(chunks).toString(),
+          length: req.headers["content-length"],
+        };
+        res.writeHead(201, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ id: "new" }));
+      });
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const local = "http://127.0.0.1:" + server.address().port;
+    const tmp = join(os.tmpdir(), "onedrive-graph-spec-" + Date.now());
+
+    try {
+      const graph = await Graph(this.blog.id);
+      respond(
+        response(302, "", { Location: local + "/blob" }),
+        (url, options) => original(url, options)
+      );
+
+      const stream = await graph.download("item");
+      let data = "";
+      for await (const chunk of stream) data += chunk;
+      expect(data).toBe("file bytes");
+
+      // The upload goes to the local server in place of Graph
+      await fs.promises.writeFile(tmp, "uploaded");
+      respond((url, options) => original(local + "/put", options));
+      const item = await graph.upload(
+        "parent",
+        "a.txt",
+        fs.createReadStream(tmp),
+        8
+      );
+      expect(item).toEqual({ id: "new" });
+      expect(received).toEqual({ body: "uploaded", length: "8" });
+    } finally {
+      await fs.promises.rm(tmp, { force: true });
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 
   it("uploads with a simple PUT, encoding each path segment", async function () {

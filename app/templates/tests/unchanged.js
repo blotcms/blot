@@ -20,19 +20,29 @@ describe("built-in templates", function () {
     return result;
   }
 
-  it("keep their cacheID and views when built again unchanged", async function () {
-    await templates({});
+  // Builds every built-in template twice, the first time from scratch. That
+  // takes about 1.5 s on CI, and over 5 s on a starved runner, so allow more
+  // than the default timeout: a build left running after a timeout fails
+  // whichever spec comes next.
+  const BUILD_TIMEOUT = 30 * 1000;
 
-    const before = await read();
+  it(
+    "keep their cacheID and views when built again unchanged",
+    async function () {
+      await templates({});
 
-    await templates({});
+      const before = await read();
 
-    const after = await read();
+      await templates({});
 
-    ids.forEach((id) => {
-      expect(Object.keys(before[id].views).length).toBeGreaterThan(0);
-      expect(after[id].cacheID).toEqual(before[id].cacheID);
-      expect(after[id].views).toEqual(before[id].views);
-    });
-  });
+      const after = await read();
+
+      ids.forEach((id) => {
+        expect(Object.keys(before[id].views).length).toBeGreaterThan(0);
+        expect(after[id].cacheID).toEqual(before[id].cacheID);
+        expect(after[id].views).toEqual(before[id].views);
+      });
+    },
+    BUILD_TIMEOUT
+  );
 });

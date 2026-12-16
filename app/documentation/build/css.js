@@ -3,7 +3,7 @@ const CleanCSS = require("clean-css");
 const esbuild = require("esbuild");
 const { join } = require("path");
 const fs = require("fs-extra");
-const recursiveReadDir = require("../../helper/recursiveReadDirSync");
+const recursiveReadDir = require("./recursiveReadDirSync");
 const prettySize = require("../../helper/prettySize");
 const clfdate = require("../../helper/clfdate");
 
