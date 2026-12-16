@@ -888,6 +888,5 @@
   "scripts/storage/tests/redis-vestiges.js": 2.9,
   "scripts/storage/tests/remove-ignored-files.js": 0.2,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
-  "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
-  "scripts/template/tests/migrate-folder-legacy.js": 1.5
+  "scripts/stripe/tests/backfill-subscriptions.js": 0.4
 }
