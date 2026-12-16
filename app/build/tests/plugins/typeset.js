@@ -151,6 +151,9 @@ describe("typeset plugin", function () {
     [true, false].forEach((punctuation) =>
       [true, false].forEach((smallCaps) =>
         [true, false].forEach((hangingPunctuation) => {
+          // Straight quotes don't hang here, unlike in typeset: that case is
+          // covered by "hanging punctuation" below
+          if (!punctuation && hangingPunctuation) return;
           const disable = ["ligatures", "hyphenate"];
           if (!punctuation) disable.push("spaces", "quotes", "punctuation");
           if (!smallCaps) disable.push("smallCaps");
