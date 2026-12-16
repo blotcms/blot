@@ -55,8 +55,8 @@ function ancestorsOf(path) {
 }
 
 // Listings are in natural name order, the order of the "all" sorted set
-// (key.sortMember). A directory without one is sorted the same way here,
-// comparing members as bytes as Redis does.
+// (key.sortMember). rangeGrouped's whole-directory read sorts the same way
+// here, comparing members as bytes as Redis does.
 const ALL = "all";
 
 function bySorted(entries) {
@@ -70,11 +70,6 @@ function bySorted(entries) {
     .map(function (item) {
       return item.entry;
     });
-}
-
-// Whether name comes after the name after in listing order
-function isAfter(name, after) {
-  return key.compareSorted(key.sortMember(name), key.sortMember(after)) > 0;
 }
 
 function failure(code, message) {
@@ -181,8 +176,8 @@ async function scan(blogID, dir) {
 //
 // A page is one ZRANGEBYLEX of the directory's "all" sorted set and one
 // HMGET of the page's names, however large the directory. after is turned
-// back into its member, so it need not still be there. A directory without
-// the set (see README) is read whole and sorted the same way instead.
+// back into its member, so it need not still be there. An empty directory
+// has no set, and lists as empty.
 async function list(blogID, dir, options) {
   check(blogID);
   options = options || {};
@@ -200,9 +195,8 @@ async function list(blogID, dir, options) {
   const sortKey = key.sort(blogID, ALL, dir);
 
   // Sent together, so one round trip
-  const [record, sorted, members] = await Promise.all([
+  const [record, members] = await Promise.all([
     get(blogID, dir),
-    client.exists(sortKey),
     client.zRangeByLex(
       sortKey,
       after === null ? "-" : "(" + key.sortMember(after),
@@ -214,17 +208,6 @@ async function list(blogID, dir, options) {
   ]);
 
   if (!record || record.type !== "dir") return null;
-
-  if (!sorted) {
-    const all = bySorted(await scan(blogID, dir)).filter(function (entry) {
-      return after === null || isAfter(entry.name, after);
-    });
-
-    return {
-      entries: all.slice(0, limit),
-      next: all.length > limit ? all[limit - 1].name : null,
-    };
-  }
 
   const names = members.slice(0, limit).map(key.nameOfSorted);
   const packed = names.length
@@ -247,28 +230,16 @@ async function list(blogID, dir, options) {
 
 // An async iterator of the pages of a directory, in order: arrays of
 // entries, as list gives them. Rejects with ENOENT if dir is not a
-// directory when it starts; a directory removed part way just ends. A
-// directory without the sorted set is read whole once, not once a page.
+// directory when it starts; a directory removed part way just ends.
 async function* pages(blogID, dir, options) {
   check(blogID);
   dir = normalize(dir);
 
   const limit = (options && options.limit) || PAGE;
-  const [record, sorted] = await Promise.all([
-    get(blogID, dir),
-    client.exists(key.sort(blogID, ALL, dir)),
-  ]);
+  const record = await get(blogID, dir);
 
   if (!record || record.type !== "dir")
     throw failure("ENOENT", "Not a directory: " + dir);
-
-  if (!sorted) {
-    const all = bySorted(await scan(blogID, dir));
-
-    for (let i = 0; i < all.length; i += limit) yield all.slice(i, i + limit);
-
-    return;
-  }
 
   let after = null;
 
@@ -330,26 +301,12 @@ async function range(blogID, dir, options) {
 
   const sortKey = key.sort(blogID, ALL, dir);
 
-  const [record, sorted, total] = await Promise.all([
+  const [record, total] = await Promise.all([
     get(blogID, dir),
-    client.exists(sortKey),
     client.zLexCount(sortKey, "[\u0001", "(\u0002"),
   ]);
 
   if (!record || record.type !== "dir") return null;
-
-  if (!sorted) {
-    const visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
-      return !key.hiddenEverywhere(entry.name);
-    });
-
-    if (descending) visible.reverse();
-
-    return {
-      entries: visible.slice(offset, offset + limit),
-      total: visible.length,
-    };
-  }
 
   let start = descending ? total - offset - limit : offset;
   const stop = descending

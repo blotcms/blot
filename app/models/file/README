@@ -55,7 +55,7 @@ Subtree queries (`subtree`, removing a directory, `removeAll`, `rebuild`'s count
 
 Listings are in natural name order, the order of each directory's `all` sorted set (see Natural order below). `list` reads a page with `ZRANGEBYLEX` on that set, from just after the member of the name `after` (which `key.sortMember` gives from the name alone, so a cursor need not name an entry still there), one more than the limit to tell whether another page follows, then `HMGET`s the page's records from the hash: a page costs the same however large the directory. `range` reads a page by position instead, for pages a person picks by number: the visible children (not hidden everywhere) are the first ranks of the set, so their total is one `ZLEXCOUNT` and the page one `ZRANGE` by rank.
 
-A directory without the set (none has one until a writer or the backfill builds it) is read whole from its hash and sorted the same way, comparing members as bytes with `key.compareSorted`, so it lists in exactly the set's order.
+Every directory with children has the set (`scripts/storage/add-file-index-sorts.js` checks this; on 16 Dec 2026 it found none missing). An empty directory has none, since Redis drops an empty sorted set, and lists as empty. `range` with a `folders` option still reads a directory whole from its hash when its two sets disagree mid-write, sorted the same way with `key.compareSorted`.
 
 ### Folders first
 
