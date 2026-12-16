@@ -7,6 +7,7 @@ const debug = require("debug")("blot:entry:set");
 const get = require("./get");
 const codec = require("./codec");
 const key = require("./key");
+const restoreHints = require("./restoreHints");
 const setUrl = require("./_setUrl");
 const Candidates = setUrl.Candidates;
 const Blog = require("../blog");
@@ -149,7 +150,14 @@ async function save(blogID, path, updates) {
   debug("set", blogID, path, "calling setUrl");
 
   // A rejection here should be pretty serious (i.e. issue with DB)
-  const result = await setUrl(blogID, entry);
+  // A restore's hint for a new entry: the url it had on the site it came from
+  const hint = stored
+    ? undefined
+    : await restoreHints.get(blogID, path).catch(() => undefined);
+
+  const result = await setUrl(blogID, entry, {
+    prefer: hint && hint.url,
+  });
   const url = result.url;
   const conflictingEntryPath = result.conflictingEntryPath;
 

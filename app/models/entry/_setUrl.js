@@ -195,8 +195,9 @@ async function check(blogID, candidate, entryID) {
 }
 
 // Resolves to { url, conflictingEntryPath }: the finalized, stored url for
-// the entry. Rejects if something went wrong.
-async function setUrl(blogID, entry) {
+// the entry. Rejects if something went wrong. options.prefer is a url the
+// entry had before (a restore's), tried first if it is one of the candidates.
+async function setUrl(blogID, entry, options = {}) {
   ensure(blogID, "string").and(entry, "object");
 
   ensure(entry, model);
@@ -223,21 +224,27 @@ async function setUrl(blogID, entry) {
   const candidates = Candidates(blog, entry);
   const firstCandidate = candidates[0];
 
+  // Checked in this order, the candidates' own order otherwise
+  const order = candidates.slice();
+  const preferred = options.prefer ? order.indexOf(options.prefer) : -1;
+
+  if (preferred > 0) order.unshift(order.splice(preferred, 1)[0]);
+
   // The URL the author chose with metadata, which may match a template view
   const chosenURL =
     hasURLMetadata(entry) && entry.permalink ? firstCandidate : null;
   let firstCandidateTaken = false;
   let firstCandidateConflictingPath = null;
 
-  for (let index = 0; index < candidates.length; index++) {
-    const candidate = candidates[index];
+  for (let index = 0; index < order.length; index++) {
+    const candidate = order[index];
 
     debug("Checking candidate", candidate);
 
     const checked = await check(blogID, candidate, entry.id);
 
     if (checked.taken) {
-      if (index === 0) {
+      if (candidate === firstCandidate) {
         firstCandidateTaken = true;
         firstCandidateConflictingPath = checked.conflictingEntryPath;
       }
