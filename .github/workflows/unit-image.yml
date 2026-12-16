@@ -4,14 +4,23 @@
 # boot-testing it with proxy/unit/smoke.sh. The Deploy workflow deploys it
 # (scripts/deploy/units.sh).
 #
+# On a pull request it also builds the Node-only `prod` stage the unit stage is
+# `FROM`, in the same bake run so the stage is built once, and pushes it as
+# ghcr.io/<owner>/blot:prod-<sha>-arm64 for app-e2e. The unit image itself is
+# built, pushed and checked on a pull request only when it changes something
+# the unit image is made of (the paths below, `unit` in the job); master
+# always builds it. The job is named `build` so that a pull request always
+# has the `build (arm64, linux/arm64, ubuntu-24.04-arm)` check the master
+# ruleset requires. It used to be build.yml's.
+#
 # OpenResty is built in the same build (config/docker/docker-bake.hcl: the proxy target from
 # proxy/Dockerfile, which the unit stage copies from), on the layers cached
 # under blot:cache-proxy-arm64, and the app on the layers under blot:cache-arm64.
 # Every workflow that builds the proxy image reads the first
 # (proxy/build/image.sh), so only master writes it: a pull request changing the
 # Dockerfile must not replace master's layers with its own. Master writes the
-# second too, for this workflow and build.yml.
-# arm64 only, as the other images (production is Graviton).
+# second too.
+# arm64 only, as the other images (production is Graviton), on one native runner.
 name: unit-image
 
 on:
@@ -19,17 +28,6 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-    paths:
-      - ".github/workflows/unit-image.yml"
-      - "config/docker/docker-bake.hcl"
-      - "proxy/**"
-      - "config/docker/Dockerfile"
-      - "config/docker/Dockerfile.dockerignore"
-      - "scripts/security/check-versions.js"
-      - "config/versions.env"
-      - "package.json"
-      - "app/config.js"
-      - "config/index.js"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +36,10 @@ permissions:
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/blot
-  APP_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/blot
+  # True for PRs from a branch of this repo; false for PRs from a fork, whose
+  # GITHUB_TOKEN is read-only and cannot write to GHCR. A fork PR still builds
+  # the prod stage (loaded, not pushed).
+  PUSH_IMAGES: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 # Superseded PR pushes are cancelled; each master push keeps its own run
 concurrency:
@@ -46,22 +47,65 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  unit:
-    runs-on: ubuntu-24.04-arm
-    # A fork PR's token cannot write to GHCR
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            platform: linux/arm64
+            runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runs-on }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # As build.yml: the docs site reads each template's latest commit
-          # time, recorded below, because the image is built without .git
+          # The docs site reads each template's latest commit time, recorded
+          # below, because the image is built without .git. Full history, but
+          # blobless: `git log -- <path>` needs commits and trees, not file
+          # contents, and the history's blobs are several GB.
           fetch-depth: 0
           filter: blob:none
 
       # The docs build in the image reads the demo folders (their trees and
-      # ZIP hashes) from the build context; the image doesn't keep them
+      # ZIP hashes) from the build context; the image doesn't keep them. The
+      # prod stage runs that build too, so it needs them for its layers to be
+      # the ones the unit image builds on.
       - name: Check out the demo folders
         run: git submodule update --init --depth 1 app/templates/folders
+
+      # Whether to build the unit image: always on master and on a manual run;
+      # on a pull request from this repo, when it changes what the unit image
+      # is made of (the checkout is the merge commit, HEAD^1 is the base).
+      # Not for a fork, which cannot push it.
+      - name: Decide what to build
+        id: what
+        run: |
+          set -euo pipefail
+          unit=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if [ "$PUSH_IMAGES" != true ]; then
+              unit=false
+            elif git diff --quiet HEAD^1 HEAD -- \
+              .github/workflows/unit-image.yml \
+              config/docker/docker-bake.hcl \
+              proxy \
+              config/docker/Dockerfile \
+              config/docker/Dockerfile.dockerignore \
+              scripts/security/check-versions.js \
+              config/versions.env \
+              package.json \
+              app/config.js \
+              config/index.js; then
+              unit=false
+            fi
+          fi
+          echo "unit=$unit" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            targets=prod
+            [ "$unit" = true ] && targets=prod,unit
+          else
+            targets=unit
+          fi
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
       - id: versions
         uses: ./.github/actions/versions
@@ -86,9 +130,11 @@ jobs:
       # so fail2ban and logrotate on the host keep working) and BLOT_HOST=blot.im.
       # Host specific settings are runtime values; see proxy/README.md.
       - name: Check the version pins
+        if: steps.what.outputs.unit == 'true'
         run: node scripts/security/check-versions.js
 
       - name: Install config generator dependencies
+        if: steps.what.outputs.unit == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/gendeps"
           cd "$RUNNER_TEMP/gendeps"
@@ -96,13 +142,14 @@ jobs:
           npm install --no-audit --no-fund mustache@4.2.0 fs-extra@11.1.0
 
       - name: Generate proxy config
+        if: steps.what.outputs.unit == 'true'
         run: bash proxy/build/build.sh
         env:
           NODE_PATH: ${{ runner.temp }}/gendeps/node_modules:${{ github.workspace }}/app
           BLOT_HOST: blot.im
           LOG_TO_STDOUT: "false"
 
-      - name: Build and push the unit image
+      - name: Build and push (${{ matrix.arch }})
         uses: Wandalen/wretry.action@v3
         with:
           action: docker/bake-action@v6
@@ -113,14 +160,17 @@ jobs:
             # (proxy/build/data) is untracked
             source: .
             files: config/docker/docker-bake.hcl
-            targets: unit
+            targets: ${{ steps.what.outputs.targets }}
             set: |
+              prod.output=${{ env.PUSH_IMAGES == 'true' && 'type=registry' || 'type=docker' }}
+              prod.tags=${{ env.IMAGE_NAME }}:prod-${{ github.sha }}-${{ matrix.arch }}
+              prod.cache-from=type=registry,ref=${{ env.IMAGE_NAME }}:cache-${{ matrix.arch }}
               unit.output=type=registry
-              unit.tags=${{ env.IMAGE_NAME }}:${{ github.sha }}-arm64
-              unit.cache-from=type=registry,ref=${{ env.IMAGE_NAME }}:cache-arm64
-              unit.cache-to=${{ github.ref == 'refs/heads/master' && format('type=registry,ref={0}:cache-arm64,mode=max', env.IMAGE_NAME) || '' }}
-              proxy.cache-from=type=registry,ref=${{ env.IMAGE_NAME }}:cache-proxy-arm64
-              proxy.cache-to=${{ github.ref == 'refs/heads/master' && format('type=registry,ref={0}:cache-proxy-arm64,mode=max', env.IMAGE_NAME) || '' }}
+              unit.tags=${{ env.IMAGE_NAME }}:${{ github.sha }}-${{ matrix.arch }}
+              unit.cache-from=type=registry,ref=${{ env.IMAGE_NAME }}:cache-${{ matrix.arch }}
+              unit.cache-to=${{ github.ref == 'refs/heads/master' && format('type=registry,ref={0}:cache-{1},mode=max', env.IMAGE_NAME, matrix.arch) || '' }}
+              proxy.cache-from=type=registry,ref=${{ env.IMAGE_NAME }}:cache-proxy-${{ matrix.arch }}
+              proxy.cache-to=${{ github.ref == 'refs/heads/master' && format('type=registry,ref={0}:cache-proxy-{1},mode=max', env.IMAGE_NAME, matrix.arch) || '' }}
 
       # What the deploy scripts require of OpenResty in the image, checked on
       # the image itself: the config renders and parses, the access log goes to
@@ -129,11 +179,12 @@ jobs:
       # cert-issuance job in integration.yml points curl at Pebble's CA only,
       # so it never exercises the image's own CA bundle).
       - name: Check OpenResty in the image
+        if: steps.what.outputs.unit == 'true'
         run: |
           set -euo pipefail
-          docker pull "$IMAGE_NAME:${{ github.sha }}-arm64" >/dev/null
+          docker pull "$IMAGE_NAME:${{ github.sha }}-${{ matrix.arch }}" >/dev/null
           docker run --rm --entrypoint bash -e PROXY_FETCH_CDN_IPS=false \
-            "$IMAGE_NAME:${{ github.sha }}-arm64" -c '
+            "$IMAGE_NAME:${{ github.sha }}-${{ matrix.arch }}" -c '
               set -e
               render-config
               /usr/local/openresty/bin/openresty -t
@@ -164,9 +215,10 @@ jobs:
       # that fails (the site then renders them as asked), so check here that
       # the image has them: a manifest listing the key pages
       - name: Check the prerendered public pages
+        if: steps.what.outputs.unit == 'true'
         run: |
           set -euo pipefail
-          docker run --rm --entrypoint node "$IMAGE_NAME:${{ github.sha }}-arm64" -e '
+          docker run --rm --entrypoint node "$IMAGE_NAME:${{ github.sha }}-${{ matrix.arch }}" -e '
             const m = require("/usr/src/app/app/views-built/prerendered/manifest.json");
             const pages = Object.keys(m.pages || {});
             const need = ["/pricing", "/templates", "/how", "/about", "/contact"];
@@ -179,8 +231,10 @@ jobs:
           '
 
       - uses: ./.github/actions/start-minio
+        if: steps.what.outputs.unit == 'true'
 
       - name: Start Redis
+        if: steps.what.outputs.unit == 'true'
         run: |
           docker run -d --name redis --network host redis:${REDIS_VERSION}-alpine
           for i in $(seq 1 30); do
@@ -191,6 +245,7 @@ jobs:
           exit 1
 
       - name: Create the storage bucket
+        if: steps.what.outputs.unit == 'true'
         run: aws --endpoint-url "$BLOT_STORAGE_ENDPOINT" s3 mb "s3://$BLOT_STORAGE_BUCKET"
         env:
           AWS_ACCESS_KEY_ID: ${{ env.BLOT_AWS_KEY }}
@@ -198,15 +253,17 @@ jobs:
           AWS_DEFAULT_REGION: ${{ env.BLOT_STORAGE_REGION }}
 
       - name: Boot the unit image
-        run: proxy/unit/smoke.sh "$IMAGE_NAME:${{ github.sha }}-arm64"
+        if: steps.what.outputs.unit == 'true'
+        run: proxy/unit/smoke.sh "$IMAGE_NAME:${{ github.sha }}-${{ matrix.arch }}"
 
       - name: Unit logs
-        if: always()
+        if: always() && steps.what.outputs.unit == 'true'
         run: docker logs --tail 300 blot-unit-smoke || true
 
       - name: Publish the manifest list
+        if: steps.what.outputs.unit == 'true'
         run: |
           set -euo pipefail
           docker buildx imagetools create \
             -t "$IMAGE_NAME:${{ github.sha }}" \
-            "$IMAGE_NAME:${{ github.sha }}-arm64"
+            "$IMAGE_NAME:${{ github.sha }}-${{ matrix.arch }}"
