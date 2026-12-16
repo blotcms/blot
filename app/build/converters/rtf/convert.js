@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const time = require("../../../helper/time");
+const time = require("../../time");
 const pandoc = require("../pandoc");
 const assets = require("../../../storage/assets");
 const hash = require("../../../helper/hash");

@@ -75,6 +75,32 @@ describe("onedrive classifyError", function () {
     expect(isRetryable(aborted)).toBe(false);
   });
 
+  it("sorts the errors Node's fetch throws as node-fetch's were", function () {
+    // The signal aborted without a reason
+    const aborted = new DOMException(
+      "This operation was aborted",
+      "AbortError"
+    );
+    expect(classify(aborted, SOURCES.DELTA).persist).toBe(false);
+    expect(isRetryable(aborted)).toBe(false);
+
+    // A network failure, with the code util/fetch copies from its cause
+    const network = new TypeError("fetch failed");
+    network.cause = Object.assign(new Error("read ECONNRESET"), {
+      code: "ECONNRESET",
+    });
+    network.code = "ECONNRESET";
+    expect(classify(network, SOURCES.DELTA).persist).toBe(false);
+    expect(isRetryable(network)).toBe(true);
+
+    // graph.js's own timeout, which a stalled body now errors with
+    const timeout = new Error("Graph request timed out");
+    timeout.name = "TimeoutError";
+    timeout.code = "ETIMEDOUT";
+    expect(classify(timeout, SOURCES.APPLY).persist).toBe(false);
+    expect(isRetryable(timeout)).toBe(true);
+  });
+
   it("maps an account row to a health issue", function () {
     expect(issueFromAccount(null)).toBe(null);
     expect(issueFromAccount({ error_code: 0 })).toBe(null);

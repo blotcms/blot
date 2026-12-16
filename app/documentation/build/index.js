@@ -5,7 +5,7 @@ const sharp = require("sharp");
 const chokidar = require("chokidar");
 const html = require("./html");
 const favicon = require("./favicon");
-const recursiveReadDir = require("../../helper/recursiveReadDirSync");
+const recursiveReadDir = require("./recursiveReadDirSync");
 const clfdate = require("../../helper/clfdate");
 const fingerprintFiles = require("../../helper/fingerprintFiles");
 

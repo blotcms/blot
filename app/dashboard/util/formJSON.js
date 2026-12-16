@@ -1,6 +1,6 @@
-const ensure = require("./ensure");
-const type = require("./type");
-const arrayify = require("./arrayify");
+const ensure = require("../../helper/ensure");
+const type = require("../../helper/type");
+const arrayify = require("../../helper/arrayify");
 
 // how to implement some rudimentary type coercion?
 // would be nice to coerce strings -> numbs
