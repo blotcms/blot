@@ -27,12 +27,17 @@
 // The blog's cacheID is left alone: no page changes, so the proxies keep their
 // copies. Safe to stop and re-run: a view with a field is skipped.
 //
+// Pass --allow-routing-changes to backfill those templates too, once their
+// changes are accepted: the old lookup is being removed, and a view with no
+// field stops routing then. Their blog's cacheID is bumped, since pages change.
+//
 // Dry run by default. Pass --apply to write. It asks for no confirmation: run
 // it with scripts/prod/run-script.js, which does. Pass a template ID (it
 // contains a colon, e.g. SITE:blog or blog_123:mine) or a blog ID, handle or
 // domain to check only that template or that blog's templates.
 //
 // Usage: node scripts/template/backfill-url-patterns.js [identifier] [--apply]
+//   [--allow-routing-changes]
 
 const { parse } = require("url");
 const client = require("../../app/models/client");
@@ -227,7 +232,7 @@ async function planTemplate(templateID, urlKeys) {
   return plan;
 }
 
-async function writeTemplate(templateID, plan) {
+async function writeTemplate(templateID, plan, bumpBlog) {
   const multi = client.multi();
 
   for (const [name, patterns] of Object.entries(plan.additions)) {
@@ -241,6 +246,9 @@ async function writeTemplate(templateID, plan) {
   multi.hSet(key.metadata(templateID), "cacheID", cacheID.create());
 
   await multi.exec();
+
+  if (bumpBlog)
+    await cacheID.bumpBlogIfInstalled(templateID.split(":")[0], templateID);
 }
 
 async function processTemplate(templateID, urlKeysByTemplate, options, totals) {
@@ -268,10 +276,17 @@ async function processTemplate(templateID, urlKeysByTemplate, options, totals) {
 
   if (plan.conflicts.length) {
     totals.conflicted++;
+
+    if (!options.allowRoutingChanges) {
+      console.log(
+        `${templateID}: skipped, routing would change: ${plan.conflicts.join("; ")}`
+      );
+      return;
+    }
+
     console.log(
-      `${templateID}: skipped, routing would change: ${plan.conflicts.join("; ")}`
+      `${templateID}: routing will change: ${plan.conflicts.join("; ")}`
     );
-    return;
   }
 
   if (!count) return;
@@ -286,7 +301,7 @@ async function processTemplate(templateID, urlKeysByTemplate, options, totals) {
     return;
   }
 
-  await writeTemplate(templateID, plan);
+  await writeTemplate(templateID, plan, plan.conflicts.length > 0);
   console.log(`${templateID}: backfilled ${count}`);
 }
 
@@ -360,6 +375,7 @@ if (require.main === module) {
 
   main({
     apply: args.includes("--apply"),
+    allowRoutingChanges: args.includes("--allow-routing-changes"),
     identifier: args.find((arg) => !arg.startsWith("--")),
   }).then(
     () => process.exit(0),

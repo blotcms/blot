@@ -11,7 +11,7 @@ const newsletter = require("./newsletter");
 const listKey = newsletter.LIST;
 const moment = require("moment");
 const TTL = 60 * 60 * 24; // 1 day in seconds
-const astro = require("../helper/astro");
+const astro = require("./astro");
 const { sidebar } = require("./about");
 
 // calculate the date of the next newsletter

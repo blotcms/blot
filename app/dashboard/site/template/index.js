@@ -1,6 +1,6 @@
 const Express = require("express");
 const TemplateEditor = new Express.Router();
-const formJSON = require("../../../helper/formJSON");
+const formJSON = require("../../util/formJSON");
 const Template = require("../../../models/template");
 const Blog = require("../../../models/blog");
 const { ZipArchive } = require("archiver");

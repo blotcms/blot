@@ -123,6 +123,23 @@ describe("scripts/template/backfill-url-patterns", function () {
     expect((await Template.getViewByURL(id, "/x")).viewName).toEqual("b.html");
   });
 
+  it("backfills a template whose routing would change when allowed", async function () {
+    const id = this.template.id;
+
+    await Template.setView(id, { name: "b.html", url: "/x", content: "b" });
+    await this.setLegacyView("a.html", "/x");
+
+    const totals = await backfill({
+      identifier: id,
+      apply: true,
+      allowRoutingChanges: true,
+    });
+
+    expect(totals.conflicted).toBe(1);
+    expect(totals.backfilled).toBe(1);
+    expect(await client.hExists(key.urlPatterns(id), "a.html")).toBeTruthy();
+  });
+
   it("reports old keys that point at views which no longer exist", async function () {
     const id = this.template.id;
 
