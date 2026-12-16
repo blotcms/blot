@@ -1615,6 +1615,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Stop the unit swap load test failing on one reset connection
+- 16 Dec 2026: `unit-swap-load-e2e`, step "Deploy under load, back, again, again onto itself, and a deploy that fails", failed at `b-to-a-warm` with "the load generator saw failed or wrong responses": one new connection reset before any response byte (`reset: 1`), every other count 0 and the other three swaps clean. On #3428 at 41f46c6f7 (swaps body-parser and colors for built-ins, nothing in the proxy or deploy): https://github.com/blotcms/blot/actions/runs/49844802644/job/153587762642
+- Investigate: whether a connection accepted by the outgoing unit's OpenResty during the warm swap back can be reset before the drain picks it up, and whether the check should allow a single reset there.
+
 Fix the built-in templates rebuild spec timing out
 - 16 Dec 2026: `app/templates/tests/skip-unchanged.js`, "built-in templates keep their cacheID and views when built again unchanged", timed out after 5000 ms, then failed with "Build failure" from `checkForExtinctTemplates` (`app/templates/index.js:628`) via `buildPass` and `buildLocked`. Failed in test 1 (app/templates 1/2) on #3391 at 2954811b5 (pane QA workflow triggers only): https://github.com/blotcms/blot/actions/runs/49802304611/job/153439345668
 - Investigate: whether building every built-in template twice fits in 5000 ms on a busy lane, and what `checkForExtinctTemplates` failed on when the first build was still running.
