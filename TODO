@@ -632,6 +632,7 @@ Improve Dropbox sync
 - A restart mid-transfer now resumes it (#2923), but a file over 140 MB restarts its upload session from zero. Persist the session id and offset if that turns out to matter.
 - Bug: run reset-to-blot when sync fails / errors
 - Bug: ensure you can move the folder in full-folder permission mode
+- Check what case Dropbox gives a deleted file's name. The sync resolves only the parent folders of a deleted path against the folder (`determinePathOnDisk` in `app/clients/dropbox/sync/index.js`), so if Dropbox lowercases the last part too, as the comment in `app/sync/fix/entry-ghosts.js` says it does, a removed `Hello.md` or `Photos` folder stays on Blot until the hourly walk. The contract's fake (`app/clients/tests/contract/dropbox/fake.js`) follows Dropbox's documentation, which promises the last part's case (16 Dec 2026, #3453).
 - Surface errors during setup on dashboard: a first connect that fails after sign-in loses its error (the setup record is dropped, so the sign-in step shows no problem), and a stalled copy shows only in the Status line, not on the copy step (#2914).
 
 Improve git sync
@@ -652,6 +653,10 @@ Improve iCloud sync
 - Investigate setting up paralell server with 'Advanced Data Protection' enabled so users with this setting can sync to Blot as well
 
 ---
+
+Stop macOS folder icon files syncing
+- 16 Dec 2026, found by the sync client contract (#3453). `app/clients/util/shouldIgnoreFile.js` trims the whole path before it looks for `Icon\r`, so an `Icon\r` file at the end of a path (macOS puts one in every folder given a custom icon) is not recognised, and every client syncs it into the folder. Check the last component before trimming.
+- The Dropbox contract leaves `/Icon\r` out of its ignored files until this is fixed (`app/clients/tests/contract/dropbox/adapter.js`): add it back with the fix.
 
 Fix wrong next bill dates for some PayPal customers
 - Fix bug with the paypal next bill dates are not syncing correctly for some users (e.g.slopserve)
