@@ -6,14 +6,8 @@ const join = require("path").join;
 
 let total = 0;
 
-const onComplete = (err) => {
-  if (err) throw err;
-  console.log("done! wrote result to", TMP);
-  process.exit();
-};
-
 async function copyRandomEntry(user, blog, entry) {
-  if (total > 1000) return onComplete();
+  if (total > 1000) return finish();
 
   if (entry.deleted) return;
 
@@ -32,7 +26,17 @@ async function copyRandomEntry(user, blog, entry) {
   }
 }
 
-each(copyRandomEntry).then(
-  () => onComplete(),
-  (err) => onComplete(err)
-);
+function finish() {
+  console.log("done! wrote result to", TMP);
+  process.exit();
+}
+
+async function main() {
+  await each(copyRandomEntry);
+  finish();
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

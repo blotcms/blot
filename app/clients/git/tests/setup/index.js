@@ -156,17 +156,10 @@ module.exports = function setup(options) {
     });
 
   if (options.clone !== false)
-    before(function (done) {
-      var context = this;
-
-      require("./git")(this.tmp)
-        .silent(true)
-        .clone(this.repoUrl, function (err) {
-          if (err) return done(new Error(err));
-          context.repoDirectory = context.tmp + "/" + context.blog.handle;
-          context.git = require("./git")(context.repoDirectory).silent(true);
-          done(null);
-        });
+    before(async function () {
+      await require("./git")(this.tmp).silent(true).clone(this.repoUrl);
+      this.repoDirectory = this.tmp + "/" + this.blog.handle;
+      this.git = require("./git")(this.repoDirectory).silent(true);
     });
 
   // Declared last, so it runs first, while the server is still up: a spec

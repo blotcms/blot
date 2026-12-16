@@ -141,10 +141,8 @@ function makeReadOnly(Entry) {
       {
         get(target, property) {
           if (property === "exec" || property === "execAsPipeline") {
-            return (callback) => {
+            return () => {
               record("MULTI");
-              if (typeof callback === "function")
-                setImmediate(callback, null, []);
               return Promise.resolve([]);
             };
           }

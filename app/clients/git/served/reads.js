@@ -93,18 +93,14 @@ function outcomeOf(res) {
   return res.writableFinished ? "ok" : "aborted";
 }
 
-function whenDone(res, callback) {
-  let done = false;
-
-  function finish() {
-    if (done) return;
-    done = true;
-    callback();
-  }
-
-  res.once("close", finish);
-  res.once("finish", function () {
-    setImmediate(finish);
+// Resolves once the response has closed or finished
+function whenDone(res) {
+  return new Promise(function (resolve) {
+    if (res.writableFinished || res.destroyed) return resolve();
+    res.once("close", resolve);
+    res.once("finish", function () {
+      setImmediate(resolve);
+    });
   });
 }
 
@@ -288,10 +284,7 @@ async function read(
     }
   }
 
-  await new Promise(function (resolve) {
-    if (res.writableFinished || res.destroyed) return resolve();
-    whenDone(res, resolve);
-  });
+  await whenDone(res);
 
   return {
     op,

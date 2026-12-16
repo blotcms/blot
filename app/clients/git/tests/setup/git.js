@@ -1,22 +1,16 @@
-// The few git commands the specs run in a clone, with the names and the
-// promise-or-callback shape they were written with. Each one is just the git
-// command line of the same name, run with the client's own git wrapper
-// (../../git.js). Any other command goes through raw(args).
+// The few git commands the specs run in a clone, with the names they were
+// written with. Each one is just the git command line of the same name, run
+// with the client's own git wrapper (../../git.js), and returns a promise of
+// git's output. Any other command goes through raw(args).
 var Git = require("clients/git/git");
 
 module.exports = function (directory) {
   var git = Git(directory);
 
   // command is the start of the git command line; args are the arguments the
-  // spec passed, which may end in a callback. Without a callback a promise
-  // is returned.
+  // spec passed
   function run(command, args) {
-    args = [].slice.call(args);
-
-    var callback =
-      typeof args[args.length - 1] === "function" ? args.pop() : undefined;
-
-    return git.raw(command.concat(args), callback);
+    return git.raw(command.concat([].slice.call(args)));
   }
 
   var commands = {
@@ -24,8 +18,8 @@ module.exports = function (directory) {
     silent: function () {
       return commands;
     },
-    raw: function (args, callback) {
-      return git.raw(args, callback);
+    raw: function (args) {
+      return git.raw(args);
     },
     init: function () {
       return run(["init"], arguments);
@@ -54,8 +48,8 @@ module.exports = function (directory) {
     checkoutLocalBranch: function () {
       return run(["checkout", "-b"], arguments);
     },
-    remote: function (args, callback) {
-      return git.raw(["remote"].concat(args), callback);
+    remote: function (args) {
+      return git.raw(["remote"].concat(args));
     },
     revparse: async function (args) {
       return (await git.raw(["rev-parse"].concat(args))).trim();
