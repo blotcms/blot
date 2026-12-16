@@ -123,26 +123,38 @@ a deploy (3 Nov 2026) they came well after the last listener had closed, when
 nothing queued can be reset, so most likely half-open handshakes (a SYN never completed) that
 expired after being moved, which the kernel counts as failed migrations.
 
-Even at 1 the migration can fail, most likely like this. The stopping
-container's listeners (one per worker) all close at once, and the kernel can pick
-one of them as the target for a queued connection just as that one closes as
-well: `inet_csk_reqsk_queue_add` refuses a socket that is no longer
-listening, and `inet_csk_listen_stop` resets the connection. The kernel counts
-each failure in `TcpExtTCPMigrateReqFailure`. On 16 Dec 2026 CI saw one
-reset like this in four swaps: a new connection reset before its TLS handshake,
-about 40 ms after the drain began. In production it is a lost request too:
-the browser sees the connection reset. It is rare, and nothing in the deploy
-scripts can prevent it. Only a reuseport BPF program that steers new
-connections away from the container before it stops could.
-
 `swap-load.sh` therefore sets it to 1 (so that CI does not flake), and with
 `TCP_MIGRATE_REQ=0` leaves the host alone and instead **reports** how many new
 connections were reset before a response byte, per swap and in total, without
 failing on them. Run that way on a host, it tells how many requests a deploy
-there would lose. With the setting at 1, the load generator reads the
-kernel's migration counters at the start and end of each swap, prints them,
-and excuses a reset only as many times as the kernel counted a failed
-migration. A reset with any other cause fails the run.
+there would lose.
+
+### A reset nothing explains yet
+
+Even at 1, about one swap in 20 resets one new connection before its TLS
+handshake, within some 40 ms of a "draining and stopping it" line (16 Dec
+2026, twice). On the second, the kernel counted no migration at all, handed
+over or failed, so it was not a queued connection the migration missed. Until
+the cause is known such a reset fails the run, and `swap-load.sh` gathers what
+tells the candidates apart, printed only for a swap with a reset:
+
+- the client's view (`swap-load.js`): when the request was sent, whether and
+  when its TCP handshake finished, and its client port;
+- the kernel's counters over the swap, printed for every swap: migrations,
+  accept queue overflows and drops, connections closed with data unread
+  (`TCPAbortOnClose`, an RST from a process closing an accepted connection)
+  and RSTs sent;
+- a capture of the headers of every packet to and from :443 on loopback
+  during the swap (`tcpdump`), printed for the reset connection's port and
+  as every SYN and RST around it;
+- the listeners every 20 ms for 3 s from the start of each drain (`ss`: each
+  reuseport listener's accept queue and the OpenResty process that owns it,
+  with the processes mapped to their containers, and the half-open
+  connections).
+
+A handshake that never finished points at a SYN racing the close; one that
+finished with the connection still queued in the stopping unit's listener at
+the queue; one accepted and then closed unread at OpenResty (`TCPAbortOnClose`).
 
 ### A GOAWAY before the first request (HTTP/2)
 

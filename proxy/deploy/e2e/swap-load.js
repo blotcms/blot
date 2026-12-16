@@ -69,30 +69,41 @@ const isHandshakeReset = (e) =>
   e.code === "ECONNRESET" && !e.reusedSocket && !e.secured && !e.gotResponse;
 const ALLOW_RESETS = process.env.ALLOW_RESETS === "1";
 
-// Even with net.ipv4.tcp_migrate_req=1 the kernel now and then fails to hand
-// a queued connection over, most likely because the listeners of the stopping
-// container close all at once, and one can be picked as the target just as it
-// closes too
-// (inet_csk_listen_stop: inet_csk_reqsk_queue_add refuses a socket that is no
-// longer listening, and the connection is reset). The kernel counts each
-// failure (TcpExt TCPMigrateReqFailure). A reset is excused only as many times
-// as the kernel says it failed to migrate during the run, so a reset with any
-// other cause still fails it. null where the counters can't be read.
-function migrations() {
+// The kernel's own count of what happened to connections during a swap, as
+// deltas: queued connections handed to the other listener or not, accept
+// queues that overflowed, connections closed with data unread (an RST), and
+// RSTs sent. A reset seen here is told apart by them and by the capture
+// swap-load.sh takes (see its README): no reset is excused. null where the
+// counters can't be read.
+const KERNEL_COUNTERS = {
+  TcpExt: [
+    "TCPMigrateReqSuccess",
+    "TCPMigrateReqFailure",
+    "ListenOverflows",
+    "ListenDrops",
+    "TCPReqQFullDrop",
+    "TCPAbortOnClose",
+    "TCPAbortOnData",
+  ],
+  Tcp: ["OutRsts", "AttemptFails", "EstabResets"],
+};
+function kernelCounters() {
   try {
-    const lines = fs.readFileSync("/proc/net/netstat", "utf8").split("\n");
-    const i = lines.findIndex((l) => l.startsWith("TcpExt:"));
-    const names = lines[i].split(/\s+/);
-    const values = lines[i + 1].split(/\s+/);
-    const get = (name) => {
-      const j = names.indexOf(name);
-      return j > 0 ? parseInt(values[j], 10) : NaN;
-    };
-    const counters = {
-      success: get("TCPMigrateReqSuccess"),
-      failure: get("TCPMigrateReqFailure"),
-    };
-    return Number.isFinite(counters.failure) ? counters : null;
+    const counters = {};
+    for (const file of ["/proc/net/netstat", "/proc/net/snmp"]) {
+      const lines = fs.readFileSync(file, "utf8").split("\n");
+      for (const [prefix, names] of Object.entries(KERNEL_COUNTERS)) {
+        const i = lines.findIndex((l) => l.startsWith(prefix + ":"));
+        if (i < 0) continue;
+        const header = lines[i].split(/\s+/);
+        const values = lines[i + 1].split(/\s+/);
+        for (const name of names) {
+          const j = header.indexOf(name);
+          if (j > 0) counters[name] = parseInt(values[j], 10);
+        }
+      }
+    }
+    return Object.keys(counters).length ? counters : null;
   } catch (e) {
     return null;
   }
@@ -182,8 +193,21 @@ function attempt({
     let reused = false;
     let secured = false;
     let gotResponse = false;
+    // When the TCP handshake finished, and the client port, so a reset can be
+    // found in swap-load.sh's capture
+    let connectedAt = null;
+    let localPort = null;
     const fail = (e) =>
-      reject(Object.assign(e, { reusedSocket: reused, secured, gotResponse }));
+      reject(
+        Object.assign(e, {
+          reusedSocket: reused,
+          secured,
+          gotResponse,
+          startedAt: started,
+          connectedAt,
+          localPort,
+        })
+      );
     const r = https.request(
       {
         method,
@@ -218,8 +242,16 @@ function attempt({
     );
     r.on("socket", (socket) => {
       reused = r.reusedSocket === true;
-      if (reused) secured = true;
-      else socket.once("secureConnect", () => (secured = true));
+      if (reused) {
+        secured = true;
+        localPort = socket.localPort;
+      } else {
+        socket.once("connect", () => {
+          connectedAt = Date.now();
+          localPort = socket.localPort;
+        });
+        socket.once("secureConnect", () => (secured = true));
+      }
     });
     r.setTimeout(timeout, () =>
       r.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }))
@@ -333,7 +365,16 @@ async function load() {
   const cuts = [];
   const cut = (type, started, detail) =>
     cuts.push({ type, started, at: Date.now(), ...detail });
-  const migrationsAtStart = migrations();
+  const kernelAtStart = kernelCounters();
+  // Where a reset connection got to: sent (startedAt), its TCP handshake
+  // finished (connectedAt, null if never) and its client port
+  const resetDetail = (kind, e, ms) => ({
+    kind,
+    ms,
+    startedAt: e.startedAt,
+    connectedAt: e.connectedAt,
+    localPort: e.localPort,
+  });
   let stopping = false;
 
   // At most ~4.5 requests a second to one blog host: the proxy rate-limits a
@@ -688,7 +729,7 @@ async function load() {
         stats.maxMs = Math.max(stats.maxMs, res.ms);
       } catch (e) {
         const ms = Date.now() - t0;
-        if (isHandshakeReset(e)) problem("reset", { kind, size: e.size, ms });
+        if (isHandshakeReset(e)) problem("reset", resetDetail(kind, e, ms));
         else if (isDrainCut(e, ms))
           problem("drainCut", { kind, size: e.size, ms });
         else if (isResponseCut(e))
@@ -738,7 +779,7 @@ async function load() {
           });
       } catch (e) {
         const ms = Date.now() - started;
-        if (isHandshakeReset(e)) problem("reset", { kind: "sse", ms });
+        if (isHandshakeReset(e)) problem("reset", resetDetail("sse", e, ms));
         else if (isDrainCut(e, ms)) problem("drainCut", { kind: "sse", ms });
         else if (isResponseCut(e))
           cut("sse", started, { kind: "sse", error: e.code, ms });
@@ -799,20 +840,19 @@ async function load() {
   for (const { type, ...detail } of cuts)
     problem(cutAtDrain(drains, detail) ? "drainCut" : type, detail);
 
-  const migrationsAtEnd = migrations();
-  const migrated =
-    migrationsAtStart && migrationsAtEnd
-      ? {
-          success: migrationsAtEnd.success - migrationsAtStart.success,
-          failure: migrationsAtEnd.failure - migrationsAtStart.failure,
-        }
+  const kernelAtEnd = kernelCounters();
+  const kernel =
+    kernelAtStart && kernelAtEnd
+      ? Object.fromEntries(
+          Object.keys(kernelAtEnd).map((k) => [
+            k,
+            kernelAtEnd[k] - kernelAtStart[k],
+          ])
+        )
       : null;
   const resets = counts.reset;
   const drainCuts = counts.drainCut;
-  const excusedResets = ALLOW_RESETS
-    ? resets
-    : Math.min(resets, migrated ? migrated.failure : 0);
-  counts.reset = resets - excusedResets;
+  if (ALLOW_RESETS) counts.reset = 0;
   const failures =
     counts.error +
     counts.status +
@@ -827,8 +867,7 @@ async function load() {
     seconds: Math.round((Date.now() - stats.startedAt) / 1000),
     counts,
     handshakeResets: resets,
-    excusedResets,
-    migrated,
+    kernel,
     drainCuts,
     problems: failures || resets || drainCuts ? problems : undefined,
   };

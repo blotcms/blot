@@ -94,13 +94,13 @@ unit_ids() { docker inspect -f '{{.Id}}' blot-blue blot-green | tr '\n' ' '; }
 # had not been accepted yet is reset. Measured on this harness at ~1000 new
 # connections a second: resets in 6 of 10 swaps without the setting below, none
 # in 10 with it (the load generator below is slower, and sees one in some 20
-# swaps). A kernel since 5.14 hands such connections to the other listener when
-# net.ipv4.tcp_migrate_req=1, but not quite always: a reset the kernel counted
-# as a failed migration (TcpExt TCPMigrateReqFailure) is reported, not failed
-# on (swap-load.js, migrations()). That is a property of the host kernel, not of
+# swaps; what that one is, is not known yet: see capture_reset below). A kernel
+# since 5.14 hands such connections to the other listener when
+# net.ipv4.tcp_migrate_req=1. That is a property of the host kernel, not of
 # the deploy scripts: production sets it (config/host/host/setup.sh), and the
-# harness sets it here too so that CI does not flake; TCP_MIGRATE_REQ=0 leaves the host as it is and reports the
-# resets (swap-load.js ALLOW_RESETS=1) instead of failing on them.
+# harness sets it here too so that CI does not flake; TCP_MIGRATE_REQ=0 leaves
+# the host as it is and reports the resets (swap-load.js ALLOW_RESETS=1)
+# instead of failing on them.
 if [ "${TCP_MIGRATE_REQ:-1}" = 1 ]; then
   if as_root sh -c 'echo 1 > /proc/sys/net/ipv4/tcp_migrate_req' 2>/dev/null; then
     echo "net.ipv4.tcp_migrate_req=$(cat /proc/sys/net/ipv4/tcp_migrate_req)"
@@ -118,12 +118,76 @@ TOTAL_REQUESTS=0 TOTAL_RESETS=0 SUMMARY=""
 # Passes blue-green.sh's output through, writing the time (ms) of each line
 # that starts a drain to $1: swap-load.js judges a response cut after it began
 # by how long after a drain began it came (cutAtDrain)
+# It also starts snapshot_listeners for each drain.
 stamp_drains() {
   local line
   while IFS= read -r line; do
     printf '%s\n' "$line"
-    case "$line" in *"draining and stopping it"*) echo "$(( ${EPOCHREALTIME/./} / 1000 ))" >> "$1" ;; esac
+    case "$line" in *"draining and stopping it"*)
+      echo "$(( ${EPOCHREALTIME/./} / 1000 ))" >> "$1"
+      snapshot_listeners >> "${1%.drains}.ss" 2>&1 &
+      ;;
+    esac
   done
+}
+
+# Evidence for a new connection reset before any response byte, printed only
+# for a swap that had one (README, "A reset nothing explains yet"). Three
+# causes look the same to the client: a connection still in the accept queue
+# of a listener that closes, a SYN that races the close, and the client
+# itself. Told apart by a capture of the headers of every packet to and from
+# :443 on loopback during the swap, the listeners' accept queues (ss, Recv-Q of
+# each reuseport listener, with the process that owns it) every 20 ms for 3 s
+# from the start of each drain, and the kernel's counters (swap-load.js
+# kernelCounters).
+snapshot_listeners() {
+  echo "== drain at $(( ${EPOCHREALTIME/./} / 1000 )): OpenResty processes (pid, container)"
+  local pid
+  for pid in $(pgrep -f 'nginx: (master|worker)' 2>/dev/null); do
+    echo "  $pid $(grep -oE '[0-9a-f]{64}' "/proc/$pid/cgroup" 2>/dev/null | head -1 | cut -c1-12)"
+  done
+  docker ps --format '  {{.ID}} {{.Names}}'
+  as_root bash -c 'for _ in $(seq 1 150); do echo "@ $(( ${EPOCHREALTIME/./} / 1000 ))"; ss -ltnpH "sport = :443"; ss -tnH state syn-recv "sport = :443" | sed "s/^/syn-recv /"; sleep 0.02; done'
+}
+CAPTURE_PID=""
+start_capture() { # <name>
+  CAPTURE_PID=""
+  command -v tcpdump > /dev/null || { echo "no tcpdump: a reset will be reported without a capture"; return 0; }
+  as_root tcpdump -i lo -nn -s 96 -U -w "$WORK/$1.pcap" 'tcp port 443' > "$WORK/$1.tcpdump.log" 2>&1 &
+  CAPTURE_PID=$!
+  sleep 1
+}
+stop_capture() {
+  [ -n "$CAPTURE_PID" ] || return 0
+  as_root kill -INT "$CAPTURE_PID" 2> /dev/null || true
+  wait "$CAPTURE_PID" 2> /dev/null || true
+  CAPTURE_PID=""
+}
+# capture_reset <name>: for each reset, what the capture and the snapshots saw
+capture_reset() {
+  local name="$1" at started connected port
+  while read -r at started connected port; do
+    echo "--- reset at $at: request sent at $started, TCP handshake done at $connected, client port $port"
+    if [ -s "$WORK/$name.pcap" ]; then
+      if [ "$port" != - ]; then
+        echo "packets of that connection:"
+        as_root tcpdump -nn -tt -r "$WORK/$name.pcap" "tcp port $port" 2> /dev/null
+      fi
+      echo "SYNs and RSTs from $((started - 100)) to $((at + 100)) ms:"
+      as_root tcpdump -nn -tt -r "$WORK/$name.pcap" 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0' 2> /dev/null \
+        | awk -v lo="$((started - 100))" -v hi="$((at + 100))" '{ t = $1 * 1000 } t >= lo && t <= hi'
+    fi
+    if [ -s "$WORK/$name.ss" ]; then
+      echo "listeners from $((at - 1000)) to $((at + 300)) ms (Recv-Q is the accept queue):"
+      awk -v lo="$((at - 1000))" -v hi="$((at + 300))" '
+        /^==/ || /^  / { print; next }
+        /^@ / { t = $2; show = t >= lo && t <= hi; if (show) print; next }
+        show' "$WORK/$name.ss"
+    fi
+  done < <(node -e '
+    const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    for (const r of (s.problems && s.problems.reset) || [])
+      console.log(r.at, r.startedAt || r.at - r.ms, r.connectedAt || "-", r.localPort || "-");' "$WORK/$name.json")
 }
 # A deploy made while a request is mid-flight: start the load, wait for it to
 # be running, run blue-green.sh, keep the load going for a few seconds more,
@@ -131,7 +195,8 @@ stamp_drains() {
 #   swap_under_load <name> <image>
 swap_under_load() {
   local name="$1" image="$2" load_pid load_rc=0 bg_rc=0
-  rm -f "$WORK/ready" "$WORK/$name.drains"
+  rm -f "$WORK/ready" "$WORK/$name.drains" "$WORK/$name.ss" "$WORK/$name.pcap"
+  start_capture "$name"
   READY_FILE="$WORK/ready" DRAINS_FILE="$WORK/$name.drains" node "$HERE/swap-load.js" load > "$WORK/$name.json" 2> "$WORK/$name.err" &
   load_pid=$!
   for _ in $(seq 1 60); do [ -e "$WORK/ready" ] && break; sleep 0.5; done
@@ -141,18 +206,21 @@ swap_under_load() {
   sleep 5
   kill -TERM "$load_pid"
   wait "$load_pid" || load_rc=$?
+  stop_capture
   [ -s "$WORK/$name.json" ] || { cat "$WORK/$name.err" >&2; fail "$name: the load generator printed no summary"; }
   node -e '
     const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     console.log(`[${process.argv[2]}] ${s.requests} requests in ${s.seconds}s (${JSON.stringify(s.byKind)}),`,
       `${s.sse} event streams, ${s.purges} purges (${s.purgeRetries} retried), ${s.keepAliveRetries} requests reset on an idle kept-alive connection and retried,`, `cache: ${JSON.stringify(s.cache)},`, `slowest ${s.maxMs} ms`);
-    const m = s.migrated ? `${s.migrated.success} handed over, ${s.migrated.failure} failed` : "not readable";
-    console.log(`[${process.argv[2]}] problems:`, JSON.stringify(s.counts), `new connections reset before any response byte: ${s.handshakeResets} (${s.excusedResets} of them excused by a failed kernel migration),`, `requests cut at the drain timeout: ${s.drainCuts},`, `queued connections the kernel migrated: ${m}`);
+    console.log(`[${process.argv[2]}] problems:`, JSON.stringify(s.counts), `new connections reset before any response byte: ${s.handshakeResets},`, `requests cut at the drain timeout: ${s.drainCuts}`);
+    console.log(`[${process.argv[2]}] kernel:`, s.kernel ? JSON.stringify(s.kernel) : "counters not readable");
     if (s.problems) console.log(JSON.stringify(s.problems, null, 1));
     process.exit(s.requests >= 400 && s.purges >= 5 ? 0 : 3);' "$WORK/$name.json" "$name" || { [ "$?" = 3 ] && fail "$name: too few requests or purges for the run to mean anything"; }
   local n resets
   read -r n resets < <(node -e 'const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(s.requests, s.handshakeResets)' "$WORK/$name.json")
   TOTAL_REQUESTS=$(( TOTAL_REQUESTS + n )); TOTAL_RESETS=$(( TOTAL_RESETS + resets ))
+  echo "[$name] evidence: $( [ -s "$WORK/$name.pcap" ] && as_root tcpdump -nn -r "$WORK/$name.pcap" 2> /dev/null | wc -l || echo no) packets captured, $(grep -c '^@ ' "$WORK/$name.ss" 2> /dev/null || echo 0) listener snapshots"
+  [ "$resets" = 0 ] || capture_reset "$name"
   SUMMARY="$SUMMARY$(printf '\n  %-12s %6s requests, %2s connection resets' "$name" "$n" "$resets")"
   [ "$bg_rc" = 0 ] || fail "$name: blue-green.sh exited $bg_rc"
   [ "$load_rc" = 0 ] || fail "$name: the load generator saw failed or wrong responses (above)"
