@@ -3,11 +3,20 @@ description: >
   Records, in the background for the rest of the job, every change to the
   sockets on ports 80 and 443 (TCP and UDP, any state, with the owning
   process), so that when OpenResty's bind() to 0.0.0.0:443 fails with
-  "Address in use" (the port 443 flake in TODO) the log shows what held the
+  "Address in use" the log shows what held the
   port. The ephemeral range on the runners is 32768-60999, so an outgoing
   connection never takes 443; the holder is something else. Call it right
   after checkout, and print $RUNNER_TEMP/port-watch.log in the job's last
   step with if: always(), which also shows the watcher is working.
+
+  It also sets PROXY_LISTEN_ADDRESSES for the rest of the job, which
+  proxy/render-config.sh reads, so that a proxy on the host network listens on
+  :443 at loopback and the runner's own addresses rather than at every
+  address. Some runners have GitHub's egress proxy (/opt/hca/outbound-proxy)
+  listening on 127.0.0.2:443 before the job starts, and Linux then refuses
+  the bind to 0.0.0.0:443. Pass it only to proxies on the host network
+  (`-e PROXY_LISTEN_ADDRESSES`); a container on a bridge network has none of
+  these addresses.
 runs:
   using: composite
   steps:
@@ -33,3 +42,12 @@ runs:
             sleep 0.2
           done
         ' "$log" >/dev/null 2>&1 &
+
+    - shell: bash
+      run: |
+        set -euo pipefail
+        # Loopback and every IPv4 address of the runner (its primary address,
+        # which the cert and zero-downtime checks target, and docker0)
+        addresses=$( { echo 127.0.0.1; hostname -I | tr ' ' '\n'; } \
+          | grep -E '^[0-9]+(\.[0-9]+){3}$' | awk '!seen[$0]++' | tr '\n' ' ' | sed 's/ $//')
+        echo "PROXY_LISTEN_ADDRESSES=$addresses" | tee -a "$GITHUB_ENV"

@@ -58,6 +58,7 @@ serves any host:
 | `PROXY_PEER_MAIN` | `unix:/run/blot/green-a.sock` | the other unit's main process, `backup` for the two upstreams above |
 | `PROXY_PEER_WORKER` | `unix:/run/blot/green-b.sock` | the other unit's worker child, `backup` for `/clients` |
 | `PROXY_FETCH_CDN_IPS` | `true` | fetch the Bunny edge list (exempt from rate limits) at start; `false` uses the list baked into the image |
+| `PROXY_LISTEN_ADDRESSES` | unset: every address | CI only. Space-separated IPv4 addresses (IPv6 in brackets): each `listen 443 ...` becomes one listen per address, TCP and QUIC. Some GitHub runners have an egress proxy on `127.0.0.2:443`, and Linux then refuses OpenResty's bind to `0.0.0.0:443`. `.github/actions/watch-ports` sets it to loopback and the runner's addresses; pass it only to proxies on the host network |
 
 The upstream groups keep their names, weights and failover roles from
 `config/http.conf`; only where each Node is changes. `blot_node`

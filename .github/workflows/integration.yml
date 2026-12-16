@@ -160,6 +160,29 @@ jobs:
               /usr/local/openresty/bin/openresty -t
             '
 
+      # PROXY_LISTEN_ADDRESSES (proxy/render-config.sh): unset or empty renders
+      # the config unchanged; set, every listen on :443 becomes one per
+      # address and nothing else changes.
+      - name: Listen addresses reach the rendered config
+        run: |
+          docker run --rm --entrypoint bash --sysctl net.ipv4.ip_nonlocal_bind=1 \
+            -e PROXY_FETCH_CDN_IPS=false blot-proxy:ci -c '
+            set -e
+            conf=/usr/local/openresty/nginx/conf/nginx.conf
+            render-config >/dev/null; cp $conf /tmp/unset.conf
+            PROXY_LISTEN_ADDRESSES= render-config >/dev/null; cmp /tmp/unset.conf $conf
+            PROXY_LISTEN_ADDRESSES="127.0.0.1 10.9.8.7" render-config
+            if grep -Eq "^[[:space:]]*listen 443[ ;]" $conf; then echo "a listen on every address is left"; exit 1; fi
+            grep -q "listen 127.0.0.1:443 ssl default_server backlog=4096 reuseport;" $conf
+            grep -q "listen 10.9.8.7:443 ssl default_server backlog=4096 reuseport;" $conf
+            grep -q "listen 10.9.8.7:443 quic reuseport default_server;" $conf
+            [ "$(grep -c "listen 10.9.8.7:443 ssl" $conf)" = "$(grep -Ec "^[[:space:]]*listen 443 ssl" /tmp/unset.conf)" ]
+            # Only the :443 listens differ
+            diff /tmp/unset.conf $conf | grep "^[<>]" | grep -Ev "^[<>][[:space:]]*listen ([0-9.]+:)?443 " && exit 1
+            /usr/local/openresty/bin/openresty -t
+            if PROXY_LISTEN_ADDRESSES="127.0.0.1;evil" render-config 2>/dev/null; then echo "accepted a bad address"; exit 1; fi
+          '
+
       - name: Deploy scripts (fake docker and systemctl)
         env:
           BLOT_HOST: ""
@@ -432,7 +455,7 @@ jobs:
         run: |
           set -eux
           docker volume create blot-acme-storage
-          docker run -d --name proxy --network host --cap-add SYS_NICE \
+          docker run -d --name proxy --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
             -e BLOT_HOST=localhost \
             -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 \
             -e PROXY_ACME_CA=https://127.0.0.1:14000/dir \
@@ -525,7 +548,7 @@ jobs:
           echo "auto-ssl volume files before recreate: $before"
 
           docker rm -f proxy
-          docker run -d --name proxy --network host --cap-add SYS_NICE \
+          docker run -d --name proxy --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
             -e BLOT_HOST=localhost \
             -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 \
             -e PROXY_ACME_CA=https://127.0.0.1:14000/dir \
@@ -601,7 +624,7 @@ jobs:
         run: |
           set -eux
           docker rm -f proxy
-          docker run -d --name proxy --network host --cap-add SYS_NICE \
+          docker run -d --name proxy --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
             -e BLOT_HOST=localhost \
             -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 \
             -e PROXY_ACME_CA=https://127.0.0.1:14000/dir \
@@ -686,7 +709,7 @@ jobs:
           done
 
           start_proxy() {
-            docker run -d --name "$1" --network host --cap-add SYS_NICE \
+            docker run -d --name "$1" --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
               -e BLOT_HOST=localhost -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 blot-proxy:zd
             for i in $(seq 1 30); do
               [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] && return 0
@@ -766,7 +789,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/proxylogs"
           echo "ACCESS_LOG=$RUNNER_TEMP/proxylogs/access.log" >> "$GITHUB_ENV"
 
-          docker run -d --name f2b-proxy --network host --cap-add SYS_NICE \
+          docker run -d --name f2b-proxy --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
             -e BLOT_HOST=localhost -e PROXY_FETCH_CDN_IPS=false \
             -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 \
             -v "$RUNNER_TEMP/proxylogs:/var/log/openresty" \
