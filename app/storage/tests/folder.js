@@ -1364,6 +1364,25 @@ describe("storage/folder", function () {
         expect(await File.totals(this.blog.id)).toEqual({ bytes: 5, files: 1 });
       });
 
+      // A read after a write is served by the content cache, so the contract's
+      // read of these names never reaches S3. This one asks S3 itself, under
+      // the key spelled as the name is, so a key encoded twice (or decoded
+      // once too often) fails here.
+      it("keeps a name with %, # and ? under the name itself", async function () {
+        const name = "100% #hash ?q &amp;+%20.txt";
+
+        await folder.write(this.blog.id, "/" + name, "odd");
+
+        expect(await keys(this.blog.id)).toEqual([
+          this.blog.id + "/folder/" + name,
+        ]);
+
+        const object = await s3.get(this.blog.id + "/folder/" + name);
+        const chunks = [];
+        for await (const chunk of object.Body) chunks.push(chunk);
+        expect(Buffer.concat(chunks).toString()).toEqual("odd");
+      });
+
       it("leaves the blog's other keys alone, even on removeAll", async function () {
         const assetKey = this.blog.id + "/_assets/x.css";
         const gitKey = this.blog.id + "/git/x";
