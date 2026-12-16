@@ -1,4 +1,4 @@
-const time = require("../../../helper/time");
+const time = require("../../time");
 const pandoc = require("../pandoc");
 const debug = require("debug")("blot:converters:org");
 const cheerio = require("cheerio");

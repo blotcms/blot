@@ -1,5 +1,5 @@
 const makeSlug = require("../../helper/makeSlug");
-const removeDiacritics = require("../../helper/removeDiacritics");
+const removeDiacritics = require("../removeDiacritics");
 const mustache = require("mustache");
 const moment = require("moment");
 const debug = require("debug")("blot:prepare:permalink");
