@@ -472,7 +472,7 @@ async function wasSeized(blogID) {
 
 // For seize(): marks the lock seized, then deletes it whoever holds it. The
 // holder's next heartbeat finds it gone and, seeing the marker, stops
-// quietly instead of crashing its process (see hold.js).
+// quietly rather than logging a lost lock (see hold.js).
 async function forceRelease(blogID) {
   await client
     .multi()

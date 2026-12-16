@@ -14,8 +14,9 @@ const LOCK_STALE_TIMEOUT_MS = 10 * 1000;
 const LOCK_UPDATE_INTERVAL_MS = 3 * 1000; // lowered from 5s to avoid ECOMPROMISED errors?
 const PROCESS_STARTED = Date.now();
 
-// The error a seized holder's signal aborts with: code ECANCELED, and the
-// reason seize() gave, e.g. "disconnect"
+// The error a stopped holder's signal aborts with: code ECANCELED, and the
+// reason seize() gave, e.g. "disconnect", or "lost lock" when the lock was
+// lost without a seize
 function cancelError(blogID, reason) {
   const err = new Error("Sync cancelled for " + reason + ": " + blogID);
   err.code = "ECANCELED";
@@ -30,10 +31,10 @@ function cancelError(blogID, reason) {
 //
 // signal aborts when seize() (./seize.js) wants the lock: the holder should
 // stop and release it. Writes to the folder from inside hold() and sync()
-// then throw (storage/folder/guard.js). If the lock is lost while seize()
-// wants it or has just taken it by force, the signal aborts too. If it is
-// lost otherwise, the process crashes (see onCompromised), so nothing keeps
-// writing without it.
+// then throw (storage/folder/guard.js). If the lock is lost, whether seize()
+// took it by force or the heartbeat stalled past the lease, the signal
+// aborts too (see onCompromised), so the holder stops writing without
+// taking the process's other syncs down.
 //   syncID        for the diagnostics logged if the lock is lost
 //   acquiredAt    a function returning when the caller considers it acquired
 //   retries       { retries, minTimeout } in place of the defaults below
@@ -69,43 +70,47 @@ async function take(blogID, options = {}) {
         return;
       }
 
-      // Another process may now own the lock, so the holder can no longer
-      // be trusted to be exclusive. Log diagnostics, then crash the
-      // process (as proper-lockfile's handler did) so it stops writing.
-      gatherLockDiagnostics({
-        blogID,
-        lockAcquiredAt: acquiredAt(),
-        syncContext: { syncID },
-      })
-        .catch((diagErr) => ({ diagnosticsError: String(diagErr) }))
-        .then((diagnostics) => {
-          // console.error's default util.inspect depth (2) was silently
-          // flattening diagnostics.pendingSyncs/pendingUpdates to
-          // "[Object]" - exactly the detail needed to tell whether some
-          // other blog's sync was starving this heartbeat. depth: null
-          // prints it in full.
-          console.error(
-            clfdate(),
-            "[LOCK COMPROMISED]",
-            inspect(
-              {
-                blogID,
-                error: { message: err.message, code: err.code },
-                lockConfig: {
-                  ttl: LOCK_STALE_TIMEOUT_MS,
-                  heartbeat: LOCK_UPDATE_INTERVAL_MS,
-                },
-                diagnostics,
+      // Lost otherwise (the heartbeat stalled past the lease, or Redis was
+      // unreachable for as long): another process may own the lock now, so
+      // this holder must stop writing. It is stopped as a seized one is: its
+      // writes to the folder, its entries and its generated assets throw from
+      // here (storage/folder/guard.js), and only this blog's sync fails. The
+      // paths it queued stay queued for the build queue's alarm.
+      if (!controller.signal.aborted)
+        controller.abort(cancelError(blogID, "lost lock"));
+
+      // Diagnostics, to tell what starved the heartbeat
+      try {
+        const diagnostics = await gatherLockDiagnostics({
+          blogID,
+          lockAcquiredAt: acquiredAt(),
+          syncContext: { syncID },
+        }).catch((diagErr) => ({ diagnosticsError: String(diagErr) }));
+
+        // console.error's default util.inspect depth (2) was silently
+        // flattening diagnostics.pendingSyncs/pendingUpdates to
+        // "[Object]" - exactly the detail needed to tell whether some
+        // other blog's sync was starving this heartbeat. depth: null
+        // prints it in full.
+        console.error(
+          clfdate(),
+          "[LOCK COMPROMISED]",
+          inspect(
+            {
+              blogID,
+              error: { message: err.message, code: err.code },
+              lockConfig: {
+                ttl: LOCK_STALE_TIMEOUT_MS,
+                heartbeat: LOCK_UPDATE_INTERVAL_MS,
               },
-              { depth: null, maxArrayLength: null }
-            )
-          );
-        })
-        .finally(() => {
-          setImmediate(() => {
-            throw err;
-          });
-        });
+              diagnostics,
+            },
+            { depth: null, maxArrayLength: null }
+          )
+        );
+      } catch (logErr) {
+        console.error(clfdate(), "[LOCK COMPROMISED]", blogID, err.message);
+      }
     },
   });
 

@@ -16,8 +16,8 @@ const { take } = require("./hold");
 //    while the key is set.
 // 2. If the lock is still held after wait ms, the holder ignored the signal
 //    or was too busy to hear it. seize takes the lock by force, leaving a
-//    marker so the holder stops quietly when it finds its lock gone instead
-//    of crashing its process (see hold.js). Each "[LOCK] forced seize" line
+//    marker so the holder stops quietly when it finds its lock gone rather
+//    than logging a lost lock (see hold.js). Each "[LOCK] forced seize" line
 //    is a path that doesn't check the signal.
 //
 // A second seize of the same blog meanwhile (a double click) waits for the
