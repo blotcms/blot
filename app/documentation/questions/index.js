@@ -10,6 +10,25 @@ const map = {
   "json-feed": "JSON Feed",
 };
 
+// A tag's link and label for the views. Tags are free text, so the link
+// encodes it.
+const tagLink = (tag) => ({ tag, slug: encodeURIComponent(tag) });
+
+// The tags in a submitted form, a comma-separated list. Quotes, angle
+// brackets and control characters are dropped, since tags are printed in
+// links and attributes.
+const parseTags = (input) =>
+  []
+    .concat(input || [])
+    .join(",")
+    .split(",")
+    // eslint-disable-next-line no-control-regex -- control characters are what it strips
+    .map((tag) => tag.replace(/[<>"\u0000-\u001F\u007F]/g, "").trim())
+    .filter((tag) => tag.length > 0);
+
+// Text for a CDATA section, which "]]>" would otherwise end
+const cdata = (text) => String(text || "").replace(/]]>/g, "]]]]><![CDATA[>");
+
 const Questions = new Express.Router();
 const moment = require("moment");
 
@@ -91,7 +110,9 @@ Questions.get("/feed.rss", async function (req, res, next) {
     res.locals.topics.forEach(function (topic) {
       const { body, summary } = render(topic.body);
       topic.summary = summary;
-      topic.body = body;
+      // Both sit in CDATA sections in the feed
+      topic.title = cdata(topic.title);
+      topic.body = cdata(body);
       topic.url = res.locals.url + "/questions/" + topic.id;
       topic.author = "Anonymous";
       topic.date = moment(new Date(parseInt(topic.created_at))).format(
@@ -140,9 +161,7 @@ Questions.get(["/", "/page-:page"], async function (req, res, next) {
       topic.summary = summary;
       topic.singular = topic.number_of_replies === 1;
 
-      topic.tags = topic.tags.map((tag) => {
-        return { tag, slug: tag };
-      });
+      topic.tags = topic.tags.map(tagLink);
     });
 
     res.locals.title = page > 1 ? `Questions, page ${page}` : "Questions";
@@ -190,9 +209,7 @@ Questions.get(
         topic.summary = summary;
         topic.singular = topic.number_of_replies === 1;
 
-        topic.tags = topic.tags.map((tag) => {
-          return { tag, slug: tag };
-        });
+        topic.tags = topic.tags.map(tagLink);
       });
 
       res.locals.title =
@@ -227,6 +244,7 @@ Questions.route(["/tags", "/tags/page-:page"]).get(
       res.locals.title = "Question tags" + (page > 1 ? `, page ${page}` : "");
       res.locals.tags = result.tags.map((tag) => ({
         ...tag,
+        slug: encodeURIComponent(tag.tag),
         singular: tag.count === 1,
       }));
       res.locals.paginator = Paginator(
@@ -252,7 +270,7 @@ Questions.route("/ask")
     try {
       const author = req.session.uid;
       const title = req.body.title;
-      const tags = req.body.tags;
+      const tags = parseTags(req.body.tags);
       const body = req.body.body;
       const email = req.body.email;
       // Disallow empty title or body.
@@ -349,10 +367,7 @@ Questions.route("/:id/edit")
 
       const title = req.body.title || "";
       const body = req.body.body;
-      const tags = (req.body.tags || "")
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter((tag) => tag.length > 0);
+      const tags = parseTags(req.body.tags);
 
       const question = await update(id, { title, body, tags });
       flush();
@@ -380,9 +395,7 @@ Questions.route("/:id").get(async (req, res, next) => {
     const title = topic.title || opening(topic.body);
 
     res.locals.breadcrumbs[res.locals.breadcrumbs.length - 1].label = title;
-    topic.tags = topic.tags.map((tag) => {
-      return { tag, slug: tag };
-    });
+    topic.tags = topic.tags.map(tagLink);
 
     res.locals.title = title;
     res.locals.topics = topic.replies
@@ -415,7 +428,9 @@ Questions.get(
       if (!req.params.tag) return res.redirect(req.baseUrl + "/tags");
 
       if (req.params.page === "1")
-        return res.redirect(req.baseUrl + `/tagged/${req.params.tag}`);
+        return res.redirect(
+          req.baseUrl + "/tagged/" + encodeURIComponent(req.params.tag)
+        );
 
       const page = req.params.page ? parseInt(req.params.page) : 1;
       const tag = req.params.tag;
@@ -431,7 +446,7 @@ Questions.get(
       res.locals.prettyTag = lookup(tag);
       res.locals.breadcrumbs = res.locals.breadcrumbs.slice(0, 1).concat({
         label: lookup(tag),
-        url: "/questions/tagged/" + tag,
+        url: "/questions/tagged/" + encodeURIComponent(tag),
       });
 
       const { questions, stats } = await list({ tag, page });
@@ -447,8 +462,7 @@ Questions.get(
         topic.body = body;
         topic.summary = summary;
 
-        if (topic.tags)
-          topic.tags = topic.tags.map((tag) => ({ tag, slug: tag }));
+        if (topic.tags) topic.tags = topic.tags.map(tagLink);
 
         topic.asked = moment(topic.created_at).fromNow();
         topic.askedDateStamp = moment(topic.created_at).valueOf();
@@ -462,7 +476,7 @@ Questions.get(
         page,
         stats.page_size,
         stats.total,
-        "/questions/tagged/" + tag
+        "/questions/tagged/" + encodeURIComponent(tag)
       );
       res.render("questions");
     } catch (err) {
@@ -518,3 +532,6 @@ function qaPage(topic, title, replies, id) {
 }
 
 module.exports = Questions;
+module.exports.tagLink = tagLink;
+module.exports.parseTags = parseTags;
+module.exports.cdata = cdata;
