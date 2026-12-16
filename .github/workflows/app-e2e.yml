@@ -48,6 +48,7 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions

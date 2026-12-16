@@ -95,6 +95,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -265,6 +266,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -295,6 +297,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -332,6 +335,7 @@ jobs:
       TEST_DOMAIN: cert-test.example
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -638,6 +642,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/reserve-ports
 
       - id: versions
         uses: ./.github/actions/versions
