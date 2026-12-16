@@ -2,6 +2,8 @@ const { Readable } = require("stream");
 const database = require("../database");
 const Graph = require("../util/graph");
 const fetch = require("../util/fetch");
+const throttle = require("../util/throttle");
+const redis = require("models/client");
 
 function response(status, body, headers = {}) {
   const lower = {};
@@ -52,6 +54,9 @@ describe("onedrive graph", function () {
 
   afterEach(async function () {
     fetch.impl = original;
+    await redis.del(
+      "clients:onedrive:account:graph-" + this.blog.id + ":throttled"
+    );
     await database.drop(this.blog.id);
   });
 
@@ -282,5 +287,96 @@ describe("onedrive graph", function () {
       true
     );
     expect(calls.length).toBe(1);
+  });
+  describe("throttling", function () {
+    const account = (blog) => "graph-" + blog.id;
+
+    it("pauses the account for Retry-After and gives up on a long one", async function () {
+      const graph = await Graph(this.blog.id);
+      respond(response(429, {}, { "Retry-After": "120" }));
+
+      let error;
+      try {
+        await graph.request("GET", "/me");
+      } catch (e) {
+        error = e;
+      }
+      expect(error.status).toBe(429);
+      expect(calls.length).toBe(1);
+
+      const paused = await throttle.pausedFor(account(this.blog));
+      expect(paused).toBeGreaterThan(110 * 1000);
+      expect(paused).toBeLessThanOrEqual(120 * 1000);
+
+      // Later requests aren't sent until the pause is over
+      calls = [];
+      error = undefined;
+      try {
+        await graph.request("GET", "/me");
+      } catch (e) {
+        error = e;
+      }
+      expect(error.code).toBe("throttledByBlot");
+      expect(calls.length).toBe(0);
+    });
+
+    it("waits out a short Retry-After before trying again", async function () {
+      const graph = await Graph(this.blog.id);
+      respond(
+        response(503, {}, { "Retry-After": "1" }),
+        response(200, { ok: true })
+      );
+
+      const started = Date.now();
+      expect(await graph.request("GET", "/me")).toEqual({ ok: true });
+      expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+      expect(calls.length).toBe(2);
+    });
+
+    it("sends once without retries for the poller", async function () {
+      const graph = await Graph(this.blog.id);
+      respond(response(429, {}, { "Retry-After": "1" }));
+
+      let error;
+      try {
+        await graph.request("GET", "/me", { retry: false });
+      } catch (e) {
+        error = e;
+      }
+      expect(error.status).toBe(429);
+      expect(calls.length).toBe(1);
+      expect(await throttle.pausedFor(account(this.blog))).toBeGreaterThan(0);
+    });
+
+    it("doesn't retry a migrated account's 503", async function () {
+      const graph = await Graph(this.blog.id);
+      respond(
+        response(503, {
+          error: {
+            code: "ExtensionError",
+            message: "User content migrated. Cannot access disabled item.",
+          },
+        })
+      );
+
+      let error;
+      try {
+        await graph.request("POST", "/subscriptions", { body: {} });
+      } catch (e) {
+        error = e;
+      }
+      expect(throttle.isContentMigrated(error)).toBe(true);
+      expect(calls.length).toBe(1);
+      expect(await throttle.pausedFor(account(this.blog))).toBe(0);
+    });
+
+    it("retries a 503 without Retry-After as an outage", async function () {
+      const graph = await Graph(this.blog.id);
+      respond(response(503, {}), response(200, { ok: true }));
+
+      expect(await graph.request("GET", "/me")).toEqual({ ok: true });
+      expect(calls.length).toBe(2);
+      expect(await throttle.pausedFor(account(this.blog))).toBe(0);
+    });
   });
 });

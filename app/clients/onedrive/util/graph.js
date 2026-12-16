@@ -1,6 +1,7 @@
 const database = require("../database");
 const getAccessToken = require("./getAccessToken");
 const fetch = require("./fetch");
+const throttle = require("./throttle");
 const { GRAPH } = require("./constants");
 
 const MAX_ATTEMPTS = 5;
@@ -92,6 +93,16 @@ function retryAfterSeconds(res) {
   return isFinite(value) && value >= 0 ? value : null;
 }
 
+// Thrown without sending while the account is paused for longer than a
+// request may wait
+function pausedError(ms) {
+  const err = new Error("Graph requests paused for throttling");
+  err.status = 429;
+  err.code = "throttledByBlot";
+  err.retryAfter = Math.ceil(ms / 1000);
+  return err;
+}
+
 function backoffMs(attempt) {
   return Math.min(MAX_WAIT_MS, 500 * 2 ** (attempt - 1));
 }
@@ -159,17 +170,26 @@ async function Graph(blogID, { signal } = {}) {
   // With { stall }, the request is abandoned after STALL_TIMEOUT_MS without
   // bytes moving (a streamed upload) instead of API_TIMEOUT_MS in total; the
   // response carries res.stall = { activity, done } for the caller to keep
-  // the timer going while it reads the body.
+  // the timer going while it reads the body. With { retry: false } (the
+  // poller) it sends once, and throws at once while the account is paused.
   async function send(method, url, options = {}) {
-    const { headers = {}, auth = true, stall = false } = options;
+    const { headers = {}, auth = true, stall = false, retry = true } = options;
     let { body } = options;
 
     // A stream can't be sent twice
-    const attempts = isStream(body) ? 1 : MAX_ATTEMPTS;
+    const attempts = isStream(body) || !retry ? 1 : MAX_ATTEMPTS;
     let refreshed = false;
 
     for (let attempt = 1; ; attempt++) {
       if (signal && signal.aborted) throw abortError(signal);
+
+      // Graph asked for this account's requests to be held back (in any
+      // process): wait, or give up if that is longer than a request waits
+      const paused = await throttle.pausedFor(account.account_id);
+      if (paused > 0) {
+        if (!retry || paused > MAX_WAIT_MS) throw pausedError(paused);
+        await sleep(paused, signal);
+      }
 
       // Called each attempt: returns the cached token, or refreshes it when it
       // is close to expiring, so a long transfer never sends a stale one
@@ -237,22 +257,27 @@ async function Graph(blogID, { signal } = {}) {
       } finally {
         done();
       }
-      const transient = res.status === 429 || res.status >= 500;
+      if (throttle.isThrottle(err)) {
+        // Holds back every request for the account, here and elsewhere,
+        // until Retry-After has passed. The next attempt waits for it at the
+        // top of the loop; a longer wait is left to the caller's next run.
+        const pause = await throttle.record(account.account_id, err);
+        if (attempt >= attempts || pause > MAX_WAIT_MS) throw err;
+        continue;
+      }
+
+      // A migrated account's 503 doesn't go away when retried
+      const transient = res.status >= 500 && !throttle.isContentMigrated(err);
 
       if (!transient || attempt >= attempts) throw err;
 
-      const wait =
-        err.retryAfter !== undefined
-          ? Math.min(MAX_WAIT_MS, err.retryAfter * 1000)
-          : backoffMs(attempt);
-
-      await sleep(wait, signal);
+      await sleep(backoffMs(attempt), signal);
     }
   }
 
   async function request(method, path, options = {}) {
-    const { body, headers = {}, query } = options;
-    const init = { headers: { ...headers } };
+    const { body, headers = {}, query, retry = true } = options;
+    const init = { headers: { ...headers }, retry };
 
     if (body !== undefined && body !== null) {
       const raw = Buffer.isBuffer(body) || typeof body === "string";
