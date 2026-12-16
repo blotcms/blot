@@ -7,6 +7,15 @@
     "description": "",
     "email": "",
     "microblog_user": "",
+    "text_inputs": [
+      "author",
+      "description",
+      "email",
+      "microblog_user"
+    ],
+    "text_input_labels": {
+      "microblog_user": "Micro.blog username"
+    },
     "page_size": 20,
     "hide_dates": false,
     "date_display": "MMMM D, Y",

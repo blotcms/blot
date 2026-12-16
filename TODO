@@ -89,6 +89,9 @@ Protect sites from floods of requests to their tag pages
 Find why a deploy sometimes fails the custom domain certificate check
 - Deploy: on 20 Nov 2026 00:17 UTC (run https://github.com/blotcms/blot/actions/runs/44643019427, 2e49c7493) replacing blot-green failed the custom-domain certificate sweep (`cert_sweep` in proxy/deploy/common.sh): 69 domains in a row, all starting with "n", came back with no certificate, so a stretch of the 16-way `openssl s_client` handshakes timed out together for ~20 s. Blue had passed the same sweep on the same image two minutes before, there was no memory pressure, and a re-run passed. Find what stalls the handshakes (a new unit's auto-ssl lookups while its cache warms? Redis?), or retry a domain that times out once before counting it as changed.
 
+Make local previews pick up template changes
+- Preview slots and the main stack share Redis but not their in-process template caches (20 Nov 2026): a SITE template rebuilt on a slot (`scripts/development/preview.sh`) updates the views in Redis, but `blot.localhost` kept rendering a stale `entries.html` for the stampclub blog until `Template.setMetadata` was called from the main container. Have template rebuilds on a slot publish the same invalidation the main stack listens for.
+
 Stop long production scripts restarting every few minutes
 - Script runner (21 Nov 2026): `scripts/prod/run-script.js` starts its container from the app image without `--no-healthcheck`. The image's health check asks OpenResty, which the runner doesn't run, so the container goes unhealthy and `config/host/scripts/check_docker_health.sh` restarts it every 3 minutes (seen with render probes on 21 Nov, which now pass `--no-healthcheck`, #2904). A runner script longer than a few minutes is restarted from the start each time. Add `--no-healthcheck` to its `docker run`, and check its README's note on long backfills.
 
