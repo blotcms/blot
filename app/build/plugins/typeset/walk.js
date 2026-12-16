@@ -58,7 +58,16 @@ function ignoreMatcher(ignore) {
 // Text holding a web address or an email address is left as written: typeset
 // would turn "--" in it into a dash, so a link's text stopped matching its
 // href (and the video and link card plugins, which need them equal, skipped it)
-const URL_OR_EMAIL = /(?:https?:\/\/|www\.)\S|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]/i;
+const URL = /(?:https?:\/\/|www\.)\S/i;
+const EMAIL = /^[^@]+@[^@]+\.[^@]/;
+
+// Checked word by word, with the email pattern anchored, so a long run of
+// text with no spaces costs one pass rather than one per character
+function hasURLOrEmail(text) {
+  if (URL.test(text)) return true;
+  if (text.indexOf("@") === -1) return false;
+  return text.split(/[\s<>]+/).some((word) => EMAIL.test(word));
+}
 
 function isElement(node) {
   return node.type === "tag" || node.type === "script" || node.type === "style";
@@ -106,7 +115,7 @@ module.exports = function typeset(html, options = {}) {
         continue;
       }
 
-      if (URL_OR_EMAIL.test(child.data)) continue;
+      if (hasURLOrEmail(child.data)) continue;
 
       let text = child.data;
       text = text.replace(/&#39;/g, "'");
