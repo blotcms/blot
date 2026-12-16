@@ -20,8 +20,9 @@ const { issueFromAccount } = require("./util/classifyError");
 // fast gets an app throttled, so the gap between rounds adapts. It starts at
 // START_MS. Each SPEED_UP_AFTER_MS without throttling takes STEP_MS off it,
 // down to MIN_MS. A round in which Graph throttles a poll doubles it, up to
-// MAX_MS, and the next round waits out the longest Retry-After. For a day
-// after that the gap stays above the one that was throttled.
+// MAX_MS, and the next round waits out the longest Retry-After (when the
+// throttling looks app-wide, see appThrottled). For a day after that the gap
+// stays above the one that was throttled.
 
 const START_MS = 15 * 1000;
 const MIN_MS = 5 * 1000;
@@ -36,6 +37,11 @@ const CONCURRENCY = 8;
 // A site whose poll fails for another reason is logged, and synced (which
 // stores an error the person must act on), at most this often
 const ERROR_EVERY_MS = 60 * 60 * 1000;
+
+// A sync that fails leaves the delta link where it was, so the next poll
+// lists the same changes. The site's next sync waits FAILED_SYNC_MS, doubling
+// with each failure in a row, up to ERROR_EVERY_MS.
+const FAILED_SYNC_MS = 30 * 1000;
 
 // The gap and its history, kept across deploys and handovers
 const STATE_KEY = "clients:onedrive:poll";
@@ -95,6 +101,16 @@ function adjust(state, { throttled }, now) {
   return { ...state, interval, changedAt: now };
 }
 
+// Graph throttles per person and per app. One account throttled is that
+// person's limit, and its pause (util/throttle.js) holds back only that
+// account. Two or more in a round, or every site polled, points at the app's
+// limit (every personal account is in the same tenant), which slows every
+// poll. Pure, for specs.
+function appThrottled(result) {
+  const accounts = result.throttled.size;
+  return accounts >= 2 || (accounts > 0 && accounts >= result.polled);
+}
+
 // Whether a site's delta page lists a change
 function listsChanges(page) {
   return (
@@ -131,6 +147,29 @@ function Poller({ sync }) {
   const syncing = new Set();
   // blogID -> when an error for it was last logged
   const errorLogged = new Map();
+  // blogID -> { link, failures, until }: the delta link its last sync
+  // started from, how many syncs in a row left it there, and when the next
+  // may start
+  const attempts = new Map();
+
+  // Whether a sync from link may start now. A sync that moved the link on
+  // succeeded; one that left it failed and holds the next one back.
+  function maySync(blogID, link) {
+    const tried = attempts.get(blogID);
+    if (!tried || tried.link !== link) return true;
+    return Date.now() >= tried.until;
+  }
+
+  function noteSync(blogID, link) {
+    const tried = attempts.get(blogID);
+    const failures = tried && tried.link === link ? tried.failures + 1 : 0;
+    const wait = failures
+      ? Math.min(ERROR_EVERY_MS, FAILED_SYNC_MS * 2 ** (failures - 1))
+      : 0;
+    if (failures)
+      log("Sync left changes behind, next in " + wait / 1000 + "s", blogID);
+    attempts.set(blogID, { link, failures, until: Date.now() + wait });
+  }
 
   // Not awaited by the round: a sync can take minutes
   async function runSync(blogID) {
@@ -143,8 +182,9 @@ function Poller({ sync }) {
     }
   }
 
-  function startSync(blogID) {
+  function startSync(blogID, link) {
     if (syncing.has(blogID)) return;
+    noteSync(blogID, link);
     syncing.add(blogID);
     runSync(blogID);
   }
@@ -176,6 +216,8 @@ function Poller({ sync }) {
     }
     if (await live.get(account.account_id)) return;
 
+    if (!maySync(blogID, account.delta_link)) return;
+
     if ((await throttle.pausedFor(account.account_id)) > 0) return;
 
     result.polled++;
@@ -191,7 +233,7 @@ function Poller({ sync }) {
       if (err.code === "throttledByBlot") return;
 
       if (throttle.isThrottle(err)) {
-        result.throttled = true;
+        result.throttled.add(account.account_id);
         result.pause = Math.max(result.pause, throttle.pauseMs(err));
         return;
       }
@@ -199,7 +241,7 @@ function Poller({ sync }) {
       // The delta link expired: the sync starts the delta again
       if (err.status === 410) {
         result.changed++;
-        startSync(blogID);
+        startSync(blogID, account.delta_link);
         return;
       }
 
@@ -210,7 +252,8 @@ function Poller({ sync }) {
 
       // The sync stores an error the person must act on (signed out, the
       // folder deleted), after which the site isn't polled
-      if (err.status >= 400 && err.status < 500) startSync(blogID);
+      if (err.status >= 400 && err.status < 500)
+        startSync(blogID, account.delta_link);
       return;
     }
 
@@ -219,13 +262,19 @@ function Poller({ sync }) {
     if (listsChanges(page)) {
       result.changed++;
       log("OneDrive changed, syncing", blogID);
-      startSync(blogID);
+      startSync(blogID, account.delta_link);
     }
   }
 
   // Polls every site once. Never rejects for one site's failure.
   async function round(signal) {
-    const result = { polled: 0, changed: 0, throttled: false, pause: 0 };
+    const result = {
+      polled: 0,
+      changed: 0,
+      // Accounts whose poll was throttled
+      throttled: new Set(),
+      pause: 0,
+    };
     const blogIDs = await database.listAllBlogs();
     // accountID -> promise of whether it has a live subscription
     const live = new Map();
@@ -263,7 +312,7 @@ function Poller({ sync }) {
 
     while (!signal.aborted) {
       const started = Date.now();
-      let result = { throttled: false, pause: 0 };
+      let result = { polled: 0, throttled: new Set(), pause: 0 };
 
       try {
         result = await round(signal);
@@ -273,9 +322,10 @@ function Poller({ sync }) {
 
       if (signal.aborted) break;
 
-      const next = adjust(state, result, Date.now());
+      const throttled = appThrottled(result);
+      const next = adjust(state, { throttled }, Date.now());
       if (next !== state) {
-        if (result.throttled) {
+        if (throttled) {
           log(
             "Throttled by Microsoft, waiting " +
               Math.ceil(result.pause / 1000) +
@@ -294,7 +344,7 @@ function Poller({ sync }) {
 
       const elapsed = Date.now() - started;
       await sleep(
-        Math.max(state.interval - elapsed, result.pause, 1000),
+        Math.max(state.interval - elapsed, throttled ? result.pause : 0, 1000),
         signal
       );
     }
@@ -314,6 +364,7 @@ module.exports = start;
 module.exports.Poller = Poller;
 module.exports.adjust = adjust;
 module.exports.listsChanges = listsChanges;
+module.exports.appThrottled = appThrottled;
 module.exports.loadState = loadState;
 module.exports.STATE_KEY = STATE_KEY;
 module.exports.START_MS = START_MS;

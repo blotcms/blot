@@ -79,6 +79,21 @@ describe("onedrive poll", function () {
     });
   });
 
+  describe("appThrottled", function () {
+    const { appThrottled } = require("clients/onedrive/poll");
+
+    it("slows every poll only when throttling looks app-wide", function () {
+      const result = (polled, ...accounts) => ({
+        polled,
+        throttled: new Set(accounts),
+      });
+      expect(appThrottled(result(10))).toBe(false);
+      expect(appThrottled(result(10, "a"))).toBe(false);
+      expect(appThrottled(result(10, "a", "b"))).toBe(true);
+      expect(appThrottled(result(1, "a"))).toBe(true);
+    });
+  });
+
   describe("round", function () {
     let database, Blog, subscriptions, throttle;
     let accounts, blogs, live, pages, synced, originalGraph, poller, requests;
@@ -219,7 +234,7 @@ describe("onedrive poll", function () {
 
       const result = await poller.round(signal());
 
-      expect(result.throttled).toBe(true);
+      expect(Array.from(result.throttled)).toEqual(["account-blog_throttled"]);
       expect(result.pause).toBe(42 * 1000);
       expect(synced).toEqual([]);
     });
@@ -233,7 +248,7 @@ describe("onedrive poll", function () {
       const result = await poller.round(signal());
       await settle();
 
-      expect(result.throttled).toBe(false);
+      expect(result.throttled.size).toBe(0);
       expect(synced).toEqual(["blog_expired"]);
     });
 
@@ -257,6 +272,29 @@ describe("onedrive poll", function () {
       await settle();
       await poller.round(signal());
       expect(synced).toEqual(["blog_busy", "blog_busy"]);
+    });
+    it("holds back a site whose sync leaves its changes behind", async function () {
+      site("blog_failing");
+      pages.blog_failing = { value: [{ id: "x" }], "@odata.deltaLink": "next" };
+
+      await poller.round(signal());
+      await settle();
+      expect(synced.length).toBe(1);
+
+      // The sync failed: the delta link didn't move, so the same changes
+      // come back and the next sync waits
+      await poller.round(signal());
+      await settle();
+      expect(synced.length).toBe(2);
+      await poller.round(signal());
+      await settle();
+      expect(synced.length).toBe(2);
+
+      // A sync that moved the link on resets it
+      accounts.blog_failing.delta_link = "https://graph.microsoft.com/delta?2";
+      await poller.round(signal());
+      await settle();
+      expect(synced.length).toBe(3);
     });
   });
 });

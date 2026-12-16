@@ -127,6 +127,8 @@ Every function is async and throws on error; none takes a callback.
 `poll.js`
 - `start({ sync })` -> the lease (`helper/lock` `lease`) under which one process polls in rounds; `stop()` ends it. Each round asks Graph for every polled site's stored delta link once, without retries (`{ retry: false }`), and syncs (`followUps.run`) the sites whose page lists anything, or whose link expired (410).
 - A site is skipped when its account has a live subscription or a throttle pause, a sign-in or missing-folder error, a transfer pending, or the site is disabled.
+- A sync that leaves the delta link where it was (it failed) holds the site's next sync back 30 seconds, doubling with each failure in a row up to an hour.
+- One throttled account is paused on its own. Two or more in a round, or every site polled, looks like the app's limit (every personal account is in one tenant) and slows every poll.
 - The gap between rounds starts at 15 seconds. Ten minutes without a throttled poll takes a second off, down to 5 seconds. A throttled poll doubles it, up to 5 minutes, and the next round waits out the longest `Retry-After`; for a day after, the gap stays a step above the one that was throttled.
 
 `util/throttle.js`
