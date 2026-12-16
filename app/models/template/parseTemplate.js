@@ -239,6 +239,19 @@ function parseTemplate(template) {
     return null;
   }
 
+  // Whether `contextPath` is inside a list of entries or an entry, where
+  // every entry (augmented at render time) carries its own `tagged` map: an
+  // entry-list local ({{#posts}}, {{#tagged}}{{#entries}}, ...), the listing
+  // views' {{#entries}} or the entry view's {{#entry}}.
+  function inEntryContext(contextPath) {
+    if (!contextPath) return false;
+    if (nearestEntryFieldRoot(contextPath)) return true;
+    const segments = contextSegments[contextPath] || [];
+    return segments.some(function (segment) {
+      return segment === "entries" || segment === "entry";
+    });
+  }
+
   function isProjectedPathSegment(contextPath, variableName) {
     if (!contextPath || !variableName || variableName.indexOf(".") > -1)
       return false;
@@ -389,7 +402,16 @@ function parseTemplate(template) {
           }
         }
 
-        if (isSystemRetrieveLocal(variable)) {
+        // Inside an entry loop, {{#tagged.photos}} (or {{#tagged}}) is the
+        // entry's own map of its tags (render/load/augment.js), so it must not
+        // fetch the top-level tag listing the view never shows.
+        const entrysOwnTagged =
+          (variable === "tagged" || variableRoot === "tagged") &&
+          inEntryContext(contextPath);
+
+        if (entrysOwnTagged) {
+          // Nothing to fetch
+        } else if (isSystemRetrieveLocal(variable)) {
           // Special case: 'cdn' should always be an array (empty for literals, with targets for blocks)
           // to prevent soft merge issues with multiple partials via helper/extend.js
           if (variable === "cdn") {
@@ -416,7 +438,9 @@ function parseTemplate(template) {
           }
         }
 
-        if (isSystemRetrieveLocal(variableRoot) && propertyPath) {
+        if (entrysOwnTagged) {
+          // Nothing to fetch, as above
+        } else if (isSystemRetrieveLocal(variableRoot) && propertyPath) {
           // Special case: 'cdn' should always be an array (empty for literals, with targets for blocks)
           // to prevent soft merge issues with multiple partials via helper/extend.js
           if (variableRoot === "cdn") {

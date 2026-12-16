@@ -24,9 +24,29 @@ function pageNotFoundError() {
 // posts too and would fail on the same page number.
 function assertPageInRange(res, pagination) {
   if (res && res.locals && res.locals.error) return;
-  const current = Number(pagination && pagination.current);
-  const total = Number(pagination && pagination.total);
-  if (current > 1 && current > total) throw pageNotFoundError();
+  if (isPastLastPage(pagination)) throw pageNotFoundError();
 }
 
-module.exports = { NOT_FOUND_LOCALS, pageNotFoundError, assertPageInRange };
+function isPastLastPage(pagination) {
+  const current = Number(pagination && pagination.current);
+  const total = Number(pagination && pagination.total);
+  return current > 1 && current > total;
+}
+
+// A view can list entries more than once (a sidebar {{#posts}} beside its
+// {{#tagged}}, say), each with its own page size, and they all read the same
+// page number. So a listing retriever only notes whether its list is past
+// its last page, and retrieve/index.js decides once every local is loaded
+// (see assertListingsInRange there).
+function recordListingPage(req, localName, pagination) {
+  if (!req) return;
+  if (!req.listingPages) req.listingPages = {};
+  req.listingPages[localName] = isPastLastPage(pagination);
+}
+
+module.exports = {
+  NOT_FOUND_LOCALS,
+  pageNotFoundError,
+  assertPageInRange,
+  recordListingPage,
+};
