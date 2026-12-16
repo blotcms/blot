@@ -55,6 +55,11 @@ function ignoreMatcher(ignore) {
   return compiledIgnore.get(ignore);
 }
 
+// Text holding a web address or an email address is left as written: typeset
+// would turn "--" in it into a dash, so a link's text stopped matching its
+// href (and the video and link card plugins, which need them equal, skipped it)
+const URL_OR_EMAIL = /(?:https?:\/\/|www\.)\S|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]/i;
+
 function isElement(node) {
   return node.type === "tag" || node.type === "script" || node.type === "style";
 }
@@ -100,6 +105,8 @@ module.exports = function typeset(html, options = {}) {
         walk(child, fn);
         continue;
       }
+
+      if (URL_OR_EMAIL.test(child.data)) continue;
 
       let text = child.data;
       text = text.replace(/&#39;/g, "'");

@@ -4,6 +4,26 @@ const folder = require("storage/folder");
 describe("typeset plugin", function () {
   require("./util/setup")();
 
+  it("leaves a bare link's text and href alone, and still typesets prose", async function () {
+    const path = "/typeset-bare-link.txt";
+    const url = "https://www.youtube.com/watch?v=-2--8j4JRcI";
+
+    this.blog.plugins.typeset = {
+      enabled: true,
+      options: { punctuation: true, smallCaps: true },
+    };
+
+    await folder.write(this.blog.id, path, `a -- b\n\n${url}\n`);
+
+    const entry = await build(this.blog, path);
+
+    expect(entry.html).toContain(`href="${url}"`);
+    expect(entry.html).toContain(`>${url}</a>`);
+    expect(entry.html).not.toContain(`${url.replace("--", "–")}`);
+    // prose still gets its dash
+    expect(entry.html).not.toContain("a -- b");
+  });
+
   it("treats string false values as disabled for punctuation and small caps", async function () {
     const path = "/typeset-disabled.txt";
     const contents = 'He said "Hello" -- and NASA.';
