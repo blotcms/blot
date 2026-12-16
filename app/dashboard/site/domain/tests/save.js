@@ -281,7 +281,9 @@ describe("saving a site's domain", function () {
 
       const result = await post(this.blog.id, { domain: "  " });
 
-      expect(result.text).toBe("Domain removed");
+      expect(result).toEqual(
+        jasmine.objectContaining({ text: "Domain removed" })
+      );
       expect(await lookup(this.domain)).toBeNull();
       expect(await lookup(this.www)).toBeNull();
       expect(session[this.blog.id + ":domainWarning"]).toBeUndefined();
