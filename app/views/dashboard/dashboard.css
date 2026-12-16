@@ -535,17 +535,6 @@ body.is-resizing-dashboard-sidebar .dashboard-sidebar {
   outline-offset: 2px;
 }
 
-.dashboard-sidebar__tree-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-1);
-}
-
-.dashboard-sidebar__tree-content > .dashboard-sidebar__link {
-  padding-left: var(--space-5);
-}
-
 .dashboard-sidebar__section + .dashboard-sidebar__section {
   margin-top: var(--space-4);
   padding-top: var(--space-3);
@@ -736,21 +725,6 @@ body.is-resizing-dashboard-sidebar .dashboard-sidebar {
     min-height: 44px;
   }
 
-  .dashboard-sidebar__tree-content {
-    position: fixed;
-    top: 60px;
-    left: 10px;
-    z-index: 101;
-    min-width: 220px;
-    max-height: calc(100vh - 72px);
-    overflow: auto;
-    padding: var(--space-1);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: var(--background-color);
-    box-shadow: var(--shadow-lg);
-  }
-
   .dashboard-sidebar__link {
     flex: 0 0 auto;
     min-height: 34px;
@@ -823,21 +797,6 @@ body.is-resizing-dashboard-sidebar .dashboard-sidebar {
 
 /* Shown only when the site's client needs attention. Sits beside the
    link (not inside it) because it links to the client page. */
-.site .health-badge {
-  position: absolute;
-  top: 50%;
-  right: 3rem;
-  transform: translateY(-50%);
-  z-index: 2;
-  padding: var(--space-0) var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-md);
-  line-height: 1.4;
-  white-space: nowrap;
-  color: var(--danger-color);
-  background: var(--error-background-color);
-}
-
 .health-issue .center {
   color: var(--danger-color);
 }
@@ -992,38 +951,22 @@ span.file {
   display: block;
 }
 
-.pageLink {
-  display: block;
-  height: 48px;
-  margin-top: var(--space-0);
-  margin-left: -1px;
-  padding: 0 var(--space-2);
-  overflow: hidden;
-  border: 1px solid;
-  line-height: 48px;
-  text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
 .lab[type="text"],
 .val[type="text"],
 .handle,
-.removeLink,
-.pageLink {
+.removeLink {
   border-color: var(--border-strong-color);
 }
 
 .lab[type="text"]:hover,
 .val[type="text"]:hover,
 .handle:hover,
-.removeLink:hover,
-.pageLink:hover {
+.removeLink:hover {
   z-index: 2;
   border-color: var(--accent-color);
 }
 
-.removeLink:active,
-.pageLink:active {
+.removeLink:active {
   background-color: var(--active-background-color);
 }
 

@@ -165,19 +165,6 @@ body.is-resizing-dashboard-sidebar * {
   transition: color 150ms ease;
 }
 
-.template-row__name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.template-row__installed {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .template-row.selected .template-row__link {
   background-color: transparent;
   color: var(--template-row-selected-text-color);
@@ -185,17 +172,6 @@ body.is-resizing-dashboard-sidebar * {
 
 .template-row__menu-trigger {
   flex: 0 0 auto;
-}
-
-.template-row__folder-icon {
-  display: flex;
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  margin-right: var(--space-1);
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-xs);
 }
 
 .template-row .preview {
@@ -206,22 +182,6 @@ body.is-resizing-dashboard-sidebar * {
   margin-right: var(--space-2);
   margin-top: var(--space-1);
   margin-bottom: 1px;
-}
-
-.template-row--create .template-row__create-icon {
-  display: block;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  margin: 0 var(--space-2) 0 0;
-  border: 1px dashed var(--border-strong-color);
-  border-radius: var(--radius-sm);
-  box-shadow: none;
-}
-
-.template-row--create.selected .template-row__create-icon,
-.template-row--create:hover .template-row__create-icon {
-  border-color: var(--accent-color);
 }
 
 .preview img {
@@ -341,12 +301,6 @@ h2.template-heading {
 
 h2.template-heading:not(:first-child) {
   border-top: 1px solid var(--template-editor-divider-color);
-}
-
-.template-grid {
-  display: grid;
-  grid-template-columns: var(--template-grid-columns);
-  gap: var(--template-grid-gap);
 }
 
 .template-overview {
@@ -481,25 +435,6 @@ h2.template-heading:not(:first-child) {
   .template-overview__create {
     margin-left: auto;
   }
-}
-
-.template-empty-state {
-  margin-top: var(--space-4);
-  padding: var(--space-6);
-  border: 1px solid var(--template-editor-border-color);
-  border-radius: var(--radius-lg);
-  background: var(--surface-muted-color);
-  text-align: center;
-}
-
-.template-empty-state p {
-  margin: 0;
-}
-
-.template-empty-state p + p {
-  margin-top: var(--space-1);
-  color: var(--medium-text-color);
-  font-size: var(--text-md);
 }
 
 .settings-group {

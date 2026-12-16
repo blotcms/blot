@@ -5,7 +5,6 @@ const { MAX_DEDUPLICATION_ATTEMPTS } = require("./constants");
 var NO_NAME = "Please choose a name for your new template.";
 var NO_CLONE = "Please choose a template to clone.";
 var SUCCESS = "Created your template succesfully!";
-var SUCCESS_FROM_SHARED_TEMPLATE = "Added template to your blog succesfully!";
 
 module.exports = async function (req, res, next) {
   var template, name;
@@ -42,17 +41,14 @@ module.exports = async function (req, res, next) {
   // derives from the name — otherwise a locally edited copy can be read back
   // from its folder as the template it was cloned from. Derive it rather than
   // building one which the 30-character truncation might shorten differently.
-  // A copy may start from one of Blot's templates, one of this blog's own,
-  // or another blog's template reached through its share link - never from
-  // any template ID the form names
+  // A copy may start from one of Blot's templates or one of this blog's own,
+  // never from any template ID the form names
   const cloneFrom = req.body.cloneFrom;
   if (
     cloneFrom &&
     !(
-      (typeof cloneFrom === "string" &&
-        (cloneFrom.startsWith("SITE:") ||
-          cloneFrom.startsWith(req.blog.id + ":"))) ||
-      cloneFrom === req.sharedTemplateID
+      typeof cloneFrom === "string" &&
+      (cloneFrom.startsWith("SITE:") || cloneFrom.startsWith(req.blog.id + ":"))
     )
   ) {
     return next(new Error("You can't copy that template"));
@@ -102,14 +98,9 @@ module.exports = async function (req, res, next) {
         "/template/edit/" +
         newTemplate.slug +
         "/settings",
-      req.body.shared ? SUCCESS_FROM_SHARED_TEMPLATE : SUCCESS
+      SUCCESS
     );
   }
 
-  res.message(
-    redirect,
-    req.body.shared
-      ? `Added template “${newTemplate.name}” to your templates`
-      : `Copied template “${newTemplate.name}”`
-  );
+  res.message(redirect, `Copied template “${newTemplate.name}”`);
 };

@@ -19,38 +19,42 @@ describe("user", function () {
     await remove(user.uid);
   });
 
-  it("retries creation when SETNX reports collision with false", async function () {
+  it("retries with a new ID, writing nothing, when the ID is taken", async function () {
     var client = require("models/client");
 
-    var execCalls = 0;
+    var claimed = [];
+    var writes = [];
+
+    spyOn(client, "setNX").and.callFake(async function (userKey) {
+      claimed.push(userKey);
+      return claimed.length > 1;
+    });
 
     spyOn(client, "multi").and.callFake(function () {
-      var commands = [];
-
       return {
-        sAdd: function () {
-          commands.push("sAdd");
+        sAdd: function (...args) {
+          writes.push(["sAdd", ...args]);
           return this;
         },
-        setNX: function () {
-          commands.push("setNX");
-          return this;
-        },
-        set: function () {
-          commands.push("set");
+        set: function (...args) {
+          writes.push(["set", ...args]);
           return this;
         },
         exec: async function () {
-          execCalls += 1;
-
-          if (execCalls === 1) return [1, false, "OK", "OK"];
-          return [1, true, "OK", "OK"];
+          return [];
         },
       };
     });
 
     var user = await create("retry-false@gmail.com", "hash", {}, {});
-    expect(user).toEqual(jasmine.any(Object));
-    expect(execCalls).toBe(2);
+
+    expect(claimed.length).toBe(2);
+    expect(claimed[1]).toBe("user:" + user.uid + ":info");
+    expect(client.multi).toHaveBeenCalledTimes(1);
+    var takenUid = claimed[0].split(":")[1];
+    var mentions = (uid) =>
+      writes.some((args) => args.some((arg) => String(arg).includes(uid)));
+    expect(mentions(user.uid)).toBe(true);
+    expect(mentions(takenUid)).toBe(false);
   });
 });

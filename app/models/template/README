@@ -39,16 +39,13 @@ All state is stored in Redis. There is no relational database or document store 
 | `isOwner.js` | Checks whether a given blog ID is a member of a template's owning-blog set in Redis. |
 | `buildFromFolder.js` | Scans a blog's `templates/` or `Templates/` directory and calls `readFromFolder` for each subdirectory. Removes locally-edited templates that no longer exist on disk, immediately, except the installed one, which is held for a window in which a similar new folder is treated as a rename and otherwise replaced by the default template. |
 | `folderRenames.js` | Persists, per blog, the installed local template whose folder went missing and templates newly created from a folder, so a folder rename split across syncs can be recognised (2 minute window, fuzzy content-weighted matching). |
-| `renameLocalTemplate.js` | Migrates a renamed installed template's settings and share link to the template built from the new folder, switches the blog to it, then drops the old one. |
+| `renameLocalTemplate.js` | Migrates a renamed installed template's settings to the template built from the new folder, switches the blog to it, then drops the old one. |
 | `readFromFolder.js` | Reads a single template directory from disk: creates the template if it does not exist, parses `package.json`, drops deleted views, and saves each file as a view via `setView`. |
 | `writeToFolder.js` | Writes a template's views and generated `package.json` back to the blog's file-system folder. Removes orphaned files that are no longer in the template. Requires ownership. |
 | `removeFromFolder.js` | Removes a locally-edited template's folder from the blog's file system. Only acts when `metadata.localEditing` is true. |
 | `removeEnabledFromAllTemplates.js` | Iterates all template folders in a blog's directory and sets `enabled: false` in each `package.json`, then writes updated metadata back to locally-edited templates. Used when a different template is activated. |
 | `determineTemplateFolder.js` | Inspects the root of a blog's local directory and returns either `"Templates"` or `"templates"`, preferring whichever already exists. |
 | `package.js` | Serializes template metadata and view metadata to/from the `package.json` format used in locally-edited templates. Exports `generate` (produces JSON string) and `save` (applies parsed package data to Redis via `setMetadata`). |
-| `createShareID.js` | Generates a UUID share token for a template and stores it in Redis. |
-| `dropShareID.js` | Removes a share token from the template's metadata and from Redis. |
-| `getByShareID.js` | Looks up a template by its share token and returns the full metadata. |
 
 ### `util/` subdirectory
 
@@ -82,7 +79,7 @@ Stored as a Redis hash at key `template:{id}:info`.
 | `slug` | string | URL-safe slug, capped at 30 characters. |
 | `owner` | string | Blog ID or the literal string `"SITE"`. |
 | `cloneFrom` | string | Template ID to clone views from at creation time. |
-| `shareID` | string | UUID share token, or empty string when sharing is disabled. |
+| `shareID` | string | Left from template sharing, which was removed; always empty for new templates. `drop` still deletes a leftover share key. |
 | `errors` | object | Map of view name to error message for views that failed to save. |
 | `previewPath` | string | URL path used for template previewing. Defaults to `"/"`. |
 | `description` | string | Free-text description. |
@@ -202,27 +199,12 @@ Views are routed most explicit first, like nginx (`viewURLPatterns.js`). Each (v
 
 The patterns hash and the exact-URL key are read in parallel, so a lookup is one Redis round trip. `getViewsByURLs` does the same for many URLs with one `HGETALL` and one `MGET`.
 
-### Template listing and sharing
+### Template listing
 
 ```js
 getTemplateList(blogID, callback)
 ```
 Returns an array of metadata objects for all templates visible to `blogID`: those owned by `"SITE"` plus those owned by the blog itself.
-
-```js
-createShareID(templateID, callback)
-```
-Generates a UUID, stores it in the template's metadata, and creates a `template:share:{uuid}` Redis key mapping to the template ID. Returns the share token.
-
-```js
-dropShareID(shareID, callback)
-```
-Removes the share token from the template's metadata and deletes the Redis key.
-
-```js
-getByShareID(shareID, callback)
-```
-Looks up a template by its share token and returns the metadata.
 
 ### File-system synchronization
 
@@ -292,7 +274,7 @@ Defined in `key.js`:
 | `template:{id}:all_views` | set | Names of all views belonging to the template |
 | `template:{id}:url_patterns` | hash | `viewName → JSON-encoded urlPatterns array` |
 | `template:{id}:url:{url}` | string | View name associated with a specific URL |
-| `template:share:{shareID}` | string | Template ID associated with a share token |
+| `template:share:{shareID}` | string | Left from template sharing, which was removed. Swept by `scripts/storage/redis-vestiges.js template-shares` |
 | `template:owned_by:{blogID}` | set | IDs of all templates owned by a blog |
 | `blog:{blogID}:template_dependents:{path}` | set | IDs of the blog's templates whose CDN manifest depends on a file in the blog's folder (`path` is normalized and lowercased). Read by `sync/update/rebuildDependents`. |
 | `blog:{blogID}:template_manifests_pending` | set | IDs of templates whose manifest must be regenerated at the end of the current sync. Drained by `sync/update/regenerateTemplateManifests`. |
@@ -363,7 +345,6 @@ Every folder path a template's manifest looked at - including files that don't e
 
 - `mustache` — template parsing and validation
 - `path-to-regexp` — URL pattern matching in `getViewByURL`
-- `uuid` (`v4`) — share token generation
 - `lodash` — deep clone in `serialize`/`deserialize`
 - `fs-extra` — file-system operations
 - `async` — series and parallel iteration
