@@ -114,7 +114,7 @@ jobs:
           AWS_DEFAULT_REGION: ${{ env.BLOT_STORAGE_REGION }}
 
       - name: Start the stack
-        run: docker compose -f "$E2E_COMPOSE_FILE" up -d --wait --wait-timeout 420
+        run: bash proxy/e2e/start-stack.sh
 
       # /health answers before the app has finished starting up: it is still
       # building the global templates, which would race the seed scripts
