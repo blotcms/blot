@@ -15,6 +15,13 @@ describe("sync/fix/entry-ghosts", function () {
     return new storage.NotFoundError();
   }
 
+  // No file matches ignoring case either, unless a spec says otherwise
+  beforeEach(function () {
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw missingError();
+    });
+  });
+
   function fileStat() {
     return { isDirectory: false, size: 1, modified: 1 };
   }
@@ -114,6 +121,77 @@ describe("sync/fix/entry-ghosts", function () {
     expect(report).toEqual([
       ["MISSING", { id: "/missing.txt", path: "/missing.txt" }],
     ]);
+  });
+
+  it("keeps an entry whose file is on disk under a folder of a different case", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/posts/a.txt", path: "/posts/a.txt" });
+    });
+    // Only "/Posts/a.txt" is on disk, so every lowercased candidate misses
+    spyOn(storage, "stat").and.callFake(async function () {
+      throw missingError();
+    });
+    storage.resolveCaseInsensitive.and.callFake(async function (blogID, path) {
+      expect(path).toBe("/posts/a.txt");
+      return "/Posts/a.txt";
+    });
+    spyOn(Entry, "set");
+    spyOn(Entry, "drop");
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.set).not.toHaveBeenCalled();
+    expect(Entry.drop).not.toHaveBeenCalled();
+    expect(report).toEqual([
+      [
+        "CASE_MISMATCH",
+        { id: "/posts/a.txt", path: "/posts/a.txt", onDisk: "/Posts/a.txt" },
+      ],
+    ]);
+  });
+
+  it("drops no entries when too many of a blog's files are missing at once", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (let i = 0; i < 20; i++)
+        await iterator({ id: "/" + i + ".txt", path: "/" + i + ".txt" });
+    });
+    // 11 of the 20 files are gone: more than 10, and more than 10%
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (parseInt(path.slice(1)) < 11) throw missingError();
+      return fileStat();
+    });
+    spyOn(Entry, "drop");
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.drop).not.toHaveBeenCalled();
+    expect(report).toEqual([
+      [
+        "TOO_MANY_MISSING",
+        {
+          missing: 11,
+          entries: 20,
+          sample: ["/0.txt", "/1.txt", "/2.txt", "/3.txt", "/4.txt"],
+        },
+      ],
+    ]);
+  });
+
+  it("still drops many missing entries when they are a small share of the blog", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (let i = 0; i < 200; i++)
+        await iterator({ id: "/" + i + ".txt", path: "/" + i + ".txt" });
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (parseInt(path.slice(1)) < 11) throw missingError();
+      return fileStat();
+    });
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.drop).toHaveBeenCalledTimes(11);
+    expect(report.length).toBe(11);
   });
 
   it("drops by id rather than the stale path when an entry's id has since changed", async function () {
