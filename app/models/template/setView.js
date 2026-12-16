@@ -284,16 +284,6 @@ module.exports = async function setView(templateID, updates, options = {}) {
     ? { partials: {}, retrieve: {} }
     : parseTemplate(view.content);
 
-  // TO DO REMOVE THIS
-  if (type(view.partials, "array")) {
-    const _partials = {};
-
-    for (let p = 0; p < view.partials.length; p++)
-      _partials[view.partials[p]] = null;
-
-    view.partials = _partials;
-  }
-
   // Drop file-backed partial markers this save no longer references -
   // neither parsed from the current content nor explicitly passed in
   // updates.partials - so a "{{> /old.txt}}" edited out of the view
