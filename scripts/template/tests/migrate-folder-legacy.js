@@ -315,5 +315,30 @@ describe("scripts/template/migrate-folder-legacy", function () {
       expect(rebuilt.content).toEqual(expected);
       expect(rebuilt.retrieve.folder).toBeUndefined();
     });
+
+    it("reads no folder files for a locally edited template which names no folder", async function () {
+      const dir = "/Templates/local";
+
+      await folder.write(
+        this.blog.id,
+        dir + "/entries.html",
+        "{{#entries}}{{title}}{{/entries}}"
+      );
+      await Template.readFromFolder(this.blog.id, dir);
+
+      const template = (await Template.getTemplateList(this.blog.id)).find(
+        (item) => item.slug === "local"
+      );
+
+      expect(template.localEditing).toEqual(true);
+
+      spyOn(folder, "read").and.callThrough();
+
+      const result = await migrateTemplate(this.blog, template);
+
+      expect(result.failures).toEqual([]);
+      expect(result.changed).toEqual(0);
+      expect(folder.read).not.toHaveBeenCalled();
+    });
   });
 });

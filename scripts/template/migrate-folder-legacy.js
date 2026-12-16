@@ -22,7 +22,7 @@
 //    a fresh parse of their content, and the tags themselves.
 //  - a template edited from the blog's folder (metadata.localEditing) is
 //    rebuilt from the folder on every sync, so a change in Redis alone would
-//    be overwritten. For those, the changed view files (and package.json when
+//    be overwritten. For those with a view to change, the changed view files (and package.json when
 //    an inline partial changed) are also rewritten in the folder through
 //    clients/folder, the one way Blot changes a folder, while holding the
 //    folder lock. The view is then saved in Redis with the same content, so
@@ -297,7 +297,12 @@ async function planTemplate(blog, template) {
     }
   }
 
-  if (template.localEditing) await planFolderFiles(blog, template, views, plan);
+  // A locally edited template's views are built from its folder files, so a
+  // template whose views name no `folder` has files which don't either.
+  // Reading the files of every locally edited template on every blog, before
+  // knowing, ran a full run out of memory
+  if (template.localEditing && plan.views.length)
+    await planFolderFiles(blog, template, views, plan);
 
   return plan;
 }
