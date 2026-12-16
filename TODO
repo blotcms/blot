@@ -15,9 +15,6 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check that Google Drive folder records are cleaned up
-- Google Drive orphaned folder records, from #2961 (24 Nov 2026): on or after 1 Dec, run `scripts/google-drive/purge-orphan-folders.js` in a unit without `--apply`. It should list close to nothing; anything it does list is a leak #2961 missed, so find which path cleared a folderId without forgetting the folder.
-
 Check a Dropbox site finished its first transfer
 - Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
 - One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
