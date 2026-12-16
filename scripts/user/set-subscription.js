@@ -1,9 +1,9 @@
 const from = process.argv[2];
 const newSubscriptionID = process.argv[4];
 const newCustomerID = process.argv[3];
-const stripe = require("helper/stripe");
+const stripe = require("../../app/helper/stripe");
 
-const User = require("models/user");
+const User = require("../../app/models/user");
 
 async function main() {
   let user;

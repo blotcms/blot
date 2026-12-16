@@ -1,7 +1,7 @@
 const { v4: uuid } = require("uuid");
 const extname = require("path").extname;
-const assets = require("storage/assets");
-const Blog = require("models/blog");
+const assets = require("../../../storage/assets");
+const Blog = require("../../../models/blog");
 const folder = "_avatars";
 
 const VALID_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif"];

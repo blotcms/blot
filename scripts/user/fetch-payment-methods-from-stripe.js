@@ -1,5 +1,5 @@
-const User = require("models/user");
-const syncPaymentMethods = require("models/user/syncPaymentMethods");
+const User = require("../../app/models/user");
+const syncPaymentMethods = require("../../app/models/user/syncPaymentMethods");
 const getConfirmation = require("../util/getConfirmation");
 const each = require("../each/user");
 const colors = require("colors/safe");

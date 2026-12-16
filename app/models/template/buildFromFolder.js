@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const folder = require("storage/folder");
+const ensure = require("../../helper/ensure");
+const folder = require("../../storage/folder");
 const readFromFolder = require("./readFromFolder");
 const getTemplateList = require("./getTemplateList");
 const drop = require("./drop");
@@ -8,11 +8,11 @@ const renameLocalTemplate = require("./renameLocalTemplate");
 const makeID = require("./util/makeID");
 const getMetadata = require("./getMetadata");
 const setMetadata = require("./setMetadata");
-const Blog = require("models/blog");
-const defaults = require("models/blog/defaults");
+const Blog = require("../blog");
+const defaults = require("../blog/defaults");
 
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const clfdate = require("helper/clfdate");
+const shouldIgnoreFile = require("../../clients/util/shouldIgnoreFile");
+const clfdate = require("../../helper/clfdate");
 
 // Resolves { failed }: how many templates in the folder could not be read,
 // plus one if removing those no longer in it failed. The caller retries the

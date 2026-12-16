@@ -10,7 +10,7 @@ describe("google drive syncChanges", function () {
     const touched = [];
     const prefetched = [];
     const stubs = {
-      "helper/clfdate": () => "[date]",
+      "../../../helper/clfdate": () => "[date]",
       "../database": {
         dirty: {
           FULL: "*",

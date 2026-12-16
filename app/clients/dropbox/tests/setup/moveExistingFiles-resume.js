@@ -3,8 +3,8 @@
 // the subfolder is recorded first and a later run finishes the move into it.
 describe("dropbox createFolder moveExistingFiles resumes", function () {
   const createFolderPath = require.resolve("../../routes/setup/createFolder");
-  const databasePath = require.resolve("clients/dropbox/database");
-  const syncPath = require.resolve("sync");
+  const databasePath = require.resolve("../../database");
+  const syncPath = require.resolve("../../../../sync");
   const paths = [createFolderPath, databasePath, syncPath];
   const otherBlog = { id: "blog_moveresume", title: "Other blog" };
   const originals = {};
@@ -184,7 +184,7 @@ describe("dropbox createFolder moveExistingFiles resumes", function () {
   });
 
   it("pauses the blog's syncs while a move is recorded", function () {
-    const { transferIncomplete } = require("clients/dropbox/util/constants");
+    const { transferIncomplete } = require("../../util/constants");
     expect(transferIncomplete({ move_folder_id: "id:recorded" })).toBe(true);
     expect(transferIncomplete({ move_folder_id: "" })).toBe(false);
   });

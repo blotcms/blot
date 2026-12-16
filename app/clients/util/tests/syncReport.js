@@ -1,6 +1,6 @@
 describe("clients/util syncReport", function () {
   const syncReport = require("../syncReport");
-  const lockPath = require.resolve("sync/lock");
+  const lockPath = require.resolve("../../../sync/lock");
 
   const blog = { id: "blog_0123456789abcdef", handle: "example" };
   const other = { id: "blog_fedcba9876543210", handle: "other" };
@@ -208,7 +208,7 @@ describe("clients/util syncReport", function () {
     });
 
     it("sends through a template name on helper/email", async function () {
-      const email = require("helper/email");
+      const email = require("../../../helper/email");
       const report = syncReport.create();
       const sent = [];
 
@@ -281,8 +281,8 @@ describe("clients/util syncReport", function () {
 
     it("stays silent for a long-held lock whose sync set the status recently", async function () {
       const report = syncReport.create();
-      const client = require("models/client");
-      const infoKey = require("models/blog/key").info(blog.id);
+      const client = require("../../../models/client");
+      const infoKey = require("../../../models/blog/key").info(blog.id);
       stubHeldSince(Date.now() - 135 * MINUTE);
 
       await client.hSet(
@@ -336,7 +336,7 @@ describe("clients/util syncReport", function () {
   });
 
   describe("user-side health", function () {
-    const health = require("clients/health");
+    const health = require("../../health");
 
     it("treats revoked access, a missing folder and full storage as user-side", async function () {
       for (const code of [
@@ -444,7 +444,7 @@ describe("clients/util syncReport", function () {
   // Errors and stuck locks are emailed once per occurrence; changes and
   // Fix() repairs are events and always are.
   describe("once per occurrence", function () {
-    const clientPath = require.resolve("models/client");
+    const clientPath = require.resolve("../../../models/client");
     const key = "sync:sweep:test:reported";
     let original;
     let stored;

@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../config");
 const injectLocals = require("../injectLocals");
 
 describe("injectLocals", function () {

@@ -1,7 +1,7 @@
 const { build } = require("esbuild");
 const fs = require("fs-extra");
 const { join } = require("path");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 module.exports =
   ({ source, destination }) =>

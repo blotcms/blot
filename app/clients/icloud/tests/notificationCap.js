@@ -1,5 +1,5 @@
 const notificationCap = require("../util/notificationCap");
-const client = require("models/client");
+const client = require("../../../models/client");
 const { randomUUID } = require("crypto");
 
 describe("notificationCap", function () {

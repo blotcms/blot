@@ -1,4 +1,4 @@
-const { throwIfAborted } = require("storage/folder/guard");
+const { throwIfAborted } = require("../../../storage/folder/guard");
 
 // Makes the named methods of a store throw, before they write anything, when
 // they are called for a sync whose folder lock a disconnect has seized

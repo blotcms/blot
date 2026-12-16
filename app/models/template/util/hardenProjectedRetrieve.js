@@ -1,4 +1,4 @@
-const type = require("helper/type");
+const type = require("../../../helper/type");
 const projectableEntryFields = require("./projectableEntryFields");
 const referencedIdentifiers = require("./referencedIdentifiers");
 

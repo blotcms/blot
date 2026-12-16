@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../app/models/user");
 const fromBlog = require("./blog");
 
 // A failed lookup has always counted as "no match" here, so its error is

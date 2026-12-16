@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../../config");
 const fetch = require("node-fetch");
 const { Dropbox } = require("dropbox");
 

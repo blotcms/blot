@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const Blog = require("models/blog");
-const assets = require("storage/assets");
-const Template = require("models/template");
-const saveAvatar = require("dashboard/site/save/avatar");
+const Blog = require("../../../../models/blog");
+const assets = require("../../../../storage/assets");
+const Template = require("../../../../models/template");
+const saveAvatar = require("../../save/avatar");
 const forkIfNeeded = require("./fork-if-needed");
 const cleanupFiles = require("./cleanup-files");
 const { createFavicon } = require("./upload-favicon");

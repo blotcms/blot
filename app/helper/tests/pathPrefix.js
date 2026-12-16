@@ -1,7 +1,7 @@
 const {
   normalizePathPrefix,
   filterEntryIDsByPathPrefix,
-} = require("helper/pathPrefix");
+} = require("../pathPrefix");
 
 describe("pathPrefix helper", function () {
   it("normalizes prefixes with missing slash and trims whitespace", function () {

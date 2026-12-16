@@ -83,14 +83,14 @@
 // high; deleting is idempotent. Writes go in multi()s of a few hundred
 // commands.
 
-const config = require("config");
-const client = require("models/client");
-const Blog = require("models/blog");
-const entryKey = require("models/entry/key");
-const templateKey = require("models/template/key");
-const userKey = require("models/user/key");
-const folderLock = require("sync/lock");
-const { expiryOf } = require("scheduler/check-ssl-certificates");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const Blog = require("../../app/models/blog");
+const entryKey = require("../../app/models/entry/key");
+const templateKey = require("../../app/models/template/key");
+const userKey = require("../../app/models/user/key");
+const folderLock = require("../../app/sync/lock");
+const { expiryOf } = require("../../app/scheduler/check-ssl-certificates");
 
 const SCAN_COUNT = 100;
 const PAGE_PAUSE_MS = 5;

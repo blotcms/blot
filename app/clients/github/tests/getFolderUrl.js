@@ -1,6 +1,6 @@
 describe("github getFolderUrl", function () {
-  const database = require("clients/github/database");
-  const getFolderUrl = require("clients/github/getFolderUrl");
+  const database = require("../database");
+  const getFolderUrl = require("../getFolderUrl");
 
   global.test.blog();
 

@@ -1,8 +1,8 @@
 describe("demo overrides", function () {
   const demoOverrides = require("../middleware/demo-overrides");
-  const FONTS = require("blog/static/fonts");
-  const { stackWithFallback } = require("blog/static/fonts/fallback");
-  const { fontStylesFor } = require("models/template/injectLocals");
+  const FONTS = require("../static/fonts");
+  const { stackWithFallback } = require("../static/fonts/fallback");
+  const { fontStylesFor } = require("../../models/template/injectLocals");
 
   const COOKIE = demoOverrides.COOKIE;
 

@@ -1,9 +1,9 @@
 const express = require("express");
 const crypto = require("crypto");
-const config = require("config");
-const clfdate = require("helper/clfdate");
+const config = require("../../../config");
+const clfdate = require("../../../helper/clfdate");
 const cookieParser = require("cookie-parser");
-const events = require("clients/github/events");
+const events = require("../events");
 
 // The public routes, mounted at /clients/github.
 //

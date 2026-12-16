@@ -1,5 +1,5 @@
-const client = require("models/client");
-const pathIndex = require("models/entries/pathIndex");
+const client = require("../../models/client");
+const pathIndex = require("../../models/entries/pathIndex");
 
 module.exports = async function entriesPathIndex(blog) {
   const entriesKey = "blog:" + blog.id + ":entries";

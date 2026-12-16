@@ -8,9 +8,9 @@ function load({ account, lockErrors = [], draining = false, copyError }) {
   const events = [];
 
   const stubs = {
-    "helper/clfdate": () => "",
-    "helper/drain": { isDraining: () => draining },
-    config: { google_drive: { service_accounts: [] } },
+    "../../../helper/clfdate": () => "",
+    "../../../helper/drain": { isDraining: () => draining },
+    "../../../config": { google_drive: { service_accounts: [] } },
     "../sync/resetToDrive": async () => {
       events.push("copy");
       if (copyError) throw copyError;
@@ -20,7 +20,7 @@ function load({ account, lockErrors = [], draining = false, copyError }) {
         if (folderId) events.push("forget " + folderId);
       },
     },
-    "sync/establishSyncLock": async () => {
+    "../../../sync/establishSyncLock": async () => {
       if (lockErrors.length) {
         events.push("lock busy");
         throw lockErrors.shift();
@@ -43,7 +43,7 @@ function load({ account, lockErrors = [], draining = false, copyError }) {
         },
       },
     }),
-    "models/blog": { get: async ({ id }) => ({ id }) },
+    "../../../models/blog": { get: async ({ id }) => ({ id }) },
     "../database": {
       blog: {
         get: async (id) => accounts[id] && { ...accounts[id] },

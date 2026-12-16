@@ -1,5 +1,5 @@
 const key = require("./key");
-const client = require("models/client");
+const client = require("../client");
 const deserialize = require("./util/deserialize");
 const metadataModel = require("./metadataModel");
 

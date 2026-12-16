@@ -1,4 +1,4 @@
-const Entries = require("models/entries");
+const Entries = require("../../../models/entries");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const asRetriever = require("../../lib/asRetriever");
 

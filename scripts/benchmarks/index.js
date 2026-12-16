@@ -16,12 +16,12 @@ const colors = require("colors");
 const fs = require("fs-extra");
 const path = require("path");
 const seedrandom = require("seedrandom");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../app/helper/clfdate");
 
 const { BENCHMARK_DEFAULTS } = require("./spec/util/defaults");
 
 const args = parseArgs(process.argv.slice(2));
-const client = require("models/client");
+const client = require("../../app/models/client");
 const registerGlobalTest = require("../tests/register-global-test");
 
 const jasmine = new Jasmine();

@@ -149,7 +149,7 @@ describe("render", function () {
     const res = await this.get("/style.css?cache=123&extension=.css");
 
     expect(res.headers.get("cache-control")).toEqual(
-      require("config").cache
+      require("../../config").cache
         ? "public, max-age=31536000, immutable"
         : "no-cache"
     );

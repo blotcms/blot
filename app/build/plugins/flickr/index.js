@@ -13,7 +13,7 @@ https://www.flickr.com/services/oembed/
 const eachConcurrent = require("../eachElConcurrent");
 const Url = require("url");
 const fetch = require("../fetchWithTimeout");
-const { report } = require("build/flags");
+const { report } = require("../../flags");
 
 // The link stays in the post, so it still works; the flag says it wasn't
 // embedded

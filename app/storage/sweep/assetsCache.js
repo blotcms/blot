@@ -1,5 +1,5 @@
-const client = require("models/client");
-const Keys = require("helper/transformer/keys");
+const client = require("../../models/client");
+const Keys = require("../../helper/transformer/keys");
 const { remove } = require("./cache");
 
 // The transformer cache (helper/transformer) entries that point into

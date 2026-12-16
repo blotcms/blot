@@ -1,8 +1,8 @@
-const User = require("models/user");
-const Email = require("helper/email");
+const User = require("../../models/user");
+const Email = require("../../helper/email");
 const format = require("url").format;
 const NOTOKEN = "Could not generate a token";
-const config = require("config");
+const config = require("../../config");
 const generateAccessToken = User.generateAccessToken;
 
 module.exports = async function checkReset(req, res, next) {

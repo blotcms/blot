@@ -1,5 +1,5 @@
-const extend = require("helper/extend");
-const type = require("helper/type");
+const extend = require("../../../helper/extend");
+const type = require("../../../helper/type");
 
 // Where one side of the merge has a bare `true` and the other a structured
 // value, promote the boolean to `{}` so `extend` deep-merges the object into

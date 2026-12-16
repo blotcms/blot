@@ -1,5 +1,5 @@
 describe("escapeMarkdown", function () {
-  const escapeMarkdown = require("helper/escapeMarkdown");
+  const escapeMarkdown = require("../escapeMarkdown");
   const { marked } = require("marked");
 
   it("keeps a title from becoming a link in an email", function () {

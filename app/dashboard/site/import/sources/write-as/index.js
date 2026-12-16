@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
+const importEntries = require("../../helper/import_entries");
+const htmlAssets = require("../../helper/html_assets");
 const parse = require("./parse");
 
 async function main(sourceFile, outputDirectory, status) {

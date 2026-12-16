@@ -1,16 +1,16 @@
 const Express = require("express");
 const Delete = new Express.Router();
-const User = require("models/user");
-const Email = require("helper/email");
+const User = require("../../models/user");
+const Email = require("../../helper/email");
 const checkPassword = require("./util/checkPassword");
 const passwordLimit = require("./util/passwordLimit");
 const logout = require("./util/logout");
 
-const Blog = require("models/blog");
-const config = require("config");
-const prettyPrice = require("helper/prettyPrice");
+const Blog = require("../../models/blog");
+const config = require("../../config");
+const prettyPrice = require("../../helper/prettyPrice");
 
-const stripe = require("helper/stripe");
+const stripe = require("../../helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -62,7 +62,7 @@ function middleware(step) {
 // fails or a deploy cuts the request short, the reduction is still owed. Until
 // this runs the scheduler skips the cancelled subscription anyway.
 async function clearRemovalBilling(req) {
-  await require("models/blog/removalBilling").clearForUser(req.user.uid);
+  await require("../../models/blog/removalBilling").clearForUser(req.user.uid);
 }
 
 async function emailUser(req) {

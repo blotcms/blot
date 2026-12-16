@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const redis = require("models/client");
+const redis = require("../../../models/client");
 
 // A minute short of the token's expiry, so a cached token is never handed out
 // in its last moments

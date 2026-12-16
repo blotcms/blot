@@ -1,8 +1,8 @@
 const fs = require("fs");
-const config = require("config");
-const hash = require("helper/hash");
-const fonts = require("blog/static/fonts");
-const specimen = require("blog/static/fonts/specimen");
+const config = require("../../../../config");
+const hash = require("../../../../helper/hash");
+const fonts = require("..");
+const specimen = require("../specimen");
 
 const directory = __dirname + "/..";
 

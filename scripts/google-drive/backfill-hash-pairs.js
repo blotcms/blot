@@ -31,11 +31,11 @@
 //   node scripts/google-drive/backfill-hash-pairs.js --apply
 const apply = process.argv.slice(2).includes("--apply");
 
-const client = require("models/client");
-const File = require("models/file");
-const PREFIX = require("clients/google-drive/database/prefix");
-const database = require("clients/google-drive/database");
-const hashes = require("clients/google-drive/util/hashes");
+const client = require("../../app/models/client");
+const File = require("../../app/models/file");
+const PREFIX = require("../../app/clients/google-drive/database/prefix");
+const database = require("../../app/clients/google-drive/database");
+const hashes = require("../../app/clients/google-drive/util/hashes");
 
 const SCAN_COUNT = 1000;
 const LEFTOVER_FIELDS = ["size", "modified", "fingerprint"];

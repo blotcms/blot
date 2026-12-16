@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 const purgeCdnUrlsPath = require.resolve("../purgeCdnUrls");
 const fetchModulePath = require.resolve("node-fetch");

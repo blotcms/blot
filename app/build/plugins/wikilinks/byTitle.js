@@ -1,4 +1,4 @@
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../../helper/makeSlug");
 
 // Entries are read in full (models/entry/get.js), so only this many are held
 // at once while the titles are collected.
@@ -13,8 +13,8 @@ const BATCH_SIZE = 25;
 async function loadTitles(blogID) {
   // there is a circular dependency loop between the entries
   // model and build so this is neccessary for now...
-  const { getListIDs } = require("models/entries");
-  const getEntries = require("models/entry").get;
+  const { getListIDs } = require("../../../models/entries");
+  const getEntries = require("../../../models/entry").get;
   const titles = [];
 
   for (const list of ["entries", "pages"]) {

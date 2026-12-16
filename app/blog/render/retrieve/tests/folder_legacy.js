@@ -1,11 +1,11 @@
 const folder = require("../folder_legacy");
 const fs = require("fs-extra");
 const os = require("os");
-const storage = require("storage/folder");
-const contentVersion = require("helper/contentVersion");
+const storage = require("../../../../storage/folder");
+const contentVersion = require("../../../../helper/contentVersion");
 
 describe("folder", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   function run(context, query) {
     return folder({ blog: context.blog, query: query || {} }, {});
@@ -114,7 +114,10 @@ describe("folder", function () {
 
     const html = await this.text("/");
     // middleware may downgrade the origin to http, so ignore the scheme
-    const cdn = require("config").cdn.origin.replace(/^https?:\/\//, "");
+    const cdn = require("../../../../config").cdn.origin.replace(
+      /^https?:\/\//,
+      ""
+    );
     const escaped = cdn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     expect(html).toMatch(

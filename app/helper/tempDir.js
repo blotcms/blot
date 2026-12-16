@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const tempDir = require("config").tmp_directory + "/";
+const tempDir = require("../config").tmp_directory + "/";
 
 // Ensure tmp dir exists
 fs.ensureDirSync(tempDir);

@@ -4,8 +4,8 @@
 // removes). The item Graph returns goes into the item map first, so the
 // delta echoing the upload finds nothing to do.
 describe("onedrive write order", function () {
-  const folder = require("storage/folder");
-  const guard = require("storage/folder/guard");
+  const folder = require("../../../storage/folder");
+  const guard = require("../../../storage/folder/guard");
 
   const writePath = require.resolve("../write");
   const databasePath = require.resolve("../database");

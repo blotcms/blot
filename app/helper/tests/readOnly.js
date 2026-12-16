@@ -1,7 +1,7 @@
 describe("readOnly", function () {
   const Express = require("express");
   const fetch = require("node-fetch");
-  const readOnly = require("helper/readOnly");
+  const readOnly = require("../readOnly");
 
   global.test.timeout(15 * 1000);
 
@@ -15,7 +15,7 @@ describe("readOnly", function () {
   });
 
   describe("status", function () {
-    const client = require("models/client");
+    const client = require("../../models/client");
 
     it("is null when writes are allowed", async function () {
       expect(await readOnly.status()).toBe(null);

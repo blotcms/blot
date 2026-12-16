@@ -1,5 +1,5 @@
-const lifecycle = require("dashboard/site/import/lifecycle");
-const helper = require("dashboard/site/import/helper");
+const lifecycle = require("../../../lifecycle");
+const helper = require("../../../helper");
 const extract_entry = require("./extract_entry");
 const tidy = require("./tidy");
 

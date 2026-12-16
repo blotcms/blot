@@ -1,5 +1,5 @@
-const parseCSV = require("dashboard/site/import/helper/csv");
-const markdownToHTML = require("dashboard/site/import/helper/markdown_to_html");
+const parseCSV = require("../../helper/csv");
+const markdownToHTML = require("../../helper/markdown_to_html");
 
 // Bear Blog's export (a blog's Settings, "Export blog data as CSV") is
 // one row per post and page, from the Post model's fields (export-csv in

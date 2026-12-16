@@ -5,7 +5,7 @@
 // the server's boot. This filtering is also rescheduled
 // once per day to ensure sites are fresh.
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../../config");
 const { CATEGORIES } = require("./categories");
 
 const modify = (i) => {

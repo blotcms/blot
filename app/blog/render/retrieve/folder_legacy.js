@@ -1,6 +1,6 @@
 const Path = require("path");
-const storage = require("storage/folder");
-const alphanum = require("helper/alphanum");
+const storage = require("../../../storage/folder");
+const alphanum = require("../../../helper/alphanum");
 const { getEntry } = require("../../lib/models");
 const asRetriever = require("../../lib/asRetriever");
 const BLOT_CDN_TOKEN = require("../replaceFolderLinks/cdnToken");

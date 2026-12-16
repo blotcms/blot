@@ -1,5 +1,5 @@
-const clfdate = require("helper/clfdate");
-const statusPath = require("clients/util/statusPath");
+const clfdate = require("../../../helper/clfdate");
+const statusPath = require("../../util/statusPath");
 const { SOURCES } = require("../util/classifyError");
 const persistError = require("../util/persistError");
 const { run, cancelled } = require("./index");

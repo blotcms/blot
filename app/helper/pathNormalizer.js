@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("./ensure");
 
 module.exports = function pathNormalizer(path) {
   ensure(path, "string");

@@ -3,7 +3,7 @@
 // trail of sections above a page as a BreadcrumbList, and whatever a route
 // adds to res.locals.schema (a question and its answers, ./questions). It
 // is worked out as the page renders, once the routes have set their locals.
-const config = require("config");
+const config = require("../config");
 
 const absolute = (path) => config.protocol + config.host + path;
 

@@ -1,30 +1,30 @@
-const config = require("config");
-const Template = require("models/template");
-const capitalize = require("helper/capitalize");
-const extend = require("helper/extend");
+const config = require("../config");
+const Template = require("../models/template");
+const capitalize = require("../helper/capitalize");
+const extend = require("../helper/extend");
 const basename = require("path").basename;
 const debug = require("debug")("blot:templates");
 const Mustache = require("mustache");
 const fs = require("fs-extra");
-const Blog = require("models/blog");
+const Blog = require("../models/blog");
 const _ = require("lodash");
 const chokidar = require("chokidar");
-const parseTemplate = require("models/template/parseTemplate");
-const urlNormalizer = require("helper/urlNormalizer");
-const isReadme = require("models/template/util/isReadme");
-const updateCdnManifest = require("models/template/util/updateCdnManifest");
-const injectLocals = require("models/template/injectLocals");
+const parseTemplate = require("../models/template/parseTemplate");
+const urlNormalizer = require("../helper/urlNormalizer");
+const isReadme = require("../models/template/util/isReadme");
+const updateCdnManifest = require("../models/template/util/updateCdnManifest");
+const injectLocals = require("../models/template/injectLocals");
 const TEMPLATES_DIRECTORY = require("path").resolve(__dirname + "/source");
 const TEMPLATES_OWNER = "SITE";
 
-const client = require("models/client");
-const fingerprintFiles = require("helper/fingerprintFiles");
-const redisSubscriber = require("helper/redisSubscriber");
-const lock = require("helper/lock");
+const client = require("../models/client");
+const fingerprintFiles = require("../helper/fingerprintFiles");
+const redisSubscriber = require("../helper/redisSubscriber");
+const lock = require("../helper/lock");
 
-const HIGHLIGHTER_THEMES = require("blog/static/syntax-highlighter");
+const HIGHLIGHTER_THEMES = require("../blog/static/syntax-highlighter");
 
-const fonts = require("blog/static/fonts");
+const fonts = require("../blog/static/fonts");
 
 const DEFAULT_FONT = fonts
   .filter((font) => font.name === "System sans-serif")

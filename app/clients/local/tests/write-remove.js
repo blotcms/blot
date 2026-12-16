@@ -4,10 +4,10 @@ describe("local client write and remove", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const { join } = require("path");
-  const folder = require("storage/folder");
-  const write = require("clients/local/write");
-  const remove = require("clients/local/remove");
-  const source = require("clients/local/source");
+  const folder = require("../../../storage/folder");
+  const write = require("../write");
+  const remove = require("../remove");
+  const source = require("../source");
 
   let base;
   let saved;

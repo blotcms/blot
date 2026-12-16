@@ -1,6 +1,6 @@
-const User = require("models/user");
-const extend = require("models/user/extend");
-const Blog = require("models/blog");
+const User = require("../../models/user");
+const extend = require("../../models/user/extend");
+const Blog = require("../../models/blog");
 
 const NO_CLIENT_LABEL = "no client";
 
@@ -68,7 +68,7 @@ async function main() {
   }
 
   // Clients without config here (or a stale name) keep the stored name
-  const clients = require("clients");
+  const clients = require("../../clients");
   const rows = buildRows(siteClients);
   const syncSummary = rows
     .map(function (row) {

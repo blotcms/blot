@@ -35,7 +35,7 @@
 
 const eachBlog = require("../each/blog");
 const eachTemplate = require("../each/template");
-const Template = require("models/template");
+const Template = require("../../app/models/template");
 
 // Between writes, so purges and re-renders don't all land at once
 const PAUSE_MS = 50;

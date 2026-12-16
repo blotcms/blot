@@ -79,7 +79,7 @@ describe("tags.list", function () {
 
   it("does not call zcard when filtering by pathPrefix", async function () {
     const blogID = this.blog.id;
-    const client = require("models/client");
+    const client = require("../../client");
 
     await set(blogID, {
       id: "/Blog/one",

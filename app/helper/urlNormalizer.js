@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("./ensure");
 const { parse } = require("url");
 
 // takes URL path, adds leading slash, removes trailing slash;

@@ -26,9 +26,9 @@
 // write. Usage: node scripts/template/backfill-hanging-punctuation.js [--apply]
 
 const eachTemplate = require("../each/template");
-const bumpCacheID = require("models/blog/bumpCacheID");
-const Template = require("models/template");
-const FONTS = require("blog/static/fonts");
+const bumpCacheID = require("../../app/models/blog/bumpCacheID");
+const Template = require("../../app/models/template");
+const FONTS = require("../../app/blog/static/fonts");
 
 const apply = process.argv.includes("--apply");
 const totals = { seen: 0, needed: 0, changed: 0, failed: 0 };

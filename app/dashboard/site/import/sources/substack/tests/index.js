@@ -62,7 +62,7 @@ describe("Substack importer", function () {
     });
 
     it("writes each post without Substack's widgets, and never reads the subscriber list", async function () {
-      const sandbox = require("sandbox");
+      const sandbox = require("../../../../../../sandbox");
       spyOn(sandbox, "run").and.callThrough();
 
       await zip(source, {

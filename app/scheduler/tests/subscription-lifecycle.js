@@ -1,14 +1,14 @@
 describe("scheduler subscription-lifecycle", function () {
   const job = require("../subscription-lifecycle");
-  const config = require("config");
-  const email = require("helper/email");
-  const User = require("models/user");
-  const removal = require("models/user/removal");
-  const overdueReminder = require("models/user/overdueReminder");
-  const deletionWarning = require("models/user/deletionWarning");
-  const client = require("models/client");
-  const key = require("models/user/key");
-  const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+  const config = require("../../config");
+  const email = require("../../helper/email");
+  const User = require("../../models/user");
+  const removal = require("../../models/user/removal");
+  const overdueReminder = require("../../models/user/overdueReminder");
+  const deletionWarning = require("../../models/user/deletionWarning");
+  const client = require("../../models/client");
+  const key = require("../../models/user/key");
+  const subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
 
   const DAY = 24 * 60 * 60 * 1000;
   const MONTH = subscriptionLifecycle.ONE_MONTH_MS;
@@ -382,7 +382,7 @@ describe("scheduler subscription-lifecycle", function () {
   });
 
   describe("PayPal", function () {
-    const paypalWebhook = require("dashboard/webhooks/paypal_webhook");
+    const paypalWebhook = require("../../dashboard/webhooks/paypal_webhook");
 
     // Stored as suspended for a payment missed 40 days ago
     function stale(uid) {

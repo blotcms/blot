@@ -9,18 +9,18 @@ const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
 const sharp = require("sharp");
-const Blog = require("models/blog");
-const Template = require("models/template");
-const makeID = require("models/template/util/makeID");
-const slugForName = require("models/template/util/slugForName");
-const createTemplate = require("dashboard/site/template/save/create-template");
-const writeChangeToFolder = require("dashboard/site/template/save/writeChangeToFolder");
+const Blog = require("../../../app/models/blog");
+const Template = require("../../../app/models/template");
+const makeID = require("../../../app/models/template/util/makeID");
+const slugForName = require("../../../app/models/template/util/slugForName");
+const createTemplate = require("../../../app/dashboard/site/template/save/create-template");
+const writeChangeToFolder = require("../../../app/dashboard/site/template/save/writeChangeToFolder");
 const {
   directory,
   url,
   commitGenerated,
-} = require("dashboard/site/template/save/upload-image");
-const { generate } = require("build/thumbnail/template-image");
+} = require("../../../app/dashboard/site/template/save/upload-image");
+const { generate } = require("../../../app/build/thumbnail/template-image");
 const material = require("./material");
 
 // Each photo is cut from the nth image in the demo folders, so it changes if

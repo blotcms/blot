@@ -27,8 +27,8 @@
 //   node scripts/google-drive/purge-orphan-folders.js --apply
 const apply = process.argv.slice(2).includes("--apply");
 
-const client = require("models/client");
-const PREFIX = require("clients/google-drive/database/prefix");
+const client = require("../../app/models/client");
+const PREFIX = require("../../app/clients/google-drive/database/prefix");
 
 const SCAN_COUNT = 1000;
 

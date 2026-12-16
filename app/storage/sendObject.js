@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../helper/clfdate");
 const { pipeline } = require("stream/promises");
 const s3 = require("./s3");
 

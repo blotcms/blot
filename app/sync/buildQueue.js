@@ -1,11 +1,11 @@
-const alarm = require("helper/alarm");
-const clfdate = require("helper/clfdate");
-const pathNormalizer = require("helper/pathNormalizer");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const client = require("models/client");
-const Blog = require("models/blog");
+const alarm = require("../helper/alarm");
+const clfdate = require("../helper/clfdate");
+const pathNormalizer = require("../helper/pathNormalizer");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
+const client = require("../models/client");
+const Blog = require("../models/blog");
 const folderLock = require("./lock");
-const drain = require("helper/drain");
+const drain = require("../helper/drain");
 const progress = require("./progress");
 
 // The paths of a blog's folder which have changed and still need building. A

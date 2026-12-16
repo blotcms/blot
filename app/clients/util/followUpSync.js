@@ -1,7 +1,7 @@
-const alarm = require("helper/alarm");
-const client = require("models/client");
-const folderLock = require("sync/lock");
-const clfdate = require("helper/clfdate");
+const alarm = require("../../helper/alarm");
+const client = require("../../models/client");
+const folderLock = require("../../sync/lock");
+const clfdate = require("../../helper/clfdate");
 
 // How long to wait before trying a blog again while another sync holds its
 // folder lock

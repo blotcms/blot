@@ -1,9 +1,9 @@
-const Subscription = require("dashboard/account/subscription");
-const paypal = require("dashboard/webhooks/paypal_webhook");
-const User = require("models/user");
-const email = require("helper/email");
-const config = require("config");
-const stripe = require("helper/stripe");
+const Subscription = require("../subscription");
+const paypal = require("../../webhooks/paypal_webhook");
+const User = require("../../../models/user");
+const email = require("../../../helper/email");
+const config = require("../../../config");
+const stripe = require("../../../helper/stripe");
 
 // The POST handlers of /cancel, in order
 function postHandlers() {

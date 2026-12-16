@@ -4,7 +4,7 @@
 // proxy/config/http.conf) and answers 429 beyond that; ten 429s get the
 // address banned for half an hour (nginx-429 in config/host/fail2ban). Every
 // lookup goes through this one limiter, so a build stays under the limit.
-const sandboxFetch = require("sandbox/fetch");
+const sandboxFetch = require("../../sandbox/fetch");
 const Bottleneck = require("bottleneck");
 
 const limiter = new Bottleneck({

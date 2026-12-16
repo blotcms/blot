@@ -1,7 +1,7 @@
-const config = require("config");
+const config = require("../config");
 const path = require("path");
 const net = require("net");
-const clfdate = require("helper/clfdate");
+const clfdate = require("./clfdate");
 const { ErrorReply, MultiErrorReply } = require("redis");
 
 const PAGE = path.resolve(__dirname + "/../views/error-redis-unavailable.html");

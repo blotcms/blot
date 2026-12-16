@@ -9,8 +9,8 @@
 //
 // Blot owns the checkout (#3096): never send people to a Stripe-hosted page.
 
-const config = require("config");
-const stripeClients = require("helper/stripe");
+const config = require("../../../config");
+const stripeClients = require("../../../helper/stripe");
 
 function client() {
   const stripe = stripeClients.client();

@@ -1,15 +1,15 @@
-const trace = require("helper/trace");
-const config = require("config");
+const trace = require("../helper/trace");
+const config = require("../config");
 const express = require("express");
 const { LRUCache } = require("lru-cache");
-const message = require("dashboard/util/message");
+const message = require("./util/message");
 const cookieParser = require("cookie-parser");
 const moment = require("moment");
-const syncSummary = require("dashboard/util/sync-summary");
-const syncProgress = require("sync/progress");
-const Blog = require("models/blog");
+const syncSummary = require("./util/sync-summary");
+const syncProgress = require("../sync/progress");
+const Blog = require("../models/blog");
 const getStatuses = Blog.getStatuses;
-const formatDashboardDate = require("dashboard/util/format-dashboard-date");
+const formatDashboardDate = require("./util/format-dashboard-date");
 
 // The latest status is stored on the blog itself; only read the status log
 // when that is not a "Synced" message, a page at a time.
@@ -40,12 +40,12 @@ async function findLastSynced(blog) {
 }
 
 const dashboard = express.Router();
-const logout = require("dashboard/account/util/logout");
-const parseAuth = require("dashboard/util/parse-auth");
-const parseMultipart = require("dashboard/util/multipart")();
+const logout = require("./account/util/logout");
+const parseAuth = require("./util/parse-auth");
+const parseMultipart = require("./util/multipart")();
 
 dashboard.use(trace("loading session information"));
-dashboard.use(require("dashboard/util/session"));
+dashboard.use(require("./util/session"));
 dashboard.use(trace("loaded session information"));
 
 dashboard.use(cookieParser());
@@ -58,8 +58,8 @@ dashboard.use(function skipAuthFormUploads(req, res, next) {
   if (parseAuth.isAuthFormPath(req.path)) return next();
   return parseMultipart(req, res, next);
 });
-dashboard.use(require("dashboard/util/parse"));
-dashboard.use(require("dashboard/util/csrf"));
+dashboard.use(require("./util/parse"));
+dashboard.use(require("./util/csrf"));
 
 // These need to be accessible to unauthenticated users. They show the
 // form alone, centred, with a close button in place of the navigation
@@ -114,7 +114,7 @@ dashboard.get("/deleted", logout, (req, res) => {
 });
 
 // Everything afterwards should be authenticated
-dashboard.use(require("dashboard/util/require-authentication"));
+dashboard.use(require("./util/require-authentication"));
 
 dashboard.use((req, res, next) => {
   const isAccount = req.path.startsWith("/account");
@@ -140,15 +140,15 @@ dashboard.use((req, res, next) => {
 dashboard.use(message.middleware);
 
 dashboard.use(trace("loading user"));
-dashboard.use(require("dashboard/util/load-user"));
+dashboard.use(require("./util/load-user"));
 dashboard.use(trace("loaded user"));
 
 dashboard.use(trace("loading blog"));
-dashboard.param("handle", require("dashboard/util/load-blog"));
+dashboard.param("handle", require("./util/load-blog"));
 dashboard.use(trace("loaded blog"));
 
-dashboard.use(require("dashboard/util/breadcrumbs"));
-dashboard.use(require("dashboard/util/page-title"));
+dashboard.use(require("./util/breadcrumbs"));
+dashboard.use(require("./util/page-title"));
 
 dashboard.get("/support", (req, res) => {
   res.locals.title = "Support";
@@ -162,8 +162,8 @@ dashboard.use("/account", require("./account"));
 // Live sync messages for the Sites list, one stream for every site
 dashboard.get(
   "/status",
-  require("dashboard/util/load-blogs").basic,
-  require("dashboard/util/sites-status-stream")
+  require("./util/load-blogs").basic,
+  require("./util/sites-status-stream")
 );
 
 // The Sites list's text comparisons, as the browser's localeCompare(..., {
@@ -173,7 +173,7 @@ const sitesCollator = new Intl.Collator(undefined, {
   sensitivity: "base",
 });
 
-dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
+dashboard.get("/", require("./util/load-blogs"), async (req, res) => {
   const blogs = req.blogs || [];
   res.locals.siteCount = blogs.length;
   res.locals.siteCountNoun = blogs.length === 1 ? "site" : "sites";
@@ -285,7 +285,7 @@ dashboard.get("/", require("dashboard/util/load-blogs"), async (req, res) => {
 // "default" is a reserved handle (see models/blog/validate/banned.txt).
 dashboard.use(
   "/default",
-  require("dashboard/util/load-blogs").basic,
+  require("./util/load-blogs").basic,
   (req, res, next) => {
     if (!req.blogs || !req.blogs.length) return next();
     const chosen =
@@ -303,11 +303,11 @@ dashboard.use("/:handle", require("./site"));
 
 // This will catch old links to the dashboard before
 // we encoded the blog's username in the URLs
-dashboard.use(require("dashboard/util/redirect-to-other-blog"));
+dashboard.use(require("./util/redirect-to-other-blog"));
 
 // Redis unreachable: respond 503. This must come before the handler below,
 // which would turn the failure into a flash message and a redirect.
-dashboard.use(require("helper/redisUnavailable").redisUnavailableHandler);
+dashboard.use(require("../helper/redisUnavailable").redisUnavailableHandler);
 
 // need to handle dashboard errors better...
 dashboard.use(message.errorHandler);
@@ -320,7 +320,7 @@ dashboard.use(function (req, res, next) {
 
 // Some kind of other error
 // jshint unused:false
-const renderError = require("dashboard/util/render-error");
+const renderError = require("./util/render-error");
 dashboard.use(function (err, req, res, next) {
   // If the user is not logged in, we sent them to the documentation
   if (err.message === "NOUSER") {

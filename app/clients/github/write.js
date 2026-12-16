@@ -1,6 +1,6 @@
-const guard = require("storage/folder/guard");
-const storage = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const guard = require("../../storage/folder/guard");
+const storage = require("../../storage/folder");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const commitChanges = require("./commit");
 
 // Commits a file Blot writes (a draft preview, a template file, an upload)

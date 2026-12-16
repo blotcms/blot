@@ -7,9 +7,9 @@ describe("thumbnail", function () {
   global.test.tmp();
 
   const he = require("he");
-  const folder = require("storage/folder");
+  const folder = require("../../../storage/folder");
   const sharp = require("sharp");
-  const assets = require("storage/assets");
+  const assets = require("../../../storage/assets");
 
   it("links cached thumbnails without asking the bucket whether they are there", async function () {
     const thumbnail = require("../index");
@@ -108,7 +108,7 @@ describe("thumbnail", function () {
 
   it("creates thumbnails from an <img src> already baked into a %%BLOT_CDN%% URL (app/build/plugins/folderAssets)", async function () {
     const thumbnail = require("../index");
-    const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+    const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
     const metadata = {};
     const imagePath = "/portrait.jpg";
     // This mirrors the shape app/build/plugins/folderAssets bakes into
@@ -132,10 +132,10 @@ describe("thumbnail", function () {
 
   it("decodes a baked %%BLOT_CDN%% URL whose file name contains '#'", async function () {
     const thumbnail = require("../index");
-    const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+    const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
     const {
       encodeFolderPath,
-    } = require("blog/render/replaceFolderLinks/shared");
+    } = require("../../../blog/render/replaceFolderLinks/shared");
     const imagePath = "/hero #1.jpg";
     const html = `<img src="${BLOT_CDN_TOKEN}/${this.blog.id}/folder/v-deadbeef${encodeFolderPath(imagePath)}">`;
 
@@ -152,7 +152,7 @@ describe("thumbnail", function () {
 
   it("ignores a query string or fragment on a baked %%BLOT_CDN%% URL", async function () {
     const thumbnail = require("../index");
-    const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+    const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
     const imagePath = "/portrait.jpg";
     const html = `<img src="${BLOT_CDN_TOKEN}/${this.blog.id}/folder/v-deadbeef${imagePath}?static=1#x">`;
 
@@ -169,7 +169,7 @@ describe("thumbnail", function () {
 
   it("creates thumbnails from an <img src> baked before #2695 into a %%BLOT_CDN%% URL", async function () {
     const thumbnail = require("../index");
-    const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+    const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
     const imagePath = "/portrait.jpg";
     const html = `<img src="${BLOT_CDN_TOKEN}/folder/v-deadbeef/${this.blog.id}${imagePath}">`;
 

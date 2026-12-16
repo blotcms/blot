@@ -1,4 +1,4 @@
-const sync = require("clients/google-drive/sync");
+const sync = require(".");
 
 // For a follow-up queue (clients/util/followUpSync): syncs the blog, and
 // rejects if the sync didn't complete. sync() resolves false when it fails

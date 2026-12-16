@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../client");
 const key = require("./key");
 
 // A dashboard session records when it signed in (authenticatedAt, set by

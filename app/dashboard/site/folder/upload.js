@@ -1,10 +1,10 @@
 const fs = require("fs-extra");
 const path = require("path");
-const clients = require("clients");
-const storage = require("storage/folder"); // reads only
-const blogFolder = require("clients/folder");
-const establishSyncLock = require("sync/establishSyncLock");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const clients = require("../../../clients");
+const storage = require("../../../storage/folder"); // reads only
+const blogFolder = require("../../../clients/folder");
+const establishSyncLock = require("../../../sync/establishSyncLock");
+const shouldIgnoreFile = require("../../../clients/util/shouldIgnoreFile");
 
 const toArray = (value) => {
   if (Array.isArray(value)) return value;

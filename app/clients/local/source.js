@@ -8,7 +8,7 @@
 // not a blog folder, so plain fs is fine for it.
 
 const { join, resolve, posix } = require("path");
-const config = require("config");
+const config = require("../../config");
 
 function base() {
   return process.env.BLOT_LOCAL_SOURCE_DIRECTORY
@@ -18,12 +18,12 @@ function base() {
 
 // The directory for a blog, from its handle (or its ID, for a blog with none)
 async function directory(blogID) {
-  const blog = await require("models/blog").get({ id: blogID });
+  const blog = await require("../../models/blog").get({ id: blogID });
   if (!blog) throw new Error("No blog with ID " + blogID);
 
   // A blog named like a demo folder is synced from that folder in the
   // checkout, so edits there reach it (see templates/demo/local.js)
-  const demo = require("templates/demo/local").sourceFor(blog.handle);
+  const demo = require("../../templates/demo/local").sourceFor(blog.handle);
   if (demo) return demo;
 
   const name = String(blog.handle || blog.id);

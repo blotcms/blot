@@ -1,3 +1,11 @@
+Check how fast OneDrive changes reach a site
+- From #3361 (closed 16 Dec 2026). The speed table on /how/sync (`app/views/how/sync/index.html`) says "Within about 15 seconds" for OneDrive, and its caption says OneDrive hasn't been measured. A first test on the production test site, onedrivetest, on 16 Dec took 5 seconds for a new post and 11 seconds for an edit and for a delete, OneDrive's own upload included.
+- Measure the median from a file being saved to it appearing on the site, the way the other methods were measured in November 2026, then put the figure in the table and update the caption.
+
+Check the OneDrive poller's speed and throttling
+- From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
+- On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
+
 Email customers interested in password protection for their sites
 
 Monthly rehearsal of offsite backup restore for January
@@ -7,18 +15,8 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check the next two weekly cleanups of stale data
-- Stale data sweep (#2745, #2760, closed): check the next two weekly runs
-- **Run of about 25 Nov** (a run now starts in the 02:00-05:00 UTC window once seven days have passed since the last finished, 17 Nov 06:23; the second pass follows six hours after the main pass). It is a full run: the 16 Nov run was started by code before #2769, so it recorded no `previousStartedAt`. Check `perma-cache:sweep` once it has finished: `finishedAt` set, `error` empty, `failed` 0, `generatedFailed` 0, `skippedUnchanged` 0, `lastFullAt` and `previousStartedAt` now set; the app log's `Sweep: apply` line; how long the main pass and second pass took (expect a few hours and well under an hour); and that `deletedDirs` is small (a week's garbage, not the backlog). Spot-check a few blogs the second pass deleted from (their live pages and generated files load).
-- **Run of about 2 Dec**: also the first since #2995, which dropped the builds' bucket check for thumbnails and the image cache. Check `missingDirs` and `rebuildsQueued` in the `Sweep: apply` totals are small (a handful of blogs, not hundreds), and that the `Pending rebuild: ... N paths` runs they queue finish. Many would mean files are being lost outside the routine removals: find how before relying on the sweep alone.
-- **Run of about 2 Dec**: the first to skip unchanged blogs. Check `skippedUnchanged` is most blogs (about four in five changed nothing in a week), `failed` 0, the set `perma-cache:sweep:failed` is empty or small, and the run is much shorter. Check the units' CPU and memory while it runs (`scripts/prod/read.sh stats`).
-- Also confirm CloudWatch's BucketSizeBytes for 18 Nov shows the bucket about a quarter smaller than on 15 Nov, as #2760 reports.
-
 Check that Google Drive folder records are cleaned up
 - Google Drive orphaned folder records, from #2961 (24 Nov 2026): on or after 1 Dec, run `scripts/google-drive/purge-orphan-folders.js` in a unit without `--apply`. It should list close to nothing; anything it does list is a leak #2961 missed, so find which path cleared a folderId without forgetting the folder.
-
-Check the template pages on blot.im stay quick to load
-- `blot.im/templates/<name>` pages block the event loop: `/templates/album` took 12.7s with `elu=1.00` on green node-a a minute after the 20 Nov 11:50 deploy, so every Redis call on that process timed out (6s socket timeout), its alarms reported Redis unavailable and it lost its leases; `/templates/portfolio` 4.4s and `/templates/studio` 4.1s the same morning. Again on 21 Nov at 05:47, two minutes after the deploy of 85db1b92d: `/templates/portfolio` took 7.2s with `elu=0.94` on blue node-a, a 6.5s loop block, so its Redis calls timed out and it dropped every Google Drive lease (the other process took them over). And on 21 Nov, hours after the 14:47 deploy of 03c1aa624, so not only cold after a deploy: `/templates/portfolio` 5.2s and `/templates/keynote` 4.2s on blue node-a (16:52-16:53), `/templates/studio` 4.1s and `/templates/magazine` 4.6s on green node-a (17:23, 17:47), each with `elu=1.00` and a matching 4-5s `[EVENT LOOP]` lag; each was that page's only request in 3 hours, so it looks like a first render per page per process. Again on 22 Nov, 2.5 h after the 11:03 deploy of 6dada2803: `/templates/portfolio` 4.7s (13:28) and `/templates/studio` 4.1s (13:29) on blue node-a, `elu=1.00`, with 4.7s and 4.1s `[EVENT LOOP]` lags. Not seen since: from 23 to 26 Nov no `/templates/<name>` request took over 1s (slowest 0.85s, most about 0.2s at `elu` above 0.9). Nothing changed those pages; #2945 (23 Nov) stopped production syncing the demo blogs at boot in node-a, which may have been what blocked it. If it comes back, find the synchronous work in the page's render. Remove this entry if it hasn't recurred by 10 Dec. (20 Nov 2026, checked 26 Nov for #2990)
 
 Check a Dropbox site finished its first transfer
 - Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
@@ -78,12 +76,8 @@ Protect sites from floods of requests to their tag pages
 Find why a deploy sometimes fails the custom domain certificate check
 - Deploy: on 20 Nov 2026 00:17 UTC (run https://github.com/blotcms/blot/actions/runs/44643019427, 2e49c7493) replacing blot-green failed the custom-domain certificate sweep (`cert_sweep` in proxy/deploy/common.sh): 69 domains in a row, all starting with "n", came back with no certificate, so a stretch of the 16-way `openssl s_client` handshakes timed out together for ~20 s. Blue had passed the same sweep on the same image two minutes before, there was no memory pressure, and a re-run passed. Find what stalls the handshakes (a new unit's auto-ssl lookups while its cache warms? Redis?), or retry a domain that times out once before counting it as changed.
 
-Stop long production scripts restarting every few minutes
-- Script runner (21 Nov 2026): `scripts/prod/run-script.js` starts its container from the app image without `--no-healthcheck`. The image's health check asks OpenResty, which the runner doesn't run, so the container goes unhealthy and `config/host/scripts/check_docker_health.sh` restarts it every 3 minutes (seen with render probes on 21 Nov, which now pass `--no-healthcheck`, #2904). A runner script longer than a few minutes is restarted from the start each time. Add `--no-healthcheck` to its `docker run`, and check its README's note on long backfills.
-
 Finish the host cycle follow-ups
 - Host cycle follow-ups, from the live cycle onto a 30 GB root on 6 Nov 2026 (#2552)
-- Check the daily email of 7 Nov: the first offsite (B2) sync from the new host runs at 02:10 UTC. Overdue or failed means the `blot-b2-storage` profile or `/etc/blot/storage-offsite-bucket` did not reach it at `app`.
 - The final data-volume snapshot (tagged `purpose=final-before-removal`) is the last cost left from the volume: move it to the archive tier around 20 Nov, or delete it once S3 plus B2 have run for a while. The maintainer decides.
 - `launch.sh` connects with `StrictHostKeyChecking=no` and keeps no key: have it read the ED25519 fingerprint from `get-console-output`, check it, and write a known_hosts line for `<new>` (the README says how to do it by hand).
 - Time each step of `switch` inside the freeze. Writes were frozen 110 s live against 41 s in the drill, with no failed requests; probably ssh round trips through `ProxyJump` from the maintainer's Mac, unmeasured. Then decide whether to run the in-freeze steps from the new host instead.
@@ -337,10 +331,7 @@ Fix problems found by the linter
 
 Check the render and cache changes are working
 - Render and client-side cache follow-ups (#2390, #2401, #2420, #2426, #2434)
-- Post-deploy check of #2434 (deployed 3 Nov 2026, 11:21 UTC): node-a's [STATS] show `redis_cache_maxEntries=10000` and `redis_cache_<class>_evictions` for the capped classes, and node-a's render p95 (`metrics:render-time:p95:<unit>/node-a`, read as scripts/render-time-chart does) matches the previous 24 hours, about 13 ms
-- From 4 Nov 2026, a day after #2434's deploy (3 Nov, 11:21 UTC): in node-a's [STATS] in both units, check the client-side cache's `redis_cache_evictionCount` against the sum of the `redis_cache_<class>_evictions`. A cache-wide count above that sum means blog keys no longer fit: raise `maxEntries` in app/models/redis.js. Also check `redis_cache_entryCount` against the 10000 cap, and each capped class's evictions against its `CLASS_CAPS` share (app/models/redis-cache.js)
-- In the same lines, check the `redis_cache_session_*` and `redis_cache_user_*` hit rates. Every process starts with 63 `user` misses, one read of a batch of users at boot: find what reads them, and whether it needs to
-- From 10 Nov 2026, a week after #2426: no reports of early logouts, and `sess:*` TTLs stay at or under 30 days (disableTouch plus a fixed ttl, app/dashboard/util/session.js)
+- In node-a's [STATS] lines, check the `redis_cache_session_*` and `redis_cache_user_*` hit rates. Every process starts with 63 `user` misses, one read of a batch of users at boot: find what reads them, and whether it needs to
 - Then tune the render cache caps (#2795)
 - Run the mega benchmark (scripts/benchmarks/mega) twice before merging any render or client-side cache change
 
@@ -354,18 +345,16 @@ Give each unit a guaranteed memory cap, then lower it
 Consider new SSH keys at the next host cycle
 - when we next cycle hosts, should we cycle the ssh key pair too?
 
-Check everything after the move to the new host
-- 3 Nov 2026, after 03:05 UTC (#2261): the first daily Redis backup from the new host is in S3 and B2, and no stale-offsite email was sent
-- 8 Nov 2026, after 03:35 UTC (#2261): the first `weekly/` Redis dump from the new host is in S3 (`aws s3 ls s3://blot-redis-backups/weekly/`). On 3 Nov there was no `weekly/` prefix at all: no weekly dump had reached S3 since #2055 set them up on 7 Oct (the lifecycle rules only expire weeklies after 30 days, so they weren't swept), leaving only 7 days of dailies to restore a deleted blog from. If it is missing, read `~/backup.log` on the host and fix it before the next Sunday
+Check the last items from the move to the new host
 - Next wildcard certificate renewal (#2261): it works with the new `blot` key; its Route 53 access wasn't tested
-- For a week or two after the 2 Nov move (#2261): watch `[LOCK] slow heartbeat` lines and the Redis slowlog. If they appear, pin Redis to one core and limit the units to the rest
-- Cycle the production host (#2377) onto the 30 GB root disk, since a root volume can't shrink in place. Rehearse `config/host/cycle.sh` with `--drill` first: it has no `data` phase now, and `switch` freezes the app itself
-- Mid-Nov 2026 (#2261, #2107): buy the m6gd.xlarge reservation, since the host runs on-demand until then. First run `unit-mem-summary.sh` on the host over a stretch that includes a deploy, to confirm the 3300m unit limits and 6gb Redis maxmemory fit the size
-Git store (#2259 follow-up): a warm push still makes one avoidable round trip, the manifest read that the advertisement already did
-Git store (#2259 follow-up): show push progress through the proxy
-Git sync (#2259 PR 7): when the last applied commit is gone from the git store (a force push, then a rewrite), a sync compares from the empty tree: it writes every file but removes none, so files the rewrite deleted stay in the blog folder until a resync
-Git (#2259 PR 6 follow-ups): a branch other than master that an earlier push got in (the bypass) can't be deleted by its owner, since every non-master branch ref is refused, deletions included
-Git sync (#2259 PR 4): a sync interrupted part way leaves already-applied paths ahead of the recorded commit, so a later push that restores such a file to the recorded commit's contents shows no diff and the entry stays stale until a resync. Since the materializer (PR 7) the file in the folder stays stale too, because nothing resets the folder. Needs a crash or Redis outage, no retry, and that exact revert
+- Buy the m6gd.xlarge reservation, since the host runs on-demand until then. First run `unit-mem-summary.sh` on the host over a stretch that includes a deploy, to confirm the 3300m unit limits and 6gb Redis maxmemory fit the size
+
+Finish the Git store follow-ups
+- Git store (#2259 follow-up): a warm push still makes one avoidable round trip, the manifest read that the advertisement already did
+- Git store (#2259 follow-up): show push progress through the proxy
+- Git sync (#2259 PR 7): when the last applied commit is gone from the git store (a force push, then a rewrite), a sync compares from the empty tree: it writes every file but removes none, so files the rewrite deleted stay in the blog folder until a resync
+- Git (#2259 PR 6 follow-ups): a branch other than master that an earlier push got in (the bypass) can't be deleted by its owner, since every non-master branch ref is refused, deletions included
+- Git sync (#2259 PR 4): a sync interrupted part way leaves already-applied paths ahead of the recorded commit, so a later push that restores such a file to the recorded commit's contents shows no diff and the entry stays stale until a resync. Since the materializer (PR 7) the file in the folder stays stale too, because nothing resets the folder. Needs a crash or Redis outage, no retry, and that exact revert
 
 Speed up CI and simplify the proxy and end-to-end tests
 - Speed up ci / simplify proxy and e2e testing slightly

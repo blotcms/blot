@@ -3,9 +3,9 @@ const getMetadata = require("../index").getMetadata;
 const createTemplate = require("../index").create;
 const key = require("../key");
 const generateCdnUrl = require("../util/generateCdnUrl");
-const client = require("models/client");
-const Blog = require("models/blog");
-const renderView = require("blog/render/view");
+const client = require("../../client");
+const Blog = require("../../blog");
+const renderView = require("../../../blog/render/view");
 
 const getAsync = client.get.bind(client);
 const getMetadataAsync = getMetadata;

@@ -1,7 +1,7 @@
 const _ = require("lodash");
 const MODEL = require("../scheme").TYPE;
-const type = require("helper/type");
-const ensure = require("helper/ensure");
+const type = require("../../../helper/type");
+const ensure = require("../../../helper/ensure");
 const validator = {
   client: require("./client"),
   domain: require("./domain"),

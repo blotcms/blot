@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 const API = "https://api.bunny.net";
 const TIMEOUT_MS = 15000;

@@ -1,5 +1,5 @@
 describe("dropbox resetFromBlot", function () {
-  const storage = require("storage/folder");
+  const storage = require("../../../storage/folder");
 
   const resetPath = require.resolve("../sync/reset-from-blot");
   const createClientPath = require.resolve("../util/createClient");

@@ -1,16 +1,16 @@
-const folder = require("storage/folder");
-const ensure = require("helper/ensure");
-const time = require("helper/time");
+const folder = require("../../../storage/folder");
+const ensure = require("../../../helper/ensure");
+const time = require("../../../helper/time");
 const extname = require("path").extname;
 
 const layout = require("./layout");
 const convert = require("./convert");
-const extractMetadata = require("build/metadata");
+const extractMetadata = require("../../metadata");
 const yaml = require("yaml");
 const extractBibAndCSL = require("./extractBibAndCSL");
 const linebreaks = require("./linebreaks");
-const postSourceSize = require("build/converters/post-source-size");
-const folderStat = require("build/converters/folderStat");
+const postSourceSize = require("../post-source-size");
+const folderStat = require("../folderStat");
 
 function is(path) {
   return (

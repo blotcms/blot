@@ -10,13 +10,13 @@ const fs = require("fs");
 const { join } = require("path");
 const chokidar = require("chokidar");
 const isEqual = require("lodash/isEqual");
-const config = require("config");
-const Blog = require("models/blog");
-const Template = require("models/template");
-const clfdate = require("helper/clfdate");
+const config = require("../../config");
+const Blog = require("../../models/blog");
+const Template = require("../../models/template");
+const clfdate = require("../../helper/clfdate");
 const { settingsFor } = require("./setupBlogs");
 
-const DIR = require("helper/rootDir") + "/app/templates/folders";
+const DIR = require("../../helper/rootDir") + "/app/templates/folders";
 const prefix = () => clfdate() + " Demo folders:";
 
 // The source folder for a handle, or undefined: not in development, or no

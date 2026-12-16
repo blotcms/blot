@@ -1,5 +1,5 @@
-const Entries = require("models/entries");
-const Entry = require("models/entry");
+const Entries = require("../../../models/entries");
+const Entry = require("../../../models/entry");
 const moment = require("moment");
 // Adds moment().tz()
 require("moment-timezone");

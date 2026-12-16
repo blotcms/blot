@@ -152,7 +152,7 @@ module.exports = function setup(options) {
 
     // Create a test file to use for the transformer
     this.path = "foo.txt";
-    await require("storage/folder").write(
+    await require("../../../storage/folder").write(
       this.blog.id,
       "/" + this.path,
       "Hello, World !" + Date.now()

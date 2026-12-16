@@ -1,15 +1,15 @@
 const express = require("express");
-const config = require("config");
+const config = require("../../../config");
 const { parse } = require("tldts");
 const { domainToASCII } = require("url");
-const Blog = require("models/blog");
+const Blog = require("../../../models/blog");
 const moment = require("moment");
 const verify = require("./verify");
 const identifyNameServers = require("./identifyNameServers");
 // triggerAutoSSL() below pokes a user-set hostname; fetch it in the sandbox like
 // the other user-controlled URLs. See app/sandbox/README.md.
-const sandboxFetch = require("sandbox/fetch");
-const cdnSite = require("helper/cdnSpike/site");
+const sandboxFetch = require("../../../sandbox/fetch");
+const cdnSite = require("../../../helper/cdnSpike/site");
 const { rateLimit } = require("express-rate-limit");
 const Domain = express.Router();
 

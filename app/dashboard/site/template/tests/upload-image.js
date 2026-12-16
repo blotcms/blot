@@ -4,9 +4,9 @@ describe("upload template image", function () {
 
   const fs = require("fs-extra");
   const { join } = require("path");
-  const storage = require("storage/assets");
+  const storage = require("../../../../storage/assets");
   const sharp = require("sharp");
-  const Template = require("models/template");
+  const Template = require("../../../../models/template");
   const uploadImage = require("../save/upload-image");
 
   const ASSETS = "_template_assets";

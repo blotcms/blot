@@ -1,6 +1,6 @@
 const exec = require("child_process").exec;
 const { promisify } = require("util");
-const prettySize = require("helper/prettySize");
+const prettySize = require("../helper/prettySize");
 
 const execAsync = promisify(exec);
 

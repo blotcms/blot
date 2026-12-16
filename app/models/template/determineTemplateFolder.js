@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 
 module.exports = async function determineTemplateFolder(blogID) {
   let listing;

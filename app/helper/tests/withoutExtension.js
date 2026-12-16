@@ -1,5 +1,5 @@
 describe("withoutExtension", function () {
-  const withoutExtension = require("helper/withoutExtension");
+  const withoutExtension = require("../withoutExtension");
   const is = require("./util/is")(withoutExtension);
 
   it("works", function () {

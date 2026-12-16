@@ -1,16 +1,16 @@
 describe("cdn when redis is unavailable", function () {
   const Express = require("express");
   const fetch = require("node-fetch");
-  const client = require("models/client");
+  const client = require("../../models/client");
   const { ClientOfflineError, SimpleError } = require("redis");
-  const { redisUnavailableHandler } = require("helper/redisUnavailable");
+  const { redisUnavailableHandler } = require("../../helper/redisUnavailable");
 
   const hash = "0123456789abcdef0123456789abcdef";
   let server, origin;
 
   beforeEach(function (done) {
     const app = Express();
-    app.use(require("cdn"));
+    app.use(require("../../cdn"));
     app.use(redisUnavailableHandler);
     server = app.listen(0, function () {
       origin = "http://127.0.0.1:" + server.address().port;

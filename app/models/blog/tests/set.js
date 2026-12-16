@@ -2,8 +2,8 @@ describe("Blog.set", function () {
   const set = require("../set");
   const get = require("../get");
   const key = require("../key");
-  const client = require("models/client");
-  const config = require("config");
+  const client = require("../../client");
+  const config = require("../../../config");
 
   global.test.blog();
 

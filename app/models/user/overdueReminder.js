@@ -1,5 +1,5 @@
-const client = require("models/client");
-const email = require("helper/email");
+const client = require("../client");
+const email = require("../../helper/email");
 const overdueSince = require("./overdueSince");
 const key = require("./key");
 const deletionDates = require("./deletionDates");

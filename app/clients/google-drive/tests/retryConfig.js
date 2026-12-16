@@ -25,7 +25,7 @@ describe("google drive client retryConfig", function () {
       drive: (o) => (options = o),
       auth: { GoogleAuth: function () {} },
     });
-    stub("config", {
+    stub("../../../config", {
       google_drive: { service_accounts: [{ client_id: "x" }] },
     });
 

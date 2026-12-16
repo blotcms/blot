@@ -18,9 +18,9 @@
 const getBlog = require("../get/blog");
 const eachBlog = require("../each/blog");
 const progress = require("../each/progress");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const folder = require("storage/folder");
+const Entries = require("../../app/models/entries");
+const Entry = require("../../app/models/entry");
+const folder = require("../../app/storage/folder");
 const { relative } = require("path");
 
 const TAG = /\{\{[\s\S]*?\}\}\}?/g;

@@ -120,7 +120,7 @@ describe("backlinks", function () {
   });
 
   describe("lookups", function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
 
     // Entry.getByUrl is also how the router finds the entry being requested,
     // so what matters is whether the linking entry's URL gets looked up.
@@ -253,7 +253,7 @@ describe("backlinks", function () {
   });
 
   it("does not create a backlink from a resolved link to a plain local file", async function () {
-    await require("storage/folder").write(
+    await require("../../storage/folder").write(
       this.blog.id,
       "/beach.jpg",
       "fake image data"
@@ -274,7 +274,7 @@ describe("backlinks", function () {
   it("still creates a backlink from an anchor sharing a path with one the autoImage plugin removed", async function () {
     // /photo.jpg is a real file, but also deliberately set as another
     // entry's custom permalink, so the two collide.
-    await require("storage/folder").write(
+    await require("../../storage/folder").write(
       this.blog.id,
       "/photo.jpg",
       "fake image data"

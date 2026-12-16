@@ -1,6 +1,6 @@
 describe("sync/fix/entries-path-index", function () {
-  const client = require("models/client");
-  const pathIndex = require("models/entries/pathIndex");
+  const client = require("../../../models/client");
+  const pathIndex = require("../../../models/entries/pathIndex");
   const fixEntriesPathIndex = require("../entries-path-index");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either

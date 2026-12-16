@@ -1,5 +1,5 @@
 const he = require("he");
-const assets = require("storage/assets");
+const assets = require("../../../storage/assets");
 
 // Block-level elements a link card can be dropped straight into. A link whose
 // wrapping <p> is just the link is handled separately (the <p> is replaced).

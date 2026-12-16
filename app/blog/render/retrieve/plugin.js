@@ -1,4 +1,4 @@
-const Plugins = require("build/plugins");
+const Plugins = require("../../../build/plugins");
 const asRetriever = require("../../lib/asRetriever");
 const templatePlugins = require("./helpers/templatePlugins");
 

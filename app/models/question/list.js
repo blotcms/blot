@@ -1,5 +1,5 @@
 const PAGE_SIZE = 10;
-const client = require("models/client");
+const client = require("../client");
 const keys = require("./keys");
 const moment = require("moment");
 

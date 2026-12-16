@@ -1,8 +1,8 @@
 describe("sync/fix/tag-ghosts", function () {
-  const Tags = require("models/tags");
-  const Entry = require("models/entry");
-  const client = require("models/client");
-  const entryKey = require("models/entry/key").entry;
+  const Tags = require("../../../models/tags");
+  const Entry = require("../../../models/entry");
+  const client = require("../../../models/client");
+  const entryKey = require("../../../models/entry/key").entry;
   const fixTagGhosts = require("../tag-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either

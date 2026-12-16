@@ -1,9 +1,9 @@
-const config = require("config");
-const Blog = require("models/blog");
-const logContext = require("helper/logContext");
-require("models/template");
+const config = require("../../config");
+const Blog = require("../../models/blog");
+const logContext = require("../../helper/logContext");
+require("../../models/template");
 const getBlogHealth = require("./get-blog-health");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
 // Anything thrown below reaches Express as next(err)
 module.exports = (req, res, next, handle) =>
