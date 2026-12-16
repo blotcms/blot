@@ -77,6 +77,10 @@ Keep iCloud sync running when the Mac's host has an outage
 Honour Dropbox's Retry-After header
 - Noticed on #3448 (16 Dec 2026): `app/clients/dropbox/util/retryRequest.js` and `waitForErrorTimeout.js` read `err.headers["retry-after"]`, but the headers are a `Headers` object, so that is always undefined (under node-fetch too). Only the `retry_after` in the response body has ever been honoured. Read it with `headers.get("retry-after")`.
 
+Stop deploys dropping a rare connection during the handover
+- Found by #3458 (16 Dec 2026): with `net.ipv4.tcp_migrate_req=1` (set on the host by `config/host/host/setup.sh`), a connection still in its handshake when the old unit's listener closes is moved to the new unit's listener; if that migration fails (the kernel counts it in `TCPMigrateReqFailure`), the client gets a reset. Seen once in `unit-swap-load-e2e` about 40 ms after blot-blue's drain began. It is a real lost request on a deploy, rare.
+- Fix idea: a reuseport BPF program (`SO_ATTACH_REUSEPORT_EBPF`) that steers new connections to the new unit before the old one stops listening, so nothing is left to migrate. Measure how often `TCPMigrateReqFailure` rises on production deploys first (`nstat` before and after) to see if it is worth it.
+
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -1615,6 +1619,10 @@ Point the dashboard QA scripts at the current local hosts
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the storage folder spec reading names with special characters on S3
+- 16 Dec 2026: `app/storage/tests/folder.js`, "storage/folder on S3 read reads names with non-ASCII, spaces and control characters", ran 7.6 s against the 5 s limit, then threw `NotFoundError: Not a file: /100% #hash ?q.txt` from `app/storage/s3.js:280`. Failed in test 1 on #3450 at 2080f12 (a spec-timeout change that doesn't touch storage): https://github.com/blotcms/blot/actions/runs/49899213985/job/153781097734
+- Investigate: whether the NotFound is a real encoding bug for names with `%`, `#` or `?` (a key encoded twice, or decoded once too often) that a slow run exposes, or only the timeout leaving the next read to race the write.
 
 Fix the built-in templates rebuild spec timing out
 - 16 Dec 2026: `app/templates/tests/skip-unchanged.js`, "built-in templates keep their cacheID and views when built again unchanged", timed out after 5000 ms, then failed with "Build failure" from `checkForExtinctTemplates` (`app/templates/index.js:628`) via `buildPass` and `buildLocked`. Failed in test 1 (app/templates 1/2) on #3391 at 2954811b5 (pane QA workflow triggers only): https://github.com/blotcms/blot/actions/runs/49802304611/job/153439345668
