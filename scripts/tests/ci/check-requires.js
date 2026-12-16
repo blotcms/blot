@@ -20,6 +20,8 @@ const {
   ROOT,
   files,
   parse,
+  walk,
+  isRequireCall,
   specifiers,
   isBuiltin,
   isPackage,
@@ -60,13 +62,48 @@ const APP_ENTRIES = fs
 const BARE_IN_SHELL = new RegExp(
   `require\\(\\s*\\\\?["'](${APP_ENTRIES.join("|")})(/[^"'\\\\]*)?\\\\?["']`
 );
-const SHELL = /\.(sh|ya?ml|bash)$|(^|\/)Dockerfile[^/]*$/;
+const SHELL =
+  /\.(sh|ya?ml|bash)$|(^|\/)Dockerfile[^/]*$|(^|\/)\.bashrc$|(^|\/)\.profile$/;
+const SHEBANG = /^#!.*\b(ba|z)?sh\b/;
+
+// The leading string of a computed require, such as "models/" in
+// require("models/" + name) or `sync/fix/${check}`, or null
+function leadingString(arg) {
+  let node = arg;
+  while (node.type === "BinaryExpression" && node.operator === "+")
+    node = node.left;
+  if (node.type === "Literal" && typeof node.value === "string" && node !== arg)
+    return node.value;
+  if (arg.type === "TemplateLiteral" && arg.expressions.length)
+    return arg.quasis[0].value.cooked;
+  return null;
+}
+
+// A computed require that starts with an app module's name: it resolves only
+// through NODE_PATH
+function computedProblems(ast, file, source) {
+  const problems = [];
+  walk(ast, (node) => {
+    if (node.type !== "CallExpression" || !isRequireCall(node.callee)) return;
+    const arg = node.arguments[0];
+    const lead = arg && leadingString(arg);
+    if (!lead) return;
+    const name = lead.split("/")[0];
+    if (!lead.includes("/") || !APP_ENTRIES.includes(name)) return;
+    if (isBuiltin(name) || isPackage(name, file)) return;
+    const line = source.slice(0, node.range[0]).split("\n").length;
+    problems.push(
+      `${path.relative(ROOT, file)}:${line}: a computed require starting "${lead}" names an app module: require it by relative path`
+    );
+  });
+  return problems;
+}
 
 // A NODE_PATH set to a list holding an app directory ("app", "$SRC/app",
 // "/usr/src/app/app"), or a script that changes the module paths at run time.
 // NODE_PATH pointing at a node_modules directory (the sandbox jail, lint.sh,
 // the proxy config generator in CI) is fine.
-const APP_ON_NODE_PATH = /NODE_PATH\b.*?(^|[\s"'=:/}])app(?=["'\s:;,)}]|$)/;
+const APP_ON_NODE_PATH = /NODE_PATH\b.*?(^|[\s"'=:/}])app\/?(?=["'\s:;,)}]|$)/;
 const INIT_PATHS = /\bModule\._initPaths\b/;
 
 function nodePathProblems() {
@@ -94,7 +131,8 @@ function nodePathProblems() {
     } catch (e) {
       continue;
     }
-    const shell = SHELL.test(file);
+    const shell =
+      SHELL.test(file) || (!/\.\w+$/.test(file) && SHEBANG.test(source));
     if (
       !source.includes("NODE_PATH") &&
       !source.includes("_initPaths") &&
@@ -128,6 +166,7 @@ async function main() {
       problems.push(`${file}: could not parse: ${e.message}`);
       continue;
     }
+    problems.push(...computedProblems(ast, absolute, source));
     for (const { value, range } of specifiers(ast)) {
       if ((UNLISTED[file] || []).includes(value)) continue;
       const reason = problem(value, absolute);

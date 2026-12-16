@@ -178,9 +178,9 @@ jobs:
           LINT_TOOLS_DIR: ${{ runner.temp }}/lint-tools
         run: scripts/development/lint.sh check
 
-      # Every require of a string literal resolves from its own file with no
-      # NODE_PATH, and nothing puts app/ back on NODE_PATH. After the ESLint
-      # step, which installs the parser it borrows.
+      # Every require of a string literal resolves from its own file without
+      # NODE_PATH, and no file puts the application directory back on it.
+      # After the ESLint step, which installs the parser it borrows.
       - name: Check every require resolves without NODE_PATH
         if: always()
         env:

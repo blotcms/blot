@@ -44,14 +44,22 @@ const APP_ENTRIES = [
 ];
 // esquery's regular expressions can't hold a "/", hence \x2F
 const BARE_APP_SPECIFIER = `/^(${APP_ENTRIES.join("|")})(\\x2F|$)/`;
+const APP_PREFIX = `/^(${APP_ENTRIES.join("|")})\\x2F/`;
 const NO_BARE_APP_REQUIRES = [
   "CallExpression[callee.name='require']",
   "CallExpression[callee.object.name='require'][callee.property.name='resolve']",
-].map((call) => ({
-  selector: `${call} > Literal.arguments:first-child[value=${BARE_APP_SPECIFIER}]`,
-  message:
-    "Require app modules by relative path: a bare one doesn't resolve without NODE_PATH.",
-}));
+].flatMap((call) =>
+  [
+    `${call} > Literal.arguments:first-child[value=${BARE_APP_SPECIFIER}]`,
+    // require("models/" + name) and require(`sync/fix/${check}`)
+    `${call} > BinaryExpression.arguments:first-child Literal.left[value=${APP_PREFIX}]`,
+    `${call} > TemplateLiteral.arguments:first-child > TemplateElement.quasis:first-child[value.cooked=${APP_PREFIX}]`,
+  ].map((selector) => ({
+    selector,
+    message:
+      "Require app modules by relative path: a bare one doesn't resolve without NODE_PATH.",
+  }))
+);
 
 module.exports = [
   {

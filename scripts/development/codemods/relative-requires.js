@@ -1,5 +1,5 @@
 // Rewrites require("helper/ensure") and other bare requires of app modules,
-// which used to resolve through a NODE_PATH holding app/ and no longer do,
+// which used to resolve through the app directory on NODE_PATH and no longer do,
 // to relative paths such as require("../../helper/ensure"). Run it from any
 // directory with:
 //
@@ -82,7 +82,7 @@ function isPackage(spec, file) {
   }
 }
 
-// What a NODE_PATH holding app/ did for a bare specifier: load app/<spec> as a file or
+// What the app directory on NODE_PATH did for a bare specifier: load app/<spec> as a file or
 // a directory
 function resolveInApp(spec) {
   try {
@@ -168,7 +168,8 @@ function specifiers(ast) {
 // Loads a module with a stand-in require: vm.runInNewContext and friends
 const VM = /\bvm\.(runInNewContext|runInContext|Script|compileFunction)\b/;
 
-// What file resolves spec to, as Node would without NODE_PATH, plus app/
+// What file resolves spec to, as Node would without NODE_PATH, falling back
+// to the app directory
 function resolveFrom(spec, file) {
   if (spec.startsWith(".")) {
     try {
@@ -347,6 +348,8 @@ module.exports = {
   ROOT,
   files,
   parse,
+  walk,
+  isRequireCall,
   specifiers,
   isBuiltin,
   isPackage,

@@ -29,11 +29,14 @@ const APP = path.resolve(__dirname, "../../../app");
 // can match from one that can't
 const REQUIRE = /\brequire\(\s*(["'`])([^"'`]+)\1\s*\)/g;
 
-function resolveFrom(instance, name) {
+// The file name resolves to from the loaded module, as Node would. Only a
+// stub key (inApp) falls back to app/: a bare app require in the module
+// itself must fail here as it would in production.
+function resolveFrom(instance, name, inApp = false) {
   try {
     return Module._resolveFilename(name, instance);
   } catch (err) {
-    if (name.startsWith(".") || path.isAbsolute(name)) return null;
+    if (!inApp || name.startsWith(".") || path.isAbsolute(name)) return null;
     try {
       return require.resolve(path.join(APP, name));
     } catch (e) {
@@ -55,7 +58,7 @@ module.exports = function loadWithStubs(file, stubs = {}) {
 
   const byFile = new Map();
   for (const key of Object.keys(stubs)) {
-    const target = resolveFrom(instance, key);
+    const target = resolveFrom(instance, key, true);
     if (!target)
       throw new Error(
         `loadWithStubs: the stub "${key}" for ${resolved} doesn't resolve to a module`
