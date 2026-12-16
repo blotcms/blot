@@ -887,5 +887,6 @@
   "scripts/storage/tests/redis-vestiges.js": 2.9,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
   "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
-  "scripts/template/tests/backfill-url-patterns.js": 0.3
+  "scripts/template/tests/backfill-url-patterns.js": 0.3,
+  "scripts/entry/tests/rebuild-old-katex.js": 0.1
 }
