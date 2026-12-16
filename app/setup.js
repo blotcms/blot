@@ -21,6 +21,9 @@ const servesOnly = require("helper/servesOnly");
 // stop the server from listening.
 const REDIS_BOOT_TIMEOUT_MS = 10 * 1000;
 
+const FEATURED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const FEATURED_CLAIM_SECONDS = 15 * 60;
+
 const log = (...args) =>
   console.log.apply(null, [clfdate(), "Setup:", ...args]);
 
@@ -377,6 +380,32 @@ async function refreshFeatured() {
   // clearing it: the seed list is unfiltered, so sites that have since
   // left Blot ('your domain is almost set up') would show until the
   // filter finished. Re-filter from the seed in the background.
+
+  // Every deploy starts several processes, and each check is about 70
+  // fetches. Skip it when the daily check (or an earlier start) ran lately,
+  // and let one process at a time claim it: the claim covers the minutes the
+  // check takes, after which the fresh featured.json makes the others skip.
+  // The list on disk is the one already being served, so skipping leaves
+  // nothing stale beyond what the daily check would have refreshed.
+  const file = path.join(config.data_directory, "featured", "featured.json");
+  try {
+    const { mtimeMs } = await fs.stat(file);
+    if (Date.now() - mtimeMs < FEATURED_MAX_AGE_MS) {
+      log("Featured sites were checked recently, skipping");
+      return;
+    }
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+
+  const claimed = await client.set("featured:check-claim", "1", {
+    NX: true,
+    EX: FEATURED_CLAIM_SECONDS,
+  });
+  if (claimed !== "OK") {
+    log("Another process is checking featured sites, skipping");
+    return;
+  }
 
   log("Refreshing featured sites in the background");
   require("documentation/featured/check")()
