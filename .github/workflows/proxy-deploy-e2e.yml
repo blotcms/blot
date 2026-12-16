@@ -159,6 +159,10 @@ jobs:
           bash proxy/deploy/e2e/setup.sh
           bash proxy/deploy/e2e/unit-setup.sh
 
+      # The units bind :80 and :443 on the host network; see the script
+      - name: Wait for :80 and :443 to be free
+        run: scripts/tests/ci/wait-for-ports.sh
+
       # ---- 1. a fresh start: no unit is running ---------------------------------
       # blue-green.sh starts blot-blue and then blot-green with no overlap and
       # makes each permanent only once the site answers 200 with the right
@@ -345,6 +349,8 @@ jobs:
           sudo tail -n 100 "$PROXY_LOG_DIR/access.log" 2>&1 || true
           echo "=== $PROXY_LOG_DIR/error.log (tail) ==="
           sudo tail -n 100 "$PROXY_LOG_DIR/error.log" 2>&1 || true
+          echo "=== what holds :80 and :443 ==="
+          scripts/tests/ci/wait-for-ports.sh show
 
   # blue-green.sh between two unit images, as every deploy does it (see
   # proxy/deploy/e2e/swap-load.sh): A -> B, B -> A (the rollback), A -> B again
@@ -425,6 +431,10 @@ jobs:
         env:
           STUB_JS: ${{ github.workspace }}/proxy/deploy/e2e/swap-load-stub.js
 
+      # The units bind :80 and :443 on the host network; see the script
+      - name: Wait for :80 and :443 to be free
+        run: scripts/tests/ci/wait-for-ports.sh
+
       - name: Deploy under load, back, again, again onto itself, and a deploy that fails
         run: bash proxy/deploy/e2e/swap-load.sh
 
@@ -436,6 +446,8 @@ jobs:
           done
           echo "=== $PROXY_LOG_DIR/error.log (tail) ==="
           sudo tail -n 100 "$PROXY_LOG_DIR/error.log" 2>&1 || true
+          echo "=== what holds :80 and :443 ==="
+          scripts/tests/ci/wait-for-ports.sh show
           for f in "$E2E_ROOT"/swap-load/*.log "$E2E_ROOT"/swap-load/*.err; do
             echo "=== $f ==="; tail -n 40 "$f" 2>&1 || true
           done

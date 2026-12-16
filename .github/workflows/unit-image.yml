@@ -197,12 +197,18 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ env.BLOT_AWS_SECRET }}
           AWS_DEFAULT_REGION: ${{ env.BLOT_STORAGE_REGION }}
 
+      # The unit binds :80 and :443 on the host network; see the script
+      - name: Wait for :80 and :443 to be free
+        run: scripts/tests/ci/wait-for-ports.sh
+
       - name: Boot the unit image
         run: proxy/unit/smoke.sh "$IMAGE_NAME:${{ github.sha }}-arm64"
 
       - name: Unit logs
         if: always()
-        run: docker logs --tail 300 blot-unit-smoke || true
+        run: |
+          docker logs --tail 300 blot-unit-smoke || true
+          scripts/tests/ci/wait-for-ports.sh show
 
       - name: Publish the manifest list
         run: |

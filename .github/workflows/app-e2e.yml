@@ -112,6 +112,10 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ env.BLOT_AWS_SECRET }}
           AWS_DEFAULT_REGION: ${{ env.BLOT_STORAGE_REGION }}
 
+      # OpenResty binds :80 and :443 on the host network; see the script
+      - name: Wait for :80 and :443 to be free
+        run: scripts/tests/ci/wait-for-ports.sh
+
       - name: Start the stack
         run: docker compose -f "$E2E_COMPOSE_FILE" up -d --wait --wait-timeout 420
 
@@ -268,6 +272,8 @@ jobs:
           if [ "$E2E_UNIT" = true ]; then
             docker compose -f "$E2E_COMPOSE_FILE" exec -T app sh -c 'echo "--- error.log"; tail -n 60 /var/log/openresty/error.log; echo "--- access.log"; tail -n 80 /var/log/openresty/access.log' || true
           fi
+          echo "--- what holds :80 and :443"
+          scripts/tests/ci/wait-for-ports.sh show
 
       - name: Tear down
         if: always()
