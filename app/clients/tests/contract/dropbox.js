@@ -4,13 +4,11 @@ describe("sync client contract: Dropbox", function () {
   const { behaviours } = require("./index");
   const createAdapter = require("./dropbox/adapter");
 
-  // The failure behaviour waits out the download's own retries (about 6s)
   global.test.timeout(60 * 1000);
   global.test.blog();
 
-  beforeEach(async function () {
+  beforeEach(function () {
     this.adapter = createAdapter();
-    await this.adapter.connect(this.blog);
   });
 
   // Declared after global.test.blog(), so it runs before the blog is removed
@@ -24,6 +22,7 @@ describe("sync client contract: Dropbox", function () {
       // bug: the adapter says which, and why
       const reason = this.adapter.pending[behaviour.id];
       if (reason) pending(reason);
+      if (!behaviour.connects) await this.adapter.connect(this.blog);
       await behaviour.run({
         adapter: this.adapter,
         remote: this.adapter.remote,

@@ -1,18 +1,26 @@
 // An in-memory Dropbox for the sync client contract (../index.js). It keeps
-// the files of one app folder and a log of every change made to them, and
-// hands out a client which answers the few Dropbox API calls the sync, the
-// hourly walk and disconnect make, the way the dropbox SDK does:
+// the files of one account and a log of every change made to them, and hands
+// out a client which answers the Dropbox API calls the setup transfer, the
+// sync, the hourly walk and disconnect make, the way the dropbox SDK does:
 // { result } on success, an error with status (and a Dropbox error body for a
-// 409) on failure. Nothing goes over the network.
+// 409) on failure. Nothing goes over the network. Paths here are the
+// account's, not the blog's: the adapter puts the blog in a folder of its own.
 //
-// The changes it reports follow Dropbox's own list_folder rules, as far as
-// the client relies on them:
+// It follows Dropbox's own rules where the client relies on them:
+// - every file and folder has an ID, kept when it is moved or renamed
 // - a cursor is a position in the change log; continuing from it returns
 //   each path changed since, once, in the order of its latest change
+// - answers come in pages of pageSize entries, with has_more, and a cursor
+//   for the next page
+// - a cursor can expire (expireCursor): continuing from it fails with a 409
+//   "reset", and the client must list the folder again
+// - a full listing with include_deleted lists what used to be there too
 // - a removed folder is reported as one deleted entry, not one per file
 // - a move is a deleted entry for the old path and entries for the new one
 // - a rename that only changes case reports the new path and nothing for the
 //   old one, which is why delta.js has to work out the delete itself
+// - a deleted entry's path_display is only promised to have its last part in
+//   the right case, so the parents are given in lower case
 const crypto = require("crypto");
 const { posix } = require("path");
 
@@ -52,20 +60,44 @@ function dropboxError(status, summary) {
 
 class FakeDropbox {
   constructor() {
-    // path_lower => { folder, path_display, contents, modified }
+    // path_lower => { id, folder, path_display, contents, modified }
     this.items = new Map();
     this.log = [];
     this.failing = new Set();
     this.holds = new Map();
-    // How many times a client has asked for the changes since a cursor
-    this.listings = 0;
+    this.pages = new Map();
+    this.pageSize = Infinity;
+    this.epoch = 0;
+    this.nextID = 1;
     this.revoked = false;
     this.account_id = "dbid:contract-" + crypto.randomBytes(6).toString("hex");
   }
 
-  // The cursor for the folder as it is now
+  // The cursor for the account as it is now
   latestCursor() {
-    return "fake-cursor:" + this.log.length;
+    return "fake-cursor:" + this.epoch + ":" + this.log.length;
+  }
+
+  // Cursors handed out so far stop working
+  expireCursor() {
+    this.epoch++;
+  }
+
+  idOf(path) {
+    const item = this.items.get(normalize(path).toLowerCase());
+    return item && item.id;
+  }
+
+  // The path_lower a path or "id:..." names, or undefined
+  lookup(path) {
+    if (!path) return "/";
+    if (path.startsWith("id:")) {
+      for (const [lower, item] of this.items)
+        if (item.id === path) return lower;
+      return undefined;
+    }
+    const lower = normalize(path).toLowerCase();
+    return lower === "/" || this.items.has(lower) ? lower : undefined;
   }
 
   metadata(pathLower) {
@@ -75,7 +107,7 @@ class FakeDropbox {
       name: posix.basename(path_display),
       path_display,
       path_lower: pathLower,
-      id: "id:" + pathLower,
+      id: item.id,
     };
 
     if (item.folder) return Object.assign({ ".tag": "folder" }, base);
@@ -89,22 +121,22 @@ class FakeDropbox {
     });
   }
 
-  // A deleted entry's path_display is only promised to have the last part
-  // in the right case, so the parents are given in lower case, as the
-  // client must cope with
-  record(pathLower, deletedDisplay) {
-    if (this.items.has(pathLower)) {
-      this.log.push(this.metadata(pathLower));
-      return;
-    }
-    const name = posix.basename(deletedDisplay || pathLower);
-    const path_display = posix.join(posix.dirname(pathLower), name);
-    this.log.push({
+  deletedEntry(pathLower, display) {
+    const name = posix.basename(display || pathLower);
+    return {
       ".tag": "deleted",
       name,
-      path_display,
+      path_display: posix.join(posix.dirname(pathLower), name),
       path_lower: pathLower,
-    });
+    };
+  }
+
+  record(pathLower, deletedDisplay) {
+    this.log.push(
+      this.items.has(pathLower)
+        ? this.metadata(pathLower)
+        : this.deletedEntry(pathLower, deletedDisplay)
+    );
   }
 
   // The paths of everything inside a folder, parents before children
@@ -120,7 +152,11 @@ class FakeDropbox {
     await this.mkdir(posix.dirname(path));
     const lower = path.toLowerCase();
     if (this.items.has(lower)) return;
-    this.items.set(lower, { folder: true, path_display: path });
+    this.items.set(lower, {
+      id: "id:" + this.nextID++,
+      folder: true,
+      path_display: path,
+    });
     this.record(lower);
   }
 
@@ -130,6 +166,7 @@ class FakeDropbox {
     const lower = path.toLowerCase();
     const existing = this.items.get(lower);
     this.items.set(lower, {
+      id: existing ? existing.id : "id:" + this.nextID++,
       folder: false,
       // Dropbox keeps the case a file was first given
       path_display: existing ? existing.path_display : path,
@@ -159,15 +196,16 @@ class FakeDropbox {
       p,
       this.items.get(p),
     ]);
+    const fromDisplay = moved[0][1].path_display;
 
     for (const [p] of moved) this.items.delete(p);
     if (fromLower !== toLower) {
       await this.mkdir(posix.dirname(to));
-      this.record(fromLower, moved[0][1].path_display);
+      this.record(fromLower, fromDisplay);
     }
 
     for (const [p, item] of moved) {
-      const display = to + item.path_display.slice(from.length);
+      const display = to + item.path_display.slice(fromDisplay.length);
       const lower = toLower + p.slice(fromLower.length);
       this.items.set(lower, Object.assign({}, item, { path_display: display }));
       this.record(lower);
@@ -183,16 +221,12 @@ class FakeDropbox {
   }
 
   hold(path) {
-    let reached;
+    let reach;
     let release;
-    const hold = {
-      reached: new Promise((resolve) => (reached = resolve)),
-      released: new Promise((resolve) => (release = resolve)),
-    };
-    hold.reach = reached;
-    hold.release = release;
-    this.holds.set(normalize(path).toLowerCase(), hold);
-    return { reached: hold.reached, release };
+    const reached = new Promise((resolve) => (reach = resolve));
+    const released = new Promise((resolve) => (release = resolve));
+    this.holds.set(normalize(path).toLowerCase(), { reach, released });
+    return { reached, release };
   }
 
   // The changes logged since position, each path once, in the order of its
@@ -206,6 +240,52 @@ class FakeDropbox {
     return [...latest.values()];
   }
 
+  // Everything under root, and with deleted, what used to be: the paths
+  // whose latest change was a removal
+  listing(root, recursive, deleted) {
+    const inside = (p) =>
+      p !== root &&
+      (root === "/" || p.startsWith(root + "/")) &&
+      (recursive || posix.dirname(p) === root);
+
+    const entries = [...this.items.keys()]
+      .filter(inside)
+      .sort()
+      .map((p) => this.metadata(p));
+
+    if (deleted)
+      for (const entry of this.changesSince(0))
+        if (entry[".tag"] === "deleted" && inside(entry.path_lower))
+          entries.push(entry);
+
+    return entries;
+  }
+
+  // The first page of entries, with a cursor for the next page or, on the
+  // last, for the changes after the log's position end
+  page(entries, end, offset = 0, id = null) {
+    const slice = entries.slice(offset, offset + this.pageSize);
+    const next = offset + slice.length;
+
+    if (next >= entries.length)
+      return {
+        entries: slice,
+        cursor: "fake-cursor:" + this.epoch + ":" + end,
+        has_more: false,
+      };
+
+    if (!id) {
+      id = "p" + this.pages.size;
+      this.pages.set(id, { entries, end, epoch: this.epoch });
+    }
+
+    return {
+      entries: slice,
+      cursor: "fake-page:" + id + ":" + next,
+      has_more: true,
+    };
+  }
+
   // A client like the dropbox SDK's. signal is the one loadClient is given
   // (the sync's folder.signal): once it aborts, every call rejects with its
   // reason, as the SDK's fetch does.
@@ -217,47 +297,46 @@ class FakeDropbox {
       if (remote.revoked) throw dropboxError(401, "invalid_access_token/");
     }
 
-    function position(cursor) {
-      const match = /^fake-cursor:(\d+)$/.exec(cursor || "");
-      if (!match) throw dropboxError(409, "reset/");
-      return Number(match[1]);
-    }
-
-    function list(path, recursive) {
-      const root = path ? normalize(path).toLowerCase() : "/";
-      if (root !== "/" && !remote.items.has(root))
-        throw dropboxError(409, "path/not_found");
-      return [...remote.items.keys()]
-        .filter((p) => {
-          if (root !== "/" && !p.startsWith(root + "/")) return false;
-          if (root === "/" && p === "/") return false;
-          return recursive || posix.dirname(p) === root;
-        })
-        .sort()
-        .map((p) => remote.metadata(p));
+    function existing(path) {
+      const lower = remote.lookup(path);
+      if (lower === undefined) throw dropboxError(409, "path/not_found");
+      return lower;
     }
 
     return {
-      async filesListFolder({ path, recursive }) {
+      async filesListFolder({ path, recursive, include_deleted }) {
         check();
-        return {
-          result: {
-            entries: list(path, recursive),
-            cursor: remote.latestCursor(),
-            has_more: false,
-          },
-        };
+        const entries = remote.listing(
+          existing(path),
+          recursive,
+          include_deleted
+        );
+        return { result: remote.page(entries, remote.log.length) };
       },
 
       async filesListFolderContinue({ cursor }) {
         check();
-        remote.listings++;
+        let match = /^fake-page:(\w+):(\d+)$/.exec(cursor || "");
+        if (match) {
+          const page = remote.pages.get(match[1]);
+          if (!page || page.epoch !== remote.epoch)
+            throw dropboxError(409, "reset/");
+          return {
+            result: remote.page(
+              page.entries,
+              page.end,
+              Number(match[2]),
+              match[1]
+            ),
+          };
+        }
+
+        match = /^fake-cursor:(\d+):(\d+)$/.exec(cursor || "");
+        if (!match || Number(match[1]) !== remote.epoch)
+          throw dropboxError(409, "reset/");
+        const position = Number(match[2]);
         return {
-          result: {
-            entries: remote.changesSince(position(cursor)),
-            cursor: remote.latestCursor(),
-            has_more: false,
-          },
+          result: remote.page(remote.changesSince(position), remote.log.length),
         };
       },
 
@@ -268,15 +347,27 @@ class FakeDropbox {
 
       async filesGetMetadata({ path }) {
         check();
-        const lower = normalize(path).toLowerCase();
-        if (!remote.items.has(lower)) throw dropboxError(409, "path/not_found");
-        return { result: remote.metadata(lower) };
+        return { result: remote.metadata(existing(path)) };
+      },
+
+      async filesCreateFolder({ path }) {
+        check();
+        await remote.mkdir(path);
+        return { result: remote.metadata(existing(path)) };
+      },
+
+      async filesDelete({ path }) {
+        check();
+        const lower = existing(path);
+        const metadata = remote.metadata(lower);
+        await remote.remove(lower);
+        return { result: metadata };
       },
 
       async filesDownload({ path }) {
         check();
-        const lower = normalize(path).toLowerCase();
-        const hold = remote.holds.get(lower);
+        const lower = remote.lookup(path);
+        const hold = lower && remote.holds.get(lower);
 
         if (hold) {
           remote.holds.delete(lower);
@@ -285,10 +376,10 @@ class FakeDropbox {
           check();
         }
 
-        if (remote.failing.has(lower))
+        if (lower && remote.failing.has(lower))
           throw dropboxError(503, "internal_server_error/");
 
-        const item = remote.items.get(lower);
+        const item = lower && remote.items.get(lower);
         if (!item || item.folder) throw dropboxError(409, "path/not_found");
 
         return {
@@ -303,6 +394,17 @@ class FakeDropbox {
       async filesListRevisions() {
         check();
         throw dropboxError(409, "path/not_found");
+      },
+
+      // Plenty of room, for the setup transfer's check
+      async usersGetSpaceUsage() {
+        check();
+        return {
+          result: {
+            used: 0,
+            allocation: { ".tag": "individual", allocated: 2 ** 40 },
+          },
+        };
       },
 
       async authTokenRevoke() {

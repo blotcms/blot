@@ -4,6 +4,11 @@
 // and a spec file per client (dropbox.js beside this) runs the list against
 // that client's adapter and its fake remote. This file declares no specs
 // itself, so the CI planner (scripts/tests/ci/plan.js) treats it as a helper.
+//
+// Each behaviour is { id, title, run(t) }, where t is { adapter, remote,
+// blog }. The client is connected to an empty remote before run(t), unless
+// the behaviour has connects: true, in which case it connects the client
+// itself.
 const Entry = require("../../../models/entry");
 const storage = require("../../../storage/folder");
 const buildQueue = require("../../../sync/buildQueue");
@@ -62,6 +67,68 @@ async function entriesIgnoringCase(blogID, path) {
     matching.map((id) => liveEntry(blogID, id))
   );
   return entries.filter(Boolean).map((entry) => entry.path);
+}
+
+// Every file in the blog's folder, dotfiles and placeholders included
+async function listFolder(blogID) {
+  const paths = [];
+  for await (const path of storage.walk(blogID, "/")) paths.push(path);
+  return paths.sort();
+}
+
+// Whether the folder's storage tells names apart by case only. If not, a
+// check that the old spelling of a path is gone can't be made.
+async function caseSensitive(blogID, path) {
+  return !(await storage.exists(blogID, path.toUpperCase()));
+}
+
+// Counts who holds the blog's folder lock (sync/lock.js), which every sync,
+// setup, walk and build takes. hook.beforeRelease, if set, runs once, just
+// before the next holder lets the lock go. Jasmine removes the spy after the
+// spec.
+function watchLock(blogID) {
+  const state = { held: 0, most: 0, taken: 0, beforeRelease: null };
+  const lock = folderLock.lock;
+
+  spyOn(folderLock, "lock").and.callFake(async function (id, options) {
+    const handle = await lock.call(this, id, options);
+    if (id !== blogID) return handle;
+
+    state.taken++;
+    state.held++;
+    state.most = Math.max(state.most, state.held);
+
+    const release = handle.release;
+    let released = false;
+    handle.release = async function (...args) {
+      const hook = state.beforeRelease;
+      state.beforeRelease = null;
+      try {
+        if (hook) await hook();
+        return await release.apply(this, args);
+      } finally {
+        if (!released) {
+          released = true;
+          state.held--;
+        }
+      }
+    };
+
+    return handle;
+  });
+
+  return state;
+}
+
+// Rejects with message if promise hasn't settled after ms
+function within(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 // Changes the remote, tells the client, and waits for the builds
@@ -141,7 +208,8 @@ const behaviours = [
         "/posts/a.md",
       ]);
       await expectBuilt(t.blog.id, "/posts/a.md", "Cased");
-      expect(await storage.exists(t.blog.id, "/Posts/a.md")).toBe(false);
+      if (await caseSensitive(t.blog.id, "/posts/a.md"))
+        expect(await storage.exists(t.blog.id, "/Posts/a.md")).toBe(false);
     },
   },
 
@@ -177,6 +245,114 @@ const behaviours = [
   },
 
   {
+    id: "folder-move",
+    title: "a folder moved remotely moves its posts, without duplicates",
+    async run(t) {
+      await change(t, async (remote) => {
+        await remote.write("/Drafts/one.md", post("One"));
+        await remote.write("/Drafts/two.md", post("Two"));
+      });
+      await expectBuilt(t.blog.id, "/Drafts/one.md", "One");
+
+      await change(t, (remote) => remote.move("/Drafts", "/Published"));
+      await expectGone(t.blog.id, "/Drafts/one.md");
+      await expectGone(t.blog.id, "/Drafts/two.md");
+      await expectBuilt(t.blog.id, "/Published/one.md", "One");
+      await expectBuilt(t.blog.id, "/Published/two.md", "Two");
+
+      const Entries = require("../../../models/entries");
+      const live = [];
+      for (const id of await Entries.getAllIDs(t.blog.id))
+        if (await liveEntry(t.blog.id, id)) live.push(id);
+      expect(live.sort()).toEqual(["/Published/one.md", "/Published/two.md"]);
+    },
+  },
+
+  {
+    id: "pages",
+    title: "a rename split across pages of changes is applied whole",
+    async run(t) {
+      await change(t, async (remote) => {
+        await remote.write("/a.md", post("Paged"));
+        await remote.write("/c.md", post("Kept"));
+      });
+
+      // One change a page: the removal of /a.md and the arrival of /b.md
+      // come in different answers
+      t.remote.pageSize = 1;
+      await change(t, async (remote) => {
+        await remote.move("/a.md", "/b.md");
+        await remote.write("/d.md", post("Added"));
+      });
+
+      await expectGone(t.blog.id, "/a.md");
+      await expectBuilt(t.blog.id, "/b.md", "Paged");
+      await expectBuilt(t.blog.id, "/c.md", "Kept");
+      await expectBuilt(t.blog.id, "/d.md", "Added");
+    },
+  },
+
+  {
+    id: "cursor-reset",
+    title: "an expired cursor leads to a full resync and nothing is lost",
+    async run(t) {
+      await change(t, async (remote) => {
+        await remote.write("/a.md", post("Old"));
+        await remote.write("/b.md", post("Removed"));
+        await remote.write("/c.md", post("Same"));
+      });
+
+      t.remote.expireCursor();
+      await change(t, async (remote) => {
+        await remote.write("/a.md", post("New"));
+        await remote.remove("/b.md");
+        await remote.write("/d.md", post("Added"));
+      });
+
+      await expectBuilt(t.blog.id, "/a.md", "New");
+      await expectGone(t.blog.id, "/b.md");
+      await expectBuilt(t.blog.id, "/c.md", "Same");
+      await expectBuilt(t.blog.id, "/d.md", "Added");
+    },
+  },
+
+  {
+    id: "outside",
+    title: "changes outside the blog's folder are ignored",
+    async run(t) {
+      await change(t, async (remote) => {
+        await remote.writeOutside("/other.md", post("Other"));
+        await remote.write("/inside.md", post("Inside"));
+      });
+
+      await expectBuilt(t.blog.id, "/inside.md", "Inside");
+      await expectGone(t.blog.id, "/other.md");
+      expect(await listFolder(t.blog.id)).toEqual(["/inside.md"]);
+    },
+  },
+
+  {
+    id: "connect-existing",
+    title:
+      "connecting to a remote folder which already has files brings them in",
+    connects: true,
+    async run(t) {
+      await t.remote.write("/existing.md", post("Existing"));
+      await t.remote.write("/Notes/nested.md", post("Nested"));
+
+      await t.adapter.connect(t.blog);
+      await settle(t.blog.id);
+
+      await expectBuilt(t.blog.id, "/existing.md", "Existing");
+      await expectBuilt(t.blog.id, "/Notes/nested.md", "Nested");
+
+      // And it syncs from there on
+      await change(t, (remote) => remote.write("/after.md", post("After")));
+      await expectBuilt(t.blog.id, "/after.md", "After");
+    },
+  },
+
+  {
     id: "failure",
     title:
       "a remote error on one file leaves no half state, frees the lock and is retried",
@@ -186,7 +362,7 @@ const behaviours = [
       await change(t, async (remote) => {
         await remote.write("/good.md", post("Good"));
         await remote.write("/bad.md", post("Bad"));
-        remote.fail("/bad.md");
+        await remote.fail("/bad.md");
       });
 
       expect((await folderLock.inspect(id)).held)
@@ -194,9 +370,16 @@ const behaviours = [
         .toBe(false);
       await expectBuilt(id, "/good.md", "Good");
       await expectGone(id, "/bad.md");
+      // No partial or placeholder file, and nothing recorded which would let
+      // the client take the file for synced
+      expect(await listFolder(id)).toEqual(["/good.md"]);
+      if (t.adapter.recorded)
+        expect(await t.adapter.recorded(post("Bad")))
+          .withContext("the failed file's bytes recorded as synced")
+          .toBe(false);
 
       // The remote recovers, and the client's own retry brings the file in
-      t.remote.heal("/bad.md");
+      await t.remote.heal("/bad.md");
       await t.adapter.retry();
       await settle(id);
 
@@ -213,31 +396,30 @@ const behaviours = [
     title: "overlapping change notifications are serialised, not lost",
     async run(t) {
       const id = t.blog.id;
+      const lock = watchLock(id);
+      let second = null;
+
+      // The second change lands once the first sync has done all its
+      // looking, just before it lets the lock go, so only the second
+      // notification can bring it in
+      lock.beforeRelease = async function () {
+        await t.remote.write("/second.md", post("Second"));
+        second = t.adapter.notify();
+        await within(
+          second,
+          15 * 1000,
+          "notify() waited for the lock another sync holds"
+        );
+      };
 
       await t.remote.write("/first.md", post("First"));
-      const held = t.remote.hold("/first.md");
-      const first = t.adapter.notify();
-
-      // The first sync holds the folder lock, part way through
-      await held.reached;
-      expect((await folderLock.inspect(id)).held)
-        .withContext("lock held")
-        .toBe(true);
-
-      await t.remote.write("/second.md", post("Second"));
-      const listings = t.remote.listings;
-      const second = t.adapter.notify();
-
-      // The second notification doesn't start a sync of its own alongside
-      await Promise.race([second, wait(500)]);
-      expect(t.remote.listings)
-        .withContext("a second sync ran alongside")
-        .toBe(listings);
-
-      held.release();
-      await Promise.all([first, second]);
+      await t.adapter.notify();
+      expect(second).withContext("the first sync never let go").toBeTruthy();
+      await second;
       await settle(id);
 
+      expect(lock.most).withContext("syncs at once").toBe(1);
+      expect(lock.taken).toBeGreaterThan(1);
       expect((await folderLock.inspect(id)).held)
         .withContext("lock held")
         .toBe(false);
