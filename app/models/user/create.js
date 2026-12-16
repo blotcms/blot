@@ -39,13 +39,17 @@ module.exports = async function create(
 
       var userString = JSON.stringify(user);
 
+      // Claim the ID before writing anything else: a transaction can't stop
+      // part way, so a collision checked inside one still overwrote the
+      // existing user and its email index
+      var claimed = await client.setNX(key.user(uid), userString);
+      if (!claimed) continue;
+
       // If I add or remove an index key here (email/customer/paypal),
       // also update the indexes() helper in set.js.
       var multi = client.multi();
       multi.sAdd(key.uids, uid);
-      multi.setNX(key.user(uid), userString);
       multi.set(key.email(user.email), uid);
-      multi.set(key.user(uid), userString);
 
       // some users might not have stripe subscriptions
       if (user.subscription && user.subscription.customer)
@@ -55,9 +59,7 @@ module.exports = async function create(
       if (user.paypal && user.paypal.id)
         multi.set(key.paypal(user.paypal.id), uid);
 
-      var results = await multi.exec();
-
-      if (results && (results[1] === false || results[1] === 0)) continue;
+      await multi.exec();
 
       return user;
     }

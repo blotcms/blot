@@ -47,7 +47,7 @@ All functions are properties of the object exported by `index.js`. Require the m
 const Entries = require('models/entries');
 ```
 
-`getPage`, `getRecent`, `getTotal`, `getAllIDs`, `getCreated`, `getDeleted` and `lastUpdate` return promises and take no callback. `getAllTotal` and `getListIDs` return promises too.
+`getPage`, `getRecent`, `getTotal`, `getAllIDs`, `getCreated` and `getDeleted` return promises and take no callback. `getAllTotal` and `getListIDs` return promises too.
 
 ### `async getPage(blogID, options = {})`
 
@@ -236,7 +236,7 @@ The lex index is only updated incrementally by `_assign.js` when the ready flag 
 `index.js` is a self-invoking function that closes over private helpers:
 
 - `listKey(blogID, list)` — constructs and validates Redis key strings. Throws if `list` is not one of the eight recognised list names.
-- `async getRange(blogID, start, end, options)` — the internal paginated fetch used by `getAll`, `get`, `getRecent` and `lastUpdate`; resolves to the entries (`[]` on a Redis failure, a rejection on an outage with `options.rejectOnOutage`). `get` still calls back, through `getRangeWithCallback`; `getAll` calls `getRange` directly. Issues a `ZREVRANGE` and optionally hydrates results via `Entry.get`.
+- `async getRange(blogID, start, end, options)` — the internal paginated fetch used by `getAll`, `get`, and `getRecent`; resolves to the entries (`[]` on a Redis failure, a rejection on an outage with `options.rejectOnOutage`). `get` still calls back, through `getRangeWithCallback`; `getAll` calls `getRange` directly. Issues a `ZREVRANGE` and optionally hydrates results via `Entry.get`.
 - `validatePageNumber`, `validatePageSize`, `validateSortBy`, `validateSortOrder` — input sanitisation helpers used by `getPage`. Not exported.
 - `normalizePathPrefix` — normalises a path prefix string (trims, ensures leading `/`).
 - `fetchEntryScores` — fetches scores for a list of entry IDs from the `entries` sorted set using concurrent `zscore` calls via `Promise.all`. Used for date-sorting within path-prefix–filtered result sets.
@@ -278,7 +278,6 @@ The lex index is only updated incrementally by `_assign.js` when the ready flag 
 | `app/dashboard/site/link-format.js` | `resave` |
 | `app/dashboard/site/export.js` | `getAll` |
 | `app/dashboard/site/load/posts.js` | `getListIDs`, `getListTotal` — builds the dashboard's published, page, draft and scheduled post groups |
-| `scripts/entry/backfill-scheduled-alarms.js` | `get` with `lists: ["scheduled"]` |
 | `app/scheduler/daily/new-posts.js` | `getCreated`, `getDeleted` |
 | `app/sync/renames.js` | `each` |
 | `app/sync/fix/entry-ghosts.js` | `pruneMissing` |

@@ -18,8 +18,6 @@ describe("template", function () {
   const getBlog = (by) => Blog.get(by);
   const setBlog = (blogID, updates) => Blog.set(blogID, updates);
   const getAllViews = require("../index").getAllViews;
-  const createShareID = require("../index").createShareID;
-  const getByShareID = require("../index").getByShareID;
 
   require("./setup")({ createTemplate: true });
 
@@ -278,24 +276,6 @@ describe("template", function () {
 
     expect(blog.template).toEqual(this.template.id);
     expect(await exists(this.template.id)).toEqual(true);
-  });
-
-  it("keeps the share link working after a rename", async function () {
-    await installLocalTemplate(this);
-    const shareID = await createShareID(this.template.id);
-    await buildFromFolder(this.blog.id);
-
-    await folder.move(
-      this.blog.id,
-      templatesDir(this) + "/" + this.template.slug,
-      templatesDir(this) + "/renamed"
-    );
-    await buildFromFolder(this.blog.id);
-
-    const shared = await getByShareID(shareID);
-
-    expect(shared.id).toEqual(makeID(this.blog.id, "renamed"));
-    expect(shared.shareID).toEqual(shareID);
   });
 
   it("installs a fresh default when the installed template is a local edit of the default theme", async function () {

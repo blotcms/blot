@@ -2,11 +2,15 @@ const config = require("config");
 const clfdate = require("helper/clfdate");
 const database = require("./database");
 const Graph = require("./util/graph");
+const throttle = require("./util/throttle");
 
 // Graph allows a driveItem subscription at most 42,300 minutes (29 days)
 const SUBSCRIPTION_MINUTES = 42000;
 const RENEW_WITHIN_MS = 3 * 24 * 60 * 60 * 1000;
 const RESOURCE = "/me/drive/special/approot";
+// How long to wait before asking again for an account Microsoft refused,
+// in case it fixes the account (the poller covers it meanwhile)
+const UNAVAILABLE_MS = 24 * 60 * 60 * 1000;
 
 const log = (...args) =>
   console.log(clfdate(), "OneDrive subscriptions:", ...args);
@@ -56,15 +60,39 @@ async function create(blogID, accountID) {
   log("Created subscription for account", accountID);
 }
 
-// Makes sure the site's Microsoft account has a live subscription
+// create(), except that an account Microsoft has moved to its new storage,
+// which refuses subscriptions on the app folder with a 503
+// (OneDrive/onedrive-api-docs#1866), is marked and left to the poller, and
+// asked again a day later. Resolves to whether there is a subscription now.
+async function createOrMark(blogID, accountID) {
+  try {
+    await create(blogID, accountID);
+    return true;
+  } catch (err) {
+    if (!throttle.isContentMigrated(err)) throw err;
+    await database.dropSubscription(accountID);
+    await database.setSubscriptionUnavailable(accountID, UNAVAILABLE_MS);
+    log("Microsoft refused a subscription, polling instead", accountID);
+    return false;
+  }
+}
+
+// Whether the account has a subscription that hasn't expired
+async function live(accountID) {
+  const current = await database.getSubscription(accountID);
+  return !!current && toMs(current.expires) > Date.now() + 60 * 1000;
+}
+
+// Makes sure the site's Microsoft account has a live subscription, unless
+// Microsoft refused it one recently
 async function ensure(blogID) {
   const account = await database.get(blogID);
   if (!account || !account.account_id) return;
 
-  const current = await database.getSubscription(account.account_id);
-  if (current && toMs(current.expires) > Date.now() + 60 * 1000) return;
+  if (await live(account.account_id)) return;
+  if (await database.subscriptionUnavailable(account.account_id)) return;
 
-  await create(blogID, account.account_id);
+  await createOrMark(blogID, account.account_id);
 }
 
 // Renews one subscription, with the token of the site that holds it, or of
@@ -98,9 +126,9 @@ async function renew(subscription) {
       blog: blogID,
     });
   } catch (err) {
-    if (err.status !== 404) throw err;
+    if (err.status !== 404 && !throttle.isContentMigrated(err)) throw err;
     // Graph forgot it (expired or deleted): start again
-    await create(blogID, accountID);
+    await createOrMark(blogID, accountID);
   }
 }
 
@@ -166,6 +194,7 @@ async function release(blogID, accountID) {
   await database.dropSubscription(accountID);
 }
 
-module.exports = { ensure, renewAll, release };
+module.exports = { ensure, live, renewAll, release };
+module.exports.UNAVAILABLE_MS = UNAVAILABLE_MS;
 module.exports.SUBSCRIPTION_MINUTES = SUBSCRIPTION_MINUTES;
 module.exports.notificationUrl = notificationUrl;

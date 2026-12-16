@@ -528,7 +528,6 @@ site.get(
 
 // The link format, on Posts, saves here
 site.post("/settings/links", linkFormat.save);
-site.post("/settings/urls", linkFormat.save);
 
 site.get(
   "/settings/services",

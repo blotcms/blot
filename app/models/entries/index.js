@@ -765,12 +765,6 @@ module.exports = (function () {
     return { entries, pagination };
   }
 
-  async function lastUpdate(blogID) {
-    var entries = await getRange(blogID, 0, 1, { skinny: true });
-
-    if (entries && entries.length) return entries[0].dateStamp;
-  }
-
   // Resolves to the most recent entries, each with its index. A Redis failure
   // resolves [], unless options.rejectOnOutage is set: an outage then rejects
   // with the error, so that no caller renders or caches an empty list as real.
@@ -829,7 +823,6 @@ module.exports = (function () {
     getTotal: getTotal,
     getAllTotal: getAllTotal,
     getRecent: getRecent,
-    lastUpdate: lastUpdate,
     getCreated: getCreated,
     getDeleted: getDeleted,
     random: random,

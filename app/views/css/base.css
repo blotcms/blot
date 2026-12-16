@@ -983,50 +983,10 @@ body.watch-page footer {
   display: none;
 }
 
-.home-featured {
-  width: 368px;
-  height: 304px;
-  margin-top: 0;
-}
-
-.home-featured-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 48px);
-  gap: 16px;
-  align-items: center;
-  width: 368px;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-featured-item,
-.home-featured-action {
-  width: 48px;
-  height: 48px;
-  margin: 0;
-  padding: 0;
-}
-
-.home-featured-grid.home-fade-enabled .home-featured-item,
-.home-featured-grid.home-fade-enabled .home-featured-action {
-  opacity: 0;
-}
-
-.home-featured-grid.home-fade-enabled .home-fade-in {
-  animation: fadeIn 0.25s ease-in-out forwards;
-}
-
 @keyframes fadeIn {
   100% {
     opacity: 1;
   }
-}
-
-.home-featured-action {
-  grid-column: span 3;
-  width: auto;
 }
 
 .home-folder-carousel {
@@ -1072,15 +1032,11 @@ body.watch-page footer {
 }
 
 .home-folder-track.is-measuring .home-folder-card,
-.home-folder-track.is-measuring .home-folder-card-content,
-.home-folder-track.is-measuring .home-folder-card-folder,
 .home-folder-track.is-measuring .home-folder-card-site {
   transition: none;
 }
 
 .home-folder-carousel.is-initializing .home-folder-card,
-.home-folder-carousel.is-initializing .home-folder-card-content,
-.home-folder-carousel.is-initializing .home-folder-card-folder,
 .home-folder-carousel.is-initializing .home-folder-card-site {
   transition: none;
 }
@@ -1115,11 +1071,7 @@ body.watch-page footer {
 @media (prefers-reduced-motion: reduce) {
   .home-folder-track,
   .home-folder-card,
-  .home-folder-card-content,
-  .home-folder-card-folder,
-  .home-folder-card-folder .finder,
-  .home-folder-card-site,
-  .home-folder-control {
+  .home-folder-card-site {
     transition: none;
   }
 }
@@ -1162,12 +1114,6 @@ body.watch-page footer {
   .watch-close {
     top: 0.75rem;
     right: 1rem;
-  }
-}
-
-@media (max-width: 1050px) {
-  .home-featured {
-    justify-self: center;
   }
 }
 
