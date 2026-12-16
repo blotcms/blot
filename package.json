@@ -75,7 +75,7 @@
     "moment-timezone": "0.5.35",
     "multiparty": "4.3.1",
     "mustache": "4.2.0",
-    "node-addon-api": "7.0.0",
+    "node-addon-api": "8.9.2",
     "node-fetch": "2.6.7",
     "node-gyp": "13.1.0",
     "node-schedule": "2.1.1",
