@@ -1,6 +1,6 @@
 var extname = require("path").extname;
 var fs = require("fs-extra");
-var sandbox = require("sandbox");
+var sandbox = require("../../sandbox");
 var validate = require("./validate");
 
 var thumbnails = require("./config").THUMBNAILS;

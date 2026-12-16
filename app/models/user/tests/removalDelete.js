@@ -3,12 +3,12 @@ describe("removal confirmRemoval and deleteAccount", function () {
   const providerCheck = require("../providerCheck");
   const subscriptionLifecycle = require("../subscriptionLifecycle");
   const key = require("../key");
-  const User = require("models/user");
-  const Blog = require("models/blog");
-  const client = require("models/client");
-  const config = require("config");
-  const Delete = require("dashboard/account/delete");
-  const Email = require("helper/email");
+  const User = require("..");
+  const Blog = require("../../blog");
+  const client = require("../../client");
+  const config = require("../../../config");
+  const Delete = require("../../../dashboard/account/delete");
+  const Email = require("../../../helper/email");
 
   const DAY = 24 * 60 * 60 * 1000;
   const MONTH = subscriptionLifecycle.ONE_MONTH_MS;

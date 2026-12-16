@@ -1,10 +1,10 @@
 const fs = require("fs").promises;
-const config = require("config");
-const sandbox = require("sandbox");
-const ensure = require("helper/ensure");
-const UID = require("helper/makeUid");
-const tempDir = require("helper/tempDir")();
-const nameFrom = require("helper/nameFrom");
+const config = require("../../../config");
+const sandbox = require("../../../sandbox");
+const ensure = require("../../ensure");
+const UID = require("../../makeUid");
+const tempDir = require("../../tempDir")();
+const nameFrom = require("../../nameFrom");
 const tidy = require("./tidy");
 const invalid = require("./invalid");
 

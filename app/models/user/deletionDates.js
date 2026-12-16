@@ -1,4 +1,4 @@
-var prettyDate = require("helper/prettyDate");
+var prettyDate = require("../../helper/prettyDate");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 
 // Required when used, so the warning's email module isn't loaded with

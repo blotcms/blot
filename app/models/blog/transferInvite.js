@@ -1,5 +1,5 @@
 var crypto = require("crypto");
-var client = require("models/client");
+var client = require("../client");
 var key = require("./key");
 
 // A transfer the owner has offered and the recipient hasn't accepted yet

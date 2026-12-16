@@ -1,6 +1,6 @@
 describe("dropbox setup revokePreviousToken", function () {
   const helperPath = require.resolve("../../routes/setup/revokePreviousToken");
-  const databasePath = require.resolve("clients/dropbox/database");
+  const databasePath = require.resolve("../../database");
   const sdkPath = require.resolve("dropbox");
   const originals = {};
   let revoked, others, failRevoke;

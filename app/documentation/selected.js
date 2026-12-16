@@ -1,4 +1,4 @@
-var titleFromSlug = require("helper/titleFromSlug");
+var titleFromSlug = require("../helper/titleFromSlug");
 
 var TITLES = {
   how: "Documentation",

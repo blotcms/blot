@@ -1,6 +1,6 @@
 const fs = require("fs");
 const vm = require("vm");
-const health = require("clients/health");
+const health = require("../../health");
 
 function load(account) {
   const module = { exports: {} };
@@ -20,7 +20,7 @@ function load(account) {
         };
       }
       if (name === "./database/error") return require("../database/error");
-      if (name === "clients/health") return require("clients/health");
+      if (name === "clients/health") return require("../../health");
       return require(name);
     },
   });

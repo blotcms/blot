@@ -1,4 +1,4 @@
-var config = require("config");
+var config = require("../config");
 
 var TIMEOUT_MS = 15000;
 

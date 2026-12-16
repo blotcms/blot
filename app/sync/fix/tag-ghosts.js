@@ -1,7 +1,7 @@
-var Tags = require("models/tags");
-var Entry = require("models/entry");
-var client = require("models/client");
-var entryKey = require("models/entry/key").entry;
+var Tags = require("../../models/tags");
+var Entry = require("../../models/entry");
+var client = require("../../models/client");
+var entryKey = require("../../models/entry/key").entry;
 
 // Resolves when the commands queued on multi have run. The callback is
 // still handed to multi.exec, as it always was: node-redis 6 does not call

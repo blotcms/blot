@@ -1,10 +1,10 @@
-var Blog = require("models/blog");
-var ensure = require("helper/ensure");
+var Blog = require("../blog");
+var ensure = require("../../helper/ensure");
 var debug = require("debug")("blot:entry:assign");
-var redis = require("models/client");
+var redis = require("../client");
 var pathIndex = require("../entries/pathIndex");
 var sweepExpiredDeleted = require("../entries/sweepExpiredDeleted");
-var clfdate = require("helper/clfdate");
+var clfdate = require("../../helper/clfdate");
 
 var model = require("./model");
 

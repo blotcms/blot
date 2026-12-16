@@ -1,14 +1,14 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const { join } = require("path");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const database = require("../database");
 const localState = require("../util/localState");
 const createDriveClient = require("../serviceAccount/createDriveClient");
 const CheckWeCanContinue = require("../util/checkWeCanContinue");
 const driveReaddir = require("./util/driveReaddir");
 const localReaddir = require("./util/localReaddir");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const statusPath = require("clients/util/statusPath");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const statusPath = require("../../util/statusPath");
 
 const truncateToSecond = require("./util/truncateToSecond");
 

@@ -1,7 +1,7 @@
-var client = require("models/client");
+var client = require("../client");
 var key = require("./key");
 var _ = require("lodash");
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var normalize = require("./normalize");
 var model = require("../entry/model");
 

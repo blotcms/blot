@@ -1,9 +1,9 @@
-var config = require("config");
-var Delete = require("dashboard/account/delete");
+var config = require("../../app/config");
+var Delete = require("../../app/dashboard/account/delete");
 var get = require("../get/user");
 var getConfirmation = require("../util/getConfirmation");
 var colors = require("colors");
-var Blog = require("models/blog");
+var Blog = require("../../app/models/blog");
 var each = require("../each/user");
 var moment = require("moment");
 

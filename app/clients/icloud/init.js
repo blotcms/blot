@@ -1,8 +1,8 @@
 const crypto = require("crypto");
-const Blog = require("models/blog");
-const clfdate = require("helper/clfdate");
-const drain = require("helper/drain");
-const email = require("helper/email");
+const Blog = require("../../models/blog");
+const clfdate = require("../../helper/clfdate");
+const drain = require("../../helper/drain");
+const email = require("../../helper/email");
 const monitorMacServerStats = require("./util/monitorMacServerStats");
 const macServerDown = require("./util/macServerDown");
 const resumeTransfers = require("./sync/resumeTransfers");
@@ -10,9 +10,9 @@ const database = require("./database");
 const getHealth = require("./getHealth");
 const { shouldSkipBackgroundSync } = require("./error");
 const validateBlog = require("./sync/validateBlog");
-const syncReport = require("clients/util/syncReport");
-const { exclusive, schedule } = require("clients/util/scheduleExclusive");
-const onceAtStartup = require("clients/util/onceAtStartup");
+const syncReport = require("../util/syncReport");
+const { exclusive, schedule } = require("../util/scheduleExclusive");
+const onceAtStartup = require("../util/onceAtStartup");
 
 const ONE_HOUR_IN_MS = 60 * 60 * 1000;
 

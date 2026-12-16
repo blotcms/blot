@@ -3,7 +3,7 @@ describe("listen", function () {
   const fs = require("fs");
   const os = require("os");
   const path = require("path");
-  const listen = require("helper/listen");
+  const listen = require("../listen");
 
   let servers, socket;
 

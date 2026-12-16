@@ -1,7 +1,7 @@
 describe("update", function () {
   var sync = require("../index");
-  var folder = require("storage/folder");
-  var build = require("build");
+  var folder = require("../../storage/folder");
+  var build = require("../../build");
 
   // Runs fn(syncFolder) while holding the blog's sync lock, then releases it.
   // Resolves to what fn resolves to.
@@ -23,7 +23,7 @@ describe("update", function () {
   }
 
   function getEntry(blogID, path) {
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
     return Entry.get(blogID, path);
   }
 
@@ -117,7 +117,7 @@ describe("update", function () {
   });
 
   it("re-syncs a file that changed while it was being processed", async function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
     const path = this.fake.path(".txt");
     const blogID = this.blog.id;
     const original = Entry.set;
@@ -167,7 +167,8 @@ describe("update", function () {
   });
 
   it("ignores oversized sources, removes their entries, and recovers after shrinking", async function () {
-    const limit = require("build/converters/post-source-size").MARKDOWN.bytes;
+    const limit = require("../../build/converters/post-source-size").MARKDOWN
+      .bytes;
     const entryPath = "/size-limit.md";
     const blogID = this.blog.id;
 
@@ -203,7 +204,8 @@ describe("update", function () {
   });
 
   it("flags the oversized source of a folder post, not the file that changed", async function () {
-    const limit = require("build/converters/post-source-size").MARKDOWN.bytes;
+    const limit = require("../../build/converters/post-source-size").MARKDOWN
+      .bytes;
     const blogID = this.blog.id;
 
     await withSync(blogID, async function (syncFolder) {
@@ -288,7 +290,7 @@ describe("update", function () {
   it("keeps the flags of every source a build reports", async function () {
     const entryPath = "/two-sources.md";
     const blogID = this.blog.id;
-    const buildFlags = require("build/flags");
+    const buildFlags = require("../../build/flags");
     const collect = buildFlags.collect;
 
     // The build's own DATE_INVALID, and an assets flag beside it

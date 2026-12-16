@@ -59,7 +59,7 @@ describe("scheduler prune-tmp", function () {
   });
 
   it("leaves the git store's cache alone", async function () {
-    const config = require("config");
+    const config = require("../../config");
     const saved = config.git_store.cache_directory;
 
     config.git_store.cache_directory = this.tmp + "/git-store";
@@ -85,7 +85,7 @@ describe("scheduler prune-tmp", function () {
   });
 
   it("leaves alone a directory which holds the git store's cache", async function () {
-    const config = require("config");
+    const config = require("../../config");
     const saved = config.git_store.cache_directory;
 
     config.git_store.cache_directory = this.tmp + "/cache/git-store";
@@ -230,7 +230,7 @@ describe("scheduler prune-tmp", function () {
     });
 
     it("leaves the content cache alone, which evicts its own entries", async function () {
-      const config = require("config");
+      const config = require("../../config");
       const directory = config.folder_cache.directory;
 
       config.folder_cache.directory = this.tmp + "/storage-folder-cache";
@@ -258,7 +258,7 @@ describe("scheduler prune-tmp", function () {
     });
 
     it("leaves alone a directory the content cache is configured inside", async function () {
-      const config = require("config");
+      const config = require("../../config");
       const directory = config.folder_cache.directory;
 
       config.folder_cache.directory = this.tmp + "/caches/folder";

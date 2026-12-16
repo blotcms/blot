@@ -1,6 +1,6 @@
 var set = require("./set");
-var clfdate = require("helper/clfdate");
-var { isRedisUnavailableError } = require("helper/redisUnavailable");
+var clfdate = require("../../helper/clfdate");
+var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
 // Render caches are keyed on the blog's cacheID and never expire, so a bump
 // rejected because Redis is unavailable (or frozen for a host cutover) would

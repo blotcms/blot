@@ -1,4 +1,4 @@
-var Blog = require("models/blog");
+var Blog = require("../../app/models/blog");
 var getConfirmation = require("../util/getConfirmation");
 
 // A failed lookup counts as no match

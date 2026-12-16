@@ -1,8 +1,8 @@
-var config = require("config");
-var ensure = require("helper/ensure");
-var pathNormalizer = require("helper/pathNormalizer");
-var hashFile = require("helper/hashFile");
-var sha1File = require("helper/transformer/hash");
+var config = require("../../config");
+var ensure = require("../../helper/ensure");
+var pathNormalizer = require("../../helper/pathNormalizer");
+var hashFile = require("../../helper/hashFile");
+var sha1File = require("../../helper/transformer/hash");
 var fs = require("fs-extra");
 var crypto = require("crypto");
 var { randomUUID: uuid } = require("crypto");
@@ -13,8 +13,8 @@ var s3 = require("../s3");
 var sendObject = require("../sendObject");
 var contentTypeFor = require("../contentType");
 var { walkLocal, createPool, FOLDER_STAGING_DIRECTORY } = require("../util");
-var File = require("models/file");
-var purgeQueue = require("cdn/purgeQueue");
+var File = require("../../models/file");
+var purgeQueue = require("../../cdn/purgeQueue");
 var contentCache = require("./cache");
 var { NotFoundError } = require("./errors");
 

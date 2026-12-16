@@ -1,4 +1,4 @@
-var Entry = require("models/entry");
+var Entry = require("../../models/entry");
 var Preview = require("./preview");
 var isDraft = require("./drafts").isDraft;
 var dependents = require("./dependents");

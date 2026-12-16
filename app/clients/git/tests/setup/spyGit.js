@@ -20,7 +20,7 @@
 var fs = require("fs-extra");
 var path = require("path");
 var childProcess = require("child_process");
-var tempDir = require("helper/tempDir");
+var tempDir = require("../../../../helper/tempDir");
 
 var SCRIPT = [
   "#!/bin/sh",

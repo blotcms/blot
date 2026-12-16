@@ -1,8 +1,8 @@
 var debug = require("debug")("blot:clients:dropbox:remove");
 var loadClient = require("./util/loadClient");
 var join = require("path").join;
-var folder = require("storage/folder");
-var guard = require("storage/folder/guard");
+var folder = require("../../storage/folder");
+var guard = require("../../storage/folder/guard");
 var retry = require("./util/retry");
 var persistError = require("./util/persistError");
 var { SOURCES } = require("./util/classifyError");

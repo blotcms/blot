@@ -1,6 +1,6 @@
 var extend = require("../extend");
-var prettyDate = require("helper/prettyDate");
-var prettyPrice = require("helper/prettyPrice");
+var prettyDate = require("../../../helper/prettyDate");
+var prettyPrice = require("../../../helper/prettyPrice");
 
 describe("user extend", function () {
   function createUser(overrides) {

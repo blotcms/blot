@@ -1,5 +1,5 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
 var Key = require("./key");
 
 var MAX_404s = 500;

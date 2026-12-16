@@ -6,8 +6,8 @@
 //   node scripts/blog/export-settings <blog ID>
 
 // Blog.get rather than scripts/get/blog, which mints a dashboard login token
-var Blog = require("models/blog");
-var scheme = require("models/blog/scheme");
+var Blog = require("../../app/models/blog");
+var scheme = require("../../app/models/blog/scheme");
 
 var EXCLUDED = [
   "handle",

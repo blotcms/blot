@@ -1,16 +1,16 @@
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var time = require("helper/time");
+var folder = require("../../../storage/folder");
+var ensure = require("../../../helper/ensure");
+var time = require("../../../helper/time");
 var extname = require("path").extname;
 
 var layout = require("./layout");
 var convert = require("./convert");
-var extractMetadata = require("build/metadata");
+var extractMetadata = require("../../metadata");
 var yaml = require("yaml");
 var extractBibAndCSL = require("./extractBibAndCSL");
 var linebreaks = require("./linebreaks");
-var postSourceSize = require("build/converters/post-source-size");
-var folderStat = require("build/converters/folderStat");
+var postSourceSize = require("../post-source-size");
+var folderStat = require("../folderStat");
 
 function is(path) {
   return (

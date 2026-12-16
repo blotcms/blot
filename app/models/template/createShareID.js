@@ -1,5 +1,5 @@
 var key = require("./key");
-var client = require("models/client");
+var client = require("../client");
 var getMetadata = require("./getMetadata");
 var setMetadata = require("./setMetadata");
 var { v4: uuid } = require("uuid");

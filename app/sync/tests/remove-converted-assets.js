@@ -1,10 +1,10 @@
 describe("sync removing a converted file", function () {
   var sync = require("../index");
-  var assets = require("storage/assets");
-  var folder = require("storage/folder");
-  var hash = require("helper/hash");
-  var client = require("models/client");
-  var Keys = require("helper/transformer/keys");
+  var assets = require("../../storage/assets");
+  var folder = require("../../storage/folder");
+  var hash = require("../../helper/hash");
+  var client = require("../../models/client");
+  var Keys = require("../../helper/transformer/keys");
 
   global.test.blog();
 

@@ -1,11 +1,11 @@
 describe("github api", function () {
   const crypto = require("crypto");
   const nock = require("nock");
-  const config = require("config");
-  const appJWT = require("clients/github/api/jwt");
-  const request = require("clients/github/api/request");
-  const tokens = require("clients/github/api/tokens");
-  const api = require("clients/github/api");
+  const config = require("../../../config");
+  const appJWT = require("../api/jwt");
+  const request = require("../api/request");
+  const tokens = require("../api/tokens");
+  const api = require("../api");
 
   const API = "https://api.github.com";
 

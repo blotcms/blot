@@ -1,6 +1,6 @@
 describe("helper/lock once", function () {
-  const lock = require("helper/lock");
-  const client = require("models/client");
+  const lock = require("..");
+  const client = require("../../../models/client");
   const { randomUUID } = require("crypto");
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

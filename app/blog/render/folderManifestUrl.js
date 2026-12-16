@@ -3,7 +3,9 @@ const { folderUrl } = require("./replaceFolderLinks/folderFile");
 const { pathPartOf, encodeFolderPath } = require("./replaceFolderLinks/shared");
 const blogHosts = require("../lib/blogHosts");
 const { staticSuffix } = require("../lib/staticVersion");
-const { mapFolderLocals } = require("models/template/util/resolveFolderLinks");
+const {
+  mapFolderLocals,
+} = require("../../models/template/util/resolveFolderLinks");
 
 // The versioned CDN URL for a file in the blog's folder, from the template's
 // CDN manifest (see models/template/util/updateCdnManifest), or null if the

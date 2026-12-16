@@ -1,15 +1,15 @@
-var config = require("config");
-var stripe = require("helper/stripe");
+var config = require("../../config");
+var stripe = require("../../helper/stripe");
 var Express = require("express");
 var Account = new Express.Router();
 var logout = require("./util/logout");
-const prettyPrice = require("helper/prettyPrice");
+const prettyPrice = require("../../helper/prettyPrice");
 const { LRUCache } = require("lru-cache");
-const Email = require("helper/email");
-const { errorHandler } = require("dashboard/util/message");
+const Email = require("../../helper/email");
+const { errorHandler } = require("../util/message");
 const paymentHistory = require("./util/paymentHistory");
-const deletionDates = require("models/user/deletionDates");
-const User = require("models/user");
+const deletionDates = require("../../models/user/deletionDates");
+const User = require("../../models/user");
 
 const BREADCRUMBS = {
   "pay-subscription": "Subscription overdue",
@@ -123,7 +123,7 @@ Account.use("/:section/:subsection", function (req, res, next) {
 // restart, export or delete until Blot deletes it (dashboard/util/load-user)
 Account.get(
   "/export",
-  require("dashboard/util/load-blogs").basic,
+  require("../util/load-blogs").basic,
   async function (req, res, next) {
     // Once warned, the account is deleted on the date the warning gave
     if (res.locals.closedAccount) {
@@ -152,8 +152,8 @@ Account.use("/subscription", require("./subscription"));
 Account.use("/pay-subscription", require("./pay-subscription"));
 Account.use("/payments", require("./payments"));
 
-const { updateSubscription } = require("dashboard/webhooks/paypal_webhook");
-const plans = require("models/plans");
+const { updateSubscription } = require("../webhooks/paypal_webhook");
+const plans = require("../../models/plans");
 
 Account.get("/delete-blog-paypal", function (req, res) {
   res.locals.paypal_client_id = config.paypal.client_id;
@@ -188,7 +188,7 @@ Account.post("/log-out", logout, function (req, res) {
 Account.use(function (err, req, res, next) {
   if (req.method === "GET") {
     console.log(err, err.trace);
-    require("dashboard/util/render-error")(err, req, res);
+    require("../util/render-error")(err, req, res);
   } else if (req.method === "POST") {
     return errorHandler(err, req, res, next);
   } else {

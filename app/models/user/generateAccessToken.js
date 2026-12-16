@@ -1,6 +1,6 @@
 var crypto = require("crypto");
 var { promisify } = require("util");
-var client = require("models/client");
+var client = require("../client");
 var key = require("./key");
 
 var randomBytes = promisify(crypto.randomBytes);

@@ -2,10 +2,10 @@
 // key.sortMember): the order itself, how every writer keeps them complete,
 // and checkSorts, which finds and rebuilds the ones that are not
 describe("models/file sorted sets", function () {
-  var File = require("models/file");
-  var key = require("models/file/key");
-  var client = require("models/client");
-  var alphanum = require("helper/alphanum");
+  var File = require("..");
+  var key = require("../key");
+  var client = require("../../client");
+  var alphanum = require("../../../helper/alphanum");
 
   global.test.blog();
 

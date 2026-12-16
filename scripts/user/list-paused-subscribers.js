@@ -6,7 +6,7 @@
 // Usage: node scripts/user/list-paused-subscribers.js
 
 var each = require("../each/user");
-var Blog = require("models/blog");
+var Blog = require("../../app/models/blog");
 
 var found = [];
 

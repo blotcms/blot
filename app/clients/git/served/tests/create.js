@@ -2,21 +2,21 @@
 // through storage/folder alone, becomes the first commit in the store, and a
 // user can clone it, push and have Blot sync.
 describe("git store: new-folder setup", function () {
-  require("clients/git/tests/setup")({ setClientToGit: false, clone: false });
+  require("../../tests/setup")({ setClientToGit: false, clone: false });
 
   var fs = require("fs-extra");
   var util = require("util");
   var childProcess = require("child_process");
-  var storage = require("storage/folder");
-  var folder = require("clients/git/tests/setup/folder");
-  var Client = require("clients/git/tests/setup/client");
-  var database = require("clients/git/database");
-  var context = require("clients/git/served/context");
+  var storage = require("../../../../storage/folder");
+  var folder = require("../../tests/setup/folder");
+  var Client = require("../../tests/setup/client");
+  var database = require("../../database");
+  var context = require("../context");
   var setClientToGit = util.promisify(
-    require("clients/git/tests/setup/setClientToGit")
+    require("../../tests/setup/setClientToGit")
   );
-  var { manifest } = require("clients/git/store");
-  var { verifyImport } = require("clients/git/store/import");
+  var { manifest } = require("../../store");
+  var { verifyImport } = require("../../store/import");
 
   async function connect(ctx) {
     ctx.repoUrl = await setClientToGit(ctx.user, ctx.blog, ctx.server.port);
@@ -146,7 +146,7 @@ describe("git store: new-folder setup", function () {
       log: function () {},
     };
 
-    var err = await require("clients/git/served/create")(this.blog, stub, {
+    var err = await require("../create")(this.blog, stub, {
       beforeSave: async function () {
         controller.abort(
           Object.assign(new Error("Sync cancelled: disconnect"), {
@@ -220,7 +220,7 @@ describe("git store: new-folder setup", function () {
     var local = await connect(this);
     var master = await local.remoteHead();
 
-    var again = await require("clients/git/create")(this.blog).then(
+    var again = await require("../../create")(this.blog).then(
       () => null,
       (err) => err
     );

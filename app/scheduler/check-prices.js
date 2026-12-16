@@ -12,10 +12,10 @@
 // sending email:
 //   NODE_PATH=app node app/scheduler/check-prices.js --all
 const fetch = require("node-fetch");
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
+const email = require("../helper/email");
+const clfdate = require("../helper/clfdate");
 const prices = require("../../config/billing/prices");
-const plans = require("models/plans");
+const plans = require("../models/plans");
 
 // A fixed, trusted URL that Blot asks for itself, so it is fetched directly
 // rather than through the sandbox, which is for URLs people give Blot

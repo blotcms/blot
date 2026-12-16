@@ -1,11 +1,11 @@
 var debug = require("debug")("blot:entry:build:plugins:images");
-var sandbox = require("sandbox");
-var ensure = require("helper/ensure");
-var tempDir = require("helper/tempDir")();
+var sandbox = require("../../../sandbox");
+var ensure = require("../../../helper/ensure");
+var tempDir = require("../../../helper/tempDir")();
 var fs = require("fs-extra");
 var { v4: uuid } = require("uuid");
 var extname = require("path").extname;
-var hashBuffer = require("helper/transformer/hash").buffer;
+var hashBuffer = require("../../../helper/transformer/hash").buffer;
 
 // We don't do .gif because sharp cannot handle animated
 // gifs at the moment. Perhaps in future...

@@ -1,7 +1,7 @@
 describe("rebuild when Redis is unavailable", function () {
-  var Entry = require("models/entry");
+  var Entry = require("../../models/entry");
   var { SimpleError } = require("redis");
-  var { isRedisUnavailableError } = require("helper/redisUnavailable");
+  var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
   global.test.timeout(15 * 1000);
 
@@ -69,7 +69,7 @@ describe("rebuild when Redis is unavailable", function () {
   });
 
   it("carries on past a path update rejects outright", async function () {
-    var storage = require("storage/folder");
+    var storage = require("../../storage/folder");
     var realStat = storage.stat;
     var broken = "/Broken.txt";
     var fine = "/Fine.txt";

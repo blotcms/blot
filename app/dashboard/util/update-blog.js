@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 
 module.exports = async (blogID, updates) => {
   let changes;

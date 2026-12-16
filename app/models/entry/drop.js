@@ -1,9 +1,9 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 
 var set = require("./set");
 var get = require("./get");
 var isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 function sanitize(entry) {
   var now = Date.now();

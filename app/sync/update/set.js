@@ -1,23 +1,23 @@
 var dependents = require("./dependents");
-var Entry = require("models/entry");
+var Entry = require("../../models/entry");
 var Preview = require("./preview");
 var isPreview = require("./drafts").isPreview;
 var isDraft = require("./drafts").isDraft;
 var TOO_LARGE = "TOO_LARGE";
-var isHidden = require("build/prepare/isHidden");
-var build = require("build");
-var pathNormalizer = require("helper/pathNormalizer");
-var makeSlug = require("helper/makeSlug");
+var isHidden = require("../../build/prepare/isHidden");
+var build = require("../../build");
+var pathNormalizer = require("../../helper/pathNormalizer");
+var makeSlug = require("../../helper/makeSlug");
 var path = require("path");
-var folder = require("storage/folder");
-var postSourceSize = require("build/converters/post-source-size");
-var buildFlags = require("build/flags");
+var folder = require("../../storage/folder");
+var postSourceSize = require("../../build/converters/post-source-size");
+var buildFlags = require("../../build/flags");
 var stalledBuilds = require("./stalledBuilds");
 var storeBuildFlags = require("./storeBuildFlags");
 var isUnsafeFolderPostPreview = require("./isUnsafeFolderPostPreview");
 var folderPostSourceFolder = require("./folderPostSourceFolder");
 var isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 var basename = (path.posix || path).basename;
 

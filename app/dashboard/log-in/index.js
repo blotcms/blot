@@ -10,7 +10,7 @@ var checkTotp = require("./checkTotp");
 var rateLimitTotp = require("./rateLimitTotp");
 var pendingTotp = require("./pendingTotp");
 var errorHandler = require("./errorHandler");
-var { redisUnavailableHandler } = require("helper/redisUnavailable");
+var { redisUnavailableHandler } = require("../../helper/redisUnavailable");
 var redirect = require("./redirect");
 
 var form = new Express.Router();

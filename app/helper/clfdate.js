@@ -1,4 +1,4 @@
-const CONTAINER_NAME = require("config").container;
+const CONTAINER_NAME = require("../config").container;
 
 var CLF_MONTH = [
   "Jan",

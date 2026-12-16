@@ -1,5 +1,5 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
 var key = require("./key");
 
 // Resolves to the number of URLs removed

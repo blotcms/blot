@@ -4,7 +4,7 @@ describe("template", function () {
   const setView = require("../index").setView;
   const setMetadata = require("../index").setMetadata;
 
-  const folder = require("storage/folder");
+  const folder = require("../../../storage/folder");
 
   require("./setup")({ createTemplate: true });
 

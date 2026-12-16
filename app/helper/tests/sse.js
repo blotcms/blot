@@ -1,8 +1,8 @@
 const EventEmitter = require("events");
 
 describe("sse", function () {
-  const ssePath = require.resolve("helper/sse");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
+  const ssePath = require.resolve("../sse");
+  const subscriberPath = require.resolve("../redisSubscriber");
   let originalSubscriber;
 
   function mockSubscriber(exports) {
@@ -40,7 +40,7 @@ describe("sse", function () {
         res.write = jasmine.createSpy("write");
         res.flushHeaders = jasmine.createSpy("flushHeaders");
         res.end = jasmine.createSpy("end");
-        require("helper/sse")({
+        require("../sse")({
           channel: function () {
             return "test";
           },
@@ -77,7 +77,7 @@ describe("sse", function () {
     res.write = jasmine.createSpy("write");
     res.flushHeaders = jasmine.createSpy("flushHeaders");
     res.end = jasmine.createSpy("end");
-    require("helper/sse")({
+    require("../sse")({
       channel: function () {
         return "test";
       },
@@ -95,7 +95,7 @@ describe("sse", function () {
     mockSubscriber(function () {
       return { cleanup: function () {}, setupPromise: Promise.resolve() };
     });
-    const sse = require("helper/sse");
+    const sse = require("../sse");
     expect(sse.HEARTBEAT_INTERVAL_MS).toBe(10000);
   });
 });

@@ -1,5 +1,5 @@
-var User = require("models/user");
-var Blog = require("models/blog");
+var User = require("../../app/models/user");
+var Blog = require("../../app/models/blog");
 var parseUrl = require("url").parse;
 
 // A failed lookup has always counted as "no match" here, so its error is

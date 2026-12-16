@@ -1,5 +1,5 @@
 describe("pathNormalizer", function () {
-  const pathNormalizer = require("helper/pathNormalizer");
+  const pathNormalizer = require("../pathNormalizer");
   const is = require("./util/is")(pathNormalizer);
 
   it("works", function () {

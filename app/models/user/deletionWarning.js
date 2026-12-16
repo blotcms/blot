@@ -1,6 +1,6 @@
-var client = require("models/client");
-var email = require("helper/email");
-var prettyDate = require("helper/prettyDate");
+var client = require("../client");
+var email = require("../../helper/email");
+var prettyDate = require("../../helper/prettyDate");
 var key = require("./key");
 
 var DAY_MS = 24 * 60 * 60 * 1000;

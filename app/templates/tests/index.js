@@ -1,5 +1,5 @@
 describe("Templates", function () {
-  const config = require("config");
+  const config = require("../../config");
 
   // Set timeout to 5 minutes
   global.test.timeout(5 * 60 * 1000);

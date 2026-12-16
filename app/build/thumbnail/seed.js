@@ -1,5 +1,5 @@
-var Transformer = require("helper/transformer");
-var assets = require("storage/assets");
+var Transformer = require("../../helper/transformer");
+var assets = require("../../storage/assets");
 var Transform = require("./transform");
 var Create = require("./create");
 var debug = require("debug")("blot:entry:build:thumbnail:seed");

@@ -1,4 +1,4 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var makeID = require("./util/makeID");
 var setMetadata = require("./setMetadata");
 

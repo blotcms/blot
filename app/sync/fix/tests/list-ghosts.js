@@ -1,8 +1,8 @@
 describe("sync/fix/list-ghosts", function () {
-  var Entry = require("models/entry");
-  var Entries = require("models/entries");
-  var client = require("models/client");
-  var entryKey = require("models/entry/key").entry;
+  var Entry = require("../../../models/entry");
+  var Entries = require("../../../models/entries");
+  var client = require("../../../models/client");
+  var entryKey = require("../../../models/entry/key").entry;
   var fixListGhosts = require("../list-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either

@@ -4,9 +4,9 @@ describe("image", function () {
   var image = require("./index");
   var cheerio = require("cheerio");
   var fs = require("fs-extra");
-  var folder = require("storage/folder");
-  var config = require("config");
-  var assets = require("storage/assets");
+  var folder = require("../../../storage/folder");
+  var config = require("../../../config");
+  var assets = require("../../../storage/assets");
   var crypto = require("crypto");
   var sharp = require("sharp");
 
@@ -268,7 +268,7 @@ describe("image", function () {
   });
 
   it("makes thumbnails from cached images with long escaped URLs", async function () {
-    var thumbnail = require("build/thumbnail");
+    var thumbnail = require("../../thumbnail");
     var name = new Array(31).join("说") + ".png";
     var html = '<img src="/' + encodeURIComponent(name) + '">';
 

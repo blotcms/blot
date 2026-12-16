@@ -1,7 +1,7 @@
 var Express = require("express");
 var setup = require("./setup");
 var disconnect = require("./disconnect");
-var setClient = require("clients/util/setClient");
+var setClient = require("../util/setClient");
 
 // It's important this is an Express router
 // and not an Express app for reasons unknown

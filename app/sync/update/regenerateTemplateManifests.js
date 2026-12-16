@@ -1,6 +1,6 @@
-var client = require("models/client");
-var key = require("models/template/key");
-var updateCdnManifest = require("models/template/util/updateCdnManifest");
+var client = require("../../models/client");
+var key = require("../../models/template/key");
+var updateCdnManifest = require("../../models/template/util/updateCdnManifest");
 
 // Regenerates the CDN manifest of each template that rebuildDependents marked
 // as pending during this sync, once each however many of its files changed.

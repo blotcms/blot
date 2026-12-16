@@ -1,6 +1,6 @@
 describe("dropbox createFolder moveExistingFiles", function () {
   const createFolderPath = require.resolve("../../routes/setup/createFolder");
-  const syncPath = require.resolve("sync");
+  const syncPath = require.resolve("../../../../sync");
 
   let originalSync;
 

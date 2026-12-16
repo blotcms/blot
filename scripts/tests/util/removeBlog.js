@@ -1,4 +1,4 @@
-var Blog = require("models/blog");
+var Blog = require("../../../app/models/blog");
 
 module.exports = function (done) {
   if (!this.blog || !this.blog.id) return done();

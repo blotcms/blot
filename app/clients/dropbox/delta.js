@@ -2,10 +2,10 @@ const debug = require("debug")("blot:clients:dropbox:delta");
 const retry = require("./util/retry");
 const waitForErrorTimeout = require("./util/waitForErrorTimeout");
 const isDotfileOrDotfolder = require("./util/constants").isDotfileOrDotfolder;
-const folder = require("storage/folder");
-const pathNormalizer = require("helper/pathNormalizer");
+const folder = require("../../storage/folder");
+const pathNormalizer = require("../../helper/pathNormalizer");
 const Path = require("path");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 const prefix = () => clfdate() + " Dropbox: Delta: ";
 

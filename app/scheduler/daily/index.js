@@ -1,5 +1,5 @@
-var Email = require("helper/email");
-var clfdate = require("helper/clfdate");
+var Email = require("../../helper/email");
+var clfdate = require("../../helper/clfdate");
 
 async function main() {
   var view = {};

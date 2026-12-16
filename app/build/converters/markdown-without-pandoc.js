@@ -1,15 +1,15 @@
 // This is used when people are running the server
 // locally on a machine without pandoc – it's useful
 // for developers who want to contribute
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const { marked } = require("marked");
 const extname = require("path").extname;
 const cheerio = require("cheerio");
 const {
   normalizeLiteralDollarMath,
-} = require("build/math/normalizeLiteralDollars");
-const postSourceSize = require("build/converters/post-source-size");
-const folderStat = require("build/converters/folderStat");
+} = require("../math/normalizeLiteralDollars");
+const postSourceSize = require("./post-source-size");
+const folderStat = require("./folderStat");
 
 async function read(blog, path) {
   const stat = await folderStat(blog.id, path);

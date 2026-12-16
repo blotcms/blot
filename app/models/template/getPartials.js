@@ -1,6 +1,6 @@
 var getView = require("./getView");
 var isReadme = require("./util/isReadme");
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var parseTemplate = require("./parseTemplate");
 var mergeRetrieve = require("./util/mergeRetrieve");
 var {

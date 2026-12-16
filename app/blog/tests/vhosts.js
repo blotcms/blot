@@ -1,6 +1,6 @@
 describe("blog server vhosts", function () {
   var vhosts = require("../middleware/vhosts");
-  var config = require("config");
+  var config = require("../../config");
 
   it("extracts a blot domain", function (done) {
     var ctx = this;

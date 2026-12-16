@@ -2,7 +2,7 @@ var fs = require("fs-extra");
 var parseXMLAsync = require("util").promisify(require("xml2js").parseString);
 var colors = require("colors/safe");
 var Item = require("./item");
-var helper = require("dashboard/site/import/helper");
+var helper = require("../../helper");
 
 async function main(sourceFile, outputDirectory, status, options) {
   fs.emptyDirSync(outputDirectory);

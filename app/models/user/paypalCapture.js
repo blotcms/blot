@@ -1,5 +1,5 @@
-var client = require("models/client");
-var paypalAPI = require("helper/paypal");
+var client = require("../client");
+var paypalAPI = require("../../helper/paypal");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var key = require("./key");
 
@@ -244,7 +244,7 @@ async function payLocked(user, id, now) {
     );
 
   try {
-    await require("helper/email").PAYPAL_ACTIVATION_FAILED(user.uid, {
+    await require("../../helper/email").PAYPAL_ACTIVATION_FAILED(user.uid, {
       subscriptionID: id,
       captured: captured,
     });

@@ -82,7 +82,7 @@ describe("dateStamp", function () {
     });
 
     it("applies the same time-of-day logic to a date parsed from YAML front matter", function () {
-      const Metadata = require("build/metadata");
+      const Metadata = require("../../../metadata");
       const { metadata } = Metadata(
         "---\ndate: 12/12/2025\ntitle: Hello\n---\nBody text"
       );
@@ -94,7 +94,7 @@ describe("dateStamp", function () {
     });
 
     it("does not override a time already encoded in YAML front matter", function () {
-      const Metadata = require("build/metadata");
+      const Metadata = require("../../../metadata");
       const { metadata } = Metadata(
         "---\ndate: 2025-12-12T09:15:00Z\ntitle: Hello\n---\nBody text"
       );

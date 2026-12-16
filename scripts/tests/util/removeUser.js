@@ -1,5 +1,5 @@
 module.exports = function (done) {
-  var User = require("models/user");
+  var User = require("../../../app/models/user");
   if (!this.user || !this.user.uid) {
     return done();
   }

@@ -1,4 +1,4 @@
-var User = require("models/user");
+var User = require("../../models/user");
 var authenticate = require("./authenticate");
 
 // Signs the user in once every step is done and resolves with where to go

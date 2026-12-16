@@ -1,7 +1,7 @@
 describe("onedrive subscriptions", function () {
   const require_ = (id) => require.cache[require.resolve(id)];
-  const graphPath = require.resolve("clients/onedrive/util/graph");
-  const subscriptionsPath = require.resolve("clients/onedrive/subscriptions");
+  const graphPath = require.resolve("../util/graph");
+  const subscriptionsPath = require.resolve("../subscriptions");
 
   const DAY = 24 * 60 * 60 * 1000;
 
@@ -14,7 +14,7 @@ describe("onedrive subscriptions", function () {
   let blogs;
 
   beforeEach(function () {
-    database = require("clients/onedrive/database");
+    database = require("../database");
     requests = [];
     failures = {};
     stored = {};
@@ -73,7 +73,7 @@ describe("onedrive subscriptions", function () {
       },
     };
     delete require.cache[subscriptionsPath];
-    subscriptions = require("clients/onedrive/subscriptions");
+    subscriptions = require("../subscriptions");
   });
 
   afterEach(function () {

@@ -1,7 +1,7 @@
 var getConfirmation = require("../util/getConfirmation");
-var Blog = require("models/blog");
-var User = require("models/user");
-var validate = require("models/blog/validate/handle");
+var Blog = require("../../app/models/blog");
+var User = require("../../app/models/user");
+var validate = require("../../app/models/blog/validate/handle");
 var access = require("./access");
 
 if (require.main === module) {

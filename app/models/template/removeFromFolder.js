@@ -1,6 +1,6 @@
 var joinpath = require("path").join;
 var isOwner = require("./isOwner");
-var blogFolder = require("clients/folder");
+var blogFolder = require("../../clients/folder");
 var getAllViews = require("./getAllViews");
 var determineTemplateFolder = require("./determineTemplateFolder");
 var withFolderLock = require("./withFolderLock");

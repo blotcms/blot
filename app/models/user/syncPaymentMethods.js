@@ -1,4 +1,4 @@
-var stripeClients = require("helper/stripe");
+var stripeClients = require("../../helper/stripe");
 var set = require("./set");
 
 // The Stripe client (see helper/stripe), or null when Stripe isn't

@@ -1,6 +1,6 @@
 describe("sandbox ico", function () {
   const sharp = require("sharp");
-  const toIco = require("sandbox/jobs/ico");
+  const toIco = require("../jobs/ico");
 
   const png = (size) =>
     sharp({

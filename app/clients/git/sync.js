@@ -1,5 +1,5 @@
-var Sync = require("sync");
-var Blog = require("models/blog");
+var Sync = require("../../sync");
+var Blog = require("../../models/blog");
 
 // Brings the blog folder to master in the git store (served/sync.js), inside
 // the sync's folder lock, and passes the changed paths to Blot. The commit

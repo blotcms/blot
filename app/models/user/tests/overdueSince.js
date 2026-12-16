@@ -1,5 +1,5 @@
 describe("user overdueSince", function () {
-  var stripeClients = require("helper/stripe");
+  var stripeClients = require("../../../helper/stripe");
   var overdueSince = require("../overdueSince");
   var removal = require("../removal");
 

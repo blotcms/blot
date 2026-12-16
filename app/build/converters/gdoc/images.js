@@ -1,8 +1,8 @@
-const Transformer = require("helper/transformer");
+const Transformer = require("../../../helper/transformer");
 const { extname } = require("path");
-const hash = require("helper/hash");
-const assets = require("storage/assets");
-const sandbox = require("sandbox");
+const hash = require("../../../helper/hash");
+const assets = require("../../../storage/assets");
+const sandbox = require("../../../sandbox");
 const mime = require("mime-types");
 
 async function processImages(blogID, docPath, $) {

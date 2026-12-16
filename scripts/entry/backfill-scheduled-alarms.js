@@ -5,7 +5,7 @@
 //
 // Usage: node scripts/entry/backfill-scheduled-alarms.js
 
-const { reconcile } = require("models/entry/scheduled");
+const { reconcile } = require("../../app/models/entry/scheduled");
 
 reconcile()
   .then((counts) => {

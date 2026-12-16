@@ -12,8 +12,8 @@ describe("git client aborted requests", function () {
   var crypto = require("crypto");
   var childProcess = require("child_process");
   var spawn = childProcess.spawn;
-  var limiter = require("clients/git/limiter");
-  var context = require("clients/git/served/context");
+  var limiter = require("../limiter");
+  var context = require("../served/context");
 
   // A client dropping its connection part way through a request once threw an
   // unhandled 'error' event, which killed the whole process (and every other

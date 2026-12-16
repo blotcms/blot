@@ -2,8 +2,8 @@
 // syncs again still gets them (sync/dependentsAlarm.js)
 describe("sync dependents alarm", function () {
   const sync = require("../index");
-  const Entry = require("models/entry");
-  const client = require("models/client");
+  const Entry = require("../../models/entry");
+  const client = require("../../models/client");
   const sharp = require("sharp");
   const dependents = require("../update/dependents");
   const dependentsAlarm = require("../dependentsAlarm");

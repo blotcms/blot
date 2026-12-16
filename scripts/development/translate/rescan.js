@@ -14,9 +14,9 @@
 
 const { posix } = require("path");
 
-const sync = require("sync");
-const folder = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const sync = require("../../../app/sync");
+const folder = require("../../../app/storage/folder");
+const shouldIgnoreFile = require("../../../app/clients/util/shouldIgnoreFile");
 
 // Directories that never contain entries. Templates are built by
 // buildFromFolder on sync release, and .verification / .git are ours.
@@ -65,7 +65,7 @@ async function rescanWithRetry(blogID) {
     try {
       // Content the maintainer dropped into the Local client's source directory
       // reaches the folder first (the watcher ignores what it didn't see)
-      await require("clients/local/setup").reconcileSource(blogID);
+      await require("../../../app/clients/local/setup").reconcileSource(blogID);
       return await rescanOnce(blogID);
     } catch (err) {
       lastError = err;

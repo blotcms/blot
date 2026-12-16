@@ -5,10 +5,10 @@ describe("git client remove", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var remove = require("clients/git/remove");
-  var write = require("clients/git/write");
-  var context = require("clients/git/served/context");
-  var removeRepo = require("clients/git/store/remove");
+  var remove = require("../remove");
+  var write = require("../write");
+  var context = require("../served/context");
+  var removeRepo = require("../store/remove");
   var Git = require("./setup/git");
   var fs = require("fs-extra");
 

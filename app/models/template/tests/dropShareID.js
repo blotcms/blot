@@ -3,7 +3,7 @@ describe("template", function () {
 
   var createShareID = require("../index").createShareID;
   var dropShareID = require("../index").dropShareID;
-  var client = require("models/client");
+  var client = require("../../client");
 
   it("dropShareID works", async function () {
     var test = this;

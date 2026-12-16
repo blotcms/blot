@@ -1,10 +1,10 @@
 describe("models/discover", function () {
   const sharp = require("sharp");
-  const config = require("config");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const assets = require("storage/assets");
-  const Discover = require("models/discover");
+  const config = require("../../../config");
+  const Blog = require("../../blog");
+  const Entry = require("../../entry");
+  const assets = require("../../../storage/assets");
+  const Discover = require("..");
 
   global.test.blog();
 
@@ -77,7 +77,7 @@ describe("models/discover", function () {
   });
 
   it("shows the last week as time ago and older dates in full", function () {
-    const { formatDate } = require("models/discover/list");
+    const { formatDate } = require("../list");
     const now = Date.UTC(2026, 10, 19, 12);
     const hour = 60 * 60 * 1000;
 
@@ -154,8 +154,8 @@ describe("models/discover", function () {
   });
 
   it("shows the posts of a site made before the Discover setting", async function () {
-    const client = require("models/client");
-    const key = require("models/blog/key");
+    const client = require("../../client");
+    const key = require("../../blog/key");
     const blogID = this.blog.id;
     const post = await entry(blogID, "/old.txt", { html: "<p>Hello</p>" });
 
@@ -168,7 +168,7 @@ describe("models/discover", function () {
   });
 
   it("offers a photo from the blog's folder, such as an image post's, and shows it", async function () {
-    const folder = require("storage/folder");
+    const folder = require("../../../storage/folder");
     const blogID = this.blog.id;
     const data = await sharp({
       create: { width: 1600, height: 1000, channels: 3, background: "#996633" },

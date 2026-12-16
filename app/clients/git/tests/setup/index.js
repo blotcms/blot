@@ -21,16 +21,16 @@
 module.exports = function setup(options) {
   options = options || {};
 
-  var config = require("config");
-  var disconnect = require("clients/git/disconnect");
-  var context = require("clients/git/served/context");
-  var upkeep = require("clients/git/served/upkeep");
-  var removal = require("clients/git/served/remove");
-  var { createMemoryStore } = require("clients/git/store");
+  var config = require("../../../../config");
+  var disconnect = require("../../disconnect");
+  var context = require("../../served/context");
+  var upkeep = require("../../served/upkeep");
+  var removal = require("../../served/remove");
+  var { createMemoryStore } = require("../../store");
   var Express = require("express");
   var fs = require("fs-extra");
   var path = require("path");
-  var tempDir = require("helper/tempDir");
+  var tempDir = require("../../../../helper/tempDir");
 
   var setClientToGit = require("./setClientToGit");
 
@@ -38,7 +38,7 @@ module.exports = function setup(options) {
     start: function attempt(done) {
       var port = 10000 + Math.round(Math.random() * 10000);
       this.server = Express()
-        .use("/clients/git", require("clients/git/routes").site)
+        .use("/clients/git", require("../../routes").site)
         .listen(port, function (err) {
           if (err && err.code === "EADDRINUSE") return attempt(done);
           if (err && err.code === "EACCESS") return attempt(done);

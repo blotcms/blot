@@ -1,6 +1,6 @@
 var Email = require("../email");
-var User = require("models/user");
-var { MAX_EMAIL_LENGTH } = require("models/user/auth-limits");
+var User = require("../../../models/user");
+var { MAX_EMAIL_LENGTH } = require("../../../models/user/auth-limits");
 
 describe("account email update", function () {
   it("rejects an email that exceeds the RFC length limit", async function () {

@@ -1,24 +1,24 @@
-const buildFromFolder = require("models/template").buildFromFolder;
-const Blog = require("models/blog");
+const buildFromFolder = require("../models/template").buildFromFolder;
+const Blog = require("../models/blog");
 const Update = require("./update");
 const buildQueue = require("./buildQueue");
 const progress = require("./progress");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
 const renames = require("./renames");
 const { isTemplatePath } = require("./update/set");
-const pathNormalizer = require("helper/pathNormalizer");
-const folderRenames = require("models/template/folderRenames");
-const templateKey = require("models/template/key");
-const client = require("models/client");
+const pathNormalizer = require("../helper/pathNormalizer");
+const folderRenames = require("../models/template/folderRenames");
+const templateKey = require("../models/template/key");
+const client = require("../models/client");
 const { take } = require("./hold");
 const messenger = require("./messenger");
-const previewReload = require("helper/publishPreviewReload");
+const previewReload = require("../helper/publishPreviewReload");
 const regenerateTemplateManifests = require("./update/regenerateTemplateManifests");
 const dependents = require("./update/dependents");
-const readOnly = require("helper/readOnly");
-const logContext = require("helper/logContext");
-const guard = require("storage/folder/guard");
-const cdnSpike = require("helper/cdnSpike");
+const readOnly = require("../helper/readOnly");
+const logContext = require("../helper/logContext");
+const guard = require("../storage/folder/guard");
+const cdnSpike = require("../helper/cdnSpike");
 const {
   addPendingSync,
   removePendingSync,

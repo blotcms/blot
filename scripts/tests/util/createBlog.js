@@ -1,8 +1,8 @@
-var Blog = require("models/blog");
+var Blog = require("../../../app/models/blog");
 var randomString = require("./randomString");
-const folder = require("storage/folder");
+const folder = require("../../../app/storage/folder");
 const { promisify } = require("util");
-const rebuild = require("sync/rebuild");
+const rebuild = require("../../../app/sync/rebuild");
 const checkEntry = require("./checkEntry");
 
 // Blog.create() reads the owning user's `blogs` array, appends the new id,

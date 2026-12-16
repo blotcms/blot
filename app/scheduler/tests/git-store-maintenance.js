@@ -1,8 +1,8 @@
 describe("scheduler git-store-maintenance", function () {
   const schedule = require("node-schedule");
-  const lock = require("helper/lock");
-  const User = require("models/user");
-  const config = require("config");
+  const lock = require("../../helper/lock");
+  const User = require("../../models/user");
+  const config = require("../../config");
   const gitStoreMaintenance = require("../git-store-maintenance");
 
   const indexPath = require.resolve("../index");

@@ -1,8 +1,8 @@
 describe("scheduleSubscriptionEmail", function () {
-  var email = require("helper/email");
-  var client = require("models/client");
-  var User = require("models/user");
-  var subscriptionEmail = require("models/user/scheduleSubscriptionEmail");
+  var email = require("../../../helper/email");
+  var client = require("../../client");
+  var User = require("..");
+  var subscriptionEmail = require("../scheduleSubscriptionEmail");
 
   var DAY = 24 * 60 * 60;
   var now = 1700000000000; // fixed clock, ms
@@ -225,7 +225,7 @@ describe("scheduleSubscriptionEmail", function () {
 
       await setUser(uid, { subscription: {}, paypal: record });
 
-      var webhook = require("dashboard/webhooks/paypal_webhook");
+      var webhook = require("../../../dashboard/webhooks/paypal_webhook");
       spyOn(webhook, "updateSubscription").and.callFake(async function () {
         var refreshed = Object.assign({}, record, {
           billing_info: { next_billing_time: new Date(next).toISOString() },

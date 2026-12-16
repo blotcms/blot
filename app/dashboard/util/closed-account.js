@@ -1,4 +1,4 @@
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+var subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
 
 // Where a closed account lands: its deletion date, a way to restart, an
 // export link for each site, and a way to delete the account now

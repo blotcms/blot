@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 // The entries of a directory in the blog's folder, from storage/folder's
 // metadata alone, so it reads nothing.

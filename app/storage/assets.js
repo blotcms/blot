@@ -1,5 +1,5 @@
-var config = require("config");
-var ensure = require("helper/ensure");
+var config = require("../config");
+var ensure = require("../helper/ensure");
 var fs = require("fs-extra");
 var crypto = require("crypto");
 var { pipeline } = require("stream/promises");

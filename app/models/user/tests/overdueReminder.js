@@ -1,9 +1,9 @@
-var client = require("models/client");
-var email = require("helper/email");
+var client = require("../../client");
+var email = require("../../../helper/email");
 var key = require("../key");
 var overdueSince = require("../overdueSince");
 var overdueReminder = require("../overdueReminder");
-var prettyDate = require("helper/prettyDate");
+var prettyDate = require("../../../helper/prettyDate");
 
 describe("user overdueReminder", function () {
   var uid = "user_overdue_reminder_test";

@@ -5,7 +5,7 @@
 // (still 2011-11-17) never applies. It resolves to null when no secret is
 // configured. The webhook endpoint must be pinned to the same version.
 
-var config = require("config");
+var config = require("../config");
 var Stripe = require("stripe");
 
 var API_VERSION = "2026-11-18.endive";

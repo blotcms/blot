@@ -1,5 +1,5 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
 var key = require("./key");
 var get = require("./get");
 var util = require("./util");

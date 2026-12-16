@@ -1,5 +1,5 @@
 const express = require("express");
-const imports = require("export/imports");
+const imports = require("../../../../export/imports");
 
 // The API a page's script (app/views/js/chunked-upload.js) uploads a zip
 // through: begin, add each piece, complete. Mounted under the page's path by

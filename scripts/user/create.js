@@ -1,6 +1,6 @@
-var User = require("models/user");
+var User = require("../../app/models/user");
 var format = require("url").format;
-var config = require("config");
+var config = require("../../app/config");
 
 async function createWithPassword(email, password, subscription, paypal) {
   var passwordHash = await User.hashPassword(password);

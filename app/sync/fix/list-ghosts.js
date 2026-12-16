@@ -1,7 +1,7 @@
-const Entry = require("models/entry");
-const Entries = require("models/entries");
-const client = require("models/client");
-const entryKey = require("models/entry/key").entry;
+const Entry = require("../../models/entry");
+const Entries = require("../../models/entries");
+const client = require("../../models/client");
+const entryKey = require("../../models/entry/key").entry;
 
 var lists = ["all", "created", "entries", "drafts", "scheduled", "pages"];
 

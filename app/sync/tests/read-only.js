@@ -2,7 +2,7 @@ describe("sync while the data directory is read-only", function () {
   var sync = require("../index");
   var establishSyncLock = require("../establishSyncLock");
   var lock = require("../lock");
-  var readOnly = require("helper/readOnly");
+  var readOnly = require("../../helper/readOnly");
 
   global.test.timeout(30 * 1000);
 

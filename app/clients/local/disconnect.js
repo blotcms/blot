@@ -1,5 +1,5 @@
-var Blog = require("models/blog");
-var seize = require("sync/seize");
+var Blog = require("../../models/blog");
+var seize = require("../../sync/seize");
 var debug = require("debug")("blot:clients:local:disconnect");
 
 // Removes the record which tells Blot that a given blog

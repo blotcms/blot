@@ -1,6 +1,6 @@
-var config = require("config");
-var Template = require("models/template");
-var makeSlug = require("helper/makeSlug");
+var config = require("../../../../config");
+var Template = require("../../../../models/template");
+var makeSlug = require("../../../../helper/makeSlug");
 
 // A failed read is the same as no template
 const getMetadata = (templateID) =>

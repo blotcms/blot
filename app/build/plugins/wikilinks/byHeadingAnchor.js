@@ -1,4 +1,4 @@
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../../helper/makeSlug");
 
 module.exports = async function byHeadingAnchor($, href) {
   const target = normalizeTarget(href);

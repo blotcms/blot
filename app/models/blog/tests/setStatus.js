@@ -18,7 +18,7 @@ describe("Blog.setStatus", function () {
   });
 
   it("writes nothing for a blog which has been removed", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const key = require("../key");
 
     await setStatus(this.blog.id, { message: "Before" });

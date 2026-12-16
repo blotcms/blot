@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../config");
 const { LRUCache } = require("lru-cache");
-const Discover = require("models/discover");
-const { formatDate } = require("models/discover/list");
+const Discover = require("../models/discover");
+const { formatDate } = require("../models/discover/list");
 const mix = require("./featured/mix");
 
 // In development, blot.im/discover's newest posts, copied by

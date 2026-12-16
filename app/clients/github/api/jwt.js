@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const config = require("config");
+const config = require("../../../config");
 
 // The JSON Web Token that signs requests as the GitHub App itself, rather
 // than as one of its installations. GitHub accepts it only to mint

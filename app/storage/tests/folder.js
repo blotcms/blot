@@ -5,8 +5,8 @@ describe("storage/folder", function () {
   var { Readable } = require("stream");
   global.test.blog();
 
-  var folder = require("storage/folder");
-  var hashFile = require("helper/hashFile");
+  var folder = require("../folder");
+  var hashFile = require("../../helper/hashFile");
   var fs = require("fs-extra");
   var os = require("os");
   var express = require("express");
@@ -1316,11 +1316,11 @@ describe("storage/folder", function () {
   }
 
   describe("on S3", function () {
-    var config = require("config");
+    var config = require("../../config");
     var crypto = require("crypto");
-    var s3 = require("storage/s3");
-    var File = require("models/file");
-    var backend = require("storage/folder/s3");
+    var s3 = require("../s3");
+    var File = require("../../models/file");
+    var backend = require("../folder/s3");
 
     require("./minio")();
 
@@ -1524,7 +1524,7 @@ describe("storage/folder", function () {
     });
 
     describe("the content cache", function () {
-      var contentCache = require("storage/folder/cache");
+      var contentCache = require("../folder/cache");
       var maxFileBytes;
 
       beforeEach(function () {

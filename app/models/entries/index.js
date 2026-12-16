@@ -1,14 +1,15 @@
-var redis = require("models/client");
-var ensure = require("helper/ensure");
+var redis = require("../client");
+var ensure = require("../../helper/ensure");
 var Entry = require("../entry");
 var entryKey = require("../entry/key").entry;
-var pathNormalizer = require("helper/pathNormalizer");
+var pathNormalizer = require("../../helper/pathNormalizer");
 var DateStamp = require("../../build/prepare/dateStamp");
 var Blog = require("../blog");
 var pathIndex = require("./pathIndex");
-var normalizePathPrefix = require("helper/pathPrefix").normalizePathPrefix;
+var normalizePathPrefix =
+  require("../../helper/pathPrefix").normalizePathPrefix;
 var isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 var MAX_RANDOM_ATTEMPTS = 10;
 

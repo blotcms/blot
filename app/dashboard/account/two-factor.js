@@ -1,7 +1,7 @@
 var Express = require("express");
 var TwoFactor = new Express.Router();
 var qrcode = require("qrcode-generator");
-var User = require("models/user");
+var User = require("../../models/user");
 var checkPassword = require("./util/checkPassword");
 var passwordLimit = require("./util/passwordLimit");
 

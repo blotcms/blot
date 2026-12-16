@@ -1,11 +1,11 @@
-var config = require("config");
+var config = require("./config");
 var Express = require("express");
 var vhost = require("vhost");
-var blog = require("blog");
-var site = require("site");
-var trace = require("helper/trace");
-var clfdate = require("helper/clfdate");
-var drain = require("helper/drain");
+var blog = require("./blog");
+var site = require("./site");
+var trace = require("./helper/trace");
+var clfdate = require("./helper/clfdate");
+var drain = require("./helper/drain");
 
 // Welcome to Blot. This is the Express application which listens on port 8080.
 // NGINX listens on port 80 in front of Express app and proxies requests to
@@ -71,7 +71,7 @@ server.use(function (req, res, next) {
 // Check if the database is healthy. Uses the shared client rather than
 // opening a new connection, which would hang while Redis is down.
 server.get("/redis-health", async function (req, res) {
-  const client = require("models/client");
+  const client = require("./models/client");
 
   // do not cache response
   res.set("Cache-Control", "no-store");
@@ -166,6 +166,6 @@ server.use(blog);
 
 // Errors from the site that bubble up to here: respond 503 if Redis is
 // unreachable. The blog and dashboard have their own handlers for the same case.
-server.use(require("helper/redisUnavailable").redisUnavailableHandler);
+server.use(require("./helper/redisUnavailable").redisUnavailableHandler);
 
 module.exports = server;

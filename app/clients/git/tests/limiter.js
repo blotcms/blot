@@ -7,9 +7,9 @@ describe("git client limiter", function () {
   var fs = require("fs-extra");
   var path = require("path");
   var childProcess = require("child_process");
-  var limiter = require("clients/git/limiter");
+  var limiter = require("../limiter");
   var createLimiter = limiter.createLimiter;
-  var tempDir = require("helper/tempDir");
+  var tempDir = require("../../../helper/tempDir");
   var spyGit = require("./setup/spyGit");
 
   function deferred() {
@@ -199,7 +199,7 @@ describe("git client limiter", function () {
     });
 
     it("lets the stuck-process sweep recognise git started with them", async function () {
-      var stuckProcesses = require("clients/git/stuckProcesses");
+      var stuckProcesses = require("../stuckProcesses");
       var line = "git " + limiter.args(["index-pack", "--stdin"]).join(" ");
       var stuck = await stuckProcesses({
         maxAgeSeconds: 60,
@@ -253,7 +253,7 @@ describe("git client limiter", function () {
     }
 
     it("never runs more background git processes than the cap, each counted until it has exited", async function () {
-      var Git = require("clients/git/git");
+      var Git = require("../git");
 
       limiter.reset({ background: 2 });
 
@@ -287,7 +287,7 @@ describe("git client limiter", function () {
     });
 
     it("serves interactive git while the background lane is full", async function () {
-      var Git = require("clients/git/git");
+      var Git = require("../git");
       var directory = this.repositories[0];
       var hold = deferred();
 
@@ -315,7 +315,7 @@ describe("git client limiter", function () {
     });
 
     it("sees the settings in git itself, and leaves config alone", async function () {
-      var Git = require("clients/git/git");
+      var Git = require("../git");
 
       await Git(this.repositories[0]).raw([
         "config",
@@ -332,7 +332,7 @@ describe("git client limiter", function () {
     });
 
     it("lets git see the settings", async function () {
-      var Git = require("clients/git/git");
+      var Git = require("../git");
       var output = await Git(this.repositories[0]).raw(["var", "-l"]);
 
       expect(output).toContain("core.packedgitlimit=64m");

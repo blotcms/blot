@@ -90,7 +90,7 @@ describe("build", function () {
 
   it("incorporates slug metadata into a permalink format", function (done) {
     const ctx = this;
-    require("models/blog")
+    require("../../models/blog")
       .set(ctx.blog.id, { permalink: { format: "/post/{{slug}}" } })
       .then(() => {
         const path = "/hey.txt";

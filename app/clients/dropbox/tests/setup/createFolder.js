@@ -1,5 +1,5 @@
 var { v4: uuid } = require("uuid");
-var retry = require("clients/dropbox/util/retry");
+var retry = require("../../util/retry");
 module.exports = function (client, options, callback) {
   if (options.root) {
     return callback();

@@ -37,7 +37,7 @@ function load(accounts, syncResult) {
           };
         }
         if (name === "../database/error") return require("../database/error");
-        if (name === "clients/health") return require("clients/health");
+        if (name === "clients/health") return require("../../health");
         return require(name);
       },
     }

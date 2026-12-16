@@ -1,5 +1,5 @@
 var url = require("url");
-var config = require("config");
+var config = require("../../config");
 
 // Paths app/blog/routes/assets.js mounts globally, ahead of the blog's own
 // folder (see GLOBAL_STATIC_SUBDIRECTORIES in blog/lib/staticPaths.js). A blog folder can

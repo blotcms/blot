@@ -1,20 +1,20 @@
 describe("git store: pushes", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
   });
 
-  var Client = require("clients/git/tests/setup/client");
-  var config = require("config");
+  var Client = require("../../tests/setup/client");
+  var config = require("../../../../config");
   var crypto = require("crypto");
   var http = require("http");
   var path = require("path");
-  var context = require("clients/git/served/context");
-  var { PUSH_CACHE_SHARE } = require("clients/git/served/receive");
-  var { manifest } = require("clients/git/store");
+  var context = require("../context");
+  var { PUSH_CACHE_SHARE } = require("../receive");
+  var { manifest } = require("../../store");
 
   function store(ctx) {
     return ctx.stores[ctx.blog.id];
@@ -212,7 +212,7 @@ describe("git store: pushes", function () {
     await this.local.writeAndPush("/a.txt", "A");
 
     var before = await manifest.read(store(this));
-    var release = await require("clients/git/repo").holdRefLock(this.blog.id);
+    var release = await require("../../repo").holdRefLock(this.blog.id);
 
     try {
       await this.local.commitFiles({ "/b.txt": "B" });

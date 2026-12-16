@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../models/client");
 const { normalizeErrorFields } = require("./error");
 
 const PREFIX = "blot:clients:icloud-drive:";

@@ -1,5 +1,5 @@
-var ensure = require("helper/ensure");
-var redis = require("models/client");
+var ensure = require("../../helper/ensure");
+var redis = require("../client");
 var get = require("./get");
 var urlKey = require("./key").url;
 

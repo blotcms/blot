@@ -1,6 +1,6 @@
 describe("sandbox image jobs", function () {
   const sharp = require("sharp");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
   const { BUDGET, DECODE_BUDGET } = require("../jobs/thumbnail");
 

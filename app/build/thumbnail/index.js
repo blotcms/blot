@@ -1,9 +1,9 @@
 var Candidates = require("./candidates");
 var Create = require("./create");
-var Transformer = require("helper/transformer");
+var Transformer = require("../../helper/transformer");
 var STORE_PREFIX = "thumbnails";
 var debug = require("debug")("blot:entry:build:thumbnail");
-var { report } = require("build/flags");
+var { report } = require("../flags");
 
 async function thumbnail(blog, path, metadata, html) {
   var store, candidates;

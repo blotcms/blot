@@ -1,6 +1,6 @@
 var _ = require("lodash");
 var mustache = require("mustache");
-var type = require("helper/type");
+var type = require("../../helper/type");
 var projectableEntryFields = require("./util/projectableEntryFields");
 
 // Heavy entry fields keyed for O(1) lookup. Referenced anywhere inside an

@@ -1,9 +1,9 @@
 describe("sync multi-folder support", function () {
-  var storage = require("storage/folder");
+  var storage = require("../../storage/folder");
   var path = require("path");
-  var Entry = require("models/entry");
-  var Entries = require("models/entries");
-  var syncFolder = require("sync");
+  var Entry = require("../../models/entry");
+  var Entries = require("../../models/entries");
+  var syncFolder = require("..");
 
   var drafts = require("../update/drafts");
   var previewPath = drafts.previewPath;
@@ -301,7 +301,7 @@ describe("sync multi-folder support", function () {
   });
 
   it("keeps the aggregate entry when Fix runs on server restart", async function () {
-    var Fix = require("sync/fix");
+    var Fix = require("../fix");
     var blog = this.blog;
     var blogID = blog.id;
 
@@ -327,7 +327,7 @@ describe("sync multi-folder support", function () {
   });
 
   it("drops the aggregate through Fix when the + folder is gone", async function () {
-    var Fix = require("sync/fix");
+    var Fix = require("../fix");
     var blog = this.blog;
     var blogID = blog.id;
 
@@ -355,7 +355,7 @@ describe("sync multi-folder support", function () {
   });
 
   it("drops the aggregate when the + folder is replaced by a file", async function () {
-    var Fix = require("sync/fix");
+    var Fix = require("../fix");
     var blog = this.blog;
     var blogID = blog.id;
 
@@ -500,7 +500,8 @@ describe("sync multi-folder support", function () {
   });
 
   it("drops the aggregate when a source exceeds the size limit and recovers after shrinking", async function () {
-    var limit = require("build/converters/post-source-size").MARKDOWN.bytes;
+    var limit = require("../../build/converters/post-source-size").MARKDOWN
+      .bytes;
     var blogID = this.blog.id;
     var flagsOf = async function (path) {
       return (await storage.stat(blogID, path)).flags;

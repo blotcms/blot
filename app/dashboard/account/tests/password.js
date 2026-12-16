@@ -1,5 +1,5 @@
 var Password = require("../password");
-var User = require("models/user");
+var User = require("../../../models/user");
 
 function request(hasPassword, token, method) {
   return new Promise(function (resolve, reject) {
@@ -83,7 +83,7 @@ describe("password setting authorization", function () {
   });
 
   it("rejects a new password that exceeds the bcrypt byte limit", async function () {
-    var { MAX_PASSWORD_LENGTH } = require("models/user/auth-limits");
+    var { MAX_PASSWORD_LENGTH } = require("../../../models/user/auth-limits");
     var tooLong = "a".repeat(MAX_PASSWORD_LENGTH + 1);
     var req = {
       method: "POST",

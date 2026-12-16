@@ -1,4 +1,4 @@
-var clfdate = require("helper/clfdate");
+var clfdate = require("../helper/clfdate");
 var { pipeline } = require("stream/promises");
 var s3 = require("./s3");
 

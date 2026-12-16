@@ -1,8 +1,8 @@
 var indentation = require("./indentation");
 var footnotes = require("./footnotes");
-var loosenDisplayMath = require("build/math/loosenDisplayMath");
-var time = require("helper/time");
-var pandoc = require("build/converters/pandoc");
+var loosenDisplayMath = require("../../math/loosenDisplayMath");
+var time = require("../../../helper/time");
+var pandoc = require("../pandoc");
 var debug = require("debug")("blot:converters:markdown");
 
 // insert a <br /> for each carriage return

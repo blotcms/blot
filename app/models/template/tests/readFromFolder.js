@@ -1,5 +1,5 @@
 describe("template", function () {
-  var folder = require("storage/folder");
+  var folder = require("../../../storage/folder");
   var get = require("../index").getView;
 
   var create = require("../index").create;
@@ -47,9 +47,9 @@ describe("template", function () {
   it("leaves the blog's cache alone when a sync reads an unchanged template", async function () {
     var read = readFromFolder;
     var getMetadata = require("../index").getMetadata;
-    var getBlog = (by) => require("models/blog").get(by);
+    var getBlog = (by) => require("../../blog").get(by);
     var setBlog = (blogID, updates) =>
-      require("models/blog").set(blogID, updates);
+      require("../../blog").set(blogID, updates);
     var makeID = require("../util/makeID");
     var id = makeID(this.blog.id, this.blog.handle);
 

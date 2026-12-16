@@ -1,5 +1,5 @@
-var client = require("models/client");
-var email = require("helper/email");
+var client = require("../client");
+var email = require("../../helper/email");
 var overdueSince = require("./overdueSince");
 var key = require("./key");
 var deletionDates = require("./deletionDates");

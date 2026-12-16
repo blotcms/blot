@@ -1,4 +1,4 @@
-var pathNormalize = require("helper/pathNormalizer");
+var pathNormalize = require("../../helper/pathNormalizer");
 
 module.exports = {
   url: function (blogID, url) {

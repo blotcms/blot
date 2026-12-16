@@ -1,7 +1,7 @@
 var { v4: uuid } = require("uuid");
 var extname = require("path").extname;
-var assets = require("storage/assets");
-var Blog = require("models/blog");
+var assets = require("../../../storage/assets");
+var Blog = require("../../../models/blog");
 var folder = "_avatars";
 
 var VALID_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif"];

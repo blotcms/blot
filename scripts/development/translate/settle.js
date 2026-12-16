@@ -10,7 +10,7 @@
 // appeared within the same second, while a delete took roughly half a minute —
 // file events are queued per blog and each takes a lock on the folder.
 
-const Blog = require("models/blog");
+const Blog = require("../../../app/models/blog");
 
 const getBlog = (by) => Blog.get(by);
 

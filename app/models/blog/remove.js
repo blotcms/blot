@@ -1,16 +1,16 @@
-var client = require("models/client");
-var config = require("config");
-var folder = require("storage/folder");
-var assets = require("storage/assets");
+var client = require("../client");
+var config = require("../../config");
+var folder = require("../../storage/folder");
+var assets = require("../../storage/assets");
 var get = require("./get");
 var set = require("./set");
 var key = require("./key");
-var templateKey = require("models/template/key");
+var templateKey = require("../template/key");
 var BackupDomain = require("./util/backupDomain");
 var flushCache = require("./flushCache");
-var folderLock = require("sync/lock");
-var purgeQueue = require("cdn/purgeQueue");
-var dropTemplate = require("models/template/drop");
+var folderLock = require("../../sync/lock");
+var purgeQueue = require("../../cdn/purgeQueue");
+var dropTemplate = require("../template/drop");
 
 var START_CURSOR = "0";
 var SCAN_SIZE = 1000;
@@ -80,7 +80,7 @@ var remove = async function remove(blogID) {
   await wipeFolders(blog);
   await dropTemplates(blog);
   // Before deleteKeys, which deletes its record of what to take down
-  await require("helper/cdnSpike/lifecycle").removed(blogID);
+  await require("../../helper/cdnSpike/lifecycle").removed(blogID);
   await deleteKeys(blog);
   await deleteLookups(blogID);
   await purgeQueue.blog(blog.id);
@@ -109,7 +109,7 @@ async function finishWithoutRecord(blogID) {
 
 // Required here, not at the top: models/discover requires models/blog
 async function dropFromDiscover(blog) {
-  await require("models/discover").removeBlog(blog.id);
+  await require("../discover").removeBlog(blog.id);
 }
 
 async function wipeFolders(blog) {
@@ -121,7 +121,7 @@ async function wipeFolders(blog) {
   await Promise.all([
     folder.removeAll(blog.id),
     assets.removeAll(blog.id),
-    require("export/job").removeAll(blog.id),
+    require("../../export/job").removeAll(blog.id),
   ]);
 }
 
@@ -250,7 +250,7 @@ async function deleteLookups(blogID) {
 }
 
 async function disconnectClient(blog) {
-  var clients = require("clients");
+  var clients = require("../../clients");
 
   if (!blog.client || !clients[blog.client]) return;
 
@@ -263,7 +263,7 @@ async function disconnectClient(blog) {
 }
 
 async function updateUser(blog) {
-  var User = require("models/user");
+  var User = require("../user");
   var user = await User.getById(blog.owner);
 
   // If the user has already been deleted then

@@ -1,4 +1,4 @@
-var client = require("models/client");
+var client = require("../client");
 var keys = require("./key");
 var dependentsKey = keys.dependents;
 var _ = require("lodash");

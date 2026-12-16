@@ -1,6 +1,6 @@
 var User = require("../index");
-var Blog = require("models/blog");
-require("models/client");
+var Blog = require("../../blog");
+require("../../client");
 
 var getUser = User.getById;
 var setUser = User.set;

@@ -1,12 +1,12 @@
 const express = require("express");
 const crypto = require("crypto");
 const cookieParser = require("cookie-parser");
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const Blog = require("models/blog");
-const followUpSync = require("clients/util/followUpSync");
-const buildQueue = require("sync/buildQueue");
-const database = require("clients/onedrive/database");
+const config = require("../../../config");
+const clfdate = require("../../../helper/clfdate");
+const Blog = require("../../../models/blog");
+const followUpSync = require("../../util/followUpSync");
+const buildQueue = require("../../../sync/buildQueue");
+const database = require("../database");
 
 const site = express.Router();
 

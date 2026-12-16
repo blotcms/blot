@@ -11,16 +11,16 @@
 // - user ID, see its blogs, subscription info
 // - email, see its blogs, subscription info
 
-var User = require("models/user");
+var User = require("../../app/models/user");
 var getEntry = require("../get/entry");
 var getBlog = require("../get/blog");
-var config = require("config");
+var config = require("../../app/config");
 var colors = require("colors/safe");
 var access = require("../blog/access");
 var identifier = process.argv[2];
 var moment = require("moment");
-var prettyPrice = require("helper/prettyPrice");
-var plans = require("models/plans");
+var prettyPrice = require("../../app/helper/prettyPrice");
+var plans = require("../../app/models/plans");
 
 if (!identifier) throw "Please pass an identifier for a user, blog or entry.";
 

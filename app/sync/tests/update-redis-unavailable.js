@@ -1,10 +1,10 @@
 describe("update when Redis is unavailable", function () {
   var sync = require("../index");
-  var folder = require("storage/folder");
-  var Entry = require("models/entry");
-  var redis = require("models/client");
+  var folder = require("../../storage/folder");
+  var Entry = require("../../models/entry");
+  var redis = require("../../models/client");
   var { SimpleError } = require("redis");
-  var { isRedisUnavailableError } = require("helper/redisUnavailable");
+  var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
   global.test.timeout(15 * 1000);
 

@@ -1,5 +1,5 @@
 var Debug = require("debug");
-var config = require("config");
+var config = require("../config");
 
 // Export a version of this function which does nothing in production
 if (config.environment !== "development") {

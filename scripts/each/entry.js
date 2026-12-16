@@ -1,4 +1,4 @@
-var Entries = require("models/entries");
+var Entries = require("../../app/models/entries");
 var eachBlog = require("./blog");
 var progress = require("./progress");
 

@@ -1,12 +1,12 @@
 describe("git store: Blot's own writes", function () {
   // A blog on the git client with a clone, and a memory store per blog
-  require("clients/git/tests/setup")({ clone: false, client: true });
+  require("../../tests/setup")({ clone: false, client: true });
 
-  var folder = require("clients/git/tests/setup/folder");
-  var write = require("clients/git/write");
-  var remove = require("clients/git/remove");
-  var database = require("clients/git/database");
-  var { manifest } = require("clients/git/store");
+  var folder = require("../../tests/setup/folder");
+  var write = require("../../write");
+  var remove = require("../../remove");
+  var database = require("../../database");
+  var { manifest } = require("../../store");
 
   function current(ctx) {
     return manifest.read(ctx.stores[ctx.blog.id]);
@@ -83,7 +83,7 @@ describe("git store: Blot's own writes", function () {
     var fs = require("fs-extra");
     var os = require("os");
     var join = require("path").join;
-    var writeMany = require("clients/git/writeMany");
+    var writeMany = require("../../writeMany");
 
     beforeEach(function () {
       this.sources = join(os.tmpdir(), "git-write-many-" + Date.now());
@@ -185,7 +185,7 @@ describe("git store: Blot's own writes", function () {
       expect(failed && failed.code).toBe("ENOENT");
 
       // More than the store accepts, in total: 8 bytes over a limit of 6
-      var storeCommit = require("clients/git/store/commit");
+      var storeCommit = require("../../store/commit");
       var prepare = storeCommit.prepare;
       spyOn(storeCommit, "prepare").and.callFake(function (options) {
         return prepare(Object.assign({}, options, { limit: 6 }));
@@ -233,7 +233,7 @@ describe("git store: Blot's own writes", function () {
       await this.local.writeAndPush("/a.txt", "A");
       var before = await current(this);
 
-      spyOn(require("clients/git/repo"), "holdRefLock").and.callFake(
+      spyOn(require("../../repo"), "holdRefLock").and.callFake(
         async function () {
           throw Object.assign(new Error("locked"), { code: "ELOCKED" });
         }
@@ -259,7 +259,7 @@ describe("git store: Blot's own writes", function () {
       await this.local.writeAndPush("/a.txt", "A");
       var before = await current(this);
 
-      var storage = require("storage/folder");
+      var storage = require("../../../../storage/folder");
       var writeFrom = storage.writeFrom;
       var calls = 0;
       var spy = spyOn(storage, "writeFrom").and.callFake(function () {
@@ -290,7 +290,7 @@ describe("git store: Blot's own writes", function () {
       spy.and.callFake(function () {
         return writeFrom.apply(storage, arguments);
       });
-      await require("clients/git/sync")(this.blog.id, this.blog.handle);
+      await require("../../sync")(this.blog.id, this.blog.handle);
 
       expect(await applied(this.blog.id)).toBe(after.refs["refs/heads/master"]);
       await this.local.pull();
@@ -302,7 +302,7 @@ describe("git store: Blot's own writes", function () {
       var blogID = this.blog.id;
       var local = this.local;
 
-      var storage = require("storage/folder");
+      var storage = require("../../../../storage/folder");
       var writeFrom = storage.writeFrom;
       var pushed = null;
       spyOn(storage, "writeFrom").and.callFake(async function () {
@@ -322,13 +322,13 @@ describe("git store: Blot's own writes", function () {
       });
 
       // As the importer does: inside the blog's sync lock
-      await require("sync")(blogID, async function () {
+      await require("../../../../sync")(blogID, async function () {
         await writeMany(blogID, files);
       });
       expect(pushed && pushed.code).toBe(0);
 
       // The push's follow-up sync, which waited for the lock
-      await require("clients/git/sync")(blogID, this.blog.handle);
+      await require("../../sync")(blogID, this.blog.handle);
 
       expect((await folder.read(blogID, "/Imported/one.txt")).toString()).toBe(
         "From the person"
@@ -344,9 +344,8 @@ describe("git store: Blot's own writes", function () {
   it("refuses a write when the store has no copy, and leaves the folder alone", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    this.stores[this.blog.id] =
-      require("clients/git/store").createMemoryStore();
-    require("clients/git/served/context")._reset();
+    this.stores[this.blog.id] = require("../../store").createMemoryStore();
+    require("../context")._reset();
 
     var failed = await write(this.blog.id, "/new.txt", "New").then(
       () => null,

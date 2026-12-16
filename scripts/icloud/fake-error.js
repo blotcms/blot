@@ -11,10 +11,10 @@
 // restores the row so you can run the next mode. Pass --keep to leave the
 // state in place and look at it on the dashboard.
 
-const config = require("config");
-const client = require("models/client");
-const database = require("clients/icloud/database");
-const { BLOG_DIRECTORY_DELETED } = require("clients/icloud/error");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const database = require("../../app/clients/icloud/database");
+const { BLOG_DIRECTORY_DELETED } = require("../../app/clients/icloud/error");
 
 const SETUP = { setupComplete: false, transferringToiCloud: false };
 
@@ -74,7 +74,7 @@ function usage() {
 }
 
 async function health(blogID) {
-  const getHealth = require("clients/icloud/getHealth");
+  const getHealth = require("../../app/clients/icloud/getHealth");
   console.log("getHealth:", JSON.stringify(await getHealth(blogID), null, 2));
 }
 

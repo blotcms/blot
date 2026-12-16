@@ -1,6 +1,6 @@
 const fetch = require("../fetchWithTimeout");
 const { parse } = require("url");
-const config = require("config");
+const config = require("../../../config");
 const cheerio = require("cheerio");
 const querystring = require("querystring");
 const ERROR_MESSAGE = "Could not parse youtube video";

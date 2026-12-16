@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const hash = require("helper/hash");
-const config = require("config");
+const hash = require("../../helper/hash");
+const config = require("../../config");
 const { join } = require("path");
 
 // The version in a file's CDN URL, /documentation/v-<version><path>: the

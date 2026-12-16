@@ -1,9 +1,9 @@
 const express = require("express");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Discover = require("models/discover");
-const featured = require("documentation/featured");
-const { decorate } = require("documentation/discover");
+const Blog = require("../../models/blog");
+const Entry = require("../../models/entry");
+const Discover = require("../../models/discover");
+const featured = require("../../documentation/featured");
+const { decorate } = require("../../documentation/discover");
 
 // The page behind the "Add to Discover" links in the maintainer's daily
 // email (#2639): /sites/discover/add/:token, mounted before authentication.

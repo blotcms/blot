@@ -1,4 +1,4 @@
-var plans = require("models/plans");
+var plans = require("../plans");
 
 var DAY_MS = 24 * 60 * 60 * 1000;
 var ONE_MONTH_MS = 30 * DAY_MS;

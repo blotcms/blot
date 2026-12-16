@@ -1,4 +1,4 @@
-const Entries = require("models/entries");
+const Entries = require("../../models/entries");
 const retrieveTagged = require("../render/retrieve/tagged");
 
 describe("tags work on sites", function () {

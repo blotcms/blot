@@ -1,4 +1,4 @@
-var makeSlug = require("helper/makeSlug");
+var makeSlug = require("../../../helper/makeSlug");
 var {
   MAX_DEDUPLICATION_ATTEMPTS,
 } = require("../../../dashboard/site/template/save/constants");

@@ -1,7 +1,7 @@
-const screenshot = require("helper/screenshot");
-const config = require("config");
+const screenshot = require("../helper/screenshot");
+const config = require("../config");
 const { dirname } = require("path");
-const root = require("helper/rootDir");
+const root = require("../helper/rootDir");
 const fs = require("fs-extra");
 const os = require("os");
 const sharp = require("sharp");

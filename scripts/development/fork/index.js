@@ -11,13 +11,13 @@
 //     if a template slug is passed, switches the blog to that template, then
 //     starts the folder watcher and prints url=...
 
-var User = require("models/user");
-var Blog = require("models/blog");
-var Template = require("models/template");
-var validate = require("models/blog/validate/handle");
-var rebuild = require("sync/rebuild");
-var client = require("models/client");
-var config = require("config");
+var User = require("../../../app/models/user");
+var Blog = require("../../../app/models/blog");
+var Template = require("../../../app/models/template");
+var validate = require("../../../app/models/blog/validate/handle");
+var rebuild = require("../../../app/sync/rebuild");
+var client = require("../../../app/models/client");
+var config = require("../../../app/config");
 var fs = require("fs-extra");
 
 // app/clients/local/init.js listens here to start watching a new folder
@@ -75,7 +75,7 @@ async function create(base, settings) {
 async function finish(blogID, slug) {
   // The folder was copied into the Local client's source directory; copy it
   // from there into the blog's folder, then rebuild
-  await require("clients/local/setup").reconcileSource(blogID);
+  await require("../../../app/clients/local/setup").reconcileSource(blogID);
   await rebuild(blogID, {});
 
   // rebuild skips /Templates, so build the folder's templates explicitly

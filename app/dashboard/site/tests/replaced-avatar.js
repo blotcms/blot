@@ -5,8 +5,8 @@ describe("dashboard site save: replaced avatar", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
   const sharp = require("sharp");
-  const Blog = require("models/blog");
-  const assets = require("storage/assets");
+  const Blog = require("../../../models/blog");
+  const assets = require("../../../storage/assets");
   const save = require("../save");
   const savePhoto = require("../template/save/photo");
 

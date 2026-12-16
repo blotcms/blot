@@ -1,10 +1,10 @@
-const folder = require("storage/folder");
-const html = require("build/converters/html");
-const markdown = require("build/converters/markdown");
-const markdownWithoutPandoc = require("build/converters/markdown-without-pandoc");
-const gdoc = require("build/converters/gdoc");
-const org = require("build/converters/org");
-const { MARKDOWN, HTML, GDOC } = require("build/converters/post-source-size");
+const folder = require("../../../storage/folder");
+const html = require("../html");
+const markdown = require("../markdown");
+const markdownWithoutPandoc = require("../markdown-without-pandoc");
+const gdoc = require("../gdoc");
+const org = require("../org");
+const { MARKDOWN, HTML, GDOC } = require("../post-source-size");
 
 describe("post source size limit", function () {
   global.test.blog();

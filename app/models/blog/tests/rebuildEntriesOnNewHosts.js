@@ -1,7 +1,7 @@
 describe("Blog.set rebuilds entries linking to a new handle or domain", function () {
-  var Blog = require("models/blog");
-  var Entry = require("models/entry");
-  var BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  var Blog = require("..");
+  var Entry = require("../../entry");
+  var BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
   var rebuildEntriesOnNewHosts = require("../rebuildEntriesOnNewHosts");
 
   global.test.blog();

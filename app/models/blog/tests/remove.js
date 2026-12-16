@@ -2,7 +2,7 @@ describe("Blog.remove", function () {
   var create = require("../create");
   var remove = require("../remove");
   var getAllIDs = require("../getAllIDs");
-  var redisSearch = require("helper/redisSearch");
+  var redisSearch = require("../../../helper/redisSearch");
 
   // Create a test user and blog before each spec
   global.test.user();
@@ -21,7 +21,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes the keys of its former handles and other hosts, and no others", async function () {
-    var client = require("models/client");
+    var client = require("../../client");
     var set = require("../set");
 
     await set(this.blog.id, { handle: "exampleblogrenamed" });
@@ -45,7 +45,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes the blog's folder and nothing beside it", async function () {
-    var folder = require("storage/folder");
+    var folder = require("../../../storage/folder");
     var otherID = this.blog.id + "0";
 
     await Promise.all([
@@ -71,7 +71,7 @@ describe("Blog.remove", function () {
   });
 
   it("removes a blog which has no folder", async function () {
-    await require("storage/folder").removeAll(this.blog.id);
+    await require("../../../storage/folder").removeAll(this.blog.id);
     await remove(this.blog.id);
   });
 
@@ -82,7 +82,7 @@ describe("Blog.remove", function () {
   });
 
   it("leaves the folder lock to a sync which still holds it", async function () {
-    var folderLock = require("sync/lock");
+    var folderLock = require("../../../sync/lock");
     var blogID = this.blog.id;
     var lost = jasmine.createSpy("onCompromised");
     var held = await folderLock.lock(blogID, { onCompromised: lost });
@@ -98,8 +98,8 @@ describe("Blog.remove", function () {
   });
 
   it("leaves the keys a disconnect's seize left behind", async function () {
-    var folderLock = require("sync/lock");
-    var client = require("models/client");
+    var folderLock = require("../../../sync/lock");
+    var client = require("../../client");
     var blogID = this.blog.id;
 
     await client.set(folderLock.seizedKey(blogID), "1", { PX: 30000 });
@@ -112,9 +112,9 @@ describe("Blog.remove", function () {
   });
 
   describe("templates", function () {
-    var client = require("models/client");
-    var Template = require("models/template");
-    var templateKey = require("models/template/key");
+    var client = require("../../client");
+    var Template = require("../../template");
+    var templateKey = require("../../template/key");
 
     async function createTemplate(blogID, name, hash) {
       var template = await Template.create(blogID, name, {});
@@ -128,7 +128,10 @@ describe("Blog.remove", function () {
     }
 
     it("drops the blog's templates: their rendered outputs go and their purges are queued", async function () {
-      var purge = spyOn(require("cdn/purgeQueue"), "add").and.callThrough();
+      var purge = spyOn(
+        require("../../../cdn/purgeQueue"),
+        "add"
+      ).and.callThrough();
       var hash = "a1b2c3d4e5f6a7b8";
 
       await createTemplate(this.blog.id, "mine", hash);
@@ -159,7 +162,7 @@ describe("Blog.remove", function () {
 
       // Template.drop's last step; the first template's drop throws
       spyOn(
-        require("models/template/util/cacheID"),
+        require("../../template/util/cacheID"),
         "bumpBlogIfInstalled"
       ).and.callFake(async function () {
         calls++;
@@ -178,11 +181,11 @@ describe("Blog.remove", function () {
   });
 
   describe("when interrupted", function () {
-    var client = require("models/client");
+    var client = require("../../client");
     var key = require("../key");
     var Blog = require("../index");
-    var User = require("models/user");
-    var discover = require("models/discover");
+    var User = require("../../user");
+    var discover = require("../../discover");
 
     // Fails the step after the user is updated, as a kill there would
     function interrupt() {
@@ -194,7 +197,7 @@ describe("Blog.remove", function () {
     // An interrupted removal keeps the handle claimed, so finish it or the
     // next spec can't create its blog
     afterEach(async function () {
-      var purgeQueue = require("cdn/purgeQueue");
+      var purgeQueue = require("../../../cdn/purgeQueue");
       [discover.removeBlog, purgeQueue.blog].forEach(function (fn) {
         if (jasmine.isSpy(fn)) fn.and.callThrough();
       });
@@ -230,7 +233,7 @@ describe("Blog.remove", function () {
     });
 
     it("finishes a blog the owner no longer lists and discover has dropped", async function () {
-      var folder = require("storage/folder");
+      var folder = require("../../../storage/folder");
 
       await folder.write(this.blog.id, "/a.txt", "Hello");
       interrupt();
@@ -252,7 +255,7 @@ describe("Blog.remove", function () {
     });
 
     it("finishes a removal whose blog record is already deleted", async function () {
-      var purgeQueue = require("cdn/purgeQueue");
+      var purgeQueue = require("../../../cdn/purgeQueue");
       var purge = spyOn(purgeQueue, "blog").and.callFake(() =>
         Promise.reject(new Error("killed"))
       );

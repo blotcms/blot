@@ -2,7 +2,7 @@
 // promise-or-callback shape they were written with. Each one is just the git
 // command line of the same name, run with the client's own git wrapper
 // (../../git.js). Any other command goes through raw(args).
-var Git = require("clients/git/git");
+var Git = require("../../git");
 
 module.exports = function (directory) {
   var git = Git(directory);

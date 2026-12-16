@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 // These converters do not require any external
 // software (i.e. pandoc) to function

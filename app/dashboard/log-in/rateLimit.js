@@ -1,6 +1,6 @@
 const { rateLimit } = require("express-rate-limit");
 const { RedisStore } = require("rate-limit-redis");
-const createRedisClient = require("models/redis");
+const createRedisClient = require("../../models/redis");
 
 // rate-limit-redis uses the promise API (get/set/del with options), so use
 // a native redis client, not the shared application singleton from models/client.

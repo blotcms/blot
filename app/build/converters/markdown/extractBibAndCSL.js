@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const resolve = require("path").resolve;
 const dirname = require("path").dirname;
 

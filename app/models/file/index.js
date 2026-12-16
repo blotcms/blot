@@ -1,6 +1,6 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var caseSensitivePath = require("helper/caseSensitivePath");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
+var caseSensitivePath = require("../../helper/caseSensitivePath");
 var key = require("./key");
 var { pack, parse } = require("./record");
 var flags = require("./flags");

@@ -2,13 +2,13 @@ const debug = require("debug")("blot:dashboard:folder:kind");
 const path = require("path");
 const basename = path.basename;
 const extname = path.extname;
-const Entry = require("models/entry");
+const Entry = require("../../../models/entry");
 const moment = require("moment");
-const converters = require("build/converters");
-const enabledConverters = require("build/converters/enabled");
-const Build = require("build");
-const folder = require("storage/folder");
-const postSourceSize = require("build/converters/post-source-size");
+const converters = require("../../../build/converters");
+const enabledConverters = require("../../../build/converters/enabled");
+const Build = require("../../../build");
+const folder = require("../../../storage/folder");
+const postSourceSize = require("../../../build/converters/post-source-size");
 const Stat = require("./stat");
 
 // Mirror the folder-post viewer: show the first N source files inline, hide the

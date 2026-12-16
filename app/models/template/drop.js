@@ -1,11 +1,11 @@
 var getAllViews = require("./getAllViews");
-var ensure = require("helper/ensure");
-var client = require("models/client");
+var ensure = require("../../helper/ensure");
+var client = require("../client");
 var key = require("./key");
 var makeID = require("./util/makeID");
 var cacheID = require("./util/cacheID");
 var generateCdnUrl = require("./util/generateCdnUrl");
-var purgeQueue = require("cdn/purgeQueue");
+var purgeQueue = require("../../cdn/purgeQueue");
 
 // Deletes owner's template named templateName, found by the id makeID gives
 // that name. To delete a template you already have, use drop.byID with its id:

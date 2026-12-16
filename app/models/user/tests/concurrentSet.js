@@ -1,4 +1,4 @@
-var client = require("models/client");
+var client = require("../../client");
 var key = require("../key");
 var set = require("../set");
 var getById = require("../getById");

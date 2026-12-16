@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("./ensure");
 const MAX_LENGTH = 100;
 
 // This must always return a string but it can be empty

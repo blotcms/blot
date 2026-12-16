@@ -7,11 +7,11 @@ describe("git client disconnect", function () {
     clone: false,
   });
 
-  var Blog = require("models/blog");
-  var database = require("clients/git/database");
-  var repo = require("clients/git/repo");
+  var Blog = require("../../../models/blog");
+  var database = require("../database");
+  var repo = require("../repo");
   var folder = require("./setup/folder");
-  var disconnect = require("clients/git/disconnect");
+  var disconnect = require("../disconnect");
   var randomString = require("../../../../scripts/tests/util/randomString");
 
   var getToken = database.getToken;
@@ -52,7 +52,7 @@ describe("git client disconnect", function () {
   });
 
   it("removes the repository even if the blog folder is already gone", async function () {
-    await require("storage/folder").removeAll(this.blog.id);
+    await require("../../../storage/folder").removeAll(this.blog.id);
 
     await disconnectBlog(this.blog.id);
 
@@ -93,7 +93,7 @@ describe("git client disconnect", function () {
   });
 
   describe("when the blog is deleted", function () {
-    var createRepo = require("clients/git/create");
+    var createRepo = require("../create");
     var getBlog = (by) => Blog.get(by);
 
     async function connectedBlog(context) {
@@ -121,7 +121,7 @@ describe("git client disconnect", function () {
     it("removes its repository even if its folder is already gone", async function () {
       var blog = await connectedBlog(this);
 
-      await require("storage/folder").removeAll(blog.id);
+      await require("../../../storage/folder").removeAll(blog.id);
 
       otherBlog = null;
       await Blog.remove(blog.id);

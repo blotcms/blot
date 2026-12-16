@@ -24,7 +24,7 @@ describe("Blog.create", function () {
   });
 
   it("creates the blog's folder", async function () {
-    var folder = require("storage/folder");
+    var folder = require("../../../storage/folder");
 
     this.blog = await create(this.user.uid, { handle: "exampleblog" });
 

@@ -1,26 +1,26 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var model = require("./model");
-var redis = require("models/client");
-var guid = require("helper/guid");
-var clfdate = require("helper/clfdate");
+var redis = require("../client");
+var guid = require("../../helper/guid");
+var clfdate = require("../../helper/clfdate");
 var debug = require("debug")("blot:entry:set");
 var get = require("./get");
 var codec = require("./codec");
 var key = require("./key");
 var setUrl = require("./_setUrl");
 var Candidates = setUrl.Candidates;
-var Blog = require("models/blog");
+var Blog = require("../blog");
 var isEqual = require("lodash").isEqual;
 
 // Queue items
 var rebuildDependencyGraph = require("./_rebuildDependencyGraph");
 var backlinksToUpdate = require("./_backlinksToUpdate");
-var updateTagList = require("models/tags").set;
+var updateTagList = require("../tags").set;
 var addToSchedule = require("./scheduled");
 var notifyDrafts = require("./_notifyDrafts");
 var assignToLists = require("./_assign");
 var { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
-var serialByKey = require("helper/serialByKey");
+var serialByKey = require("../../helper/serialByKey");
 
 // One blog's saves run one at a time in this process, each from its first
 // read to the last linked entry's backlinks. A save reads shared state and

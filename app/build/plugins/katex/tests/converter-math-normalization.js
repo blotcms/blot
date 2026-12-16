@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 const markdownConvert = require("../../../converters/markdown/convert");
 const orgConvert = require("../../../converters/org/convert");

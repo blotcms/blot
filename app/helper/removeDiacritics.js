@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("./ensure");
 
 // modified from here: https://gist.github.com/mathewbyrne/1280286
 // also using https://help.ivanti.com/res/help/en_US/IA/2021/Admin/Content/35149.htm

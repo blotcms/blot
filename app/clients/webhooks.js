@@ -1,12 +1,12 @@
-const config = require("config");
+const config = require("../config");
 const express = require("express");
 const EventSource = require("eventsource");
 const fetch = require("node-fetch");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../helper/clfdate");
 const querystring = require("querystring");
-const bodyParser = require("helper/bodyParser");
-const client = require("models/client");
-const sse = require("helper/sse");
+const bodyParser = require("../helper/bodyParser");
+const client = require("../models/client");
+const sse = require("../helper/sse");
 
 const maxFileSize = config.webhooks.client_max_body_size;
 

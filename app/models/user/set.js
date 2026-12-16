@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var validate = require("./validate");
-var client = require("models/client");
+var client = require("../client");
 var updateBillingEmail = require("./updateBillingEmail");
 var key = require("./key");
 

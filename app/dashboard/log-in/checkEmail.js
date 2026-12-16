@@ -1,6 +1,6 @@
-var User = require("models/user");
+var User = require("../../models/user");
 var LogInError = require("./logInError");
-var { emailIsTooLong } = require("models/user/auth-limits");
+var { emailIsTooLong } = require("../../models/user/auth-limits");
 
 module.exports = async function checkEmail(req, res, next) {
   try {

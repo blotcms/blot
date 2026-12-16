@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
-var pathNormalizer = require("helper/pathNormalizer");
-var redis = require("models/client");
+var ensure = require("../../helper/ensure");
+var pathNormalizer = require("../../helper/pathNormalizer");
+var redis = require("../client");
 var get = require("./get");
 
 // async getByPath(blogID, path)

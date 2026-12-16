@@ -199,7 +199,7 @@ Heading Here
   });
 
   it("will read the titles once for every title link in a post", function (done) {
-    const Entries = require("models/entries");
+    const Entries = require("../../../models/entries");
     const path = "/Links.md";
 
     const files = [
@@ -251,8 +251,8 @@ Heading Here
   it(
     "will read the titles in batches",
     async function () {
-      const Entry = require("models/entry");
-      const { titleIndex } = require("build/plugins/wikilinks/byTitle");
+      const Entry = require("../../../models/entry");
+      const { titleIndex } = require("../../plugins/wikilinks/byTitle");
 
       // More posts than byTitle reads at once (25)
       const files = [];
@@ -293,7 +293,7 @@ Heading Here
         path: "/Target.txt",
         content: "Link: target\n\n# Target\n\nThe linked file.",
       });
-      await require("storage/folder").writeFrom(
+      await require("../../../storage/folder").writeFrom(
         this.blog.id,
         "/Photo.jpg",
         image
@@ -304,7 +304,7 @@ Heading Here
     it("resolves wikilinks when the plugin is enabled", async function () {
       this.blog.plugins.wikilinks = { enabled: true, options: {} };
 
-      const entry = await require("build")(this.blog, "/Photo.jpg");
+      const entry = await require("../..")(this.blog, "/Photo.jpg");
 
       expect(entry.exif.ImageDescription).toEqual(
         'See <a href="/target" class="wikilink">Target</a> and <a href="/target" class="wikilink">the target</a>'
@@ -315,7 +315,7 @@ Heading Here
     it("leaves wikilinks unresolved when the plugin is disabled", async function () {
       this.blog.plugins.wikilinks = { enabled: false, options: {} };
 
-      const entry = await require("build")(this.blog, "/Photo.jpg");
+      const entry = await require("../..")(this.blog, "/Photo.jpg");
 
       expect(entry.exif.ImageDescription).toEqual(
         'See <a href="Target" title="wikilink">Target</a> and <a href="Target" title="wikilink">the target</a>'

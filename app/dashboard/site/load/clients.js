@@ -1,4 +1,4 @@
-var clients = require("clients");
+var clients = require("../../../clients");
 var list = [];
 
 // Build the list of clients for the dashboard

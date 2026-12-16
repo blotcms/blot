@@ -2,7 +2,7 @@
 // and blot-green share), not on the host
 const CERT_DIR = "/etc/resty-auto-ssl/letsencrypt/certs";
 const get = require("../get/blog");
-const client = require("models/client");
+const client = require("../../app/models/client");
 var getConfirmation = require("../util/getConfirmation");
 
 // This deletes the Redis certificate keys, then prints the commands to run on

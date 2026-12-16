@@ -1,30 +1,30 @@
-var config = require("config");
-var Template = require("models/template");
-var capitalize = require("helper/capitalize");
-var extend = require("helper/extend");
+var config = require("../config");
+var Template = require("../models/template");
+var capitalize = require("../helper/capitalize");
+var extend = require("../helper/extend");
 var basename = require("path").basename;
 var debug = require("debug")("blot:templates");
 var Mustache = require("mustache");
 var fs = require("fs-extra");
-var Blog = require("models/blog");
+var Blog = require("../models/blog");
 var _ = require("lodash");
 var chokidar = require("chokidar");
-var parseTemplate = require("models/template/parseTemplate");
-var urlNormalizer = require("helper/urlNormalizer");
-var isReadme = require("models/template/util/isReadme");
-var updateCdnManifest = require("models/template/util/updateCdnManifest");
-var injectLocals = require("models/template/injectLocals");
+var parseTemplate = require("../models/template/parseTemplate");
+var urlNormalizer = require("../helper/urlNormalizer");
+var isReadme = require("../models/template/util/isReadme");
+var updateCdnManifest = require("../models/template/util/updateCdnManifest");
+var injectLocals = require("../models/template/injectLocals");
 var TEMPLATES_DIRECTORY = require("path").resolve(__dirname + "/source");
 var TEMPLATES_OWNER = "SITE";
 
-const client = require("models/client");
-const fingerprintFiles = require("helper/fingerprintFiles");
-const redisSubscriber = require("helper/redisSubscriber");
-const lock = require("helper/lock");
+const client = require("../models/client");
+const fingerprintFiles = require("../helper/fingerprintFiles");
+const redisSubscriber = require("../helper/redisSubscriber");
+const lock = require("../helper/lock");
 
-var HIGHLIGHTER_THEMES = require("blog/static/syntax-highlighter");
+var HIGHLIGHTER_THEMES = require("../blog/static/syntax-highlighter");
 
-const fonts = require("blog/static/fonts");
+const fonts = require("../blog/static/fonts");
 
 var DEFAULT_FONT = fonts
   .filter((font) => font.name === "System sans-serif")

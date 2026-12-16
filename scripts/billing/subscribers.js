@@ -8,7 +8,7 @@
 // trialing or past due, or PayPal ACTIVE. Plans that aren't in the price
 // list (config/billing/prices.js) are listed by id.
 const each = require("../each/user");
-const plans = require("models/plans");
+const plans = require("../../app/models/plans");
 
 const STRIPE_CURRENT = ["active", "trialing", "past_due", "unpaid"];
 

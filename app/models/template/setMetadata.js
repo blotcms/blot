@@ -1,14 +1,14 @@
 var _ = require("lodash");
 var key = require("./key");
-var client = require("models/client");
+var client = require("../client");
 var getMetadata = require("./getMetadata");
 var serialize = require("./util/serialize");
 var metadataModel = require("./metadataModel");
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var injectLocals = require("./injectLocals");
 var updateCdnManifest = require("./util/updateCdnManifest");
 var cacheID = require("./util/cacheID");
-var serializeRedisHashValues = require("models/redisHashSerializer");
+var serializeRedisHashValues = require("../redisHashSerializer");
 
 // Resolves to whether anything changed. The template's CDN manifest is
 // updated afterwards, changed or not, unless options.skipManifest (for a

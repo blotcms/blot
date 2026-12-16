@@ -1,7 +1,7 @@
-var safeRedirect = require("dashboard/util/safe-redirect");
-var Blog = require("models/blog");
-var pendingRebuilds = require("sync/pendingRebuilds");
-var assets = require("storage/assets");
+var safeRedirect = require("../../util/safe-redirect");
+var Blog = require("../../../models/blog");
+var pendingRebuilds = require("../../../sync/pendingRebuilds");
+var assets = require("../../../storage/assets");
 var avatar = require("./avatar");
 
 var dictionary = {

@@ -9,8 +9,8 @@
 // Safe to run again with the same arguments: it finishes a transfer that was
 // cut off.
 
-var Blog = require("models/blog");
-var User = require("models/user");
+var Blog = require("../../app/models/blog");
+var User = require("../../app/models/user");
 
 var getUser = require("../get/user");
 var getBlog = require("../get/blog");

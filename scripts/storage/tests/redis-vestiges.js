@@ -1,12 +1,12 @@
 describe("scripts/storage/redis-vestiges", function () {
-  var client = require("models/client");
-  var config = require("config");
-  var entryKey = require("models/entry/key");
-  var templateKey = require("models/template/key");
+  var client = require("../../../app/models/client");
+  var config = require("../../../app/config");
+  var entryKey = require("../../../app/models/entry/key");
+  var templateKey = require("../../../app/models/template/key");
   var vestiges = require("../redis-vestiges");
   var {
     DELETED_ENTRY_TTL_SECONDS,
-  } = require("models/entries/sweepExpiredDeleted");
+  } = require("../../../app/models/entries/sweepExpiredDeleted");
 
   global.test.blog();
 
@@ -129,7 +129,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-members removes the blogs no webhook would sync from a set", async function () {
-    var Blog = require("models/blog");
+    var Blog = require("../../../app/models/blog");
     var set = remember("clients:dropbox:vestiges-test");
     var account = remember("blog:" + this.blog.id + ":dropbox:account");
     var gone = "blog_" + "e5f6a7b8".repeat(4);
@@ -154,7 +154,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-members empties a set whose account matches no blog's", async function () {
-    var Blog = require("models/blog");
+    var Blog = require("../../../app/models/blog");
     var set = remember("clients:dropbox:vestiges-undefined");
 
     await Blog.set(this.blog.id, { client: "dropbox" });
@@ -167,7 +167,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-accounts deletes the account of a blog on another client", async function () {
-    var Blog = require("models/blog");
+    var Blog = require("../../../app/models/blog");
     var blogID = this.blog.id;
     var account = remember("blog:" + blogID + ":dropbox:account");
     var token = remember("blog:" + blogID + ":dropbox:access-token");
@@ -409,8 +409,8 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("lookups deletes keys which name a blog or user that is gone, not the rest", async function () {
-    var Blog = require("models/blog");
-    var userKey = require("models/user/key");
+    var Blog = require("../../../app/models/blog");
+    var userKey = require("../../../app/models/user/key");
     var goneBlog = "blog_" + "4a2b3c4d".repeat(4);
     var goneUser = "user_VESTIGESGONE";
     var liveUser = "user_VESTIGESLIVE";
@@ -485,7 +485,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("removed-users deletes the keys of a removed account, and only reports one with a record", async function () {
-    var userKey = require("models/user/key");
+    var userKey = require("../../../app/models/user/key");
     var removed = "user_VESTIGESRMD";
     var orphan = "user_VESTIGESORP";
     var live = "user_VESTIGESLV";
@@ -562,7 +562,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("legacy leaves a numeric blog ID which the blogs set still lists", async function () {
-    var Blog = require("models/blog");
+    var Blog = require("../../../app/models/blog");
     var info = remember("blog:99001123:info");
 
     await client.hSet(info, { handle: "x" });

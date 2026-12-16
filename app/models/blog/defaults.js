@@ -1,4 +1,4 @@
-var defaultPlugins = require("build/plugins").defaultList;
+var defaultPlugins = require("../../build/plugins").defaultList;
 var _ = require("lodash");
 
 module.exports = {

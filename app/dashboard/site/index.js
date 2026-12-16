@@ -14,10 +14,10 @@ var site = express.Router();
 // blue unless pinned: make it a POST, or add a location in blot-site.conf.
 var load = require("./load");
 var save = require("./save");
-var trace = require("helper/trace");
+var trace = require("../../helper/trace");
 var flags = require("./flags");
-var loadClient = require("dashboard/site/load/client");
-const sse = require("helper/sse")({
+var loadClient = require("./load/client");
+const sse = require("../../helper/sse")({
   channel: (req) => `sync:status:${req.blog.id}`,
 });
 
@@ -110,10 +110,10 @@ site.use((req, res, next) => {
 // every site, sent together, rather than loading each site in full. Only
 // for pages, not the status stream, image redirects or other non-HTML
 // requests.
-const config = require("config");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
-const punycode = require("helper/punycode");
+const config = require("../../config");
+const client = require("../../models/client");
+const blogKey = require("../../models/blog/key");
+const punycode = require("../../helper/punycode");
 
 async function loadSwitcherBlogs(req, res) {
   const ids = (req.user && req.user.blogs) || [];
@@ -142,8 +142,8 @@ async function loadSwitcherBlogs(req, res) {
   });
   req.blogs = res.locals.blogs = blogs;
 }
-const syncSummary = require("dashboard/util/sync-summary");
-const syncProgress = require("sync/progress");
+const syncSummary = require("../util/sync-summary");
+const syncProgress = require("../../sync/progress");
 // One collator, not one per comparison (localeCompare with options builds one
 // each time)
 const byName = new Intl.Collator(undefined, { sensitivity: "base" });

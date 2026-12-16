@@ -1,12 +1,12 @@
 var fs = require("fs-extra");
-var time = require("helper/time");
-var pandoc = require("build/converters/pandoc");
-var assets = require("storage/assets");
-var hash = require("helper/hash");
+var time = require("../../../helper/time");
+var pandoc = require("../pandoc");
+var assets = require("../../../storage/assets");
+var hash = require("../../../helper/hash");
 var debug = require("debug")("blot:converters:rtf");
 var cheerio = require("cheerio");
 var normalizeLiteralDollarMath =
-  require("build/math/normalizeLiteralDollars").normalizeLiteralDollarMath;
+  require("../../math/normalizeLiteralDollars").normalizeLiteralDollarMath;
 
 // path is the document's, for the asset directory its images are written to,
 // as the docx converter does: an RTF holds its images itself (\pict), and

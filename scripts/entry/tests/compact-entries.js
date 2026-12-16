@@ -1,7 +1,7 @@
 describe("scripts/entry/compact-entries", function () {
-  var client = require("models/client");
-  var codec = require("models/entry/codec");
-  var entryKey = require("models/entry/key").entry;
+  var client = require("../../../app/models/client");
+  var codec = require("../../../app/models/entry/codec");
+  var entryKey = require("../../../app/models/entry/key").entry;
   var compactEntries = require("../compact-entries");
 
   global.test.blog();

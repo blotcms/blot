@@ -1,16 +1,16 @@
 var Express = require("express");
 var Delete = new Express.Router();
-var User = require("models/user");
-var Email = require("helper/email");
+var User = require("../../models/user");
+var Email = require("../../helper/email");
 var checkPassword = require("./util/checkPassword");
 var passwordLimit = require("./util/passwordLimit");
 var logout = require("./util/logout");
 
-var Blog = require("models/blog");
-var config = require("config");
-var prettyPrice = require("helper/prettyPrice");
+var Blog = require("../../models/blog");
+var config = require("../../config");
+var prettyPrice = require("../../helper/prettyPrice");
 
-var stripe = require("helper/stripe");
+var stripe = require("../../helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -48,7 +48,9 @@ Delete.route("/")
 // this runs the scheduler skips the cancelled subscription anyway.
 async function clearRemovalBilling(req, res, next) {
   try {
-    await require("models/blog/removalBilling").clearForUser(req.user.uid);
+    await require("../../models/blog/removalBilling").clearForUser(
+      req.user.uid
+    );
   } catch (err) {
     return next(err);
   }

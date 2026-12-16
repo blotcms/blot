@@ -16,8 +16,8 @@
 // fails keeps its record of what is left (site.retired) and the next check
 // finishes it. Blog removal waits for it (removed()), since the removal
 // deletes that record with the site's other keys.
-const config = require("config");
-const client = require("models/client");
+const config = require("../../config");
+const client = require("../../models/client");
 const site = require("./site");
 const dns = require("./dns");
 
@@ -61,7 +61,7 @@ async function check(blogID, former = {}) {
     const stored = await site.stored(blogID);
     if (!stored) return;
 
-    const blog = await require("models/blog/get")({ id: blogID });
+    const blog = await require("../../models/blog/get")({ id: blogID });
     const decision = decide(blog, stored, former);
     if (!decision) return;
 

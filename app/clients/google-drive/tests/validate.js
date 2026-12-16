@@ -1,13 +1,13 @@
 const fs = require("fs");
 const vm = require("vm");
-const health = require("clients/health");
+const health = require("../../health");
 const { classify } = require("../database/error");
 
 const MINUTE = 60 * 1000;
 
 const cachePaths = [
-  require.resolve("sync/lock"),
-  require.resolve("models/client"),
+  require.resolve("../../../sync/lock"),
+  require.resolve("../../../models/client"),
 ];
 const originals = {};
 

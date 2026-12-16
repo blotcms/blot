@@ -1,5 +1,5 @@
-var ensure = require("helper/ensure");
-var redis = require("models/client");
+var ensure = require("../../helper/ensure");
+var redis = require("../client");
 var model = require("./model");
 
 module.exports = async function (blogID, entry) {

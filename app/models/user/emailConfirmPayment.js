@@ -1,6 +1,6 @@
-var client = require("models/client");
-var email = require("helper/email");
-var prettyPrice = require("helper/prettyPrice");
+var client = require("../client");
+var email = require("../../helper/email");
+var prettyPrice = require("../../helper/prettyPrice");
 var key = require("./key");
 
 // Longer than an invoice stays open: Stripe marks the subscription unpaid

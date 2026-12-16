@@ -1,6 +1,8 @@
 const asRetriever = require("../../lib/asRetriever");
 const folderManifestUrl = require("../folderManifestUrl");
-const { folderTarget } = require("models/template/util/resolveFolderLinks");
+const {
+  folderTarget,
+} = require("../../../models/template/util/resolveFolderLinks");
 
 module.exports = asRetriever(function (req, res) {
   return function () {

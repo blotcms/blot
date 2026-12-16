@@ -2,7 +2,7 @@ describe("entry restore hints", function () {
   require("./setup")();
 
   const restoreHints = require("../restoreHints");
-  const { hashEntrySource } = require("build");
+  const { hashEntrySource } = require("../../../build");
 
   const CREATED = Date.UTC(2015, 4, 1, 12, 0, 0);
   const UPDATED = Date.UTC(2016, 6, 2, 9, 30, 0);
@@ -105,7 +105,7 @@ describe("entry restore hints", function () {
 
   // The contentHash build will compute for a file with these contents
   async function sourceHash(blog, path, contents) {
-    const folder = require("storage/folder");
+    const folder = require("../../../storage/folder");
     await folder.write(blog.id, path, contents);
     const hash = await hashEntrySource(blog, [path]);
     await folder.remove(blog.id, path);

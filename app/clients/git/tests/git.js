@@ -1,6 +1,6 @@
 describe("git client's git wrapper", function () {
   var fs = require("fs-extra");
-  var Git = require("clients/git/git");
+  var Git = require("../git");
   var os = require("os");
 
   beforeEach(async function () {

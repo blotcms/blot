@@ -1,4 +1,4 @@
-var config = require("config");
+var config = require("../../config");
 var fs = require("fs-extra");
 var Mustache = require("mustache");
 var render = Mustache.render;
@@ -8,8 +8,8 @@ var render = Mustache.render;
 var injectionPath = __dirname + "/preview/injection.html";
 var draftContainer = __dirname + "/preview/wrapper.html";
 
-var ensure = require("helper/ensure");
-var storage = require("storage/folder");
+var ensure = require("../../helper/ensure");
+var storage = require("../../storage/folder");
 
 var routePrefix = "/draft";
 var viewPrefix = "/view";

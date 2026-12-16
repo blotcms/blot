@@ -1,8 +1,8 @@
 describe("redirects.conflicts", function () {
-  const folder = require("storage/folder");
-  const build = require("build");
-  const Entry = require("models/entry");
-  const Template = require("models/template");
+  const folder = require("../../../storage/folder");
+  const build = require("../../../build");
+  const Entry = require("../../entry");
+  const Template = require("../../template");
   const conflicts = require("../conflicts");
 
   global.test.blog();

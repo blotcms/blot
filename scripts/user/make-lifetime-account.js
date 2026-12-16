@@ -1,6 +1,6 @@
 var from = process.argv[2];
-var stripe = require("helper/stripe");
-var User = require("models/user");
+var stripe = require("../../app/helper/stripe");
+var User = require("../../app/models/user");
 
 async function main() {
   var user;

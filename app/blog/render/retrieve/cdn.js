@@ -1,5 +1,5 @@
-const config = require("config");
-const generateCdnUrl = require("models/template/util/generateCdnUrl");
+const config = require("../../../config");
+const generateCdnUrl = require("../../../models/template/util/generateCdnUrl");
 const folderManifestUrl = require("../folderManifestUrl");
 const asRetriever = require("../../lib/asRetriever");
 

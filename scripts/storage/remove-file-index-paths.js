@@ -10,9 +10,9 @@
 // leaves some behind. Without --apply it only counts them and their memory.
 // It is done when a run without --apply counts none.
 
-const Blog = require("models/blog");
-const File = require("models/file");
-const client = require("models/client");
+const Blog = require("../../app/models/blog");
+const File = require("../../app/models/file");
+const client = require("../../app/models/client");
 
 const PAUSE_MS = 2;
 

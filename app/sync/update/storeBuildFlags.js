@@ -1,5 +1,5 @@
-var folder = require("storage/folder");
-var FileFlags = require("models/file/flags");
+var folder = require("../../storage/folder");
+var FileFlags = require("../../models/file/flags");
 
 // The sources a build reports flags from (models/file/flags.js)
 var SOURCES = ["build", "assets", "references"];

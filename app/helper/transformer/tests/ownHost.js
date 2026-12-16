@@ -1,6 +1,6 @@
 describe("helper/transformer/ownHost", function () {
   var ownHost = require("../ownHost");
-  var config = require("config");
+  var config = require("../../../config");
 
   describe("hostnames", function () {
     it("includes the custom domain, stripped of a leading www.", function () {

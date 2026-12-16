@@ -1,4 +1,4 @@
-const stripe = require("helper/stripe");
+const stripe = require("../../app/helper/stripe");
 
 module.exports = async (customerID) => {
   // refund all of the customer's charges

@@ -1,12 +1,12 @@
 var key = require("./key");
 var _ = require("lodash");
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 var TYPE = require("./scheme").TYPE;
 var validate = require("./validate");
 var get = require("./get");
 var serial = require("./serial");
-var client = require("models/client");
-var config = require("config");
+var client = require("../client");
+var config = require("../../config");
 var BackupDomain = require("./util/backupDomain");
 var flushCache = require("./flushCache");
 var rebuildEntriesOnNewHosts = require("./rebuildEntriesOnNewHosts");
@@ -14,7 +14,7 @@ var normalizeImageExif = require("./util/imageExif").normalize;
 var normalizeConverters = require("./util/converters").normalize;
 var updateCdnManifest = require("../template/util/updateCdnManifest");
 var forkSiteTemplate = require("../template/util/forkSiteTemplate");
-var serializeRedisHashValues = require("models/redisHashSerializer");
+var serializeRedisHashValues = require("../redisHashSerializer");
 
 function Changes(latest, former) {
   var changes = {};

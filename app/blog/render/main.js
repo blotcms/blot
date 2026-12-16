@@ -1,7 +1,7 @@
 var Mustache = require("mustache");
-var { createRenderCache } = require("models/cache/metrics");
-var ensure = require("helper/ensure");
-var cacheStats = require("models/cache/stats");
+var { createRenderCache } = require("../../models/cache/metrics");
+var ensure = require("../../helper/ensure");
+var cacheStats = require("../../models/cache/stats");
 
 var ERROR = require("./error");
 var OVERFLOW = "Maximum call stack size exceeded";

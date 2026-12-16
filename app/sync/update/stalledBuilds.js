@@ -1,8 +1,8 @@
-var client = require("models/client");
-var folder = require("storage/folder");
-var hash = require("helper/hash");
-var clfdate = require("helper/clfdate");
-var hold = require("sync/hold");
+var client = require("../../models/client");
+var folder = require("../../storage/folder");
+var hash = require("../../helper/hash");
+var clfdate = require("../../helper/clfdate");
+var hold = require("../hold");
 
 // Stops a file whose build blocks the event loop from crashing the process
 // over and over (26 Nov 2026). A build that blocks the event loop past the
@@ -134,7 +134,7 @@ async function alert(blog, path, attempts) {
       EX: ALERT_TTL_SECONDS,
     });
     if (!first) return;
-    var email = require("helper/email");
+    var email = require("../../helper/email");
     await email.BUILD_STALLED(null, {
       blogID: blog.id,
       handle: blog.handle,

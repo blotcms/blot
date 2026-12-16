@@ -1,21 +1,21 @@
 const fs = require("fs-extra");
 const cheerio = require("cheerio");
 const { join, resolve, posix } = require("path");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
-const unwrapFolderLink = require("blog/render/replaceFolderLinks/unwrapFolderLink");
+const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
+const unwrapFolderLink = require("../../../blog/render/replaceFolderLinks/unwrapFolderLink");
 const {
   GLOBAL_STATIC_DIR,
   BLOG_STATIC_PATHS,
   isReservedStaticPath,
-} = require("blog/lib/staticPaths");
-const blogHosts = require("blog/lib/blogHosts");
-const { staticSuffix } = require("blog/lib/staticVersion");
-const { report } = require("build/flags");
+} = require("../../../blog/lib/staticPaths");
+const blogHosts = require("../../../blog/lib/blogHosts");
+const { staticSuffix } = require("../../../blog/lib/staticVersion");
+const { report } = require("../../flags");
 const {
   hashFolderFile,
   folderUrl,
   PENDING_VERSION,
-} = require("blog/render/replaceFolderLinks/folderFile");
+} = require("../../../blog/render/replaceFolderLinks/folderFile");
 const {
   htmlExtRegex,
   fileExtRegex,
@@ -25,7 +25,7 @@ const {
   pathPartOf,
   encodeFolderPath,
   decodeFolderPath,
-} = require("blog/render/replaceFolderLinks/shared");
+} = require("../../../blog/render/replaceFolderLinks/shared");
 
 const ATTRS = ["href", "src", "poster"];
 

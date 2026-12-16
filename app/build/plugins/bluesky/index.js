@@ -24,7 +24,7 @@ You can learn more about oEmbed at https://oembed.com. Bluesky is a registered p
 const eachConcurrent = require("../eachElConcurrent");
 const Url = require("url");
 const fetch = require("../fetchWithTimeout");
-var { report } = require("build/flags");
+var { report } = require("../../flags");
 
 // The link stays in the post, so it still works; the flag says it wasn't
 // embedded

@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const vm = require("vm");
 const { SimpleError } = require("redis");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 
 // What a sync does about the commit Blot last applied, which it records in
 // Redis: it moves only once every path has been processed, so whatever

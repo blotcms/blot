@@ -1,4 +1,4 @@
-var pathNormalizer = require("helper/pathNormalizer");
+var pathNormalizer = require("../../helper/pathNormalizer");
 
 // The Redis keys of a blog's file index. Every key starts blog:{blogID}:file
 // so blog deletion's blog:{blogID}:* sweep removes the index with the rest.

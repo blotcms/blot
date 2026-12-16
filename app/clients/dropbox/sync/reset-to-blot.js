@@ -1,7 +1,7 @@
-const storage = require("storage/folder");
+const storage = require("../../../storage/folder");
 const { join, extname } = require("path");
-const clfdate = require("helper/clfdate");
-const statusPath = require("clients/util/statusPath");
+const clfdate = require("../../../helper/clfdate");
+const statusPath = require("../../util/statusPath");
 const download = require("../util/download");
 const {
   MAX_FILE_SIZE,
@@ -11,12 +11,12 @@ const {
 } = require("../util/constants");
 const modifiedSince = require("./modified-since");
 const { deletedSince } = modifiedSince;
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const localDescendants = require("clients/util/localDescendants");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const localDescendants = require("../../util/localDescendants");
 const {
   countLocalFiles,
   createProgress,
-} = require("clients/util/resyncProgress");
+} = require("../../util/resyncProgress");
 
 const set = (...args) => require("../database").set(...args);
 const persistError = require("../util/persistError");

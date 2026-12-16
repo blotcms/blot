@@ -2,8 +2,8 @@ const EventEmitter = require("events");
 
 describe("draft stream route", function () {
   const routePath = require.resolve("../routes/draft");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
-  const drafts = require("sync/update/drafts");
+  const subscriberPath = require.resolve("../../helper/redisSubscriber");
+  const drafts = require("../../sync/update/drafts");
   let originalSubscriber;
 
   beforeEach(function () {

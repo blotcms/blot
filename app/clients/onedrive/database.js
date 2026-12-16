@@ -1,5 +1,5 @@
-const redis = require("models/client");
-const Blog = require("models/blog");
+const redis = require("../../models/client");
+const Blog = require("../../models/blog");
 
 const FIELDS = {
   account_id: "string",

@@ -1,5 +1,5 @@
 var request = require("request");
-var config = require("config");
+var config = require("../../app/config");
 
 async function main() {
   var data = await new Promise(function (resolve, reject) {

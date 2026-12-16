@@ -1,5 +1,5 @@
-var makeSlug = require("helper/makeSlug");
-var removeDiacritics = require("helper/removeDiacritics");
+var makeSlug = require("../../helper/makeSlug");
+var removeDiacritics = require("../../helper/removeDiacritics");
 var mustache = require("mustache");
 var moment = require("moment");
 var debug = require("debug")("blot:prepare:permalink");
@@ -72,7 +72,7 @@ var MOMENT_TOKENS = [
   "X",
   "x",
 ];
-var normalize = require("helper/urlNormalizer");
+var normalize = require("../../helper/urlNormalizer");
 var allow = [
   "slug",
   "name",

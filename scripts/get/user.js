@@ -1,4 +1,4 @@
-var User = require("models/user");
+var User = require("../../app/models/user");
 var fromBlog = require("./blog");
 
 // A failed lookup has always counted as "no match" here, so its error is

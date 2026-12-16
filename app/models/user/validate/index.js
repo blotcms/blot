@@ -1,7 +1,7 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../../helper/ensure");
 
 var MODEL = require("../model");
-var toStored = require("helper/stripe").toStored;
+var toStored = require("../../../helper/stripe").toStored;
 
 var validators = {
   email: require("./email"),

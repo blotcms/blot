@@ -1,6 +1,6 @@
 describe("sandbox unzip job", function () {
   const zlib = require("zlib");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
   const { RATIO_FLOOR } = require("../jobs/unzip");
 

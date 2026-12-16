@@ -1,7 +1,7 @@
-var User = require("models/user");
-var Blog = require("models/blog");
-var eachLimit = require("helper/eachLimit");
-var type = require("helper/type");
+var User = require("../../app/models/user");
+var Blog = require("../../app/models/blog");
+var eachLimit = require("../../app/helper/eachLimit");
+var type = require("../../app/helper/type");
 var progress = require("./progress");
 
 // Calls doThis(user, blog) for every blog with an owner. doThis may be async;

@@ -1,4 +1,4 @@
-var Entry = require("models/entry");
+var Entry = require("../../app/models/entry");
 var getBlog = require("./blog");
 var parseUrl = require("url").parse;
 

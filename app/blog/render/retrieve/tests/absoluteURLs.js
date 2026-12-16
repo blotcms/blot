@@ -1,5 +1,5 @@
 describe("absolute_urls", function () {
-  var absolute_urls = require("blog/render/retrieve/absolute_urls");
+  var absolute_urls = require("../absolute_urls");
   var mustache = require("mustache");
 
   global.test.blog();

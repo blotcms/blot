@@ -1,10 +1,10 @@
 describe("transformer", function () {
-  var folder = require("storage/folder");
+  var folder = require("../../../storage/folder");
   var Keys = require("../keys");
-  var client = require("models/client");
-  var blogKey = require("models/blog/key");
+  var client = require("../../../models/client");
+  var blogKey = require("../../../models/blog/key");
   var Transformer = require("../index");
-  var assets = require("storage/assets");
+  var assets = require("../../../storage/assets");
 
   // Creates test environment
   require("./setup")({});

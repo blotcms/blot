@@ -1,10 +1,10 @@
 const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
-const folder = require("storage/folder");
-const clients = require("clients");
+const folder = require("../../storage/folder");
+const clients = require("..");
 const blogFolder = require("../folder");
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 
 describe("clients/folder", function () {
   global.test.blog();

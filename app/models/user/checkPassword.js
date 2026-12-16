@@ -1,6 +1,6 @@
 var bcrypt = require("bcryptjs");
 var getById = require("./getById");
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 
 module.exports = async function checkPassword(uid, password) {
   ensure(uid, "string").and(password, "string");

@@ -1,6 +1,6 @@
 describe("Stripe events handled once", function () {
-  const client = require("models/client");
-  const stripeEvents = require("dashboard/webhooks/stripeEvents");
+  const client = require("../../models/client");
+  const stripeEvents = require("../webhooks/stripeEvents");
 
   beforeEach(function () {
     this.id = "evt_test_" + Date.now() + "_" + Math.random().toString(36);

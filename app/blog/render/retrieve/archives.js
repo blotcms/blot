@@ -1,15 +1,15 @@
 const getAllCached = require("./helpers/getAllCached");
 const yieldToEventLoop = require("./helpers/yieldToEventLoop");
-const arrayify = require("helper/arrayify");
+const arrayify = require("../../../helper/arrayify");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const moment = require("moment");
 require("moment-timezone");
 const asRetriever = require("../../lib/asRetriever");
-const { createRenderCache } = require("models/cache/metrics");
-const { prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { Uncacheable } = require("models/cache/uncacheable");
+const { createRenderCache } = require("../../../models/cache/metrics");
+const { prepareCacheValue } = require("../../../models/cache/clone");
+const cacheStats = require("../../../models/cache/stats");
+const fetchCached = require("../../../models/cache/fetchCached");
+const { Uncacheable } = require("../../../models/cache/uncacheable");
 const {
   augmentContext,
   augmentEntries,

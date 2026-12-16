@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 // Hostnames that should be treated as "this blog" when rewriting
 // absolute asset URLs to CDN URLs in HTML/CSS output.

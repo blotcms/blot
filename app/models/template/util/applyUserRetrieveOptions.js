@@ -1,5 +1,5 @@
-var extend = require("helper/extend");
-var type = require("helper/type");
+var extend = require("../../../helper/extend");
+var type = require("../../../helper/type");
 var parseTemplate = require("../parseTemplate");
 
 // The parser is the source of truth for retrieve locals it can see in a view's

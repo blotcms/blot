@@ -1,5 +1,5 @@
 var get = require("../get/entry");
-var client = require("models/client");
+var client = require("../../app/models/client");
 
 if (require.main === module) {
   wipeCaches(process.argv[2]).then(

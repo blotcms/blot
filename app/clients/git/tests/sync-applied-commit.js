@@ -6,11 +6,11 @@
 describe("git client: the last applied commit", function () {
   require("./setup")({ clone: false, client: true });
 
-  var database = require("clients/git/database");
-  var Entry = require("models/entry");
-  var disconnect = require("clients/git/disconnect");
-  var sync = require("clients/git/sync");
-  var write = require("clients/git/write");
+  var database = require("../database");
+  var Entry = require("../../../models/entry");
+  var disconnect = require("../disconnect");
+  var sync = require("../sync");
+  var write = require("../write");
   var helpers = require("./setup/helpers");
 
   var getApplied = database.getApplied;

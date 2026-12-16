@@ -1,8 +1,8 @@
 const express = require("express");
 const Importer = express.Router();
 const arena = require("./index");
-const init = require("dashboard/site/import/init");
-const normalizeIdentifier = require("dashboard/site/import/helper/normalize_identifier");
+const init = require("../../init");
+const normalizeIdentifier = require("../../helper/normalize_identifier");
 const fs = require("fs-extra");
 const { join } = require("path");
 const URL = require("url");

@@ -2,7 +2,7 @@ describe("entry.get", function () {
   require("./setup")();
 
   var get = require("../get");
-  var redis = require("models/client");
+  var redis = require("../../client");
 
   var original = get.BATCH_SIZE;
   var paths = ["/a.txt", "/b.txt", "/c.txt", "/d.txt", "/e.txt"];

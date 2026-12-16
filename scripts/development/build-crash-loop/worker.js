@@ -2,7 +2,7 @@
 // folder lock and updates one path, as a sync would, then exits 0. A build
 // that blocks the event loop past the lock's lease loses the lock, and
 // sync/hold.js's onCompromised crashes this process, as it does a unit's.
-const establishSyncLock = require("sync/establishSyncLock");
+const establishSyncLock = require("../../../app/sync/establishSyncLock");
 
 async function main(blogID, path) {
   const startedAt = Date.now();

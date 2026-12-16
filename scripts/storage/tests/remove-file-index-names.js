@@ -1,6 +1,6 @@
 describe("scripts/storage/remove-file-index-names", function () {
-  var File = require("models/file");
-  var client = require("models/client");
+  var File = require("../../../app/models/file");
+  var client = require("../../../app/models/client");
   var { removeNames } = require("../remove-file-index-names");
 
   global.test.blog();

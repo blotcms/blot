@@ -1,9 +1,9 @@
 describe("folderAssets plugin", function () {
   var build = require("../../../index");
   var fs = require("fs-extra");
-  var folder = require("storage/folder");
+  var folder = require("../../../../storage/folder");
   var os = require("os");
-  var BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  var BLOT_CDN_TOKEN = require("../../../../blog/render/replaceFolderLinks/cdnToken");
 
   global.test.blog();
 
@@ -190,7 +190,7 @@ describe("folderAssets plugin", function () {
     ["a file above the hashing limit", 6 * 1024 * 1024],
   ].forEach(function ([label, size]) {
     it("bakes the version contentVersion gives " + label, async function () {
-      var contentVersion = require("helper/contentVersion");
+      var contentVersion = require("../../../../helper/contentVersion");
       var blog = this.blog;
 
       await folder.write(blog.id, "/Hello.txt", "![Image](photo.jpg)");
@@ -252,7 +252,7 @@ describe("folderAssets plugin", function () {
 
     var entry = await buildEntry(this.blog, path);
 
-    var version = require("blog/lib/staticVersion").staticVersion(
+    var version = require("../../../../blog/lib/staticVersion").staticVersion(
       "/icons/search.svg"
     );
 
@@ -338,7 +338,7 @@ describe("folderAssets plugin", function () {
   });
 
   it("bakes absolute URLs on the blog's own host, and leaves other hosts alone", async function () {
-    var config = require("config");
+    var config = require("../../../../config");
     var path = "/Hello.txt";
     var own = `https://${this.blog.handle}.${config.host}`;
     var contents = `![Own](${own}/photo.jpg) ![Other](https://example.org/photo.jpg)`;
@@ -538,7 +538,9 @@ describe("folderAssets plugin", function () {
   });
 
   it("percent-encodes the baked path so a space doesn't split a srcset candidate", async function () {
-    var { parseSrcset } = require("blog/render/replaceFolderLinks/shared");
+    var {
+      parseSrcset,
+    } = require("../../../../blog/render/replaceFolderLinks/shared");
     var path = "/Hello.txt";
     var contents =
       '<img src="/my pic.jpg" srcset="/my%20pic.jpg 1x, /big%20pic.jpg 2x">';

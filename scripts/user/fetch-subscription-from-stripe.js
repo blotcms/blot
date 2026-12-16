@@ -1,5 +1,5 @@
-var User = require("models/user");
-var stripe = require("helper/stripe");
+var User = require("../../app/models/user");
+var stripe = require("../../app/helper/stripe");
 var getConfirmation = require("../util/getConfirmation");
 var each = require("../each/user");
 var colors = require("colors/safe");

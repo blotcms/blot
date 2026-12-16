@@ -1,9 +1,9 @@
 describe("template", function () {
   require("./setup")();
 
-  var create = require("models/template/index").create;
-  var getTemplateList = require("models/template/index").getTemplateList;
-  var makeID = require("models/template/index").makeID;
+  var create = require("../index").create;
+  var getTemplateList = require("../index").getTemplateList;
+  var makeID = require("../index").makeID;
 
   it("creates a template", async function () {
     await create(this.blog.id, "template", {});

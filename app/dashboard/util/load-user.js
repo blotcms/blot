@@ -1,5 +1,5 @@
-var plans = require("models/plans");
-var User = require("models/user");
+var plans = require("../../models/plans");
+var User = require("../../models/user");
 var closedAccount = require("./closed-account");
 
 var PAY = "/sites/account/pay-subscription";

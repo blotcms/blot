@@ -1,7 +1,7 @@
 var drafts = require("../drafts");
 var previewPath = drafts.previewPath;
-var Blog = require("models/blog");
-var blogFolder = require("clients/folder");
+var Blog = require("../../../models/blog");
+var blogFolder = require("../../../clients/folder");
 
 // Callers that do not wait for this (the old callback was optional) must
 // catch its rejection themselves.

@@ -11,7 +11,7 @@
 //   await folder.directories(blogID);               // ["a", "a/b"]
 //
 // tree and directories leave out anything inside a .git directory.
-var storage = require("storage/folder");
+var storage = require("../../../../storage/folder");
 
 function insideGit(path) {
   return path.split("/").indexOf(".git") !== -1;

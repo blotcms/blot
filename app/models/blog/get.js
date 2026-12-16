@@ -1,5 +1,5 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
 var key = require("./key");
 var serial = require("./serial");
 var applyImageExif = require("./util/imageExif").apply;

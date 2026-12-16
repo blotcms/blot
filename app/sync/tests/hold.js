@@ -2,7 +2,7 @@ describe("sync/hold", function () {
   var hold = require("../hold");
   var sync = require("../index");
   var lock = require("../lock");
-  var readOnly = require("helper/readOnly");
+  var readOnly = require("../../helper/readOnly");
 
   global.test.timeout(60 * 1000);
 

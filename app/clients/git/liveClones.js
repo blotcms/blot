@@ -28,8 +28,8 @@
 //
 // The .git is read through storage/folder alone: config, HEAD, the ref HEAD
 // names (loose, or in packed-refs).
-const storage = require("storage/folder");
-const Blog = require("models/blog");
+const storage = require("../../storage/folder");
+const Blog = require("../../models/blog");
 const manifest = require("./store/manifest");
 const createReader = require("./store/reader");
 const { parseCommit } = require("./store/objects");

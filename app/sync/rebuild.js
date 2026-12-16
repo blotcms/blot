@@ -1,14 +1,14 @@
-const ensure = require("helper/ensure");
+const ensure = require("../helper/ensure");
 const Update = require("./update");
 const dependents = require("./update/dependents");
-const storage = require("storage/folder");
+const storage = require("../storage/folder");
 const messenger = require("./messenger");
-const statusPath = require("clients/util/statusPath");
-const assets = require("storage/assets");
-const Transformer = require("helper/transformer");
-const Blog = require("models/blog");
-const build = require("build");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const statusPath = require("../clients/util/statusPath");
+const assets = require("../storage/assets");
+const Transformer = require("../helper/transformer");
+const Blog = require("../models/blog");
+const build = require("../build");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
 
 // Lists every file under the blog's folder as a blog-relative path. Directories
 // are read one at a time, and only their names are read: a directory's listing

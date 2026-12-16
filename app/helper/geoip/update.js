@@ -10,7 +10,7 @@ const fs = require("fs-extra");
 const path = require("path");
 const zlib = require("zlib");
 const fetch = require("node-fetch");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../clfdate");
 const { FILE } = require("./index");
 
 // A fixed, trusted URL that Blot asks for itself, so it is fetched directly

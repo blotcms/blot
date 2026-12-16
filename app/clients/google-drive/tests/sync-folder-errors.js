@@ -1,6 +1,6 @@
 const fs = require("fs");
 const vm = require("vm");
-const health = require("clients/health");
+const health = require("../../health");
 const { MESSAGES } = require("../database/error");
 
 function harness(options) {

@@ -1,4 +1,4 @@
-const titlecase = require("helper/titlecase");
+const titlecase = require("../titlecase");
 
 describe("titlecase", () => {
   it("should titlecase a string", () => {

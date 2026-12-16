@@ -1,5 +1,5 @@
-var ensure = require("helper/ensure");
-var setBlog = require("models/blog/set");
+var ensure = require("../../helper/ensure");
+var setBlog = require("../blog/set");
 var set = require("./set");
 
 module.exports = async function disable(user, updates) {

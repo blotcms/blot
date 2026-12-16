@@ -1,5 +1,5 @@
 describe("latest_entry", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("exposes the most recent entry", async function () {
     await this.write({

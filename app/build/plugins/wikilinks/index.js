@@ -6,9 +6,9 @@ const byURL = require("./byURL");
 const byTitle = require("./byTitle");
 const byHeadingAnchor = require("./byHeadingAnchor");
 const { decode } = require("he");
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../../helper/makeSlug");
 const debug = require("debug")("blot:entry:build:plugins:wikilinks");
-const { report } = require("build/flags");
+const { report } = require("../../flags");
 
 const basename = (path.posix || path).basename;
 
@@ -211,7 +211,7 @@ async function render($, { blogID, path }) {
         }
       } else {
         if (isMarkdownFile(linkedPath)) {
-          const { get } = require("models/entry");
+          const { get } = require("../../../models/entry");
 
           // A failed read is the same as no entry
           const entry = await get(blogID, linkedPath).catch(() => undefined);

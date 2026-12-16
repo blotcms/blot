@@ -1,5 +1,5 @@
-var User = require("models/user");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
+var User = require("../../app/models/user");
+var syncPaymentMethods = require("../../app/models/user/syncPaymentMethods");
 var getConfirmation = require("../util/getConfirmation");
 var each = require("../each/user");
 var colors = require("colors/safe");

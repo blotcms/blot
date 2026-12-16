@@ -1,4 +1,4 @@
-var client = require("models/client");
+var client = require("../models/client");
 
 async function main(string) {
   var types = {};

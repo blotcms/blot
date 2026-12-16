@@ -1,8 +1,10 @@
-var Blog = require("models/blog");
-var formJSON = require("helper/formJSON");
-var extend = require("helper/extend");
-var normalizeImageExif = require("models/blog/util/imageExif").normalize;
-var normalizeConverters = require("models/blog/util/converters").normalize;
+var Blog = require("../../../models/blog");
+var formJSON = require("../../../helper/formJSON");
+var extend = require("../../../helper/extend");
+var normalizeImageExif =
+  require("../../../models/blog/util/imageExif").normalize;
+var normalizeConverters =
+  require("../../../models/blog/util/converters").normalize;
 
 var WRITEABLE_SCHEME = {};
 

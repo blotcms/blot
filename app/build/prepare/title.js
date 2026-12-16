@@ -1,6 +1,6 @@
-var firstSentence = require("helper/firstSentence");
+var firstSentence = require("../../helper/firstSentence");
 var titlify = require("./titlify");
-var titlecase = require("helper/titlecase");
+var titlecase = require("../../helper/titlecase");
 
 function tidy(str) {
   return str.split("  ").join(" ").trim();

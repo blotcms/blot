@@ -1,9 +1,9 @@
-var Transformer = require("helper/transformer");
+var Transformer = require("../../../helper/transformer");
 var debug = require("debug")("blot:entry:build:plugins:image");
 var optimize = require("./optimize");
 var url = require("url");
-var isURL = require("helper/transformer/isURL");
-var { report } = require("build/flags");
+var isURL = require("../../../helper/transformer/isURL");
+var { report } = require("../../flags");
 
 // Images looked up at once for one entry. A lookup whose result is cached
 // costs a few Redis reads, so several overlap. One that isn't runs a sandbox

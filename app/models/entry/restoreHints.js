@@ -1,6 +1,6 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var pathNormalize = require("helper/pathNormalizer");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
+var pathNormalize = require("../../helper/pathNormalizer");
 var key = require("./key");
 
 // What each entry had on the site a restore came from (app/export's

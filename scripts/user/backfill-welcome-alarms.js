@@ -4,7 +4,7 @@
 //
 //   node scripts/user/backfill-welcome-alarms.js [days=7]
 
-var User = require("models/user");
+var User = require("../../app/models/user");
 
 var days = parseFloat(process.argv[2]) || 7;
 

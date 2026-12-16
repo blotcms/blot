@@ -2,15 +2,15 @@ var joinpath = require("path").join;
 var sep = require("path").sep;
 var isOwner = require("./isOwner");
 var getAllViews = require("./getAllViews");
-var folder = require("storage/folder"); // reads only
-var blogFolder = require("clients/folder");
+var folder = require("../../storage/folder"); // reads only
+var blogFolder = require("../../clients/folder");
 var generatePackage = require("./package").generate;
 var determineTemplateFolder = require("./determineTemplateFolder");
 var withFolderLock = require("./withFolderLock");
 var PACKAGE = "package.json";
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../../clients/util/shouldIgnoreFile");
 const fs = require("fs-extra");
-const tempDir = require("helper/tempDir")();
+const tempDir = require("../../helper/tempDir")();
 const { randomUUID } = require("crypto");
 
 async function writeToFolderUnlocked(blogID, templateID) {
@@ -71,7 +71,7 @@ async function writeChanges(blogID, changes, slug) {
   if (!changes.length) return;
 
   var blog =
-    changes.length > 1 && (await require("models/blog").get({ id: blogID }));
+    changes.length > 1 && (await require("../blog").get({ id: blogID }));
 
   if (!blog || !blogFolder.writesAtOnce(blog)) {
     for (var change of changes)

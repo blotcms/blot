@@ -1,15 +1,15 @@
 describe("git store: daily maintenance", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
   });
 
-  var maintenance = require("clients/git/served/maintenance");
-  var gitStoreMaintenance = require("scheduler/git-store-maintenance");
-  var { manifest, layout, createMemoryStore } = require("clients/git/store");
+  var maintenance = require("../maintenance");
+  var gitStoreMaintenance = require("../../../../scheduler/git-store-maintenance");
+  var { manifest, layout, createMemoryStore } = require("../../store");
 
   var DAY = 24 * 60 * 60 * 1000;
 
@@ -123,7 +123,7 @@ describe("git store: daily maintenance", function () {
 
     it("finds a blog on git with no copy in the store", async function () {
       this.stores[this.blog.id] = createMemoryStore();
-      require("clients/git/served/context")._reset();
+      require("../context")._reset();
 
       var result = await this.check();
 
@@ -150,7 +150,7 @@ describe("git store: daily maintenance", function () {
       var bytes = Buffer.from(await store.get(key, { maxBytes: 1e8 }));
       for (var i = 20; i < bytes.length - 20; i++) bytes[i] ^= 0xff;
       await store.put(key, bytes);
-      await require("clients/git/served/context").cache().clear();
+      await require("../context").cache().clear();
 
       result = await this.check({ deep: true });
       expect(result.findings.length).toBe(1);
@@ -179,7 +179,9 @@ describe("git store: daily maintenance", function () {
     });
 
     it("skips a blog which is off git", async function () {
-      await require("models/blog").set(this.blog.id, { client: "" });
+      await require("../../../../models/blog").set(this.blog.id, {
+        client: "",
+      });
 
       var result = await this.check();
 
@@ -188,7 +190,7 @@ describe("git store: daily maintenance", function () {
     });
 
     it("tells a verdict on the store from trouble on this machine", function () {
-      var { CorruptError, NotFoundError } = require("clients/git/store").errors;
+      var { CorruptError, NotFoundError } = require("../../store").errors;
       var coded = function (message, code) {
         return Object.assign(new Error(message), { code: code });
       };

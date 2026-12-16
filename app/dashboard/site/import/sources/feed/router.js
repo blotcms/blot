@@ -2,8 +2,8 @@ const express = require("express");
 const fs = require("fs-extra");
 const { extname, join } = require("path");
 
-const init = require("dashboard/site/import/init");
-const normalizeIdentifier = require("dashboard/site/import/helper/normalize_identifier");
+const init = require("../../init");
+const normalizeIdentifier = require("../../helper/normalize_identifier");
 const feed = require("./index");
 
 const EXTENSIONS = [".xml", ".rss", ".atom", ".json", ".bar", ".zip"];

@@ -2,8 +2,8 @@ describe("create", function () {
   global.test.blog();
   global.test.tmp();
 
-  var create = require("build/thumbnail/create");
-  var assets = require("storage/assets");
+  var create = require("../create");
+  var assets = require("../../../storage/assets");
 
   // metadata should be at top of queue
   // then the images in the html if there are any
@@ -93,7 +93,7 @@ describe("create", function () {
     });
 
     it("makes an image's thumbnails once for two builds at a time", async function () {
-      var sandbox = require("sandbox");
+      var sandbox = require("../../../sandbox");
       var run = spyOn(sandbox, "run").and.callThrough();
 
       var [a, b] = await Promise.all([

@@ -1,6 +1,6 @@
-var Template = require("models/template");
+var Template = require("../../../../models/template");
 var extname = require("path").extname;
-var isReadme = require("models/template/util/isReadme");
+var isReadme = require("../../../../models/template/util/isReadme");
 
 module.exports = async function (req, res, next) {
   try {

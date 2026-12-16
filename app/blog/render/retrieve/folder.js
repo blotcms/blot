@@ -23,10 +23,10 @@
 // totals when drafts or _ names are left out of a page.
 
 const { compile, parse } = require("path-to-regexp");
-const storage = require("storage/folder");
-const client = require("models/client");
-const Entry = require("models/entry");
-const { lexKey } = require("models/entries/pathIndex");
+const storage = require("../../../storage/folder");
+const client = require("../../../models/client");
+const Entry = require("../../../models/entry");
+const { lexKey } = require("../../../models/entries/pathIndex");
 const asRetriever = require("../../lib/asRetriever");
 const paginationURLs = require("../../lib/paginationURLs");
 const {

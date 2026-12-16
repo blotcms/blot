@@ -1,4 +1,4 @@
-var fourOhFour = require("models/404");
+var fourOhFour = require("../../../models/404");
 var List = fourOhFour.list;
 
 var MAX_SHOWN = 100;

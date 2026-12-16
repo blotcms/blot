@@ -1,6 +1,6 @@
 var key = require("./key");
-var client = require("models/client");
-var ensure = require("helper/ensure");
+var client = require("../client");
+var ensure = require("../../helper/ensure");
 var getMultipleViews = require("./getMultipleViews");
 var getMetadata = require("./getMetadata");
 

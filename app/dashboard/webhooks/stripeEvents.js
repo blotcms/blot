@@ -8,7 +8,7 @@
 // deploy, say) is handled when Stripe retries it, and release() drops it
 // at once when the handler fails, for the same reason.
 
-var client = require("models/client");
+var client = require("../../models/client");
 
 var PREFIX = "stripe:webhook:event:";
 

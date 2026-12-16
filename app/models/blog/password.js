@@ -15,8 +15,8 @@
 
 const crypto = require("crypto");
 const { promisify } = require("util");
-const client = require("models/client");
-const config = require("config");
+const client = require("../client");
+const config = require("../../config");
 const key = require("./key");
 const set = require("./set");
 

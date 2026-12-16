@@ -22,7 +22,7 @@
 // directories, so a round takes longer than 500ms only when it made more
 // than 8 calls. Drive allows far more listings
 // per service account than that (a walk lists 16 directories at once).
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const database = require("../database");
 const driveReaddir = require("../sync/util/driveReaddir");
 const filePrefetch = require("../util/prefetch");

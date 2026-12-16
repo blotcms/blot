@@ -1,11 +1,11 @@
-var create = require("models/template/index").create;
-var getTemplateList = require("models/template/index").getTemplateList;
-var setView = require("models/template/index").setView;
-var dropView = require("models/template/index").dropView;
-var getViewByURL = require("models/template/index").getViewByURL;
-var build = require("build");
-var Entry = require("models/entry");
-var folder = require("storage/folder");
+var create = require("../../index").create;
+var getTemplateList = require("../../index").getTemplateList;
+var setView = require("../../index").setView;
+var dropView = require("../../index").dropView;
+var getViewByURL = require("../../index").getViewByURL;
+var build = require("../../../../build");
+var Entry = require("../../../entry");
+var folder = require("../../../../storage/folder");
 
 module.exports = function setup(options) {
   options = options || {};

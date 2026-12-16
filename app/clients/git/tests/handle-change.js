@@ -6,8 +6,8 @@ describe("git client handle changes", function () {
   });
 
   var http = require("http");
-  var host = require("config").host;
-  var setBlog = require("models/blog/set");
+  var host = require("../../../config").host;
+  var setBlog = require("../../../models/blog/set");
 
   function rename(blogID, handle) {
     return setBlog(blogID, { handle: handle, client: "git" });

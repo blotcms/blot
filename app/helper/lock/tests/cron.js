@@ -1,6 +1,6 @@
 describe("helper/lock cron", function () {
-  const lock = require("helper/lock");
-  const client = require("models/client");
+  const lock = require("..");
+  const client = require("../../../models/client");
   const { randomUUID } = require("crypto");
 
   const names = [];
@@ -151,7 +151,7 @@ describe("helper/lock cron", function () {
 
   describe("when a process is killed mid-run", function () {
     const doneKey = (name, date) => "cron:" + name + ":" + date.toISOString();
-    const drain = require("helper/drain");
+    const drain = require("../../drain");
 
     afterEach(async function () {
       await client.del("cron:in-progress");

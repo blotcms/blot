@@ -5,7 +5,7 @@
 // Safari opens the site's photos, a picture is dragged into the folder and
 // shows up there, then dragged out again). Built once per process.
 
-const pane = require("helper/pane");
+const pane = require("../helper/pane");
 const { url: cdnURL } = require("./tools/cdn-url-helper");
 
 // The site Safari shows: the Trip to France post, its Photos page, a grid

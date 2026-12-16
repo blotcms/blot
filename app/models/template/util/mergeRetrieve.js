@@ -1,5 +1,5 @@
-var extend = require("helper/extend");
-var type = require("helper/type");
+var extend = require("../../../helper/extend");
+var type = require("../../../helper/type");
 
 // Where one side of the merge has a bare `true` and the other a structured
 // value, promote the boolean to `{}` so `extend` deep-merges the object into

@@ -4,8 +4,8 @@ describe("template", function () {
   var drop = require("../index").drop;
   var setMetadata = require("../index").setMetadata;
   var getTemplateList = require("../index").getTemplateList;
-  var client = require("models/client");
-  var Blog = require("models/blog");
+  var client = require("../../client");
+  var Blog = require("../../blog");
   var key = require("../key");
   var generateCdnUrl = require("../util/generateCdnUrl");
 
@@ -134,9 +134,10 @@ describe("template", function () {
       "partials/footer.html": "e1f2a3b4c5d6e7f8",
     };
     var metadataKey = key.metadata(test.template.id);
-    var purgeSpy = spyOn(require("cdn/purgeQueue"), "add").and.returnValue(
-      Promise.resolve(true)
-    );
+    var purgeSpy = spyOn(
+      require("../../../cdn/purgeQueue"),
+      "add"
+    ).and.returnValue(Promise.resolve(true));
 
     await client.hSet(metadataKey, "cdn", JSON.stringify(manifest));
     const rawCdn = await client.hGet(metadataKey, "cdn");

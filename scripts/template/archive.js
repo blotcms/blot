@@ -1,9 +1,9 @@
 var eachBlog = require("../each/blog");
-var Template = require("models/template");
-var Blog = require("models/blog");
+var Template = require("../../app/models/template");
+var Blog = require("../../app/models/blog");
 var fs = require("fs-extra");
 var templateDir = require("path").resolve(__dirname + "/../../app/templates");
-var makeSlug = require("helper/makeSlug");
+var makeSlug = require("../../app/helper/makeSlug");
 
 // This script is used to archive one of Blot's included templates
 // It will create a copy of the template for each blog on which it

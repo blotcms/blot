@@ -1,7 +1,7 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const client = require("../models/client");
+const clfdate = require("../helper/clfdate");
 const { v4: uuid } = require("uuid");
-const Blog = require("models/blog");
+const Blog = require("../models/blog");
 
 // Will log, and then send any updates to the client
 // via a SSE event, and store updates in redis

@@ -9,11 +9,11 @@ const { Readable } = require("stream");
 // neither downloaded nor read, and a file changed outside the client is
 // noticed (#2258, "Content hash").
 describe("Google Drive sync against storage/folder", function () {
-  const folder = require("storage/folder");
-  const database = require("clients/google-drive/database");
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
-  const hashes = require("clients/google-drive/util/hashes");
+  const folder = require("../../../storage/folder");
+  const database = require("../database");
+  const client = require("../../../models/client");
+  const prefix = require("../database/prefix");
+  const hashes = require("../util/hashes");
 
   const md5 = (text) => crypto.createHash("md5").update(text).digest("hex");
   const sha1 = (text) => crypto.createHash("sha1").update(text).digest("hex");

@@ -1,4 +1,4 @@
-var tempDir = require("helper/tempDir");
+var tempDir = require("../../../app/helper/tempDir");
 var fs = require("fs-extra");
 
 module.exports = function (done) {

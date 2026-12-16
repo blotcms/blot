@@ -1,4 +1,4 @@
-var type = require("helper/type");
+var type = require("../../../helper/type");
 var projectableEntryFields = require("./projectableEntryFields");
 var referencedIdentifiers = require("./referencedIdentifiers");
 

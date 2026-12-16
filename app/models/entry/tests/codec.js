@@ -4,7 +4,7 @@ describe("entry codec", function () {
   var codec = require("../codec");
   var get = require("../get");
   var key = require("../key");
-  var redis = require("models/client");
+  var redis = require("../../client");
 
   var title = "<h1>Ünïcödé 🙂 title</h1>";
   var rest = "<p>" + "Some words – 日本語. ".repeat(20) + "</p>";

@@ -1,16 +1,16 @@
 var join = require("path").join;
 var debug = require("debug")("blot:clients:dropbox:write");
 var loadClient = require("./util/loadClient");
-var folder = require("storage/folder");
-var guard = require("storage/folder/guard");
+var folder = require("../../storage/folder");
+var guard = require("../../storage/folder/guard");
 var retry = require("./util/retry");
 var persistError = require("./util/persistError");
 var database = require("./database");
 var { SOURCES } = require("./util/classifyError");
-const upload = require("clients/dropbox/util/upload");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const upload = require("./util/upload");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const fs = require("fs-extra");
-const tempDir = require("helper/tempDir");
+const tempDir = require("../../helper/tempDir");
 const { v4: uuid } = require("uuid");
 
 // Write should only ever be called inside the function returned

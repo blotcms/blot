@@ -1,6 +1,6 @@
-var Template = require("models/template");
-var slugForName = require("models/template/util/slugForName");
-const Blog = require("models/blog");
+var Template = require("../../../../models/template");
+var slugForName = require("../../../../models/template/util/slugForName");
+const Blog = require("../../../../models/blog");
 const { MAX_DEDUPLICATION_ATTEMPTS } = require("./constants");
 var NO_NAME = "Please choose a name for your new template.";
 var NO_CLONE = "Please choose a template to clone.";

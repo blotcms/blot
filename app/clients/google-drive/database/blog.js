@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../../models/client");
 
 const PREFIX = require("./prefix");
 const refuseAfterAbort = require("./refuseAfterAbort");

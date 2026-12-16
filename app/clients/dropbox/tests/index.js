@@ -8,7 +8,7 @@ describe("dropbox client", function () {
     var path = this.fake.path(".txt");
     var contents = this.fake.file();
     var blog = this.blog;
-    var blogFolder = require("storage/folder");
+    var blogFolder = require("../../../storage/folder");
     var afterSync = this.afterSync;
     var folder = this.folder;
 
@@ -54,7 +54,7 @@ describe("dropbox client", function () {
     var path = this.fake.path(".txt");
     var contents = this.fake.file();
     var blog = this.blog;
-    var blogFolder = require("storage/folder");
+    var blogFolder = require("../../../storage/folder");
     var afterSync = this.afterSync;
     var otherContents;
 

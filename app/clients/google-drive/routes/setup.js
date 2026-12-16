@@ -7,9 +7,9 @@ const {
   clearHealthErrorFields,
   isSetupError,
 } = require("../database/error");
-const clfdate = require("helper/clfdate");
-const drain = require("helper/drain");
-const config = require("config");
+const clfdate = require("../../../helper/clfdate");
+const drain = require("../../../helper/drain");
+const config = require("../../../config");
 
 // Maximum time to wait for the user to complete the setup
 // before aborting and requiring them to start again
@@ -494,9 +494,9 @@ async function checkEditorPermissions(drive, folderId, serviceAccountId) {
   }
 }
 
-const establishSyncLock = require("sync/establishSyncLock");
+const establishSyncLock = require("../../../sync/establishSyncLock");
 const createDriveClient = require("../serviceAccount/createDriveClient");
-const getBlog = (by) => require("models/blog").get(by);
+const getBlog = (by) => require("../../../models/blog").get(by);
 
 async function restartSetupProcesses() {
   console.log(clfdate(), "Google Drive Client", "Restarting setup processes");

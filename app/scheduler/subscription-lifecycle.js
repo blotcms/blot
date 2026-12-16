@@ -1,14 +1,14 @@
-var clfdate = require("helper/clfdate");
-var config = require("config");
-var User = require("models/user");
+var clfdate = require("../helper/clfdate");
+var config = require("../config");
+var User = require("../models/user");
 var eachUser = require("../../scripts/each/user");
-var email = require("helper/email");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var removal = require("models/user/removal");
-var deletionDates = require("models/user/deletionDates");
-var deletionWarning = require("models/user/deletionWarning");
-var overdueReminder = require("models/user/overdueReminder");
-var paypalCapture = require("models/user/paypalCapture");
+var email = require("../helper/email");
+var subscriptionLifecycle = require("../models/user/subscriptionLifecycle");
+var removal = require("../models/user/removal");
+var deletionDates = require("../models/user/deletionDates");
+var deletionWarning = require("../models/user/deletionWarning");
+var overdueReminder = require("../models/user/overdueReminder");
+var paypalCapture = require("../models/user/paypalCapture");
 
 // A run that finds more accounts than this to remove deletes none of them and
 // emails the list instead, in case a bug (or a Stripe outage that makes
@@ -18,7 +18,7 @@ var MAX_REMOVALS_PER_RUN = 25;
 
 // Required when used: the webhook module loads the dashboard's helpers
 function paypalWebhook() {
-  return require("dashboard/webhooks/paypal_webhook");
+  return require("../dashboard/webhooks/paypal_webhook");
 }
 
 // How long after a renewal was due PayPal has had to take it or report it

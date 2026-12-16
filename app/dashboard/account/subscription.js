@@ -1,16 +1,16 @@
 var Express = require("express");
 const { LRUCache } = require("lru-cache");
 var Subscription = new Express.Router();
-var User = require("models/user");
-var config = require("config");
-var stripe = require("helper/stripe");
-var email = require("helper/email");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var prettyPrice = require("helper/prettyPrice");
-var prettyDate = require("helper/prettyDate");
+var User = require("../../models/user");
+var config = require("../../config");
+var stripe = require("../../helper/stripe");
+var email = require("../../helper/email");
+var subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+var prettyPrice = require("../../helper/prettyPrice");
+var prettyDate = require("../../helper/prettyDate");
 var checkStripeSubscription = require("./util/stripeSubscription");
 var cardPayment = require("./util/cardPayment");
-const plans = require("models/plans");
+const plans = require("../../models/plans");
 const restartPaypal = require("./restart-paypal");
 
 Subscription.route("/").get(function (req, res) {
@@ -321,7 +321,7 @@ function requireSubscription(req, res, next) {
   }
 }
 
-const paypal = require("dashboard/webhooks/paypal_webhook");
+const paypal = require("../webhooks/paypal_webhook");
 
 // Cancels at PayPal, then re-fetches the subscription so the CANCELLED status
 // is saved and the cancellation email sent now rather than when PayPal's own

@@ -1,9 +1,9 @@
-var User = require("models/user");
+var User = require("../../models/user");
 var completeLogin = require("./completeLogin");
 var pendingTotp = require("./pendingTotp");
-var closedAccount = require("dashboard/util/closed-account");
+var closedAccount = require("../util/closed-account");
 var LogInError = require("./logInError");
-var { isRedisUnavailableError } = require("helper/redisUnavailable");
+var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
 // The purpose of this function is to check to see if the
 // user has requested the log in page with a one-time access

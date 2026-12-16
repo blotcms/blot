@@ -1,9 +1,9 @@
 describe("storage/assets serve", function () {
   global.test.blog();
 
-  var assets = require("storage/assets");
-  var s3 = require("storage/s3");
-  var config = require("config");
+  var assets = require("../assets");
+  var s3 = require("../s3");
+  var config = require("../../config");
   var express = require("express");
   var fetch = require("node-fetch");
   var { PutObjectCommand } = require("@aws-sdk/client-s3");

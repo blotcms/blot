@@ -1,9 +1,9 @@
 var from = process.argv[2];
 var newSubscriptionID = process.argv[4];
 var newCustomerID = process.argv[3];
-var stripe = require("helper/stripe");
+var stripe = require("../../app/helper/stripe");
 
-var User = require("models/user");
+var User = require("../../app/models/user");
 
 async function main() {
   var user;

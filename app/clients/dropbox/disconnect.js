@@ -1,9 +1,9 @@
 var loadClient = require("./util/loadClient");
 var database = require("./database");
-var Blog = require("models/blog");
+var Blog = require("../../models/blog");
 var debug = require("debug")("blot:clients:dropbox");
-var seize = require("sync/seize");
-var placeholders = require("clients/util/placeholders");
+var seize = require("../../sync/seize");
+var placeholders = require("../util/placeholders");
 var hashes = require("./util/hashes");
 
 // Dont write tests for this or you'll need to regenerate

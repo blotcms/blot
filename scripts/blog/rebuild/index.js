@@ -1,6 +1,6 @@
 var colors = require("colors/safe");
 var get = require("../../get/blog");
-var rebuild = require("sync/rebuild");
+var rebuild = require("../../../app/sync/rebuild");
 
 async function main() {
   const { blog } = await get(process.argv[2]);

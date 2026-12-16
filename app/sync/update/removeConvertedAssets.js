@@ -1,8 +1,8 @@
 var extname = require("path").extname;
-var hash = require("helper/hash");
-var assets = require("storage/assets");
-var clfdate = require("helper/clfdate");
-var { removePointingAt } = require("storage/sweep/assetsCache");
+var hash = require("../../helper/hash");
+var assets = require("../../storage/assets");
+var clfdate = require("../../helper/clfdate");
+var { removePointingAt } = require("../../storage/sweep/assetsCache");
 
 // The extensions of the files whose converters write what they extract to
 // {blogID}/_assets/<md5 of the file's path>/: documents (build/converters/docx,

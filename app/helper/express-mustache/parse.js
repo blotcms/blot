@@ -1,5 +1,5 @@
 var mustache = require("mustache");
-var type = require("helper/type");
+var type = require("../type");
 
 function parseTemplate(template) {
   var locals = [];

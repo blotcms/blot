@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
 const { join } = require("path");
 const archiver = require("archiver");
-const s3 = require("storage/s3");
-const tempDir = require("helper/tempDir");
+const s3 = require("../../storage/s3");
+const tempDir = require("../../helper/tempDir");
 const { listFiles, hashFolder } = require("./contents");
 
 // The download ZIPs of the demo folders live in the storage bucket, under

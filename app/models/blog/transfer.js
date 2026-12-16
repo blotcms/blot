@@ -1,5 +1,5 @@
-var ensure = require("helper/ensure");
-var client = require("models/client");
+var ensure = require("../../helper/ensure");
+var client = require("../client");
 var key = require("./key");
 var get = require("./get");
 var removalBilling = require("./removalBilling");
@@ -27,7 +27,7 @@ var CLOUD_CLIENTS = ["dropbox", "google-drive", "icloud", "onedrive"];
 async function transfer(blogID, toUid) {
   ensure(blogID, "string").and(toUid, "string");
 
-  var User = require("models/user");
+  var User = require("../user");
   var blog = await get({ id: blogID });
 
   if (!blog) throw new Error("No blog with ID " + blogID);
@@ -52,7 +52,7 @@ async function transfer(blogID, toUid) {
   await finish(blogID, fromUid);
 
   try {
-    var decreaseSubscription = require("helper/decreaseSubscription");
+    var decreaseSubscription = require("../../helper/decreaseSubscription");
     await decreaseSubscription(fromUid);
     await removalBilling.clear(blogID);
   } catch (err) {
@@ -69,7 +69,7 @@ async function transfer(blogID, toUid) {
 // either moved nothing (the scheduler drops its record) or has its new
 // owner, from which this finishes it.
 async function finish(blogID, fromUid) {
-  var User = require("models/user");
+  var User = require("../user");
   var blog = await get({ id: blogID });
 
   if (!blog || blog.owner === fromUid) return;
@@ -97,7 +97,7 @@ async function previousOwner(blogID, uid) {
 async function disconnectCloudClient(blog) {
   if (CLOUD_CLIENTS.indexOf(blog.client) === -1) return;
 
-  var clients = require("clients");
+  var clients = require("../../clients");
 
   if (!clients[blog.client]) return;
 
@@ -107,7 +107,7 @@ async function disconnectCloudClient(blog) {
 }
 
 async function takeOff(uid, blogID) {
-  var User = require("models/user");
+  var User = require("../user");
   var user = await User.getById(uid);
 
   if (!user || !user.blogs) return;
@@ -124,8 +124,9 @@ async function takeOff(uid, blogID) {
 // The Git token is account-wide: the new owner gets one if they have none,
 // and the former owner's goes with their last Git site
 async function moveGitAccess(fromUid, toUid) {
-  var database = require("clients/git/database");
-  var flushTokenIfUnused = require("clients/git/disconnect").flushTokenIfUnused;
+  var database = require("../../clients/git/database");
+  var flushTokenIfUnused =
+    require("../../clients/git/disconnect").flushTokenIfUnused;
 
   await database.createToken(toUid);
   await flushTokenIfUnused(fromUid);

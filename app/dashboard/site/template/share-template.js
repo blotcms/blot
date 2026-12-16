@@ -1,6 +1,6 @@
 const express = require("express");
 const share = express.Router();
-const Template = require("models/template");
+const Template = require("../../../models/template");
 
 share
   .route("/:shareID")

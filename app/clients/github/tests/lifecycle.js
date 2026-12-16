@@ -1,10 +1,10 @@
 describe("github changes on GitHub", function () {
-  const database = require("clients/github/database");
-  const events = require("clients/github/events");
-  const api = require("clients/github/api");
-  const { followUps } = require("clients/github/sync");
-  const redis = require("models/client");
-  const getHealth = require("clients/github/getHealth");
+  const database = require("../database");
+  const events = require("../events");
+  const api = require("../api");
+  const { followUps } = require("../sync");
+  const redis = require("../../../models/client");
+  const getHealth = require("../getHealth");
 
   global.test.blog();
 

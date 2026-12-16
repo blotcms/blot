@@ -1,5 +1,5 @@
 var eachBlog = require("./blog");
-var Template = require("models/template");
+var Template = require("../../app/models/template");
 var progress = require("./progress");
 
 // Calls doThis(user, blog, template) for every template a blog owns. doThis

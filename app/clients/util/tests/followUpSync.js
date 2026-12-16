@@ -2,8 +2,8 @@
 // which any process runs once the folder lock is free.
 describe("followUpSync", function () {
   const { randomUUID } = require("crypto");
-  const client = require("models/client");
-  const folderLock = require("sync/lock");
+  const client = require("../../../models/client");
+  const folderLock = require("../../../sync/lock");
   const followUpSync = require("../followUpSync");
 
   const lockedError = () => new Error("Failed to acquire folder lock");

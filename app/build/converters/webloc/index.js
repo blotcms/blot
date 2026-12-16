@@ -1,8 +1,8 @@
 var fs = require("fs");
 var bplist = require("bplist-parser");
-var ensure = require("helper/ensure");
-var titlify = require("build/prepare/titlify");
-var withLocal = require("build/converters/folderStat").withLocal;
+var ensure = require("../../../helper/ensure");
+var titlify = require("../../prepare/titlify");
+var withLocal = require("../folderStat").withLocal;
 var extname = require("path").extname;
 
 var INVALID = "Invalid webloc file";

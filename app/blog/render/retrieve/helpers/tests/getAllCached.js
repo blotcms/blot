@@ -1,6 +1,6 @@
 describe("getAllCached", function () {
-  const Entries = require("models/entries");
-  const Entry = require("models/entry/instance");
+  const Entries = require("../../../../../models/entries");
+  const Entry = require("../../../../../models/entry/instance");
   const getAllCachedPath = require.resolve("../getAllCached");
 
   const ALL_HEAVY = ["html", "body", "teaser", "teaserBody", "summary"];
@@ -10,13 +10,13 @@ describe("getAllCached", function () {
 
   beforeEach(function () {
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../../models/entries/catalog")._clear();
     getAllCached = require("../getAllCached");
   });
 
   afterEach(function () {
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../../models/entries/catalog")._clear();
   });
 
   // A fresh catalog on every call, since getAllCached strips it in place.
@@ -259,17 +259,23 @@ describe("getAllCached", function () {
     stubCatalog();
 
     await getAllCached(blog, { retrieve: NARROW });
-    expect(require("models/entries/catalog")._stats().size).toEqual(1);
+    expect(
+      require("../../../../../models/entries/catalog")._stats().size
+    ).toEqual(1);
 
     await getAllCached(blog, { retrieve: WIDE });
     expect(Entries.getAll).toHaveBeenCalledTimes(2);
-    expect(require("models/entries/catalog")._stats().size).toEqual(1);
+    expect(
+      require("../../../../../models/entries/catalog")._stats().size
+    ).toEqual(1);
 
     // The wide copy now serves the narrow request, so no third fetch.
     const narrow = await getAllCached(blog, { retrieve: NARROW });
     expect(narrow[0].html).toBeUndefined();
     expect(Entries.getAll).toHaveBeenCalledTimes(2);
-    expect(require("models/entries/catalog")._stats().size).toEqual(1);
+    expect(
+      require("../../../../../models/entries/catalog")._stats().size
+    ).toEqual(1);
   });
 
   it("does not evict a copy that kept fields the new one did not", async function () {
@@ -279,7 +285,9 @@ describe("getAllCached", function () {
     await getAllCached(blog, { retrieve: retrieveWith({ summary: true }) });
 
     expect(Entries.getAll).toHaveBeenCalledTimes(2);
-    expect(require("models/entries/catalog")._stats().size).toEqual(2);
+    expect(
+      require("../../../../../models/entries/catalog")._stats().size
+    ).toEqual(2);
   });
 
   describe("concurrent requests", function () {
@@ -327,12 +335,16 @@ describe("getAllCached", function () {
       const narrowEntries = await narrow;
 
       expect(narrowEntries[0].html).toBeUndefined();
-      expect(require("models/entries/catalog")._stats().size).toEqual(1);
+      expect(
+        require("../../../../../models/entries/catalog")._stats().size
+      ).toEqual(1);
 
       // The wide copy serves the narrow request.
       await getAllCached(blog, { retrieve: NARROW });
       expect(Entries.getAll).toHaveBeenCalledTimes(2);
-      expect(require("models/entries/catalog")._stats().size).toEqual(1);
+      expect(
+        require("../../../../../models/entries/catalog")._stats().size
+      ).toEqual(1);
     });
 
     it("shares one in-flight fill between requests with the same needs", async function () {
@@ -401,8 +413,8 @@ describe("getAllCached", function () {
   });
 
   it("reads the cacheID from Redis when the caller doesn't pass one", async function () {
-    const client = require("models/client");
-    const getCatalog = require("models/entries/catalog");
+    const client = require("../../../../../models/client");
+    const getCatalog = require("../../../../../models/entries/catalog");
     stubCatalog();
     spyOn(client, "hGet").and.returnValues(
       Promise.resolve("100"),
@@ -428,7 +440,9 @@ describe("getAllCached", function () {
     await getAllCached(blog, { retrieve: NARROW });
 
     expect(Entries.getAll).toHaveBeenCalledTimes(2);
-    expect(require("models/entries/catalog")._stats().size).toEqual(0);
+    expect(
+      require("../../../../../models/entries/catalog")._stats().size
+    ).toEqual(0);
   });
 
   it("returns Entry instances when getAll returns them, whether or not heavy fields are stripped", async function () {

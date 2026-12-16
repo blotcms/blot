@@ -1,10 +1,10 @@
 var crypto = require("crypto");
-var hashFile = require("helper/transformer/hash");
+var hashFile = require("../../helper/transformer/hash");
 var THUMBNAILS = require("./config").THUMBNAILS;
 var Transform = require("./transform");
 var TransformGIF = require("./transform-gif");
 var join = require("path").join;
-var assets = require("storage/assets");
+var assets = require("../../storage/assets");
 var extname = require("path").extname;
 // The thumbnail job's jail has the same limit (proxy/unit/sandbox/jail.js)
 var TIMEOUT = 20 * 1000; // 20s

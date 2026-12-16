@@ -1,6 +1,6 @@
 var debug = require("debug")("blot:clients:git:writeMany");
 var repo = require("./repo");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 
 // Writes many files to the user's blog folder as one commit (an import, say).
 // files is [{ path, sourcePath }]: each file's path in the blog folder and the

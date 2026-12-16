@@ -1,8 +1,8 @@
-const User = require("models/user");
-const extend = require("models/user/extend");
-const prettyPrice = require("helper/prettyPrice");
-const prettyNumber = require("helper/prettyNumber");
-const clfdate = require("helper/clfdate");
+const User = require("../../models/user");
+const extend = require("../../models/user/extend");
+const prettyPrice = require("../../helper/prettyPrice");
+const prettyNumber = require("../../helper/prettyNumber");
+const clfdate = require("../../helper/clfdate");
 const prices = require("../../../config/billing/prices");
 
 // Converts an amount in a currency's minor units to US cents. `rates` are

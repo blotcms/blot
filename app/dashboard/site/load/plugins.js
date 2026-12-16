@@ -1,9 +1,9 @@
 const Mustache = require("mustache");
-const pluginList = require("build/plugins").list;
-const defaultList = require("build/plugins").defaultList;
-const arrayify = require("helper/arrayify");
-const capitalize = require("helper/capitalize");
-const deCamelize = require("helper/deCamelize");
+const pluginList = require("../../../build/plugins").list;
+const defaultList = require("../../../build/plugins").defaultList;
+const arrayify = require("../../../helper/arrayify");
+const capitalize = require("../../../helper/capitalize");
+const deCamelize = require("../../../helper/deCamelize");
 
 const { LRUCache } = require("lru-cache");
 

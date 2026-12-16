@@ -1,4 +1,4 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../../helper/ensure");
 
 var TOO_LONG = "Choose a title under 70 characters";
 

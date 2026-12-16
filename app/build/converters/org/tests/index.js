@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const org = require("build/converters/org/index");
+const org = require("../index");
 
 describe("org converter", function () {
   global.test.blog();

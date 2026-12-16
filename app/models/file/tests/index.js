@@ -1,6 +1,6 @@
 describe("models/file", function () {
-  var File = require("models/file");
-  var client = require("models/client");
+  var File = require("..");
+  var client = require("../../client");
 
   // A blog, so blog deletion sweeps the index away afterwards
   global.test.blog();

@@ -1,4 +1,4 @@
-var pathNormalizer = require("helper/pathNormalizer");
+var pathNormalizer = require("../../helper/pathNormalizer");
 
 module.exports = {
   metadata: function metadata(name) {

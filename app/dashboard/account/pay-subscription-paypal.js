@@ -1,10 +1,10 @@
 var Express = require("express");
-var prettyDate = require("helper/prettyDate");
-var prettyPrice = require("helper/prettyPrice");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var deletionDates = require("models/user/deletionDates");
-var paypalCapture = require("models/user/paypalCapture");
-var paypalOverdue = require("models/user/paypalOverdue");
+var prettyDate = require("../../helper/prettyDate");
+var prettyPrice = require("../../helper/prettyPrice");
+var subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+var deletionDates = require("../../models/user/deletionDates");
+var paypalCapture = require("../../models/user/paypalCapture");
+var paypalOverdue = require("../../models/user/paypalOverdue");
 
 // The overdue payment page for a PayPal customer behind on payments. Blot
 // can only take the payment PayPal owes it through PayPal's capture API,
@@ -20,7 +20,7 @@ var PAGE = "/sites/account/pay-subscription";
 function webhook() {
   // Required here: the webhook module loads models this router's parent
   // also loads, and only needs to be ready by the first request
-  return require("dashboard/webhooks/paypal_webhook");
+  return require("../webhooks/paypal_webhook");
 }
 
 function applies(req) {

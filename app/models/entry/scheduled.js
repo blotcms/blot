@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
-var alarm = require("helper/alarm");
-var clfdate = require("helper/clfdate");
+var ensure = require("../../helper/ensure");
+var alarm = require("../../helper/alarm");
+var clfdate = require("../../helper/clfdate");
 var model = require("./model");
 
 // Publishes future-dated entries. Each scheduled entry has an alarm in Redis
@@ -34,7 +34,7 @@ function setEntry(blogID, path) {
 }
 
 function bumpCacheID(blogID) {
-  var Blog = require("models/blog");
+  var Blog = require("../blog");
   return Blog.bumpCacheID(blogID);
 }
 
@@ -120,8 +120,8 @@ async function addToSchedule(blogID, entry) {
 // missing or different alarms. Resolves to counts; a blog that fails is
 // logged and counted, and the rest carry on.
 async function reconcile() {
-  var Blog = require("models/blog");
-  var Entries = require("models/entries");
+  var Blog = require("../blog");
+  var Entries = require("../entries");
   var Entry = require("./index");
 
   var blogIDs = await Blog.getAllIDs();

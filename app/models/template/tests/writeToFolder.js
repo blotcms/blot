@@ -1,6 +1,6 @@
-var folder = require("storage/folder");
+var folder = require("../../../storage/folder");
 var join = require("path").posix.join;
-require("clients");
+require("../../../clients");
 
 describe("template", function () {
   var writeToFolder = require("../index").writeToFolder;
@@ -213,7 +213,7 @@ describe("template", function () {
   });
 
   it("hands a client that writes many files at once the whole template as one change", async function () {
-    var blogFolder = require("clients/folder");
+    var blogFolder = require("../../../clients/folder");
     var fs = require("fs-extra");
     var test = this;
     var calls = [];
@@ -311,7 +311,7 @@ describe("template", function () {
   });
 
   it("waits for the folder lock to be released before writing", async function () {
-    var folderLock = require("sync/lock");
+    var folderLock = require("../../../sync/lock");
 
     await setView(this.template.id, {
       name: "post.html",
@@ -337,7 +337,7 @@ describe("template", function () {
   });
 
   it("releases the lock if the client left while the request waited for it", async function () {
-    var folderLock = require("sync/lock");
+    var folderLock = require("../../../sync/lock");
     var { holdForRequest } = require("../withFolderLock");
     var EventEmitter = require("events");
     var blogID = this.blog.id;
@@ -360,7 +360,7 @@ describe("template", function () {
   });
 
   it("does not lock again inside a request that already holds the lock", async function () {
-    var folderLock = require("sync/lock");
+    var folderLock = require("../../../sync/lock");
     var { holdForRequest } = require("../withFolderLock");
     var EventEmitter = require("events");
     var blogID = this.blog.id;

@@ -1,4 +1,4 @@
-const folderRoot = require("dashboard/util/folder-path");
+const folderRoot = require("../util/folder-path");
 
 // GET /sites/:handle/folders?path=/Posts answers { path, exists,
 // directories } for the folder picker: the normalised path, whether it is a

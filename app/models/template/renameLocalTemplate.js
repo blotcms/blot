@@ -1,5 +1,5 @@
-var client = require("models/client");
-var Blog = require("models/blog");
+var client = require("../client");
+var Blog = require("../blog");
 var key = require("./key");
 var getMetadata = require("./getMetadata");
 var setMetadata = require("./setMetadata");

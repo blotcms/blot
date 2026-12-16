@@ -1,7 +1,7 @@
 var eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 var sync = require("../../app/sync");
-var Entries = require("models/entries");
-var Entry = require("models/entry");
+var Entries = require("../../app/models/entries");
+var Entry = require("../../app/models/entry");
 
 function getEntry(blogID, id) {
   // A failed read is the same as no entry (as before)

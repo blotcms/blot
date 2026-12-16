@@ -11,7 +11,7 @@ describe("entry.getByPath", function () {
     await this.set("/Pages/Home.txt", "Hello from home");
 
     spyOn(console, "error");
-    var redis = require("models/client");
+    var redis = require("../../client");
     var mGet = spyOn(redis, "mGet").and.callFake(() =>
       Promise.reject(new Error("boom"))
     );

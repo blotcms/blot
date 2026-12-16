@@ -2,7 +2,7 @@ describe("dropbox client", function () {
   // Create test user and tmp directory
   require("./setup")({ root: true });
 
-  var folder = require("storage/folder");
+  var folder = require("../../../storage/folder");
   var write = require("../write");
   var sync = require("../sync");
 

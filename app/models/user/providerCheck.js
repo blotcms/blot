@@ -1,7 +1,7 @@
-var config = require("config");
-var paypalAPI = require("helper/paypal");
-var stripeClients = require("helper/stripe");
-var plans = require("models/plans");
+var config = require("../../config");
+var paypalAPI = require("../../helper/paypal");
+var stripeClients = require("../../helper/stripe");
+var plans = require("../plans");
 var subscriptionLifecycle = require("./subscriptionLifecycle");
 var paypalCapture = require("./paypalCapture");
 

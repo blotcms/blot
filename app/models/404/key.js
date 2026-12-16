@@ -1,4 +1,4 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../helper/ensure");
 
 module.exports = {
   everything: function (blogID) {

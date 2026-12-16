@@ -1,5 +1,5 @@
-var client = require("models/client");
-var email = require("helper/email");
+var client = require("../client");
+var email = require("../../helper/email");
 var key = require("./key");
 
 // Long enough to cover the Stripe webhook arriving after the overdue

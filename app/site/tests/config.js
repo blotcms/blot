@@ -7,7 +7,7 @@ describe("Blot configuration", function () {
   // TODO: check that g
   it("config loads without error", function () {
     expect(function () {
-      require("config");
+      require("../../config");
     }).not.toThrow();
   });
 
@@ -64,7 +64,7 @@ describe("Blot configuration", function () {
   });
 
   it("can connect to redis", function (done) {
-    require("models/client")
+    require("../../models/client")
       .ping()
       .then(function (res) {
         expect(res).toBe("PONG");

@@ -4,8 +4,8 @@ const Importer = express.Router();
 const fs = require("fs-extra");
 const { join } = require("path");
 
-const init = require("dashboard/site/import/init");
-const normalizeIdentifier = require("dashboard/site/import/helper/normalize_identifier");
+const init = require("../../init");
+const normalizeIdentifier = require("../../helper/normalize_identifier");
 const wordpress = require("../wordpress");
 
 Importer.route("/squarespace")

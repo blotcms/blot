@@ -1,7 +1,7 @@
 describe("google drive readChanges", function () {
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
-  const database = require("clients/google-drive/database");
+  const client = require("../../../../models/client");
+  const prefix = require("../../database/prefix");
+  const database = require("../../database");
   const readChanges = require("../readChanges");
 
   const SA = "test-sa-read-changes";

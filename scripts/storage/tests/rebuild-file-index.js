@@ -1,6 +1,6 @@
 describe("scripts/storage/rebuild-file-index", function () {
-  var folder = require("storage/folder");
-  var File = require("models/file");
+  var folder = require("../../../app/storage/folder");
+  var File = require("../../../app/models/file");
   var { rebuild, count } = require("../rebuild-file-index");
 
   global.test.blog();

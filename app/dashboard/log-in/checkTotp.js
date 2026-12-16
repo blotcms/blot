@@ -1,4 +1,4 @@
-var User = require("models/user");
+var User = require("../../models/user");
 var LogInError = require("./logInError");
 var completeLogin = require("./completeLogin");
 var pendingTotp = require("./pendingTotp");

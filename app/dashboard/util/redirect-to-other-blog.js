@@ -1,5 +1,5 @@
 const loadBlogs = require("./load-blogs").basic;
-const Similarity = require("helper/similarity");
+const Similarity = require("../../helper/similarity");
 
 // Below this a handle is a different site, not a typo of one, so the
 // request gets the 404 page rather than another site's page

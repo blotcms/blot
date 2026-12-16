@@ -3,7 +3,7 @@ describe("user two-factor authentication", function () {
 
   var User = require("../index");
   var otp = require("../totp/otp");
-  var client = require("models/client");
+  var client = require("../../client");
   var key = require("../key");
 
   // RFC 6238 appendix B, SHA-1: the secret "12345678901234567890" in base32

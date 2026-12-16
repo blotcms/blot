@@ -1,7 +1,7 @@
 describe("build", function () {
   var build = require("../index");
   var fs = require("fs-extra");
-  var folder = require("storage/folder");
+  var folder = require("../../storage/folder");
   var os = require("os");
   var express = require("express");
   var app = express();
@@ -311,7 +311,7 @@ describe("build", function () {
   });
 
   describe("dateStamp and the entry's creation time", function () {
-    var Entry = require("models/entry");
+    var Entry = require("../../models/entry");
     var moment = require("moment");
 
     var setEntry = async (blogID, path, entry) => {
@@ -529,7 +529,7 @@ describe("build", function () {
   });
 
   describe("'updated' and contentHash", function () {
-    var Entry = require("models/entry");
+    var Entry = require("../../models/entry");
     var moment = require("moment");
 
     var setEntry = async (blogID, path, entry) => {

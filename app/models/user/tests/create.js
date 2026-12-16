@@ -1,5 +1,5 @@
 describe("user", function () {
-  var User = require("models/user");
+  var User = require("..");
   var create = User.create;
   var remove = User.remove;
 
@@ -20,7 +20,7 @@ describe("user", function () {
   });
 
   it("retries creation when SETNX reports collision with false", async function () {
-    var client = require("models/client");
+    var client = require("../../client");
 
     var execCalls = 0;
 

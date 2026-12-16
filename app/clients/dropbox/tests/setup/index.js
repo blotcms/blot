@@ -1,10 +1,10 @@
 module.exports = function setup(options) {
   options = options || {};
-  var database = require("clients/dropbox/database");
-  var Blog = require("models/blog");
+  var database = require("../../database");
+  var Blog = require("../../../../models/blog");
   var server = require("./server");
   var createFolder = require("./createFolder");
-  var createClient = require("clients/dropbox/util/createClient");
+  var createClient = require("../../util/createClient");
 
   // Increase individual spec timeout to 60 seconds
   global.test.timeout(60 * 1000);

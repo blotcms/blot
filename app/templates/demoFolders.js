@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const root = require("helper/rootDir");
+const root = require("../helper/rootDir");
 
 const TEMPLATES_DIRECTORY = root + "/app/templates/source";
 

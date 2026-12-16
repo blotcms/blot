@@ -1,17 +1,17 @@
 var debug = require("debug")("blot:build");
 var crypto = require("crypto");
 var basename = require("path").basename;
-var folder = require("storage/folder");
+var folder = require("../storage/folder");
 var isDraft = require("../sync/update/drafts").isDraft;
 var BuildSingle = require("./single");
 var BuildMultiple = require("./multiple");
 var Prepare = require("./prepare");
 var Thumbnail = require("./thumbnail");
 var DateStamp = require("./prepare/dateStamp");
-var Entry = require("models/entry");
+var Entry = require("../models/entry");
 var moment = require("moment");
 var enabledConverters = require("./converters/enabled");
-var pathNormalizer = require("helper/pathNormalizer");
+var pathNormalizer = require("../helper/pathNormalizer");
 var bakeHTML = require("./plugins/folderAssets").bakeHTML;
 
 // Front matter can replace entry.body, teaser and teaserBody with markup the

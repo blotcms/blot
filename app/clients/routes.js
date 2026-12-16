@@ -1,5 +1,5 @@
 var Express = require("express");
-var Clients = require("clients");
+var Clients = require(".");
 var clients = Express.Router();
 
 // Some of the clients, like Dropbox, require publicly exposed

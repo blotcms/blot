@@ -5,8 +5,8 @@ describe("upload template route", function () {
   const os = require("os");
   const { join } = require("path");
   const archiver = require("archiver");
-  const Blog = require("models/blog");
-  const Template = require("models/template");
+  const Blog = require("../../../../models/blog");
+  const Template = require("../../../../models/template");
   const uploadTemplate = require("../save/upload-template");
 
   let tmp;
@@ -333,8 +333,8 @@ describe("upload template route", function () {
   });
 
   it("leaves no url lookups behind after a rollback", async function () {
-    const client = require("models/client");
-    const key = require("models/template/key");
+    const client = require("../../../../models/client");
+    const key = require("../../../../models/template/key");
     const setView = Template.setView;
 
     // setView writes the exact-url key before the view hash, so the failing
@@ -401,8 +401,8 @@ describe("upload template route", function () {
   });
 
   it("clears url lookups before it releases the template id", async function () {
-    const client = require("models/client");
-    const key = require("models/template/key");
+    const client = require("../../../../models/client");
+    const key = require("../../../../models/template/key");
     const setView = Template.setView;
     const dropByID = Template.drop.byID;
 

@@ -1,17 +1,17 @@
-var storage = require("storage/folder");
-var clfdate = require("helper/clfdate");
+var storage = require("../../storage/folder");
+var clfdate = require("../../helper/clfdate");
 var drop = require("./drop");
 var set = require("./set");
 var dependents = require("./dependents");
-var pathNormalizer = require("helper/pathNormalizer");
-var statusPath = require("clients/util/statusPath");
-var Blog = require("models/blog");
-var build = require("build");
-var Entry = require("models/entry");
+var pathNormalizer = require("../../helper/pathNormalizer");
+var statusPath = require("../../clients/util/statusPath");
+var Blog = require("../../models/blog");
+var build = require("../../build");
+var Entry = require("../../models/entry");
 var Sequence = require("./sequence");
 var folderPostSourceFolder = require("./folderPostSourceFolder");
 var isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 // Keep the first error, except that a Redis outage always wins: it is the
 // only kind that update() passes on, so a per-file error seen earlier in the

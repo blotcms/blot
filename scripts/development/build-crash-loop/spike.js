@@ -18,11 +18,11 @@ const { promisify } = require("util");
 const fs = require("fs-extra");
 const os = require("os");
 const path = require("path");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const client = require("models/client");
-const folder = require("storage/folder");
-const clientFolder = require("clients/folder");
+const Blog = require("../../../app/models/blog");
+const Entry = require("../../../app/models/entry");
+const client = require("../../../app/models/client");
+const folder = require("../../../app/storage/folder");
+const clientFolder = require("../../../app/clients/folder");
 
 const run = promisify(execFile);
 const args = process.argv.slice(2);

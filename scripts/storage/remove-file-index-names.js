@@ -11,9 +11,9 @@
 // little), so no key pattern is scanned. It is done
 // when a run without --apply counts none.
 
-const Blog = require("models/blog");
-const File = require("models/file");
-const client = require("models/client");
+const Blog = require("../../app/models/blog");
+const File = require("../../app/models/file");
+const client = require("../../app/models/client");
 
 const PAGE = 1000;
 const PAUSE_MS = 2;

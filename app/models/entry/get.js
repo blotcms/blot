@@ -1,7 +1,7 @@
-var ensure = require("helper/ensure");
-var type = require("helper/type");
+var ensure = require("../../helper/ensure");
+var type = require("../../helper/type");
 
-var redis = require("models/client");
+var redis = require("../client");
 var entryKey = require("./key").entry;
 var codec = require("./codec");
 

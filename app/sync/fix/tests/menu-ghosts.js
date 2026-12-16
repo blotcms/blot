@@ -1,6 +1,6 @@
 describe("sync/fix/menu-ghosts", function () {
-  var Entry = require("models/entry");
-  var Blog = require("models/blog");
+  var Entry = require("../../../models/entry");
+  var Blog = require("../../../models/blog");
   var fixMenuGhosts = require("../menu-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either

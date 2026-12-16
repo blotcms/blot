@@ -4,7 +4,7 @@ var is_url = require("./is_url");
 var debug = require("debug")("blot:build:dependencies");
 var is_path = require("./is_path");
 var extname = require("path").extname;
-var metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+var metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
 
 // Make a resolved filesystem path safe to drop into an HTML attribute
 // without changing which file it points at. We only percent-encode the

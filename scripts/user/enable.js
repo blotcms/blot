@@ -1,4 +1,4 @@
-var User = require("models/user");
+var User = require("../../app/models/user");
 var get = require("../get/user");
 
 var handle = process.argv[2];

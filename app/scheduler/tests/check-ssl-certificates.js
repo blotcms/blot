@@ -1,6 +1,6 @@
 describe("scheduler check-ssl-certificates", function () {
   const crypto = require("crypto");
-  const config = require("config");
+  const config = require("../../config");
   const run = require("../check-ssl-certificates");
   const check = run.check;
 

@@ -7,7 +7,7 @@ var hasUnsupportedExtension = _require.hasUnsupportedExtension;
 var isDotfileOrDotfolder = _require.isDotfileOrDotfolder;
 var transferIncomplete = _require.transferIncomplete;
 var Database = require("../database");
-var statusPath = require("clients/util/statusPath");
+var statusPath = require("../../util/statusPath");
 var persistError = require("../util/persistError");
 var cancelled = require("../util/cancelled");
 var hashes = require("../util/hashes");
@@ -21,10 +21,10 @@ var {
 var Path = require("path");
 var join = Path.join;
 var Delta = require("../delta");
-var storage = require("storage/folder");
-var Sync = require("sync");
+var storage = require("../../../storage/folder");
+var Sync = require("../../../sync");
 var isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../../helper/redisUnavailable").isRedisUnavailableError;
 
 // How many files are downloaded from Dropbox at once
 const MAX_CONCURRENT_DOWNLOADS = 4;

@@ -1,11 +1,11 @@
 var Express = require("express");
 var PaymentMethod = new Express.Router();
-var User = require("models/user");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
-var stripeClients = require("helper/stripe");
-var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
-var config = require("config");
-var email = require("helper/email");
+var User = require("../../models/user");
+var syncPaymentMethods = require("../../models/user/syncPaymentMethods");
+var stripeClients = require("../../helper/stripe");
+var markPaymentMethodExpiry = require("../../models/user/paymentMethodExpiry");
+var config = require("../../config");
+var email = require("../../helper/email");
 var cardPayment = require("./util/cardPayment");
 
 var BRAND_NAMES = {

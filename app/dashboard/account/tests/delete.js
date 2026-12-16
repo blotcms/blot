@@ -1,7 +1,7 @@
-const Delete = require("dashboard/account/delete");
-const Email = require("helper/email");
-const config = require("config");
-const prettyPrice = require("helper/prettyPrice");
+const Delete = require("../delete");
+const Email = require("../../../helper/email");
+const config = require("../../../config");
+const prettyPrice = require("../../../helper/prettyPrice");
 
 function runMiddleware(middleware, req) {
   return new Promise((resolve, reject) => {

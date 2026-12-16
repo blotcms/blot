@@ -310,7 +310,7 @@ const code = (command) => "`" + String(command).replace(/`/g, "'") + "`";
 async function check(deps = {}) {
   const {
     now = Date.now(),
-    client = require("models/client"),
+    client = require("../models/client"),
     lastCheckAt = null,
     keep = unwritten,
     // async () => { total, available } in bytes or null (host-memory.js). Not
@@ -748,7 +748,7 @@ function view(report) {
 // Resolves to { report, sent }.
 async function run(deps = {}) {
   const sendEmail = deps.sendEmail || (async () => {});
-  const client = deps.client || require("models/client");
+  const client = deps.client || require("../models/client");
   const keep = deps.keep || unwritten;
   const report = await check({ ...deps, client, keep });
 

@@ -221,12 +221,12 @@ function rewritePartials(partials) {
 // above can be tested without a database.
 function models() {
   return {
-    Template: require("models/template"),
-    parseTemplate: require("models/template/parseTemplate"),
-    withFolderLock: require("models/template/withFolderLock"),
-    makeID: require("models/template/util/makeID"),
-    folder: require("storage/folder"),
-    blogFolder: require("clients/folder"),
+    Template: require("../../app/models/template"),
+    parseTemplate: require("../../app/models/template/parseTemplate"),
+    withFolderLock: require("../../app/models/template/withFolderLock"),
+    makeID: require("../../app/models/template/util/makeID"),
+    folder: require("../../app/storage/folder"),
+    blogFolder: require("../../app/clients/folder"),
   };
 }
 

@@ -1,7 +1,7 @@
 describe("exportQuestions", function () {
   require("./setup")();
 
-  const client = require("models/client"); // Ensure this client is correctly initialized
+  const client = require("../../client"); // Ensure this client is correctly initialized
   const exportQuestions = require("../export"); // Adjust the path as needed
   const create = require("../create"); // Function to create questions/replies
 
@@ -260,7 +260,7 @@ describe("exportQuestions", function () {
   });
 
   it("will throw an error if you trigger an issue with redis sMembers", async function () {
-    spyOn(require("models/client"), "sMembers").and.callFake(function () {
+    spyOn(require("../../client"), "sMembers").and.callFake(function () {
       return Promise.reject(new Error("REDIS sMembers ISSUE"));
     });
 
@@ -275,7 +275,7 @@ describe("exportQuestions", function () {
   it("will throw an error if you trigger an issue with redis hGetAll", async function () {
     await create({ title: "How?", body: "Yes" });
 
-    spyOn(require("models/client"), "hGetAll").and.callFake(function () {
+    spyOn(require("../../client"), "hGetAll").and.callFake(function () {
       return Promise.reject(new Error("REDIS hGetAll ISSUE"));
     });
 
@@ -290,7 +290,7 @@ describe("exportQuestions", function () {
   it("will throw an error if you trigger an issue with redis zRange", async function () {
     await create({ title: "How?", body: "Yes" });
 
-    spyOn(require("models/client"), "zRange").and.callFake(function () {
+    spyOn(require("../../client"), "zRange").and.callFake(function () {
       return Promise.reject(new Error("REDIS zRange ISSUE"));
     });
 

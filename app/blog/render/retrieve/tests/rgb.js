@@ -1,5 +1,5 @@
 describe("rgb", function () {
-  var rgb = require("blog/render/retrieve/rgb");
+  var rgb = require("../rgb");
   var mustache = require("mustache");
 
   global.test.blog();

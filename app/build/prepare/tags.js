@@ -1,5 +1,5 @@
-var type = require("helper/type");
-var ensure = require("helper/ensure");
+var type = require("../../helper/type");
+var ensure = require("../../helper/ensure");
 var _ = require("lodash");
 
 // This is used to turn a file path into

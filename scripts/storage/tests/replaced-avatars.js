@@ -1,6 +1,6 @@
 describe("scripts/storage/replaced-avatars", function () {
-  var Blog = require("models/blog");
-  var assets = require("storage/assets");
+  var Blog = require("../../../app/models/blog");
+  var assets = require("../../../app/storage/assets");
   var { removeReplaced } = require("../replaced-avatars");
 
   global.test.blog();

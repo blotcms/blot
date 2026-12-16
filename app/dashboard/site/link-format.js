@@ -1,7 +1,7 @@
-const pendingRebuilds = require("sync/pendingRebuilds");
-const updateBlog = require("dashboard/util/update-blog");
+const pendingRebuilds = require("../../sync/pendingRebuilds");
+const updateBlog = require("../util/update-blog");
 
-var permalink = require("build/prepare/permalink");
+var permalink = require("../../build/prepare/permalink");
 
 var moment = require("moment");
 

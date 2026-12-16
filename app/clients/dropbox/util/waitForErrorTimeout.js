@@ -1,4 +1,4 @@
-var clfdate = require("helper/clfdate");
+var clfdate = require("../../../helper/clfdate");
 
 // Check if the error returned from Dropbox has a delay
 // before we should retry the request. Search for 'retry_after'

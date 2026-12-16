@@ -2,13 +2,13 @@ const debug = require("debug")("blot:build:dateStamp");
 
 const fromPath = require("./fromPath");
 const fromMetadata = require("./fromMetadata");
-const type = require("helper/type");
-const { report } = require("build/flags");
+const type = require("../../../helper/type");
+const { report } = require("../../flags");
 
 const moment = require("moment");
 require("moment-timezone");
 
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const metadataCaseInsensitive = require("../../../helper/metadataCaseInsensitive");
 
 module.exports = function (blog, path, metadata, previousCreated) {
   const { id, dateFormat, timeZone } = blog;

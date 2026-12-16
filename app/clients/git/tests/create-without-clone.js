@@ -6,9 +6,9 @@ describe("git client create without a live clone", function () {
 
   var util = require("util");
   var Client = require("./setup/client");
-  var repo = require("clients/git/repo");
-  var database = require("clients/git/database");
-  var create = require("clients/git/create");
+  var repo = require("../repo");
+  var database = require("../database");
+  var create = require("../create");
   var setClientToGit = util.promisify(require("./setup/setClientToGit"));
   var helpers = require("./setup/helpers");
   var folder = require("./setup/folder");
@@ -139,7 +139,7 @@ describe("git client create without a live clone", function () {
 
   it("waits for the ref lock a push holds before it saves the repository", async function () {
     await folder.write(this.blog.id, "/first.txt", "Hello");
-    await require("models/blog").set(this.blog.id, { client: "git" });
+    await require("../../../models/blog").set(this.blog.id, { client: "git" });
 
     var release = await repo.holdRefLock(this.blog.id);
     var creating = create(this.blog);

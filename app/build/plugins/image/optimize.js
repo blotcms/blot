@@ -1,4 +1,4 @@
-var assets = require("storage/assets");
+var assets = require("../../../storage/assets");
 var { v4: uuid } = require("uuid");
 var join = require("path").join;
 var fs = require("fs-extra");
@@ -7,10 +7,10 @@ var resize = require("./resize");
 var extname = require("path").extname;
 var basename = require("path").basename;
 var debug = require("debug")("blot:entry:build:plugins:image");
-var makeSlug = require("helper/makeSlug");
-var removeDiacritics = require("helper/removeDiacritics");
+var makeSlug = require("../../../helper/makeSlug");
+var removeDiacritics = require("../../../helper/removeDiacritics");
 var Url = require("url");
-var Thumbnails = require("build/thumbnail/seed");
+var Thumbnails = require("../../thumbnail/seed");
 
 // Only cache images with the following file extensions
 // We only resize and optimize JPG and PNG.

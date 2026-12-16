@@ -3,7 +3,7 @@
 describe("git client: removing leftover live clones", function () {
   require("./setup")({ clone: false, client: true });
 
-  var liveClones = require("clients/git/liveClones");
+  var liveClones = require("../liveClones");
   var folder = require("./setup/folder");
 
   // A .git in the blog folder as the live-clone code left one: origin at the
@@ -70,8 +70,8 @@ describe("git client: removing leftover live clones", function () {
     // Master names the commit, but its pack is gone from the store
     var store = this.stores[this.blog.id];
     for await (var entry of store.list("packs/")) await store.delete(entry.key);
-    await require("clients/git/served/context").cache().clear();
-    require("clients/git/served/context")._reset();
+    await require("../served/context").cache().clear();
+    require("../served/context")._reset();
 
     var result = await check(this, { apply: true });
 
@@ -102,7 +102,7 @@ describe("git client: removing leftover live clones", function () {
     expect((await check(this)).reason).toBe("no-clone");
 
     await plantClone(this, await this.local.head());
-    await require("models/blog").set(this.blog.id, { client: "" });
+    await require("../../../models/blog").set(this.blog.id, { client: "" });
 
     var result = await check(this, { apply: true });
 

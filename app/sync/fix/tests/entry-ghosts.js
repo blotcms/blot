@@ -1,7 +1,7 @@
 describe("sync/fix/entry-ghosts", function () {
-  var storage = require("storage/folder");
-  var Entry = require("models/entry");
-  var Entries = require("models/entries");
+  var storage = require("../../../storage/folder");
+  var Entry = require("../../../models/entry");
+  var Entries = require("../../../models/entries");
   var fixEntryGhosts = require("../entry-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
@@ -162,7 +162,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   describe("with paths waiting in the build queue", function () {
-    var buildQueue = require("sync/buildQueue");
+    var buildQueue = require("../../buildQueue");
     var blogID = "blog-entry-ghosts-queue";
 
     afterEach(async function () {

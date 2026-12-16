@@ -1,9 +1,9 @@
 const chokidar = require("chokidar");
-const Blog = require("models/blog");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const Blog = require("../../models/blog");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 // Called as sync.establishSyncLock so specs can stub it
-const sync = require("sync");
-const clfdate = require("helper/clfdate");
+const sync = require("../../sync");
+const clfdate = require("../../helper/clfdate");
 const { syncPath } = require("./sync");
 const source = require("./source");
 const prefix = () => clfdate() + " Local folder client:";

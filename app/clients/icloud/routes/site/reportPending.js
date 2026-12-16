@@ -1,4 +1,4 @@
-const progress = require("sync/progress");
+const progress = require("../../../../sync/progress");
 
 // More than any blog's folder holds: a larger figure is a bad header
 const MAX_PENDING = 1000 * 1000;

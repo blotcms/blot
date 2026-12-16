@@ -1,15 +1,15 @@
 describe("git store: removing a blog's repository", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
   });
 
-  var removal = require("clients/git/served/remove");
-  var disconnect = require("clients/git/disconnect");
-  var { manifest } = require("clients/git/store");
+  var removal = require("../remove");
+  var disconnect = require("../../disconnect");
+  var { manifest } = require("../../store");
 
   function disconnected(blogID) {
     return disconnect(blogID);
@@ -76,7 +76,9 @@ describe("git store: removing a blog's repository", function () {
     await disconnected(this.blog.id);
 
     // Reconnected, and set up again
-    await require("models/blog").set(this.blog.id, { client: "git" });
+    await require("../../../../models/blog").set(this.blog.id, {
+      client: "git",
+    });
     await store.put(PACK, Buffer.from("x"));
 
     await removal._runAgainNow();
@@ -88,7 +90,7 @@ describe("git store: removing a blog's repository", function () {
     await this.local.writeAndPush("/a.txt", "A");
 
     var store = this.stores[this.blog.id];
-    var Blog = require("models/blog");
+    var Blog = require("../../../../models/blog");
     var get = Blog.get;
 
     await disconnected(this.blog.id);

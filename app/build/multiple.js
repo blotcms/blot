@@ -1,11 +1,11 @@
 var debug = require("debug")("blot:build:multiple");
 var path = require("path");
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var pathNormalizer = require("helper/pathNormalizer");
+var folder = require("../storage/folder");
+var ensure = require("../helper/ensure");
+var pathNormalizer = require("../helper/pathNormalizer");
 var Single = require("./single");
 var enabledConverters = require("./converters/enabled");
-var titlecase = require("helper/titlecase");
+var titlecase = require("../helper/titlecase");
 var cheerio = require("cheerio");
 
 // Mirrors the traversal in prepare/title.js exactly: preferred tag order and

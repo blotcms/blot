@@ -46,7 +46,7 @@ function parse(argv) {
 
 async function main() {
   const options = parse(process.argv.slice(2));
-  const liveClones = require("clients/git/liveClones");
+  const liveClones = require("../../app/clients/git/liveClones");
 
   console.log(
     options.apply

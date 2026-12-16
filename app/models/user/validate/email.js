@@ -1,4 +1,4 @@
-var ensure = require("helper/ensure");
+var ensure = require("../../../helper/ensure");
 var getByEmail = require("../getByEmail");
 var { emailIsTooLong } = require("../auth-limits");
 

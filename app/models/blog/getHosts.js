@@ -1,8 +1,8 @@
-var client = require("models/client");
+var client = require("../client");
 var key = require("./key");
 var getAllIDs = require("./getAllIDs");
 
-var HOST = require("config").host;
+var HOST = require("../../config").host;
 
 // Resolves to a list of [host, blogID] pairs
 module.exports = async function getHosts() {

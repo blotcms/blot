@@ -1,7 +1,7 @@
 describe("scripts/entry/mark-zoom-images", function () {
-  var client = require("models/client");
-  var codec = require("models/entry/codec");
-  var entryKey = require("models/entry/key").entry;
+  var client = require("../../../app/models/client");
+  var codec = require("../../../app/models/entry/codec");
+  var entryKey = require("../../../app/models/entry/key").entry;
   var markZoomImages = require("../mark-zoom-images");
   var markImages = markZoomImages.markImages;
 
