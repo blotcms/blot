@@ -188,16 +188,16 @@ Async; returns a promise (no callback form). Resolves to `{ allPartials, retriev
 ```js
 async getViewByURL(templateID, url)
 ```
-Resolves to `{ viewName, pattern, params, query }` and rejects on an invalid argument or a Redis error. `pattern` is the raw pattern that matched, or `null` when the match was an exact-URL key. All `null` values (and `query`) when no view matches.
+Resolves to `{ viewName, pattern, params, query }` and rejects on an invalid argument or a Redis error. `pattern` is the raw pattern that matched. All `null` values (and `query`) when no view matches.
 
 Views are routed most explicit first, like nginx (`viewURLPatterns.js`). Each (view, pattern) pair is ranked, not each view:
 
-1. Exact: patterns with no parameters or wildcards (`/archives`), and the exact-URL key `template:{id}:url:{url}`. The key decides only when the view it names has no entry in the `url_patterns` hash (legacy views); otherwise it is ignored, since that view's patterns already compete. An exact pattern beats the key of another view.
+1. Exact: patterns with no parameters or wildcards (`/archives`).
 2. Named parameters (`/:slug`, optional groups count by what they contain): more literal path segments first, then more literal characters.
 3. Wildcards (`/{*path}`): more literal segments first, then more literal characters.
 4. Ties go to the view name (`localeCompare`).
 
-The patterns hash and the exact-URL key are read in parallel, so a lookup is one Redis round trip. `getViewsByURLs` does the same for many URLs with one `HGETALL` and one `MGET`.
+Only the template's `url_patterns` hash is read, so a lookup is one `HGETALL`. `getViewsByURLs` resolves many URLs with that one `HGETALL`.
 
 ### Template listing
 
@@ -273,7 +273,6 @@ Defined in `key.js`:
 | `template:{id}:view:{viewName}` | hash | View fields |
 | `template:{id}:all_views` | set | Names of all views belonging to the template |
 | `template:{id}:url_patterns` | hash | `viewName → JSON-encoded urlPatterns array` |
-| `template:{id}:url:{url}` | string | View name associated with a specific URL |
 | `template:share:{shareID}` | string | Left from template sharing, which was removed. Swept by `scripts/storage/redis-vestiges.js template-shares` |
 | `template:owned_by:{blogID}` | set | IDs of all templates owned by a blog |
 | `blog:{blogID}:template_dependents:{path}` | set | IDs of the blog's templates whose CDN manifest depends on a file in the blog's folder (`path` is normalized and lowercased). Read by `sync/update/rebuildDependents`. |

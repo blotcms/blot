@@ -37,10 +37,9 @@ describe("template README", function () {
 
     await this.setView({ name: "README", content: "Notes" });
 
-    // As saved before this change: a pattern and an exact-URL key
+    // As saved before this change, with a pattern
     await client.hSet(key.view(templateID, "README"), "url", "/readme");
     await client.hSet(key.urlPatterns(templateID), "README", '["/readme"]');
-    await client.set(key.url(templateID, "/readme"), "README");
 
     expect((await this.getViewByURL("/readme")).viewName).toBe(null);
     expect(await Template.getViewsByURLs(templateID, ["/readme"])).toEqual([
@@ -51,7 +50,6 @@ describe("template README", function () {
     await this.setView({ name: "README", content: "Notes, edited" });
 
     expect(await client.hGet(key.urlPatterns(templateID), "README")).toBe(null);
-    expect(await client.get(key.url(templateID, "/readme"))).toBe(null);
   });
 
   it("can't be rendered or used as a partial", async function () {

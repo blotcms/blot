@@ -90,7 +90,6 @@ async function dropByID(owner, templateID) {
 
   for (const i in views) {
     multi.del(key.view(templateID, views[i].name));
-    multi.del(key.url(templateID, views[i].url));
   }
 
   await multi.exec();

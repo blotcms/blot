@@ -18,7 +18,6 @@ module.exports = async function dropView(templateID, viewName) {
   multi.hSet(key.metadata(templateID), "cacheID", cacheID.create());
 
   if (view) {
-    multi.del(key.url(templateID, view.url));
     multi.del(key.view(templateID, view.name));
   }
 
