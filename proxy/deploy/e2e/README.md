@@ -98,6 +98,12 @@ Something the load generator does not hide, printed in the summary:
   timeout`); one cut sooner fails the run. It is told apart from a queued
   connection reset by its TLS handshake, which a queued connection never
   finishes.
+- A response cut after it had started, such as a 6-second event stream that
+  a busy runner stretched past the 10-second drain, is counted the same way
+  when it came between `DRAIN_CUT_MS` and `DRAIN_CUT_MS` + 5 s after a drain
+  began and the request started before it did. `swap-load.sh` writes the time of each "draining and
+  stopping it" line to a file the load generator reads. A response cut sooner
+  fails the run.
 
 ### `net.ipv4.tcp_migrate_req` is a host kernel setting
 
@@ -117,11 +123,26 @@ a deploy (3 Nov 2026) they came well after the last listener had closed, when
 nothing queued can be reset, so most likely half-open handshakes (a SYN never completed) that
 expired after being moved, which the kernel counts as failed migrations.
 
+Even at 1 the migration can fail, most likely like this. The stopping
+container's listeners (one per worker) all close at once, and the kernel can pick
+one of them as the target for a queued connection just as that one closes as
+well: `inet_csk_reqsk_queue_add` refuses a socket that is no longer
+listening, and `inet_csk_listen_stop` resets the connection. The kernel counts
+each failure in `TcpExtTCPMigrateReqFailure`. On 16 Dec 2026 CI saw one
+reset like this in four swaps: a new connection reset before its TLS handshake,
+about 40 ms after the drain began. In production it is a lost request too:
+the browser sees the connection reset. It is rare, and nothing in the deploy
+scripts can prevent it. Only a reuseport BPF program that steers new
+connections away from the container before it stops could.
+
 `swap-load.sh` therefore sets it to 1 (so that CI does not flake), and with
 `TCP_MIGRATE_REQ=0` leaves the host alone and instead **reports** how many new
 connections were reset before a response byte, per swap and in total, without
 failing on them. Run that way on a host, it tells how many requests a deploy
-there would lose.
+there would lose. With the setting at 1, the load generator reads the
+kernel's migration counters at the start and end of each swap, prints them,
+and excuses a reset only as many times as the kernel counted a failed
+migration. A reset with any other cause fails the run.
 
 ### A GOAWAY before the first request (HTTP/2)
 

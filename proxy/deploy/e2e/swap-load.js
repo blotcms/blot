@@ -30,7 +30,7 @@
 // (http://127.0.0.1:8077), BLOT_HOST (blot.im), PURGE_MS (500), WORKERS (24),
 // ALLOW_RESETS (1: a new connection reset before any response byte is counted
 // and reported, not a failure; see isHandshakeReset), DRAIN_CUT_MS (10000; see
-// isDrainCut), FILL_FILE.
+// isDrainCut), DRAINS_FILE (see isResponseCut), FILL_FILE.
 //
 // What "wrong" means. The upstream's answer for a (host, path) is a function of
 // the host's generation, which a "change" bumps. A cached answer is allowed to
@@ -69,6 +69,35 @@ const isHandshakeReset = (e) =>
   e.code === "ECONNRESET" && !e.reusedSocket && !e.secured && !e.gotResponse;
 const ALLOW_RESETS = process.env.ALLOW_RESETS === "1";
 
+// Even with net.ipv4.tcp_migrate_req=1 the kernel now and then fails to hand
+// a queued connection over, most likely because the listeners of the stopping
+// container close all at once, and one can be picked as the target just as it
+// closes too
+// (inet_csk_listen_stop: inet_csk_reqsk_queue_add refuses a socket that is no
+// longer listening, and the connection is reset). The kernel counts each
+// failure (TcpExt TCPMigrateReqFailure). A reset is excused only as many times
+// as the kernel says it failed to migrate during the run, so a reset with any
+// other cause still fails it. null where the counters can't be read.
+function migrations() {
+  try {
+    const lines = fs.readFileSync("/proc/net/netstat", "utf8").split("\n");
+    const i = lines.findIndex((l) => l.startsWith("TcpExt:"));
+    const names = lines[i].split(/\s+/);
+    const values = lines[i + 1].split(/\s+/);
+    const get = (name) => {
+      const j = names.indexOf(name);
+      return j > 0 ? parseInt(values[j], 10) : NaN;
+    };
+    const counters = {
+      success: get("TCPMigrateReqSuccess"),
+      failure: get("TCPMigrateReqFailure"),
+    };
+    return Number.isFinite(counters.failure) ? counters : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // A request a container had accepted and was still working on when its drain
 // ran out: worker_shutdown_timeout (proxy/config/initial.conf) or `docker stop
 // --time` cuts it. That is the drain timeout doing its job, not a lost request
@@ -78,6 +107,37 @@ const ALLOW_RESETS = process.env.ALLOW_RESETS === "1";
 const DRAIN_CUT_MS = parseInt(process.env.DRAIN_CUT_MS || "10000", 10);
 const isDrainCut = (e, ms) =>
   e.code === "ECONNRESET" && e.secured && !e.gotResponse && ms >= DRAIN_CUT_MS;
+
+// A response cut after it had started: an event stream (6 s) or a large body
+// still being sent when a drain ran out. On a busy runner a stream can take
+// longer than the shortest drain (16 Dec 2026: two streams that started 0.3 s
+// before a container began to drain were cut 10.3 s after it did). It is the
+// drain doing its job, as above, when it came at least DRAIN_CUT_MS after a
+// drain began (DRAINS_FILE: swap-load.sh writes the time of each "draining and
+// stopping it" line, in ms) and the request started before that drain did
+// (the container closes its listeners within a second of the line), and no
+// more than 5 s after the drain timeout, so a cut the next swap makes too soon
+// can't pass for the end of the drain before it. Anything else fails the run.
+const isResponseCut = (e) =>
+  e.gotResponse && (e.code === "ABORTED" || e.code === "ECONNRESET");
+const drainStarts = () => {
+  try {
+    return fs
+      .readFileSync(process.env.DRAINS_FILE, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map(Number);
+  } catch (e) {
+    return [];
+  }
+};
+const cutAtDrain = (drains, { started, at }) =>
+  drains.some(
+    (d) =>
+      started <= d + 1000 &&
+      at - d >= DRAIN_CUT_MS &&
+      at - d <= DRAIN_CUT_MS + 5000
+  );
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -205,7 +265,7 @@ function decode(res) {
   throw new Error("unexpected content-encoding " + enc);
 }
 
-// One purge, as Node's helper/flushCache.js sends it (GET /purge?host=H), retried
+// One purge, as Node's helper/flushProxies/flushCache.js sends it (GET /purge?host=H), retried
 // the way it is: a proxy answers 503 until it has rebuilt its purge
 // index, and the connection to a container being stopped can fail
 async function purge(host, stats) {
@@ -269,6 +329,11 @@ async function load() {
     if (problems[type].length < 15)
       problems[type].push({ at: Date.now(), ...detail });
   };
+  // Responses cut after they started, judged once the drain times are known
+  const cuts = [];
+  const cut = (type, started, detail) =>
+    cuts.push({ type, started, at: Date.now(), ...detail });
+  const migrationsAtStart = migrations();
   let stopping = false;
 
   // At most ~4.5 requests a second to one blog host: the proxy rate-limits a
@@ -626,6 +691,8 @@ async function load() {
         if (isHandshakeReset(e)) problem("reset", { kind, size: e.size, ms });
         else if (isDrainCut(e, ms))
           problem("drainCut", { kind, size: e.size, ms });
+        else if (isResponseCut(e))
+          cut("error", t0, { kind, error: e.code, ms, size: e.size });
         else
           problem("error", {
             kind,
@@ -673,6 +740,8 @@ async function load() {
         const ms = Date.now() - started;
         if (isHandshakeReset(e)) problem("reset", { kind: "sse", ms });
         else if (isDrainCut(e, ms)) problem("drainCut", { kind: "sse", ms });
+        else if (isResponseCut(e))
+          cut("sse", started, { kind: "sse", error: e.code, ms });
         else
           problem("sse", {
             error: e.code || e.message,
@@ -726,9 +795,24 @@ async function load() {
   });
   await Promise.all(tasks);
 
+  const drains = drainStarts();
+  for (const { type, ...detail } of cuts)
+    problem(cutAtDrain(drains, detail) ? "drainCut" : type, detail);
+
+  const migrationsAtEnd = migrations();
+  const migrated =
+    migrationsAtStart && migrationsAtEnd
+      ? {
+          success: migrationsAtEnd.success - migrationsAtStart.success,
+          failure: migrationsAtEnd.failure - migrationsAtStart.failure,
+        }
+      : null;
   const resets = counts.reset;
   const drainCuts = counts.drainCut;
-  if (ALLOW_RESETS) counts.reset = 0;
+  const excusedResets = ALLOW_RESETS
+    ? resets
+    : Math.min(resets, migrated ? migrated.failure : 0);
+  counts.reset = resets - excusedResets;
   const failures =
     counts.error +
     counts.status +
@@ -743,6 +827,8 @@ async function load() {
     seconds: Math.round((Date.now() - stats.startedAt) / 1000),
     counts,
     handshakeResets: resets,
+    excusedResets,
+    migrated,
     drainCuts,
     problems: failures || resets || drainCuts ? problems : undefined,
   };

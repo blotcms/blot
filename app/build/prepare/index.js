@@ -1,6 +1,6 @@
 const debug = require("debug")("blot:build:prepare");
 const _ = require("lodash");
-const falsy = require("../../helper/falsy");
+const falsy = require("./falsy");
 const cheerio = require("cheerio");
 
 const decode = require("he").decode;

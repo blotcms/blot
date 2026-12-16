@@ -8,7 +8,7 @@ const extname = require("path").extname;
 const basename = require("path").basename;
 const debug = require("debug")("blot:entry:build:plugins:image");
 const makeSlug = require("../../../helper/makeSlug");
-const removeDiacritics = require("../../../helper/removeDiacritics");
+const removeDiacritics = require("../../removeDiacritics");
 const Url = require("url");
 const Thumbnails = require("../../thumbnail/seed");
 

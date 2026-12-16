@@ -192,16 +192,24 @@ function classifyKeys(keys) {
 // wired up by models/redis); the push which follows only repeats that.
 
 // Client-side cache which only caches (and asks the server to track) an
-// allowlist of keys. Tracking runs in OPTIN mode, so the server remembers a
-// key for this connection only after CLIENT CACHING YES precedes the read.
+// allowlist of keys. Tracking runs in node-redis's OPTIN mode: the server
+// remembers a key for this connection only when CLIENT CACHING YES precedes
+// the read, which node-redis sends itself, as part of the read, for each read
+// cacheableRead allows. node-redis refuses a CLIENT CACHING sent any other way.
 class AllowlistClientSideCache extends redis.BasicClientSideCache {
   constructor(options) {
-    super(options);
+    super({
+      ...options,
+      trackingMode: "optin",
+      cacheable: (command, keys) => this.cacheableRead(command, keys),
+    });
     // Cumulative per-class counters:
     // { info: { hits, misses, bypass, evictions } }
     this.classStats = {};
     // True while a read is being sent, so it is not mistaken for a write
     this.sendingRead = false;
+    // The read cacheableRead last turned away, until it is sent
+    this.pendingBypass = null;
     this.classCaps = (options && options.classCaps) || CLASS_CAPS;
     this.classByteCaps = (options && options.classByteCaps) || CLASS_BYTE_CAPS;
     // Per byte-capped class, its listed entries' rough bytes in total, and
@@ -247,10 +255,10 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
 
   // The base class stores every entry through set() and reads it through
   // get(), so these keep each capped class's own LRU order beside it.
-  set(cacheKey, cacheEntry, keys) {
+  set(cacheKey, cacheEntry, keys, ...rest) {
     const className = keys && keys.length ? classify(keys[0]) : null;
     const cap = className && this.classCaps[className];
-    if (!cap) return super.set(cacheKey, cacheEntry, keys);
+    if (!cap) return super.set(cacheKey, cacheEntry, keys, ...rest);
 
     let order = this.cappedOrder.get(className);
     if (!order) this.cappedOrder.set(className, (order = new Map()));
@@ -261,7 +269,7 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
     if (!order.has(cacheKey) && order.size >= cap)
       this.trimClass(className, order, cap - 1);
 
-    super.set(cacheKey, cacheEntry, keys);
+    super.set(cacheKey, cacheEntry, keys, ...rest);
     order.delete(cacheKey);
     order.set(cacheKey, true);
     this.cappedClassOf.set(cacheKey, className);
@@ -304,8 +312,8 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
     }
   }
 
-  get(cacheKey) {
-    const entry = super.get(cacheKey);
+  get(cacheKey, ...rest) {
+    const entry = super.get(cacheKey, ...rest);
     const className = entry !== undefined && this.cappedClassOf.get(cacheKey);
     if (className) {
       const order = this.cappedOrder.get(className);
@@ -386,8 +394,37 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
     }
   }
 
-  trackingOn() {
-    return ["CLIENT", "TRACKING", "ON", "OPTIN"];
+  // node-redis asks this for every read it could cache: true sends the read
+  // with CLIENT CACHING YES and caches the reply (handleCache), false sends it
+  // as it is. A read turned away is counted here and remembered until it is
+  // sent (takeBypass), so its reply's size can be counted too.
+  cacheableRead(command, keys) {
+    const { cache, className } = classifyKeys(keys);
+    if (cache) return true;
+    this.count(className, "bypass");
+    const name = String(command).toUpperCase();
+    this.pendingBypass = {
+      command: name,
+      pattern:
+        name + "|" + (keys && keys.length ? keyPattern(keys[0]) : "(no key)"),
+    };
+    return false;
+  }
+
+  // Called by models/redis as each command is sent: the pattern of the read
+  // cacheableRead just turned away, if this command is it, or null. node-redis
+  // sends that read in the same tick as it asks, before any other command.
+  takeBypass(args) {
+    const bypass = this.pendingBypass;
+    this.pendingBypass = null;
+    if (!bypass || !Array.isArray(args)) return null;
+    return String(args[0]).toUpperCase() === bypass.command
+      ? bypass.pattern
+      : null;
+  }
+
+  countBypassReply(pattern, reply) {
+    countPattern(this.bypassPatterns, pattern, approxBytes(reply));
   }
 
   count(className, field) {
@@ -402,41 +439,18 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
     stats[field]++;
   }
 
-  async handleCache(client, parser, fn, transformReply, typeMapping) {
-    const { cache, className } = classifyKeys(parser.keys);
-
-    if (!cache) {
-      this.count(className, "bypass");
-      // Same as the base class's miss path: transform the raw reply, but
-      // neither read from nor write to the cache.
-      const reply = await this.sendRead(fn);
-      const command = parser.redisArgs && String(parser.redisArgs[0]);
-      countPattern(
-        this.bypassPatterns,
-        String(command).toUpperCase() +
-          "|" +
-          (parser.keys && parser.keys.length
-            ? keyPattern(parser.keys[0])
-            : "(no key)"),
-        approxBytes(reply)
-      );
-      return transformReply
-        ? transformReply(reply, parser.preserve, typeMapping)
-        : reply;
-    }
+  // Only called for reads cacheableRead allowed. fn sends the read, with
+  // CLIENT CACHING YES ahead of it; isStorable says whether Redis accepted
+  // that, and the base class caches the reply only if it did.
+  async handleCache(client, parser, fn, transformReply, typeMapping, ...rest) {
+    const { className } = classifyKeys(parser.keys);
 
     // The base class only calls this on a miss, so a hit sends nothing
     let sent = false;
     const send = () => {
       sent = true;
       this.count(className, "misses");
-      // Both commands go onto the client's write queue in this one
-      // synchronous tick, so nothing can slip between them on the wire, and
-      // Redis applies CACHING YES to the next command: the read.
-      return this.sendRead(() => {
-        client.sendCommand(["CLIENT", "CACHING", "YES"]).catch(() => {});
-        return fn();
-      });
+      return this.sendRead(fn);
     };
 
     const result = await super.handleCache(
@@ -444,7 +458,8 @@ class AllowlistClientSideCache extends redis.BasicClientSideCache {
       parser,
       send,
       transformReply,
-      typeMapping
+      typeMapping,
+      ...rest
     );
     // The wrapper did not run, so the base class served it from the cache
     // (or waited on a read already in flight)
