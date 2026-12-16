@@ -1649,6 +1649,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the built-in templates rebuild spec timing out
+- 16 Dec 2026: `app/templates/tests/skip-unchanged.js`, "built-in templates keep their cacheID and views when built again unchanged", timed out after 5000 ms, then failed with "Build failure" from `checkForExtinctTemplates` (`app/templates/index.js:628`) via `buildPass` and `buildLocked`. Failed in test 1 (app/templates 1/2) on #3391 at 2954811b5 (pane QA workflow triggers only): https://github.com/blotcms/blot/actions/runs/49802304611/job/153439345668
+- Investigate: whether building every built-in template twice fits in 5000 ms on a busy lane, and what `checkForExtinctTemplates` failed on when the first build was still running.
+
 Fix the storage bucket specs timing out connecting to Redis
 - 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
 - Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
