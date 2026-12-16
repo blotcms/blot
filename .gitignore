@@ -18,6 +18,7 @@ data
 app/views-built
 .benchmarks
 /.nyc_output
+/.v8-coverage
 /coverage
 /.coverage
 
