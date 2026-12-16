@@ -13,7 +13,7 @@ describe("saving a site's domain", function () {
 
   global.test.blog();
 
-  let server, origin, verify, autoSSL, session;
+  let server, origin, verify, autoSSL, session, limiterKey;
 
   beforeAll(function (done) {
     verify = jasmine.createSpy("verify");
@@ -33,7 +33,9 @@ describe("saving a site's domain", function () {
       try {
         const blog = Blog.extend(await Blog.get({ id: req.get("x-blog") }));
 
-        req.user = { uid: blog.owner };
+        // req.user.uid only keys the save rate limit (20 a minute), which
+        // every spec here would share: one key per spec keeps them apart
+        req.user = { uid: limiterKey };
         req.blog = blog;
         req.session = session;
         res.locals.base = "/sites/" + blog.handle;
@@ -74,6 +76,7 @@ describe("saving a site's domain", function () {
   beforeEach(async function () {
     const stamp = Date.now() + Math.floor(Math.random() * 1000);
 
+    limiterKey = "save-domain-spec-" + stamp;
     session = {
       save() {},
     };
