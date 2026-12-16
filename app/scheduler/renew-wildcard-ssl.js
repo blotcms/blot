@@ -15,7 +15,7 @@
 // issuing fails.
 //
 // Force a run (renews regardless of expiry), from an app container:
-//   NODE_PATH=app node app/scheduler/renew-wildcard-ssl.js --force
+//   node app/scheduler/renew-wildcard-ssl.js --force
 const crypto = require("crypto");
 const config = require("../config");
 

@@ -5,7 +5,7 @@
 // Safe to run in several processes at once: each writes its own temporary
 // file and renames it into place.
 //
-//   NODE_PATH=app node app/helper/geoip/update.js
+//   node app/helper/geoip/update.js
 const fs = require("fs-extra");
 const path = require("path");
 const zlib = require("zlib");

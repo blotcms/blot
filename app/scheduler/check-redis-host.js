@@ -50,7 +50,7 @@
 // /redis-health's to report, not this check's.
 //
 // Print the report without sending email or saving anything:
-//   NODE_PATH=app node app/scheduler/check-redis-host.js
+//   node app/scheduler/check-redis-host.js
 const {
   SLOWLOG_ENTRIES,
   SLOWLOG_ALERT_US,

@@ -10,7 +10,7 @@
 //
 // Print the report for every currency in the list, offered or not, without
 // sending email:
-//   NODE_PATH=app node app/scheduler/check-prices.js --all
+//   node app/scheduler/check-prices.js --all
 const fetch = require("node-fetch");
 const email = require("../helper/email");
 const clfdate = require("../helper/clfdate");

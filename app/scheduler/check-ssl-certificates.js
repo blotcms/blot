@@ -11,7 +11,7 @@
 // renewals, whose errors are in the app log.
 //
 // Print the report without sending email:
-//   NODE_PATH=app node app/scheduler/check-ssl-certificates.js
+//   node app/scheduler/check-ssl-certificates.js
 const crypto = require("crypto");
 const config = require("../config");
 

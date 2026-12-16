@@ -17,7 +17,7 @@
 // other's cgroups. Host memory is not checked here: check-redis-host.js does.
 //
 // Print the report without sending email:
-//   NODE_PATH=app node app/scheduler/check-unit-memory.js
+//   node app/scheduler/check-unit-memory.js
 const SAMPLE_KEY = "blot:unit-mem:latest";
 const STATE_KEY = "blot:unit-mem:alerts";
 

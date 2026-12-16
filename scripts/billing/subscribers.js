@@ -2,7 +2,7 @@
 // account: Stripe's and PayPal's (PayPal has no API to list a plan's
 // subscribers). Read-only. Run it where Redis is, e.g. inside a unit:
 //
-//   NODE_PATH=app node scripts/billing/subscribers.js
+//   node scripts/billing/subscribers.js
 //
 // An account counts when its subscription is current: Stripe active,
 // trialing or past due, or PayPal ACTIVE. Plans that aren't in the price

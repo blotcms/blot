@@ -272,7 +272,7 @@ function instrumentBuild() {
     if (name.includes(".")) continue;
     let plugin;
     try {
-      plugin = require(`build/plugins/${name}`);
+      plugin = require(`../../app/build/plugins/${name}`);
     } catch (err) {
       continue;
     }
