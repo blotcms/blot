@@ -127,7 +127,10 @@ describe("restarting a PayPal subscription", function () {
 
     const result = await approve(user(), "I-NEW");
 
-    expect(User.set).toHaveBeenCalledWith("uid", { paypal: subscription });
+    expect(User.set).toHaveBeenCalledWith("uid", {
+      paypal: subscription,
+      paypalPrevious: ["I-OLD"],
+    });
     expect(paypal.updateSubscription).toHaveBeenCalledWith("I-NEW");
     expect(email.PAYPAL_RESTART).toHaveBeenCalledWith("uid");
     expect(result.url).toBe("/sites/account");
