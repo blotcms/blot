@@ -99,6 +99,19 @@ describe("user checkPassword", function () {
     expect(result).toBe(false);
   });
 
+  it("accepts a $2a$ hash made before bcryptjs 3 switched to $2b$", async function () {
+    // Made by bcryptjs 2.4.3 from "testpassword123". Stored hashes from
+    // before the upgrade keep the old prefix and must still verify.
+    const legacyHash =
+      "$2a$10$jI1DvYYQ4QK.DDlyg43kYuvddPQlOtmMePD3L4JLrR7gsuGgI2eWO";
+    const user = JSON.parse(await client.get(key.user(uid)));
+    user.passwordHash = legacyHash;
+    await client.set(key.user(uid), JSON.stringify(user));
+
+    expect(await checkPassword(uid, password)).toBe(true);
+    expect(await checkPassword(uid, "wrongpassword")).toBe(false);
+  });
+
   it("returns error for non-existent user", async function () {
     const error = await checkPassword("user_nonexistent", password).then(
       function () {
