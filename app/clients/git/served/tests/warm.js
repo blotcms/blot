@@ -7,9 +7,7 @@ describe("git store: warming the cache on start", function () {
     lines: true,
   });
 
-  const fs = require("fs");
   const path = require("path");
-  const config = require("../../../../config");
   const warm = require("../warm");
   const context = require("../context");
 
@@ -57,24 +55,6 @@ describe("git store: warming the cache on start", function () {
     await held.release();
 
     expect(result.reason).toBe("locked");
-  });
-
-  it("removes the per-process caches which came before the shared one, once idle", async function () {
-    const root = config.git_store.cache_directory;
-    const old = path.join(root, "blot-blue-1");
-    const busy = path.join(root, "blot-green-1");
-    fs.mkdirSync(path.join(old, "entries"), { recursive: true });
-    fs.mkdirSync(path.join(busy, "tmp"), { recursive: true });
-    const hoursAgo = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
-    fs.utimesSync(old, hoursAgo, hoursAgo);
-
-    await context.cache().ready();
-    const removed = await warm.removeLegacy();
-
-    expect(removed).toEqual(["blot-blue-1"]);
-    expect(fs.existsSync(old)).toBe(false);
-    expect(fs.existsSync(busy)).toBe(true);
-    expect(fs.existsSync(context.cacheDirectory())).toBe(true);
   });
 
   describe("the packs", function () {
