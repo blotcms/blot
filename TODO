@@ -1700,6 +1700,7 @@ Fix the screenshot memory watchdog spec missing its reading
 Fix the end-to-end stack failing to start its proxy
 - 9 Dec 2026: app-e2e "Start the stack" failed with `container blot-proxy-e2e-proxy-1 exited (1)` once Redis, the app and the upstream mux were healthy, on #3307 at 1c50c4b26 (Threads importer, no proxy changes). The re-run passed: https://github.com/blotcms/blot/actions/runs/48389943687/job/148610671859
 - 10 Dec 2026: the same on #3308 at 92dbca4f3 (Day One importer, no proxy changes): https://github.com/blotcms/blot/actions/runs/48504289260/job/149006090147
+- 16 Dec 2026: the same on #3372 at a5e66d331 (OneDrive polling, no proxy changes): https://github.com/blotcms/blot/actions/runs/49766236803/job/153313279491
 - Investigate: print the proxy container's logs when it exits, so the next failure shows why OpenResty stopped (a config check racing the upstream's DNS, or a port still held).
 
 Fix the end-to-end check that a blog's second visit is cached
