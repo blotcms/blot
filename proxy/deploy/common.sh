@@ -354,7 +354,7 @@ sync_static() { # sync_static <image>
 #     Screenshots run in its browser jail, and the app's fetches of untrusted
 #     URLs run as sandbox jobs (fetch, fetch-image) with their own network jail.
 #     Without it there is neither, and production refuses those features
-#     (helper/egress, helper/screenshot) rather than fetching directly; load_unit_settings has already refused if a subtree is
+#     (helper/screenshot and its egress check) rather than fetching directly; load_unit_settings has already refused if a subtree is
 #     missing.
 # The env files: secrets.env (what Node gets), then proxy.env,
 # then the -e settings below, each overriding the one before; load_unit_settings

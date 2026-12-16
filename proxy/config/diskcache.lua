@@ -603,7 +603,7 @@ function diskcache.header_filter(self)
 
     -- ngx.var.upstream_status is unset when nginx answered itself (an
     -- intercepted error page)
-    -- X-Accel-Buffering: no (helper/sse.js) is a stream: proxy_cache never
+    -- X-Accel-Buffering: no (helper/sse) is a stream: proxy_cache never
     -- stored one, since it needs buffering. nginx consumes the header, so
     -- it is read from the upstream's.
     if not CACHEABLE[status] or ngx.var.upstream_status == nil

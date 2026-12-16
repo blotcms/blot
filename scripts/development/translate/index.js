@@ -19,7 +19,7 @@ const client = require("../../../app/models/client");
 // The Local client's source directory is where the maintainer and the scripts
 // edit files; the client copies them into the blog's folder
 const sourceDirectory = require("../../../app/clients/local/source").directory;
-const nsv = require("../../../app/helper/nsv");
+const nsv = require("../../../app/models/blog/validate/nsv");
 const determineTemplateFolder = require("../../../app/models/template/determineTemplateFolder");
 
 const { resolve: resolveHandle } = require("./handle");

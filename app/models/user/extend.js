@@ -1,4 +1,4 @@
-const amountInWords = require("../../helper/amountInWords");
+const amountInWords = require("./amountInWords");
 const prettyDate = require("../../helper/prettyDate");
 const plans = require("../plans");
 const subscriptionLifecycle = require("./subscriptionLifecycle");
