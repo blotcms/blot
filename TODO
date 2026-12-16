@@ -1616,6 +1616,10 @@ Visit Blot
 Point the dashboard QA scripts at the current local hosts
 - 6 Dec 2026, found while checking the Visibility tab (#3207): `scripts/development/dashboard-qa/login.js` still builds `https://<slot>-local.blot` and `https://local.blot`, so `axe.js`, `qa.js` and `css-usage.js` load a 404 page and report its landmarks instead of the dashboard. The local stack is now `blot.localhost` and `<slot>-blot.localhost`; update `target()` and the README.
 
+Upgrade the Dropbox SDK past 10.34
+- 16 Dec 2026, from the dependency review on #3446 (plan #3433): `dropbox` is pinned at 10.34.0. From 10.35 the SDK uses the global fetch and reads download bodies with `res.arrayBuffer()`, but `app/clients/dropbox/util/fetch.js` has already read the body and only shims `res.buffer`, so every `filesDownload` throws "Body is unusable: Body has already been read" (`app/clients/dropbox/tests/fetch.js` catches it).
+- To upgrade: have the wrapper return a fresh `new Response(body, { status, headers })` for downloads, or drop the pre-read (the new SDK passes the read's rejection on itself). Uploads with a Buffer then also send a `content_hash` that Dropbox checks.
+
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
