@@ -25,6 +25,8 @@ const CHEERIO_DIR = dirname(
 const cheerio = require(CHEERIO_DIR);
 const select = require(require.resolve("css-select", { paths: [CHEERIO_DIR] }));
 
+const LOCAL_MODULES = ["smallCaps", "hangingPunctuation"];
+
 // Same order as typeset/src/index.js, which applies them in this order
 const MODULES = [
   "quotes",
@@ -36,11 +38,11 @@ const MODULES = [
   "spaces",
 ].map((name) => ({
   name,
-  // smallCaps: the same module with a constant built once (see ./smallCaps)
-  fn:
-    name === "smallCaps"
-      ? require("./smallCaps")
-      : require(TYPESET_DIR + "/src/" + name),
+  // smallCaps: the same module with a constant built once (see ./smallCaps);
+  // hangingPunctuation: the same module without straight quotes
+  fn: LOCAL_MODULES.includes(name)
+    ? require("./" + name)
+    : require(TYPESET_DIR + "/src/" + name),
 }));
 
 // typeset/src/eachTextNode.js's default
