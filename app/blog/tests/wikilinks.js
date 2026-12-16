@@ -34,7 +34,11 @@ describe("wikilinks", function () {
     const imageBuffer = await global.test.fake.pngBuffer();
 
     await this.write({ path: "/Image.jpg", content: imageBuffer });
+    // the root image must be built before it is removed: that stale state is
+    // what this spec guards
+    await this.blog.rebuild();
     await this.remove("/Image.jpg");
+    await this.blog.rebuild();
     await this.write({ path: "/Images/Image.jpg", content: imageBuffer });
     await this.write({
       path: "/post.txt",
