@@ -106,13 +106,31 @@ function skippedOutsideNightly() {
   const changed = process.env.CHANGED_FILES
     ? fs.readFileSync(process.env.CHANGED_FILES, "utf8").split("\n")
     : [];
+  // A line "*" means the list of changed files may be incomplete: run them
+  const everything = changed.includes("*");
   return (file) => {
     if (nightly.nightly.includes(file)) return true;
     const prefixes = nightly.nightlyUnlessChanged[file];
     return Boolean(
-      prefixes && !changed.some((c) => prefixes.some((p) => c.startsWith(p)))
+      prefixes &&
+      !everything &&
+      !changed.some((c) => prefixes.some((p) => c.startsWith(p)))
     );
   };
+}
+
+// Every path in nightly.json must be a spec file in a planned suite, so a
+// rename can't quietly put a spec back on every run or leave it off the
+// nightly. Returns the problems.
+function nightlyProblems(suites) {
+  const all = new Set(
+    suites.flatMap((suite) =>
+      listSpecFiles(suite.suite, suite.excludes).filter(declaresSpecs)
+    )
+  );
+  return [...nightly.nightly, ...Object.keys(nightly.nightlyUnlessChanged)]
+    .filter((file) => !all.has(file))
+    .map((file) => `nightly.json: not a spec file in a planned suite: ${file}`);
 }
 
 function weighFiles(suite) {
@@ -369,6 +387,12 @@ if (require.main === module) {
       JSON.stringify([...new Set(suites.map((s) => s.suite))].sort())
     );
     process.exit(0);
+  }
+
+  const stale = nightlyProblems(suites);
+  if (stale.length) {
+    console.error(stale.join("\n"));
+    process.exit(1);
   }
 
   const runners = parseInt(flags.runners, 10);

@@ -327,15 +327,22 @@ jobs:
         with:
           node-version: ${{ steps.versions.outputs.NODE_VERSION }}
 
-      # The pull request's changed paths, for the specs that run on a pull
-      # request only when they change (scripts/tests/ci/nightly.json)
+      # The paths the pull request changes (renames: both names), between the
+      # event's base and head commits, so a re-run plans from the same list as
+      # the checkout. For the specs that run on a pull request only when they
+      # change (scripts/tests/ci/nightly.json). Compare lists at most 3000
+      # files; past that the list may be cut short, so plan.js is told to
+      # run them ("*").
       - name: List changed files
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files" \
-            --jq '.[].filename' > "$RUNNER_TEMP/changed-files.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/compare/${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+            --jq '.files[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed-files.txt"
+          if [ "$(wc -l < "$RUNNER_TEMP/changed-files.txt")" -ge 2900 ]; then
+            echo "*" >> "$RUNNER_TEMP/changed-files.txt"
+          fi
           echo "CHANGED_FILES=$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_ENV"
 
       # One run of plan.js gives this job's lanes, checks every spec file is

@@ -1,6 +1,6 @@
-// The test server and hooks shared by the screenshot specs: index.js is the
-// smoke check that runs on every change, slow.js the rest (nightly only,
-// scripts/tests/ci/nightly.json). Call it inside a describe().
+// The test server and hooks that index.js (the smoke check run on every
+// change) and slow.js (the rest, nightly only: scripts/tests/ci/nightly.json)
+// share. Call the exported function inside the suite's block.
 const express = require("express");
 const screenshot = require("../index.js");
 const fs = require("fs-extra");
