@@ -1624,6 +1624,11 @@ Upgrade the Dropbox SDK past 10.34
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Stop the unit swap load test failing on one reset connection
+- 16 Dec 2026: #3458 excused drain-timeout cuts of event streams and resets the kernel counts as failed listener migrations (`TCPMigrateReqFailure`). On #3472 at 7022c9922 (seedrandom, dev-only) `a-to-b-again` failed again with one new connection reset before any response byte, at 23:42:58.297, the second blot-green began draining, while the kernel counted 0 migrations handed over and 0 failed. So that reset is not a failed migration: https://github.com/blotcms/blot/actions/runs/49932550367/job/153899629728
+- Earlier failures: `b-to-a-warm` (reset: 1) and `a-to-b` (sse: 2, fixed by #3458), both 16 Dec.
+- Investigate: what resets a connection accepted at the moment the outgoing unit's OpenResty starts its graceful quit when no queued connection is migrated (a connection in the accept queue of a listener that closes, a SYN arriving as the socket closes, or the load generator itself), with a packet capture or `ss` snapshots around the drain line.
+
 Fix the proxy matrix check that ten simultaneous misses ask Node once
 - 16 Dec 2026: integration `proxy-matrix`, "site: ten simultaneous misses ask Node once", failed with "asked 3" on #3460 (debug 4, which can't affect the proxy cache lock): https://github.com/blotcms/blot/actions/runs/49914244047/job/153835501728
 - Investigate: whether the cache lock in `proxy/config/diskcache.lua` lets a second request through when the first's lock times out on a starved runner, or whether the check's ten requests don't all arrive while the first is still fetching.
