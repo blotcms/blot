@@ -131,6 +131,28 @@ describe("Blog.remove", function () {
     await client.del(folderLock.seizedKey(blogID));
   });
 
+  it("disconnects a disabled blog's client without enabling it", async function () {
+    const Blog = require("../index");
+    const clients = require("clients");
+    const set = require("../set");
+    const seen = [];
+    const disconnect = clients.git.disconnect;
+
+    await set(this.blog.id, { client: "git", isDisabled: true });
+
+    spyOn(clients.git, "disconnect").and.callFake(async function (blogID) {
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+      await disconnect(blogID);
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+    });
+
+    await remove(this.blog.id);
+
+    expect(clients.git.disconnect).toHaveBeenCalledWith(this.blog.id);
+    expect(seen).toEqual([true, true]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
+  });
+
   describe("templates", function () {
     const client = require("../../client");
     const Template = require("../../template");

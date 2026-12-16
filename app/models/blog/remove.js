@@ -57,13 +57,10 @@ const remove = async function remove(blogID) {
     { NX: true }
   );
 
-  // Syncing needs the blog enabled, and so does disconnecting the client
-  // (it takes the sync lock). A disabled blog is only enabled for that.
-  if (blog.client && blog.isDisabled) {
-    await set(blogID, { isDisabled: false });
-    await flushCache(blogID);
-  }
-
+  // A disabled blog (a closed account's) stays disabled throughout: each
+  // client's disconnect takes the folder lock with sync/seize, which doesn't
+  // need the blog enabled. Only its best-effort removal of placeholders is
+  // refused, and the folder is wiped below anyway.
   // The order of these tasks is important right now.
   // For example, if you wipe the blog's folder before disconnecting
   // the client, you might run into an error. It would be nice to
@@ -72,7 +69,7 @@ const remove = async function remove(blogID) {
 
   // The site stops serving from here, rather than being enabled until the
   // last step: a removal that is interrupted doesn't leave it public
-  if (!blog.isDisabled || blog.client) {
+  if (!blog.isDisabled) {
     await set(blogID, { isDisabled: true });
     await flushCache(blogID);
   }
