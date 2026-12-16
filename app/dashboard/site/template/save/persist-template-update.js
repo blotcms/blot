@@ -1,6 +1,6 @@
-const Template = require("models/template");
+const Template = require("../../../../models/template");
 const writeChangeToFolder = require("./writeChangeToFolder");
-const previewReload = require("helper/publishPreviewReload");
+const previewReload = require("../../../../helper/publishPreviewReload");
 const { isAjaxRequest, sendAjaxResponse } = require("./ajax-response");
 
 async function persistTemplateUpdate(req, res, next) {

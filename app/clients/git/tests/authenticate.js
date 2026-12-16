@@ -11,9 +11,9 @@ describe("git client authenticate", function () {
   const Git = require("./setup/git");
   const http = require("http");
   const url = require("url");
-  const Blog = require("models/blog");
-  const User = require("models/user");
-  const createRepository = require("clients/git/create");
+  const Blog = require("../../../models/blog");
+  const User = require("../../../models/user");
+  const createRepository = require("../create");
 
   let otherBlog;
   let otherUser;
@@ -29,7 +29,7 @@ describe("git client authenticate", function () {
   });
 
   function requestGitEndpoint(context, options, done) {
-    const repo = require("clients/git/repo");
+    const repo = require("../repo");
     const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
     const requestOptions = {
       hostname: "127.0.0.1",
@@ -60,7 +60,7 @@ describe("git client authenticate", function () {
   }
 
   it("rejects unauthenticated canonical Git endpoints before Pushover", function (done) {
-    const repo = require("clients/git/repo");
+    const repo = require("../repo");
     const handle = this.blog.handle;
     const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
     const paths = [
@@ -188,7 +188,7 @@ describe("git client authenticate", function () {
     const repoUrl = this.repoUrl;
 
     // Now the repoUrl, which contains the token, should be invalid
-    await require("clients/git/database").refreshToken(this.blog.owner);
+    await require("../database").refreshToken(this.blog.owner);
 
     const err = await Git(tmp)
       .silent(true)

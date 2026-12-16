@@ -1,6 +1,6 @@
 describe("sync's final status", function () {
   const sync = require("../index");
-  const Blog = require("models/blog");
+  const Blog = require("../../models/blog");
 
   global.test.blog();
 

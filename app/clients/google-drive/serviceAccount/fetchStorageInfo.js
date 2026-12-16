@@ -1,6 +1,6 @@
 const database = require("../database/serviceAccount"); // Path to serviceAccount database module
 
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const prefix = () => `${clfdate()} Google Drive client:`;
 
 // Refresh a single service account's statistics and store the service account email

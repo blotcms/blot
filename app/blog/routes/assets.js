@@ -1,9 +1,9 @@
-const storage = require("storage/assets");
-const folder = require("storage/folder");
+const storage = require("../../storage/assets");
+const folder = require("../../storage/folder");
 const express = require("express");
-const contentTypeFor = require("storage/contentType");
+const contentTypeFor = require("../../storage/contentType");
 const { join, basename, dirname, extname, normalize } = require("path");
-const caseSensitivePath = require("helper/caseSensitivePath");
+const caseSensitivePath = require("../../helper/caseSensitivePath");
 const {
   GLOBAL_STATIC_DIR,
   GLOBAL_STATIC_SUBDIRECTORIES,

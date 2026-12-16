@@ -1,5 +1,5 @@
 describe("user subscription storage", function () {
-  const User = require("models/user");
+  const User = require("..");
 
   global.test.user();
 

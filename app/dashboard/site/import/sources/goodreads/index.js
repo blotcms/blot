@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const parseCSV = require("dashboard/site/import/helper/csv");
-const plainText = require("dashboard/site/import/helper/plain_text");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const parseCSV = require("../../helper/csv");
+const plainText = require("../../helper/plain_text");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
 
 // A Goodreads export (My Books → Import and export → Export Library) is
 // goodreads_library_export.csv, one row per book on any of the person's

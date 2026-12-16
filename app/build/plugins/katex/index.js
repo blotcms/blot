@@ -1,7 +1,7 @@
 // Render span.math.inline and span.math.display, the normalized internal representation for TeX emitted by converters, into KaTeX HTML.
 const katex = require("katex");
 const HARD_BREAK_SENTINEL = require("../../math/hardBreakSentinel");
-const { report } = require("build/flags");
+const { report } = require("../../flags");
 
 const SKIP_TAGS = ["script", "style", "code", "pre"];
 const BLOCK_BOUNDARY_TAGS = [

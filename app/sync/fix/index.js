@@ -1,10 +1,10 @@
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 const entryGhosts = require("./entry-ghosts");
 const listGhosts = require("./list-ghosts");
 const menuGhosts = require("./menu-ghosts");
 const tagGhosts = require("./tag-ghosts");
 const entriesPathIndex = require("./entries-path-index");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 // Each check below issues many small, sequential Redis round trips (e.g.
 // entry-ghosts reads every entry one at a time) without holding the blog's

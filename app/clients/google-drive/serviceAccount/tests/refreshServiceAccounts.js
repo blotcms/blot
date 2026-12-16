@@ -5,10 +5,10 @@
 // the real Redis behind helper/lock.
 describe("google drive service account refresh", function () {
   const { randomUUID } = require("crypto");
-  const config = require("config");
-  const client = require("models/client");
-  const lock = require("helper/lock");
-  const { exclusive } = require("clients/util/scheduleExclusive");
+  const config = require("../../../../config");
+  const client = require("../../../../models/client");
+  const lock = require("../../../../helper/lock");
+  const { exclusive } = require("../../../util/scheduleExclusive");
 
   const stubbed = [
     "./createDriveClient",

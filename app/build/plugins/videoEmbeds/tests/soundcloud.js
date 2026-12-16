@@ -260,7 +260,7 @@ describe("soundcloud embeds", function () {
     });
 
     it("leaves the link, and flags it, when the fetch fails", async function () {
-      const { collect } = require("build/flags");
+      const { collect } = require("../../../flags");
       reply("https://soundcloud.com/forss/flickermood", 500, "error");
       const href = "https://soundcloud.com/forss/flickermood";
       const $ = cheerio.load(`<a href="${href}">${href}</a>`);

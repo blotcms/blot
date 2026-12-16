@@ -1,8 +1,8 @@
 const Express = require("express");
 const TwoFactor = new Express.Router();
 const qrcode = require("qrcode-generator");
-const User = require("models/user");
-const regenerateSession = require("dashboard/util/regenerate-session");
+const User = require("../../models/user");
+const regenerateSession = require("../util/regenerate-session");
 const checkPassword = require("./util/checkPassword");
 const passwordLimit = require("./util/passwordLimit");
 

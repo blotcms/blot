@@ -1,6 +1,6 @@
 const express = require("express");
-const folder = require("storage/folder");
-const folderPath = require("dashboard/util/folder-path");
+const folder = require("../../../storage/folder");
+const folderPath = require("../../util/folder-path");
 const destinations = require("./destination");
 const place = require("./place");
 

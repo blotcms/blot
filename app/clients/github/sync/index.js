@@ -1,6 +1,6 @@
-const Blog = require("models/blog");
-const Sync = require("sync");
-const followUpSync = require("clients/util/followUpSync");
+const Blog = require("../../../models/blog");
+const Sync = require("../../../sync");
+const followUpSync = require("../../util/followUpSync");
 const pull = require("./pull");
 const database = require("../database");
 

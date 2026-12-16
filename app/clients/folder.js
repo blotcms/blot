@@ -27,7 +27,7 @@
 
 // Required lazily: clients load models/blog, which loads clients, and tests
 // swap these modules out.
-const getBlog = (id) => require("models/blog").get({ id });
+const getBlog = (id) => require("../models/blog").get({ id });
 
 async function resolve(blog) {
   if (blog && typeof blog === "object") {
@@ -41,14 +41,15 @@ async function resolve(blog) {
 }
 
 function clientFor(blog) {
-  return (blog.client && require("clients")[blog.client]) || null;
+  return (blog.client && require(".")[blog.client]) || null;
 }
 
 async function write(blog, path, contents) {
   blog = await resolve(blog);
   const client = clientFor(blog);
 
-  if (!client) await require("storage/folder").write(blog.id, path, contents);
+  if (!client)
+    await require("../storage/folder").write(blog.id, path, contents);
   else await client.write(blog.id, path, contents);
 }
 
@@ -60,7 +61,7 @@ async function writeFrom(blog, path, sourcePath) {
   const client = clientFor(blog);
 
   if (!client) {
-    await require("storage/folder").writeFrom(blog.id, path, sourcePath);
+    await require("../storage/folder").writeFrom(blog.id, path, sourcePath);
     return;
   }
 
@@ -95,7 +96,7 @@ async function remove(blog, path) {
   blog = await resolve(blog);
   const client = clientFor(blog);
 
-  if (!client) await require("storage/folder").remove(blog.id, path);
+  if (!client) await require("../storage/folder").remove(blog.id, path);
   else await client.remove(blog.id, path);
 }
 
@@ -107,7 +108,7 @@ async function mkdir(blog, path) {
 
   if (clientFor(blog)) return;
 
-  await require("storage/folder").mkdir(blog.id, path);
+  await require("../storage/folder").mkdir(blog.id, path);
 }
 
 module.exports = { write, writeFrom, writeMany, writesAtOnce, remove, mkdir };

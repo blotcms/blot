@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../config");
 
 const cdnRegex = (path) =>
   new RegExp(`${config.cdn.origin}/blog_[a-f0-9]+/folder/v-[a-f0-9]{8}${path}`);

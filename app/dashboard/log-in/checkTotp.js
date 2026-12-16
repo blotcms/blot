@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../models/user");
 const LogInError = require("./logInError");
 const completeLogin = require("./completeLogin");
 const pendingTotp = require("./pendingTotp");

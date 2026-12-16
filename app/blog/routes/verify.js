@@ -1,5 +1,5 @@
 const { getUserById } = require("../lib/models");
-const User = require("models/user");
+const User = require("../../models/user");
 
 module.exports = function register(blog) {
   // Called on individual blogs to

@@ -1,5 +1,5 @@
-const client = require("models/client");
-const email = require("helper/email");
+const client = require("../client");
+const email = require("../../helper/email");
 const key = require("./key");
 
 // Long enough to cover the Stripe webhook arriving after the overdue

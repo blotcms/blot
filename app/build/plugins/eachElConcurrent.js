@@ -7,7 +7,7 @@
 // undefined to skip the element, or a result that is passed to apply(el, result).
 // apply runs synchronously, in document order, after all lookups have settled.
 
-const eachLimit = require("helper/eachLimit");
+const eachLimit = require("../../helper/eachLimit");
 
 const LIMIT = 4;
 

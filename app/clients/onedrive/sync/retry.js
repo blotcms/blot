@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../../models/client");
 
 // Items a sync couldn't apply (a download that failed, a removal refused),
 // with how many syncs in a row have failed on each. The next sync fetches

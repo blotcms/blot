@@ -1,4 +1,4 @@
-const cdnSpike = require("helper/cdnSpike");
+const cdnSpike = require("../../../helper/cdnSpike");
 
 // The CDN prototype's switch on the Flags page (#3259). Only a site with CDN
 // settings has it (setEnabled does nothing for any other), and only the

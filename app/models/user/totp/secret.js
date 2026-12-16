@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const config = require("config");
+const config = require("../../../config");
 
 // The authenticator secret is stored encrypted (AES-256-GCM) and backup
 // codes as HMACs, both with a key derived from BLOT_TOTP_ENCRYPTION_SECRET.

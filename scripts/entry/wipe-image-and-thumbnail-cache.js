@@ -1,5 +1,5 @@
 const get = require("../get/entry");
-const client = require("models/client");
+const client = require("../../app/models/client");
 
 if (require.main === module) {
   wipeCaches(process.argv[2]).then(

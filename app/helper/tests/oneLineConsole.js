@@ -1,5 +1,5 @@
 describe("oneLineConsole", function () {
-  const { format } = require("helper/oneLineConsole");
+  const { format } = require("../oneLineConsole");
 
   it("prints an error as its message, status and top frames", function () {
     const err = new Error("Failed to fetch changes from Dropbox");

@@ -1,13 +1,13 @@
 describe("templates startup build locks", function () {
-  const lock = require("helper/lock");
+  const lock = require("../../helper/lock");
   const fsExtra = require("fs-extra");
-  const Template = require("models/template");
+  const Template = require("../../models/template");
   const { dirname, resolve } = require("path");
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // fs-extra is shared by the whole process (the documentation watcher and
   // build read directories too), so only fake reads of the templates source.
-  const SOURCE = resolve(dirname(require.resolve("templates")), "source");
+  const SOURCE = resolve(dirname(require.resolve("..")), "source");
   const fakeSourceReaddir = (original, fake) =>
     function (directory) {
       if (resolve(String(directory)) !== SOURCE)
@@ -41,7 +41,7 @@ describe("templates startup build locks", function () {
     const run = (templates) => templates({});
 
     it("waits for a held build lock, then runs the pass", async function () {
-      const templates = require("templates");
+      const templates = require("..");
       const held = await lock("templates:build", { ttl: 10000 });
       let finished = false;
       const pass = run(templates).then(() => (finished = true));
@@ -58,7 +58,7 @@ describe("templates startup build locks", function () {
     });
 
     it("serialises concurrent passes and releases the lock", async function () {
-      const templates = require("templates");
+      const templates = require("..");
 
       await Promise.all([run(templates), run(templates)]);
       expect(getTemplateList).toHaveBeenCalledTimes(2);
@@ -71,7 +71,7 @@ describe("templates startup build locks", function () {
 
   describe("buildPass failures", function () {
     it("rejects once with a synchronous build error", async function () {
-      const templates = require("templates");
+      const templates = require("..");
       const original = fsExtra.readdirSync;
       fsExtra.readdirSync = fakeSourceReaddir(original, () => {
         throw new Error("cannot read directory");
@@ -95,8 +95,8 @@ describe("templates startup build locks", function () {
   });
 
   describe("folders()", function () {
-    const foldersPath = require.resolve("templates/demo");
-    const setupUserPath = require.resolve("templates/demo/setupUser");
+    const foldersPath = require.resolve("../demo");
+    const setupUserPath = require.resolve("../demo/setupUser");
     let originalFolders;
     let originalSetupUser;
     let setupUser;
@@ -124,7 +124,7 @@ describe("templates startup build locks", function () {
     });
 
     it("waits for a held lock, then runs", async function () {
-      const folders = require("templates/demo");
+      const folders = require("../demo");
       const held = await lock("templates:folders", { ttl: 10000 });
       let released = false;
 

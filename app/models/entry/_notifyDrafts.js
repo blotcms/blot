@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const redis = require("models/client");
+const ensure = require("../../helper/ensure");
+const redis = require("../client");
 const model = require("./model");
 
 module.exports = async function (blogID, entry) {

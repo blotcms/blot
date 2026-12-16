@@ -1,6 +1,6 @@
-const lock = require("helper/lock");
-const drain = require("helper/drain");
-const clfdate = require("helper/clfdate");
+const lock = require("../../helper/lock");
+const drain = require("../../helper/drain");
+const clfdate = require("../../helper/clfdate");
 
 // Wraps fn so a call while another call (in any process) is still running is
 // skipped with a log line instead of overlapping it. The lock is held with a

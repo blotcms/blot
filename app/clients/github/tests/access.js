@@ -1,18 +1,18 @@
 describe("github access check", function () {
   const nock = require("nock");
-  const Blog = require("models/blog");
-  const storage = require("storage/folder");
-  const api = require("clients/github/api");
-  const database = require("clients/github/database");
-  const access = require("clients/github/access");
-  const getHealth = require("clients/github/getHealth");
-  const init = require("clients/github/init");
-  const pull = require("clients/github/sync/pull");
-  const commitChanges = require("clients/github/commit");
-  const write = require("clients/github/write");
-  const remove = require("clients/github/remove");
-  const writeMany = require("clients/github/writeMany");
-  const redis = require("models/client");
+  const Blog = require("../../../models/blog");
+  const storage = require("../../../storage/folder");
+  const api = require("../api");
+  const database = require("../database");
+  const access = require("../access");
+  const getHealth = require("../getHealth");
+  const init = require("../init");
+  const pull = require("../sync/pull");
+  const commitChanges = require("../commit");
+  const write = require("../write");
+  const remove = require("../remove");
+  const writeMany = require("../writeMany");
+  const redis = require("../../../models/client");
 
   global.test.blog();
 

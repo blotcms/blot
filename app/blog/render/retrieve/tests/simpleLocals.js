@@ -4,7 +4,7 @@ const searchQuery = require("../search_query");
 const totalPosts = require("../total_posts");
 const encodeJSON = require("../encode_json");
 const encodeURIComponentLocal = require("../encode_uri_component");
-const Entries = require("models/entries");
+const Entries = require("../../../../models/entries");
 
 function run(fn, req) {
   return fn(req, {});

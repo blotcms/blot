@@ -1,7 +1,7 @@
 const debug = require("debug")("blot:clients:local:write");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const folder = require("../../storage/folder");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const source = require("./source");
 
 async function toBuffer(contents) {

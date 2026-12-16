@@ -1,6 +1,6 @@
 describe("github database", function () {
-  const database = require("clients/github/database");
-  const redis = require("models/client");
+  const database = require("../database");
+  const redis = require("../../../models/client");
 
   global.test.blog();
 

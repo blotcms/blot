@@ -1,5 +1,5 @@
 describe("dropbox resetToBlot", function () {
-  const storage = require("storage/folder");
+  const storage = require("../../../storage/folder");
 
   const resetPath = require.resolve("../sync/reset-to-blot");
   const createClientPath = require.resolve("../util/createClient");
@@ -839,7 +839,7 @@ describe("dropbox resetToBlot", function () {
   });
 
   describe("changes made in Dropbox during the walk", function () {
-    const countChanges = require("clients/util/countChanges");
+    const countChanges = require("../../util/countChanges");
     const deleted = (path_lower) => ({ ".tag": "deleted", path_lower });
 
     it("excuses a removal Dropbox reports since the pre-walk cursor", async function () {

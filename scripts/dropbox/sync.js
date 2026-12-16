@@ -1,5 +1,5 @@
-const resetToBlot = require("clients/dropbox/sync/reset-to-blot");
-const sync = require("sync");
+const resetToBlot = require("../../app/clients/dropbox/sync/reset-to-blot");
+const sync = require("../../app/sync");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 console.warn("Warning: this uses an internal method of the Dropbox client.");
 console.log('Consider debugging with "export DEBUG=clients:dropbox*"');

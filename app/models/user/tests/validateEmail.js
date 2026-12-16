@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../client");
 const key = require("../key");
 const validate = require("../validate/email");
 

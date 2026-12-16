@@ -1,5 +1,5 @@
 describe("firstSentence", function () {
-  const firstSentence = require("helper/firstSentence");
+  const firstSentence = require("../firstSentence");
 
   it("returns empty string for empty input", function () {
     expect(firstSentence("")).toBe("");

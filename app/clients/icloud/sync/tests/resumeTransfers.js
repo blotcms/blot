@@ -2,7 +2,7 @@ const resumeTransfersPath = require.resolve("../resumeTransfers");
 const initPath = require.resolve("../../init");
 const databasePath = require.resolve("../../database");
 const initialTransferPath = require.resolve("../initialTransfer");
-const blogPath = require.resolve("models/blog");
+const blogPath = require.resolve("../../../../models/blog");
 
 // A deploy or crash can kill an initial transfer part way, leaving
 // transferringToiCloud set. resumeTransfers runs those again, at startup and

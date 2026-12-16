@@ -1,5 +1,5 @@
 const database = require("./database");
-const health = require("clients/health");
+const health = require("../health");
 
 // What the site's page shows for a site synced with GitHub. It reads only
 // the saved record (never GitHub: this runs on page loads), so it reports

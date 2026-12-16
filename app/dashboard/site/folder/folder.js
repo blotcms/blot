@@ -1,11 +1,11 @@
 const path = require("path");
-const folder = require("storage/folder");
-const fileKey = require("models/file/key");
+const folder = require("../../../storage/folder");
+const fileKey = require("../../../models/file/key");
 const Stat = require("./stat");
-const Entry = require("models/entry");
-const pathNormalize = require("helper/pathNormalizer");
-const postSourceSize = require("build/converters/post-source-size");
-const Build = require("build");
+const Entry = require("../../../models/entry");
+const pathNormalize = require("../../../helper/pathNormalizer");
+const postSourceSize = require("../../../build/converters/post-source-size");
+const Build = require("../../../build");
 
 const findMultiFolder =
   (Build && Build.findMultiFolder) ||

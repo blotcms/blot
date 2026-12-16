@@ -4,7 +4,7 @@ const {
   validate,
   normalizeShape,
 } = require("../../../../build/thumbnail/template-image");
-const { parseCrop } = require("sandbox/jobs/crop");
+const { parseCrop } = require("../../../../sandbox/jobs/crop");
 
 const first = (files) =>
   Array.isArray(files && files.image) ? files.image[0] : files && files.image;

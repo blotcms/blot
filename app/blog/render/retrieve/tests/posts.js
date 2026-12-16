@@ -1,5 +1,5 @@
 describe("posts", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("lists posts", async function () {
     await this.write({ path: "/a.txt", content: "Foo" });
@@ -50,7 +50,7 @@ describe("posts", function () {
   });
 
   it("getPages once when a view binds both {{#entries}} and {{#posts}}", async function () {
-    const entriesModel = require("models/entries");
+    const entriesModel = require("../../../../models/entries");
     spyOn(entriesModel, "getPage").and.callThrough();
 
     await this.write({ path: "/a.txt", content: "Hello, A!" });
@@ -150,7 +150,7 @@ describe("posts", function () {
   });
 
   it("filters posts by res.locals.tag", async function () {
-    const posts = require("blog/render/retrieve/posts");
+    const posts = require("../posts");
 
     await this.write({
       path: "/a.txt",
@@ -290,13 +290,13 @@ describe("posts", function () {
 });
 
 describe("posts cache", function () {
-  const Entry = require("models/entry");
-  const Tags = require("models/tags");
-  const entriesModel = require("models/entries");
+  const Entry = require("../../../../models/entry");
+  const Tags = require("../../../../models/tags");
+  const entriesModel = require("../../../../models/entries");
   const posts = require("../posts");
-  const cachedPage = require("models/entries/cachedPage");
-  const cachedTagged = require("models/tags/cachedTagged");
-  const { keepFields } = require("models/entries/heavyFields");
+  const cachedPage = require("../../../../models/entries/cachedPage");
+  const cachedTagged = require("../../../../models/tags/cachedTagged");
+  const { keepFields } = require("../../../../models/entries/heavyFields");
   const projectEntryFields = require("../helpers/projectEntryFields");
 
   beforeEach(function () {

@@ -1,6 +1,6 @@
 describe("sync lock heartbeat", function () {
-  const syncLock = require("sync/lock");
-  const client = require("models/client");
+  const syncLock = require("../lock");
+  const client = require("../../models/client");
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -85,8 +85,8 @@ describe("sync lock heartbeat", function () {
 });
 
 describe("sync lock in a serving-only process", function () {
-  const syncLock = require("sync/lock");
-  const config = require("config");
+  const syncLock = require("../lock");
+  const config = require("../../config");
 
   let workerSocket, workerChild;
 

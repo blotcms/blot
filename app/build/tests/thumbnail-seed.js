@@ -2,11 +2,11 @@
 // it (build/plugins/image, build/thumbnail/seed.js), not by a job of their own
 describe("build: thumbnails made with the image", function () {
   const build = require("../index");
-  const folder = require("storage/folder");
-  const assets = require("storage/assets");
-  const sandbox = require("sandbox");
-  const Transform = require("build/thumbnail/transform");
-  const { THUMBNAILS } = require("build/thumbnail/config");
+  const folder = require("../../storage/folder");
+  const assets = require("../../storage/assets");
+  const sandbox = require("../../sandbox");
+  const Transform = require("../thumbnail/transform");
+  const { THUMBNAILS } = require("../thumbnail/config");
   const fs = require("fs-extra");
 
   global.test.blog();

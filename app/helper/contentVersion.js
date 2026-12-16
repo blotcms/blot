@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const crypto = require("crypto");
-const folder = require("storage/folder");
+const folder = require("../storage/folder");
 const hashFileAsync = require("./transformer/hash");
 
 // Below this, read the whole file into memory and hash it synchronously

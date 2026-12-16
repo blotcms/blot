@@ -2,10 +2,10 @@
 // out of every other dashboard session (models/user/sessions), which
 // load-user enforces on the next request
 describe("dashboard sessions ended by the account", function () {
-  const User = require("models/user");
-  const loadUser = require("dashboard/util/load-user");
-  const Password = require("dashboard/account/password");
-  const authenticate = require("dashboard/log-in/authenticate");
+  const User = require("../../../models/user");
+  const loadUser = require("../load-user");
+  const Password = require("../../account/password");
+  const authenticate = require("../../log-in/authenticate");
 
   let user;
 
@@ -46,7 +46,11 @@ describe("dashboard sessions ended by the account", function () {
     const req = await load(session);
     expect(req.session.uid).toBeNull();
     expect(req.user).toBeNull();
-    expect(await require("models/client").exists(User.key.sessionsAfter(uid)))
+    expect(
+      await require("../../../models/client").exists(
+        User.key.sessionsAfter(uid)
+      )
+    )
       .withContext("no key left behind")
       .toBe(0);
   });
@@ -147,7 +151,7 @@ describe("dashboard sessions ended by the account", function () {
     expect(await User.sessionEnded(session)).toBe(false);
 
     // Written by another client, as another container would
-    const other = require("models/redis")({ clientSideCache: false });
+    const other = require("../../../models/redis")({ clientSideCache: false });
     await other.connect();
     try {
       await other.set(User.key.sessionsAfter(user.uid), String(Date.now()));

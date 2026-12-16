@@ -1,6 +1,6 @@
 const _ = require("lodash");
 const TYPE = require("./scheme").TYPE;
-const type = require("helper/type");
+const type = require("../../helper/type");
 
 function serialize(sourceObj) {
   // We don't want to modify the

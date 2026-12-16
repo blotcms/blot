@@ -1,6 +1,6 @@
-const normalize = require("models/tags").normalize;
+const normalize = require("../../../models/tags").normalize;
 const tagSlug = require("../retrieve/helpers/tagSlug");
-const type = require("helper/type");
+const type = require("../../../helper/type");
 const backlinksFor = require("./backlinks");
 const moment = require("moment");
 require("moment-timezone");

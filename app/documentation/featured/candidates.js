@@ -2,10 +2,10 @@
 // for new sites to feature on the homepage and list the email
 // to contact for the site.
 
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 const moment = require("moment");
-const Entries = require("models/entries");
-const User = require("models/user");
+const Entries = require("../../models/entries");
+const User = require("../../models/user");
 const colors = require("colors/safe");
 const verifySiteIsOnline = require("./verifySiteIsOnline");
 

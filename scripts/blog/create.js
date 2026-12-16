@@ -1,7 +1,7 @@
 const getConfirmation = require("../util/getConfirmation");
-const Blog = require("models/blog");
-const User = require("models/user");
-const validate = require("models/blog/validate/handle");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
+const validate = require("../../app/models/blog/validate/handle");
 const access = require("./access");
 
 if (require.main === module) {

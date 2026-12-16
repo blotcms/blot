@@ -1,10 +1,10 @@
-const Blog = require("models/blog");
-const ensure = require("helper/ensure");
+const Blog = require("../blog");
+const ensure = require("../../helper/ensure");
 const debug = require("debug")("blot:entry:assign");
-const redis = require("models/client");
+const redis = require("../client");
 const pathIndex = require("../entries/pathIndex");
 const sweepExpiredDeleted = require("../entries/sweepExpiredDeleted");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 const model = require("./model");
 

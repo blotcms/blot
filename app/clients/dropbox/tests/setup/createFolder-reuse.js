@@ -5,7 +5,7 @@ describe("dropbox createFolder reuses a partially-transferred folder on retry", 
   // it can't exercise the "retrying an incomplete transfer" branch added
   // here. Stub the client and database instead.
   const createFolderPath = require.resolve("../../routes/setup/createFolder");
-  const databasePath = require.resolve("clients/dropbox/database");
+  const databasePath = require.resolve("../../database");
 
   const blogID = "blog_createfolderreusetest" + Date.now();
   const originals = {};

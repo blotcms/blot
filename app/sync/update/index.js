@@ -1,17 +1,17 @@
-const storage = require("storage/folder");
-const clfdate = require("helper/clfdate");
+const storage = require("../../storage/folder");
+const clfdate = require("../../helper/clfdate");
 const drop = require("./drop");
 const set = require("./set");
 const dependents = require("./dependents");
-const pathNormalizer = require("helper/pathNormalizer");
-const statusPath = require("clients/util/statusPath");
-const Blog = require("models/blog");
-const build = require("build");
-const Entry = require("models/entry");
+const pathNormalizer = require("../../helper/pathNormalizer");
+const statusPath = require("../../clients/util/statusPath");
+const Blog = require("../../models/blog");
+const build = require("../../build");
+const Entry = require("../../models/entry");
 const Sequence = require("./sequence");
 const folderPostSourceFolder = require("./folderPostSourceFolder");
 const isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 // Keep the first error, except that a Redis outage always wins: it is the
 // only kind that update() passes on, so a per-file error seen earlier in the

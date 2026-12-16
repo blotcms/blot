@@ -7,15 +7,15 @@ describe("git client disconnect during a sync", function () {
   // The running sync hears the cancel through its lock's heartbeat (3s)
   global.test.timeout(30 * 1000);
 
-  const Blog = require("models/blog");
-  const Sync = require("sync");
-  const folderLock = require("sync/lock");
-  const database = require("clients/git/database");
-  const disconnect = require("clients/git/disconnect");
-  const repo = require("clients/git/repo");
-  const gitSync = require("clients/git/sync");
-  const servedSync = require("clients/git/served/sync");
-  const { EMPTY_TREE } = require("clients/git/served/materialize");
+  const Blog = require("../../../models/blog");
+  const Sync = require("../../../sync");
+  const folderLock = require("../../../sync/lock");
+  const database = require("../database");
+  const disconnect = require("../disconnect");
+  const repo = require("../repo");
+  const gitSync = require("../sync");
+  const servedSync = require("../served/sync");
+  const { EMPTY_TREE } = require("../served/materialize");
 
   function cancelled() {
     return Object.assign(new Error("Sync cancelled: disconnect"), {

@@ -1,6 +1,6 @@
 const eachBlog = require("./blog");
 const getBlog = require("../get/blog");
-const Blog = require("models/blog");
+const Blog = require("../../app/models/blog");
 const getConfirmation = require("../util/getConfirmation");
 
 /**

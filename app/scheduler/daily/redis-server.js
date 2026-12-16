@@ -61,7 +61,7 @@ const { compact } = trend;
 // Everything the line needs, from Redis. client.sendCommand keeps these off
 // the client-side cache: the host writes them from another client.
 async function collect({
-  client = require("models/client"),
+  client = require("../../models/client"),
   now = Date.now(),
 } = {}) {
   const [
@@ -230,7 +230,7 @@ async function saveHistory(
   { now, memory, memoryHistory, sample, diskHistory },
   deps
 ) {
-  const client = deps.client || require("models/client");
+  const client = deps.client || require("../../models/client");
 
   await trend.save(client, MEMORY_HISTORY_KEY, memoryHistory, {
     time: now,

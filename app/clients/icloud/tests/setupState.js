@@ -204,4 +204,23 @@ describe("icloud setupState", function () {
     ).toBe(null);
     expect(setupState({ sharingLink: link }, { email }).folderLink).toBe(link);
   });
+
+  it("says setup is unavailable instead of blaming the link", function () {
+    const failed = {
+      sharingLink: link,
+      error: "iCloud took too long to share the folder.",
+      setupErrorReason: "TIMEOUT",
+      errorCode: "SETUP_FAILED",
+    };
+    const state = setupState(failed, { email, unavailable: true });
+    expect(state.unavailable).toBe(true);
+    expect(state.linkProblem).toBe(null);
+    expect(state.problem).toBe(false);
+    expect(setupState(failed, { email }).unavailable).toBe(false);
+    // a setup under way carries on
+    expect(
+      setupState({ sharingLink: link }, { email, unavailable: true })
+        .unavailable
+    ).toBe(false);
+  });
 });

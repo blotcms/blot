@@ -11,9 +11,9 @@
 //
 // Without --apply it only lists the affected blogs and how many files each has.
 
-const assets = require("storage/assets");
-const Sync = require("sync");
-const Rebuild = require("sync/rebuild");
+const assets = require("../../app/storage/assets");
+const Sync = require("../../app/sync");
+const Rebuild = require("../../app/sync/rebuild");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 
 const APPLY = process.argv.indexOf("--apply") > -1;

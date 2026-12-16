@@ -1,5 +1,5 @@
 describe("hash", function () {
-  const hash = require("helper/hash");
+  const hash = require("../hash");
 
   it("returns a 32 character hex string", function () {
     const result = hash("test");

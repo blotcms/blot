@@ -1,6 +1,6 @@
 describe("build", function () {
-  const build = require("build");
-  const folder = require("storage/folder");
+  const build = require("..");
+  const folder = require("../../storage/folder");
 
   global.test.blog();
 

@@ -16,12 +16,12 @@
 // Resolves to a copy the caller may change. Only for rendering: the cacheID
 // can lag a write by the moment it takes to bump, so code that writes back
 // what it read (sync, fix, scripts) must use Entries.getAll.
-const cacheMetrics = require("models/cache/metrics");
+const cacheMetrics = require("../cache/metrics");
 const { createRenderCache } = cacheMetrics;
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const client = require("../client");
+const blogKey = require("../blog/key");
 const { HEAVY_FIELDS, keepFields, stripHeavyFields } = require("./heavyFields");
 
 const entriesCache = createRenderCache("entries", {
@@ -79,7 +79,7 @@ function yieldToEventLoop() {
 
 // Required here: models/entries requires this module, and this one needs it
 function getAll(blogID) {
-  const Entries = require("models/entries");
+  const Entries = require(".");
   // A Redis outage rejects
   return Entries.getAll(blogID, { rejectOnOutage: true });
 }

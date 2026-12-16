@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const importEntries = require("dashboard/site/import/helper/import_entries");
+const importEntries = require("../../helper/import_entries");
 const { rows, entry } = require("./parse");
 
 async function main(sourceFile, outputDirectory, status) {

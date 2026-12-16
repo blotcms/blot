@@ -17,13 +17,13 @@
 // rejects as getPage does (a 400 for an invalid page number). Only for
 // rendering: the cacheID can lag a write by the moment it takes to bump, so
 // code that writes back what it read (sync, fix, scripts) must use getPage.
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { createRenderCache, timeClone } = require("models/cache/metrics");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
-const { normalizePathPrefix } = require("helper/pathPrefix");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const fetchCached = require("../cache/fetchCached");
+const { createRenderCache, timeClone } = require("../cache/metrics");
+const client = require("../client");
+const blogKey = require("../blog/key");
+const { normalizePathPrefix } = require("../../helper/pathPrefix");
 const { keepFields, stripHeavyFields } = require("./heavyFields");
 
 const postsCache = createRenderCache("posts", {
@@ -47,7 +47,7 @@ const postsCache = createRenderCache("posts", {
     const { blogID, query, keep } = context;
     // Required here: models/entries requires this module (and specs spy
     // on getPage)
-    const page = await require("models/entries").getPage(blogID, query);
+    const page = await require(".").getPage(blogID, query);
     stripHeavyFields(page.entries || [], keep);
     return prepareCacheValue(page, { preserveEntryInstances: true });
   },

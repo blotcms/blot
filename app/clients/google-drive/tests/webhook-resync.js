@@ -4,7 +4,13 @@ const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 // for POST /webhook/changes.watch/:serviceAccountId. Follow-ups for blogs
 // already syncing are covered in clients/util/tests/followUpSync.js; here
 // run stands in for followUps.run.
-function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
+function load({
+  blogIDs,
+  disabled = [],
+  sync = jasmine.createSpy("sync"),
+  run,
+  lookupError,
+}) {
   let handler;
   let syncBlog;
   const route = {
@@ -19,9 +25,9 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
   const followUps = loadWithStubs(require.resolve("../sync/followUps"), {
     "clients/google-drive/sync": sync,
     "./syncOrThrow": loadWithStubs(require.resolve("../sync/syncOrThrow"), {
-      "clients/google-drive/sync": sync,
+      ".": sync,
     }),
-    "clients/util/followUpSync": function (followUpName, fn) {
+    "../../util/followUpSync": function (followUpName, fn) {
       syncBlog = fn;
       return { run };
     },
@@ -29,14 +35,15 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
 
   loadWithStubs(require.resolve("../routes/site"), {
     config: {},
-    "helper/clfdate": () => "[date]",
+    "../../../helper/clfdate": () => "[date]",
     express: {
       Router: function () {
         return router;
       },
     },
-    "clients/google-drive/sync/followUps": followUps,
-    "clients/google-drive/database": {
+    "../sync/followUps": followUps,
+    "../util/isDisabled": async (blogID) => disabled.includes(blogID),
+    "../database": {
       blog: {
         iterateByServiceAccountId: async function (id, fn) {
           if (lookupError) throw lookupError;
@@ -82,6 +89,21 @@ describe("google drive changes.watch webhook", function () {
     expect(next).toHaveBeenCalledWith(lookupError);
     expect(res.sendStatus).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("skips a disabled blog without syncing it", async function () {
+    const run = jasmine.createSpy("run");
+    const deliver = load({
+      blogIDs: ["blog_a", "blog_b"],
+      disabled: ["blog_a"],
+      run,
+    });
+
+    const { res } = deliver();
+    await flush();
+
+    expect(res.sendStatus).toHaveBeenCalledWith(200);
+    expect(run.calls.allArgs()).toEqual([["blog_b"]]);
   });
 
   it("keeps blogs isolated when one fails", async function () {

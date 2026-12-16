@@ -1,14 +1,14 @@
 describe("git store: the blog folder from the store", function () {
   // A blog on the git client with a clone, and a memory store per blog; the
   // blog folder is looked at through storage/folder
-  require("clients/git/tests/setup")({ clone: false, client: true });
+  require("../../tests/setup")({ clone: false, client: true });
 
   const fs = require("fs-extra");
-  const storage = require("storage/folder");
-  const folder = require("clients/git/tests/setup/folder");
-  const database = require("clients/git/database");
-  const gitSync = require("clients/git/sync");
-  const { EMPTY_TREE } = require("clients/git/served/materialize");
+  const storage = require("../../../../storage/folder");
+  const folder = require("../../tests/setup/folder");
+  const database = require("../../database");
+  const gitSync = require("../../sync");
+  const { EMPTY_TREE } = require("../materialize");
 
   function applied(blogID) {
     return database.getApplied(blogID);
@@ -159,9 +159,8 @@ describe("git store: the blog folder from the store", function () {
     await this.local.writeAndPush("/a.txt", "A");
     const before = await applied(this.blog.id);
 
-    this.stores[this.blog.id] =
-      require("clients/git/store").createMemoryStore();
-    require("clients/git/served/context")._reset();
+    this.stores[this.blog.id] = require("../../store").createMemoryStore();
+    require("../context")._reset();
 
     const failed = await syncAgain(this).then(
       () => null,

@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
 const { join } = require("path");
 const pipeline = require("util").promisify(require("stream").pipeline);
-const tempDir = require("helper/tempDir")();
-const guid = require("helper/guid");
+const tempDir = require("../../../helper/tempDir")();
+const guid = require("../../../helper/guid");
 const verifyContent = require("./verifyContent");
 
 // Downloads changed files before the sync that applies them has the folder

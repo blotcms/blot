@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const localReaddir = require("../sync/util/localReaddir");
 const resolveCaseConflicts = require("../../util/resolveCaseConflicts");
 

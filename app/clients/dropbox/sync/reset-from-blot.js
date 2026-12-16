@@ -1,9 +1,9 @@
-const storage = require("storage/folder");
+const storage = require("../../../storage/folder");
 const hashes = require("../util/hashes");
 const localContentHash = require("../util/localContentHash");
 const join = require("path").join;
-const clfdate = require("helper/clfdate");
-const statusPath = require("clients/util/statusPath");
+const clfdate = require("../../../helper/clfdate");
+const statusPath = require("../../util/statusPath");
 const upload = require("../util/upload");
 const {
   isDotfileOrDotfolder,

@@ -1,5 +1,5 @@
 describe("similarity", function () {
-  const similarity = require("helper/similarity");
+  const similarity = require("../similarity");
 
   it("returns 1.0 for identical strings", function () {
     expect(similarity("hello", "hello")).toBe(1.0);

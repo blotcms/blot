@@ -1,8 +1,8 @@
 const express = require("express");
 // helper/bodyParser keeps req.body as {} when not parsed
-const bodyParser = require("helper/bodyParser");
-const config = require("config"); // For accessing configuration values
-const email = require("helper/email");
+const bodyParser = require("../../../../helper/bodyParser");
+const config = require("../../../../config"); // For accessing configuration values
+const email = require("../../../../helper/email");
 const notificationCap = require("../../util/notificationCap");
 
 const maxFileSize = config.icloud.maxFileSize; // Maximum file size for iCloud uploads in bytes

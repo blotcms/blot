@@ -1,4 +1,4 @@
-const Template = require("models/template");
+const Template = require("../../../../models/template");
 
 // Turns on local editing and writes the template's files into the blog's
 // folder. If the folder write fails (for example a revoked Dropbox token),

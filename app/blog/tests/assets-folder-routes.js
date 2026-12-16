@@ -1,5 +1,5 @@
 const express = require("express");
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const { randomBytes } = require("crypto");
 
 describe("blog asset folder routes", function () {

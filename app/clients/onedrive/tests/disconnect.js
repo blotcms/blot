@@ -1,11 +1,11 @@
 describe("onedrive disconnect", function () {
   const names = {
-    disconnect: "clients/onedrive/disconnect",
-    database: "clients/onedrive/database",
-    subscriptions: "clients/onedrive/subscriptions",
-    seize: "sync/seize",
-    placeholders: "clients/util/placeholders",
-    blog: "models/blog",
+    disconnect: "../disconnect",
+    database: "../database",
+    subscriptions: "../subscriptions",
+    seize: "../../../sync/seize",
+    placeholders: "../../util/placeholders",
+    blog: "../../../models/blog",
   };
   const paths = {};
   Object.keys(names).forEach((k) => (paths[k] = require.resolve(names[k])));

@@ -1,6 +1,6 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
-const pathNormalize = require("helper/pathNormalizer");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const pathNormalize = require("../../helper/pathNormalizer");
 const key = require("./key");
 
 // What each entry had on the site a restore came from (app/export's

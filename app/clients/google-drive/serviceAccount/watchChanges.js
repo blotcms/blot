@@ -1,9 +1,9 @@
-const guid = require("helper/guid");
-const database = require("clients/google-drive/database");
-const clfdate = require("helper/clfdate");
+const guid = require("../../../helper/guid");
+const database = require("../database");
+const clfdate = require("../../../helper/clfdate");
 const prefix = () => `${clfdate()} Google Drive client:`;
 
-const config = require("config");
+const config = require("../../../config");
 const WEBHOOK_HOST =
   config.environment === "development"
     ? config.webhooks.relay_host

@@ -1,5 +1,5 @@
 const { basename } = require("path");
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 
 module.exports = async (req, res, next) => {
   let file;

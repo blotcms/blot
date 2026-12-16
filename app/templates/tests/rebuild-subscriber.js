@@ -1,9 +1,9 @@
 describe("templates rebuild subscription", function () {
-  const templatesPath = require.resolve("templates");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
+  const templatesPath = require.resolve("..");
+  const subscriberPath = require.resolve("../../helper/redisSubscriber");
   const chokidarPath = require.resolve("chokidar");
   const fsExtra = require("fs-extra");
-  const Template = require("models/template");
+  const Template = require("../../models/template");
 
   let originalSubscriber;
   let originalChokidar;
@@ -61,7 +61,7 @@ describe("templates rebuild subscription", function () {
   });
 
   it("opens a templates:rebuild subscriber only when watching", async function () {
-    const templates = require("templates");
+    const templates = require("..");
 
     await templates({ watch: false });
     expect(redisSubscriber).not.toHaveBeenCalled();

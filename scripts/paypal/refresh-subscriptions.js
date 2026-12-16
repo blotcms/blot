@@ -20,10 +20,10 @@
 // On the production host:
 //
 //   docker exec -u 1000 blot-blue node scripts/paypal/refresh-subscriptions.js --apply
-const User = require("models/user");
-const client = require("models/client");
-const paypalAPI = require("helper/paypal");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const User = require("../../app/models/user");
+const client = require("../../app/models/client");
+const paypalAPI = require("../../app/helper/paypal");
+const subscriptionLifecycle = require("../../app/models/user/subscriptionLifecycle");
 
 const CURSOR = "scripts:paypal-refresh-subscriptions:cursor";
 const CURSOR_SECONDS = 7 * 24 * 60 * 60;

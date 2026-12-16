@@ -26,10 +26,10 @@ const { catalogViews, VIEW_URLS } = require("./templates");
 const args = parseArgs(process.argv.slice(2));
 const SCALE = Number(args.scale || 1);
 
-const config = require("config");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Template = require("models/template");
+const config = require("../../../app/config");
+const Blog = require("../../../app/models/blog");
+const Entry = require("../../../app/models/entry");
+const Template = require("../../../app/models/template");
 
 const setEntry = (...args) => Entry.set(...args);
 const setBlog = (...args) => Blog.set(...args);
@@ -227,7 +227,7 @@ async function main() {
 
 async function serve() {
   const express = require("express");
-  const trace = require("helper/trace");
+  const trace = require("../../../app/helper/trace");
   const app = express();
 
   app.use((req, res, next) => {
@@ -243,7 +243,7 @@ async function serve() {
   app.set("trust proxy", true);
   app.set("query parser", "extended"); // as app/server.js
   app.set("etag", false);
-  app.use(require("blog"));
+  app.use(require("../../../app/blog"));
 
   return new Promise((resolve) => {
     const server = app.listen(0, "127.0.0.1", () => resolve(server));
@@ -251,7 +251,7 @@ async function serve() {
 }
 
 async function seed() {
-  await require("templates")({ watch: false });
+  await require("../../../app/templates")({ watch: false });
 
   const context = {};
   await promisify(require("../../tests/util/createUser").bind(context))();

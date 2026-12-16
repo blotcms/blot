@@ -1,25 +1,28 @@
-const config = require("config");
+const config = require("./config");
 const fs = require("fs-extra");
 const path = require("path");
 
-const client = require("models/client");
+const client = require("./models/client");
 const documentation = require("./documentation/build");
 const templates = require("./templates");
-const clfdate = require("helper/clfdate");
+const clfdate = require("./helper/clfdate");
 const scheduler = require("./scheduler");
 const logRedisCacheStats = require("./scheduler/redis-cache-stats");
 const logRenderCacheStats = require("./scheduler/render-cache-stats");
 const renderTimeMetric = require("./blog/render/renderTimeMetric");
-const flush = require("documentation/tools/flush-cache");
+const flush = require("./documentation/tools/flush-cache");
 const configureLocalBlogs = require("./configure-local-blogs");
-const purgeCdnUrlsOnce = require("helper/purgeCdnUrlsOnce");
-const { assertConfigured: assertStorageBucket } = require("storage/s3");
-const servesOnly = require("helper/servesOnly");
+const purgeCdnUrlsOnce = require("./helper/purgeCdnUrlsOnce");
+const { assertConfigured: assertStorageBucket } = require("./storage/s3");
+const servesOnly = require("./helper/servesOnly");
 
 // The offline queue is still on while we boot, so a command sent while Redis
 // is unreachable waits for the connection instead of failing. Don't let that
 // stop the server from listening.
 const REDIS_BOOT_TIMEOUT_MS = 10 * 1000;
+
+const FEATURED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const FEATURED_CLAIM_SECONDS = 15 * 60;
 
 const log = (...args) =>
   console.log.apply(null, [clfdate(), "Setup:", ...args]);
@@ -70,7 +73,7 @@ async function runPostListenTasks() {
 
   try {
     log("Starting event loop monitor");
-    require("helper/eventLoopMonitor").start();
+    require("./helper/eventLoopMonitor").start();
   } catch (err) {
     logError("Failed to start event loop monitor", err);
   }
@@ -95,10 +98,10 @@ async function runPostListenTasks() {
     // come due
     if (runsJobs) {
       log("Starting scheduled entry publication asynchronously");
-      const { alarm } = require("models/entry/scheduled");
+      const { alarm } = require("./models/entry/scheduled");
       alarm.start();
       // Claim nothing new once draining; an unfinished one is retried elsewhere
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         alarm
           .stop()
           .catch((err) =>
@@ -115,9 +118,9 @@ async function runPostListenTasks() {
     if (runsJobs) {
       log("Starting welcome email alarm");
       const welcomeEmailAlarm =
-        require("models/user/scheduleWelcomeEmail").alarm;
+        require("./models/user/scheduleWelcomeEmail").alarm;
       welcomeEmailAlarm.start();
-      require("helper/drain").onStart(() => welcomeEmailAlarm.stop());
+      require("./helper/drain").onStart(() => welcomeEmailAlarm.stop());
     }
   } catch (err) {
     logError("Failed to start welcome email alarm", err);
@@ -129,11 +132,11 @@ async function runPostListenTasks() {
     // Redis and skip them, as they skip the clients.
     if (!config.preview && runsJobs) {
       log("Starting follow-up syncs");
-      const followUpSync = require("clients/util/followUpSync");
+      const followUpSync = require("./clients/util/followUpSync");
       // Loads each client's routes, which create their follow-up syncs
-      require("clients");
+      require("./clients");
       followUpSync.startAll();
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         followUpSync
           .stopAll()
           .catch((err) => logError("Failed to stop follow-up syncs", err));
@@ -149,9 +152,9 @@ async function runPostListenTasks() {
     // them. Previews share the dev Redis and skip them.
     if (!config.preview && runsJobs) {
       log("Starting pending rebuilds");
-      const pendingRebuilds = require("sync/pendingRebuilds");
+      const pendingRebuilds = require("./sync/pendingRebuilds");
       pendingRebuilds.start();
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         pendingRebuilds
           .stop()
           .catch((err) => logError("Failed to stop pending rebuilds", err));
@@ -167,9 +170,9 @@ async function runPostListenTasks() {
     // them; previews share the dev Redis and skip them.
     if (!config.preview && runsJobs) {
       log("Starting the build queue");
-      const buildQueue = require("sync/buildQueue");
+      const buildQueue = require("./sync/buildQueue");
       buildQueue.start();
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         buildQueue
           .stop()
           .catch((err) => logError("Failed to stop the build queue", err));
@@ -186,11 +189,11 @@ async function runPostListenTasks() {
     if (!config.preview && runsJobs) {
       log("Starting site exports and restores");
       const alarms = [
-        require("export/job").alarm,
-        require("export/restore/job").alarm,
+        require("./export/job").alarm,
+        require("./export/restore/job").alarm,
       ];
       for (const exportAlarm of alarms) exportAlarm.start();
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         for (const exportAlarm of alarms)
           exportAlarm
             .stop()
@@ -207,9 +210,9 @@ async function runPostListenTasks() {
     // jobs may run them; previews share the dev Redis and skip them.
     if (!config.preview && runsJobs) {
       log("Starting the dependents alarm");
-      const dependentsAlarm = require("sync/dependentsAlarm");
+      const dependentsAlarm = require("./sync/dependentsAlarm");
       dependentsAlarm.start();
-      require("helper/drain").onStart(() => {
+      require("./helper/drain").onStart(() => {
         dependentsAlarm
           .stop()
           .catch((err) => logError("Failed to stop the dependents alarm", err));
@@ -243,7 +246,7 @@ async function runPostListenTasks() {
 
   try {
     if (!config.preview && runsJobs) {
-      const clients = Object.values(require("clients"));
+      const clients = Object.values(require("./clients"));
       for (const { init, display_name } of clients) {
         if (init) {
           console.log(
@@ -292,7 +295,7 @@ async function runPostListenTasks() {
   // doesn't carry their folders (scripts/deploy/demo-folders.js, #2940).
 
   try {
-    const cdnURL = require("documentation/tools/cdn-url-helper")({
+    const cdnURL = require("./documentation/tools/cdn-url-helper")({
       cacheID: new Date().getTime(),
       viewDirectory: config.views_directory,
     })();
@@ -378,8 +381,42 @@ async function refreshFeatured() {
   // left Blot ('your domain is almost set up') would show until the
   // filter finished. Re-filter from the seed in the background.
 
+  // Every deploy starts several processes, and each check is about 70
+  // fetches. Skip it when the daily check (or an earlier start) ran lately,
+  // and let one process at a time claim it: the claim covers the minutes the
+  // check takes, after which the fresh featured.json makes the others skip.
+  // The list on disk is the one already being served, so skipping leaves
+  // nothing stale beyond what the daily check would have refreshed.
+  const file = path.join(config.data_directory, "featured", "featured.json");
+  try {
+    const { mtimeMs } = await fs.stat(file);
+    if (Date.now() - mtimeMs < FEATURED_MAX_AGE_MS) {
+      log("Featured sites were checked recently, skipping");
+      return;
+    }
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+
+  // The refresh is optional: a unit started against a read-only replica
+  // (config/host/cycle.sh) can't write the claim, and must still start
+  let claimed;
+  try {
+    claimed = await client.set("featured:check-claim", "1", {
+      NX: true,
+      EX: FEATURED_CLAIM_SECONDS,
+    });
+  } catch (err) {
+    log("Could not claim the featured sites check, skipping", err.message);
+    return;
+  }
+  if (claimed !== "OK") {
+    log("Another process is checking featured sites, skipping");
+    return;
+  }
+
   log("Refreshing featured sites in the background");
-  require("documentation/featured/check")()
+  require("./documentation/featured/check")()
     .then(() => log("Refreshed featured sites"))
     .catch((err) => log("Error refreshing featured sites", err));
 }

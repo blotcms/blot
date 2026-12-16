@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../../helper/ensure");
 
 const TOO_LONG = "Choose a title under 70 characters";
 

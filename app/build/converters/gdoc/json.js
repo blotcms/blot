@@ -9,7 +9,7 @@
 //
 // render(doc) resolves to { html, metadata }: metadata from the leading
 // paragraphs, read with build/metadata as for every other format.
-const Metadata = require("build/metadata");
+const Metadata = require("../../metadata");
 
 const MONOSPACE =
   /^(courier|courier new|consolas|roboto mono|source code pro|inconsolata|menlo|monaco|fira code|fira mono|jetbrains mono|ibm plex mono|ubuntu mono|space mono|pt mono|andale mono|lucida console|monospace)$/i;

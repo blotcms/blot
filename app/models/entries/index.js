@@ -1,14 +1,15 @@
-const redis = require("models/client");
-const ensure = require("helper/ensure");
+const redis = require("../client");
+const ensure = require("../../helper/ensure");
 const Entry = require("../entry");
 const entryKey = require("../entry/key").entry;
-const pathNormalizer = require("helper/pathNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
 const DateStamp = require("../../build/prepare/dateStamp");
 const Blog = require("../blog");
 const pathIndex = require("./pathIndex");
-const normalizePathPrefix = require("helper/pathPrefix").normalizePathPrefix;
+const normalizePathPrefix =
+  require("../../helper/pathPrefix").normalizePathPrefix;
 const isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 const MAX_RANDOM_ATTEMPTS = 10;
 

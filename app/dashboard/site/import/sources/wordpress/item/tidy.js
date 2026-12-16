@@ -1,5 +1,4 @@
-const insert_video_embeds =
-  require("dashboard/site/import/helper").insert_video_embeds;
+const insert_video_embeds = require("../../../helper").insert_video_embeds;
 const debug = require("debug")("blot:importer:wordpress:tidy");
 const remove_inline_images = require("./remove_inline_images.js");
 

@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 const api = require("./api");
 const database = require("./database");
 

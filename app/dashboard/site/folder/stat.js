@@ -1,5 +1,5 @@
-const folder = require("storage/folder");
-const formatDashboardDate = require("dashboard/util/format-dashboard-date");
+const folder = require("../../../storage/folder");
+const formatDashboardDate = require("../../util/format-dashboard-date");
 
 // Formats a stat of storage/folder (modified is in milliseconds) for display
 const format = (stat, timeZone) => {

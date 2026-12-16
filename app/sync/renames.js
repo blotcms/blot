@@ -1,10 +1,10 @@
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const Blog = require("models/blog");
-const clfdate = require("helper/clfdate");
-const DateStamp = require("build/prepare/dateStamp");
+const Entries = require("../models/entries");
+const Entry = require("../models/entry");
+const Blog = require("../models/blog");
+const clfdate = require("../helper/clfdate");
+const DateStamp = require("../build/prepare/dateStamp");
 
-const { isDraft } = require("sync/update/drafts");
+const { isDraft } = require("./update/drafts");
 
 const RENAME_PERIOD = 1000 * 30; // 30 seconds
 

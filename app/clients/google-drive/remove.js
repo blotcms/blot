@@ -1,6 +1,6 @@
 const createDriveClient = require("./serviceAccount/createDriveClient");
-const clfdate = require("helper/clfdate");
-const folder = require("storage/folder");
+const clfdate = require("../../helper/clfdate");
+const folder = require("../../storage/folder");
 const database = require("./database");
 
 async function remove(blogID, path) {

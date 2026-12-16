@@ -57,8 +57,8 @@
 //
 // with files=<count> for write-many, and folder=behind when the commit was
 // made and the folder could not be written.
-const clfdate = require("helper/clfdate");
-const storage = require("storage/folder");
+const clfdate = require("../../../helper/clfdate");
+const storage = require("../../../storage/folder");
 const limiter = require("../limiter");
 const database = require("../database");
 const manifest = require("../store/manifest");

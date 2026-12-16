@@ -1,8 +1,10 @@
-const ensure = require("helper/ensure");
-const client = require("models/client");
-const { sortEntries } = require("blog/sortOptions");
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
-const { decodeFolderPath } = require("blog/render/replaceFolderLinks/shared");
+const ensure = require("../../helper/ensure");
+const client = require("../client");
+const { sortEntries } = require("../../blog/sortOptions");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
+const {
+  decodeFolderPath,
+} = require("../../blog/render/replaceFolderLinks/shared");
 // A failed read is the same as no entries
 const get = (blogID, entryIDs) =>
   require("./get")(blogID, entryIDs).catch(() => []);

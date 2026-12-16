@@ -1,10 +1,11 @@
-const folder = require("storage/folder");
-const client = require("models/client");
+const folder = require("../../../../../storage/folder");
+const client = require("../../../../../models/client");
 const database = require("../../../database");
-const progress = require("sync/progress");
+const progress = require("../../../../../sync/progress");
 
 const uploadPath = require.resolve("../upload");
-const establishSyncLockPath = require.resolve("sync/establishSyncLock");
+const establishSyncLockPath =
+  require.resolve("../../../../../sync/establishSyncLock");
 const stillConnectedPath = require.resolve("../stillConnected");
 const liveLagPath = require.resolve("../../../util/liveLag");
 

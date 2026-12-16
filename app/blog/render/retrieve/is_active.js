@@ -1,4 +1,4 @@
-const normalize = require("helper/urlNormalizer");
+const normalize = require("../../../helper/urlNormalizer");
 const asRetriever = require("../../lib/asRetriever");
 
 module.exports = asRetriever(function (req, res) {

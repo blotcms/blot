@@ -1,5 +1,5 @@
-const User = require("models/user");
-const Blog = require("models/blog");
+const User = require("../../app/models/user");
+const Blog = require("../../app/models/blog");
 const parseUrl = require("url").parse;
 
 // A failed lookup has always counted as "no match" here, so its error is

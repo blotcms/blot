@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../../../storage/folder");
 
 // The hourly sweep only walks blogs the macserver pushed to in the last hour,
 // so the routes it drives must stamp lastSync - and nothing else may.
@@ -6,14 +6,14 @@ describe("icloud routes stamp lastSync", function () {
   const routeNames = ["upload", "delete", "mkdir", "status"];
   const paths = {
     stamp: require.resolve("../stampLastSync"),
-    lock: require.resolve("sync/establishSyncLock"),
+    lock: require.resolve("../../../../../sync/establishSyncLock"),
     database: require.resolve("../../../database"),
     initialTransfer: require.resolve("../../../sync/initialTransfer"),
     fromiCloud: require.resolve("../../../sync/fromiCloud"),
-    email: require.resolve("helper/email"),
-    blog: require.resolve("models/blog"),
-    entries: require.resolve("models/entries"),
-    fix: require.resolve("sync/fix"),
+    email: require.resolve("../../../../../helper/email"),
+    blog: require.resolve("../../../../../models/blog"),
+    entries: require.resolve("../../../../../models/entries"),
+    fix: require.resolve("../../../../../sync/fix"),
     getHealth: require.resolve("../../../getHealth"),
     validateBlog: require.resolve("../../../sync/validateBlog"),
     stillConnected: require.resolve("../stillConnected"),

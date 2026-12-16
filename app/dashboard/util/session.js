@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 const crypto = require("crypto");
 const session = require("express-session");
 const { RedisStore } = require("connect-redis");
@@ -6,7 +6,7 @@ const { RedisStore } = require("connect-redis");
 // which the shared client has too. On the shared client session and user
 // reads are served from its client-side cache (models/redis-cache), so most
 // dashboard requests skip a round trip for each.
-const client = require("models/client");
+const client = require("../../models/client");
 
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 

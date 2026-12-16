@@ -1,12 +1,12 @@
 const express = require("express");
 const Import = express.Router();
 const { join } = require("path");
-const tempDir = require("helper/tempDir")();
+const tempDir = require("../../../helper/tempDir")();
 const fs = require("fs-extra");
 const list = require("./list");
 const request = require("./request");
 const insideDirectory = require("./helper/inside_directory");
-const sse = require("helper/sse")({
+const sse = require("../../../helper/sse")({
   channel: (req) => `import:status:${req.blog.id}`,
 });
 
