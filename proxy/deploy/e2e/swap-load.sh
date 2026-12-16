@@ -95,7 +95,9 @@ unit_ids() { docker inspect -f '{{.Id}}' blot-blue blot-green | tr '\n' ' '; }
 # connections a second: resets in 6 of 10 swaps without the setting below, none
 # in 10 with it (the load generator below is slower, and sees one in some 20
 # swaps). A kernel since 5.14 hands such connections to the other listener when
-# net.ipv4.tcp_migrate_req=1. That is a property of the host kernel, not of the
+# net.ipv4.tcp_migrate_req=1, but not quite always: a reset the kernel counted
+# as a failed migration (TcpExt TCPMigrateReqFailure) is reported, not failed
+# on (swap-load.js, migrations()). That is a property of the host kernel, not of the
 # deploy scripts: production may not have it. The harness sets it so that CI
 # does not flake; TCP_MIGRATE_REQ=0 leaves the host as it is and reports the
 # resets (swap-load.js ALLOW_RESETS=1) instead of failing on them.
@@ -113,19 +115,29 @@ fi
 MIGRATE="$(cat /proc/sys/net/ipv4/tcp_migrate_req 2>/dev/null || echo unknown)"
 
 TOTAL_REQUESTS=0 TOTAL_RESETS=0 SUMMARY=""
+# Passes blue-green.sh's output through, writing the time (ms) of each line
+# that starts a drain to $1: swap-load.js judges a response cut after it began
+# by how long after a drain began it came (cutAtDrain)
+stamp_drains() {
+  local line
+  while IFS= read -r line; do
+    printf '%s\n' "$line"
+    case "$line" in *"draining and stopping it"*) echo "$(( ${EPOCHREALTIME/./} / 1000 ))" >> "$1" ;; esac
+  done
+}
 # A deploy made while a request is mid-flight: start the load, wait for it to
 # be running, run blue-green.sh, keep the load going for a few seconds more,
 # stop it and read its verdict.
 #   swap_under_load <name> <image>
 swap_under_load() {
   local name="$1" image="$2" load_pid load_rc=0 bg_rc=0
-  rm -f "$WORK/ready"
-  READY_FILE="$WORK/ready" node "$HERE/swap-load.js" load > "$WORK/$name.json" 2> "$WORK/$name.err" &
+  rm -f "$WORK/ready" "$WORK/$name.drains"
+  READY_FILE="$WORK/ready" DRAINS_FILE="$WORK/$name.drains" node "$HERE/swap-load.js" load > "$WORK/$name.json" 2> "$WORK/$name.err" &
   load_pid=$!
   for _ in $(seq 1 60); do [ -e "$WORK/ready" ] && break; sleep 0.5; done
   [ -e "$WORK/ready" ] || fail "the load generator did not start"
   sleep 5
-  run_bg "$image" 2>&1 | tee "$WORK/$name.log" || bg_rc=${PIPESTATUS[0]}
+  run_bg "$image" 2>&1 | stamp_drains "$WORK/$name.drains" | tee "$WORK/$name.log" || bg_rc=${PIPESTATUS[0]}
   sleep 5
   kill -TERM "$load_pid"
   wait "$load_pid" || load_rc=$?
@@ -134,7 +146,8 @@ swap_under_load() {
     const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     console.log(`[${process.argv[2]}] ${s.requests} requests in ${s.seconds}s (${JSON.stringify(s.byKind)}),`,
       `${s.sse} event streams, ${s.purges} purges (${s.purgeRetries} retried), ${s.keepAliveRetries} requests reset on an idle kept-alive connection and retried,`, `cache: ${JSON.stringify(s.cache)},`, `slowest ${s.maxMs} ms`);
-    console.log(`[${process.argv[2]}] problems:`, JSON.stringify(s.counts), `new connections reset before any response byte: ${s.handshakeResets},`, `requests cut at the drain timeout: ${s.drainCuts}`);
+    const m = s.migrated ? `${s.migrated.success} handed over, ${s.migrated.failure} failed` : "not readable";
+    console.log(`[${process.argv[2]}] problems:`, JSON.stringify(s.counts), `new connections reset before any response byte: ${s.handshakeResets} (${s.excusedResets} of them excused by a failed kernel migration),`, `requests cut at the drain timeout: ${s.drainCuts},`, `queued connections the kernel migrated: ${m}`);
     if (s.problems) console.log(JSON.stringify(s.problems, null, 1));
     process.exit(s.requests >= 400 && s.purges >= 5 ? 0 : 3);' "$WORK/$name.json" "$name" || { [ "$?" = 3 ] && fail "$name: too few requests or purges for the run to mean anything"; }
   local n resets
