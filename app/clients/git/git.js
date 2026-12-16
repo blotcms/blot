@@ -16,8 +16,7 @@
 //   - Output is returned exactly as git wrote it. Callers trim.
 //
 // Arguments are always an array and there is no shell. There is no chaining
-// API: use raw(args), which returns a promise, or calls back with
-// (err, stdout) when given a callback.
+// API: use raw(args), which returns a promise of git's output.
 //
 // Every command waits for room in a lane of limiter.js, background unless
 // options.lane says "interactive", and runs with its memory settings.
@@ -88,7 +87,7 @@ module.exports = function Git(directory, options) {
   }
 
   return {
-    raw: function raw(args, callback) {
+    raw: function raw(args) {
       if (!Array.isArray(args)) {
         throw new Error("git arguments must be an array");
       }
@@ -100,16 +99,7 @@ module.exports = function Git(directory, options) {
       // A failed command does not stop the ones queued after it
       queue = result.catch(function () {});
 
-      if (typeof callback !== "function") return result;
-
-      result.then(
-        function (stdout) {
-          process.nextTick(callback, null, stdout);
-        },
-        function (err) {
-          process.nextTick(callback, err);
-        }
-      );
+      return result;
     },
   };
 };

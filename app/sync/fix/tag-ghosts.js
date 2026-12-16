@@ -3,34 +3,11 @@ var Entry = require("models/entry");
 var client = require("models/client");
 var entryKey = require("models/entry/key").entry;
 
-// Resolves when the commands queued on multi have run. The callback is
-// still handed to multi.exec, as it always was: node-redis 6 does not call
-// it but takes it as its execAsPipeline argument, so the commands are sent
-// as a pipeline, not wrapped in MULTI/EXEC. That is kept as it was. Whichever
-// way exec answers, this settles once.
-function execTransaction(multi) {
-  return new Promise(function (resolve, reject) {
-    var done = false;
-    function onDone(err) {
-      if (done) return;
-      done = true;
-      if (err) return reject(err);
-      resolve();
-    }
-
-    var result;
-    try {
-      result = multi.exec(onDone);
-    } catch (err) {
-      return onDone(err);
-    }
-
-    if (result && typeof result.then === "function") {
-      Promise.resolve(result).then(function () {
-        onDone();
-      }, onDone);
-    }
-  });
+// Resolves when the commands queued on multi have run. They are sent as a
+// pipeline, not wrapped in MULTI/EXEC, as they always were: this used to pass
+// a callback to multi.exec, which node-redis took as its execAsPipeline flag.
+async function execTransaction(multi) {
+  await multi.execAsPipeline();
 }
 
 // Runs iteratee on each item, at most limit at a time, starting them in the

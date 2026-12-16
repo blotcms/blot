@@ -19,9 +19,9 @@ describe("sync/fix/tag-ghosts", function () {
       zRem: jasmine.createSpy("zRem"),
       rename: jasmine.createSpy("rename"),
       zAdd: jasmine.createSpy("zAdd"),
-      exec: jasmine.createSpy("exec").and.callFake(function (callback) {
-        callback(null);
-      }),
+      execAsPipeline: jasmine
+        .createSpy("execAsPipeline")
+        .and.returnValue(Promise.resolve([])),
     };
   }
 
@@ -134,9 +134,9 @@ describe("sync/fix/tag-ghosts", function () {
 
     var multi = fakeMulti();
     // A concurrent sync restores the entry right after the first tag's prune.
-    multi.exec.and.callFake(function (callback) {
+    multi.execAsPipeline.and.callFake(async function () {
       stored["/restored"] = { id: "/restored" };
-      callback(null);
+      return [];
     });
     spyOn(client, "multi").and.returnValue(multi);
 
@@ -208,9 +208,9 @@ describe("sync/fix/tag-ghosts", function () {
     var multi = {
       sRem: jasmine.createSpy("sRem"),
       del: jasmine.createSpy("del"),
-      exec: jasmine.createSpy("exec").and.callFake(function (callback) {
-        callback(execError);
-      }),
+      execAsPipeline: jasmine
+        .createSpy("execAsPipeline")
+        .and.callFake(() => Promise.reject(execError)),
     };
 
     spyOn(client, "multi").and.returnValue(multi);

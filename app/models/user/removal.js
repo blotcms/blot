@@ -143,17 +143,6 @@ async function warnOfDeletion(user, overdue, now) {
   return null;
 }
 
-// Runs one of the dashboard's account deletion steps (Express middleware
-// style); rejects with its error
-function runStep(step, req, res) {
-  return new Promise(function (resolve, reject) {
-    step(req, res, function (err) {
-      if (err) return reject(err);
-      resolve();
-    });
-  });
-}
-
 // Accounts whose removal started but didn't finish: deleteAccount adds the
 // uid before its first step and takes it out after its last. The Stripe or
 // PayPal step may already have run for these, so they no longer look
@@ -232,7 +221,6 @@ async function deleteAccount(user) {
   // deleteSubscription calls ensureIssueDeletionRefund, which returns at
   // once when this flag is set
   var req = { user: user, issueDeletionRefundHandled: true };
-  var res = {};
 
   await client.sAdd(key.removing, user.uid);
 
@@ -242,7 +230,7 @@ async function deleteAccount(user) {
     Delete.exports.blogs,
     Delete.exports.user,
   ]) {
-    await runStep(step, req, res);
+    await step(req);
   }
 
   await client.sRem(key.removing, user.uid);

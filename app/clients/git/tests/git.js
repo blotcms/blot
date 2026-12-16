@@ -89,25 +89,6 @@ describe("git client's git wrapper", function () {
     expect(await git.raw(["config", "--local", "--unset", "no.such"])).toBe("");
   });
 
-  it("calls back with (err, stdout) when given a callback", function (done) {
-    var git = Git(this.tmp);
-
-    git.raw(["init", "-q"], function (err) {
-      expect(err).toBeNull();
-
-      git.raw(["rev-parse", "--show-toplevel"], function (err, output) {
-        expect(err).toBeNull();
-        expect(output.trim()).toBe(fs.realpathSync(output.trim()));
-
-        git.raw(["add", "--", "nothing-here.txt"], function (err, output) {
-          expect(err.message).toContain("did not match any files");
-          expect(output).toBeUndefined();
-          done();
-        });
-      });
-    });
-  });
-
   it("runs the commands of one instance one at a time, in order", async function () {
     var git = Git(this.tmp);
 
