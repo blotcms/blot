@@ -804,7 +804,7 @@ function diskcache.log(self)
     self:release()
 
     if not ok then
-        error(err)
+        error(err, 0)
     end
 end
 
