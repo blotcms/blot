@@ -889,5 +889,6 @@
   "scripts/storage/tests/remove-ignored-files.js": 0.2,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
   "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
+  "scripts/template/tests/backfill-url-patterns.js": 0.3,
   "scripts/template/tests/migrate-folder-legacy.js": 1.5
 }
