@@ -481,15 +481,20 @@ describe("tags work on sites", function () {
       }
     );
 
-    const markup = await this.text(
+    // A tag no entry has is a 404, but the page still renders the raw URL tag
+    const markupRes = await this.get(
       "/tagged/%3Cscript%3Ealert(1)%3C%2Fscript%3E"
     );
+    expect(markupRes.status).toBe(404);
+    const markup = await markupRes.text();
     expect(markup).not.toContain("<script>");
     expect(markup).toContain("&lt;script&gt;");
 
-    const quote = await this.text(
+    const quoteRes = await this.get(
       "/tagged/%22%3E%3Csvg%20onload%3Dalert(1)%3E"
     );
+    expect(quoteRes.status).toBe(404);
+    const quote = await quoteRes.text();
     expect(quote).not.toContain("<svg");
     expect(quote).toContain("&quot;&gt;&lt;svg");
 
