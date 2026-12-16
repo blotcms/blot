@@ -290,13 +290,13 @@ async function send(locals, messageFile, to) {
   }
 }
 
-const exports = {};
+const methods = {};
 
 for (const i in MESSAGES) {
   const method = MESSAGES[i];
-  exports[method] = init(method);
+  methods[method] = init(method);
 }
 
-exports.send = send;
+methods.send = send;
 
-module.exports = exports;
+module.exports = methods;
