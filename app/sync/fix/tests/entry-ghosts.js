@@ -96,9 +96,11 @@ describe("sync/fix/entry-ghosts", function () {
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator({ id: "/posts/a.md", path: "/posts/a.md" });
     });
-    spyOn(storage, "stat").and.callFake(async function () {
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/Posts/a.md") return fileStat();
       throw missingError();
     });
+    spyOn(Entry, "get").and.callFake(async function () {});
     spyOn(storage, "resolveCaseInsensitive").and.callFake(
       async function (blogID, path) {
         if (path === "/posts/a.md") return "/Posts/a.md";
@@ -117,6 +119,53 @@ describe("sync/fix/entry-ghosts", function () {
     expect(report).toEqual([
       ["CASE", { oldPath: "/posts/a.md", path: "/Posts/a.md" }],
     ]);
+  });
+
+  it("drops a stale entry rather than duplicate the live one stored at its file's path", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/posts/a.md", path: "/posts/a.md" });
+      await iterator({ id: "/Posts/a.md", path: "/Posts/a.md" });
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/Posts/a.md") return fileStat();
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      return "/Posts/a.md";
+    });
+    spyOn(Entry, "get").and.callFake(async function (blogID, path) {
+      if (path === "/Posts/a.md") return { id: path, path };
+    });
+    spyOn(Entry, "set");
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.set).not.toHaveBeenCalled();
+    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/posts/a.md");
+    expect(report).toEqual([
+      ["MISSING", { id: "/posts/a.md", path: "/posts/a.md" }],
+    ]);
+  });
+
+  it("does not move an entry onto a directory with the same name", async function () {
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      await iterator({ id: "/Notes.md", path: "/Notes.md" });
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/notes.md") return { isDirectory: true, size: 0 };
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      return "/notes.md";
+    });
+    spyOn(Entry, "set");
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err).toBeNull();
+    expect(Entry.set).not.toHaveBeenCalled();
+    expect(Entry.drop).toHaveBeenCalledOnceWith("blog-id", "/Notes.md");
   });
 
   it("refuses to drop a large share of a blog's entries in one run", async function () {
@@ -140,10 +189,66 @@ describe("sync/fix/entry-ghosts", function () {
 
     const { err, report } = await settle_fixEntryGhosts({ id: "blog-id" });
     expect(err.code).toBe("EMASSDROP");
+    expect(err.continueFix).toBe(true);
     expect(err.message).toContain("12 of 20");
+    expect(err.report).toEqual([]);
     expect(report).toBeUndefined();
     expect(Entry.drop).not.toHaveBeenCalled();
     expect(Entry.set).not.toHaveBeenCalled();
+  });
+
+  it("still fixes paths when it refuses to drop", async function () {
+    const entries = [{ id: "/Foo.txt", path: "/Foo.txt" }];
+    for (let i = 0; i < 12; i++)
+      entries.push({ id: `/gone-${i}.md`, path: `/gone-${i}.md` });
+
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (const entry of entries) await iterator(entry);
+    });
+    spyOn(storage, "stat").and.callFake(async function (blogID, path) {
+      if (path === "/foo.txt") return fileStat();
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(Entry, "get").and.callFake(async function () {});
+    spyOn(Entry, "set").and.callFake(async function () {});
+    spyOn(Entry, "drop");
+
+    const { err } = await settle_fixEntryGhosts({ id: "blog-id" });
+    expect(err.code).toBe("EMASSDROP");
+    expect(err.report).toEqual([
+      ["CASE", { oldPath: "/Foo.txt", path: "/foo.txt" }],
+    ]);
+    expect(Entry.set).toHaveBeenCalledOnceWith("blog-id", "/Foo.txt", {
+      path: "/foo.txt",
+    });
+    expect(Entry.drop).not.toHaveBeenCalled();
+  });
+
+  it("drops a large share when told to", async function () {
+    const entries = [];
+    for (let i = 0; i < 12; i++)
+      entries.push({ id: `/gone-${i}.md`, path: `/gone-${i}.md` });
+
+    spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
+      for (const entry of entries) await iterator(entry);
+    });
+    spyOn(storage, "stat").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(storage, "resolveCaseInsensitive").and.callFake(async function () {
+      throw missingError();
+    });
+    spyOn(Entry, "drop").and.callFake(async function () {});
+
+    const report = await fixEntryGhosts(
+      { id: "blog-id" },
+      { allowMassDrop: true }
+    );
+    expect(Entry.drop).toHaveBeenCalledTimes(12);
+    expect(report.length).toBe(12);
   });
 
   it("still drops ghosts that are a small share of the blog", async function () {

@@ -121,6 +121,40 @@ describe("sync/fix", function () {
     expect(Blog.set).toHaveBeenCalled();
   });
 
+  it("runs the other checks after one that held back on purpose, then rejects", async function () {
+    const heldBack = async function () {
+      const err = new Error("refusing");
+      err.continueFix = true;
+      err.report = ["fixed a path"];
+      throw err;
+    };
+    const tagGhosts = jasmine
+      .createSpy("tag-ghosts")
+      .and.callFake(async () => ["fixed a tag"]);
+
+    const fix = loadFixWithStubs({
+      "entry-ghosts": heldBack,
+      "tag-ghosts": tagGhosts,
+      "list-ghosts": clean,
+      "menu-ghosts": clean,
+      "entries-path-index": clean,
+    });
+
+    spyOn(Blog, "set").and.callFake(async function () {});
+
+    try {
+      await fix({ id: "blog-id" });
+      fail("expected a rejection");
+    } catch (err) {
+      expect(err.message).toBe("refusing");
+      expect(err.report).toEqual({
+        "entry-ghosts": ["fixed a path"],
+        "tag-ghosts": ["fixed a tag"],
+      });
+    }
+    expect(tagGhosts).toHaveBeenCalled();
+  });
+
   it("does not email the admin about what it repaired - callers report the returned report", async function () {
     const email = require("helper/email");
     const reported = async function (blog) {

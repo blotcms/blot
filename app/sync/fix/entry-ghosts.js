@@ -33,6 +33,17 @@ async function present(blogID, path) {
   }
 }
 
+// As present, but the path must not be a directory
+async function presentFile(blogID, path) {
+  try {
+    return !(await storage.stat(blogID, path)).isDirectory;
+  } catch (err) {
+    if (err.code === "ELOOP") return true;
+    if (err.code === "ENOENT") return false;
+    throw err;
+  }
+}
+
 // As present, but the path must be a directory
 async function presentDirectory(blogID, path) {
   try {
@@ -69,8 +80,13 @@ async function resolvePath(blogID, path) {
     }
   }
 
-  for (const filePath of candidates) {
-    if (await present(blogID, filePath)) return filePath;
+  // The entry's own path counts whatever is there, as it always has. A
+  // respelling of it must be a file: an entry moved onto a directory of the
+  // same name would never be dropped
+  if (await present(blogID, path)) return path;
+
+  for (const filePath of candidates.slice(1)) {
+    if (await presentFile(blogID, filePath)) return filePath;
   }
 
   // The candidates above only ever lowercase, so an entry stored as
@@ -83,11 +99,14 @@ async function resolvePath(blogID, path) {
   }
 }
 
-// The stored spelling of the path that path names ignoring case, or nothing
-// if there is none. Any error other than not found is thrown, as in present.
+// The stored spelling of the file that path names ignoring case, or nothing
+// if there is none (a directory doesn't count: an entry is a file). Any
+// error other than not found is thrown, as in present.
 async function resolveIgnoringCase(blogID, path) {
   try {
-    return await storage.resolveCaseInsensitive(blogID, path);
+    const found = await storage.resolveCaseInsensitive(blogID, path);
+    const stat = await storage.stat(blogID, found);
+    return stat.isDirectory ? undefined : found;
   } catch (err) {
     if (err.code === "ENOENT") return;
     throw err;
@@ -99,8 +118,10 @@ async function resolveIgnoringCase(blogID, path) {
 // leftovers, a few at a time; a run that finds a large share of the blog
 // missing more likely has the wrong idea of where its files are (a case or
 // normalisation mismatch, a folder that isn't there yet), and dropping them
-// would unpublish the posts. The error shows in the sync digest, for someone
-// to look at; a resync still removes entries whose files really are gone.
+// would unpublish the posts. The path fixes are still made and the other
+// checks still run (continueFix); the error shows in the sync digest, once
+// while it lasts. Nothing else drops a ghost, so when they are real, someone
+// runs Fix(blog, { allowMassDrop: true }) for the blog.
 const MASS_DROP_SHARE = 0.25;
 const MASS_DROP_MIN = 10;
 
@@ -117,7 +138,7 @@ function massDrop(missing, live) {
 // peak memory instead of letting it climb for the length of the walk.
 const YIELD_EVERY = 50;
 
-async function main(blog) {
+async function main(blog, options = {}) {
   let missing = [];
   const edit = [];
   const report = [];
@@ -161,7 +182,7 @@ async function main(blog) {
     const path = await resolvePath(blog.id, _entry.path);
 
     if (path && path !== _entry.path) {
-      edit.push({ oldPath: _entry.path, path: path });
+      edit.push({ id: _entry.id, oldPath: _entry.path, path: path });
     } else if (!path) {
       missing.push({
         id: _entry.id,
@@ -190,14 +211,34 @@ async function main(blog) {
       .map(({ id, path }) => ({ id, path }));
   }
 
+  // An entry already stored at the path its file was found under is the
+  // live one: this entry is a stale duplicate (a case-only rename whose
+  // delete was missed), to drop rather than rewrite into a second copy
+  for (let i = edit.length - 1; i >= 0; i--) {
+    const stored = await Entry.get(blog.id, edit[i].path);
+    if (stored && !stored.deleted) {
+      missing.push({ id: edit[i].id, path: edit[i].oldPath });
+      edit.splice(i, 1);
+    }
+  }
+
   if (!missing.length && !edit.length) return;
 
-  if (massDrop(missing.length, live)) {
+  if (massDrop(missing.length, live) && !options.allowMassDrop) {
+    for (const item of edit) {
+      await Entry.set(blog.id, item.oldPath, { path: item.path });
+    }
+
     const err = new Error(
       `entry-ghosts: refusing to drop ${missing.length} of ${live} entries in one run`
     );
     err.code = "EMASSDROP";
+    err.continueFix = true;
     err.missing = missing.slice(0, 20).map((item) => item.path);
+    err.report = edit.map((item) => [
+      "CASE",
+      { oldPath: item.oldPath, path: item.path },
+    ]);
     throw err;
   }
 
@@ -208,7 +249,7 @@ async function main(blog) {
   });
 
   edit.forEach(function (item) {
-    report.push(["CASE", item]);
+    report.push(["CASE", { oldPath: item.oldPath, path: item.path }]);
   });
 
   for (const item of edit) {
