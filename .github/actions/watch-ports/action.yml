@@ -23,7 +23,7 @@ runs:
           while :; do
             # Connected and closing sockets are left out: under load they
             # change many times a second and bury the rest, and with
-            # SO_REUSEADDR, which nginx sets, they can't block its bind.
+            # SO_REUSEADDR, which nginx sets, they do not block its bind.
             now=$(ss -Htanup "( sport = :80 or sport = :443 )" 2>/dev/null \
               | grep -vE "^tcp +(ESTAB|TIME-WAIT|FIN-WAIT-[12]|CLOSE-WAIT|LAST-ACK|CLOSING)" | sort)
             if [ "$now" != "$last" ]; then
