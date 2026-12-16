@@ -1,0 +1,102 @@
+Sync client contract
+
+One list of behaviours every sync client must have when the folder on its
+remote changes, run against each client through a small adapter that drives
+an in-memory fake of the remote. No network, no real accounts.
+
+  index.js         the behaviours, and the checks they share
+  dropbox.js       the spec: runs every behaviour against the Dropbox adapter
+  dropbox/         the Dropbox adapter and its fake remote (FakeDropbox)
+
+The behaviours (ids as in index.js):
+
+  add          a file added remotely is synced into the blog folder and built
+  modify       a file modified remotely is updated
+  remove       a file removed remotely is removed, and its entry with it
+  move         a file renamed or moved remotely is moved
+  case-rename  a folder renamed in case only (Posts -> posts) keeps its
+               entries (lost in production on 15 Nov 2026, see
+               app/sync/fix/entry-ghosts.js)
+  folder       a folder added or removed remotely brings or takes its files
+  failure      a remote error on one file leaves no half state, frees the
+               folder lock, and the client's own retry brings the file in
+               once the remote recovers
+  overlap      two overlapping change notifications for a blog are
+               serialised by the folder lock (app/sync), not lost
+  disconnect   disconnecting stops syncing and leaves the folder intact
+  ignored      system files (clients/util/shouldIgnoreFile.js) and the
+               client's own files never reach the folder, and dotfiles are
+               never published
+
+Each behaviour runs on a fresh test blog (global.test.blog()), with the
+client connected to an empty fake remote. The contract builds whatever the
+client queued (sync/buildQueue) itself, so an adapter only has to deliver the
+change.
+
+
+Writing an adapter
+
+A client's spec file is a copy of dropbox.js with its own adapter. The adapter
+module exports a function which returns a fresh adapter for each spec:
+
+  name          the client's display name
+
+  remote        the fake remote, in the client's own terms:
+    write(path, contents)   add or replace a file, making its folders
+    mkdir(path)             add a folder
+    remove(path)            remove a file or folder and everything in it
+    move(from, to)          rename or move a file or folder; from and to may
+                            differ only in case
+    fail(path)              fetching this file fails, as a server error
+                            would, until heal(path)
+    heal(path)
+    hold(path)              the next fetch of this file waits: resolves
+                            { reached, release }, reached once the client
+                            asks for it, the fetch going on once release()
+                            is called
+    listings                how many times a client has asked the remote
+                            what changed: a second sync running alongside
+                            the first would ask again
+    All but listings may return promises. Paths start with "/" and are
+    relative to the blog's folder on the remote.
+
+  connect(blog)   connects the client to the blog as its setup leaves it
+                  once the (empty) folder has been transferred
+  notify()        tells the client the remote changed, the way its webhook or
+                  push does, and resolves once the client has done all it
+                  does for that notification (follow-up syncs included). It
+                  must not resolve while a sync it started is still running.
+  retry()         runs whatever the client relies on to pick up a file a sync
+                  failed to fetch (a later sync, a scheduled walk)
+  disconnect()    disconnects the client as the dashboard does
+  cleanup()       runs after each spec, before the blog is removed: it must
+                  leave nothing that reaches a real remote, and no alarm set
+  ignored         paths of the client's own files that it must skip, on top
+                  of the shared system files
+  pending         { behaviourId: reason } for a behaviour the client can't
+                  express, or fails because of a known bug. The spec is
+                  marked pending with the reason. Name the bug, and add a
+                  TODO entry for it.
+
+Keep the fake to the API calls the client makes, and copy the remote's own
+rules where the client relies on them: how it reports a move, a folder
+removal or a case-only rename, its cursors, its error shapes. Replace as
+little of the client as possible: the Dropbox adapter stubs only
+util/loadClient, with scripts/tests/util/loadWithStubs.js, and everything
+else (webhook handler, follow-ups, sync, delta, downloads, the hourly walk,
+disconnect, the account in Redis) is the real code.
+
+Add each new spec file to scripts/tests/ci/timings.json.
+
+
+Dropbox
+
+  notify      site.handleWebhook([account_id]) (routes/site.js): arms the
+              follow-up and syncs through clients/util/followUpSync, which
+              queues a follow-up when the lock is held
+  retry       a webhook sync logs a failed download and moves its cursor on,
+              so the file comes back through the hourly validation walk,
+              init.resetToBlotWithLock. util/download retries a server error
+              six times first, which the failure behaviour waits out.
+  ignored     .dropbox, .dropbox.cache and macOS Icon\r files
+  pending     none
