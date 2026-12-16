@@ -51,6 +51,17 @@ function problem(spec, file) {
   return "is neither a built-in, an installed package nor a file";
 }
 
+// app/'s top-level entries, for the bare requires in shell scripts and
+// workflows (node -e '...'), which the parser never sees
+const APP_ENTRIES = fs
+  .readdirSync(path.join(ROOT, "app"))
+  .map((name) => name.replace(/\.js$/, ""))
+  .filter((name) => /^[a-z][\w-]*$/.test(name));
+const BARE_IN_SHELL = new RegExp(
+  `require\\(\\s*\\\\?["'](${APP_ENTRIES.join("|")})(/[^"'\\\\]*)?\\\\?["']`
+);
+const SHELL = /\.(sh|ya?ml|bash)$|(^|\/)Dockerfile[^/]*$/;
+
 // A NODE_PATH set to a list holding an app directory ("app", "$SRC/app",
 // "/usr/src/app/app"), or a script that changes the module paths at run time.
 // NODE_PATH pointing at a node_modules directory (the sandbox jail, lint.sh,
@@ -83,12 +94,21 @@ function nodePathProblems() {
     } catch (e) {
       continue;
     }
-    if (!source.includes("NODE_PATH") && !source.includes("_initPaths"))
+    const shell = SHELL.test(file);
+    if (
+      !source.includes("NODE_PATH") &&
+      !source.includes("_initPaths") &&
+      !(shell && source.includes("require("))
+    )
       continue;
     source.split("\n").forEach((line, i) => {
       if (APP_ON_NODE_PATH.test(line) || INIT_PATHS.test(line))
         problems.push(
           `${file}:${i + 1}: puts app/ on the module paths; require app modules by relative path`
+        );
+      else if (shell && BARE_IN_SHELL.test(line))
+        problems.push(
+          `${file}:${i + 1}: requires an app module by name; use ./app/... from /usr/src/app`
         );
     });
   }

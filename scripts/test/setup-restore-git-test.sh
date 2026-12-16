@@ -44,10 +44,10 @@ echo "=========================================="
 echo "Setup complete!"
 echo ""
 echo "The test environment is ready. You can now run:"
-if [ "$BLOG_HANDLE" = "dropbox" ] || [ -n "$(docker exec "$CONTAINER_NAME" node -e "const Blog = require('models/blog'); Blog.get({ handle: '$BLOG_HANDLE' }, (err, blog) => { if (blog && blog.client === 'dropbox') process.exit(0); else process.exit(1); });" 2>/dev/null && echo "dropbox")" ]; then
+if [ "$BLOG_HANDLE" = "dropbox" ] || [ -n "$(docker exec "$CONTAINER_NAME" node -e "const Blog = require('./app/models/blog'); Blog.get({ handle: '$BLOG_HANDLE' }, (err, blog) => { if (blog && blog.client === 'dropbox') process.exit(0); else process.exit(1); });" 2>/dev/null && echo "dropbox")" ]; then
   echo "  docker exec $CONTAINER_NAME node scripts/dropbox/restore-deleted-git-folders.js $BLOG_HANDLE"
 fi
-if [ "$BLOG_HANDLE" = "googledrive" ] || [ -n "$(docker exec "$CONTAINER_NAME" node -e "const Blog = require('models/blog'); Blog.get({ handle: '$BLOG_HANDLE' }, (err, blog) => { if (blog && blog.client === 'google-drive') process.exit(0); else process.exit(1); });" 2>/dev/null && echo "googledrive")" ]; then
+if [ "$BLOG_HANDLE" = "googledrive" ] || [ -n "$(docker exec "$CONTAINER_NAME" node -e "const Blog = require('./app/models/blog'); Blog.get({ handle: '$BLOG_HANDLE' }, (err, blog) => { if (blog && blog.client === 'google-drive') process.exit(0); else process.exit(1); });" 2>/dev/null && echo "googledrive")" ]; then
   echo "  docker exec $CONTAINER_NAME node scripts/google-drive/restore-deleted-git-folders.js $BLOG_HANDLE"
 fi
 echo ""
