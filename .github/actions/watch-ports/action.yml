@@ -1,0 +1,31 @@
+name: Watch the stack's ports
+description: >
+  Records, in the background for the rest of the job, every change to the
+  sockets on ports 80 and 443 (TCP and UDP, any state, with the owning
+  process), so that when OpenResty's bind() to 0.0.0.0:443 fails with
+  "Address in use" (the port 443 flake in TODO) the job's failure step can
+  show what held the port. The ephemeral range on the runners is 32768-60999,
+  so an outgoing connection never takes 443; the holder is something else.
+  Call it right after checkout, and print $RUNNER_TEMP/port-watch.log in a
+  step with if: failure().
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/port-watch.log"
+        echo "ephemeral range: $(cat /proc/sys/net/ipv4/ip_local_port_range)" | tee "$log"
+        # Runs until the runner cleans up the job's processes. Logs only when
+        # the set of sockets changes, so the file stays short.
+        sudo nohup setsid bash -c '
+          last=""
+          while :; do
+            now=$(ss -Htanup "( sport = :80 or sport = :443 )" 2>/dev/null | sort)
+            if [ "$now" != "$last" ]; then
+              { echo "--- $(date -u +%H:%M:%S.%N | cut -c1-12)"; echo "${now:-(none)}"; } >> "$0"
+              last=$now
+            fi
+            sleep 0.2
+          done
+        ' "$log" >/dev/null 2>&1 &

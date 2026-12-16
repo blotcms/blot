@@ -48,7 +48,7 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/reserve-ports
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -273,3 +273,7 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose -f "$E2E_COMPOSE_FILE" down -v || true
+
+      - name: Port watch log
+        if: failure()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true

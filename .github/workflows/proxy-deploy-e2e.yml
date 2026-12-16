@@ -89,7 +89,7 @@ jobs:
       UNIT_BROKEN: c.test/blot-unit:e2e
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/reserve-ports
+      - uses: ./.github/actions/watch-ports
 
       # Before any listener exists: the kernel reads the setting when a reuseport
       # group is created (the first proxy to bind :443), so setting it later, as
@@ -347,6 +347,10 @@ jobs:
           echo "=== $PROXY_LOG_DIR/error.log (tail) ==="
           sudo tail -n 100 "$PROXY_LOG_DIR/error.log" 2>&1 || true
 
+      - name: Port watch log
+        if: failure()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
+
   # blue-green.sh between two unit images, as every deploy does it (see
   # proxy/deploy/e2e/swap-load.sh): A -> B, B -> A (the rollback), A -> B again
   # and B -> A, each replacing blot-blue and then blot-green while a load
@@ -372,7 +376,7 @@ jobs:
       IMAGE_B: b.test/blot-unit-sl:e2e
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/reserve-ports
+      - uses: ./.github/actions/watch-ports
 
       # Before any listener exists: the kernel reads the setting when a reuseport
       # group is created (the first proxy to bind :443), so setting it later, as
@@ -441,3 +445,7 @@ jobs:
           for f in "$E2E_ROOT"/swap-load/*.log "$E2E_ROOT"/swap-load/*.err; do
             echo "=== $f ==="; tail -n 40 "$f" 2>&1 || true
           done
+
+      - name: Port watch log
+        if: failure()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
