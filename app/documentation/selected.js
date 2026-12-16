@@ -1,4 +1,4 @@
-const titleFromSlug = require("../helper/titleFromSlug");
+const titleFromSlug = require("./titleFromSlug");
 
 const TITLES = {
   how: "Documentation",

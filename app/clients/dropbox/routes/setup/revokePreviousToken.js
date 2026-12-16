@@ -1,5 +1,5 @@
 const config = require("../../../../config");
-const fetch = require("node-fetch");
+const fetch = require("../../util/fetch");
 const { Dropbox } = require("dropbox");
 const database = require("../../database");
 

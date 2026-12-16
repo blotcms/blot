@@ -245,7 +245,37 @@ async function waitForUpstream(timeoutMs = 60000) {
     );
   }
 
-  // 6c. Saving a setting works and publishes: change the blog's title through
+  // 6c. A real seeded blog renders through the proxy on its own vhost, and the
+  //     proxy cache engages for blog traffic (MISS then HIT). Before the title
+  //     is saved (6d): saving it purges the blog's host in the background
+  //     (models/blog/flushCache.js), and a purge that lands during the first
+  //     request or between the two voids the cached page, so the second would
+  //     be a MISS. Purges are per host, so no other page of the blog escapes it.
+  const blogOpts = { headers: { Host: BLOG_HOST } };
+  const blog1 = await request("/", blogOpts);
+  check(
+    "GET / on the blog host returns 200",
+    blog1.status === 200,
+    "got " + blog1.status + " location " + blog1.headers.location
+  );
+  check(
+    "blog page contains the seeded post title",
+    blog1.body.includes(BLOG_TITLE),
+    "title not found in body"
+  );
+  check(
+    "first blog hit is a cache MISS",
+    (blog1.headers["blot-cache"] || "").toUpperCase() === "MISS",
+    "Blot-Cache: " + blog1.headers["blot-cache"]
+  );
+  const blog2 = await request("/", blogOpts);
+  check(
+    "second blog hit is a cache HIT",
+    (blog2.headers["blot-cache"] || "").toUpperCase() === "HIT",
+    "Blot-Cache: " + blog2.headers["blot-cache"]
+  );
+
+  // 6d. Saving a setting works and publishes: change the blog's title through
   //     the dashboard form and read it back (the blog itself is checked below).
   const newTitle = "E2E title " + Date.now();
   const saved = await request(`/sites/${handle}/title`, {
@@ -301,32 +331,7 @@ async function waitForUpstream(timeoutMs = 60000) {
   }
   check("GET /.git/config on a blog host is blocked", gitBlocked, gitDetail);
 
-  // 9. A real seeded blog renders through the proxy on its own vhost, and the
-  //    proxy cache engages for blog traffic (MISS then HIT).
-  const blogOpts = { headers: { Host: BLOG_HOST } };
-  const blog1 = await request("/", blogOpts);
-  check(
-    "GET / on the blog host returns 200",
-    blog1.status === 200,
-    "got " + blog1.status + " location " + blog1.headers.location
-  );
-  check(
-    "blog page contains the seeded post title",
-    blog1.body.includes(BLOG_TITLE),
-    "title not found in body"
-  );
-  check(
-    "first blog hit is a cache MISS",
-    (blog1.headers["blot-cache"] || "").toUpperCase() === "MISS",
-    "Blot-Cache: " + blog1.headers["blot-cache"]
-  );
-  const blog2 = await request("/", blogOpts);
-  check(
-    "second blog hit is a cache HIT",
-    (blog2.headers["blot-cache"] || "").toUpperCase() === "HIT",
-    "Blot-Cache: " + blog2.headers["blot-cache"]
-  );
-  // The saved title (6c) is on the published blog. Its pages carry the title in
+  // The saved title (6d) is on the published blog. Its pages carry the title in
   // their meta tags; the proxy cache entry for the old page is purged in the
   // background, so poll briefly. After the MISS/HIT checks, which need the
   // blog's first request to be theirs.
