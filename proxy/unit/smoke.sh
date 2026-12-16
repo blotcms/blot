@@ -50,7 +50,7 @@ wait_for() {
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 
-docker run -d --name "$NAME" --network host \
+docker run -d --name "$NAME" --network host -e PROXY_LISTEN_ADDRESSES \
   -e BLOT_UNIT=blue \
   -e BLOT_HOST=blot.im \
   -e BLOT_REDIS_HOST=127.0.0.1 \

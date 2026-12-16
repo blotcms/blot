@@ -82,6 +82,9 @@ services:
       PROXY_UNIT_WORKER: "127.0.0.1:8089"
       PROXY_PEER_MAIN: "127.0.0.1:8088"
       PROXY_PEER_WORKER: "127.0.0.1:8088"
+      # :443 at these addresses only (proxy/render-config.sh); CI sets it
+      # (.github/actions/watch-ports), empty elsewhere means every address
+      PROXY_LISTEN_ADDRESSES: ${PROXY_LISTEN_ADDRESSES:-}
     # Persistent volumes for the proxy cache and the lua-resty-auto-ssl /
     # dehydrated working files, so recreating the container does not
     # cold-start the cache or lose issuance state. entrypoint.sh chowns both

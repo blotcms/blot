@@ -62,6 +62,9 @@ PROXY_PEER_MAIN=127.0.0.1:8088
 PROXY_PEER_WORKER=127.0.0.1:8088
 EOF
 [ -z "${E2E_UPSTREAMS_FROM_ENV:-}" ] || echo "E2E_UPSTREAMS_FROM_ENV=1" >> "$PROXY_ENV_FILE"
+# :443 at these addresses only (proxy/render-config.sh), as the workflow sets
+# it (.github/actions/watch-ports)
+[ -z "${PROXY_LISTEN_ADDRESSES:-}" ] || echo "PROXY_LISTEN_ADDRESSES=$PROXY_LISTEN_ADDRESSES" >> "$PROXY_ENV_FILE"
 
 # A second env file, identical except for PROXY_PRIVATE_IP, for the
 # deterministic forced-failure scenarios in the workflow: 198.51.100.7 is

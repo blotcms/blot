@@ -20,6 +20,9 @@
 #   PROXY_PEER_MAIN        the other unit's main process, as backup
 #   PROXY_PEER_WORKER      the other unit's worker child, as backup
 #
+# PROXY_LISTEN_ADDRESSES (CI only) listens on :443 at those addresses instead of
+# every address; see below.
+#
 # PROXY_FETCH_CDN_IPS=false skips fetching the Bunny edge list at start and
 # uses the list baked into the image.
 set -euo pipefail
@@ -56,6 +59,36 @@ vars=""
 for name in "${names[@]}"; do vars+="\${$name} "; done
 
 envsubst "$vars" < "$TEMPLATE" > "$CONF_DIR/nginx.conf"
+
+# PROXY_LISTEN_ADDRESSES (CI only; unset in production, which renders the same
+# as ever): space-separated IPv4 addresses (IPv6 in brackets) to listen on for
+# TCP and UDP :443 instead of every address. Each `listen 443 ...;` becomes one
+# `listen ADDRESS:443 ...;` per address, in every server, since nginx routes a
+# connection on a specific address only to the servers listening on it. Some
+# GitHub runners have a process listening on 127.0.0.2:443 before the job
+# starts, and Linux then refuses a bind to 0.0.0.0:443 ("Address in use").
+if [[ -n "${PROXY_LISTEN_ADDRESSES:-}" ]]; then
+  for address in $PROXY_LISTEN_ADDRESSES; do
+    if ! [[ "$address" =~ ^[0-9.]+$ || "$address" =~ ^\[[0-9a-fA-F:.]+\]$ ]]; then
+      echo "render-config: '$address' in PROXY_LISTEN_ADDRESSES is not an IPv4 or [IPv6] address" >&2
+      exit 1
+    fi
+  done
+  awk -v addresses="$PROXY_LISTEN_ADDRESSES" '
+    /^[[:space:]]*listen 443[ ;]/ {
+      n = split(addresses, a, " ")
+      for (i = 1; i <= n; i++) {
+        line = $0
+        sub(/listen 443/, "listen " a[i] ":443", line)
+        print line
+      }
+      next
+    }
+    { print }
+  ' "$CONF_DIR/nginx.conf" > "$CONF_DIR/nginx.conf.listen"
+  mv "$CONF_DIR/nginx.conf.listen" "$CONF_DIR/nginx.conf"
+  echo "render-config: listening on :443 at $PROXY_LISTEN_ADDRESSES only"
+fi
 
 if grep -q '\${PROXY_' "$CONF_DIR/nginx.conf"; then
   echo "render-config: unsubstituted placeholders left in nginx.conf:" >&2

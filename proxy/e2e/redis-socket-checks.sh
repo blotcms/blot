@@ -140,7 +140,7 @@ make_cert wildcard-c
 put_cert wildcard-a
 
 docker volume create "$VOLUME" >/dev/null
-docker run -d --name "$PROXY" --network host --cap-add SYS_NICE \
+docker run -d --name "$PROXY" --network host --cap-add SYS_NICE -e PROXY_LISTEN_ADDRESSES \
   -e BLOT_HOST=localhost \
   -e PROXY_UNIT_MAIN=127.0.0.1:8090 -e PROXY_UNIT_WORKER=127.0.0.1:8089 \
   -e PROXY_PEER_MAIN=127.0.0.1:8088 -e PROXY_PEER_WORKER=127.0.0.1:8088 \
