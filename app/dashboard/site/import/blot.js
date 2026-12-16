@@ -222,4 +222,3 @@ Importer.post("/blot/:uploadID/restore", async function (req, res, next) {
 });
 
 module.exports = Importer;
-module.exports.CLIENT_NAMES = CLIENT_NAMES;

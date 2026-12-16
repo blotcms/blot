@@ -228,4 +228,3 @@ module.exports = RestartPaypal;
 module.exports.canRestart = canRestart;
 module.exports.planFor = planFor;
 module.exports.startFor = startFor;
-module.exports.startsInTime = startsInTime;

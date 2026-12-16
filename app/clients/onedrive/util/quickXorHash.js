@@ -65,4 +65,4 @@ function ofFile(path) {
   return ofStream(fs.createReadStream(path));
 }
 
-module.exports = { QuickXorHash, ofBuffer, ofStream, ofFile };
+module.exports = { QuickXorHash, ofBuffer, ofFile };

@@ -690,7 +690,6 @@ module.exports = {
   readConflicts,
   readSkipped,
   manifest,
-  survey,
   PlaceError,
   MARKER,
 };
