@@ -14,6 +14,7 @@ module.exports = [
       "app/views-built/**",
       "coverage/**",
       ".nyc_output/**",
+      ".v8-coverage/**",
       ".benchmarks/**",
       // Mustache templates that only become JavaScript once rendered
       "app/templates/source/**",
