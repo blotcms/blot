@@ -5,6 +5,7 @@ describe("storage/assets serve", function () {
   const s3 = require("../s3");
   const config = require("../../config");
   const express = require("express");
+  const fetch = require("node-fetch");
   const { PutObjectCommand } = require("@aws-sdk/client-s3");
   const useBucket = require("./minio");
 

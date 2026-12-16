@@ -9,7 +9,7 @@ const limiter = new Bottleneck({
 
 // fetch rejects with just "fetch failed" for a network error; the cause
 // carries its code (ECONNREFUSED, ECONNRESET, ENOTFOUND)
-const describe = (error) =>
+const describeError = (error) =>
   error.cause && error.cause.code
     ? `${error.message} (${error.cause.code})`
     : error.message;
@@ -88,7 +88,7 @@ const fetchWithRetriesAndTimeout = async (url, options = {}) => {
         );
       } else {
         console.error(
-          `Request failed: ${url} ${describe(error)} (attempt ${attempt}/${retries})`
+          `Request failed: ${url} ${describeError(error)} (attempt ${attempt}/${retries})`
         );
 
         if (options && options.headers && options.headers.blogID) {
@@ -116,7 +116,7 @@ const fetchWithRetriesAndTimeout = async (url, options = {}) => {
       // If all retries fail, throw the error
       if (attempt === retries) {
         throw new Error(
-          `Request failed after ${retries} retries: ${describe(error)} ${url}`,
+          `Request failed after ${retries} retries: ${describeError(error)} ${url}`,
           { cause: error }
         );
       }
