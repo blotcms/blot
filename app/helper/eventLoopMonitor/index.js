@@ -1,7 +1,7 @@
 const { monitorEventLoopDelay } = require("perf_hooks");
 const { Worker } = require("worker_threads");
 const path = require("path");
-const clfdate = require("./clfdate");
+const clfdate = require("../clfdate");
 
 // Logs when this process's event loop is blocked. A blocked loop delays
 // every request, and it also starves the folder-lock heartbeat

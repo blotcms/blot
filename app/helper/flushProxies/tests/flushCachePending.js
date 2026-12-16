@@ -1,5 +1,5 @@
 describe("flushCachePending", function () {
-  const client = require("../../models/client");
+  const client = require("../../../models/client");
   const flushCachePending = require("../flushCachePending");
 
   const target = "http://proxy-under-test.invalid:80";
