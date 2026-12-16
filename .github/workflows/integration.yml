@@ -95,6 +95,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -259,12 +260,17 @@ jobs:
         if: always()
         run: docker logs proxy || true
 
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
+
   # Both start their own containers on their own ports from the built image;
   # they need nothing from proxy-behaviour's containers.
   proxy-matrix:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -290,11 +296,16 @@ jobs:
       - name: Request matrix
         run: node proxy/e2e/request-matrix.js
 
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
+
   proxy-parity:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -323,6 +334,10 @@ jobs:
           git fetch --no-tags --depth=1 origin '+refs/heads/master:refs/remotes/origin/master'
           node proxy/e2e/parity-checks.js
 
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
+
   # On-demand certificate issuance for custom domains, end to end, against a
   # Pebble ACME test server (no public DNS or rate limits). Also asserts the
   # issued cert survives recreating the proxy container (persistence).
@@ -332,6 +347,7 @@ jobs:
       TEST_DOMAIN: cert-test.example
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -631,6 +647,10 @@ jobs:
           docker rm -f proxy proxy-sock pebble challtestsrv stub redis redis-sock 2>/dev/null || true
           docker volume rm blot-acme-storage blot-acme-socket 2>/dev/null || true
 
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
+
   # A blue/green handover: two proxy containers share :80/:443 via SO_REUSEPORT
   # on `--network host`; stopping the first one with a drain timeout must not
   # drop a single request.
@@ -638,6 +658,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/watch-ports
 
       - id: versions
         uses: ./.github/actions/versions
@@ -774,3 +795,7 @@ jobs:
       - name: Tear down
         if: always()
         run: docker rm -f zd-a zd-b stub f2b-proxy f2b-stub 2>/dev/null || true
+
+      - name: Port watch log
+        if: always()
+        run: cat "$RUNNER_TEMP/port-watch.log" || true
