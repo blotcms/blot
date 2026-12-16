@@ -145,7 +145,12 @@ describe("saving a site's domain", function () {
     });
 
     it("clears an earlier warning", async function () {
-      session[this.blog.id + ":domainWarning"] = { hostname: this.domain };
+      // as verify.js stores one: a refused domain always carries the
+      // nameservers it found, which the page reads
+      session[this.blog.id + ":domainWarning"] = {
+        hostname: this.domain,
+        nameservers: [],
+      };
       session[this.blog.id + ":domainError"] = { hostname: this.domain };
 
       await post(this.blog.id, { domain: this.domain });
@@ -277,7 +282,12 @@ describe("saving a site's domain", function () {
 
     it("removes the domain when it is emptied, and frees it", async function () {
       await post(this.blog.id, { domain: this.domain });
-      session[this.blog.id + ":domainWarning"] = { hostname: this.domain };
+      // as verify.js stores one: a refused domain always carries the
+      // nameservers it found, which the page reads
+      session[this.blog.id + ":domainWarning"] = {
+        hostname: this.domain,
+        nameservers: [],
+      };
 
       const result = await post(this.blog.id, { domain: "  " });
 
