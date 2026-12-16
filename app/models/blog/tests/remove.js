@@ -75,6 +75,26 @@ describe("Blog.remove", function () {
     await remove(this.blog.id);
   });
 
+  it("removes a blog with more keys than one batch deletes", async function () {
+    const client = require("../../client");
+    const count = remove.UNLINK_SIZE * 2 + 10;
+    const multi = client.multi();
+    const unlink = spyOn(client, "unlink").and.callThrough();
+
+    for (let i = 0; i < count; i++)
+      multi.set("blog:" + this.blog.id + ":extra:" + i, "x");
+    await multi.exec();
+
+    await remove(this.blog.id);
+
+    expect(await redisSearch(this.blog.id)).toEqual([]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
+    expect(unlink.calls.count()).toBeGreaterThan(2);
+    unlink.calls.allArgs().forEach(function ([keys]) {
+      expect(keys.length).toBeLessThanOrEqual(remove.UNLINK_SIZE);
+    });
+  });
+
   it("removes a blog from list of all blogs", async function () {
     const blog = await remove(this.blog.id);
 
@@ -109,6 +129,28 @@ describe("Blog.remove", function () {
     // A holder the seize took the lock from still finds it seized
     expect(await folderLock.wasSeized(blogID)).toBe(true);
     await client.del(folderLock.seizedKey(blogID));
+  });
+
+  it("disconnects a disabled blog's client without enabling it", async function () {
+    const Blog = require("../index");
+    const clients = require("../../../clients");
+    const set = require("../set");
+    const seen = [];
+    const disconnect = clients.git.disconnect;
+
+    await set(this.blog.id, { client: "git", isDisabled: true });
+
+    spyOn(clients.git, "disconnect").and.callFake(async function (blogID) {
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+      await disconnect(blogID);
+      seen.push((await Blog.get({ id: blogID })).isDisabled);
+    });
+
+    await remove(this.blog.id);
+
+    expect(clients.git.disconnect).toHaveBeenCalledWith(this.blog.id);
+    expect(seen).toEqual([true, true]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
   });
 
   describe("templates", function () {

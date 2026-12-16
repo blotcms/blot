@@ -37,6 +37,10 @@
   <div class="center">
     <div class="steps steps-progress icloud-steps">
       {{^setup.linked}}
+      {{#setup.unavailable}}
+      <p class="error">iCloud setup isn’t working at the moment. Please try again later.</p>
+      {{/setup.unavailable}}
+      {{^setup.unavailable}}
       <ol>
 
         <li data-step="create">
@@ -107,6 +111,7 @@
         </li>
 
       </ol>
+      {{/setup.unavailable}}
       {{/setup.linked}}
 
       {{#setup.linked}}
