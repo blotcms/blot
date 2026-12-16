@@ -9,14 +9,14 @@
 // Safe to run again with the same arguments: it finishes a transfer that was
 // cut off.
 
-var Blog = require("models/blog");
-var User = require("models/user");
+const Blog = require("models/blog");
+const User = require("models/user");
 
-var getUser = require("../get/user");
-var getBlog = require("../get/blog");
+const getUser = require("../get/user");
+const getBlog = require("../get/blog");
 
-var blogIdentifier = process.argv[2];
-var userIdentifier = process.argv[3];
+const blogIdentifier = process.argv[2];
+const userIdentifier = process.argv[3];
 
 async function main() {
   if (!blogIdentifier || !userIdentifier)
@@ -24,21 +24,21 @@ async function main() {
       "Usage: change-ownership-of-blog.js <site> <user to move it to>"
     );
 
-  var { blog } = await getBlog(blogIdentifier);
+  const { blog } = await getBlog(blogIdentifier);
   if (!blog) throw new Error("No blog with identifier " + blogIdentifier);
 
-  var { user: newOwner } = await getUser(userIdentifier);
+  const { user: newOwner } = await getUser(userIdentifier);
   if (!newOwner) throw new Error("No user with identifier " + userIdentifier);
 
-  var result = await Blog.transfer(blog.id, newOwner.uid);
+  const result = await Blog.transfer(blog.id, newOwner.uid);
 
   if (result.from === result.to) {
     console.log(blog.id, "already belongs to", newOwner.email);
     return;
   }
 
-  var from = await User.getById(result.from);
-  var to = await User.getById(result.to);
+  const from = await User.getById(result.from);
+  const to = await User.getById(result.to);
 
   console.log("Moved", blog.id, "from", from && from.email, "to", to.email);
 
@@ -49,9 +49,9 @@ async function main() {
       "folder was disconnected, and posts from files Blot could not download went with it."
     );
 
-  var subscription = to.subscription || {};
-  var paypal = to.paypal || {};
-  var paidFor = subscription.status
+  const subscription = to.subscription || {};
+  const paypal = to.paypal || {};
+  const paidFor = subscription.status
     ? parseInt(subscription.quantity, 10) || 0
     : parseInt(paypal.quantity, 10) || 0;
 

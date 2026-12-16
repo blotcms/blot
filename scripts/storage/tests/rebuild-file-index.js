@@ -1,7 +1,7 @@
 describe("scripts/storage/rebuild-file-index", function () {
-  var folder = require("storage/folder");
-  var File = require("models/file");
-  var { rebuild, count } = require("../rebuild-file-index");
+  const folder = require("storage/folder");
+  const File = require("models/file");
+  const { rebuild, count } = require("../rebuild-file-index");
 
   global.test.blog();
 
@@ -9,7 +9,7 @@ describe("scripts/storage/rebuild-file-index", function () {
     await folder.write(this.blog.id, "/a.txt", "a");
     await folder.write(this.blog.id, "/posts/b.md", "# B");
 
-    var counts = await count(this.blog.id, { hash: false });
+    const counts = await count(this.blog.id, { hash: false });
 
     expect(counts.files).toEqual(2);
     expect(counts.dirs).toEqual(1);
@@ -20,12 +20,14 @@ describe("scripts/storage/rebuild-file-index", function () {
   it("rebuilds a lost index from the bucket", async function () {
     await folder.write(this.blog.id, "/a.txt", "a");
     await folder.write(this.blog.id, "/posts/b.md", "# B");
-    var before = await folder.stat(this.blog.id, "/posts/b.md", { sha1: true });
+    const before = await folder.stat(this.blog.id, "/posts/b.md", {
+      sha1: true,
+    });
 
     await File.removeAll(this.blog.id);
     expect(await folder.exists(this.blog.id, "/a.txt")).toBe(false);
 
-    var result = await rebuild(this.blog.id, { hash: true });
+    const result = await rebuild(this.blog.id, { hash: true });
 
     expect(result.files).toEqual(2);
     expect(await folder.exists(this.blog.id, "/a.txt")).toBe(true);

@@ -1,11 +1,11 @@
-var moment = require("moment");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
-var overdueSince = require("./overdueSince");
-var providerCheck = require("./providerCheck");
-var getById = require("./getById");
-var key = require("./key");
-var client = require("models/client");
-var deletionWarning = require("./deletionWarning");
+const moment = require("moment");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
+const overdueSince = require("./overdueSince");
+const providerCheck = require("./providerCheck");
+const getById = require("./getById");
+const key = require("./key");
+const client = require("models/client");
+const deletionWarning = require("./deletionWarning");
 
 // True when Stripe reports the subscription's collection is paused (e.g. an
 // admin paused it by hand on Stripe to keep a site around without billing
@@ -27,17 +27,17 @@ async function overdueFor(user) {
     return { overdue: false, startedAt: null, phase: null };
   }
 
-  var invoice = await overdueSince.openInvoice(user);
+  const invoice = await overdueSince.openInvoice(user);
 
   // The first missed PayPal payment of this episode, as Blot stored it.
   // Required here: paypalOverdue loads the email module.
-  var paypalOverdue = require("./paypalOverdue");
-  var missed = paypalOverdue.episode(user);
-  var paypalStartedAt = missed
+  const paypalOverdue = require("./paypalOverdue");
+  const missed = paypalOverdue.episode(user);
+  const paypalStartedAt = missed
     ? await paypalOverdue.episodeStart(user.uid, missed, false)
     : null;
 
-  var details = subscriptionLifecycle.overdueDetails(
+  const details = subscriptionLifecycle.overdueDetails(
     user,
     Date.now(),
     invoice && invoice.overdueAt * 1000,
@@ -55,7 +55,7 @@ async function overdueFor(user) {
 function removalCandidate(user, overdue) {
   if (isPaused(user)) return null;
 
-  var details = subscriptionLifecycle.cancellationDetails(user);
+  const details = subscriptionLifecycle.cancellationDetails(user);
 
   if (
     details.cancelled &&
@@ -103,7 +103,7 @@ function deletionDueAt(user, overdue) {
   if (overdue && overdue.overdue)
     return subscriptionLifecycle.overdueSchedule(overdue.startedAt).deletesAt;
 
-  var details = subscriptionLifecycle.cancellationDetails(user);
+  const details = subscriptionLifecycle.cancellationDetails(user);
 
   if (details.cancelled && details.periodEnded && details.periodEndedAt)
     return details.periodEndedAt + subscriptionLifecycle.ONE_MONTH_MS;
@@ -124,11 +124,11 @@ async function warnOfDeletion(user, overdue, now) {
 
   if (!user || !user.isDisabled) return null;
 
-  var dueAt = deletionDueAt(user, overdue);
+  const dueAt = deletionDueAt(user, overdue);
 
   if (!dueAt || !(await deletionWarning.due(user.uid, dueAt, now))) return null;
 
-  var reason = await module.exports.providerCheck(
+  const reason = await module.exports.providerCheck(
     user,
     overdue && overdue.overdue
       ? { reason: "overdue", provider: overdue.provider || null }
@@ -167,8 +167,8 @@ async function unfinished() {
 // ahead, or { keep: reason } to leave the account alone. Rejects when a
 // provider can't be reached.
 async function confirmRemoval(uid) {
-  var user = await getById(uid);
-  var resuming = await client.sIsMember(key.removing, uid);
+  const user = await getById(uid);
+  const resuming = await client.sIsMember(key.removing, uid);
 
   if (!user) {
     if (resuming) await client.sRem(key.removing, uid);
@@ -185,7 +185,7 @@ async function confirmRemoval(uid) {
   if (resuming) {
     if (isPaused(user)) return { keep: "the subscription is paused" };
 
-    var resumeReason = await module.exports.providerCheck(user, {
+    const resumeReason = await module.exports.providerCheck(user, {
       reason: "resuming",
     });
 
@@ -194,20 +194,20 @@ async function confirmRemoval(uid) {
     return { user: user, description: "finishing a removal cut short" };
   }
 
-  var overdue = await module.exports.overdueFor(user);
-  var candidate = removalCandidate(user, overdue);
+  const overdue = await module.exports.overdueFor(user);
+  const candidate = removalCandidate(user, overdue);
 
   if (!candidate) return { keep: "no longer due for removal" };
 
   // Never without the warning, and never before the date it gave
-  var held = await deletionWarning.holdReason(
+  const held = await deletionWarning.holdReason(
     uid,
     deletionDueAt(user, overdue)
   );
 
   if (held) return { keep: held };
 
-  var reason = await module.exports.providerCheck(user, candidate);
+  const reason = await module.exports.providerCheck(user, candidate);
 
   if (reason) return { keep: reason };
 
@@ -227,12 +227,12 @@ async function confirmRemoval(uid) {
 async function deleteAccount(user) {
   // Required here rather than at the top: the dashboard module loads
   // models/user, which this file must not depend on at load time.
-  var Delete = require("dashboard/account/delete");
+  const Delete = require("dashboard/account/delete");
 
   // deleteSubscription calls ensureIssueDeletionRefund, which returns at
   // once when this flag is set
-  var req = { user: user, issueDeletionRefundHandled: true };
-  var res = {};
+  const req = { user: user, issueDeletionRefundHandled: true };
+  const res = {};
 
   await client.sAdd(key.removing, user.uid);
 

@@ -1,11 +1,11 @@
 describe("resolve", function () {
-  var resolve = require("../resolve");
+  const resolve = require("../resolve");
 
   // tests for resolve
 
   function should_resolve_to(input) {
     it("should resolve to " + input.path, function () {
-      var result = resolve(input.path, input.src);
+      const result = resolve(input.path, input.src);
       expect(result).toEqual(input.result);
     });
   }

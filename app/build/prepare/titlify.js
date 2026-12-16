@@ -1,9 +1,9 @@
-var basename = require("path").basename;
-var fromPath = require("./dateStamp/fromPath");
+const basename = require("path").basename;
+const fromPath = require("./dateStamp/fromPath");
 
 function titlify(path) {
-  var name, nameWithoutExtension, title;
-  var hasDate = fromPath(path);
+  let name, nameWithoutExtension, title;
+  const hasDate = fromPath(path);
 
   // Otherwise basename doesn't work right?
   if (path[0] !== "/") path = "/" + path;

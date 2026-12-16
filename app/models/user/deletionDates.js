@@ -1,5 +1,5 @@
-var prettyDate = require("helper/prettyDate");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
+const prettyDate = require("helper/prettyDate");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
 
 // Required when used, so the warning's email module isn't loaded with
 // models/user, which loads this file
@@ -7,7 +7,7 @@ function deletionWarning() {
   return require("./deletionWarning");
 }
 
-var DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A date already past is shown as today, since the daily lifecycle run acts
 // on its next pass. Except on an account that has closed: that says when.
@@ -18,11 +18,11 @@ var DAY_MS = 24 * 60 * 60 * 1000;
 // Once the customer has been warned of this deletion, the date the warning
 // gave, which Blot keeps to.
 function pretty(schedule, now, closed, warning, closesNotBefore) {
-  var closesAt = closed
+  const closesAt = closed
     ? schedule.closesAt
     : Math.max(schedule.closesAt, now, closesNotBefore || 0);
 
-  var deletesAt = Math.max(schedule.deletesAt, now);
+  let deletesAt = Math.max(schedule.deletesAt, now);
 
   if (warning && deletionWarning().matches(warning, schedule.deletesAt, now))
     deletesAt = Math.max(deletesAt, warning.deleteAfter);
@@ -44,7 +44,7 @@ function pretty(schedule, now, closed, warning, closesNotBefore) {
 function cancelled(user, now, warning) {
   now = now || Date.now();
 
-  var schedule = subscriptionLifecycle.cancelledSchedule(user, now);
+  const schedule = subscriptionLifecycle.cancelledSchedule(user, now);
 
   return schedule
     ? pretty(schedule, now, Boolean(user.isDisabled), warning)

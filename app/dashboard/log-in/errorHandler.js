@@ -1,4 +1,4 @@
-var LogInError = require("./logInError");
+const LogInError = require("./logInError");
 
 module.exports = function errorHandler(err, req, res, next) {
   if (!(err instanceof LogInError)) {

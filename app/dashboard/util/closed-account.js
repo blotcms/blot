@@ -1,15 +1,15 @@
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
 
 // Where a closed account lands: its deletion date, a way to restart, an
 // export link for each site, and a way to delete the account now
-var PAGE = "/sites/account/export";
+const PAGE = "/sites/account/export";
 
 // A site's export, which every account Blot will delete must be able to
 // reach until it is deleted, whether it closed or fell overdue
-var EXPORT = /^\/sites\/[^/]+\/(settings\/)?export(\/|$)/;
+const EXPORT = /^\/sites\/[^/]+\/(settings\/)?export(\/|$)/;
 
 // The rest of the dashboard a closed account may still use
-var ALLOWED = [
+const ALLOWED = [
   /^\/sites\/account\/export\/?$/,
   /^\/sites\/account\/subscription\/(restart|create|delete)(\/|$)/,
   /^\/sites\/account\/log-out\/?$/,
@@ -29,13 +29,13 @@ function isClosed(user) {
   if (!user || !user.isDisabled) return false;
   if (user.subscription && user.subscription.pause_collection) return false;
 
-  var details = subscriptionLifecycle.cancellationDetails(user);
+  const details = subscriptionLifecycle.cancellationDetails(user);
 
   return Boolean(details.cancelled && details.periodEnded);
 }
 
 function allows(req) {
-  var path = pathOf(req);
+  const path = pathOf(req);
   return ALLOWED.some(function (pattern) {
     return pattern.test(path);
   });

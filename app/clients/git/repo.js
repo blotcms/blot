@@ -6,14 +6,14 @@
 // The repository is in the git store (store/, served/), under <blogID>/git/
 // in the storage bucket, keyed by the blog's ID: a change of handle moves
 // nothing.
-var lock = require("helper/lock");
-var clfdate = require("helper/clfdate");
-var treePath = require("./store/commit").treePath;
+const lock = require("helper/lock");
+const clfdate = require("helper/clfdate");
+const treePath = require("./store/commit").treePath;
 
 // Set with onPush
-var pushed = function () {};
-var prepare = null;
-var abandon = null;
+let pushed = function () {};
+let prepare = null;
+let abandon = null;
 
 // The short lock on a blog's refs. It is held to move refs, by a push which
 // has already been received and checked, by Blot's own commit and by a
@@ -66,10 +66,10 @@ function receiveHooks(blogID) {
 // Resolves to whether the blog has a repository in the store: one which
 // is not empty. A failure to read the store is passed on.
 async function exists(blogID) {
-  var manifest = require("./store/manifest");
-  var store = require("./served/context").storeFor(blogID);
+  const manifest = require("./store/manifest");
+  const store = require("./served/context").storeFor(blogID);
 
-  var current = await manifest.read(store);
+  const current = await manifest.read(store);
 
   return !manifest.isEmpty(current);
 }
@@ -115,7 +115,7 @@ function onPush(callback, options) {
 // rejects: a failure is logged, and the monthly orphan sweep deletes what is
 // left.
 async function remove(blogID) {
-  var removeBlog;
+  let removeBlog;
 
   try {
     removeBlog = require("./served/remove").removeBlog;
@@ -166,7 +166,7 @@ async function commitMany(blogID, files, options = {}) {
     throw new Error("commitMany needs a list of files");
 
   // Before anything is touched
-  for (var file of files) {
+  for (const file of files) {
     treePath(file.path);
     if (typeof file.sourcePath !== "string" || !file.sourcePath)
       throw new Error("Each file needs a sourcePath: " + file.path);
@@ -181,20 +181,20 @@ async function commitMany(blogID, files, options = {}) {
 // but the blog folder compares paths in any case and unicode form, and would
 // refuse it part way through
 function checkNoConflicts(files) {
-  var seen = new Map();
-  var folders = new Set();
+  const seen = new Map();
+  const folders = new Set();
 
-  for (var file of files) {
-    var exact = treePath(file.path).join("/");
-    var parts = exact.toLowerCase().split("/");
-    var key = parts.join("/");
+  for (const file of files) {
+    const exact = treePath(file.path).join("/");
+    const parts = exact.toLowerCase().split("/");
+    const key = parts.join("/");
 
     // The same path twice is fine: the later one wins
     if (folders.has(key) || (seen.has(key) && seen.get(key) !== exact))
       throw conflict(file.path);
 
-    for (var i = 1; i < parts.length; i++) {
-      var above = parts.slice(0, i).join("/");
+    for (let i = 1; i < parts.length; i++) {
+      const above = parts.slice(0, i).join("/");
       if (seen.has(above)) throw conflict(file.path);
       folders.add(above);
     }

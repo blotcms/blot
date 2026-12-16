@@ -1,6 +1,6 @@
 // Taken from https://codereview.stackexchange.com/questions/90349/changing-number-to-words-in-javascript
 
-var ONE_TO_NINETEEN = [
+const ONE_TO_NINETEEN = [
   "one",
   "two",
   "three",
@@ -22,7 +22,7 @@ var ONE_TO_NINETEEN = [
   "nineteen",
 ];
 
-var TENS = [
+const TENS = [
   "ten",
   "twenty",
   "thirty",
@@ -34,7 +34,7 @@ var TENS = [
   "ninety",
 ];
 
-var SCALES = ["thousand", "million", "billion", "trillion"];
+const SCALES = ["thousand", "million", "billion", "trillion"];
 
 // helper function for use with Array.filter
 function isTruthy(item) {
@@ -43,7 +43,7 @@ function isTruthy(item) {
 
 // convert a number into "chunks" of 0-999
 function chunk(number) {
-  var thousands = [];
+  const thousands = [];
 
   while (number > 0) {
     thousands.push(number % 1000);
@@ -55,7 +55,7 @@ function chunk(number) {
 
 // translate a number from 1-999 into English
 function inEnglish(number) {
-  var hundreds,
+  let hundreds,
     tens,
     ones,
     words = [];
@@ -84,7 +84,7 @@ function inEnglish(number) {
 
 // append the word for a scale. Made for use with Array.map
 function appendScale(chunk, exp) {
-  var scale;
+  let scale;
   if (!chunk) {
     return null;
   }

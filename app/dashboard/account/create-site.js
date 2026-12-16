@@ -1,18 +1,18 @@
-var Express = require("express");
-var CreateBlog = new Express.Router();
-var Blog = require("models/blog");
-var prettyPrice = require("helper/prettyPrice");
-var plans = require("models/plans");
-var config = require("config");
+const Express = require("express");
+const CreateBlog = new Express.Router();
+const Blog = require("models/blog");
+const prettyPrice = require("helper/prettyPrice");
+const plans = require("models/plans");
+const config = require("config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
-var sandboxFetch = require("sandbox/fetch");
-var stripe = require("helper/stripe");
-var User = require("models/user");
-var Template = require("models/template");
-var Email = require("helper/email");
-var ERR = "Could not change your subscription.";
-var updatePayPalSubscription =
+const sandboxFetch = require("sandbox/fetch");
+const stripe = require("helper/stripe");
+const User = require("models/user");
+const Template = require("models/template");
+const Email = require("helper/email");
+const ERR = "Could not change your subscription.";
+const updatePayPalSubscription =
   require("dashboard/webhooks/paypal_webhook").updateSubscription;
 
 const randomChars = require("./util/randomChars");
@@ -369,24 +369,27 @@ function describeCost(req, res, next) {
 // PayPal charges for the site from the next bill, so it has no today.
 // restart: a Stripe subscription set to cancel, which a new site restarts.
 function costOf(user) {
-  var subscription = user.subscription || {};
-  var stripePlan = subscription.status
+  const subscription = user.subscription || {};
+  const stripePlan = subscription.status
     ? plans.fromSubscription(subscription)
     : null;
-  var paypalPlan =
+  const paypalPlan =
     !subscription.status && user.paypal && user.paypal.status
       ? plans.fromPaypal(user.paypal.plan_id)
       : null;
-  var plan = stripePlan || paypalPlan;
+  const plan = stripePlan || paypalPlan;
 
   if (!plan) return { quote: "none" };
 
-  var paidFor = stripePlan
+  const paidFor = stripePlan
     ? parseInt(subscription.quantity, 10) || 0
     : parseInt(user.paypal.quantity, 10) || 0;
-  var restart = !!(stripePlan && subscription.cancel_at_period_end);
-  var date = (user.pretty && user.pretty.expiry) || "";
-  var current = prettyPrice(plan.amount * Math.max(1, paidFor), plan.currency);
+  const restart = !!(stripePlan && subscription.cancel_at_period_end);
+  const date = (user.pretty && user.pretty.expiry) || "";
+  const current = prettyPrice(
+    plan.amount * Math.max(1, paidFor),
+    plan.currency
+  );
 
   if (paidFor > user.blogs.length) {
     return {
@@ -399,9 +402,9 @@ function costOf(user) {
     };
   }
 
-  var sites = user.blogs.length + 1;
+  const sites = user.blogs.length + 1;
 
-  var cost = {
+  const cost = {
     change: true,
     price: prettyPrice(plan.amount, plan.currency),
     interval: plan.interval,
@@ -413,11 +416,11 @@ function costOf(user) {
     paypal: !stripePlan,
   };
 
-  var start = subscription.current_period_start;
-  var end = subscription.current_period_end;
+  const start = subscription.current_period_start;
+  const end = subscription.current_period_end;
 
   if (stripePlan && start && end && end * 1000 > Date.now()) {
-    var share = (end * 1000 - Date.now()) / ((end - start) * 1000);
+    const share = (end * 1000 - Date.now()) / ((end - start) * 1000);
     // Every site the subscription starts paying for: one, or more for an
     // account with sites it never paid for (dashboard/site/delete.js),
     // whose quantity rises to all of them
@@ -441,14 +444,14 @@ function costOf(user) {
 // confirm-payment.html posts back the payment's id and nothing else: the
 // rest of the form the payment was for was kept in the session
 function restoreForm(req, res, next) {
-  var returned = cardPayment.returnedIntent(req.body, "pi_");
+  const returned = cardPayment.returnedIntent(req.body, "pi_");
 
   if (!returned) return next();
 
-  var form = cardPayment.pendingQuantityForm(req, FLOW);
+  const form = cardPayment.pendingQuantityForm(req, FLOW);
 
   if (!form) {
-    var expired = new Error("Your payment took too long. Please try again.");
+    const expired = new Error("Your payment took too long. Please try again.");
     return next(expired);
   }
 
@@ -521,21 +524,21 @@ function getUserById(uid) {
 // back to the pay page instead of creating the site.
 async function requirePaidPayPalSeat(req, res, next) {
   // The blog count is stable for the duration of this request.
-  var blogCount = req.user.blogs.length;
+  const blogCount = req.user.blogs.length;
 
   try {
     if (req.user.paypal && req.user.paypal.id) {
       // updatePayPalSubscription refetches from PayPal and persists it.
       await updatePayPalSubscription(req.user.paypal.id);
       // Reload so we read the freshly-persisted quantity, not the stale one.
-      var fresh = await getUserById(req.user.uid);
+      const fresh = await getUserById(req.user.uid);
       if (fresh && fresh.paypal) req.user.paypal = fresh.paypal;
     }
   } catch (err) {
     return next(err);
   }
 
-  var paidQuantity = req.user.paypal
+  const paidQuantity = req.user.paypal
     ? parseInt(req.user.paypal.quantity, 10)
     : 0;
 
@@ -563,7 +566,7 @@ async function requireTitle(req, res, next) {
 }
 
 async function saveBlog(req, res, next) {
-  var title, handle;
+  let title, handle;
 
   if (req.body.no_title) {
     title = "Untitled";
@@ -575,7 +578,7 @@ async function saveBlog(req, res, next) {
     handle = handleFromTitle(title);
   }
 
-  var newBlog = {
+  const newBlog = {
     title: title,
     handle: handle,
     timeZone: req.body.timeZone,
@@ -584,20 +587,20 @@ async function saveBlog(req, res, next) {
   // The template picked before signing up ("Use this template", sign-up/
   // index.js) is installed on the first site as it's created; a later
   // site's comes with the form
-  var chosen =
+  const chosen =
     req.user.blogs.length === 0 && req.session && req.session.signupTemplate;
   if (chosen) newBlog.template = "SITE:" + chosen.slug;
 
   if (!chosen && req.body.template) {
     try {
-      var picked = await chosenTemplate(req.body.template);
+      const picked = await chosenTemplate(req.body.template);
       if (picked) newBlog.template = "SITE:" + picked.slug;
     } catch (err) {
       return next(err);
     }
   }
 
-  var blog;
+  let blog;
 
   // Blog.create rejects with an object of errors keyed by field when
   // validation fails, so err.handle is the handle's Error

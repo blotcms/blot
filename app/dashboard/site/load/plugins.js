@@ -42,9 +42,9 @@ module.exports = function (req, res, next) {
 };
 
 function loadCategories(blog) {
-  let plugins = JSON.parse(JSON.stringify(pluginList));
+  const plugins = JSON.parse(JSON.stringify(pluginList));
 
-  for (let i in plugins) {
+  for (const i in plugins) {
     if (!plugins[i].optional) {
       delete plugins[i];
       continue;
@@ -61,8 +61,8 @@ function loadCategories(blog) {
       continue;
     }
 
-    let formHTML = plugins[i].formHTML;
-    let options = pluginState.options;
+    const formHTML = plugins[i].formHTML;
+    const options = pluginState.options;
 
     if (plugins[i].formHTML) {
       plugins[i].formHTML = Mustache.render(formHTML, options);
@@ -77,7 +77,7 @@ function loadCategories(blog) {
     if (pluginState.enabled) plugins[i].checked = "checked";
   }
 
-  let categories = {};
+  const categories = {};
 
   const change = {
     External: "Services",
@@ -85,7 +85,7 @@ function loadCategories(blog) {
 
   arrayify(plugins, function (plugin) {
     let name = capitalize(deCamelize(plugin.category || "general"));
-    let slug = name.split(" ").join("-").toLowerCase();
+    const slug = name.split(" ").join("-").toLowerCase();
 
     if (change[name]) name = change[name];
 

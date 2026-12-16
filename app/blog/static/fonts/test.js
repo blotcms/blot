@@ -64,7 +64,7 @@ console.log("Listening on http://localhost:8898");
 
 // Used to decode URL-encoded form POST requests
 function parseBody(req, res, next) {
-  var data = "";
+  let data = "";
   req.on("data", function (chunk) {
     data += chunk;
   });
@@ -102,10 +102,10 @@ function readDocuments() {
 }
 
 function writePackage(fontID, newPackage) {
-  let packagePath = __dirname + "/" + fontID + "/package.json";
-  let package = fs.readJSONSync(packagePath);
+  const packagePath = __dirname + "/" + fontID + "/package.json";
+  const package = fs.readJSONSync(packagePath);
 
-  for (let field in newPackage) {
+  for (const field in newPackage) {
     if (["font_size", "line_height", "line_width"].indexOf(field) > -1)
       newPackage[field] = parseFloat(newPackage[field]);
 
@@ -118,7 +118,7 @@ function writePackage(fontID, newPackage) {
 
   fonts = fonts.map((font) => {
     if (font.id !== fontID) return font;
-    for (let field in newPackage) font[field] = newPackage[field];
+    for (const field in newPackage) font[field] = newPackage[field];
     return font;
   });
 }

@@ -1,12 +1,12 @@
 describe("models/file", function () {
-  var File = require("models/file");
-  var client = require("models/client");
+  const File = require("models/file");
+  const client = require("models/client");
 
   // A blog, so blog deletion sweeps the index away afterwards
   global.test.blog();
 
-  var MODIFIED = 1700000000000;
-  var SHA1 = "a".repeat(40);
+  const MODIFIED = 1700000000000;
+  const SHA1 = "a".repeat(40);
 
   function file(size, sha1) {
     return { type: "file", size: size, modified: MODIFIED, sha1: sha1 || SHA1 };
@@ -21,8 +21,8 @@ describe("models/file", function () {
   }
 
   async function collect(iterator) {
-    var found = [];
-    for await (var item of iterator) found.push(item);
+    const found = [];
+    for await (const item of iterator) found.push(item);
     return found;
   }
 
@@ -42,11 +42,11 @@ describe("models/file", function () {
 
   // Every name of a directory, a page of limit at a time
   async function pages(blogID, dir, limit) {
-    var seen = [];
-    var after = null;
+    const seen = [];
+    let after = null;
 
     do {
-      var page = await File.list(blogID, dir, { after: after, limit: limit });
+      const page = await File.list(blogID, dir, { after: after, limit: limit });
       seen.push(...names(page.entries));
       after = page.next;
     } while (after !== null);
@@ -63,7 +63,7 @@ describe("models/file", function () {
     });
 
     it("keeps a file's flags, even when their JSON holds a pipe", async function () {
-      var record = Object.assign(file(5), {
+      const record = Object.assign(file(5), {
         flags: [{ code: "BUILD_FAILED", error: "a | b" }],
       });
 
@@ -158,7 +158,7 @@ describe("models/file", function () {
     });
 
     it("stores names with the separator and other awkward characters", async function () {
-      var name = "/a|b|c ☕\tline\n.txt";
+      const name = "/a|b|c ☕\tline\n.txt";
 
       await File.set(this.blog.id, name, file(3));
 
@@ -169,12 +169,12 @@ describe("models/file", function () {
     });
 
     it("keeps no key per file", async function () {
-      for (var i = 0; i < 20; i++)
+      for (let i = 0; i < 20; i++)
         await File.set(this.blog.id, "/d/" + i, file(1));
 
-      var keys = [];
+      const keys = [];
 
-      for await (var key of client.scanIterator({
+      for await (const key of client.scanIterator({
         MATCH: "blog:" + this.blog.id + ":file*",
       })) {
         keys.push(...(Array.isArray(key) ? key : [key]));
@@ -187,8 +187,8 @@ describe("models/file", function () {
   });
 
   describe("fillSha1", function () {
-    var unhashed = { type: "file", size: 5, modified: MODIFIED, sha1: "" };
-    var other = "b".repeat(40);
+    const unhashed = { type: "file", size: 5, modified: MODIFIED, sha1: "" };
+    const other = "b".repeat(40);
 
     it("keeps a SHA-1 for a file whose record has none", async function () {
       await File.set(this.blog.id, "/a.txt", unhashed);
@@ -203,7 +203,7 @@ describe("models/file", function () {
       await File.set(this.blog.id, "/a.txt", unhashed);
       await File.set(this.blog.id, "/b.txt", file(5));
 
-      var read = Object.assign({}, unhashed, { size: 4 });
+      const read = Object.assign({}, unhashed, { size: 4 });
       expect(await File.fillSha1(this.blog.id, "/a.txt", read, other)).toBe(
         false
       );
@@ -235,14 +235,14 @@ describe("models/file", function () {
 
   describe("list", function () {
     it("pages a directory with a cursor and lists all of it sorted", async function () {
-      for (var i = 0; i < 30; i++)
+      for (let i = 0; i < 30; i++)
         await File.set(
           this.blog.id,
           "/d/" + String(i).padStart(2, "0"),
           file(1)
         );
 
-      var seen = await pages(this.blog.id, "/d", 7);
+      const seen = await pages(this.blog.id, "/d", 7);
 
       expect(seen).toEqual(names(await File.listAll(this.blog.id, "/d")));
       expect(seen.length).toEqual(30);
@@ -252,7 +252,7 @@ describe("models/file", function () {
     describe("a large directory", function () {
       // Names which sort differently by code unit and by UTF-8 byte (from
       // U+E000 up, against characters beyond U+FFFF), and some ASCII edges
-      var AWKWARD = [
+      const AWKWARD = [
         "！ wide",
         "�",
         "",
@@ -271,9 +271,9 @@ describe("models/file", function () {
       // A directory of a few thousand files and a hundred subdirectories,
       // each with files of its own, so the path set interleaves them
       beforeEach(async function () {
-        var items = [];
+        const items = [];
 
-        for (var i = 0; i < 3000; i++)
+        for (let i = 0; i < 3000; i++)
           items.push(
             Object.assign(
               { path: "/big/f" + String(i).padStart(4, "0") },
@@ -281,8 +281,8 @@ describe("models/file", function () {
             )
           );
 
-        for (var j = 0; j < 100; j++) {
-          for (var k = 0; k < 3; k++) {
+        for (let j = 0; j < 100; j++) {
+          for (let k = 0; k < 3; k++) {
             items.push(
               Object.assign(
                 { path: "/big/s" + String(j).padStart(3, "0") + "/x" + k },
@@ -292,10 +292,10 @@ describe("models/file", function () {
           }
         }
 
-        for (var name of AWKWARD)
+        for (const name of AWKWARD)
           items.push(Object.assign({ path: "/big/" + name }, file(1)));
 
-        for (var n = 0; n < items.length; n += 500)
+        for (let n = 0; n < items.length; n += 500)
           await File.setMany(this.blog.id, items.slice(n, n + 500));
 
         this.expected = items
@@ -316,10 +316,10 @@ describe("models/file", function () {
           this.expected
         );
 
-        var sizes = [];
-        var seen = [];
+        const sizes = [];
+        const seen = [];
 
-        for await (var page of File.pages(this.blog.id, "/big", {
+        for await (const page of File.pages(this.blog.id, "/big", {
           limit: 1000,
         })) {
           sizes.push(page.length);
@@ -334,7 +334,7 @@ describe("models/file", function () {
         spyOn(client, "hScan").and.callThrough();
         spyOn(client, "hmGet").and.callThrough();
 
-        var page = await File.list(this.blog.id, "/big", { limit: 10 });
+        const page = await File.list(this.blog.id, "/big", { limit: 10 });
 
         expect(names(page.entries)).toEqual(this.expected.slice(0, 10));
         expect(page.next).toEqual(this.expected[9]);
@@ -343,9 +343,9 @@ describe("models/file", function () {
       });
 
       it("sees writes and removes made between pages", async function () {
-        var blogID = this.blog.id;
-        var first = await File.list(blogID, "/big", { limit: 100 });
-        var seen = names(first.entries);
+        const blogID = this.blog.id;
+        const first = await File.list(blogID, "/big", { limit: 100 });
+        const seen = names(first.entries);
 
         // f0050 was listed, f2000 not yet; s050 is a subdirectory to come
         await File.remove(blogID, "/big/f0050");
@@ -355,10 +355,10 @@ describe("models/file", function () {
         await File.set(blogID, "/big/f2000b", file(1));
         await File.set(blogID, "/big/new/deep.txt", file(1));
 
-        var after = first.next;
+        let after = first.next;
 
         do {
-          var page = await File.list(blogID, "/big", {
+          const page = await File.list(blogID, "/big", {
             after: after,
             limit: 100,
           });
@@ -366,7 +366,7 @@ describe("models/file", function () {
           after = page.next;
         } while (after !== null);
 
-        var expected = natural(
+        const expected = natural(
           this.expected
             .filter(function (name) {
               return name !== "f2000" && name !== "s050";
@@ -385,7 +385,7 @@ describe("models/file", function () {
       });
 
       it("ends at a cursor after the last entry, and resumes after an entry removed since", async function () {
-        var last = this.expected[this.expected.length - 1];
+        const last = this.expected[this.expected.length - 1];
 
         expect(await File.list(this.blog.id, "/big", { after: last })).toEqual({
           entries: [],
@@ -394,7 +394,7 @@ describe("models/file", function () {
 
         await File.remove(this.blog.id, "/big/f0100");
 
-        var page = await File.list(this.blog.id, "/big", {
+        const page = await File.list(this.blog.id, "/big", {
           after: "f0100",
           limit: 2,
         });
@@ -405,7 +405,7 @@ describe("models/file", function () {
     });
 
     it("has no cursor after a last page which is exactly full", async function () {
-      for (var i = 0; i < 4; i++)
+      for (let i = 0; i < 4; i++)
         await File.set(this.blog.id, "/d/" + i, file(1));
 
       expect(
@@ -432,9 +432,9 @@ describe("models/file", function () {
       }
 
       beforeEach(async function () {
-        var items = [];
+        const items = [];
 
-        for (var i = 0; i < 1200; i++)
+        for (let i = 0; i < 1200; i++)
           items.push(
             Object.assign(
               { path: "/old/" + String(i).padStart(4, "0") },
@@ -448,7 +448,7 @@ describe("models/file", function () {
         );
         items.push(Object.assign({ path: "/old/sub/a" }, file(1)));
 
-        for (var n = 0; n < items.length; n += 500)
+        for (let n = 0; n < items.length; n += 500)
           await File.setMany(this.blog.id, items.slice(n, n + 500));
 
         this.expected = names(await File.listAll(this.blog.id, "/old"));
@@ -478,7 +478,7 @@ describe("models/file", function () {
         await File.remove(this.blog.id, "/old/0000");
         await File.remove(this.blog.id, "/old/sub");
 
-        var expected = natural(
+        const expected = natural(
           this.expected
             .filter((name) => name !== "0000" && name !== "sub")
             .concat("0600x")
@@ -503,7 +503,9 @@ describe("models/file", function () {
       });
 
       it("is given one by checkSorts, after which listings don't read the hash", async function () {
-        for await (var found of File.checkSorts(this.blog.id, { apply: true }))
+        for await (const found of File.checkSorts(this.blog.id, {
+          apply: true,
+        }))
           expect(found.state).not.toBe("mismatched");
 
         spyOn(client, "hScan").and.callThrough();
@@ -660,7 +662,7 @@ describe("models/file", function () {
     });
 
     it("removes a directory's whole subtree from every structure", async function () {
-      for (var i = 0; i < 25; i++)
+      for (let i = 0; i < 25; i++)
         await File.set(this.blog.id, "/d/" + (i % 5) + "/f" + i, file(2));
       await File.set(this.blog.id, "/d0", file(7));
       await File.set(this.blog.id, "/d/Sub/x", file(1));
@@ -675,9 +677,9 @@ describe("models/file", function () {
       expect(await collect(File.subtree(this.blog.id, "/"))).toEqual(["/d0"]);
       expect(await File.totals(this.blog.id)).toEqual({ bytes: 7, files: 1 });
 
-      var keys = [];
+      const keys = [];
 
-      for await (var key of client.scanIterator({
+      for await (const key of client.scanIterator({
         MATCH: "blog:" + this.blog.id + ":file:*:/d/*",
       })) {
         keys.push(...(Array.isArray(key) ? key : [key]));
@@ -762,7 +764,7 @@ describe("models/file", function () {
     });
 
     it("skips records which conflict with one before them, and reports them", async function () {
-      var records = [
+      const records = [
         { path: "/a", type: "file", size: 1, modified: MODIFIED },
         { path: "/a/b.txt", type: "file", size: 2, modified: MODIFIED },
         { path: "/a", type: "dir", size: 0, modified: MODIFIED },
@@ -771,7 +773,7 @@ describe("models/file", function () {
         { path: "/d", type: "file", size: 8, modified: MODIFIED },
       ];
 
-      var counts = await File.rebuild(this.blog.id, records);
+      const counts = await File.rebuild(this.blog.id, records);
 
       expect(counts.skipped).toEqual([
         { path: "/a/b.txt", type: "file", code: "ENOTDIR" },
@@ -785,9 +787,9 @@ describe("models/file", function () {
     });
 
     it("takes more records than one batch", async function () {
-      var records = [];
+      const records = [];
 
-      for (var i = 0; i < 1201; i++)
+      for (let i = 0; i < 1201; i++)
         records.push({
           path: "/d/" + i,
           type: "file",

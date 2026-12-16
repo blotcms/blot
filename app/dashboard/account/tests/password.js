@@ -1,9 +1,9 @@
-var Password = require("../password");
-var User = require("models/user");
+const Password = require("../password");
+const User = require("models/user");
 
 function request(hasPassword, token, method) {
   return new Promise(function (resolve, reject) {
-    var req = {
+    const req = {
       method: method || "POST",
       url: "/set",
       // The dashboard user has been extended: only hasPassword remains.
@@ -11,7 +11,7 @@ function request(hasPassword, token, method) {
       session: token ? { passwordSetToken: token } : {},
       body: { newPasswordA: "new-password", newPasswordB: "new-password" },
     };
-    var res = {
+    const res = {
       redirect: function (location) {
         resolve({ redirect: location });
       },
@@ -83,16 +83,16 @@ describe("password setting authorization", function () {
   });
 
   it("rejects a new password that exceeds the bcrypt byte limit", async function () {
-    var { MAX_PASSWORD_LENGTH } = require("models/user/auth-limits");
-    var tooLong = "a".repeat(MAX_PASSWORD_LENGTH + 1);
-    var req = {
+    const { MAX_PASSWORD_LENGTH } = require("models/user/auth-limits");
+    const tooLong = "a".repeat(MAX_PASSWORD_LENGTH + 1);
+    const req = {
       method: "POST",
       url: "/set",
       user: { uid: "password-route-user", hasPassword: false },
       session: {},
       body: { newPasswordA: tooLong, newPasswordB: tooLong },
     };
-    var result = await new Promise(function (resolve, reject) {
+    const result = await new Promise(function (resolve, reject) {
       Password.handle(
         req,
         {

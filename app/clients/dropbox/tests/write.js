@@ -2,8 +2,8 @@ describe("dropbox client", function () {
   // Create test user and tmp directory
   require("./setup")();
 
-  var folder = require("storage/folder");
-  var write = require("../write");
+  const folder = require("storage/folder");
+  const write = require("../write");
 
   beforeEach(function () {
     this.path = this.fake.path(".txt");
@@ -12,7 +12,7 @@ describe("dropbox client", function () {
   });
 
   afterEach(async function () {
-    var contents = this.contents;
+    const contents = this.contents;
     expect(
       (await folder.read(this.blog.id, this.path)).toString("utf-8")
     ).toEqual(contents);

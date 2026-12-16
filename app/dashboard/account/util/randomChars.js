@@ -1,7 +1,7 @@
-var chars = "abcdefghijklmnopqrstuvwxyz".split("");
+const chars = "abcdefghijklmnopqrstuvwxyz".split("");
 
 function randomChars(len) {
-  var res = "";
+  let res = "";
 
   while (res.length < len)
     res += chars[Math.floor(Math.random() * chars.length)];

@@ -162,7 +162,7 @@ async function Graph(blogID, { signal } = {}) {
   // the timer going while it reads the body.
   async function send(method, url, options = {}) {
     const { headers = {}, auth = true, stall = false } = options;
-    let { body } = options;
+    const { body } = options;
 
     // A stream can't be sent twice
     const attempts = isStream(body) ? 1 : MAX_ATTEMPTS;

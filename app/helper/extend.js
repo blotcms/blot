@@ -1,5 +1,5 @@
-var type = require("./type");
-var ensure = require("./ensure");
+const type = require("./type");
+const ensure = require("./ensure");
 
 function extend(a) {
   if (a === undefined) a = {};
@@ -18,22 +18,22 @@ function extend(a) {
 function softMerge(a, b) {
   ensure(a, "object").and(b, "object");
 
-  for (var i in b) {
+  for (const i in b) {
     // b can come from parsed JSON (template packages, form posts), where
     // these keys would let a merge write into Object.prototype
     if (i === "__proto__" || i === "constructor" || i === "prototype") continue;
 
-    var aType = type(a[i]);
-    var bType = type(b[i]);
+    const aType = type(a[i]);
+    const bType = type(b[i]);
 
     // Handle mixed types: if either is an array, normalize and merge
     if (aType === "array" || bType === "array") {
       // Normalize both to arrays
-      var aArray = aType === "array" ? a[i] : [];
-      var bArray = bType === "array" ? b[i] : [];
+      const aArray = aType === "array" ? a[i] : [];
+      const bArray = bType === "array" ? b[i] : [];
 
       // Merge arrays (union with deduplication)
-      var combined = aArray.concat(bArray);
+      const combined = aArray.concat(bArray);
 
       a[i] = [...new Set(combined)];
       continue;

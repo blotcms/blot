@@ -15,9 +15,9 @@
 // and the widths are kept as percentages in localStorage under
 // data-table-resize-key.
 
-var announce = require("./announce.js");
+const announce = require("./announce.js");
 
-var MIN_WIDTH = 48;
+const MIN_WIDTH = 48;
 
 function load(key) {
   try {
@@ -47,7 +47,7 @@ function sortableHeaders(table) {
 
 function updateIndicators(table, sort, order) {
   sortableHeaders(table).forEach(function (th) {
-    var active = th.getAttribute("data-sort-key") === sort;
+    const active = th.getAttribute("data-sort-key") === sort;
     th.setAttribute(
       "aria-sort",
       active ? (order === "desc" ? "descending" : "ascending") : "none"
@@ -76,45 +76,47 @@ function saveCookie(key, state) {
 // Sorts the rows in the page by one column. With no column chosen, rows are
 // in the default order: by data-default-sort, in that column's own direction.
 function clientSorter(table) {
-  var storageKey = table.getAttribute("data-table-sort-key");
-  var headers = Array.prototype.slice.call(table.querySelectorAll("thead th"));
-  var rendered = {
+  const storageKey = table.getAttribute("data-table-sort-key");
+  const headers = Array.prototype.slice.call(
+    table.querySelectorAll("thead th")
+  );
+  const rendered = {
     sort: table.getAttribute("data-sort") || null,
     order: table.getAttribute("data-order") || "asc",
   };
-  var initial = (storageKey && load(storageKey)) || rendered;
-  var state = { sort: initial.sort, order: initial.order };
-  var sortedOnServer =
+  const initial = (storageKey && load(storageKey)) || rendered;
+  let state = { sort: initial.sort, order: initial.order };
+  const sortedOnServer =
     table.hasAttribute("data-sorted-on-server") &&
     state.sort === rendered.sort &&
     state.order === rendered.order;
 
   function value(row, index, numeric) {
-    var cell = row.children[index];
+    const cell = row.children[index];
     if (!cell) return numeric ? -Infinity : "";
-    var raw = cell.hasAttribute("data-sort-value")
+    const raw = cell.hasAttribute("data-sort-value")
       ? cell.getAttribute("data-sort-value")
       : cell.textContent.trim();
     if (!numeric) return raw;
-    var number = parseFloat(raw);
+    const number = parseFloat(raw);
     return isNaN(number) ? -Infinity : number;
   }
 
   function apply() {
-    var key = state.sort || table.getAttribute("data-default-sort");
-    var th = table.querySelector('thead th[data-sort-key="' + key + '"]');
+    const key = state.sort || table.getAttribute("data-default-sort");
+    const th = table.querySelector('thead th[data-sort-key="' + key + '"]');
     if (!th) return;
-    var index = headers.indexOf(th);
-    var numeric = th.getAttribute("data-sort-type") === "number";
-    var order = state.sort ? state.order : defaultOrder(th);
-    var direction = order === "desc" ? -1 : 1;
-    var tbody = table.tBodies[0];
-    var rows = Array.prototype.slice.call(tbody.rows);
+    const index = headers.indexOf(th);
+    const numeric = th.getAttribute("data-sort-type") === "number";
+    const order = state.sort ? state.order : defaultOrder(th);
+    const direction = order === "desc" ? -1 : 1;
+    const tbody = table.tBodies[0];
+    const rows = Array.prototype.slice.call(tbody.rows);
 
     rows.sort(function (a, b) {
-      var x = value(a, index, numeric);
-      var y = value(b, index, numeric);
-      var result = numeric
+      const x = value(a, index, numeric);
+      const y = value(b, index, numeric);
+      const result = numeric
         ? x - y
         : String(x).localeCompare(String(y), undefined, {
             numeric: true,
@@ -159,7 +161,7 @@ function clientSorter(table) {
 // a click anywhere in the cell follows it
 function bindSortLinks(table) {
   sortableHeaders(table).forEach(function (th) {
-    var link = th.querySelector("a.data-table__sort");
+    const link = th.querySelector("a.data-table__sort");
     if (!link) return;
     th.addEventListener("click", function (event) {
       if (event.target.closest(".data-table__resize, a")) return;
@@ -169,9 +171,9 @@ function bindSortLinks(table) {
 }
 
 function bindSorting(table) {
-  var mode = table.getAttribute("data-table-sort");
+  const mode = table.getAttribute("data-table-sort");
   if (mode === "link") return bindSortLinks(table);
-  var sorter = mode === "client" ? clientSorter(table) : table.dataTableSort;
+  const sorter = mode === "client" ? clientSorter(table) : table.dataTableSort;
   if (!sorter) return;
 
   sortableHeaders(table).forEach(function (th) {
@@ -180,9 +182,9 @@ function bindSorting(table) {
     // the other direction, then the table's default order (no arrow).
     th.addEventListener("click", function (event) {
       if (event.target.closest(".data-table__resize")) return;
-      var key = th.getAttribute("data-sort-key");
-      var state = sorter.getState();
-      var first = defaultOrder(th);
+      const key = th.getAttribute("data-sort-key");
+      const state = sorter.getState();
+      const first = defaultOrder(th);
 
       if (state.sort === key && state.order !== first) {
         updateIndicators(table, null);
@@ -191,7 +193,7 @@ function bindSorting(table) {
         return;
       }
 
-      var order =
+      const order =
         state.sort === key ? (first === "asc" ? "desc" : "asc") : first;
       updateIndicators(table, key, order);
       sorter.onSort(key, order);
@@ -205,33 +207,35 @@ function bindSorting(table) {
     });
   });
 
-  var state = sorter.getState();
+  const state = sorter.getState();
   updateIndicators(table, state.sort, state.order);
 }
 
 function bindResizing(table) {
-  var storageKey = table.getAttribute("data-table-resize-key");
-  var headers = Array.prototype.slice.call(table.querySelectorAll("thead th"));
-  var saved = (storageKey && load(storageKey)) || {};
+  const storageKey = table.getAttribute("data-table-resize-key");
+  const headers = Array.prototype.slice.call(
+    table.querySelectorAll("thead th")
+  );
+  const saved = (storageKey && load(storageKey)) || {};
 
   headers.forEach(function (th) {
-    var key = th.getAttribute("data-sort-key");
+    const key = th.getAttribute("data-sort-key");
     if (key && saved[key]) th.style.width = saved[key];
   });
 
   function persist() {
     if (!storageKey) return;
-    var tableWidth = table.offsetWidth;
-    var widths = {};
+    const tableWidth = table.offsetWidth;
+    const widths = {};
     headers.forEach(function (th) {
-      var key = th.getAttribute("data-sort-key");
+      const key = th.getAttribute("data-sort-key");
       if (key) widths[key] = (th.offsetWidth / tableWidth) * 100 + "%";
     });
     save(storageKey, widths);
   }
 
   headers.slice(0, -1).forEach(function (th) {
-    var next = th.nextElementSibling;
+    const next = th.nextElementSibling;
     // Not against a column with no key (e.g. a row's actions), whose width
     // isn't saved
     if (
@@ -239,7 +243,7 @@ function bindResizing(table) {
       !next.hasAttribute("data-sort-key")
     )
       return;
-    var handle = document.createElement("span");
+    const handle = document.createElement("span");
     handle.className = "data-table__resize";
     handle.setAttribute("role", "separator");
     handle.setAttribute("aria-orientation", "vertical");
@@ -252,7 +256,7 @@ function bindResizing(table) {
     th.appendChild(handle);
 
     function announce() {
-      var width = Math.round(th.offsetWidth);
+      const width = Math.round(th.offsetWidth);
       handle.setAttribute("aria-valuenow", String(width));
       handle.setAttribute("aria-valuetext", width + " pixels");
     }
@@ -260,12 +264,12 @@ function bindResizing(table) {
     // Moves the border between this column and the next by delta pixels,
     // within the pair's combined width, so the table keeps its width
     function resize(delta, startWidth, startNextWidth) {
-      var pair = startWidth + startNextWidth;
-      var width = Math.min(
+      const pair = startWidth + startNextWidth;
+      const width = Math.min(
         Math.max(MIN_WIDTH, startWidth + delta),
         pair - MIN_WIDTH
       );
-      var tableWidth = table.offsetWidth;
+      const tableWidth = table.offsetWidth;
       th.style.width = (width / tableWidth) * 100 + "%";
       next.style.width = ((pair - width) / tableWidth) * 100 + "%";
       announce();
@@ -282,10 +286,10 @@ function bindResizing(table) {
       if (event.button !== 0) return;
       event.preventDefault();
 
-      var startX = event.clientX;
-      var startWidth = th.offsetWidth;
-      var startNextWidth = next.offsetWidth;
-      var moved = false;
+      const startX = event.clientX;
+      const startWidth = th.offsetWidth;
+      const startNextWidth = next.offsetWidth;
+      let moved = false;
 
       table.classList.add("is-resizing");
       handle.classList.add("is-resizing");

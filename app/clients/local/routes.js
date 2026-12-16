@@ -1,11 +1,11 @@
-var Express = require("express");
-var setup = require("./setup");
-var disconnect = require("./disconnect");
-var setClient = require("clients/util/setClient");
+const Express = require("express");
+const setup = require("./setup");
+const disconnect = require("./disconnect");
+const setClient = require("clients/util/setClient");
 
 // It's important this is an Express router
 // and not an Express app for reasons unknown
-var Dashboard = Express.Router();
+const Dashboard = Express.Router();
 
 // By the time this middleware is mounted, blot
 // has fetched the information about this user.

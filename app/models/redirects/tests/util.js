@@ -37,11 +37,11 @@ describe("redirects.util", function () {
       // character that can never satisfy the trailing $. RE2 matches in
       // time linear in the length of the input, so this stays fast
       // regardless of how many "a"s are added.
-      var evilInput = "a".repeat(40) + "!";
+      const evilInput = "a".repeat(40) + "!";
 
-      var start = Date.now();
-      var result = is(evilInput, "(a+)+$");
-      var duration = Date.now() - start;
+      const start = Date.now();
+      const result = is(evilInput, "(a+)+$");
+      const duration = Date.now() - start;
 
       expect(result).toBe(false);
       expect(duration).toBeLessThan(1000);

@@ -11,22 +11,22 @@
 //
 // See scripts/benchmarks/README.md for the full picture.
 
-var Jasmine = require("jasmine");
-var colors = require("colors");
-var fs = require("fs-extra");
-var path = require("path");
-var seedrandom = require("seedrandom");
-var clfdate = require("helper/clfdate");
+const Jasmine = require("jasmine");
+const colors = require("colors");
+const fs = require("fs-extra");
+const path = require("path");
+const seedrandom = require("seedrandom");
+const clfdate = require("helper/clfdate");
 
-var { BENCHMARK_DEFAULTS } = require("./spec/util/defaults");
+const { BENCHMARK_DEFAULTS } = require("./spec/util/defaults");
 
-var args = parseArgs(process.argv.slice(2));
-var client = require("models/client");
-var registerGlobalTest = require("../tests/register-global-test");
+const args = parseArgs(process.argv.slice(2));
+const client = require("models/client");
+const registerGlobalTest = require("../tests/register-global-test");
 
-var jasmine = new Jasmine();
+const jasmine = new Jasmine();
 
-var jasmineConfig = {
+const jasmineConfig = {
   spec_dir: "",
   spec_files: [
     "**/benchmarks/spec/build-render.spec.js",
@@ -47,7 +47,7 @@ if (args.path) {
   }
 }
 
-var benchmarkConfig = {
+const benchmarkConfig = {
   sites: args.sites,
   files: args.files,
   seed: args.seed,
@@ -81,8 +81,8 @@ console.log(clfdate(), "Benchmark config:", benchmarkConfig);
 
 jasmine.addReporter({
   jasmineDone: function (result) {
-    var benchmarkResult = global.__BLOT_BENCHMARK_RESULT || null;
-    var exitCode = result.overallStatus === "passed" ? 0 : 1;
+    const benchmarkResult = global.__BLOT_BENCHMARK_RESULT || null;
+    let exitCode = result.overallStatus === "passed" ? 0 : 1;
 
     if (result.overallStatus === "passed" && !benchmarkResult) {
       console.error(
@@ -184,7 +184,7 @@ jasmine.addReporter({
 });
 
 function parseArgs(argv) {
-  var parsed = {
+  const parsed = {
     sites: BENCHMARK_DEFAULTS.sites,
     files: BENCHMARK_DEFAULTS.files,
     seed: BENCHMARK_DEFAULTS.seed,
@@ -209,9 +209,9 @@ function parseArgs(argv) {
     ci: false,
   };
 
-  var positional = [];
+  const positional = [];
 
-  var numericFlags = {
+  const numericFlags = {
     "--sites": "sites",
     "--files": "files",
     "--render-concurrency": "renderConcurrency",
@@ -229,9 +229,9 @@ function parseArgs(argv) {
     "--media-fraction": "mediaFraction",
   };
 
-  for (var i = 0; i < argv.length; i++) {
-    var arg = argv[i];
-    var next = argv[i + 1];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const next = argv[i + 1];
 
     if (arg === "--help" || arg === "-h") {
       printHelp();

@@ -2,11 +2,11 @@ describe("git store: Blot's own writes", function () {
   // A blog on the git client with a clone, and a memory store per blog
   require("clients/git/tests/setup")({ clone: false, client: true });
 
-  var folder = require("clients/git/tests/setup/folder");
-  var write = require("clients/git/write");
-  var remove = require("clients/git/remove");
-  var database = require("clients/git/database");
-  var { manifest } = require("clients/git/store");
+  const folder = require("clients/git/tests/setup/folder");
+  const write = require("clients/git/write");
+  const remove = require("clients/git/remove");
+  const database = require("clients/git/database");
+  const { manifest } = require("clients/git/store");
 
   function current(ctx) {
     return manifest.read(ctx.stores[ctx.blog.id]);
@@ -19,12 +19,12 @@ describe("git store: Blot's own writes", function () {
   it("commits a write into the store, which a pull brings to the user", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var before = await current(this);
+    const before = await current(this);
 
     await write(this.blog.id, "/How/about That name.txt", "Hello, world!");
 
-    var after = await current(this);
-    var master = after.refs["refs/heads/master"];
+    const after = await current(this);
+    const master = after.refs["refs/heads/master"];
 
     expect(after.seq).toBeGreaterThan(before.seq);
     expect(master).not.toBe(before.refs["refs/heads/master"]);
@@ -46,7 +46,7 @@ describe("git store: Blot's own writes", function () {
     await this.local.writeAndPush("/b.txt", "B");
 
     await remove(this.blog.id, "/b.txt");
-    var removed = await current(this);
+    const removed = await current(this);
     expect(await folder.has(this.blog.id, "/b.txt")).toBe(false);
 
     await write(this.blog.id, "/a.txt", "A");
@@ -62,7 +62,7 @@ describe("git store: Blot's own writes", function () {
     await write(this.blog.id, "/from-blot.txt", "Blot");
 
     await this.local.commitFiles({ "/from-user.txt": "User" });
-    var refused = await this.local.tryPush();
+    const refused = await this.local.tryPush();
     expect(refused.code).not.toBe(0);
 
     await this.local.git([
@@ -74,16 +74,16 @@ describe("git store: Blot's own writes", function () {
     ]);
     await this.local.push();
 
-    var master = (await current(this)).refs["refs/heads/master"];
+    const master = (await current(this)).refs["refs/heads/master"];
     expect(master).toBe(await this.local.head());
     await this.local.expectSynced();
   });
 
   describe("many files at once", function () {
-    var fs = require("fs-extra");
-    var os = require("os");
-    var join = require("path").join;
-    var writeMany = require("clients/git/writeMany");
+    const fs = require("fs-extra");
+    const os = require("os");
+    const join = require("path").join;
+    const writeMany = require("clients/git/writeMany");
 
     beforeEach(function () {
       this.sources = join(os.tmpdir(), "git-write-many-" + Date.now());
@@ -95,7 +95,7 @@ describe("git store: Blot's own writes", function () {
 
     function onDisk(dir, files) {
       return Object.keys(files).map(function (path, i) {
-        var sourcePath = join(dir, String(i));
+        const sourcePath = join(dir, String(i));
         fs.outputFileSync(sourcePath, files[path]);
         return { path: path, sourcePath: sourcePath };
       });
@@ -103,9 +103,9 @@ describe("git store: Blot's own writes", function () {
 
     it("writes them all to the folder as one commit, which a pull brings to the user", async function () {
       await this.local.writeAndPush("/posts/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
-      var files = {
+      const files = {
         "/Imported/2024/01-02-first/post.txt": "First",
         "/Imported/2024/01-02-first/image.jpg": Buffer.alloc(
           2 * 1024 * 1024,
@@ -116,12 +116,12 @@ describe("git store: Blot's own writes", function () {
       };
       await writeMany(this.blog.id, onDisk(this.sources, files));
 
-      var after = await current(this);
-      var master = after.refs["refs/heads/master"];
+      const after = await current(this);
+      const master = after.refs["refs/heads/master"];
       expect(after.seq).toBe(before.seq + 1);
       expect(await applied(this.blog.id)).toBe(master);
 
-      for (var path in files)
+      for (const path in files)
         expect(
           (await folder.read(this.blog.id, path)).equals(
             Buffer.from(files[path])
@@ -149,14 +149,14 @@ describe("git store: Blot's own writes", function () {
 
     it("refuses them all, touching nothing, when one is a file the client ignores or a path it refuses", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
-      for (var bad of ["/Imported/.DS_Store", "/Imported/../x.txt"]) {
-        var files = onDisk(this.sources, {
+      for (const bad of ["/Imported/.DS_Store", "/Imported/../x.txt"]) {
+        const files = onDisk(this.sources, {
           "/Imported/fine.txt": "Fine",
           [bad]: "Bad",
         });
-        var failed = await writeMany(this.blog.id, files).then(
+        const failed = await writeMany(this.blog.id, files).then(
           () => null,
           (err) => err
         );
@@ -169,24 +169,24 @@ describe("git store: Blot's own writes", function () {
 
     it("leaves the folder untouched when a file cannot be prepared", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
       // A source that is gone, after one that is fine
-      var missing = onDisk(this.sources, { "/Imported/fine.txt": "Fine" });
+      const missing = onDisk(this.sources, { "/Imported/fine.txt": "Fine" });
       missing.push({
         path: "/Imported/gone.txt",
         sourcePath: join(this.sources, "gone"),
       });
 
-      var failed = await writeMany(this.blog.id, missing).then(
+      let failed = await writeMany(this.blog.id, missing).then(
         () => null,
         (err) => err
       );
       expect(failed && failed.code).toBe("ENOENT");
 
       // More than the store accepts, in total: 8 bytes over a limit of 6
-      var storeCommit = require("clients/git/store/commit");
-      var prepare = storeCommit.prepare;
+      const storeCommit = require("clients/git/store/commit");
+      const prepare = storeCommit.prepare;
       spyOn(storeCommit, "prepare").and.callFake(function (options) {
         return prepare(Object.assign({}, options, { limit: 6 }));
       });
@@ -208,14 +208,14 @@ describe("git store: Blot's own writes", function () {
 
     it("refuses a file and a folder at one path, in any case, writing nothing", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
-      for (var batch of [
+      for (const batch of [
         { "/Imported/a": "File", "/imported/A/b.txt": "Below" },
         { "/Imported/a/b.txt": "Below", "/Imported/a": "File" },
         { "/Imported/Same.txt": "One", "/Imported/same.txt": "Two" },
       ]) {
-        var failed = await writeMany(
+        const failed = await writeMany(
           this.blog.id,
           onDisk(this.sources, batch)
         ).then(
@@ -231,7 +231,7 @@ describe("git store: Blot's own writes", function () {
 
     it("leaves the folder untouched when the commit fails", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
       spyOn(require("clients/git/repo"), "holdRefLock").and.callFake(
         async function () {
@@ -239,7 +239,7 @@ describe("git store: Blot's own writes", function () {
         }
       );
 
-      var failed = await writeMany(
+      const failed = await writeMany(
         this.blog.id,
         onDisk(this.sources, { "/Imported/one.txt": "One" })
       ).then(
@@ -257,17 +257,17 @@ describe("git store: Blot's own writes", function () {
 
     it("leaves the applied commit behind when the folder write fails, so the next sync writes the files", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var before = await current(this);
+      const before = await current(this);
 
-      var storage = require("storage/folder");
-      var writeFrom = storage.writeFrom;
-      var calls = 0;
-      var spy = spyOn(storage, "writeFrom").and.callFake(function () {
+      const storage = require("storage/folder");
+      const writeFrom = storage.writeFrom;
+      let calls = 0;
+      const spy = spyOn(storage, "writeFrom").and.callFake(function () {
         if (++calls === 2) return Promise.reject(new Error("disk full"));
         return writeFrom.apply(storage, arguments);
       });
 
-      var failed = await writeMany(
+      const failed = await writeMany(
         this.blog.id,
         onDisk(this.sources, {
           "/Imported/one.txt": "One",
@@ -280,7 +280,7 @@ describe("git store: Blot's own writes", function () {
       );
       expect(failed && failed.message).toBe("disk full");
 
-      var after = await current(this);
+      const after = await current(this);
       expect(after.seq).toBe(before.seq + 1);
       expect(await applied(this.blog.id)).toBe(
         before.refs["refs/heads/master"]
@@ -299,12 +299,12 @@ describe("git store: Blot's own writes", function () {
 
     it("agrees with the repository when a push lands while the folder is written", async function () {
       await this.local.writeAndPush("/a.txt", "A");
-      var blogID = this.blog.id;
-      var local = this.local;
+      const blogID = this.blog.id;
+      const local = this.local;
 
-      var storage = require("storage/folder");
-      var writeFrom = storage.writeFrom;
-      var pushed = null;
+      const storage = require("storage/folder");
+      const writeFrom = storage.writeFrom;
+      let pushed = null;
       spyOn(storage, "writeFrom").and.callFake(async function () {
         if (!pushed) {
           // The person pulls Blot's commit, changes an imported file and
@@ -316,7 +316,7 @@ describe("git store: Blot's own writes", function () {
         return writeFrom.apply(storage, arguments);
       });
 
-      var files = onDisk(this.sources, {
+      const files = onDisk(this.sources, {
         "/Imported/one.txt": "One",
         "/Imported/two.txt": "Two",
       });
@@ -348,7 +348,7 @@ describe("git store: Blot's own writes", function () {
       require("clients/git/store").createMemoryStore();
     require("clients/git/served/context")._reset();
 
-    var failed = await write(this.blog.id, "/new.txt", "New").then(
+    const failed = await write(this.blog.id, "/new.txt", "New").then(
       () => null,
       (err) => err
     );

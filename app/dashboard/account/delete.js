@@ -1,16 +1,16 @@
-var Express = require("express");
-var Delete = new Express.Router();
-var User = require("models/user");
-var Email = require("helper/email");
-var checkPassword = require("./util/checkPassword");
-var passwordLimit = require("./util/passwordLimit");
-var logout = require("./util/logout");
+const Express = require("express");
+const Delete = new Express.Router();
+const User = require("models/user");
+const Email = require("helper/email");
+const checkPassword = require("./util/checkPassword");
+const passwordLimit = require("./util/passwordLimit");
+const logout = require("./util/logout");
 
-var Blog = require("models/blog");
-var config = require("config");
-var prettyPrice = require("helper/prettyPrice");
+const Blog = require("models/blog");
+const config = require("config");
+const prettyPrice = require("helper/prettyPrice");
 
-var stripe = require("helper/stripe");
+const stripe = require("helper/stripe");
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 

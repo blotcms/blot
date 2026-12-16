@@ -1,8 +1,8 @@
-var fs = require("fs-extra");
-var parseXMLAsync = require("util").promisify(require("xml2js").parseString);
-var colors = require("colors/safe");
-var Item = require("./item");
-var helper = require("dashboard/site/import/helper");
+const fs = require("fs-extra");
+const parseXMLAsync = require("util").promisify(require("xml2js").parseString);
+const colors = require("colors/safe");
+const Item = require("./item");
+const helper = require("dashboard/site/import/helper");
 
 async function main(sourceFile, outputDirectory, status, options) {
   fs.emptyDirSync(outputDirectory);
@@ -20,12 +20,12 @@ async function main(sourceFile, outputDirectory, status, options) {
     normalizeTags: true,
   });
 
-  var channel, items, totalItems;
+  let channel, items, totalItems;
 
   try {
     channel = result.rss.channel[0];
-    var link = channel && channel.link && channel.link[0];
-    var exportVersion =
+    const link = channel && channel.link && channel.link[0];
+    const exportVersion =
       channel && channel["wp:wxr_version"] && channel["wp:wxr_version"][0];
 
     console.log(colors.dim("Site URL:"), link);
@@ -53,7 +53,7 @@ async function main(sourceFile, outputDirectory, status, options) {
 
   // Final destinations are allocated only after downloads have established
   // whether an entry needs a directory-backed post.txt representation.
-  var write = helper.write.createWriter();
+  const write = helper.write.createWriter();
 
   await importItems(items, channel, totalItems, outputDirectory, status, write);
 }
@@ -67,12 +67,12 @@ async function importItems(
   write
 ) {
   for (let index = 0; index < items.length; index++) {
-    var item = items[index];
+    const item = items[index];
 
     require("../../lifecycle").check();
 
-    var current = Number(index) + 1;
-    var title = item.title[0].trim();
+    const current = Number(index) + 1;
+    const title = item.title[0].trim();
 
     status("(" + current + "/" + totalItems + ") Processing " + title);
     console.log(colors.dim(current + "/" + totalItems), title);
@@ -85,17 +85,18 @@ async function importItems(
 // body of the post itself, then add them to it.
 function injectAttachedThumbnail(item, channel) {
   try {
-    let thumbnail_id = item["wp:postmeta"].filter(
+    const thumbnail_id = item["wp:postmeta"].filter(
       (el) => el["wp:meta_key"] && el["wp:meta_key"][0] === "_thumbnail_id"
     )[0]["wp:meta_value"][0];
 
-    let thumbnail = channel.filter((el) => {
+    const thumbnail = channel.filter((el) => {
       // console.log(el);
       return el["wp:post_id"][0] === thumbnail_id;
     })[0];
 
-    let thumbnail_url = thumbnail.guid[0]._;
-    let thumbnail_title = thumbnail.title[0] || thumbnail["content:encoded"][0];
+    const thumbnail_url = thumbnail.guid[0]._;
+    const thumbnail_title =
+      thumbnail.title[0] || thumbnail["content:encoded"][0];
 
     if (item["content:encoded"][0].indexOf(thumbnail_url) > -1) return;
 

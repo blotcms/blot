@@ -1,17 +1,17 @@
 const pendingRebuilds = require("sync/pendingRebuilds");
 const updateBlog = require("dashboard/util/update-blog");
 
-var permalink = require("build/prepare/permalink");
+const permalink = require("build/prepare/permalink");
 
-var moment = require("moment");
+const moment = require("moment");
 
-var FORMATS = [
+const FORMATS = [
   ["Title", "{{slug}}"],
   ["Date and title", "{{YYYY}}/{{MM}}/{{D}}/{{slug}}"],
   ["Custom format", ""],
 ];
 
-var SAMPLE = function () {
+const SAMPLE = function () {
   return {
     slug: "title-of-post",
     id: 342,
@@ -23,7 +23,7 @@ var SAMPLE = function () {
 
 // The formats to choose from, each with an example, for the Posts tab
 function loadFormats(req, res, next) {
-  var sample, formats;
+  let sample, formats;
 
   req.trace("Permalink formats: creating sample post");
 
@@ -35,8 +35,8 @@ function loadFormats(req, res, next) {
   req.trace("Permalink formats: creating list");
 
   formats = formats.map(function (arr) {
-    var checked = "";
-    var example;
+    let checked = "";
+    let example;
 
     if (req.blog.permalink.isCustom && arr[0] === "Custom format") {
       checked = "checked";

@@ -22,16 +22,16 @@ function highlight(html) {
 
   $("pre code").each(function () {
     try {
-      var lang = $(this).attr("class").split("language-")[1];
+      const lang = $(this).attr("class").split("language-")[1];
       if (!lang) return;
-      var code = $(this).text();
+      let code = $(this).text();
       code = he.decode(code);
 
       // For some reason highlight
       // doesn't play nicely with already-decoded
       // apostrophes like ' &#84; etc...
 
-      var highlighted = hljs.highlight(lang, code).value;
+      const highlighted = hljs.highlight(lang, code).value;
 
       $(this).html(highlighted).addClass("hljs").addClass(lang);
     } catch (e) {}
@@ -72,7 +72,7 @@ function sanitizeHTML(html) {
 // Removes everything forbidden by XML 1.0 specifications,
 // plus the unicode replacement character U+FFFD
 function removeXMLInvalidChars(string) {
-  var regex =
+  const regex =
     // eslint-disable-next-line no-control-regex
     /((?:[\0-\x08\x0B\f\x0E-\x1F\uFFFD\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]))/g;
   return string.replace(regex, "");

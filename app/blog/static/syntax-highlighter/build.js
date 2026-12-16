@@ -17,8 +17,8 @@ fs.outputJsonSync(
     )
     .filter((i) => i.name.endsWith(".css"))
     .sort(function (a, b) {
-      var textA = a.name.toUpperCase();
-      var textB = b.name.toUpperCase();
+      const textA = a.name.toUpperCase();
+      const textB = b.name.toUpperCase();
       return textA < textB ? -1 : textA > textB ? 1 : 0;
     })
     .map(({ name, path }) => {
@@ -99,7 +99,7 @@ code.hljs, .hljs {padding: 0;margin:0}
 );
 
 function lightOrDark(color) {
-  var r, g, b, hsp;
+  let r, g, b, hsp;
   // Check the format of the color, HEX or RGB?
   if (color.match(/^rgb/)) {
     // If HEX --> store the red, green, blue values in separate variables

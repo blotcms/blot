@@ -1,4 +1,4 @@
-var stripeClients = require("helper/stripe");
+const stripeClients = require("helper/stripe");
 
 // When an open invoice fell overdue, in epoch seconds: its due date when it
 // was emailed (collection_method send_invoice gives the customer days to
@@ -12,7 +12,7 @@ function overdueAt(invoice) {
 // never paid. Resolves to { id, created, overdueAt }, times in epoch seconds,
 // or null if none is open.
 async function firstOpenInvoice(subscriptionId) {
-  var oldest = null;
+  let oldest = null;
 
   await stripeClients
     .client()
@@ -37,7 +37,7 @@ async function firstOpenInvoice(subscriptionId) {
 // retries the renewal (or while an emailed invoice is past its due date),
 // unpaid once it has given up
 function overdueStatus(user) {
-  var subscription = user && user.subscription;
+  const subscription = user && user.subscription;
 
   return Boolean(
     subscription &&
@@ -59,7 +59,7 @@ async function openInvoice(user) {
 
 // When the user went overdue, as epoch ms, or null (see openInvoice)
 module.exports = async function overdueSince(user) {
-  var invoice = await openInvoice(user);
+  const invoice = await openInvoice(user);
 
   return invoice === null ? null : invoice.overdueAt * 1000;
 };

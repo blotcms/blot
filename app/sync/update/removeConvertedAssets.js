@@ -1,8 +1,8 @@
-var extname = require("path").extname;
-var hash = require("helper/hash");
-var assets = require("storage/assets");
-var clfdate = require("helper/clfdate");
-var { removePointingAt } = require("storage/sweep/assetsCache");
+const extname = require("path").extname;
+const hash = require("helper/hash");
+const assets = require("storage/assets");
+const clfdate = require("helper/clfdate");
+const { removePointingAt } = require("storage/sweep/assetsCache");
 
 // The extensions of the files whose converters write what they extract to
 // {blogID}/_assets/<md5 of the file's path>/: documents (build/converters/docx,
@@ -10,7 +10,7 @@ var { removePointingAt } = require("storage/sweep/assetsCache");
 // for) and the images img converts to PNG. The converters hash the path the
 // sync gave them, which is the normalised path of the file in the blog's
 // folder (helper/pathNormalizer: leading slash, as stored, NFC).
-var EXTENSIONS = [
+const EXTENSIONS = [
   ".docx",
   ".odt",
   ".rtf",
@@ -38,7 +38,7 @@ async function removeConvertedAssets(blogID, path) {
   if (!hasConvertedAssets(path)) return;
 
   try {
-    var directory = hash(path);
+    const directory = hash(path);
 
     // First the transformer's cached results which name the directory, so a
     // build after this converts again rather than linking what's gone

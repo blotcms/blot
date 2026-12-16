@@ -1,12 +1,12 @@
-var fs = require("fs-extra");
-var os = require("os");
-var path = require("path");
-var determinePath = require("../determine_path");
-var write = require("../write");
-var createWriter = write.createWriter;
+const fs = require("fs-extra");
+const os = require("os");
+const path = require("path");
+const determinePath = require("../determine_path");
+const write = require("../write");
+const createWriter = write.createWriter;
 
 describe("import writer path allocation", function () {
-  var output;
+  let output;
 
   beforeEach(function () {
     output = fs.mkdtempSync(path.join(os.tmpdir(), "import-writer-"));
@@ -17,14 +17,14 @@ describe("import writer path allocation", function () {
   });
 
   function createAssets(name) {
-    var assets = fs.mkdtempSync(path.join(os.tmpdir(), name));
+    const assets = fs.mkdtempSync(path.join(os.tmpdir(), name));
     fs.writeFileSync(path.join(assets, "_image.png"), "image");
     return assets;
   }
 
   async function writeAll(entries) {
-    var determine = determinePath(output);
-    var write = createWriter();
+    const determine = determinePath(output);
+    const write = createWriter();
 
     for (const entry of entries) {
       entry.content = entry.content || "body";
@@ -34,7 +34,7 @@ describe("import writer path allocation", function () {
   }
 
   it("does not reserve paths across standalone default writer calls", async function () {
-    var requestedPath = path.join(output, "name");
+    const requestedPath = path.join(output, "name");
 
     await write({ path: requestedPath, content: "first" });
 
@@ -58,7 +58,7 @@ describe("import writer path allocation", function () {
   });
 
   it("deduplicates names which collide after 150-character truncation", async function () {
-    var prefix = "a".repeat(150);
+    const prefix = "a".repeat(150);
     await writeAll([{ title: prefix + "x" }, { title: prefix + "y" }]);
 
     expect(fs.existsSync(path.join(output, "Undated", prefix + ".txt"))).toBe(
@@ -72,8 +72,8 @@ describe("import writer path allocation", function () {
   });
 
   it("keeps suffixes visible within the filename limit", async function () {
-    var entries = [];
-    for (var i = 0; i < 10; i++) entries.push({ title: "x".repeat(160) });
+    const entries = [];
+    for (let i = 0; i < 10; i++) entries.push({ title: "x".repeat(160) });
     await writeAll(entries);
 
     expect(
@@ -92,11 +92,11 @@ describe("import writer path allocation", function () {
   });
 
   it("moves staged assets beside the final post.txt", async function () {
-    var assets = fs.mkdtempSync(path.join(os.tmpdir(), "import-assets-"));
+    const assets = fs.mkdtempSync(path.join(os.tmpdir(), "import-assets-"));
     fs.writeFileSync(path.join(assets, "_image.png"), "image");
     await writeAll([{ title: "With asset", asset_directory: assets }]);
 
-    var destination = path.join(output, "Undated", "With-asset");
+    const destination = path.join(output, "Undated", "With-asset");
     expect(fs.readFileSync(path.join(destination, "_image.png"), "utf8")).toBe(
       "image"
     );
@@ -105,15 +105,15 @@ describe("import writer path allocation", function () {
   });
 
   it("allocates asset-backed posts away from an existing logical directory", async function () {
-    var original = path.join(output, "Undated", "Existing");
-    var assets = createAssets("import-assets-existing-dir-");
+    const original = path.join(output, "Undated", "Existing");
+    const assets = createAssets("import-assets-existing-dir-");
 
     fs.ensureDirSync(original);
     fs.writeFileSync(path.join(original, "keep.txt"), "keep");
 
     await writeAll([{ title: "Existing", asset_directory: assets }]);
 
-    var destination = path.join(output, "Undated", "Existing-2");
+    const destination = path.join(output, "Undated", "Existing-2");
 
     expect(fs.readFileSync(path.join(original, "keep.txt"), "utf8")).toBe(
       "keep"
@@ -126,14 +126,14 @@ describe("import writer path allocation", function () {
   });
 
   it("allocates asset-backed posts away from an existing logical text file", async function () {
-    var assets = createAssets("import-assets-existing-file-");
+    const assets = createAssets("import-assets-existing-file-");
 
     fs.ensureDirSync(path.join(output, "Undated"));
     fs.writeFileSync(path.join(output, "Undated", "Existing.txt"), "existing");
 
     await writeAll([{ title: "Existing", asset_directory: assets }]);
 
-    var destination = path.join(output, "Undated", "Existing-2");
+    const destination = path.join(output, "Undated", "Existing-2");
 
     expect(
       fs.readFileSync(path.join(output, "Undated", "Existing.txt"), "utf8")
@@ -145,7 +145,7 @@ describe("import writer path allocation", function () {
   });
 
   it("allocates file-backed posts away from an existing logical directory", async function () {
-    var original = path.join(output, "Undated", "Existing");
+    const original = path.join(output, "Undated", "Existing");
 
     fs.ensureDirSync(original);
     fs.writeFileSync(path.join(original, "keep.txt"), "keep");
@@ -164,8 +164,8 @@ describe("import writer path allocation", function () {
   });
 
   it("deduplicates file-backed and asset-backed posts with the same logical base in a batch", async function () {
-    var firstAssets = createAssets("import-assets-same-base-first-");
-    var secondAssets = createAssets("import-assets-same-base-second-");
+    const firstAssets = createAssets("import-assets-same-base-first-");
+    const secondAssets = createAssets("import-assets-same-base-second-");
 
     await writeAll([
       { title: "Same Base" },
@@ -188,14 +188,14 @@ describe("import writer path allocation", function () {
     );
   });
   it("keeps a long name outside ASCII within the filesystem's limit", async function () {
-    var entries = [
+    const entries = [
       { slug: "字".repeat(90), content: "a" },
       { slug: "字".repeat(90), content: "b" },
     ];
 
     await writeAll(entries);
 
-    var names = fs.readdirSync(path.join(output, "Undated")).sort();
+    const names = fs.readdirSync(path.join(output, "Undated")).sort();
     // 150 bytes, three to a character; the suffix takes the place of one
     expect(names).toEqual([
       "字".repeat(49) + "-2.txt",

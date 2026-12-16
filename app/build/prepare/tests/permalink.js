@@ -34,7 +34,7 @@ describe("title parser", function () {
       slug: "börþåß",
     };
 
-    let permalink = Permalink(zone, format, entry);
+    const permalink = Permalink(zone, format, entry);
 
     expect(permalink).toEqual("/boerthaass");
   });

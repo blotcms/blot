@@ -1,9 +1,9 @@
-var Express = require("express");
-var Password = new Express.Router();
-var User = require("models/user");
-var checkPassword = require("./util/checkPassword");
-var passwordLimit = require("./util/passwordLimit");
-var { passwordIsTooLong } = require("models/user/auth-limits");
+const Express = require("express");
+const Password = new Express.Router();
+const User = require("models/user");
+const checkPassword = require("./util/checkPassword");
+const passwordLimit = require("./util/passwordLimit");
+const { passwordIsTooLong } = require("models/user/auth-limits");
 
 Password.route("/")
 
@@ -99,7 +99,7 @@ async function verifyToken(req, res, next) {
   try {
     if (!req.session.passwordSetToken) return next();
 
-    var token = req.session.passwordSetToken;
+    const token = req.session.passwordSetToken;
 
     delete req.session.passwordSetToken;
 

@@ -27,11 +27,11 @@ const hasMailgunClient =
   mailgunClient.messages &&
   typeof mailgunClient.messages.create === "function";
 
-var adminDir = __dirname + "/admin/";
-var userDir = __dirname + "/user/";
+const adminDir = __dirname + "/admin/";
+const userDir = __dirname + "/user/";
 
-var ADMIN = config.admin.email || "admin@" + config.host;
-var FROM = config.mailgun.from || "admin@" + config.host;
+const ADMIN = config.admin.email || "admin@" + config.host;
+const FROM = config.mailgun.from || "admin@" + config.host;
 
 // This module checks /user and /admin
 // for each message + .txt in the list
@@ -39,7 +39,7 @@ var FROM = config.mailgun.from || "admin@" + config.host;
 // it will send it to me. If it finds
 // a file in /user, it will send it
 // to the user whose uid was passed.
-var MESSAGES = [
+const MESSAGES = [
   "ACCOUNT_REMOVED",
   "ALREADY_CANCELLED",
   "BAD_REQUEST",
@@ -134,11 +134,11 @@ var MESSAGES = [
   "ZOMBIE_PROCESS",
 ];
 
-var globals = {
+const globals = {
   site: "https://" + config.host,
 };
 
-var EMAIL_MODEL = {
+const EMAIL_MODEL = {
   to: "string",
   from: "string",
   subject: "string",
@@ -201,7 +201,7 @@ async function deliver(method, uid, locals) {
   const adminMessage = adminDir + method + ".txt";
   const userMessage = userDir + method + ".txt";
 
-  let emails = [];
+  const emails = [];
 
   if (fs.existsSync(adminMessage)) {
     emails.push(send.call(this, locals, adminMessage, ADMIN));
@@ -219,13 +219,13 @@ async function send(locals, messageFile, to) {
 
   const text = await fs.readFile(messageFile, "utf-8");
 
-  var lines = text.split("\n");
-  var subject = Mustache.render(lines[0] || "", locals);
-  var message = lines.slice(2).join("\n") || "";
+  const lines = text.split("\n");
+  const subject = Mustache.render(lines[0] || "", locals);
+  const message = lines.slice(2).join("\n") || "";
 
-  var html = marked.parse(Mustache.render(message, locals));
+  const html = marked.parse(Mustache.render(message, locals));
 
-  var email = {
+  const email = {
     html: html,
     subject: subject,
     from: locals.from || FROM,
@@ -243,7 +243,7 @@ async function send(locals, messageFile, to) {
   ensure(email, EMAIL_MODEL);
 
   if (config.environment === "development" && process.env.EMAIL !== "true") {
-    var previewPath = tempDir + Date.now() + ".html";
+    const previewPath = tempDir + Date.now() + ".html";
     fs.outputFileSync(previewPath, email.html, "utf-8");
     console.log(clfdate(), "Email: unsent in development environment:", {
       ...email,
@@ -290,10 +290,10 @@ async function send(locals, messageFile, to) {
   }
 }
 
-var exports = {};
+const exports = {};
 
-for (var i in MESSAGES) {
-  var method = MESSAGES[i];
+for (const i in MESSAGES) {
+  const method = MESSAGES[i];
   exports[method] = init(method);
 }
 

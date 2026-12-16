@@ -2,18 +2,18 @@ describe("storage/assets", function () {
   global.test.blog();
   global.test.tmp();
 
-  var assets = require("storage/assets");
-  var s3 = require("storage/s3");
-  var config = require("config");
-  var fs = require("fs-extra");
-  var join = require("path").join;
-  var { PutObjectCommand } = require("@aws-sdk/client-s3");
-  var useBucket = require("./minio");
+  const assets = require("storage/assets");
+  const s3 = require("storage/s3");
+  const config = require("config");
+  const fs = require("fs-extra");
+  const join = require("path").join;
+  const { PutObjectCommand } = require("@aws-sdk/client-s3");
+  const useBucket = require("./minio");
 
   // Each spec gets an empty bucket of its own
   useBucket();
 
-  var STAGING = join(config.tmp_directory, "storage-assets-staging");
+  const STAGING = join(config.tmp_directory, "storage-assets-staging");
 
   // Puts an object straight into the bucket, bypassing staging
   async function putS3(blogID, relPath, data) {
@@ -32,13 +32,13 @@ describe("storage/assets", function () {
   }
 
   async function bodyOf(blogID, relPath) {
-    var data = await s3.get(blogID + "/" + relPath);
+    const data = await s3.get(blogID + "/" + relPath);
     return Buffer.from(await data.Body.transformToByteArray()).toString();
   }
 
   async function keys(prefix) {
-    var found = [];
-    for await (var entry of s3.listEntries(prefix)) found.push(entry.key);
+    const found = [];
+    for await (const entry of s3.listEntries(prefix)) found.push(entry.key);
     return found.sort();
   }
 
@@ -51,14 +51,14 @@ describe("storage/assets", function () {
   }
 
   async function slurp(stream) {
-    var chunks = [];
-    for await (var chunk of stream) chunks.push(chunk);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
     return Buffer.concat(chunks).toString();
   }
 
   describe("path", function () {
     it("joins a staging path for the blog's asset directory under the tmp directory", function () {
-      var test = this;
+      const test = this;
 
       expect(assets.path(test.blog.id, "_thumbnails", "foo.jpg")).toEqual(
         join(STAGING, test.blog.id, "_thumbnails", "foo.jpg")
@@ -66,13 +66,13 @@ describe("storage/assets", function () {
     });
 
     it("returns the blog's staging directory when called with no segments", function () {
-      var test = this;
+      const test = this;
 
       expect(assets.path(test.blog.id)).toEqual(join(STAGING, test.blog.id));
     });
 
     it("rejects a path which escapes the blog's asset directory", function () {
-      var test = this;
+      const test = this;
 
       expect(function () {
         assets.path(test.blog.id, "../x");
@@ -104,12 +104,12 @@ describe("storage/assets", function () {
 
   describe("relPath arguments", function () {
     it("accept a leading slash and reject paths which escape", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "/_thumbnails/a.txt", "a");
       expect(await bodyOf(test.blog.id, "_thumbnails/a.txt")).toEqual("a");
 
-      var calls = [
+      const calls = [
         function () {
           return assets.url(test.blog.id, "/../x");
         },
@@ -142,8 +142,8 @@ describe("storage/assets", function () {
         },
       ];
 
-      for (var call of calls) {
-        var rejected = false;
+      for (const call of calls) {
+        let rejected = false;
         try {
           await call();
         } catch (err) {
@@ -172,11 +172,11 @@ describe("storage/assets", function () {
     }
 
     it("rejects a write, delete, path or list outside the scope without touching the bucket", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await putOthers(id);
 
-      var calls = [
+      const calls = [
         function () {
           return assets.path(id, "folder/a.txt");
         },
@@ -212,8 +212,8 @@ describe("storage/assets", function () {
         },
       ];
 
-      for (var call of calls) {
-        var err = await rejection(Promise.resolve().then(call));
+      for (const call of calls) {
+        const err = await rejection(Promise.resolve().then(call));
         expect(err && err.message).toMatch(/not in the assets scope/);
       }
 
@@ -222,14 +222,14 @@ describe("storage/assets", function () {
     });
 
     it("treats a read outside the scope as a miss, even if the bucket has the object", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await putOthers(id);
 
       expect(await assets.exists(id, "folder/x")).toBe(false);
       expect(await assets.exists(id, "/top.txt")).toBe(false);
 
-      for (var call of [
+      for (const call of [
         function () {
           return assets.read(id, "folder/x");
         },
@@ -240,17 +240,17 @@ describe("storage/assets", function () {
           return assets.read(id, "top.txt");
         },
       ]) {
-        var err = await rejection(call());
+        const err = await rejection(call());
         expect(err instanceof assets.NotFoundError).toBe(true);
       }
     });
 
     it("serve answers NotFoundError for a path outside the scope, even if the bucket has the object", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await putOthers(id);
 
-      var err = await rejection(
+      const err = await rejection(
         assets.serve({ headers: {}, method: "GET" }, {}, id, "folder/x", {})
       );
 
@@ -258,11 +258,11 @@ describe("storage/assets", function () {
     });
 
     it("treats a read outside the scope as a miss", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       expect(await assets.exists(id, "folder/a.txt")).toBe(false);
 
-      for (var call of [
+      for (const call of [
         function () {
           return assets.read(id, "folder/a.txt");
         },
@@ -282,7 +282,7 @@ describe("storage/assets", function () {
     });
 
     it("still allows the blog's root directory where it names the scope itself", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       expect(assets.path(id)).toEqual(join(STAGING, id));
       expect(await assets.list(id)).toEqual([]);
@@ -290,14 +290,14 @@ describe("storage/assets", function () {
     });
 
     it("walk and list of the blog's root ignore other keys", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await assets.write(id, "_avatars/a.png", "a");
       await putS3(id, "_assets/only-s3.png", "c");
       await putOthers(id);
 
-      var found = [];
-      for await (var relPath of assets.walk(id)) found.push(relPath);
+      const found = [];
+      for await (const relPath of assets.walk(id)) found.push(relPath);
 
       expect(found.sort()).toEqual(["_assets/only-s3.png", "_avatars/a.png"]);
       expect(await assets.list(id)).toEqual(["_assets", "_avatars"]);
@@ -305,7 +305,7 @@ describe("storage/assets", function () {
     });
 
     it("removeAll deletes the underscore prefixes and leaves everything else", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await assets.write(id, "_avatars/a.png", "a");
       await assets.write(id, "_assets/doc/b.png", "b");
@@ -320,7 +320,7 @@ describe("storage/assets", function () {
     });
 
     it("keeps committing and removing staged files within the scope", async function () {
-      var id = this.blog.id;
+      const id = this.blog.id;
 
       await stage(id, "_thumbnails/x/a.jpg", "a");
       await assets.commit(id, "_thumbnails");
@@ -340,8 +340,8 @@ describe("storage/assets", function () {
 
   describe("url", function () {
     it("builds the public CDN URL", function () {
-      var test = this;
-      var expected =
+      const test = this;
+      const expected =
         config.cdn.origin + "/" + test.blog.id + "/_thumbnails/x/small.jpg";
 
       expect(assets.url(test.blog.id, "_thumbnails/x/small.jpg")).toEqual(
@@ -353,7 +353,7 @@ describe("storage/assets", function () {
     });
 
     it("does not encode the name it is given", function () {
-      var test = this;
+      const test = this;
 
       expect(assets.url(test.blog.id, "_template_assets/a%20b.png")).toEqual(
         config.cdn.origin + "/" + test.blog.id + "/_template_assets/a%20b.png"
@@ -363,8 +363,8 @@ describe("storage/assets", function () {
 
   describe("existsRecently", function () {
     it("remembers a yes, and never a no", async function () {
-      var test = this;
-      var rel = "_image_cache/recently/" + Date.now() + ".txt";
+      const test = this;
+      const rel = "_image_cache/recently/" + Date.now() + ".txt";
 
       expect(await assets.existsRecently(test.blog.id, rel)).toBe(false);
 
@@ -382,7 +382,7 @@ describe("storage/assets", function () {
 
   describe("write and read", function () {
     it("writes a string to the bucket, leaving nothing staged", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/doc/a.txt", "hello");
 
@@ -396,18 +396,18 @@ describe("storage/assets", function () {
     });
 
     it("writes and reads a Buffer", async function () {
-      var test = this;
-      var data = Buffer.from([0, 1, 2, 255]);
+      const test = this;
+      const data = Buffer.from([0, 1, 2, 255]);
 
       await assets.write(test.blog.id, "_avatars/a.bin", data);
-      var read = await assets.read(test.blog.id, "_avatars/a.bin");
+      const read = await assets.read(test.blog.id, "_avatars/a.bin");
 
       expect(Buffer.isBuffer(read)).toBe(true);
       expect(read.equals(data)).toBe(true);
     });
 
     it("replaces an existing object", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/a.txt", "old");
       await assets.write(test.blog.id, "_assets/a.txt", "new");
@@ -426,8 +426,8 @@ describe("storage/assets", function () {
     });
 
     it("read throws NotFoundError when the file is missing", async function () {
-      var test = this;
-      var error = await rejection(
+      const test = this;
+      const error = await rejection(
         assets.read(test.blog.id, "_avatars/missing.png")
       );
 
@@ -436,7 +436,7 @@ describe("storage/assets", function () {
     });
 
     it("does not read a file which is only staged", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_avatars/staged.png", "staged");
 
@@ -453,12 +453,12 @@ describe("storage/assets", function () {
 
   describe("commit", function () {
     it("uploads a file with its content type and a year of caching", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_thumbnails/x/small.png", "png-bytes");
       await assets.commit(test.blog.id, "_thumbnails/x/small.png");
 
-      var object = await s3.head(test.blog.id + "/_thumbnails/x/small.png");
+      const object = await s3.head(test.blog.id + "/_thumbnails/x/small.png");
 
       expect(object.size).toEqual(9);
       expect(object.contentType).toEqual("image/png");
@@ -471,7 +471,7 @@ describe("storage/assets", function () {
     });
 
     it("types unknown extensions as octet-stream and mp4 as video", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/a.unknownext", "a");
       await stage(test.blog.id, "_assets/b.mp4", "b");
@@ -486,11 +486,11 @@ describe("storage/assets", function () {
     });
 
     it("uploads every file in a directory", async function () {
-      var test = this;
-      var expected = [];
+      const test = this;
+      const expected = [];
 
-      for (var i = 0; i < 20; i++) {
-        var relPath =
+      for (let i = 0; i < 20; i++) {
+        const relPath =
           "_assets/doc/media/" + (i % 2 ? "odd/" : "") + "image" + i + ".jpg";
         await stage(test.blog.id, relPath, "image " + i);
         expected.push(test.blog.id + "/" + relPath);
@@ -505,17 +505,17 @@ describe("storage/assets", function () {
     });
 
     it("waits for uploads in flight before failing a directory, and still cleans up staging", async function () {
-      var test = this;
-      var upload = s3.upload;
-      var inFlight = 0;
-      var started = 0;
+      const test = this;
+      const upload = s3.upload;
+      let inFlight = 0;
+      let started = 0;
 
-      for (var i = 0; i < 24; i++) {
+      for (let i = 0; i < 24; i++) {
         await stage(test.blog.id, "_assets/doc/file" + i + ".txt", "file " + i);
       }
 
       spyOn(s3, "upload").and.callFake(async function () {
-        var n = ++started;
+        const n = ++started;
 
         inFlight++;
 
@@ -532,8 +532,8 @@ describe("storage/assets", function () {
         }
       });
 
-      var err = await rejection(assets.commit(test.blog.id, "_assets/doc"));
-      var inFlightWhenRejected = inFlight;
+      const err = await rejection(assets.commit(test.blog.id, "_assets/doc"));
+      const inFlightWhenRejected = inFlight;
 
       expect(err && err.message).toEqual("upload failed");
       expect(inFlightWhenRejected).toEqual(0);
@@ -553,7 +553,7 @@ describe("storage/assets", function () {
     });
 
     it("deletes the staged file once it is uploaded, and the directories it emptied", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_thumbnails/x/a.jpg", "a");
       await assets.commit(test.blog.id, "_thumbnails/x/a.jpg");
@@ -570,7 +570,7 @@ describe("storage/assets", function () {
     });
 
     it("deletes every staged file of a directory, and the directories it emptied", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/doc/media/a.png", "a");
       await stage(test.blog.id, "_assets/doc/media/deep/b.png", "b");
@@ -588,7 +588,7 @@ describe("storage/assets", function () {
     });
 
     it("deletes only the files it uploaded: another file staged in the same directory survives", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/shared/mine.png", "mine");
       await stage(test.blog.id, "_assets/shared/theirs.png", "theirs");
@@ -621,7 +621,7 @@ describe("storage/assets", function () {
     });
 
     it("keeps a blog's top-level staging directories, which other builds may be about to write into", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_bookmark_screenshots/a.png", "a");
       await assets.commit(test.blog.id, "_bookmark_screenshots/a.png");
@@ -632,9 +632,9 @@ describe("storage/assets", function () {
     });
 
     it("tolerates a file another commit has already taken", async function () {
-      var test = this;
+      const test = this;
 
-      for (var i = 0; i < 12; i++)
+      for (let i = 0; i < 12; i++)
         await stage(test.blog.id, "_assets/doc/" + i + ".png", "x" + i);
 
       await Promise.all([
@@ -649,8 +649,8 @@ describe("storage/assets", function () {
     });
 
     it("does not touch another blog's staging directory", async function () {
-      var test = this;
-      var other = "blog_other" + test.blog.id.slice(5);
+      const test = this;
+      const other = "blog_other" + test.blog.id.slice(5);
 
       await stage(other, "_assets/a.png", "other");
       await stage(test.blog.id, "_assets/a.png", "mine");
@@ -666,8 +666,8 @@ describe("storage/assets", function () {
 
   describe("writeFrom", function () {
     it("copies a file, leaving the source in place", async function () {
-      var test = this;
-      var src = join(test.tmp, "src.txt");
+      const test = this;
+      const src = join(test.tmp, "src.txt");
 
       await fs.outputFile(src, "copied");
       await assets.writeFrom(test.blog.id, "_assets/doc/src.txt", src);
@@ -682,8 +682,8 @@ describe("storage/assets", function () {
     });
 
     it("replaces an existing object", async function () {
-      var test = this;
-      var src = join(test.tmp, "src.txt");
+      const test = this;
+      const src = join(test.tmp, "src.txt");
 
       await assets.write(test.blog.id, "_assets/a.txt", "old");
       await fs.outputFile(src, "new");
@@ -695,8 +695,8 @@ describe("storage/assets", function () {
     });
 
     it("moves a file, removing the source", async function () {
-      var test = this;
-      var src = join(test.tmp, "src.txt");
+      const test = this;
+      const src = join(test.tmp, "src.txt");
 
       await fs.outputFile(src, "moved");
       await assets.writeFrom(test.blog.id, "_avatars/src.txt", src, {
@@ -708,8 +708,8 @@ describe("storage/assets", function () {
     });
 
     it("moves over an existing object", async function () {
-      var test = this;
-      var src = join(test.tmp, "src.txt");
+      const test = this;
+      const src = join(test.tmp, "src.txt");
 
       await assets.write(test.blog.id, "_avatars/a.txt", "old");
       await fs.outputFile(src, "new");
@@ -725,7 +725,7 @@ describe("storage/assets", function () {
 
   describe("exists", function () {
     it("is true for objects and false otherwise", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_avatars/a.png", "a");
 
@@ -738,7 +738,7 @@ describe("storage/assets", function () {
 
   describe("list", function () {
     it("returns the names of a directory's immediate children", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/doc/a.png", "a");
       await assets.write(test.blog.id, "_assets/doc/b.png", "b");
@@ -760,7 +760,7 @@ describe("storage/assets", function () {
     });
 
     it("returns an empty array for a missing directory or a file", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/a.png", "a");
 
@@ -769,7 +769,7 @@ describe("storage/assets", function () {
     });
 
     it("does not list what is only staged", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/staged.png", "a");
 
@@ -779,14 +779,14 @@ describe("storage/assets", function () {
 
   describe("walk", function () {
     async function collect(blogID) {
-      var found = [];
-      for await (var relPath of assets.walk(blogID)) found.push(relPath);
+      const found = [];
+      for await (const relPath of assets.walk(blogID)) found.push(relPath);
       return found.sort();
     }
 
     it("yields every object in the blog's scope without a leading slash", async function () {
-      var test = this;
-      var other = "blog_other" + test.blog.id.slice(5);
+      const test = this;
+      const other = "blog_other" + test.blog.id.slice(5);
 
       await assets.write(test.blog.id, "_avatars/a.png", "a");
       await assets.write(test.blog.id, "_assets/doc/media/b.png", "b");
@@ -807,7 +807,7 @@ describe("storage/assets", function () {
 
   describe("createReadStream", function () {
     it("streams the object's content", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/a.txt", "streamed");
 
@@ -817,7 +817,7 @@ describe("storage/assets", function () {
     });
 
     it("errors with NotFoundError for a missing object", async function () {
-      var error = await rejection(
+      const error = await rejection(
         slurp(assets.createReadStream(this.blog.id, "_assets/missing.txt"))
       );
 
@@ -828,11 +828,11 @@ describe("storage/assets", function () {
 
   describe("ensureLocal", function () {
     it("downloads the object into a cache under the tmp directory", async function () {
-      var test = this;
+      const test = this;
 
       await putS3(test.blog.id, "_assets/doc/s3.txt", "s3");
 
-      var downloaded = await assets.ensureLocal(
+      const downloaded = await assets.ensureLocal(
         test.blog.id,
         "/_assets/doc/s3.txt"
       );
@@ -856,7 +856,7 @@ describe("storage/assets", function () {
     });
 
     it("throws NotFoundError for a missing object", async function () {
-      var error = await rejection(
+      const error = await rejection(
         assets.ensureLocal(this.blog.id, "_assets/missing.txt")
       );
 
@@ -864,7 +864,7 @@ describe("storage/assets", function () {
     });
 
     it("does not return a staged file", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/staged.txt", "staged");
 
@@ -876,10 +876,10 @@ describe("storage/assets", function () {
     });
 
     it("downloads a file again when the object was replaced", async function () {
-      var test = this;
+      const test = this;
 
       await putS3(test.blog.id, "_assets/doc/s3.txt", "first");
-      var downloaded = await assets.ensureLocal(
+      const downloaded = await assets.ensureLocal(
         test.blog.id,
         "_assets/doc/s3.txt"
       );
@@ -900,11 +900,11 @@ describe("storage/assets", function () {
     });
 
     it("downloads a file once for callers which ask at the same time", async function () {
-      var test = this;
+      const test = this;
 
       await putS3(test.blog.id, "_assets/doc/s3.txt", "shared");
 
-      var paths = await Promise.all([
+      const paths = await Promise.all([
         assets.ensureLocal(test.blog.id, "_assets/doc/s3.txt"),
         assets.ensureLocal(test.blog.id, "_assets/doc/s3.txt"),
         assets.ensureLocal(test.blog.id, "_assets/doc/s3.txt"),
@@ -918,7 +918,7 @@ describe("storage/assets", function () {
 
   describe("remove", function () {
     it("removes a file from the bucket", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/a.txt", "a");
       await assets.write(test.blog.id, "_assets/b.txt", "b");
@@ -930,7 +930,7 @@ describe("storage/assets", function () {
     });
 
     it("removes everything below a directory, and nothing beside it", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_thumbnails/x/small.jpg", "a");
       await assets.write(test.blog.id, "_thumbnails/y/small.jpg", "a");
@@ -946,12 +946,12 @@ describe("storage/assets", function () {
     });
 
     it("removes more objects than fit in one delete request", async function () {
-      var test = this;
-      var pool = require("storage/util").createPool(16);
+      const test = this;
+      const pool = require("storage/util").createPool(16);
 
       await fs.outputFile(join(test.tmp, "tiny.txt"), "x");
 
-      for (var i = 0; i < 1105; i++) {
+      for (let i = 0; i < 1105; i++) {
         await pool.add(
           s3.upload.bind(
             s3,
@@ -973,7 +973,7 @@ describe("storage/assets", function () {
     }, 60000);
 
     it("also removes what a tool left in staging", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_assets/doc/a.txt", "a");
       await stage(test.blog.id, "_assets/doc/leftover.txt", "left");
@@ -991,11 +991,11 @@ describe("storage/assets", function () {
     });
 
     it("refuses to remove the whole scope", async function () {
-      var test = this;
+      const test = this;
 
       await assets.write(test.blog.id, "_avatars/a.png", "a");
 
-      for (var relPath of ["", "/", ".", "_avatars/.."]) {
+      for (const relPath of ["", "/", ".", "_avatars/.."]) {
         expect(
           await rejection(assets.remove(test.blog.id, relPath))
         ).toBeTruthy();
@@ -1009,8 +1009,8 @@ describe("storage/assets", function () {
 
   describe("removeAll", function () {
     it("removes a blog's objects but not other blogs'", async function () {
-      var test = this;
-      var other = "blog_other" + test.blog.id.slice(5);
+      const test = this;
+      const other = "blog_other" + test.blog.id.slice(5);
 
       await assets.write(test.blog.id, "_avatars/a.png", "a");
       await assets.write(test.blog.id, "_assets/doc/b.png", "b");
@@ -1023,10 +1023,13 @@ describe("storage/assets", function () {
     });
 
     it("also removes the blog's staging directory and download cache", async function () {
-      var test = this;
+      const test = this;
 
       await putS3(test.blog.id, "_assets/cached.txt", "c");
-      var cached = await assets.ensureLocal(test.blog.id, "_assets/cached.txt");
+      const cached = await assets.ensureLocal(
+        test.blog.id,
+        "_assets/cached.txt"
+      );
       await stage(test.blog.id, "_thumbnails/x/leftover.jpg", "left");
 
       await assets.removeAll(test.blog.id);
@@ -1036,18 +1039,18 @@ describe("storage/assets", function () {
     });
 
     it("still succeeds when the staging directory can't be removed", async function () {
-      var test = this;
-      var remove = fs.remove;
+      const test = this;
+      const remove = fs.remove;
 
       await assets.write(test.blog.id, "_avatars/a.png", "a");
       await stage(test.blog.id, "_thumbnails/x/leftover.jpg", "left");
 
-      var staging = await fs.realpath(assets.path(test.blog.id));
+      const staging = await fs.realpath(assets.path(test.blog.id));
 
       // As when a build still writing to it makes the removal fail
       spyOn(fs, "remove").and.callFake(function (path) {
         if (path === staging) {
-          var err = new Error("ENOTEMPTY: directory not empty");
+          const err = new Error("ENOTEMPTY: directory not empty");
           err.code = "ENOTEMPTY";
           return Promise.reject(err);
         }
@@ -1062,7 +1065,7 @@ describe("storage/assets", function () {
     });
 
     it("is a no-op when the blog has nothing", async function () {
-      var test = this;
+      const test = this;
 
       await assets.removeAll(test.blog.id);
       await assets.removeAll(test.blog.id);
@@ -1083,7 +1086,7 @@ describe("storage/assets", function () {
     });
 
     it("throws a failed write and leaves nothing staged", async function () {
-      var test = this;
+      const test = this;
 
       expect(
         await rejection(assets.write(test.blog.id, "_assets/a.txt", "a"))
@@ -1097,8 +1100,8 @@ describe("storage/assets", function () {
     }, 30000);
 
     it("throws a failed writeFrom and leaves nothing staged, keeping a copied source", async function () {
-      var test = this;
-      var src = join(test.tmp, "src.txt");
+      const test = this;
+      const src = join(test.tmp, "src.txt");
 
       await fs.outputFile(src, "x");
 
@@ -1112,7 +1115,7 @@ describe("storage/assets", function () {
     }, 30000);
 
     it("throws a failed commit and deletes the staged files, but not another file staged beside them", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/doc/media/a.txt", "a");
       await stage(test.blog.id, "_assets/doc/b.txt", "b");
@@ -1130,7 +1133,7 @@ describe("storage/assets", function () {
     }, 30000);
 
     it("throws a failed commit of a single file and deletes it", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/a.txt", "a");
       await stage(test.blog.id, "_assets/b.txt", "b");
@@ -1147,7 +1150,7 @@ describe("storage/assets", function () {
     }, 30000);
 
     it("throws a failed delete, but still removes what is staged", async function () {
-      var test = this;
+      const test = this;
 
       await stage(test.blog.id, "_assets/a.txt", "a");
 
@@ -1161,7 +1164,7 @@ describe("storage/assets", function () {
     }, 30000);
 
     it("throws a failed read, listing and existence check", async function () {
-      var test = this;
+      const test = this;
 
       expect(
         await rejection(assets.read(test.blog.id, "_assets/a.txt"))

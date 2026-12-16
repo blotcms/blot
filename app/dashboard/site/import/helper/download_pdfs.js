@@ -1,10 +1,10 @@
-var basename = require("path").basename;
-var parse = require("url").parse;
-var htmlAssets = require("./html_assets");
-var fs = require("fs-extra");
-var assetDirectory = require("./asset_directory");
-var boundedDownload = require("./download");
-var lifecycle = require("../lifecycle");
+const basename = require("path").basename;
+const parse = require("url").parse;
+const htmlAssets = require("./html_assets");
+const fs = require("fs-extra");
+const assetDirectory = require("./asset_directory");
+const boundedDownload = require("./download");
+const lifecycle = require("../lifecycle");
 
 async function download_pdfs(post) {
   // if (post.html.indexOf('pdf-embedder') > -1) {
@@ -12,7 +12,7 @@ async function download_pdfs(post) {
   //   throw new Error();
   // }
 
-  var reg = /\[pdf-embedder(.*)\]/gm;
+  const reg = /\[pdf-embedder(.*)\]/gm;
 
   post.html = post.html.replace(reg, function (str, x) {
     if (x.indexOf("url=")) x = x.split("url=").join("href=");
@@ -37,7 +37,7 @@ async function download_pdfs(post) {
 }
 
 async function downloadAll(post, scanned, prefetched) {
-  var replacements = [];
+  const replacements = [];
 
   for (const href of scanned.urls) {
     var name;
@@ -67,7 +67,7 @@ async function downloadAll(post, scanned, prefetched) {
     }
 
     try {
-      var directory = await assetDirectory(post);
+      const directory = await assetDirectory(post);
       await fs.outputFile(directory + "/" + name, data);
     } catch (e) {
       continue;

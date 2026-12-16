@@ -1,14 +1,16 @@
-var fs = require("fs-extra");
-var os = require("os");
-var path = require("path");
-var importWordpress = require("../index");
+const fs = require("fs-extra");
+const os = require("os");
+const path = require("path");
+const importWordpress = require("../index");
 
 describe("wordpress import path collisions", function () {
   it("preserves both colliding entries in distinct files", async function () {
-    var directory = fs.mkdtempSync(path.join(os.tmpdir(), "wordpress-import-"));
-    var source = path.join(directory, "export.xml");
-    var output = path.join(directory, "output");
-    var item = function (title, content) {
+    const directory = fs.mkdtempSync(
+      path.join(os.tmpdir(), "wordpress-import-")
+    );
+    const source = path.join(directory, "export.xml");
+    const output = path.join(directory, "output");
+    const item = function (title, content) {
       return (
         "<item><title>" +
         title +
@@ -21,7 +23,7 @@ describe("wordpress import path collisions", function () {
         "<wp:status>publish</wp:status><wp:post_type>post</wp:post_type></item>"
       );
     };
-    var xml =
+    const xml =
       '<?xml version="1.0"?><rss xmlns:wp="http://wordpress.org/export/1.2/" ' +
       'xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>' +
       "<title>Test</title><link>https://example.com</link><wp:wxr_version>1.2</wp:wxr_version>" +
@@ -31,11 +33,11 @@ describe("wordpress import path collisions", function () {
 
     fs.writeFileSync(source, xml);
     await importWordpress(source, output, function () {}, {});
-    var first = fs.readFileSync(
+    const first = fs.readFileSync(
       path.join(output, "2020", "08-04-Collision.txt"),
       "utf8"
     );
-    var second = fs.readFileSync(
+    const second = fs.readFileSync(
       path.join(output, "2020", "08-04-Collision-2.txt"),
       "utf8"
     );

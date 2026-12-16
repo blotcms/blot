@@ -2,21 +2,21 @@ describe("dropbox client", function () {
   // Create test user and tmp directory
   require("./setup")();
 
-  var blogFolder = require("storage/folder");
-  var write = require("../write");
-  var sync = require("../sync");
+  const blogFolder = require("storage/folder");
+  const write = require("../write");
+  const sync = require("../sync");
 
   xit("syncs changes when the blog folder is moved", function (done) {
-    var folder = this.folder;
-    var newFolder =
+    const folder = this.folder;
+    const newFolder =
       "/" + this.fake.random.word() + " " + this.fake.random.word();
-    var client = this.client;
-    var blog = this.blog;
+    const client = this.client;
+    const blog = this.blog;
 
-    var path = this.fake.path(".txt");
-    var contents = this.fake.file();
-    var secondPath = this.fake.path(".txt");
-    var secondContents = this.fake.file();
+    const path = this.fake.path(".txt");
+    const contents = this.fake.file();
+    const secondPath = this.fake.path(".txt");
+    const secondContents = this.fake.file();
 
     write(blog.id, path, contents).then(function () {
       sync(blog)

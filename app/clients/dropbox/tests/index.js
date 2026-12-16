@@ -3,14 +3,14 @@ describe("dropbox client", function () {
   require("./setup")();
 
   xit("syncs a removed file", function (done) {
-    var client = this.client;
-    var webhook = this.webhook;
-    var path = this.fake.path(".txt");
-    var contents = this.fake.file();
-    var blog = this.blog;
-    var blogFolder = require("storage/folder");
-    var afterSync = this.afterSync;
-    var folder = this.folder;
+    const client = this.client;
+    const webhook = this.webhook;
+    const path = this.fake.path(".txt");
+    const contents = this.fake.file();
+    const blog = this.blog;
+    const blogFolder = require("storage/folder");
+    const afterSync = this.afterSync;
+    const folder = this.folder;
 
     client
       .filesUpload({ path: folder + path, contents: contents })
@@ -49,14 +49,14 @@ describe("dropbox client", function () {
   });
 
   xit("syncs a new file", function (done) {
-    var client = this.client;
-    var webhook = this.webhook;
-    var path = this.fake.path(".txt");
-    var contents = this.fake.file();
-    var blog = this.blog;
-    var blogFolder = require("storage/folder");
-    var afterSync = this.afterSync;
-    var otherContents;
+    const client = this.client;
+    const webhook = this.webhook;
+    const path = this.fake.path(".txt");
+    const contents = this.fake.file();
+    const blog = this.blog;
+    const blogFolder = require("storage/folder");
+    const afterSync = this.afterSync;
+    let otherContents;
 
     client
       .filesUpload({ path: this.folder + path, contents: contents })

@@ -1,22 +1,22 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var key = require("./key");
-var util = require("./util");
-var map = util.map;
-var notRegex = util.notRegex;
+const client = require("models/client");
+const ensure = require("helper/ensure");
+const key = require("./key");
+const util = require("./util");
+const map = util.map;
+const notRegex = util.notRegex;
 
 module.exports = async function get(blogID, from, input) {
   ensure(blogID, "string").and(from, "string");
 
-  var fromKey = key.redirect(blogID, from);
-  var to = await client.get(fromKey);
+  const fromKey = key.redirect(blogID, from);
+  const to = await client.get(fromKey);
 
   if (notRegex(to) || !input) {
     return to;
   }
 
   // this is only neccessary for from, if from is a regex
-  var redirect;
+  let redirect;
 
   try {
     redirect = map(input, from, to);

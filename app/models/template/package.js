@@ -1,9 +1,9 @@
-var setMetadata = require("./setMetadata");
-var type = require("helper/type");
+const setMetadata = require("./setMetadata");
+const type = require("helper/type");
 
 module.exports = {
   generate: function (blogID, metadata, views) {
-    var Package = {};
+    let Package = {};
 
     if (metadata.name) {
       Package.name = metadata.name;
@@ -17,11 +17,11 @@ module.exports = {
       Package.enabled = metadata.enabled;
     }
 
-    for (var name in views) {
-      var view = views[name];
-      var metadataToAddToPackage = {};
+    for (const name in views) {
+      const view = views[name];
+      const metadataToAddToPackage = {};
 
-      var urlPatterns = null;
+      let urlPatterns = null;
 
       if (type(view.urlPatterns, "array") && view.urlPatterns.length) {
         urlPatterns = view.urlPatterns;
@@ -34,7 +34,7 @@ module.exports = {
       } else if (view.url && view.url !== "/" + name) {
         metadataToAddToPackage.url = view.url;
       } else if (urlPatterns && urlPatterns.length === 1) {
-        var singleUrl = urlPatterns[0];
+        const singleUrl = urlPatterns[0];
         if (singleUrl !== "/" + name) {
           metadataToAddToPackage.url = singleUrl;
         }
@@ -46,7 +46,7 @@ module.exports = {
 
       if (view.partials && objectWithProperties(view.partials)) {
         // Don't output 'title': null in every view's partial
-        for (let partial in view.partials)
+        for (const partial in view.partials)
           if (view.partials[partial] === null) delete view.partials[partial];
 
         if (Object.keys(view.partials).length)
@@ -66,7 +66,7 @@ module.exports = {
   // Resolves to the views' settings. options are setMetadata's.
   save: async function (id, metadata, options) {
     let views = {};
-    let changes = {};
+    const changes = {};
 
     if (!metadata) return views;
 

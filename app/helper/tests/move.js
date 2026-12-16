@@ -90,7 +90,7 @@ describe("move ", function () {
       expect(typeof result.destination).toBe("string");
     }
 
-    for (var i = 0; i < iterations; i++) {
+    for (let i = 0; i < iterations; i++) {
       runTest(global.test.fake.path());
     }
   });
@@ -235,11 +235,11 @@ describe("move ", function () {
   });
 
   function allFiles(base, path = "/") {
-    var results = [];
-    var list = fs.readdirSync(join(base, path));
+    let results = [];
+    const list = fs.readdirSync(join(base, path));
     list.forEach(function (file) {
       file = join(path, file);
-      var stat = fs.statSync(join(base, file));
+      const stat = fs.statSync(join(base, file));
       if (stat && stat.isDirectory()) {
         /* Recurse into a subdirectory */
         results = results.concat(allFiles(base, file));
@@ -252,11 +252,11 @@ describe("move ", function () {
   }
 
   function allFolders(base, path = "/") {
-    var results = [];
-    var list = fs.readdirSync(join(base, path));
+    let results = [];
+    const list = fs.readdirSync(join(base, path));
     list.forEach(function (file) {
       file = join(path, file);
-      var stat = fs.statSync(join(base, file));
+      const stat = fs.statSync(join(base, file));
       if (stat && stat.isDirectory()) {
         /* Recurse into a subdirectory */
         results = results.concat(allFolders(base, file));

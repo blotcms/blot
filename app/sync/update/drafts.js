@@ -1,29 +1,29 @@
-var config = require("config");
-var fs = require("fs-extra");
-var Mustache = require("mustache");
-var render = Mustache.render;
+const config = require("config");
+const fs = require("fs-extra");
+const Mustache = require("mustache");
+const render = Mustache.render;
 
 // The script tag inserted into the head of
 // every draft preview. This calls Blot's server to update shit
-var injectionPath = __dirname + "/preview/injection.html";
-var draftContainer = __dirname + "/preview/wrapper.html";
+const injectionPath = __dirname + "/preview/injection.html";
+const draftContainer = __dirname + "/preview/wrapper.html";
 
-var ensure = require("helper/ensure");
-var storage = require("storage/folder");
+const ensure = require("helper/ensure");
+const storage = require("storage/folder");
 
-var routePrefix = "/draft";
-var viewPrefix = "/view";
-var streamPrefix = "/stream";
+const routePrefix = "/draft";
+const viewPrefix = "/view";
+const streamPrefix = "/stream";
 
-var extname = require("path").extname;
-var basename = require("path").basename;
+const extname = require("path").extname;
+const basename = require("path").basename;
 
-var PREVIEW_PREFIX = "[preview]";
-var PREVIEW_APPENDIX = ".preview.html";
-var PREVIEW_META_TAG = '<meta data-blot-document="preview-container"/>';
+const PREVIEW_PREFIX = "[preview]";
+const PREVIEW_APPENDIX = ".preview.html";
+const PREVIEW_META_TAG = '<meta data-blot-document="preview-container"/>';
 
-var DRAFT_PREFIX = "[draft]";
-var DRAFT_DIRECTORY = "/drafts/";
+const DRAFT_PREFIX = "[draft]";
+const DRAFT_DIRECTORY = "/drafts/";
 
 // /drafts/foo.txt
 // /drafts/foo.preview.html
@@ -34,13 +34,13 @@ var DRAFT_DIRECTORY = "/drafts/";
 // /hello [draft].txt
 // /hello [draft].preview.html
 
-var cheerio = require("cheerio");
+const cheerio = require("cheerio");
 
 // The routes end in an optional wildcard, which Express 5 needs named:
 // /draft/view/{*splat} matches /draft/view/ and everything below it
-var WILDCARD = "{*splat}";
-var streamRoute = routePrefix + streamPrefix + "/" + WILDCARD;
-var viewRoute = routePrefix + viewPrefix + "/" + WILDCARD;
+const WILDCARD = "{*splat}";
+const streamRoute = routePrefix + streamPrefix + "/" + WILDCARD;
+const viewRoute = routePrefix + viewPrefix + "/" + WILDCARD;
 
 module.exports = (function () {
   function viewURL(handle, filePath) {
@@ -56,7 +56,7 @@ module.exports = (function () {
 
   function getPath(url, routeName) {
     // matches the wildcard param, no trailing slash
-    var filePath = url.slice(routeName.length - (WILDCARD.length + 1));
+    let filePath = url.slice(routeName.length - (WILDCARD.length + 1));
 
     // Recode the path
     filePath = decodeURIComponent(filePath);
@@ -65,7 +65,7 @@ module.exports = (function () {
   }
 
   function injectScript(html, filePath, callback) {
-    var $;
+    let $;
 
     try {
       $ = cheerio.load(html || "", { decodeEntities: false });
@@ -92,13 +92,13 @@ module.exports = (function () {
   async function previewFile(handle, path) {
     ensure(handle, "string").and(path, "string");
 
-    var contents = await fs.readFile(draftContainer, "utf-8");
+    const contents = await fs.readFile(draftContainer, "utf-8");
 
     if (!contents) throw "No contents";
 
-    var draftURL = viewURL(handle, path);
+    const draftURL = viewURL(handle, path);
 
-    var view = {
+    const view = {
       draftURL: draftURL,
       title: basename(path).split("[draft]").join("").trim(),
     };
@@ -119,9 +119,9 @@ module.exports = (function () {
   }
 
   async function isDraft(blog_id, path) {
-    var name = basename(path) || "";
-    var has_prefix = name.slice(0, DRAFT_PREFIX.length) === DRAFT_PREFIX;
-    var is_outside_draft_directory =
+    const name = basename(path) || "";
+    const has_prefix = name.slice(0, DRAFT_PREFIX.length) === DRAFT_PREFIX;
+    const is_outside_draft_directory =
       path.toLowerCase().indexOf(DRAFT_DIRECTORY) === -1;
 
     if (has_prefix) return true;
@@ -134,8 +134,8 @@ module.exports = (function () {
   }
 
   async function isPreview(blog_id, path) {
-    var name = basename(path) || "";
-    var extension = extname(path) || "";
+    const name = basename(path) || "";
+    const extension = extname(path) || "";
 
     // Preview files are always HTML
     if (extension !== ".html") return false;
@@ -146,8 +146,8 @@ module.exports = (function () {
     // Legacy preview files might start with [preview]
     if (name.slice(0, PREVIEW_PREFIX.length) === PREVIEW_PREFIX) return true;
 
-    var buffer = await storage.read(blog_id, path);
-    var contents = buffer.toString("utf-8");
+    const buffer = await storage.read(blog_id, path);
+    const contents = buffer.toString("utf-8");
 
     return contents.indexOf(PREVIEW_META_TAG) > -1;
   }

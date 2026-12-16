@@ -1,9 +1,9 @@
-var User = require("models/user");
-var completeLogin = require("./completeLogin");
-var pendingTotp = require("./pendingTotp");
-var closedAccount = require("dashboard/util/closed-account");
-var LogInError = require("./logInError");
-var { isRedisUnavailableError } = require("helper/redisUnavailable");
+const User = require("models/user");
+const completeLogin = require("./completeLogin");
+const pendingTotp = require("./pendingTotp");
+const closedAccount = require("dashboard/util/closed-account");
+const LogInError = require("./logInError");
+const { isRedisUnavailableError } = require("helper/redisUnavailable");
 
 // The purpose of this function is to check to see if the
 // user has requested the log in page with a one-time access
@@ -12,7 +12,7 @@ var { isRedisUnavailableError } = require("helper/redisUnavailable");
 // in the query 'then'.
 module.exports = async function checkToken(req, res, next) {
   try {
-    var token, then;
+    let token, then;
 
     // There is no token,  then proceed to the next middleware.
     if (!req.query || !req.query.token) return next();
@@ -52,15 +52,15 @@ module.exports = async function checkToken(req, res, next) {
     // Read the persisted flag before extend() overwrites it with a
     // forward-looking prediction of whether Stripe/PayPal state means the
     // account *should* be disabled - see dashboard/util/load-user.js.
-    var isDisabled = user.isDisabled;
-    var isClosed = closedAccount.isClosed(user);
+    const isDisabled = user.isDisabled;
+    const isClosed = closedAccount.isClosed(user);
 
     User.extend(user);
 
     // A subscription an admin has paused (scripts/user/pause-account.js)
     // stays disabled without billing even if its Stripe status still
     // reads past_due/unpaid - don't treat that as payable.
-    var canPayToReactivate =
+    const canPayToReactivate =
       user.needsToPay &&
       !(user.subscription && user.subscription.pause_collection);
 

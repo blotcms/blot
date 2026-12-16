@@ -130,7 +130,7 @@ function findMutations(source) {
   );
 
   for (const line of lines) {
-    let m = bindRe.exec(line) || assignRe.exec(line);
+    const m = bindRe.exec(line) || assignRe.exec(line);
     if (m) names.add(m[1]);
   }
 

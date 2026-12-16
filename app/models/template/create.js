@@ -1,11 +1,11 @@
-var clone = require("./clone");
-var ensure = require("helper/ensure");
-var makeSlug = require("helper/makeSlug");
-var makeID = require("./util/makeID");
-var client = require("models/client");
-var key = require("./key");
-var metadataModel = require("./metadataModel");
-var setMetadata = require("./setMetadata");
+const clone = require("./clone");
+const ensure = require("helper/ensure");
+const makeSlug = require("helper/makeSlug");
+const makeID = require("./util/makeID");
+const client = require("models/client");
+const key = require("./key");
+const metadataModel = require("./metadataModel");
+const setMetadata = require("./setMetadata");
 
 // Associates a theme with a UID owner
 // and an existing theme to clone if possible
@@ -42,12 +42,12 @@ module.exports = async function create(owner, name, metadata) {
 
   ensure(metadata, metadataModel);
 
-  var id = metadata.id;
+  const id = metadata.id;
 
-  var stat = await client.exists(key.metadata(id));
+  const stat = await client.exists(key.metadata(id));
 
   if (stat) {
-    var err = new Error("A template called " + name + " name already exists");
+    const err = new Error("A template called " + name + " name already exists");
     err.code = "EEXISTS";
     throw err;
   }

@@ -1,17 +1,17 @@
-var Url = require("url");
-var UID = require("./makeUid");
-var makeSlug = require("./makeSlug");
+const Url = require("url");
+const UID = require("./makeUid");
+const makeSlug = require("./makeSlug");
 
-var basename = require("path").basename;
-var extname = require("path").extname;
+const basename = require("path").basename;
+const extname = require("path").extname;
 
 function nameFrom(src) {
-  var name;
+  let name;
 
   try {
     name = basename(Url.parse(src).pathname);
 
-    var ext = extname(name) || "";
+    const ext = extname(name) || "";
 
     if (ext) {
       name = name.slice(0, -ext.length);

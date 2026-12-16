@@ -1,10 +1,10 @@
-var database = {};
-var client = require("models/client");
-var debug = require("debug")("blot:clients:git:database");
+const database = {};
+const client = require("models/client");
+const debug = require("debug")("blot:clients:git:database");
 
 // I picked v4 from 5 possible versions
 // because it said random next to its name?
-var { v4: uuid } = require("uuid");
+const { v4: uuid } = require("uuid");
 
 function tokenKey(user_id) {
   return "user:" + user_id + ":git:token";
@@ -49,20 +49,20 @@ function pushedKey(blogID) {
   return "blog:" + blogID + ":git:pushed";
 }
 
-var CREATING_TTL_SECONDS = 2 * 60;
-var FAILED_TTL_SECONDS = 60 * 60;
-var CREATING_REFRESH_MS = 30 * 1000;
+const CREATING_TTL_SECONDS = 2 * 60;
+const FAILED_TTL_SECONDS = 60 * 60;
+const CREATING_REFRESH_MS = 30 * 1000;
 
 function generateToken() {
   return uuid().replace(/-/g, "");
 }
 
 async function createToken(user_id) {
-  var new_token = generateToken();
+  const new_token = generateToken();
 
   debug("User:", user_id, "Creating token if none exists");
 
-  var created = await client.setNX(tokenKey(user_id), new_token);
+  let created = await client.setNX(tokenKey(user_id), new_token);
 
   // Preserve legacy setnx callback semantics (1: created, 0: existed)
   if (typeof created === "boolean") created = created ? 1 : 0;
@@ -71,7 +71,7 @@ async function createToken(user_id) {
 }
 
 async function refreshToken(user_id) {
-  var new_token = generateToken();
+  const new_token = generateToken();
 
   debug("User:", user_id, "Refreshing token");
 
@@ -85,7 +85,7 @@ async function refreshToken(user_id) {
 async function checkToken(user_id, token) {
   debug("User:", user_id, "Checking token");
 
-  var valid_token = await getToken(user_id);
+  const valid_token = await getToken(user_id);
 
   return token === valid_token;
 }
@@ -161,7 +161,7 @@ async function setApplied(blogID, commit) {
 
 // Sets the commit only if there is none yet. Resolves to true if it did.
 async function setAppliedIfMissing(blogID, commit) {
-  var created = await client.setNX(appliedKey(blogID), commit);
+  const created = await client.setNX(appliedKey(blogID), commit);
   return !!created;
 }
 
@@ -171,7 +171,7 @@ async function setAppliedIfMissing(blogID, commit) {
 // value, so this is the one compare-then-set that is a script. Resolves to
 // true if it moved.
 async function advanceApplied(blogID, from, to) {
-  var moved = await client.eval(
+  const moved = await client.eval(
     "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0",
     { keys: [appliedKey(blogID)], arguments: [from, to] }
   );
@@ -194,7 +194,7 @@ async function markPushed(blogID) {
 // Resolves to { cloned, pushed }. A push counts as a clone: the owner may have
 // pushed from a repository they made themselves.
 async function getProgress(blogID) {
-  var [cloned, pushed] = await client.mGet([
+  const [cloned, pushed] = await client.mGet([
     clonedKey(blogID),
     pushedKey(blogID),
   ]);

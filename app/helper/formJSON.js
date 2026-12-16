@@ -1,6 +1,6 @@
-var ensure = require("./ensure");
-var type = require("./type");
-var arrayify = require("./arrayify");
+const ensure = require("./ensure");
+const type = require("./type");
+const arrayify = require("./arrayify");
 
 // how to implement some rudimentary type coercion?
 // would be nice to coerce strings -> numbs
@@ -14,9 +14,9 @@ function formJSON(fields, model) {
 
   ensure(fields, "object").and(model, "object");
 
-  var obj = Object.create(null);
+  const obj = Object.create(null);
 
-  for (var i in fields) {
+  for (const i in fields) {
     // Sometimes there are multiple values
     // for one field. Collapse them to one.
     if (type(fields[i]) === "array") {
@@ -24,7 +24,7 @@ function formJSON(fields, model) {
       console.log("FormJSON: Multiple inputs with same name", i, fields[i]);
     }
 
-    var terms = i.split("."),
+    let terms = i.split("."),
       totalTerms = terms.length,
       val = fields[i];
 
@@ -32,11 +32,11 @@ function formJSON(fields, model) {
     // These names can otherwise reach or modify JavaScript object prototypes.
     if (terms.some(isDangerousPathSegment)) continue;
 
-    var parent = obj,
+    let parent = obj,
       modelDef = model;
 
-    for (var j = 0; j < terms.length; j++) {
-      var key = terms[j];
+    for (let j = 0; j < terms.length; j++) {
+      const key = terms[j];
 
       // Recurse down the model tree too
       // until we reach a definition
@@ -99,7 +99,7 @@ function formJSON(fields, model) {
           // arrayidy adds cruft like the name property
           // make sure we remove anything thats not in the
           // model definition for this item
-          for (var x in item)
+          for (const x in item)
             if (model[i][0][x] === undefined) {
               delete item[x];
             }

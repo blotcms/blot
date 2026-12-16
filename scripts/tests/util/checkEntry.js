@@ -1,9 +1,9 @@
-var assert = require("assert");
-var colors = require("colors");
-var type = require("helper/type");
+const assert = require("assert");
+const colors = require("colors");
+const type = require("helper/type");
 
 function pad(len) {
-  var str = "";
+  let str = "";
   while (str.length < len) str += " ";
   return str;
 }
@@ -12,7 +12,7 @@ function pad(len) {
 module.exports = function CheckEntry(blogID) {
   return function (entry, callback) {
     // A failed read is the same as no entry (as before)
-    var get = require("models/entry").get;
+    const get = require("models/entry").get;
     get(blogID, entry.path)
       .then(
         (result) => result,
@@ -28,9 +28,9 @@ module.exports = function CheckEntry(blogID) {
           );
         }
 
-        var message = ["checking entry " + entry.path];
+        const message = ["checking entry " + entry.path];
 
-        for (var i in entry) {
+        for (const i in entry) {
           try {
             if (type(entry[i], "function")) {
               assert.deepEqual(

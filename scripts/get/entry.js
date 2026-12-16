@@ -1,6 +1,6 @@
-var Entry = require("models/entry");
-var getBlog = require("./blog");
-var parseUrl = require("url").parse;
+const Entry = require("models/entry");
+const getBlog = require("./blog");
+const parseUrl = require("url").parse;
 
 // Takes a URL and fetches the blog, user and entry
 
@@ -8,7 +8,7 @@ var parseUrl = require("url").parse;
 // entry is undefined and the user and blog are still returned. Throws if
 // there is no such blog or user.
 async function find(url) {
-  var found = await getBlog(url);
+  const found = await getBlog(url);
 
   url = parseUrl(url);
 
@@ -16,10 +16,11 @@ async function find(url) {
   url.path = decodeURIComponent(url.path);
 
   // Lookup errors have always been ignored here, so they count as no entry
-  var entryFromPermalink = await Entry.getByUrl(found.blog.id, url.path).catch(
-    () => undefined
-  );
-  var entryFromPath = await Entry.get(found.blog.id, url.path).catch(
+  const entryFromPermalink = await Entry.getByUrl(
+    found.blog.id,
+    url.path
+  ).catch(() => undefined);
+  const entryFromPath = await Entry.get(found.blog.id, url.path).catch(
     () => undefined
   );
 

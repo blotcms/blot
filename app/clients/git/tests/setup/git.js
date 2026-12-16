@@ -2,10 +2,10 @@
 // promise-or-callback shape they were written with. Each one is just the git
 // command line of the same name, run with the client's own git wrapper
 // (../../git.js). Any other command goes through raw(args).
-var Git = require("clients/git/git");
+const Git = require("clients/git/git");
 
 module.exports = function (directory) {
-  var git = Git(directory);
+  const git = Git(directory);
 
   // command is the start of the git command line; args are the arguments the
   // spec passed, which may end in a callback. Without a callback a promise
@@ -13,7 +13,7 @@ module.exports = function (directory) {
   function run(command, args) {
     args = [].slice.call(args);
 
-    var callback =
+    const callback =
       typeof args[args.length - 1] === "function" ? args.pop() : undefined;
 
     return git.raw(command.concat(args), callback);

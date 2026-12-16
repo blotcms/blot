@@ -1,7 +1,7 @@
-var request = require("request");
+const request = require("request");
 
 async function main() {
-  var token;
+  let token;
   try {
     token = await require("../generate-access-token")();
   } catch (err) {
@@ -9,7 +9,7 @@ async function main() {
     // with "Bearer undefined" as the token. Kept as it was.
   }
 
-  var data = await new Promise(function (resolve, reject) {
+  const data = await new Promise(function (resolve, reject) {
     request(
       {
         uri: "https://api.sandbox.paypal.com/v1/billing/plans",

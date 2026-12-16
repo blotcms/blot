@@ -1,12 +1,12 @@
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var extname = require("path").extname;
-var cheerio = require("cheerio");
-var Metadata = require("build/metadata");
-var normalizeLiteralDollarMath =
+const folder = require("storage/folder");
+const ensure = require("helper/ensure");
+const extname = require("path").extname;
+const cheerio = require("cheerio");
+const Metadata = require("build/metadata");
+const normalizeLiteralDollarMath =
   require("build/math/normalizeLiteralDollars").normalizeLiteralDollarMath;
-var postSourceSize = require("build/converters/post-source-size");
-var folderStat = require("build/converters/folderStat");
+const postSourceSize = require("build/converters/post-source-size");
+const folderStat = require("build/converters/folderStat");
 
 function is(path) {
   return [".html", ".htm"].indexOf(extname(path).toLowerCase()) > -1;
@@ -15,19 +15,19 @@ function is(path) {
 async function read(blog, path) {
   ensure(blog, "object").and(path, "string");
 
-  var stat = await folderStat(blog.id, path);
+  const stat = await folderStat(blog.id, path);
 
   if (stat.size > postSourceSize.HTML.bytes)
     throw postSourceSize.tooLargeError(postSourceSize.HTML);
 
-  var buffer = await folder.read(blog.id, path);
-  var contents = buffer.toString("utf-8");
+  const buffer = await folder.read(blog.id, path);
+  const contents = buffer.toString("utf-8");
 
   // Metadata must be extracted from the source, rather than from Cheerio's
   // serialization. In particular, serialization can encode characters in
   // metadata values (such as "&"), changing both the value and its slug.
-  var parsed = Metadata(contents);
-  var $ = cheerio.load(parsed.html, { decodeEntities: false }, false);
+  const parsed = Metadata(contents);
+  const $ = cheerio.load(parsed.html, { decodeEntities: false }, false);
   normalizeLiteralDollarMath($);
 
   return [$.html(), stat, { preExtractedMetadata: parsed.metadata }];

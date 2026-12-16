@@ -1,15 +1,15 @@
-var fs = require("fs");
-var Path = require("path");
+const fs = require("fs");
+const Path = require("path");
 
 // Picks which entry of a directory listing a name refers to: the exact name
 // if present, otherwise the first entry (in listing order) which matches
 // ignoring case. Shared so callers which already hold a listing choose the
 // same entry caseSensitivePath would.
 function pick(contents, name) {
-  var folded = name.normalize().toLowerCase();
-  var similar;
+  const folded = name.normalize().toLowerCase();
+  let similar;
 
-  for (var i = 0; i < contents.length; i++) {
+  for (let i = 0; i < contents.length; i++) {
     if (contents[i] === name) return name;
     if (
       similar === undefined &&
@@ -38,8 +38,8 @@ async function caseSensitivePath(cwd, path) {
   // working directory to ensure paths mesh nicely
   while (cwd.slice(-1) === "/") cwd = cwd.slice(0, -1);
 
-  var dirs = path.split("/");
-  var name = dirs.shift();
+  const dirs = path.split("/");
+  let name = dirs.shift();
 
   while (true) {
     const contents = await fs.promises.readdir(cwd);

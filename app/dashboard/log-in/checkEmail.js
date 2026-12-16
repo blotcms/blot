@@ -1,10 +1,10 @@
-var User = require("models/user");
-var LogInError = require("./logInError");
-var { emailIsTooLong } = require("models/user/auth-limits");
+const User = require("models/user");
+const LogInError = require("./logInError");
+const { emailIsTooLong } = require("models/user/auth-limits");
 
 module.exports = async function checkEmail(req, res, next) {
   try {
-    var email = req.body && req.body.email;
+    const email = req.body && req.body.email;
 
     if (typeof email !== "string" || !email)
       return next(new LogInError("NOEMAIL"));

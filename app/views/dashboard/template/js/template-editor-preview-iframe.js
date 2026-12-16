@@ -1,13 +1,14 @@
-var previewIframeContainer = document.querySelector(".iframe-container");
+const previewIframeContainer = document.querySelector(".iframe-container");
 
 if (previewIframeContainer) {
-  var previewOrigin = previewIframeContainer.getAttribute("data-origin") || "";
-  var iframe = previewIframeContainer.querySelector("iframe");
-  var viewToggle = document.querySelector("[data-view-toggle]");
-  var viewButtons = viewToggle ? viewToggle.querySelectorAll("button") : null;
-  var previewLink = document.querySelector("a[data-preview-link]");
+  const previewOrigin =
+    previewIframeContainer.getAttribute("data-origin") || "";
+  let iframe = previewIframeContainer.querySelector("iframe");
+  const viewToggle = document.querySelector("[data-view-toggle]");
+  const viewButtons = viewToggle ? viewToggle.querySelectorAll("button") : null;
+  const previewLink = document.querySelector("a[data-preview-link]");
 
-  var updateIframeContainerWidth = function () {
+  const updateIframeContainerWidth = function () {
     document.documentElement.style.setProperty(
       "--iframe-container-width",
       previewIframeContainer.offsetWidth
@@ -16,7 +17,7 @@ if (previewIframeContainer) {
 
   updateIframeContainerWidth();
   if (typeof window.ResizeObserver === "function") {
-    var previewIframeResizeObserver = new window.ResizeObserver(
+    const previewIframeResizeObserver = new window.ResizeObserver(
       updateIframeContainerWidth
     );
     previewIframeResizeObserver.observe(previewIframeContainer);
@@ -32,23 +33,25 @@ if (previewIframeContainer) {
     previewIframeContainer.classList.add("loaded");
   });
 
-  var localStorageAvailable = false;
+  let localStorageAvailable = false;
   try {
     localStorageAvailable = typeof window.localStorage !== "undefined";
   } catch (err) {
     localStorageAvailable = false;
   }
 
-  var VIEW_MODE_STORAGE_KEY = "template-preview-view-mode";
+  const VIEW_MODE_STORAGE_KEY = "template-preview-view-mode";
 
-  var storageKey = localStorageAvailable
+  const storageKey = localStorageAvailable
     ? "template-preview-path:" + previewOrigin
     : null;
-  var viewModeStorageKey = localStorageAvailable ? VIEW_MODE_STORAGE_KEY : null;
+  const viewModeStorageKey = localStorageAvailable
+    ? VIEW_MODE_STORAGE_KEY
+    : null;
 
-  var normalizePath = function normalizePath(path) {
+  const normalizePath = function normalizePath(path) {
     if (!path || typeof path !== "string") return "";
-    var trimmed = path.trim();
+    let trimmed = path.trim();
     if (!trimmed) return "";
     if (trimmed.indexOf("://") !== -1) return "";
     if (trimmed.charAt(0) !== "/") {
@@ -59,7 +62,7 @@ if (previewIframeContainer) {
 
   // The same state in cookies, which the server reads to render the preview
   // as the visitor left it (app/dashboard/site/template/preview-state.js)
-  var writeCookie = function writeCookie(name, value) {
+  const writeCookie = function writeCookie(name, value) {
     try {
       document.cookie =
         name +
@@ -70,7 +73,7 @@ if (previewIframeContainer) {
     } catch (err) {}
   };
 
-  var writeStoredPath = function writeStoredPath(path) {
+  const writeStoredPath = function writeStoredPath(path) {
     writeCookie("template-preview-path", path ? previewOrigin + path : "");
     if (!storageKey || !localStorageAvailable) return;
     try {
@@ -82,21 +85,21 @@ if (previewIframeContainer) {
     } catch (err) {}
   };
 
-  var readStoredPath = function readStoredPath() {
+  const readStoredPath = function readStoredPath() {
     if (!storageKey || !localStorageAvailable) return "";
     try {
-      var value = window.localStorage.getItem(storageKey);
+      const value = window.localStorage.getItem(storageKey);
       return normalizePath(value);
     } catch (err) {
       return "";
     }
   };
 
-  var isValidViewMode = function isValidViewMode(mode) {
+  const isValidViewMode = function isValidViewMode(mode) {
     return mode === "desktop" || mode === "mobile";
   };
 
-  var writeStoredViewMode = function writeStoredViewMode(mode) {
+  const writeStoredViewMode = function writeStoredViewMode(mode) {
     writeCookie(VIEW_MODE_STORAGE_KEY, isValidViewMode(mode) ? mode : "");
     if (!viewModeStorageKey || !localStorageAvailable) return;
     if (!isValidViewMode(mode)) {
@@ -110,10 +113,10 @@ if (previewIframeContainer) {
     } catch (err) {}
   };
 
-  var readStoredViewMode = function readStoredViewMode() {
+  const readStoredViewMode = function readStoredViewMode() {
     if (!viewModeStorageKey || !localStorageAvailable) return "";
     try {
-      var value = window.localStorage.getItem(viewModeStorageKey);
+      const value = window.localStorage.getItem(viewModeStorageKey);
       if (!isValidViewMode(value)) {
         window.localStorage.removeItem(viewModeStorageKey);
         return "";
@@ -124,25 +127,25 @@ if (previewIframeContainer) {
     }
   };
 
-  var updatePreviewLink = function updatePreviewLink(path) {
+  const updatePreviewLink = function updatePreviewLink(path) {
     if (!previewLink) return;
-    var href = previewOrigin;
+    let href = previewOrigin;
     if (path) {
       href += path;
     }
     previewLink.href = href;
   };
 
-  var storedPath = readStoredPath();
-  var pathname = URL.parse(iframe.getAttribute("src")).pathname;
+  let storedPath = readStoredPath();
+  const pathname = URL.parse(iframe.getAttribute("src")).pathname;
   // The page the visitor is on in the preview, with its query string
-  var currentPath = storedPath || pathname;
+  let currentPath = storedPath || pathname;
 
   // The server renders the saved page into the iframe's address when the
   // cookie has it; this covers a path only localStorage holds
   if (storedPath) {
     // A path on the preview host only, whatever localStorage holds
-    var storedUrl = null;
+    let storedUrl = null;
     try {
       storedUrl = new URL(storedPath, previewOrigin);
     } catch (err) {}
@@ -160,7 +163,7 @@ if (previewIframeContainer) {
   // the preview of the template. We inject the script
   // which sends these messages before the </body> tag of
   // all HTML pages rendered on preview subdomains.
-  var receiveMessage = function receiveMessage(e) {
+  const receiveMessage = function receiveMessage(e) {
     if (e.origin !== previewOrigin) return;
 
     if (e.data && typeof e.data === "object") {
@@ -169,7 +172,7 @@ if (previewIframeContainer) {
 
     if (typeof e.data !== "string" || e.data.indexOf("iframe:") !== 0) return;
 
-    var path = normalizePath(e.data.slice("iframe:".length));
+    const path = normalizePath(e.data.slice("iframe:".length));
 
     // The visitor followed a link in the page on screen while a refresh was
     // loading the page they were on: that refresh would undo the navigation
@@ -191,17 +194,17 @@ if (previewIframeContainer) {
   // arrived, load the new one in a second iframe beside it and swap it in
   // once it has loaded. The old page stays on screen until then. Scroll
   // position lives on .iframe-scroll, not in the iframe, so it is kept.
-  var SWAP_DEBOUNCE_MS = 100;
+  const SWAP_DEBOUNCE_MS = 100;
   // A page says it is ready when its fonts have loaded. One which does not
   // (the error page) is shown this long after it loads, and none is held
   // back longer than the timeout.
-  var SWAP_LOAD_GRACE_MS = 1500;
-  var SWAP_TIMEOUT_MS = 5000;
+  const SWAP_LOAD_GRACE_MS = 1500;
+  const SWAP_TIMEOUT_MS = 5000;
   var pendingFrame = null;
   // The page the pending frame is loading, with its query string
   var pendingPath = "";
-  var debounceTimer = null;
-  var timeoutTimer = null;
+  let debounceTimer = null;
+  let timeoutTimer = null;
 
   var cancelSwap = function cancelSwap() {
     if (!pendingFrame) return;
@@ -215,7 +218,7 @@ if (previewIframeContainer) {
     clearTimeout(timeoutTimer);
     pendingFrame = null;
 
-    var previous = iframe;
+    const previous = iframe;
     previous.removeAttribute("id");
     previous.parentNode.removeChild(previous);
 
@@ -234,10 +237,10 @@ if (previewIframeContainer) {
     previewIframeContainer.classList.add("loaded");
   };
 
-  var startSwap = function startSwap() {
+  const startSwap = function startSwap() {
     cancelSwap();
 
-    var next = iframe.cloneNode(false);
+    const next = iframe.cloneNode(false);
     next.removeAttribute("id");
     // Hidden, not display: none, so it still lays out and loads its fonts
     next.style.visibility = "hidden";
@@ -264,7 +267,7 @@ if (previewIframeContainer) {
   };
 
   function receivePreviewEvent(e) {
-    var fromPending = pendingFrame && e.source === pendingFrame.contentWindow;
+    const fromPending = pendingFrame && e.source === pendingFrame.contentWindow;
 
     if (e.data.type === "preview:ready") {
       if (fromPending) swapIn(pendingFrame);
@@ -288,10 +291,10 @@ if (previewIframeContainer) {
   window.addEventListener("message", receiveMessage, false);
 
   // Desktop/Mobile toggle
-  var DESKTOP = { width: 960, height: 1400, mode: "desktop" };
-  var MOBILE = { width: 390, height: 844, mode: "mobile" };
+  const DESKTOP = { width: 960, height: 1400, mode: "desktop" };
+  const MOBILE = { width: 390, height: 844, mode: "mobile" };
 
-  var setPreviewDimensions = function setPreviewDimensions(dim) {
+  const setPreviewDimensions = function setPreviewDimensions(dim) {
     if (!iframe) return;
     iframe.setAttribute("width", String(dim.width));
     iframe.setAttribute("height", String(dim.height));
@@ -301,8 +304,8 @@ if (previewIframeContainer) {
     );
   };
 
-  var setView = function setView(mode) {
-    var isMobile = mode === "mobile";
+  const setView = function setView(mode) {
+    const isMobile = mode === "mobile";
     setPreviewDimensions(isMobile ? MOBILE : DESKTOP);
     if (iframe) {
       if (isMobile) {
@@ -321,9 +324,9 @@ if (previewIframeContainer) {
       updateIframeContainerWidth();
     }
     if (viewButtons) {
-      for (var i = 0; i < viewButtons.length; i++) {
-        var b = viewButtons[i];
-        var active = b.getAttribute("data-view") === mode;
+      for (let i = 0; i < viewButtons.length; i++) {
+        const b = viewButtons[i];
+        const active = b.getAttribute("data-view") === mode;
         b.classList.toggle("selected", active);
         b.setAttribute("aria-pressed", active ? "true" : "false");
       }
@@ -331,9 +334,9 @@ if (previewIframeContainer) {
   };
 
   if (viewButtons) {
-    for (var i = 0; i < viewButtons.length; i++) {
+    for (let i = 0; i < viewButtons.length; i++) {
       viewButtons[i].addEventListener("click", function (e) {
-        var mode = this.getAttribute("data-view") || "desktop";
+        let mode = this.getAttribute("data-view") || "desktop";
         if (!isValidViewMode(mode)) {
           mode = "desktop";
         }
@@ -346,7 +349,7 @@ if (previewIframeContainer) {
   // Initialize view using stored mode (defaulting to desktop)
   // The server renders the state its cookie holds, which is what the page
   // already shows; localStorage wins where the cookie was missing or stale
-  var storedViewMode = readStoredViewMode();
+  const storedViewMode = readStoredViewMode();
   if (storedViewMode) writeStoredViewMode(storedViewMode);
   setView(
     storedViewMode ||

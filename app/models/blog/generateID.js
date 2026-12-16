@@ -1,5 +1,5 @@
-var { v4: uuid } = require("uuid");
-var PREFIX = "blog_";
+const { v4: uuid } = require("uuid");
+const PREFIX = "blog_";
 
 // uuid() returns a hex encoded 128 bit decimal.
 // We want a lowercase (numbers + a-f) ID to make
@@ -9,7 +9,7 @@ var PREFIX = "blog_";
 // the prefix 'blog_' to make reading logs easier.
 
 module.exports = function () {
-  var id = uuid().split("-").join("");
+  const id = uuid().split("-").join("");
 
   return PREFIX + id;
 };

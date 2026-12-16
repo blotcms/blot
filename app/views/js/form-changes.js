@@ -4,7 +4,7 @@
 // data-on-change) puts the fields back without leaving the page. Without
 // scripts the buttons stay visible, and Cancel's link reloads the page.
 
-var announce = require("./announce.js");
+const announce = require("./announce.js");
 
 function fields(scope) {
   return Array.prototype.slice.call(
@@ -27,21 +27,21 @@ function snapshot(scope) {
 }
 
 // No :has(), which older browsers can't parse
-var groups = Array.prototype.slice.call(
+const groups = Array.prototype.slice.call(
   document.querySelectorAll(".buttons[data-on-change]")
 );
 document.querySelectorAll(".buttons [data-cancel]").forEach(function (cancel) {
-  var buttons = cancel.closest(".buttons");
+  const buttons = cancel.closest(".buttons");
   if (groups.indexOf(buttons) === -1) groups.push(buttons);
 });
 
 groups.forEach(function (buttons) {
-  var form = buttons.closest("form");
+  const form = buttons.closest("form");
   if (!form) return;
-  var scope = buttons.closest("[data-changes]") || form;
-  var initial = snapshot(scope);
+  const scope = buttons.closest("[data-changes]") || form;
+  const initial = snapshot(scope);
 
-  var onChange = buttons.hasAttribute("data-on-change");
+  const onChange = buttons.hasAttribute("data-on-change");
 
   function update() {
     buttons.hidden = snapshot(scope) === initial;
@@ -53,7 +53,7 @@ groups.forEach(function (buttons) {
     scope.addEventListener("change", update);
   }
 
-  var cancel = buttons.querySelector("[data-cancel]");
+  const cancel = buttons.querySelector("[data-cancel]");
   if (!cancel) return;
 
   cancel.addEventListener("click", function (event) {
@@ -70,7 +70,7 @@ groups.forEach(function (buttons) {
     // js/form-buttons.js marks a clicked link as working
     cancel.classList.remove("working", "disabled");
     if (onChange) buttons.hidden = true;
-    var first = fields(scope).find(function (field) {
+    const first = fields(scope).find(function (field) {
       return field.type !== "hidden";
     });
     if (first) first.focus();

@@ -1,18 +1,18 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true, createView: true });
 
-  var getView = require("../index").getView;
+  const getView = require("../index").getView;
 
   it("gets a view", async function () {
-    var test = this;
-    var savedView = await getView(test.template.id, test.view.name);
+    const test = this;
+    const savedView = await getView(test.template.id, test.view.name);
     expect(savedView.name).toEqual(test.view.name);
     expect(savedView.content).toEqual(test.view.content);
   });
 
   it("returns an error for a non-existent view", async function () {
-    var test = this;
-    var savedView;
+    const test = this;
+    let savedView;
     try {
       savedView = await getView(test.template.id, "");
       fail("should have thrown");
@@ -23,8 +23,8 @@ describe("template", function () {
   });
 
   it("returns an error for a non-existent template", async function () {
-    var test = this;
-    var savedView;
+    const test = this;
+    let savedView;
     try {
       savedView = await getView("", test.view.name);
       fail("should have thrown");
@@ -35,10 +35,10 @@ describe("template", function () {
   });
 
   it("returns a promise when called without a callback", async function () {
-    var savedView = await getView(this.template.id, this.view.name);
+    const savedView = await getView(this.template.id, this.view.name);
     expect(savedView.name).toEqual(this.view.name);
 
-    var error;
+    let error;
     try {
       await getView(this.template.id, "");
     } catch (e) {

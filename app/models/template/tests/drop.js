@@ -1,16 +1,16 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true });
 
-  var drop = require("../index").drop;
-  var setMetadata = require("../index").setMetadata;
-  var getTemplateList = require("../index").getTemplateList;
-  var client = require("models/client");
-  var Blog = require("models/blog");
-  var key = require("../key");
-  var generateCdnUrl = require("../util/generateCdnUrl");
+  const drop = require("../index").drop;
+  const setMetadata = require("../index").setMetadata;
+  const getTemplateList = require("../index").getTemplateList;
+  const client = require("models/client");
+  const Blog = require("models/blog");
+  const key = require("../key");
+  const generateCdnUrl = require("../util/generateCdnUrl");
 
-  var blogGet = (by) => Blog.get(by);
-  var blogSet = (blogID, updates) => Blog.set(blogID, updates);
+  const blogGet = (by) => Blog.get(by);
+  const blogSet = (blogID, updates) => Blog.set(blogID, updates);
 
   it("drops a template", async function () {
     await drop(this.blog.id, this.template.name);
@@ -22,9 +22,9 @@ describe("template", function () {
   });
 
   it("refuses to drop a template by id that the owner doesn't own", async function () {
-    var siteID = "SITE:blog";
-    var before = await client.exists(key.metadata(siteID));
-    var error;
+    const siteID = "SITE:blog";
+    const before = await client.exists(key.metadata(siteID));
+    let error;
 
     try {
       await drop.byID(this.blog.id, siteID);
@@ -37,7 +37,7 @@ describe("template", function () {
   });
 
   it("drop removes a template from the list of templates", async function () {
-    var test = this;
+    const test = this;
     const templates = await getTemplateList(test.blog.id);
     expect(templates).toContain(test.template);
     await drop(test.blog.id, test.template.name);
@@ -46,8 +46,8 @@ describe("template", function () {
   });
 
   it("drop removes the URL key for a view in the template", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "notes.txt",
       content: "Notes content",
       url: "/notes",
@@ -60,14 +60,14 @@ describe("template", function () {
   });
 
   it("drop removes all keys for the template", async function () {
-    var test = this;
+    const test = this;
     await drop(test.blog.id, test.template.name);
     const result = await client.keys("*" + test.template.id + "*");
     expect(result).toEqual([]);
   });
 
   it("updates the cache ID of the blog which has the template installed after dropping", async function () {
-    var test = this;
+    const test = this;
     await blogSet(test.blog.id, { template: test.template.id });
     const installed = await blogGet({ id: test.blog.id });
     await drop(test.blog.id, test.template.name);
@@ -76,7 +76,7 @@ describe("template", function () {
   });
 
   it("leaves the owner blog's cache ID alone when dropping a template it doesn't use", async function () {
-    var test = this;
+    const test = this;
     const before = await blogGet({ id: test.blog.id });
     await drop(test.blog.id, test.template.name);
     const blog = await blogGet({ id: test.blog.id });
@@ -84,7 +84,7 @@ describe("template", function () {
   });
 
   it("cleans up references when metadata is missing", async function () {
-    var test = this;
+    const test = this;
 
     await client.del(key.metadata(test.template.id));
     await drop(test.blog.id, test.template.name);
@@ -96,22 +96,22 @@ describe("template", function () {
   });
 
   it("drop resolves without an error when the template does not exist", async function () {
-    var test = this;
+    const test = this;
     const message = await drop(test.blog.id, "nonexistent-template");
     expect(typeof message).toBe("string");
   });
 
   it("removes rendered output Redis keys from CDN manifest entries", async function () {
-    var test = this;
-    var manifest = {
+    const test = this;
+    const manifest = {
       "assets/style.css": "a1b2c3d4e5f6a7b8",
       "partials/header.html": "b1c2d3e4f5a6b7c8",
     };
 
     await Promise.all(
       Object.keys(manifest).map(function (target) {
-        var hash = manifest[target];
-        var renderedKey = key.renderedOutput(hash);
+        const hash = manifest[target];
+        const renderedKey = key.renderedOutput(hash);
         return client.set(renderedKey, "rendered");
       })
     );
@@ -119,8 +119,8 @@ describe("template", function () {
     await drop(test.blog.id, test.template.name);
     await Promise.all(
       Object.keys(manifest).map(async function (target) {
-        var hash = manifest[target];
-        var renderedKey = key.renderedOutput(hash);
+        const hash = manifest[target];
+        const renderedKey = key.renderedOutput(hash);
         const result = await client.get(renderedKey);
         expect(result).toBeNull();
       })
@@ -128,13 +128,13 @@ describe("template", function () {
   });
 
   it("queues purges of the CDN URLs in its manifest when dropping a template", async function () {
-    var test = this;
-    var manifest = {
+    const test = this;
+    const manifest = {
       "assets/style.css": "d1e2f3a4b5c6d7e8",
       "partials/footer.html": "e1f2a3b4c5d6e7f8",
     };
-    var metadataKey = key.metadata(test.template.id);
-    var purgeSpy = spyOn(require("cdn/purgeQueue"), "add").and.returnValue(
+    const metadataKey = key.metadata(test.template.id);
+    const purgeSpy = spyOn(require("cdn/purgeQueue"), "add").and.returnValue(
       Promise.resolve(true)
     );
 
@@ -144,7 +144,7 @@ describe("template", function () {
 
     await drop(test.blog.id, test.template.name);
 
-    var expectedUrls = Object.keys(manifest).map(function (target) {
+    const expectedUrls = Object.keys(manifest).map(function (target) {
       return generateCdnUrl(target, manifest[target]);
     });
     expect(purgeSpy).toHaveBeenCalledTimes(1);
@@ -152,14 +152,14 @@ describe("template", function () {
   });
 
   it("still drops when metadata.cdn is missing or malformed", async function () {
-    var test = this;
-    var metadataKey = key.metadata(test.template.id);
+    const test = this;
+    const metadataKey = key.metadata(test.template.id);
 
     await client.hDel(metadataKey, "cdn");
     await drop(test.blog.id, test.template.name);
     await require("../index").create(test.blog.id, "malformed-cdn", {});
 
-    var malformedTemplateID = test.blog.id + ":malformed-cdn";
+    const malformedTemplateID = test.blog.id + ":malformed-cdn";
     await client.hSet(key.metadata(malformedTemplateID), "cdn", '"broken"');
     const message = await drop(test.blog.id, "malformed-cdn");
     expect(typeof message).toBe("string");

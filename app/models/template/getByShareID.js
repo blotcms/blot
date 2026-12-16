@@ -1,9 +1,9 @@
-var key = require("./key");
-var client = require("models/client");
-var getMetadata = require("./getMetadata");
+const key = require("./key");
+const client = require("models/client");
+const getMetadata = require("./getMetadata");
 
 module.exports = async function getByShareID(shareID) {
-  var id = await client.get(key.share(shareID));
+  const id = await client.get(key.share(shareID));
 
   if (!id) {
     throw new Error("No template with shareID: " + shareID);

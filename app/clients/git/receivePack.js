@@ -8,7 +8,7 @@
 
 // What a push to Blot supports, and so all it advertises. "agent" is only
 // logged.
-var CAPABILITIES = [
+const CAPABILITIES = [
   "report-status",
   "delete-refs",
   "side-band-64k",
@@ -19,11 +19,11 @@ var CAPABILITIES = [
 
 // The command section of a push is a few hundred bytes. A client which sends
 // more than this before the flush packet is not git.
-var MAX_COMMAND_BYTES = 1024 * 1024;
-var MAX_COMMANDS = 5000;
+const MAX_COMMAND_BYTES = 1024 * 1024;
+const MAX_COMMANDS = 5000;
 
 // The longest pkt-line git allows
-var MAX_PACKET = 65520;
+const MAX_PACKET = 65520;
 
 function noCache(res) {
   res.setHeader("expires", "Fri, 01 Jan 1980 00:00:00 GMT");
@@ -32,8 +32,8 @@ function noCache(res) {
 }
 
 function pktLine(content) {
-  var body = Buffer.isBuffer(content) ? content : Buffer.from(content);
-  var length = (4 + body.length).toString(16);
+  const body = Buffer.isBuffer(content) ? content : Buffer.from(content);
+  const length = (4 + body.length).toString(16);
 
   return Buffer.concat([
     Buffer.from("0000".slice(length.length) + length),
@@ -42,7 +42,7 @@ function pktLine(content) {
 }
 
 function badRequest(message) {
-  var err = new Error(message);
+  const err = new Error(message);
 
   err.badRequest = true;
 
@@ -53,18 +53,18 @@ function badRequest(message) {
 // first flush packet. Resolves with the lines and whatever followed the flush
 // packet in the last chunk read; the iterator is left to continue from there.
 async function readPackets(iterator) {
-  var buffer = Buffer.alloc(0);
-  var lines = [];
-  var size = 0;
+  let buffer = Buffer.alloc(0);
+  const lines = [];
+  let size = 0;
 
   for (;;) {
     while (buffer.length >= 4) {
-      var header = buffer.toString("latin1", 0, 4);
+      const header = buffer.toString("latin1", 0, 4);
 
       if (!/^[0-9a-fA-F]{4}$/.test(header))
         throw badRequest("not a git request");
 
-      var length = parseInt(header, 16);
+      const length = parseInt(header, 16);
 
       if (length === 0) return { lines: lines, rest: buffer.subarray(4) };
       if (length < 4 || length > MAX_PACKET)
@@ -80,7 +80,7 @@ async function readPackets(iterator) {
       }
     }
 
-    var next = await iterator.next();
+    const next = await iterator.next();
 
     if (next.done)
       throw badRequest("the request ended before its commands did");
@@ -91,12 +91,12 @@ async function readPackets(iterator) {
 
 // { commands: [{ old, new, ref }], capabilities: ["report-status", ...] }
 function parseCommands(lines) {
-  var commands = [];
-  var capabilities = [];
+  const commands = [];
+  let capabilities = [];
 
   lines.forEach(function (line) {
-    var text = line.toString("utf8");
-    var nul = text.indexOf("\0");
+    let text = line.toString("utf8");
+    const nul = text.indexOf("\0");
 
     if (nul !== -1) {
       if (!capabilities.length) {
@@ -115,7 +115,7 @@ function parseCommands(lines) {
     // the pushed commits connect to what it has
     if (/^shallow [0-9a-f]{40}$/.test(text)) return;
 
-    var match = /^([0-9a-f]{40}) ([0-9a-f]{40}) (.+)$/.exec(text);
+    const match = /^([0-9a-f]{40}) ([0-9a-f]{40}) (.+)$/.exec(text);
 
     if (!match) throw badRequest("malformed command");
 
@@ -126,7 +126,7 @@ function parseCommands(lines) {
 }
 
 function capability(capabilities, name) {
-  for (var i = 0; i < capabilities.length; i++) {
+  for (let i = 0; i < capabilities.length; i++) {
     if (capabilities[i] === name) return true;
     if (capabilities[i].indexOf(name + "=") === 0)
       return capabilities[i].slice(name.length + 1);

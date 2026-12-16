@@ -1,11 +1,11 @@
-var client = require("models/client");
-var key = require("../key");
-var getByPayPalSubscriptionId = require("../getByPayPalSubscriptionId");
+const client = require("models/client");
+const key = require("../key");
+const getByPayPalSubscriptionId = require("../getByPayPalSubscriptionId");
 
 describe("user getByPayPalSubscriptionId", function () {
-  var uid = "user_paypal_test";
-  var subscriptionId = "I-TEST123";
-  var validUser = {
+  const uid = "user_paypal_test";
+  const subscriptionId = "I-TEST123";
+  const validUser = {
     uid: uid,
     email: "paypal@example.com",
     blogs: [],
@@ -28,19 +28,19 @@ describe("user getByPayPalSubscriptionId", function () {
   });
 
   it("returns null for non-existent PayPal subscription ID", async function () {
-    var result = await getByPayPalSubscriptionId("I-NONEXISTENT");
+    const result = await getByPayPalSubscriptionId("I-NONEXISTENT");
     expect(result).toBeNull();
   });
 
   it("retrieves a user by PayPal subscription ID", async function () {
-    var result = await getByPayPalSubscriptionId(subscriptionId);
+    const result = await getByPayPalSubscriptionId(subscriptionId);
     expect(result.uid).toEqual(uid);
     expect(result.paypal.id).toEqual(subscriptionId);
   });
 
   it("returns null when PayPal index exists but user does not", async function () {
     await client.del(key.user(uid));
-    var result = await getByPayPalSubscriptionId(subscriptionId);
+    const result = await getByPayPalSubscriptionId(subscriptionId);
     expect(result).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
-var Blog = require("models/blog");
-var User = require("models/user");
-var format = require("url").format;
-var config = require("../../config");
+const Blog = require("models/blog");
+const User = require("models/user");
+const format = require("url").format;
+const config = require("../../config");
 
 if (require.main === module) {
   cli().catch((err) => {

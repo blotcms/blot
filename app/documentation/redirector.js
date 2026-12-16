@@ -160,7 +160,7 @@ Object.keys(internal).forEach((from) => {
     // A target's #fragment goes after the rest of the old URL (its
     // query), so /how/formatting/citations?x=1 reaches
     // /how/files/markdown?x=1#citations
-    let [to, fragment] = internal[from].split("#");
+    const [to, fragment] = internal[from].split("#");
     let redirect = req.originalUrl.replace(from, to);
     if (fragment) redirect += "#" + fragment;
     // By default, res.redirect returns a 302 status

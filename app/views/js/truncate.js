@@ -3,9 +3,9 @@
 // full text in a title and re-fits whenever the container is resized or new
 // .truncate elements are added (e.g. folder rows loaded on scroll).
 
-var ELLIPSIS = "…";
-var HEAD_SHARE = 0.6; // keep a little more of the start than the end
-var canvas;
+const ELLIPSIS = "…";
+const HEAD_SHARE = 0.6; // keep a little more of the start than the end
+let canvas;
 
 // Other scripts may replace the text (e.g. live sync status), so start again
 // whenever it is not what this script last wrote.
@@ -47,7 +47,7 @@ function announce(el, shortened) {
       el.__fullTextForReaders = document.createElement("span");
       el.__fullTextForReaders.className = "visually-hidden";
     }
-    var reader = el.__fullTextForReaders;
+    const reader = el.__fullTextForReaders;
     if (reader.textContent !== el.__fullText.trim()) {
       reader.textContent = el.__fullText.trim();
     }
@@ -72,9 +72,9 @@ function show(el, text) {
 }
 
 function measurer(el) {
-  var style = window.getComputedStyle(el);
+  const style = window.getComputedStyle(el);
   canvas = canvas || document.createElement("canvas");
-  var context = canvas.getContext("2d");
+  const context = canvas.getContext("2d");
   context.font = [
     style.fontStyle,
     style.fontWeight,
@@ -87,8 +87,8 @@ function measurer(el) {
 }
 
 function shorten(chars, keep) {
-  var head = Math.ceil(keep * HEAD_SHARE);
-  var tail = keep - head;
+  const head = Math.ceil(keep * HEAD_SHARE);
+  const tail = keep - head;
   return (
     chars.slice(0, head).join("") +
     ELLIPSIS +
@@ -99,12 +99,12 @@ function shorten(chars, keep) {
 // The longest middle-truncated text that fits, by binary search on the
 // number of characters kept.
 function fit(text, available, measure) {
-  var chars = Array.from(text.trim());
-  var low = 0;
-  var high = chars.length - 1;
+  const chars = Array.from(text.trim());
+  let low = 0;
+  let high = chars.length - 1;
 
   while (low < high) {
-    var mid = Math.ceil((low + high) / 2);
+    const mid = Math.ceil((low + high) / 2);
     if (measure(shorten(chars, mid)) <= available) low = mid;
     else high = mid - 1;
   }
@@ -118,11 +118,11 @@ function truncate(elements) {
     show(el, fullText(el));
   });
 
-  var overflowing = elements.filter(function (el) {
+  const overflowing = elements.filter(function (el) {
     return el.clientWidth > 0 && el.scrollWidth > el.clientWidth;
   });
 
-  var available = overflowing.map(function (el) {
+  const available = overflowing.map(function (el) {
     return el.clientWidth;
   });
 
@@ -131,8 +131,8 @@ function truncate(elements) {
   });
 }
 
-var pending = [];
-var scheduled = false;
+let pending = [];
+let scheduled = false;
 
 function schedule(elements) {
   elements.forEach(function (el) {
@@ -141,7 +141,7 @@ function schedule(elements) {
   if (scheduled) return;
   scheduled = true;
   window.requestAnimationFrame(function () {
-    var batch = pending;
+    const batch = pending;
     pending = [];
     scheduled = false;
     truncate(
@@ -154,13 +154,13 @@ function schedule(elements) {
 
 // Watch each element's parent: its width does not depend on how much of the
 // text is shown, so re-fitting cannot trigger itself.
-var resizeObserver =
+const resizeObserver =
   window.ResizeObserver &&
   new ResizeObserver(function (entries) {
-    var changed = [];
+    let changed = [];
     entries.forEach(function (entry) {
-      var parent = entry.target;
-      var width = Math.round(entry.contentRect.width);
+      const parent = entry.target;
+      const width = Math.round(entry.contentRect.width);
       if (parent.__truncateWidth === width) return;
       parent.__truncateWidth = width;
       changed = changed.concat(parent.__truncateChildren || []);
@@ -171,7 +171,7 @@ var resizeObserver =
 function watch(el) {
   if (el.__truncateWatched) return;
   el.__truncateWatched = true;
-  var parent = el.parentElement;
+  const parent = el.parentElement;
   if (!parent || !resizeObserver) return;
   parent.__truncateChildren = parent.__truncateChildren || [];
   parent.__truncateChildren.push(el);
@@ -179,7 +179,7 @@ function watch(el) {
 }
 
 function init(root) {
-  var elements = Array.from(root.querySelectorAll(".truncate"));
+  const elements = Array.from(root.querySelectorAll(".truncate"));
   if (root.classList && root.classList.contains("truncate"))
     elements.push(root);
   elements.forEach(watch);

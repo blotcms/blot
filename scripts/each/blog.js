@@ -1,8 +1,8 @@
-var User = require("models/user");
-var Blog = require("models/blog");
-var eachLimit = require("helper/eachLimit");
-var type = require("helper/type");
-var progress = require("./progress");
+const User = require("models/user");
+const Blog = require("models/blog");
+const eachLimit = require("helper/eachLimit");
+const type = require("helper/type");
+const progress = require("./progress");
 
 // Calls doThis(user, blog) for every blog with an owner. doThis may be async;
 // a rejection stops the run.
@@ -26,8 +26,8 @@ async function eachBlog(doThis, options = {}) {
   }
 
   if (options.e) {
-    var end = parseInt(options.e);
-    var start;
+    let end = parseInt(options.e);
+    let start;
 
     if (options.s) {
       start = parseInt(options.s);
@@ -61,8 +61,8 @@ async function eachBlog(doThis, options = {}) {
     );
   }
 
-  var parallel = false;
-  var limit = null;
+  let parallel = false;
+  let limit = null;
 
   if (options.p) {
     parallel = true;
@@ -80,15 +80,15 @@ async function eachBlog(doThis, options = {}) {
   // A concurrent run has several equally current blogs. In that case show
   // only aggregate completed progress rather than a misleading ID, ordinal,
   // or active-item percentage.
-  var bar = progress.push("Blog", blogIDs.length, {
+  const bar = progress.push("Blog", blogIDs.length, {
     percentage: !parallel,
   });
-  var activeOrdinal = 0;
+  let activeOrdinal = 0;
 
   // A failed Blog.get counts as no blog, and the next one carries on. A
   // failed User.getById stops the run.
   async function eachOne(blogID) {
-    var blog;
+    let blog;
 
     try {
       blog = await Blog.get({ id: blogID });
@@ -98,7 +98,7 @@ async function eachBlog(doThis, options = {}) {
 
     if (!blog) return;
 
-    var user = await User.getById(blog.owner);
+    const user = await User.getById(blog.owner);
 
     if (!user) return;
 

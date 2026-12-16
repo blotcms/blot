@@ -1,8 +1,8 @@
-var Blog = require("models/blog");
+const Blog = require("models/blog");
 
 module.exports = function (done) {
   if (!this.blog || !this.blog.id) return done();
-  var id = this.blog.id;
+  const id = this.blog.id;
 
   Blog.remove(id).then(
     function () {

@@ -1,12 +1,12 @@
-var join = require("path").join;
-var debug = require("debug")("blot:clients:dropbox:write");
-var loadClient = require("./util/loadClient");
-var folder = require("storage/folder");
-var guard = require("storage/folder/guard");
-var retry = require("./util/retry");
-var persistError = require("./util/persistError");
-var database = require("./database");
-var { SOURCES } = require("./util/classifyError");
+const join = require("path").join;
+const debug = require("debug")("blot:clients:dropbox:write");
+const loadClient = require("./util/loadClient");
+const folder = require("storage/folder");
+const guard = require("storage/folder/guard");
+const retry = require("./util/retry");
+const persistError = require("./util/persistError");
+const database = require("./database");
+const { SOURCES } = require("./util/classifyError");
 const upload = require("clients/dropbox/util/upload");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 const fs = require("fs-extra");
@@ -16,7 +16,7 @@ const { v4: uuid } = require("uuid");
 // Write should only ever be called inside the function returned
 // from Sync for a given blog, since it modifies the blog folder.
 async function write(blogID, path, contents) {
-  var pathInDropbox;
+  let pathInDropbox;
 
   debug("Blog:", blogID, "Writing", path);
 
@@ -24,7 +24,7 @@ async function write(blogID, path, contents) {
     throw new Error(`Cannot write ignored file: ${path}`);
   }
 
-  var { error, client, account } = await loadClient(blogID);
+  let { error, client, account } = await loadClient(blogID);
 
   if (error || !account) {
     error = error || new Error("No account");

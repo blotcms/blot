@@ -47,7 +47,7 @@ async function presentDirectory(blogID, path) {
 // Resolves to the first candidate which is on disk, or to nothing if none
 // is. An error checking a candidate is thrown.
 async function resolvePath(blogID, path) {
-  var candidates = [];
+  const candidates = [];
 
   candidates.push(path);
   // try removing leading whitespace
@@ -60,9 +60,9 @@ async function resolvePath(blogID, path) {
   // - /foo/bar/baz/bat.jpg
 
   if (path.toLowerCase() !== path) {
-    var dirs = path.split("/");
+    const dirs = path.split("/");
 
-    for (var i = dirs.length - 1; i >= 0; i--) {
+    for (let i = dirs.length - 1; i >= 0; i--) {
       dirs[i] = dirs[i].toLowerCase();
       candidates.push(dirs.join("/"));
       candidates.push(dirs.join("/").trim());
@@ -81,13 +81,13 @@ async function resolvePath(blogID, path) {
 // pile up in memory faster than V8 gets a chance to reclaim it. Yielding to
 // the event loop every YIELD_EVERY entries gives it that chance, bounding
 // peak memory instead of letting it climb for the length of the walk.
-var YIELD_EVERY = 50;
+const YIELD_EVERY = 50;
 
 async function main(blog) {
-  var missing = [];
-  var edit = [];
-  var report = [];
-  var count = 0;
+  let missing = [];
+  const edit = [];
+  const report = [];
+  let count = 0;
 
   async function done() {
     count++;
@@ -109,7 +109,7 @@ async function main(blog) {
     // the full entry (content included) for every ghost found would grow
     // with the aggregate content size of the corrupted blog this check is
     // meant to repair.
-    var multiFolder = folderPostFolder(_entry);
+    const multiFolder = folderPostFolder(_entry);
     if (multiFolder) {
       if (!(await presentDirectory(blog.id, multiFolder))) {
         missing.push({
@@ -121,7 +121,7 @@ async function main(blog) {
       return done();
     }
 
-    var path = await resolvePath(blog.id, _entry.path);
+    const path = await resolvePath(blog.id, _entry.path);
 
     if (path && path !== _entry.path) {
       edit.push({ oldPath: _entry.path, path: path });

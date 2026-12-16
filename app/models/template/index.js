@@ -1,4 +1,4 @@
-var siteOwner = "SITE";
+const siteOwner = "SITE";
 
 module.exports = {
   create: require("./create"),

@@ -7,15 +7,15 @@ describe("git client disconnect during a sync", function () {
   // The running sync hears the cancel through its lock's heartbeat (3s)
   global.test.timeout(30 * 1000);
 
-  var Blog = require("models/blog");
-  var Sync = require("sync");
-  var folderLock = require("sync/lock");
-  var database = require("clients/git/database");
-  var disconnect = require("clients/git/disconnect");
-  var repo = require("clients/git/repo");
-  var gitSync = require("clients/git/sync");
-  var servedSync = require("clients/git/served/sync");
-  var { EMPTY_TREE } = require("clients/git/served/materialize");
+  const Blog = require("models/blog");
+  const Sync = require("sync");
+  const folderLock = require("sync/lock");
+  const database = require("clients/git/database");
+  const disconnect = require("clients/git/disconnect");
+  const repo = require("clients/git/repo");
+  const gitSync = require("clients/git/sync");
+  const servedSync = require("clients/git/served/sync");
+  const { EMPTY_TREE } = require("clients/git/served/materialize");
 
   function cancelled() {
     return Object.assign(new Error("Sync cancelled: disconnect"), {
@@ -28,9 +28,9 @@ describe("git client disconnect during a sync", function () {
     await this.local.writeAndPush("/b.txt", "B");
     await database.setApplied(this.blog.id, EMPTY_TREE);
 
-    var controller = new AbortController();
-    var updated = [];
-    var stub = {
+    const controller = new AbortController();
+    const updated = [];
+    const stub = {
       signal: controller.signal,
       log: function () {},
       queue: async function (path) {
@@ -39,7 +39,7 @@ describe("git client disconnect during a sync", function () {
       },
     };
 
-    var err = await servedSync(this.blog.id, stub).then(
+    const err = await servedSync(this.blog.id, stub).then(
       () => null,
       (e) => e
     );
@@ -50,8 +50,8 @@ describe("git client disconnect during a sync", function () {
   });
 
   it("cancels a running sync, then removes the repository and the applied commit", async function () {
-    var blogID = this.blog.id;
-    var running = Sync(blogID, async function (folder) {
+    const blogID = this.blog.id;
+    const running = Sync(blogID, async function (folder) {
       await new Promise(function (resolve) {
         folder.signal.addEventListener("abort", resolve, { once: true });
       });
@@ -66,7 +66,7 @@ describe("git client disconnect during a sync", function () {
 
     await disconnect(blogID);
 
-    var err = await running;
+    const err = await running;
     expect(err && err.code).toBe("ECANCELED");
     expect(await repo.exists(blogID)).toBe(false);
     expect(await database.getApplied(blogID)).toBe(null);
@@ -75,7 +75,7 @@ describe("git client disconnect during a sync", function () {
 
   it("applies nothing for a blog no longer on git", async function () {
     await this.local.writeAndPush("/a.txt", "A");
-    var before = await database.getApplied(this.blog.id);
+    const before = await database.getApplied(this.blog.id);
 
     await Blog.set(this.blog.id, { client: "" });
     spyOn(database, "setApplied").and.callThrough();

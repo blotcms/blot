@@ -1,26 +1,26 @@
-var key = require("./key");
-var _ = require("lodash");
-var ensure = require("helper/ensure");
-var TYPE = require("./scheme").TYPE;
-var validate = require("./validate");
-var get = require("./get");
-var serial = require("./serial");
-var client = require("models/client");
-var config = require("config");
-var BackupDomain = require("./util/backupDomain");
-var flushCache = require("./flushCache");
-var rebuildEntriesOnNewHosts = require("./rebuildEntriesOnNewHosts");
-var normalizeImageExif = require("./util/imageExif").normalize;
-var normalizeConverters = require("./util/converters").normalize;
-var updateCdnManifest = require("../template/util/updateCdnManifest");
-var forkSiteTemplate = require("../template/util/forkSiteTemplate");
-var serializeRedisHashValues = require("models/redisHashSerializer");
+const key = require("./key");
+const _ = require("lodash");
+const ensure = require("helper/ensure");
+const TYPE = require("./scheme").TYPE;
+const validate = require("./validate");
+const get = require("./get");
+const serial = require("./serial");
+const client = require("models/client");
+const config = require("config");
+const BackupDomain = require("./util/backupDomain");
+const flushCache = require("./flushCache");
+const rebuildEntriesOnNewHosts = require("./rebuildEntriesOnNewHosts");
+const normalizeImageExif = require("./util/imageExif").normalize;
+const normalizeConverters = require("./util/converters").normalize;
+const updateCdnManifest = require("../template/util/updateCdnManifest");
+const forkSiteTemplate = require("../template/util/forkSiteTemplate");
+const serializeRedisHashValues = require("models/redisHashSerializer");
 
 function Changes(latest, former) {
-  var changes = {};
+  const changes = {};
 
   // Determine any changes to the user's info
-  for (var i in latest)
+  for (const i in latest)
     if (!_.isEqual(latest[i], former[i])) changes[i] = latest[i];
 
   return changes;
@@ -36,12 +36,12 @@ module.exports = async function set(blogID, blog) {
 
   if (!(await client.sIsMember(key.ids, blogID))) return [];
 
-  var multi = client.multi();
-  var formerBackupDomain, changes, backupDomain;
-  var changesList;
+  const multi = client.multi();
+  let formerBackupDomain, changes, backupDomain;
+  let changesList;
 
-  var latest = await validate(blogID, blog);
-  var former = (await get({ id: blogID })) || {};
+  const latest = await validate(blogID, blog);
+  const former = (await get({ id: blogID })) || {};
 
   // Blog.get has already normalised former's imageExif and converters
   if (Object.prototype.hasOwnProperty.call(latest, "imageExif")) {
@@ -64,7 +64,7 @@ module.exports = async function set(blogID, blog) {
     latest.template.indexOf("SITE:") === 0
   ) {
     try {
-      var forkedTemplateID = await forkSiteTemplate(blogID, latest.template);
+      const forkedTemplateID = await forkSiteTemplate(blogID, latest.template);
 
       if (forkedTemplateID && forkedTemplateID !== latest.template) {
         latest.template = forkedTemplateID;
@@ -105,10 +105,10 @@ module.exports = async function set(blogID, blog) {
   // We check against empty string, because if the
   // user removes their domain from the page on the
   // dashboard, changes.domain will be an empty string
-  var domainChanged = Object.prototype.hasOwnProperty.call(changes, "domain");
+  const domainChanged = Object.prototype.hasOwnProperty.call(changes, "domain");
 
   if (domainChanged) {
-    var latestDomain = changes.domain;
+    const latestDomain = changes.domain;
 
     // We calculate a backup domain to check against
     // Lots of users have difficulty understanding the

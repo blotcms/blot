@@ -1,20 +1,20 @@
-var client = require("models/client");
-var key = require("./key");
-var getAllIDs = require("./getAllIDs");
+const client = require("models/client");
+const key = require("./key");
+const getAllIDs = require("./getAllIDs");
 
-var HOST = require("config").host;
+const HOST = require("config").host;
 
 // Resolves to a list of [host, blogID] pairs
 module.exports = async function getHosts() {
-  var ids = await getAllIDs();
+  const ids = await getAllIDs();
 
-  var res = await Promise.all(
+  const res = await Promise.all(
     ids.map(function (id) {
       return client.hmGet(key.info(id), ["domain", "handle"]);
     })
   );
 
-  var hosts = [];
+  const hosts = [];
 
   res.forEach(function (keys, i) {
     if (keys && keys[0]) hosts.push([keys[0], ids[i]]);

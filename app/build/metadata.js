@@ -22,14 +22,14 @@ function Metadata(html) {
   // we handle this edge case here.
   html = html.replace(/\r/gm, "\n");
 
-  let metadata = {};
+  const metadata = {};
 
   // YAML-style fenced front-matter!
   if (
     html.trim().startsWith("---") &&
     html.lastIndexOf("---") !== html.indexOf("---")
   ) {
-    let frontmatter = html.trim().split("---")[1];
+    const frontmatter = html.trim().split("---")[1];
 
     try {
       // todo: investigate these options
@@ -64,7 +64,7 @@ function Metadata(html) {
       // The front matter stays in the post, unparsed, so the person sees
       // something is wrong; the flag says what. The YAML's lines are the
       // file's: its first line is what follows the opening "---".
-      var position = e && e.linePos && e.linePos[0];
+      const position = e && e.linePos && e.linePos[0];
       report({
         code: "FRONT_MATTER_INVALID",
         error: firstLine(e && e.message),
@@ -74,7 +74,7 @@ function Metadata(html) {
     }
   }
 
-  let linesToRemove = [];
+  const linesToRemove = [];
   let lines = html.trim().split(/\n/);
 
   debug(lines.length, "lines found");
@@ -126,7 +126,7 @@ function Metadata(html) {
     }
 
     // Preserve original metadata key casing
-    let originalKey = line.slice(0, firstColon).trim();
+    const originalKey = line.slice(0, firstColon).trim();
     key = originalKey.toLowerCase();
 
     // The key contains non-alphanumeric characters, so reject it
@@ -151,7 +151,7 @@ function Metadata(html) {
     linesToRemove.push(i);
   }
 
-  let linesRemoved = linesToRemove.length;
+  const linesRemoved = linesToRemove.length;
 
   // Remove lines with valid metadata
   while (linesToRemove.length) {

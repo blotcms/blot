@@ -1,17 +1,17 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true, createView: true });
 
-  var getAllViews = require("../index").getAllViews;
+  const getAllViews = require("../index").getAllViews;
 
   it("gets alls views", async function () {
-    var test = this;
+    const test = this;
     const { views } = await getAllViews(test.template.id);
     expect(views).toEqual(jasmine.any(Object));
     expect(views[test.view.name].content).toEqual(test.view.content);
   });
 
   it("resolves to the views and the template metadata", async function () {
-    var test = this;
+    const test = this;
     const result = await getAllViews(test.template.id);
     expect(Object.keys(result).sort()).toEqual(["metadata", "views"]);
     expect(result.metadata.id).toEqual(test.template.id);
@@ -28,7 +28,7 @@ describe("template", function () {
   });
 
   xit("returns an error for a non-existent view", async function () {
-    var test = this;
+    const test = this;
     let error;
     let savedView;
     try {
@@ -42,7 +42,7 @@ describe("template", function () {
   });
 
   xit("returns an error for a non-existent template", async function () {
-    var test = this;
+    const test = this;
     let error;
     let savedView;
     try {

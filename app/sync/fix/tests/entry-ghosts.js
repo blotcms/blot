@@ -1,8 +1,8 @@
 describe("sync/fix/entry-ghosts", function () {
-  var storage = require("storage/folder");
-  var Entry = require("models/entry");
-  var Entries = require("models/entries");
-  var fixEntryGhosts = require("../entry-ghosts");
+  const storage = require("storage/folder");
+  const Entry = require("models/entry");
+  const Entries = require("models/entries");
+  const fixEntryGhosts = require("../entry-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
   const settle_fixEntryGhosts = (...args) =>
@@ -62,7 +62,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("corrects an entry's path when the file exists under a different case", async function () {
-    var entry = { id: "/Foo.txt", path: "/Foo.txt" };
+    const entry = { id: "/Foo.txt", path: "/Foo.txt" };
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator(entry);
@@ -91,7 +91,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("drops an entry when no file exists on disk for it", async function () {
-    var entry = { id: "/missing.txt", path: "/missing.txt" };
+    const entry = { id: "/missing.txt", path: "/missing.txt" };
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator(entry);
@@ -117,7 +117,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("drops by id rather than the stale path when an entry's id has since changed", async function () {
-    var entry = { id: "/renamed.txt", path: "/old-path.txt" };
+    const entry = { id: "/renamed.txt", path: "/old-path.txt" };
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator(entry);
@@ -137,7 +137,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("treats a folder post as a ghost only when its '+' source folder is gone", async function () {
-    var entry = {
+    const entry = {
       id: "/album",
       path: "/album",
       html: folderPostHTML("/Album +"),
@@ -162,8 +162,8 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   describe("with paths waiting in the build queue", function () {
-    var buildQueue = require("sync/buildQueue");
-    var blogID = "blog-entry-ghosts-queue";
+    const buildQueue = require("sync/buildQueue");
+    const blogID = "blog-entry-ghosts-queue";
 
     afterEach(async function () {
       await buildQueue.clear(blogID);
@@ -215,7 +215,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("drops a folder post whose source folder no longer exists", async function () {
-    var entry = {
+    const entry = {
       id: "/album",
       path: "/album",
       html: folderPostHTML("/Album +"),
@@ -240,7 +240,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("does not drop an entry when checking its file fails for another reason", async function () {
-    var readError = Object.assign(new Error("EIO"), { code: "EIO" });
+    const readError = Object.assign(new Error("EIO"), { code: "EIO" });
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator({ id: "/foo.txt", path: "/foo.txt" });
@@ -259,7 +259,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("does not drop a folder post when checking its source folder fails for another reason", async function () {
-    var readError = Object.assign(new Error("EIO"), { code: "EIO" });
+    const readError = Object.assign(new Error("EIO"), { code: "EIO" });
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
       await iterator({
@@ -298,7 +298,7 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("propagates an error raised while iterating entries", async function () {
-    var iterationError = new Error("redis exploded");
+    const iterationError = new Error("redis exploded");
 
     spyOn(Entries, "each").and.callFake(async function () {
       throw iterationError;
@@ -314,21 +314,21 @@ describe("sync/fix/entry-ghosts", function () {
   });
 
   it("propagates an error from Entry.drop without dropping remaining ghosts", async function () {
-    var dropError = new Error("drop exploded");
-    var entries = [
+    const dropError = new Error("drop exploded");
+    const entries = [
       { id: "/a.txt", path: "/a.txt" },
       { id: "/b.txt", path: "/b.txt" },
     ];
 
     spyOn(Entries, "each").and.callFake(async function (blogID, iterator) {
-      for (var entry of entries) await iterator(entry);
+      for (const entry of entries) await iterator(entry);
     });
 
     spyOn(storage, "stat").and.callFake(async function () {
       throw missingError();
     });
 
-    var dropCalls = 0;
+    let dropCalls = 0;
     spyOn(Entry, "drop").and.callFake(async function (blogID, id) {
       dropCalls++;
       throw dropError;

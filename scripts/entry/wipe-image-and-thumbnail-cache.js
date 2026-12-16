@@ -1,5 +1,5 @@
-var get = require("../get/entry");
-var client = require("models/client");
+const get = require("../get/entry");
+const client = require("models/client");
 
 if (require.main === module) {
   wipeCaches(process.argv[2]).then(
@@ -31,13 +31,13 @@ async function wipeCaches(url) {
 async function wipeImageCache(blog, entry) {
   if (!entry.thumbnail.small || !entry.thumbnail.small.name) return;
 
-  var set = "blog:" + blog.id + ":store:image-cache:everything";
+  const set = "blog:" + blog.id + ":store:image-cache:everything";
 
-  var keys = await client.sMembers(set);
+  const keys = await client.sMembers(set);
 
   await Promise.all(
     keys.map(async function (key) {
-      var res = await client.get(key);
+      let res = await client.get(key);
 
       if (!res) return;
 
@@ -60,13 +60,13 @@ async function wipeImageCache(blog, entry) {
 async function wipeThumbnails(blog, entry) {
   if (!entry.thumbnail.small || !entry.thumbnail.small.name) return;
 
-  var set = "blog:" + blog.id + ":store:thumbnails:everything";
+  const set = "blog:" + blog.id + ":store:thumbnails:everything";
 
-  var keys = await client.sMembers(set);
+  const keys = await client.sMembers(set);
 
   await Promise.all(
     keys.map(async function (key) {
-      var res = await client.get(key);
+      let res = await client.get(key);
 
       try {
         res = JSON.parse(res);

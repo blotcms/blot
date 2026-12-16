@@ -1,8 +1,8 @@
-var debug = require("debug")("blot:importer:wordpress:remove_inline_images");
-var cheerio = require("cheerio");
+const debug = require("debug")("blot:importer:wordpress:remove_inline_images");
+const cheerio = require("cheerio");
 
 module.exports = function (html) {
-  var $ = cheerio.load(html);
+  const $ = cheerio.load(html);
 
   debug($.html());
 

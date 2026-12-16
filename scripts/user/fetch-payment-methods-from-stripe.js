@@ -1,8 +1,8 @@
-var User = require("models/user");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
-var getConfirmation = require("../util/getConfirmation");
-var each = require("../each/user");
-var colors = require("colors/safe");
+const User = require("models/user");
+const syncPaymentMethods = require("models/user/syncPaymentMethods");
+const getConfirmation = require("../util/getConfirmation");
+const each = require("../each/user");
+const colors = require("colors/safe");
 
 function syncUserPaymentMethods(user) {
   return syncPaymentMethods(user);
@@ -22,7 +22,7 @@ async function main(user) {
     return;
   }
 
-  var paymentMethods;
+  let paymentMethods;
 
   try {
     paymentMethods = await syncUserPaymentMethods(user);
@@ -66,12 +66,12 @@ async function main(user) {
 
 async function run() {
   if (process.argv[2]) {
-    var user = await User.getByEmail(process.argv[2]);
+    const user = await User.getByEmail(process.argv[2]);
     if (!user) throw new Error("No user");
 
     await main(user);
   } else {
-    var ok = await getConfirmation(
+    const ok = await getConfirmation(
       "Fetch payment methods from Stripe for all users? (y/N)"
     );
 

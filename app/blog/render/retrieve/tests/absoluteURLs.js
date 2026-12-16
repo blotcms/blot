@@ -1,6 +1,6 @@
 describe("absolute_urls", function () {
-  var absolute_urls = require("blog/render/retrieve/absolute_urls");
-  var mustache = require("mustache");
+  const absolute_urls = require("blog/render/retrieve/absolute_urls");
+  const mustache = require("mustache");
 
   global.test.blog();
 
@@ -14,9 +14,9 @@ describe("absolute_urls", function () {
   });
 
   it("replaces relative links with absolute URLs", async function () {
-    var result;
-    var html = '<a href="/foo"></a>';
-    var template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
+    let result;
+    const html = '<a href="/foo"></a>';
+    const template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
 
     const lambda = await absolute_urls(this.request, {});
     result = mustache.render(template, { absolute_urls: lambda });
@@ -24,9 +24,9 @@ describe("absolute_urls", function () {
   });
 
   it("replaces relative image sources with absolute sources", async function () {
-    var result;
-    var html = '<img src="/bar.jpg">';
-    var template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
+    let result;
+    const html = '<img src="/bar.jpg">';
+    const template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
 
     const lambda = await absolute_urls(this.request, {});
     result = mustache.render(template, { absolute_urls: lambda });
@@ -34,10 +34,10 @@ describe("absolute_urls", function () {
   });
 
   it("leaves fully qualified links and images as-is", async function () {
-    var result;
-    var html =
+    let result;
+    const html =
       '<a href="http://example.com/foo"><img src="http://example.com/bar.jpg"></a>';
-    var template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
+    const template = "{{#absolute_urls}}" + html + "{{/absolute_urls}}";
 
     const lambda = await absolute_urls(this.request, {});
     result = mustache.render(template, { absolute_urls: lambda });

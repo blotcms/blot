@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
-var setBlog = require("models/blog/set");
-var set = require("./set");
+const ensure = require("helper/ensure");
+const setBlog = require("models/blog/set");
+const set = require("./set");
 
 module.exports = async function disable(user, updates) {
   updates = updates || {};
@@ -8,7 +8,7 @@ module.exports = async function disable(user, updates) {
   ensure(user, "object");
   ensure(updates, "object");
 
-  var blogs = Array.isArray(user.blogs) ? user.blogs.slice() : [];
+  const blogs = Array.isArray(user.blogs) ? user.blogs.slice() : [];
 
   updates.isDisabled = true;
 

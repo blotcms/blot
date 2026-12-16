@@ -1,10 +1,10 @@
-var client = require("models/client");
-var key = require("../key");
-var getById = require("../getById");
+const client = require("models/client");
+const key = require("../key");
+const getById = require("../getById");
 
 describe("user getById", function () {
-  var uid = "user_getbyid_test";
-  var validUser = {
+  const uid = "user_getbyid_test";
+  const validUser = {
     uid: uid,
     email: "getbyid@example.com",
     blogs: [],
@@ -25,31 +25,31 @@ describe("user getById", function () {
   });
 
   it("returns null for non-existent user", async function () {
-    var result = await getById("user_nonexistent");
+    const result = await getById("user_nonexistent");
     expect(result).toBeNull();
   });
 
   it("retrieves a user by uid", async function () {
     await client.set(key.user(uid), JSON.stringify(validUser));
-    var result = await getById(uid);
+    const result = await getById(uid);
     expect(result.uid).toEqual(uid);
     expect(result.email).toEqual("getbyid@example.com");
   });
 
   it("preserves existing created and welcomeEmailSent values", async function () {
-    var userWithValues = Object.assign({}, validUser, {
+    const userWithValues = Object.assign({}, validUser, {
       created: 1234567890,
       welcomeEmailSent: false,
     });
     await client.set(key.user(uid), JSON.stringify(userWithValues));
-    var result = await getById(uid);
+    const result = await getById(uid);
     expect(result.created).toBe(1234567890);
     expect(result.welcomeEmailSent).toBe(false);
   });
 
   it("returns error for invalid JSON", async function () {
     await client.set(key.user(uid), "not valid json");
-    var error = await getById(uid).then(
+    const error = await getById(uid).then(
       function () {
         return null;
       },
@@ -63,7 +63,7 @@ describe("user getById", function () {
 
   it("returns error for JSON that is not an object", async function () {
     await client.set(key.user(uid), JSON.stringify("string value"));
-    var error = await getById(uid).then(
+    const error = await getById(uid).then(
       function () {
         return null;
       },

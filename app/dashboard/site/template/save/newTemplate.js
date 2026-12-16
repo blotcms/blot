@@ -1,17 +1,17 @@
-var Template = require("models/template");
-var slugForName = require("models/template/util/slugForName");
+const Template = require("models/template");
+const slugForName = require("models/template/util/slugForName");
 const Blog = require("models/blog");
 const { MAX_DEDUPLICATION_ATTEMPTS } = require("./constants");
-var NO_NAME = "Please choose a name for your new template.";
-var NO_CLONE = "Please choose a template to clone.";
-var SUCCESS = "Created your template succesfully!";
-var SUCCESS_FROM_SHARED_TEMPLATE = "Added template to your blog succesfully!";
+const NO_NAME = "Please choose a name for your new template.";
+const NO_CLONE = "Please choose a template to clone.";
+const SUCCESS = "Created your template succesfully!";
+const SUCCESS_FROM_SHARED_TEMPLATE = "Added template to your blog succesfully!";
 
 module.exports = async function (req, res, next) {
-  var template, name;
-  var deduplicatedName;
-  var deduplicatingCounter = 1;
-  var redirect = req.body.redirect || req.path;
+  let template, name;
+  let deduplicatedName;
+  let deduplicatingCounter = 1;
+  const redirect = req.body.redirect || req.path;
 
   if (!req.body.name) {
     return next(new Error(NO_NAME));
@@ -28,9 +28,9 @@ module.exports = async function (req, res, next) {
   // deduplication using name 'Copy of Axe' and
   // deduplicatingCounter of 3.
   if (name.indexOf(" ") > -1) {
-    let lastWord = name.split(" ").pop();
-    let lastNumber = parseInt(lastWord);
-    let nameWithoutLastWord = name.slice(0, -lastWord.length).trim();
+    const lastWord = name.split(" ").pop();
+    const lastNumber = parseInt(lastWord);
+    const nameWithoutLastWord = name.slice(0, -lastWord.length).trim();
 
     if (!isNaN(lastNumber) && lastWord === lastNumber.toString()) {
       deduplicatingCounter = lastNumber;

@@ -2,7 +2,7 @@
 // its form with the message kept in the session (see the error handler at
 // the end): the address only says that there is one, so nobody can link to
 // the form with words of their own in it
-var ERRORS = {
+const ERRORS = {
   charge: "Your card could not be charged. Check its details and try again.",
   // The payment may have gone through: the next attempt finds it
   // (cardPayment.startSubscription) rather than charging again
@@ -14,24 +14,27 @@ var ERRORS = {
   noCurrency: "Blot is not available in that currency. Please choose another.",
 };
 
-var Express = require("express");
-var { isRedisUnavailableError } = require("helper/redisUnavailable");
-var config = require("config");
-var cardPayment = require("dashboard/account/util/cardPayment");
-var User = require("models/user");
-var Template = require("models/template");
-var signupSteps = require("./steps");
-var plans = require("models/plans");
-var stripe = require("helper/stripe");
-var currency = require("./currency");
-var { emailIsTooLong, passwordIsTooLong } = require("models/user/auth-limits");
-var signup = Express.Router();
+const Express = require("express");
+const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const config = require("config");
+const cardPayment = require("dashboard/account/util/cardPayment");
+const User = require("models/user");
+const Template = require("models/template");
+const signupSteps = require("./steps");
+const plans = require("models/plans");
+const stripe = require("helper/stripe");
+const currency = require("./currency");
+const {
+  emailIsTooLong,
+  passwordIsTooLong,
+} = require("models/user/auth-limits");
+const signup = Express.Router();
 
 signup.use(function (req, res, next) {
   // Someone signed in who picked a template ("Start with this template")
   // goes on to create a site with it (dashboard/account/create-site.js)
   if (req.session && req.session.uid) {
-    var slug = req.query.template;
+    const slug = req.query.template;
     if (typeof slug === "string" && TEMPLATE_SLUG.test(slug))
       return res.redirect(
         "/sites/account/create-site?template=" + encodeURIComponent(slug)
@@ -53,11 +56,11 @@ signup.use(function (req, res, next) {
 var TEMPLATE_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 signup.use(async function (req, res, next) {
-  var slug = req.query.template;
+  const slug = req.query.template;
 
   if (typeof slug === "string" && TEMPLATE_SLUG.test(slug)) {
     try {
-      var metadata = await Template.getMetadata("SITE:" + slug);
+      const metadata = await Template.getMetadata("SITE:" + slug);
       req.session.signupTemplate = { slug: slug, name: metadata.name || slug };
     } catch (err) {
       if (err.code !== "ENOENT") return next(err);
@@ -100,7 +103,7 @@ signup.use(function (req, res, next) {
   next();
 });
 
-var paymentForm = signup.route("/");
+const paymentForm = signup.route("/");
 
 // The form with PayPal chosen, which Pricing's question about PayPal links
 // to. PayPal sends people back to the same address with the subscription
@@ -111,7 +114,7 @@ signup.get("/paypal", function (req, res, next) {
 });
 
 signup.use("/paypal", require("./paypal"));
-var alreadyPaid = signup.route("/paid/:token");
+const alreadyPaid = signup.route("/paid/:token");
 var passwordForm = signup.route("/create-account");
 signup.route("/first-site");
 
@@ -149,7 +152,7 @@ alreadyPaid.post(validateEmail, async function (req, res, next) {
 
 async function validateEmail(req, res, next) {
   try {
-    var email = req.body && req.body.email;
+    let email = req.body && req.body.email;
 
     if (typeof email !== "string" || !email.trim()) {
       return next(new Error(ERRORS.noEmail));
@@ -195,8 +198,8 @@ function renderPaymentForm(req, res, method) {
 
   // Suggested from the visitor's country, with no menu to change it: the
   // form posts it back, and the server charges in it only if it's offered
-  var chosen = currency.suggest(req);
-  var plan = plans.current("month", chosen);
+  const chosen = currency.suggest(req);
+  const plan = plans.current("month", chosen);
 
   res.locals.title = "Sign up";
   res.locals.menu = { "sign-up": "selected" };
@@ -233,15 +236,15 @@ function renderPaymentForm(req, res, method) {
 // The first payment needed 3D Secure: confirm-payment.html posts the
 // PaymentIntent back here, without the email field, so this runs first
 paymentForm.post(async function (req, res, next) {
-  var returned = cardPayment.returnedIntent(req.body, "pi_");
+  const returned = cardPayment.returnedIntent(req.body, "pi_");
 
   if (!returned) return next();
 
-  var pending = req.session && req.session.pendingSubscription;
-  var email = pending && pending.keep.email;
+  const pending = req.session && req.session.pendingSubscription;
+  const email = pending && pending.keep.email;
 
   try {
-    var subscription = await cardPayment.finishSubscription(
+    const subscription = await cardPayment.finishSubscription(
       req,
       "sign-up",
       returned
@@ -387,10 +390,10 @@ passwordForm.get(function (req, res) {
 
 passwordForm.post(async function (req, res, next) {
   try {
-    var subscription = req.session.subscription || {};
-    var paypal = req.session.paypal || {};
-    var email = req.body && req.body.email;
-    var password = req.body && req.body.password;
+    const subscription = req.session.subscription || {};
+    const paypal = req.session.paypal || {};
+    const email = req.body && req.body.email;
+    const password = req.body && req.body.password;
 
     if (typeof email !== "string" || !email.trim()) {
       return next(new Error("Please choose an email address"));
@@ -464,7 +467,7 @@ signup.use(require("helper/redisUnavailable").redisUnavailableHandler);
 signup.use(function (err, req, res, next) {
   if (!err || !err.message || !req.session) return next(err);
 
-  var path = req.path === "/" ? "" : req.path;
+  const path = req.path === "/" ? "" : req.path;
 
   req.session.signUpError = err.message;
 

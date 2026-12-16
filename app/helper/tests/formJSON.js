@@ -1,15 +1,15 @@
 describe("formJSON ", function () {
-  var formJSON = require("../formJSON");
+  const formJSON = require("../formJSON");
 
   it("works", function () {
-    var field1 = {
+    const field1 = {
       "foo.baz": 1,
       "foo.bar": 2,
       "foo.bat.cat": 3,
       "foo.bat.bar": 4,
     };
 
-    var model1 = {
+    const model1 = {
       foo: {
         baz: "number",
         bar: "number",
@@ -20,7 +20,7 @@ describe("formJSON ", function () {
       },
     };
 
-    var result1 = {
+    const result1 = {
       foo: {
         baz: 1,
         bar: 2,
@@ -35,7 +35,7 @@ describe("formJSON ", function () {
   });
 
   it("works again", function () {
-    var field2 = {
+    const field2 = {
       "foo.bar.1.title": "Hello",
       "foo.bar.1.url": "Bye",
       "foo.bar.1.id": "1",
@@ -44,13 +44,13 @@ describe("formJSON ", function () {
       "foo.bar.2.id": "2",
     };
 
-    var model2 = {
+    const model2 = {
       foo: {
         bar: [{ id: "string", title: "string", url: "string" }],
       },
     };
 
-    var expected2 = {
+    const expected2 = {
       foo: {
         bar: [
           { title: "Hello", url: "Bye", id: "1" },
@@ -63,21 +63,21 @@ describe("formJSON ", function () {
   });
 
   it("rejects fields containing prototype-polluting path segments", function () {
-    var dangerousSegments = ["__proto__", "constructor", "prototype"];
-    var injectedProperty = "formJSONPolluted";
+    const dangerousSegments = ["__proto__", "constructor", "prototype"];
+    const injectedProperty = "formJSONPolluted";
 
     dangerousSegments.forEach(function (segment) {
-      var fields = {
+      const fields = {
         "ordinary.dotted": "safe",
       };
       fields["target." + segment + "." + injectedProperty] = "injected";
 
       try {
-        var result = formJSON(fields, {
+        const result = formJSON(fields, {
           ordinary: { dotted: "string" },
           target: "object",
         });
-        var unrelated = {};
+        const unrelated = {};
 
         expect(Object.prototype[injectedProperty]).toBeUndefined();
         expect(unrelated[injectedProperty]).toBeUndefined();

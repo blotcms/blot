@@ -1,5 +1,5 @@
-var Turndown = require("turndown");
-var turndown = new Turndown();
+const Turndown = require("turndown");
+const turndown = new Turndown();
 
 // Themes like figures!
 turndown.keep(["figure"]);
@@ -45,7 +45,7 @@ turndown.addRule("keep-footnotes-note", {
   filter: function (node) {
     if (node.nodeName !== "SUP") return false;
 
-    var id, footnote_id;
+    let id, footnote_id;
 
     id = node.getAttribute("id") || "";
     footnote_id = parseInt(id.slice(2));
@@ -54,7 +54,7 @@ turndown.addRule("keep-footnotes-note", {
   },
 
   replacement: function (content, node) {
-    var footnote_id = parseInt(node.getAttribute("id").slice(2));
+    const footnote_id = parseInt(node.getAttribute("id").slice(2));
 
     // Remove leading number
     content = content.slice(content.indexOf(".") + 1);
@@ -70,7 +70,7 @@ turndown.addRule("keep-footnotes-ref", {
   filter: function (node) {
     if (node.nodeName !== "A") return false;
 
-    var href, footnote_id;
+    let href, footnote_id;
 
     href = node.getAttribute("href") || "";
     footnote_id = parseInt(href.slice(3));
@@ -85,9 +85,9 @@ turndown.addRule("keep-footnotes-ref", {
 
 // This is a heauristic
 function isAlreadyMarkdown(html) {
-  var hasLinks = /\[[^]+\]\([^]+\)/.test(html);
-  var hasEmphasis = /[_*][^]+[_*]/.test(html);
-  var hasTitles = /^[#]+ [^\n\r]*$/.test(html);
+  const hasLinks = /\[[^]+\]\([^]+\)/.test(html);
+  const hasEmphasis = /[_*][^]+[_*]/.test(html);
+  const hasTitles = /^[#]+ [^\n\r]*$/.test(html);
 
   return hasLinks || hasEmphasis || hasTitles;
 }
@@ -97,7 +97,7 @@ module.exports = function (html) {
     return html;
   }
 
-  var markdown;
+  let markdown;
 
   markdown = turndown.turndown(html);
 

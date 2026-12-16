@@ -1,9 +1,9 @@
-var extname = require("path").extname;
-var fs = require("fs-extra");
-var sandbox = require("sandbox");
-var validate = require("./validate");
+const extname = require("path").extname;
+const fs = require("fs-extra");
+const sandbox = require("sandbox");
+const validate = require("./validate");
 
-var thumbnails = require("./config").THUMBNAILS;
+const thumbnails = require("./config").THUMBNAILS;
 
 // Makes every size in the config from one image, once the job has checked it
 // can be a thumbnail (./validate). The sharp work happens in the sandbox's
@@ -19,9 +19,9 @@ function make(animated) {
     // I couldn't work out how to handle filenames like ex?yz.jpg
     // Should I store the name URL-encoded (e.g. ex%3Fyz.jpg)...
     // Now I just use the guuid + size + file extension.
-    var extension = outputExtension(path);
+    const extension = outputExtension(path);
 
-    var reply = await sandbox.run("thumbnail", request(extension, animated), {
+    const reply = await sandbox.run("thumbnail", request(extension, animated), {
       path: path,
     });
 
@@ -31,7 +31,7 @@ function make(animated) {
 
 // The extension of a file's thumbnails: its own, and PNG for an SVG
 function outputExtension(path) {
-  var extension = extname(path).toLowerCase();
+  const extension = extname(path).toLowerCase();
 
   return extension === ".svg" ? ".png" : extension;
 }
@@ -40,7 +40,7 @@ function outputExtension(path) {
 // sends the same to the resize job (./seed.js), which makes them from the
 // image it has just written.
 function request(extension, animated) {
-  var names = Object.keys(thumbnails);
+  const names = Object.keys(thumbnails);
 
   return {
     extension: extension,
@@ -56,13 +56,13 @@ function request(extension, animated) {
 // directory is made only for an image that passes, and an image that doesn't
 // fails with the reason, with err.invalid set.
 async function write(reply, extension, outputDirectory) {
-  var names = Object.keys(thumbnails);
-  var meta = reply.meta;
+  const names = Object.keys(thumbnails);
+  const meta = reply.meta;
 
   if (!meta || typeof meta !== "object")
     throw new Error("Unexpected thumbnail result");
 
-  var invalid = validate.check(meta.source);
+  let invalid = validate.check(meta.source);
   if (invalid || meta.thumbnails === null) {
     invalid = invalid || new Error("Image is not a valid thumbnail");
     invalid.invalid = true;
@@ -79,11 +79,11 @@ async function write(reply, extension, outputDirectory) {
 
   await fs.ensureDir(outputDirectory);
 
-  var result = {};
+  const result = {};
 
   await Promise.all(
     names.map(async function (name, i) {
-      var fileName = name.toLowerCase() + extension;
+      const fileName = name.toLowerCase() + extension;
 
       await fs.writeFile(outputDirectory + "/" + fileName, reply.outputs[i]);
 

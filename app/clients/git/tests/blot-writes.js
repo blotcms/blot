@@ -6,16 +6,16 @@
 describe("git client: Blot's own writes", function () {
   require("./setup")({ clone: false, client: true });
 
-  var write = require("clients/git/write");
-  var remove = require("clients/git/remove");
-  var helpers = require("./setup/helpers");
+  const write = require("clients/git/write");
+  const remove = require("clients/git/remove");
+  const helpers = require("./setup/helpers");
 
   afterEach(async function () {
     await this.local.expectSynced();
   });
 
   it("asks for the repository to be compacted after a commit, but not after no change", async function () {
-    var upkeep = require("clients/git/served/upkeep");
+    const upkeep = require("clients/git/served/upkeep");
 
     spyOn(upkeep, "compactAfter");
 
@@ -30,7 +30,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("writes a file which a pull then brings to the user", async function () {
-    var path = "/How/about That name.txt";
+    const path = "/How/about That name.txt";
 
     await write(this.blog.id, path, "Hello, world!");
 
@@ -45,7 +45,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("writes a file with a path in unicode", async function () {
-    var path = "/こんにちは世界.txt";
+    const path = "/こんにちは世界.txt";
 
     await write(this.blog.id, path, "こんにちは世界!");
     await this.local.pull();
@@ -54,7 +54,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("removes a file which a pull then removes for the user", async function () {
-    var path = "/How/about That name.txt";
+    const path = "/How/about That name.txt";
 
     await write(this.blog.id, path, "Hello, world!");
     await this.local.pull();
@@ -69,7 +69,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("removes a file which the user pushed", async function () {
-    var path = "/pushed-by-the-user.txt";
+    const path = "/pushed-by-the-user.txt";
 
     await this.local.writeAndPush(path, "Pushed");
     await remove(this.blog.id, path);
@@ -84,13 +84,13 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("refuses the push of a user who has not pulled Blot's write, then accepts it after a rebase", async function () {
-    var local = this.local;
+    const local = this.local;
 
     await local.commitFiles({ "/user-file.txt": "From the user" });
     await write(this.blog.id, "/blot-file.txt", "From Blot");
 
     // The server has a commit which the user does not
-    var refused = await local.tryPush();
+    const refused = await local.tryPush();
 
     expect(refused.code).not.toBe(0);
     expect(refused.stderr).toContain("[rejected]");
@@ -108,14 +108,14 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("refuses the push of a second clone until it has pulled the first one's push", async function () {
-    var first = this.local;
-    var second = await first.cloneAgain();
+    const first = this.local;
+    const second = await first.cloneAgain();
 
     await first.writeAndPush("/from-first.txt", "From the first clone");
 
     await second.commitFiles({ "/from-second.txt": "From the second clone" });
 
-    var refused = await second.tryPush();
+    const refused = await second.tryPush();
 
     expect(refused.code).not.toBe(0);
     expect(refused.stderr).toContain("[rejected]");
@@ -136,11 +136,11 @@ describe("git client: Blot's own writes", function () {
 
   describe("without a commit to make", function () {
     it("makes no commit when the file already has the contents", async function () {
-      var path = "/same.txt";
+      const path = "/same.txt";
 
       await write(this.blog.id, path, "Same");
 
-      var before = await this.local.remoteHead();
+      const before = await this.local.remoteHead();
 
       await write(this.blog.id, path, "Same");
 
@@ -157,7 +157,7 @@ describe("git client: Blot's own writes", function () {
     it("makes no commit when the file removed is not in the repository", async function () {
       await write(this.blog.id, "/there.txt", "There");
 
-      var before = await this.local.remoteHead();
+      const before = await this.local.remoteHead();
 
       await remove(this.blog.id, "/not-there.txt");
       await remove(this.blog.id, "/folder/not-there.txt");
@@ -187,7 +187,7 @@ describe("git client: Blot's own writes", function () {
       await write(this.blog.id, "/Folder/Post.txt", "Hello");
       await this.local.pull();
 
-      var log = (
+      let log = (
         await this.local.git(["log", "-1", "--format=%an <%ae>|%cn <%ce>|%s"])
       ).stdout.trim();
 
@@ -204,11 +204,11 @@ describe("git client: Blot's own writes", function () {
     });
 
     it("is a commit for each write", async function () {
-      var before = Number(
+      const before = Number(
         (await this.local.git(["rev-list", "--count", "HEAD"])).stdout
       );
 
-      for (var i = 0; i < 5; i++)
+      for (let i = 0; i < 5; i++)
         await write(this.blog.id, "/file-" + i + ".txt", "File " + i);
 
       await this.local.pull();
@@ -228,7 +228,7 @@ describe("git client: Blot's own writes", function () {
       await write(this.blog.id, "/other.sh", "#!/bin/sh\n");
       await this.local.pull();
 
-      var listing = (
+      const listing = (
         await this.local.git(["ls-tree", "HEAD", "run.sh", "other.sh"])
       ).stdout;
 
@@ -239,14 +239,14 @@ describe("git client: Blot's own writes", function () {
 
   describe("paths", function () {
     it("writes and removes files with names that are not ASCII, or have spaces and brackets", async function () {
-      var paths = [
+      const paths = [
         "/Café/ünï côdé.md",
         "/日本語/ファイル.txt",
         "/emoji 🎉/[draft] one.txt",
         "/-leading-dash.txt",
       ];
 
-      for (var path of paths)
+      for (const path of paths)
         await write(this.blog.id, path, "Contents of " + path);
 
       await this.local.pull();
@@ -293,8 +293,8 @@ describe("git client: Blot's own writes", function () {
     });
 
     it("refuses a path with .git, .. or an empty name in it, and leaves the blog folder alone", async function () {
-      for (var path of ["/.git/config", "/a/.GIT/b", "/a/../b", "/"]) {
-        var error = null;
+      for (const path of ["/.git/config", "/a/.GIT/b", "/a/../b", "/"]) {
+        let error = null;
 
         try {
           await require("clients/git/repo").commit(this.blog.id, {
@@ -314,13 +314,13 @@ describe("git client: Blot's own writes", function () {
   });
 
   describe("against a user's push", function () {
-    var repo = require("clients/git/repo");
+    const repo = require("clients/git/repo");
 
     it("waits for the ref lock which a push holds, then commits on what the push left", async function () {
-      var before = await this.local.remoteHead();
-      var release = await repo.holdRefLock(this.blog.id);
-      var writing = write(this.blog.id, "/waiting.txt", "Waiting");
-      var finished = false;
+      const before = await this.local.remoteHead();
+      const release = await repo.holdRefLock(this.blog.id);
+      const writing = write(this.blog.id, "/waiting.txt", "Waiting");
+      let finished = false;
 
       writing.then(function () {
         finished = true;
@@ -346,11 +346,11 @@ describe("git client: Blot's own writes", function () {
     });
 
     it("loses neither a write nor a push when they happen together", async function () {
-      var local = this.local;
+      const local = this.local;
 
       await local.commitFiles({ "/from-the-user.txt": "From the user" });
 
-      var results = await Promise.all([
+      const results = await Promise.all([
         local.tryPush(),
         write(this.blog.id, "/from-blot.txt", "From Blot"),
       ]);
@@ -379,7 +379,7 @@ describe("git client: Blot's own writes", function () {
     });
 
     it("commits writes made at the same time, one after another, losing none", async function () {
-      var names = ["a", "b", "c", "d"];
+      const names = ["a", "b", "c", "d"];
 
       await Promise.all(
         names.map(

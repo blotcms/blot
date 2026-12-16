@@ -11,22 +11,22 @@
 // pm_card_chargeCustomerFail (declined). Use pm_card_authenticationRequired
 // for a renewal that waits for 3D Secure.
 
-var Blog = require("models/blog");
-var User = require("models/user");
-var stripe = require("helper/stripe");
-var plans = require("models/plans");
-var { v4: uuid } = require("uuid");
-var access = require("../blog/access");
-var fetchSubscription = require("./fetch-subscription-from-stripe");
+const Blog = require("models/blog");
+const User = require("models/user");
+const stripe = require("helper/stripe");
+const plans = require("models/plans");
+const { v4: uuid } = require("uuid");
+const access = require("../blog/access");
+const fetchSubscription = require("./fetch-subscription-from-stripe");
 
-var email = "overdue" + Date.now() + "@example.com";
-var password = "x";
-var DAY = 24 * 60 * 60;
+const email = "overdue" + Date.now() + "@example.com";
+const password = "x";
+const DAY = 24 * 60 * 60;
 
 if (require.main === module)
   main(process.argv[2]).then(
     async function (result) {
-      var url = await access(result.email);
+      const url = await access(result.email);
       console.log("Unpaid invoice found for " + result.email + ":");
       console.log(url);
       console.log("Use password:", password);
@@ -49,7 +49,7 @@ async function advance(client, clock, to) {
   await client.testHelpers.testClocks.advance(clock.id, { frozen_time: to });
 
   for (;;) {
-    var current = await client.testHelpers.testClocks.retrieve(clock.id);
+    const current = await client.testHelpers.testClocks.retrieve(clock.id);
     if (current.status === "ready") return;
     if (current.status === "internal_failure")
       throw new Error("The test clock failed to advance");
@@ -60,8 +60,8 @@ async function advance(client, clock, to) {
 // Polls Stripe until the customer has an unpaid invoice, 5s apart
 async function waitForUnpaidInvoices(client, customerID) {
   for (;;) {
-    var res = await client.invoices.list({ customer: customerID });
-    var invoices = res.data.filter(function (invoice) {
+    const res = await client.invoices.list({ customer: customerID });
+    const invoices = res.data.filter(function (invoice) {
       return stripe.invoiceOwed(invoice);
     });
 
@@ -73,20 +73,20 @@ async function waitForUnpaidInvoices(client, customerID) {
 }
 
 async function main(renewalCard) {
-  var client = stripe.client();
+  const client = stripe.client();
 
   if (!client) throw new Error("Stripe is not configured");
 
-  var balance = await client.balance.retrieve();
+  const balance = await client.balance.retrieve();
   if (balance.livemode) throw new Error("Refusing to run with a live key");
 
-  var now = Math.floor(Date.now() / 1000);
-  var clock = await client.testHelpers.testClocks.create({
+  const now = Math.floor(Date.now() / 1000);
+  const clock = await client.testHelpers.testClocks.create({
     frozen_time: now,
     name: "Overdue " + email,
   });
 
-  var customer = await client.customers.create({
+  const customer = await client.customers.create({
     email: email,
     description: "Blot subscription",
     test_clock: clock.id,
@@ -94,21 +94,21 @@ async function main(renewalCard) {
     invoice_settings: { default_payment_method: "pm_card_visa" },
   });
 
-  var subscription = await client.subscriptions.create({
+  const subscription = await client.subscriptions.create({
     customer: customer.id,
     items: [{ price: plans.current("month").stripe.plan, quantity: 1 }],
     billing_mode: { type: "classic" },
   });
 
-  var passwordHash = await User.hashPassword(password);
-  var user = await User.create(email, passwordHash, subscription, {});
+  const passwordHash = await User.hashPassword(password);
+  const user = await User.create(email, passwordHash, subscription, {});
 
   await Blog.create(user.uid, {
     handle: "overdue" + uuid().split("-").join(""),
   });
 
   // The card the renewal is charged to
-  var card = await client.paymentMethods.attach(
+  const card = await client.paymentMethods.attach(
     renewalCard || "pm_card_chargeCustomerFail",
     { customer: customer.id }
   );
@@ -123,10 +123,10 @@ async function main(renewalCard) {
 
   // Past the end of the first period, and the hour Stripe waits before
   // charging a renewal
-  var periodEnd = stripe.toStored(subscription).current_period_end;
+  const periodEnd = stripe.toStored(subscription).current_period_end;
   await advance(client, clock, periodEnd + DAY / 12);
 
-  var invoices = await waitForUnpaidInvoices(client, customer.id);
+  const invoices = await waitForUnpaidInvoices(client, customer.id);
 
   await fetchSubscription(await User.getById(user.uid));
 

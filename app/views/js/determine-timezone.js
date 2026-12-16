@@ -1,7 +1,7 @@
-var timezoneInput = document.querySelector('input[name="timeZone"]');
+const timezoneInput = document.querySelector('input[name="timeZone"]');
 
 if (timezoneInput) {
-  var timezone;
+  let timezone;
 
   try {
     timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;

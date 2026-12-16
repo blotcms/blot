@@ -1,10 +1,10 @@
 describe("Blog.transfer", function () {
-  var Blog = require("models/blog");
-  var User = require("models/user");
-  var client = require("models/client");
-  var database = require("clients/git/database");
-  var removalBilling = require("../removalBilling");
-  var resume = require("scheduler/resume-blog-removal");
+  const Blog = require("models/blog");
+  const User = require("models/user");
+  const client = require("models/client");
+  const database = require("clients/git/database");
+  const removalBilling = require("../removalBilling");
+  const resume = require("scheduler/resume-blog-removal");
 
   global.test.user();
 
@@ -12,7 +12,7 @@ describe("Blog.transfer", function () {
     this.blog = await Blog.create(this.user.uid, {
       handle: "transferblog" + Date.now(),
     });
-    var hash = await User.hashPassword("recipient-password");
+    const hash = await User.hashPassword("recipient-password");
     this.recipient = await User.create(
       "transfer-recipient-" + Date.now() + "@example.com",
       hash,
@@ -28,15 +28,15 @@ describe("Blog.transfer", function () {
   });
 
   it("gives the site to the new owner and takes it off the former owner's list", async function () {
-    var result = await Blog.transfer(this.blog.id, this.recipient.uid);
+    const result = await Blog.transfer(this.blog.id, this.recipient.uid);
 
     expect(result).toEqual({ from: this.user.uid, to: this.recipient.uid });
     expect((await Blog.get({ id: this.blog.id })).owner).toBe(
       this.recipient.uid
     );
 
-    var former = await User.getById(this.user.uid);
-    var recipient = await User.getById(this.recipient.uid);
+    const former = await User.getById(this.user.uid);
+    const recipient = await User.getById(this.recipient.uid);
 
     expect(former.blogs).not.toContain(this.blog.id);
     expect(former.lastSession).toBe("");
@@ -46,7 +46,7 @@ describe("Blog.transfer", function () {
 
   it("changes nothing when run again", async function () {
     await Blog.transfer(this.blog.id, this.recipient.uid);
-    var result = await Blog.transfer(this.blog.id, this.recipient.uid);
+    const result = await Blog.transfer(this.blog.id, this.recipient.uid);
 
     expect(result).toEqual({
       from: this.recipient.uid,
@@ -62,7 +62,7 @@ describe("Blog.transfer", function () {
     await removalBilling.record(this.blog.id, this.user.uid);
     await client.hSet(Blog.key.info(this.blog.id), "owner", this.recipient.uid);
 
-    var result = await Blog.transfer(this.blog.id, this.recipient.uid);
+    const result = await Blog.transfer(this.blog.id, this.recipient.uid);
 
     expect(result).toEqual({ from: this.user.uid, to: this.recipient.uid });
     expect((await User.getById(this.recipient.uid)).blogs).toEqual([
@@ -116,7 +116,7 @@ describe("Blog.transfer", function () {
   });
 
   it("keeps the former owner's Git token while they have another Git site", async function () {
-    var other = await Blog.create(this.user.uid, {
+    const other = await Blog.create(this.user.uid, {
       handle: "transferother" + Date.now(),
     });
 
@@ -124,7 +124,7 @@ describe("Blog.transfer", function () {
       await Blog.set(this.blog.id, { client: "git" });
       await Blog.set(other.id, { client: "git" });
       await database.createToken(this.user.uid);
-      var token = await database.getToken(this.user.uid);
+      const token = await database.getToken(this.user.uid);
 
       await Blog.transfer(this.blog.id, this.recipient.uid);
 
@@ -138,7 +138,7 @@ describe("Blog.transfer", function () {
   });
 
   it("refuses a user who doesn't exist", async function () {
-    var error;
+    let error;
 
     try {
       await Blog.transfer(this.blog.id, "nobody");

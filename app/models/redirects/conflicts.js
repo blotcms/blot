@@ -1,12 +1,12 @@
-var eachLimit = require("helper/eachLimit");
-var { join, dirname, basename, sep } = require("path");
-var folder = require("storage/folder");
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var urlNormalizer = require("helper/urlNormalizer");
-var Entry = require("models/entry");
-var Template = require("models/template");
-var isRegex = require("./util").isRegex;
+const eachLimit = require("helper/eachLimit");
+const { join, dirname, basename, sep } = require("path");
+const folder = require("storage/folder");
+const client = require("models/client");
+const ensure = require("helper/ensure");
+const urlNormalizer = require("helper/urlNormalizer");
+const Entry = require("models/entry");
+const Template = require("models/template");
+const isRegex = require("./util").isRegex;
 
 // Blot only checks a site's redirects once it has failed to find anything
 // else to serve for a URL (see app/blog/index.js for the order of routes).
@@ -15,22 +15,22 @@ var isRegex = require("./util").isRegex;
 // runs. That surprises people, so we look for those cases and explain them.
 
 // Paths assets.js refuses to serve, meaning a redirect for them still runs
-var UNSERVED_PATTERNS = ["..", ".php", "/.git", "\0"];
+const UNSERVED_PATTERNS = ["..", ".php", "/.git", "\0"];
 
 // Stops a site with an enormous number of redirects hammering the disk
-var MAX_PATHS_CHECKED_ON_DISK = 500;
+const MAX_PATHS_CHECKED_ON_DISK = 500;
 
 // Stands in for the blog's folder when joining candidate paths
-var FOLDER = "/folder";
+const FOLDER = "/folder";
 
 async function conflicts(blog, redirects) {
   ensure(blog, "object").and(redirects, "array");
 
-  var paths = redirects.map(function (redirect) {
+  const paths = redirects.map(function (redirect) {
     return comparablePath(redirect && redirect.from);
   });
 
-  var results = paths.map(function () {
+  const results = paths.map(function () {
     return null;
   });
 
@@ -59,7 +59,7 @@ function comparablePath(from) {
 }
 
 function pending(paths, results) {
-  var indexes = [];
+  const indexes = [];
 
   paths.forEach(function (path, index) {
     if (path && !results[index]) indexes.push(index);
@@ -70,7 +70,7 @@ function pending(paths, results) {
 
 function checkBlotRoutes(paths, results) {
   pending(paths, results).forEach(function (index) {
-    var purpose = blotRoute(paths[index]);
+    const purpose = blotRoute(paths[index]);
 
     if (!purpose) return;
 
@@ -108,25 +108,25 @@ function blotRoute(path) {
 }
 
 async function checkEntries(blogID, paths, results) {
-  var indexes = pending(paths, results);
+  const indexes = pending(paths, results);
 
   if (!indexes.length) return;
 
   // One round trip tells us which paths are worth loading in full. Most
   // redirects don't point at an existing post, so this usually ends here.
-  var keys = indexes.map(function (index) {
+  const keys = indexes.map(function (index) {
     return Entry.key.url(blogID, decodeURISafely(paths[index]));
   });
 
-  var entryIDs = await client.mGet(keys);
+  const entryIDs = await client.mGet(keys);
 
-  var candidates = indexes.filter(function (index, position) {
+  const candidates = indexes.filter(function (index, position) {
     return !!entryIDs[position];
   });
 
   await eachLimit(candidates, 10, async function checkEntry(index) {
     // A failed lookup is the same as no entry
-    var entry = await Entry.getByUrl(blogID, paths[index]).catch(
+    const entry = await Entry.getByUrl(blogID, paths[index]).catch(
       function () {}
     );
 
@@ -147,15 +147,15 @@ async function checkEntries(blogID, paths, results) {
 }
 
 async function checkTemplateViews(templateID, paths, results) {
-  var indexes = pending(paths, results);
+  const indexes = pending(paths, results);
 
   if (!templateID || !indexes.length) return;
 
-  var urls = indexes.map(function (index) {
+  const urls = indexes.map(function (index) {
     return decodeURIComponentSafely(paths[index]);
   });
 
-  var viewNames = await Template.getViewsByURLs(templateID, urls);
+  const viewNames = await Template.getViewsByURLs(templateID, urls);
 
   indexes.forEach(function (index, position) {
     if (!viewNames[position]) return;
@@ -174,18 +174,18 @@ async function checkTemplateViews(templateID, paths, results) {
 }
 
 async function checkFolder(blogID, paths, results) {
-  var indexes = pending(paths, results).filter(function (index) {
+  const indexes = pending(paths, results).filter(function (index) {
     return isServed(paths[index]);
   });
 
   if (!indexes.length || indexes.length > MAX_PATHS_CHECKED_ON_DISK) return;
 
   await eachLimit(indexes, 10, async function checkPath(index) {
-    var candidates = filesWhichWouldBeServed(paths[index]);
-    var file;
+    const candidates = filesWhichWouldBeServed(paths[index]);
+    let file;
 
     // In order, stopping at the first file which exists
-    for (var candidate of candidates) {
+    for (const candidate of candidates) {
       if (await isFile(blogID, candidate)) {
         file = candidate;
         break;
@@ -214,7 +214,7 @@ function isServed(path) {
 // case-insensitive walk of the folder, which is expensive, so a file whose
 // name is capitalized differently to the redirect goes unnoticed.
 function filesWhichWouldBeServed(url) {
-  var path = decodeURIComponentSafely(url);
+  const path = decodeURIComponentSafely(url);
 
   return [
     path,
@@ -238,7 +238,7 @@ function filesWhichWouldBeServed(url) {
 
 async function isFile(blogID, file) {
   try {
-    var stat = await folder.stat(blogID, file);
+    const stat = await folder.stat(blogID, file);
     return !stat.isDirectory;
   } catch (err) {
     return false;

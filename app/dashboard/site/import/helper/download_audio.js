@@ -1,10 +1,10 @@
-var basename = require("path").basename;
-var parse = require("url").parse;
-var fs = require("fs-extra");
-var htmlAssets = require("./html_assets");
-var assetDirectory = require("./asset_directory");
-var download = require("./download");
-var lifecycle = require("../lifecycle");
+const basename = require("path").basename;
+const parse = require("url").parse;
+const fs = require("fs-extra");
+const htmlAssets = require("./html_assets");
+const assetDirectory = require("./asset_directory");
+const download = require("./download");
+const lifecycle = require("../lifecycle");
 
 async function download_audio(post) {
   // The post's audio (each http(s) <audio src> once) is found by the sandbox's
@@ -21,7 +21,7 @@ async function download_audio(post) {
 }
 
 async function downloadAll(post, scanned, prefetched) {
-  var replacements = [];
+  const replacements = [];
 
   for (const href of scanned.urls) {
     var name;
@@ -49,7 +49,7 @@ async function downloadAll(post, scanned, prefetched) {
     }
 
     try {
-      var directory = await assetDirectory(post);
+      const directory = await assetDirectory(post);
       await fs.outputFile(directory + "/" + name, data);
     } catch (e) {
       continue;

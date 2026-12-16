@@ -12,24 +12,24 @@ require("./codemirror-handlebars.js");
 function initializeSourceEditor() {
   if (typeof window === "undefined" || !window.document || !CodeMirror) return;
 
-  var sourceElement = document.getElementById("source");
+  const sourceElement = document.getElementById("source");
   if (!sourceElement) return;
 
-  var saveButton = document.getElementById("save");
-  var form = document.querySelector("form.save");
+  const saveButton = document.getElementById("save");
+  const form = document.querySelector("form.save");
   if (!form || !saveButton) return;
 
   sourceElement.style.display = "none";
 
-  var baseMode = sourceElement.getAttribute("data-mode") || "htmlmixed";
+  const baseMode = sourceElement.getAttribute("data-mode") || "htmlmixed";
 
   // A README is plain text: no Mustache highlighting
-  var mode =
+  const mode =
     baseMode === "text/plain"
       ? baseMode
       : { name: "handlebars", base: baseMode };
 
-  var editor = CodeMirror.fromTextArea(sourceElement, {
+  const editor = CodeMirror.fromTextArea(sourceElement, {
     mode: mode,
     lineNumbers: true,
     screenReaderLabel: "Source code",
@@ -73,7 +73,7 @@ function initializeSourceEditor() {
   }
 
   function showError(msg) {
-    var el = document.querySelector(".error");
+    const el = document.querySelector(".error");
     if (!el) return;
     el.textContent = msg || "An error occurred";
     el.style.display = "block";
@@ -81,13 +81,13 @@ function initializeSourceEditor() {
   }
 
   function hideError() {
-    var el = document.querySelector(".error");
+    const el = document.querySelector(".error");
     if (!el) return;
     el.style.display = "none";
   }
 
   function fadeOutSuccessAfter(ms) {
-    var el = document.querySelector(".success");
+    const el = document.querySelector(".success");
     if (!el) return;
     // If your CSS has a transition on opacity, this will animate; otherwise it’s an instant hide.
     setTimeout(function () {
@@ -137,7 +137,7 @@ function initializeSourceEditor() {
     });
 
     // Mirror editor content into the hidden input
-    var contentInput = form.querySelector('input[name="content"]');
+    const contentInput = form.querySelector('input[name="content"]');
     if (contentInput) contentInput.value = editor.getValue();
 
     hideError();
@@ -210,13 +210,13 @@ function initializeSourceEditor() {
 function initializeSourceSidebarMenu() {
   if (typeof window === "undefined" || !window.document) return;
 
-  var list = document.getElementById("source-file-list");
-  var menu = document.getElementById("source-file-action-menu");
+  const list = document.getElementById("source-file-list");
+  const menu = document.getElementById("source-file-action-menu");
 
   if (!list || !menu) return;
 
-  var cleanBase = function (dataset) {
-    var baseUrl = dataset.baseurl || "";
+  const cleanBase = function (dataset) {
+    let baseUrl = dataset.baseurl || "";
     if (baseUrl) baseUrl = baseUrl.replace(/\/+$/, "");
     return baseUrl;
   };
@@ -229,28 +229,28 @@ function initializeSourceSidebarMenu() {
     initialFocusKey: "edit",
     linkMap: {
       edit: function (dataset) {
-        var baseUrl = cleanBase(dataset);
+        const baseUrl = cleanBase(dataset);
         return baseUrl ? baseUrl + "/edit" : null;
       },
       config: function (dataset) {
-        var baseUrl = cleanBase(dataset);
-        var disabled = dataset.disableConfig === "true";
+        const baseUrl = cleanBase(dataset);
+        const disabled = dataset.disableConfig === "true";
         return {
           href: baseUrl ? baseUrl + "/configure" : null,
           disabled: disabled || !baseUrl,
         };
       },
       rename: function (dataset) {
-        var baseUrl = cleanBase(dataset);
-        var disabled = dataset.disableRename === "true";
+        const baseUrl = cleanBase(dataset);
+        const disabled = dataset.disableRename === "true";
         return {
           href: baseUrl ? baseUrl + "/rename" : null,
           disabled: disabled || !baseUrl,
         };
       },
       delete: function (dataset) {
-        var baseUrl = cleanBase(dataset);
-        var disabled = dataset.disableDelete === "true";
+        const baseUrl = cleanBase(dataset);
+        const disabled = dataset.disableDelete === "true";
         return {
           href: baseUrl ? baseUrl + "/delete" : null,
           disabled: disabled || !baseUrl,

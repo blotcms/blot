@@ -1,5 +1,5 @@
-var relativeDate = (function () {
-  var SECOND = 1000,
+const relativeDate = (function () {
+  const SECOND = 1000,
     MINUTE = 60 * SECOND,
     HOUR = 60 * MINUTE,
     DAY = 24 * HOUR,
@@ -7,7 +7,7 @@ var relativeDate = (function () {
     YEAR = DAY * 365,
     MONTH = YEAR / 12;
 
-  var formats = [
+  const formats = [
     [0.7 * MINUTE, "A few seconds ago"],
     [1.5 * MINUTE, "1 minute ago"],
     [60 * MINUTE, "minutes ago", MINUTE],
@@ -28,7 +28,7 @@ var relativeDate = (function () {
     reference instanceof Date && (reference = reference.getTime());
     input instanceof Date && (input = input.getTime());
 
-    var delta = reference - input,
+    let delta = reference - input,
       format,
       i,
       len;
@@ -46,12 +46,12 @@ var relativeDate = (function () {
   return relativeDate;
 })();
 
-var dates = document.querySelectorAll("[date-from-now]");
+const dates = document.querySelectorAll("[date-from-now]");
 
 dates.forEach(function (el) {
-  var dateStamp = parseInt(el.getAttribute("date-from-now"));
+  const dateStamp = parseInt(el.getAttribute("date-from-now"));
   if (isNaN(dateStamp)) return;
   if (Date.now() - dateStamp > 1000 * 60 * 60 * 24 * 30 * 3) return;
-  var new_str = relativeDate(new Date(dateStamp));
+  const new_str = relativeDate(new Date(dateStamp));
   el.innerHTML = new_str;
 });

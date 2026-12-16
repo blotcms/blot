@@ -1,12 +1,12 @@
-var Candidates = require("./candidates");
-var Create = require("./create");
-var Transformer = require("helper/transformer");
-var STORE_PREFIX = "thumbnails";
-var debug = require("debug")("blot:entry:build:thumbnail");
-var { report } = require("build/flags");
+const Candidates = require("./candidates");
+const Create = require("./create");
+const Transformer = require("helper/transformer");
+const STORE_PREFIX = "thumbnails";
+const debug = require("debug")("blot:entry:build:thumbnail");
+const { report } = require("build/flags");
 
 async function thumbnail(blog, path, metadata, html) {
-  var store, candidates;
+  let store, candidates;
 
   // Attempt to build a list of candidate image
   // src and paths based on the content of the
@@ -38,15 +38,15 @@ async function thumbnail(blog, path, metadata, html) {
   // and rebuilds the entries that link them (storage/sweep/generated.js)
 
   // The first candidate which produces thumbnails wins
-  var thumbnails = null;
-  var problem = null;
+  let thumbnails = null;
+  let problem = null;
 
   function failed(candidate, err, rejected) {
     if (!problem) problem = { candidate, err, rejected };
   }
 
-  for (var candidate of candidates) {
-    var found = await lookup(store, candidate, createOrReject, failed);
+  for (const candidate of candidates) {
+    const found = await lookup(store, candidate, createOrReject, failed);
 
     // We don't care if a candidate produces an error
     // we just keep going on down the list...
@@ -77,7 +77,7 @@ async function thumbnail(blog, path, metadata, html) {
 // Looks up the thumbnails for one candidate. Resolves to undefined if there
 // aren't any, whether the candidate was rejected or failed.
 async function lookup(store, candidate, create, failed) {
-  var thumbnails;
+  let thumbnails;
 
   try {
     thumbnails = await store.lookup(candidate, create);

@@ -66,7 +66,7 @@ describe("drafts work", function () {
 
     await Template.create(this.blog.id, templateName, {});
     const templates = await Template.getTemplateList(this.blog.id);
-    let templateId = templates.filter(({ name }) => name === templateName)[0]
+    const templateId = templates.filter(({ name }) => name === templateName)[0]
       .id;
     await Template.setView(templateId, view);
     await Blog.set(this.blog.id, { forceSSL: false, template: templateId });

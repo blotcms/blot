@@ -1,11 +1,11 @@
-var Transformer = require("helper/transformer");
-var assets = require("storage/assets");
-var Transform = require("./transform");
-var Create = require("./create");
-var debug = require("debug")("blot:entry:build:thumbnail:seed");
+const Transformer = require("helper/transformer");
+const assets = require("storage/assets");
+const Transform = require("./transform");
+const Create = require("./create");
+const debug = require("debug")("blot:entry:build:thumbnail:seed");
 
 // Must match the store thumbnail() reads (./index.js)
-var STORE_PREFIX = "thumbnails";
+const STORE_PREFIX = "thumbnails";
 
 // What the image plugin asks the resize job for, along with the resized image,
 // when that image is the post's first candidate: the thumbnail job's own
@@ -23,9 +23,9 @@ function args(path) {
 // own. An image the job refused (too small...) is stored as the rejection
 // thumbnail() stores for one.
 async function seed(blogID, fileHash, path, reply) {
-  var outputDirectory = Create.directoryForHash(fileHash);
-  var extension = Transform.outputExtension(path);
-  var result;
+  const outputDirectory = Create.directoryForHash(fileHash);
+  const extension = Transform.outputExtension(path);
+  let result;
 
   try {
     result = await Transform.write(

@@ -1,7 +1,7 @@
-var request = require("request");
+const request = require("request");
 
 async function main() {
-  var token;
+  let token;
   try {
     token = await require("../generate-access-token")();
   } catch (err) {

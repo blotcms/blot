@@ -1,32 +1,32 @@
-var config = require("config");
-var Template = require("models/template");
-var capitalize = require("helper/capitalize");
-var extend = require("helper/extend");
-var basename = require("path").basename;
-var debug = require("debug")("blot:templates");
-var Mustache = require("mustache");
-var fs = require("fs-extra");
-var Blog = require("models/blog");
-var _ = require("lodash");
-var chokidar = require("chokidar");
-var parseTemplate = require("models/template/parseTemplate");
-var urlNormalizer = require("helper/urlNormalizer");
-var isReadme = require("models/template/util/isReadme");
-var updateCdnManifest = require("models/template/util/updateCdnManifest");
-var injectLocals = require("models/template/injectLocals");
-var TEMPLATES_DIRECTORY = require("path").resolve(__dirname + "/source");
-var TEMPLATES_OWNER = "SITE";
+const config = require("config");
+const Template = require("models/template");
+const capitalize = require("helper/capitalize");
+const extend = require("helper/extend");
+const basename = require("path").basename;
+const debug = require("debug")("blot:templates");
+const Mustache = require("mustache");
+const fs = require("fs-extra");
+const Blog = require("models/blog");
+const _ = require("lodash");
+const chokidar = require("chokidar");
+const parseTemplate = require("models/template/parseTemplate");
+const urlNormalizer = require("helper/urlNormalizer");
+const isReadme = require("models/template/util/isReadme");
+const updateCdnManifest = require("models/template/util/updateCdnManifest");
+const injectLocals = require("models/template/injectLocals");
+const TEMPLATES_DIRECTORY = require("path").resolve(__dirname + "/source");
+const TEMPLATES_OWNER = "SITE";
 
 const client = require("models/client");
 const fingerprintFiles = require("helper/fingerprintFiles");
 const redisSubscriber = require("helper/redisSubscriber");
 const lock = require("helper/lock");
 
-var HIGHLIGHTER_THEMES = require("blog/static/syntax-highlighter");
+const HIGHLIGHTER_THEMES = require("blog/static/syntax-highlighter");
 
 const fonts = require("blog/static/fonts");
 
-var DEFAULT_FONT = fonts
+const DEFAULT_FONT = fonts
   .filter((font) => font.name === "System sans-serif")
   .map((font) => {
     font.styles = Mustache.render(font.styles, {
@@ -37,7 +37,7 @@ var DEFAULT_FONT = fonts
     return font;
   })[0];
 
-var DEFAULT_MONO_FONT = fonts
+const DEFAULT_MONO_FONT = fonts
   .filter((font) => font.name === "System mono")
   .map((font) => {
     font.styles = Mustache.render(font.styles, {
@@ -189,9 +189,9 @@ async function buildPass(options) {
 
 // Builds any templates inside the directory
 async function buildAll(directory, options) {
-  var dirs = templateDirectories(directory);
+  const dirs = templateDirectories(directory);
 
-  var results = await Promise.all(
+  const results = await Promise.all(
     dirs.map(function (dir) {
       return build(dir).then(
         function () {
@@ -225,9 +225,9 @@ async function build(directory) {
     console.error("[templates] build fingerprint not cleared: " + e.message);
   });
 
-  var templatePackage;
-  var name, template, description, id;
-  var snapshot;
+  let templatePackage;
+  let name, template, description, id;
+  let snapshot;
 
   try {
     templatePackage = fs.readJsonSync(directory + "/package.json");
@@ -320,7 +320,7 @@ async function build(directory) {
     throw e;
   }
 
-  var storedMetadata;
+  let storedMetadata;
 
   try {
     storedMetadata = await Template.getMetadata(id);
@@ -328,7 +328,7 @@ async function build(directory) {
     if (metadataErr.code !== "ENOENT") throw metadataErr;
   }
 
-  var viewsResult;
+  let viewsResult;
 
   try {
     viewsResult = await Template.getAllViews(id);
@@ -336,15 +336,15 @@ async function build(directory) {
     if (viewsErr.code !== "ENOENT") throw viewsErr;
   }
 
-  var storedViews = viewsResult && viewsResult.views;
+  const storedViews = viewsResult && viewsResult.views;
 
-  var metadataSnapshot = {
+  const metadataSnapshot = {
     name: name,
     description: description,
     locals: normalizeLocalsForComparison(snapshot.locals, true),
   };
 
-  var storedMetadataSnapshot = storedMetadata
+  const storedMetadataSnapshot = storedMetadata
     ? {
         name: storedMetadata.name,
         description: storedMetadata.description,
@@ -352,19 +352,19 @@ async function build(directory) {
       }
     : null;
 
-  var storedViewSnapshot = createStoredViewSnapshot(storedViews);
+  const storedViewSnapshot = createStoredViewSnapshot(storedViews);
 
-  var metadataMatches =
+  const metadataMatches =
     storedMetadataSnapshot &&
     _.isEqual(storedMetadataSnapshot, metadataSnapshot);
-  var viewsMatch = _.isEqual(storedViewSnapshot, snapshot.views);
+  const viewsMatch = _.isEqual(storedViewSnapshot, snapshot.views);
 
   if (metadataMatches && viewsMatch) {
     debug("..", basename(directory), "unchanged, skipping rebuild.");
     return;
   }
 
-  var developmentForks = await collectDevelopmentForks(
+  const developmentForks = await collectDevelopmentForks(
     id,
     storedMetadata,
     storedViews
@@ -377,7 +377,7 @@ async function build(directory) {
 
   await Template.create(TEMPLATES_OWNER, name, template);
 
-  var buildViewsErr = null;
+  let buildViewsErr = null;
 
   try {
     await buildViews(id, snapshot.definitions);
@@ -404,8 +404,8 @@ async function build(directory) {
 }
 
 async function buildViews(id, definitions) {
-  var views = Object.keys(definitions || {}).sort();
-  var errors = {};
+  const views = Object.keys(definitions || {}).sort();
+  const errors = {};
 
   // One view failing to build (e.g. invalid Mustache) must not prevent
   // every other view from building too - alphabetically-later views
@@ -415,14 +415,14 @@ async function buildViews(id, definitions) {
   // its own metadata.errors), then persist them once every view has had
   // a chance to build.
   for (const name of views) {
-    var definition = definitions[name];
-    var view = definition.view;
-    var path = definition.path;
+    const definition = definitions[name];
+    const view = definition.view;
+    const path = definition.path;
 
     try {
       await Template.setView(id, view);
     } catch (err) {
-      var errorView = _.cloneDeep(view);
+      const errorView = _.cloneDeep(view);
       errorView.content = err.toString();
       // Not waited for, and its outcome has never been checked
       Template.setView(id, errorView).catch(function () {});
@@ -435,7 +435,7 @@ async function buildViews(id, definitions) {
   // view's error is cleared once it's fixed rather than lingering.
   await Template.setMetadata(id, { errors });
 
-  var names = Object.keys(errors);
+  const names = Object.keys(errors);
   if (!names.length) return;
 
   throw new Error(
@@ -471,7 +471,7 @@ var SYNTAX_HIGHLIGHTER_VOLATILE_PROPS = [
 // locals that would be stored. A genuine registry change is then a real diff,
 // and triggers one rebuild that refreshes what is stored.
 function normalizeLocalsForComparison(locals, inject) {
-  var normalized = _.cloneDeep(locals || {});
+  const normalized = _.cloneDeep(locals || {});
 
   if (inject) injectLocals(normalized);
 
@@ -488,24 +488,24 @@ function normalizeLocalsForComparison(locals, inject) {
 }
 
 function assembleTemplateSnapshot(directory, templatePackage, locals) {
-  var definitions = {};
-  var views = {};
-  var overrides = templatePackage.views || {};
+  const definitions = {};
+  const views = {};
+  const overrides = templatePackage.views || {};
 
   fs.readdirSync(directory).forEach(function (entry) {
-    var path = directory + "/" + entry;
-    var viewFilename = basename(path);
+    const path = directory + "/" + entry;
+    const viewFilename = basename(path);
 
     if (viewFilename === "package.json" || viewFilename.slice(0, 1) === ".")
       return;
 
-    var viewName = viewFilename;
+    let viewName = viewFilename;
 
     if (viewName.slice(0, 1) === "_") {
       viewName = viewName.slice(1);
     }
 
-    var viewContent;
+    let viewContent;
 
     try {
       viewContent = fs.readFileSync(path, "utf-8");
@@ -513,14 +513,14 @@ function assembleTemplateSnapshot(directory, templatePackage, locals) {
       return;
     }
 
-    var view = {
+    let view = {
       name: viewName,
       content: viewContent,
       url: "/" + viewName,
     };
 
     if (overrides && overrides[view.name]) {
-      var newView = _.cloneDeep(overrides[view.name]);
+      const newView = _.cloneDeep(overrides[view.name]);
       extend(newView).and(view);
       view = newView;
     }
@@ -558,9 +558,9 @@ function createViewSnapshot(view) {
     };
   }
 
-  var urlInfo = normalizeUrl(view.url, view.name);
-  var parseResult = parseTemplate(view.content || "");
-  var partials = _.cloneDeep(view.partials || {});
+  const urlInfo = normalizeUrl(view.url, view.name);
+  const parseResult = parseTemplate(view.content || "");
+  const partials = _.cloneDeep(view.partials || {});
 
   extend(partials).and(parseResult.partials || {});
 
@@ -574,7 +574,7 @@ function createViewSnapshot(view) {
 }
 
 function normalizeUrl(url, name) {
-  var urls;
+  let urls;
 
   if (_.isArray(url)) {
     urls = url;
@@ -584,14 +584,14 @@ function normalizeUrl(url, name) {
     urls = ["/" + name];
   }
 
-  var normalized = urls.map(urlNormalizer);
+  const normalized = urls.map(urlNormalizer);
 
   return { url: normalized[0], urlPatterns: normalized };
 }
 
 function createStoredViewSnapshot(views) {
-  var map = {};
-  var list;
+  const map = {};
+  let list;
 
   if (!views) return map;
 
@@ -619,13 +619,13 @@ function createStoredViewSnapshot(views) {
 }
 
 async function checkForExtinctTemplates(directory) {
-  var names = fs.readdirSync(directory).map(function (name) {
+  const names = fs.readdirSync(directory).map(function (name) {
     return name.toLowerCase();
   });
 
   debug("Checking for extinct templates...");
 
-  var templates = await Template.getTemplateList("");
+  let templates = await Template.getTemplateList("");
 
   templates = templates.filter(function (template) {
     return template.owner === TEMPLATES_OWNER;
@@ -653,7 +653,7 @@ function watch(directory) {
   debug("Watching", directory, "for changes...");
 
   // Builds one directory at a time, in the order the changes arrived
-  var queue = Promise.resolve();
+  let queue = Promise.resolve();
 
   function enqueue(directory) {
     queue = queue.then(async function () {
@@ -709,7 +709,7 @@ function templateDirectories(directory) {
 }
 
 async function bumpCacheIDForEveryBlog(templateID) {
-  var ids = await Blog.getAllIDs();
+  const ids = await Blog.getAllIDs();
 
   for (const blogID of ids) {
     await Blog.set(blogID, { cacheID: Date.now() });
@@ -718,20 +718,20 @@ async function bumpCacheIDForEveryBlog(templateID) {
   }
 }
 
-var DELETED_PACKAGE_VALUE = { developmentRefreshDeleted: true };
+const DELETED_PACKAGE_VALUE = { developmentRefreshDeleted: true };
 
 async function collectDevelopmentForks(templateID, baseMetadata, baseViews) {
   if (config.environment !== "development") return [];
 
-  var basePackage = packageConfiguration(baseMetadata, baseViews);
-  var ids = await Blog.getAllIDs();
-  var forks = [];
+  const basePackage = packageConfiguration(baseMetadata, baseViews);
+  const ids = await Blog.getAllIDs();
+  const forks = [];
 
   for (const blogID of ids) {
-    var blog = await Blog.get({ id: blogID });
-    var templates = await Template.getTemplateList(blogID);
+    const blog = await Blog.get({ id: blogID });
+    const templates = await Template.getTemplateList(blogID);
 
-    var fork = templates.find(function (template) {
+    const fork = templates.find(function (template) {
       return (
         template.cloneFrom === templateID &&
         template.owner === blogID &&
@@ -741,8 +741,8 @@ async function collectDevelopmentForks(templateID, baseMetadata, baseViews) {
 
     if (!fork) continue;
 
-    var result = await Template.getAllViews(fork.id);
-    var views = result.views;
+    const result = await Template.getAllViews(fork.id);
+    const views = result.views;
 
     forks.push({
       blog: blog,
@@ -755,22 +755,22 @@ async function collectDevelopmentForks(templateID, baseMetadata, baseViews) {
 }
 
 function packageConfiguration(metadata, views) {
-  var result = { locals: authoredLocals(metadata && metadata.locals) };
+  const result = { locals: authoredLocals(metadata && metadata.locals) };
 
   Object.keys(views || {}).forEach(function (name) {
-    var view = views[name];
+    const view = views[name];
     if (!view) return;
 
-    var configuration = {};
-    var patterns = view.urlPatterns || (view.url ? [view.url] : []);
+    const configuration = {};
+    const patterns = view.urlPatterns || (view.url ? [view.url] : []);
     if (patterns.length > 1) configuration.url = _.cloneDeep(patterns);
     else if (view.url && view.url !== "/" + name) configuration.url = view.url;
 
     if (view.locals && Object.keys(view.locals).length)
       configuration.locals = _.cloneDeep(view.locals);
 
-    var partials = _.cloneDeep(view.partials || {});
-    var parsedPartials = parseTemplate(view.content || "").partials || {};
+    const partials = _.cloneDeep(view.partials || {});
+    const parsedPartials = parseTemplate(view.content || "").partials || {};
     Object.keys(parsedPartials).forEach(function (partial) {
       if (_.isEqual(partials[partial], parsedPartials[partial]))
         delete partials[partial];
@@ -787,7 +787,7 @@ function packageConfiguration(metadata, views) {
 }
 
 function authoredLocals(locals) {
-  var result = normalizeLocalsForComparison(locals || {});
+  const result = normalizeLocalsForComparison(locals || {});
   Object.keys(result).forEach(function (key) {
     if (
       (key === "font" || key.indexOf("_font") !== -1) &&
@@ -806,13 +806,13 @@ function packageOverlay(base, fork) {
   if (!_.isPlainObject(base) || !_.isPlainObject(fork))
     return _.cloneDeep(fork);
 
-  var overlay = {};
+  const overlay = {};
   Object.keys(base).forEach(function (key) {
     if (!Object.prototype.hasOwnProperty.call(fork, key)) {
       overlay[key] = DELETED_PACKAGE_VALUE;
       return;
     }
-    var difference = packageOverlay(base[key], fork[key]);
+    const difference = packageOverlay(base[key], fork[key]);
     if (difference !== undefined) overlay[key] = difference;
   });
   Object.keys(fork).forEach(function (key) {
@@ -826,9 +826,9 @@ function applyPackageOverlay(value, overlay) {
   if (overlay === DELETED_PACKAGE_VALUE) return undefined;
   if (!_.isPlainObject(overlay)) return _.cloneDeep(overlay);
 
-  var result = _.isPlainObject(value) ? _.cloneDeep(value) : {};
+  const result = _.isPlainObject(value) ? _.cloneDeep(value) : {};
   Object.keys(overlay).forEach(function (key) {
-    var updated = applyPackageOverlay(result[key], overlay[key]);
+    const updated = applyPackageOverlay(result[key], overlay[key]);
     if (updated === undefined) delete result[key];
     else result[key] = updated;
   });
@@ -839,12 +839,12 @@ async function refreshDevelopmentForks(templateID, forks) {
   if (config.environment !== "development") return;
 
   for (const saved of forks || []) {
-    var old = saved.metadata;
+    const old = saved.metadata;
     console.log("Refreshing development template fork", old.id);
 
     await Template.drop(old.owner, old.slug);
 
-    var fresh = await Template.create(old.owner, old.name, {
+    const fresh = await Template.create(old.owner, old.name, {
       slug: old.slug,
       cloneFrom: templateID,
       localEditing: old.localEditing === true,
@@ -866,11 +866,11 @@ async function refreshDevelopmentForks(templateID, forks) {
 }
 
 async function applyForkPackageOverlay(templateID, overlay) {
-  var result = await Template.getAllViews(templateID);
-  var views = result.views;
-  var metadata = result.metadata;
+  const result = await Template.getAllViews(templateID);
+  const views = result.views;
+  const metadata = result.metadata;
 
-  var packageData = applyPackageOverlay(
+  const packageData = applyPackageOverlay(
     packageConfiguration(metadata, views),
     overlay || {}
   );
@@ -880,7 +880,7 @@ async function applyForkPackageOverlay(templateID, overlay) {
   });
 
   for (const name of Object.keys(views || {})) {
-    var configuration = (packageData.views && packageData.views[name]) || {};
+    const configuration = (packageData.views && packageData.views[name]) || {};
 
     await Template.setView(templateID, {
       name: name,
@@ -899,7 +899,7 @@ if (require.main === module) {
   // in the development environment without the flag
   // --no-watch, we want to watch the templates directory for changes
   // and rebuild the templates when they change.
-  let watch =
+  const watch =
     config.environment === "development" &&
     !process.argv.includes("--no-watch");
 

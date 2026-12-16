@@ -1,9 +1,9 @@
-var getView = require("./getView");
-var isReadme = require("./util/isReadme");
-var ensure = require("helper/ensure");
-var parseTemplate = require("./parseTemplate");
-var mergeRetrieve = require("./util/mergeRetrieve");
-var {
+const getView = require("./getView");
+const isReadme = require("./util/isReadme");
+const ensure = require("helper/ensure");
+const parseTemplate = require("./parseTemplate");
+const mergeRetrieve = require("./util/mergeRetrieve");
+const {
   wrapFolderLinks,
   wrapInlinePartial,
 } = require("./util/resolveFolderLinks");
@@ -21,9 +21,9 @@ module.exports = async function getPartials(
   if (!contextMap) contextMap = {};
   if (!parentContextPath) parentContextPath = "";
 
-  var Entry = require("../entry");
-  var allPartials = {};
-  var retrieve = {};
+  const Entry = require("../entry");
+  const allPartials = {};
+  const retrieve = {};
 
   Object.keys(partials || {}).forEach(function (partialName) {
     // Keep any previously-discovered usage contexts for this partial.
@@ -47,12 +47,12 @@ module.exports = async function getPartials(
     // contextPath segments are joined by parseTemplate.CONTEXT_SEPARATOR, so a
     // dotted section name ({{#author.posts}}) stays a single segment here and
     // is re-emitted as one {{#author.posts}} tag rather than nested sections.
-    var segments = contextPath
+    const segments = contextPath
       .split(parseTemplate.CONTEXT_SEPARATOR)
       .filter(Boolean);
-    var wrapped = content || "";
+    let wrapped = content || "";
 
-    for (var i = segments.length - 1; i >= 0; i--) {
+    for (let i = segments.length - 1; i >= 0; i--) {
       wrapped =
         "{{#" + segments[i] + "}}" + wrapped + "{{/" + segments[i] + "}}";
     }
@@ -71,7 +71,7 @@ module.exports = async function getPartials(
   function mergeStoredDependencies(target, viewRetrieve) {
     if (!viewRetrieve) return;
 
-    var deps = {};
+    const deps = {};
 
     Object.keys(viewRetrieve).forEach(function (key) {
       if (
@@ -95,7 +95,7 @@ module.exports = async function getPartials(
   function renderSource(view) {
     if (!wrapOptions) return view.content;
 
-    var wrapped = wrapFolderLinks(
+    const wrapped = wrapFolderLinks(
       view.content,
       Object.assign({ viewName: view.name }, wrapOptions)
     );
@@ -109,7 +109,7 @@ module.exports = async function getPartials(
   // Inline partials (strings in a view's partials, from package.json) get
   // the same treatment when the template is the blog's own. The manifest
   // collects their targets with the same call (util/updateCdnManifest).
-  for (var i in partials) {
+  for (const i in partials) {
     if (!partials[i]) continue;
 
     allPartials[i] = partials[i];
@@ -119,7 +119,7 @@ module.exports = async function getPartials(
   }
 
   function wrapInline(content) {
-    var wrapped = wrapInlinePartial(content, wrapOptions.hosts);
+    const wrapped = wrapInlinePartial(content, wrapOptions.hosts);
 
     if (wrapped.targets.length)
       mergeRetrieve(retrieve, { cdn: wrapped.targets });
@@ -128,10 +128,10 @@ module.exports = async function getPartials(
   }
 
   function mergePartialContexts(viewContent, inheritedContexts) {
-    var merged = {};
+    const merged = {};
 
     (inheritedContexts || [""]).forEach(function (contextPath) {
-      var partialContexts = parseTemplate.getPartialContexts(
+      const partialContexts = parseTemplate.getPartialContexts(
         viewContent || "",
         contextPath
       );
@@ -156,8 +156,8 @@ module.exports = async function getPartials(
   return { allPartials, retrieve };
 
   async function fetchList(partials) {
-    for (var partial of Object.keys(partials || {})) {
-      var inheritedContexts =
+    for (const partial of Object.keys(partials || {})) {
+      const inheritedContexts =
         contextMap[partial] && contextMap[partial].length
           ? contextMap[partial]
           : [""];
@@ -172,7 +172,7 @@ module.exports = async function getPartials(
       // it is a path to an entry.
       if (partial.charAt(0) === "/") {
         // A failed read is the same as no entry
-        var entry = await Entry.getByPath(blogID, partial).catch(
+        const entry = await Entry.getByPath(blogID, partial).catch(
           function () {}
         );
 

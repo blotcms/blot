@@ -1,20 +1,20 @@
-var client = require("models/client");
-var Blog = require("models/blog");
-var key = require("./key");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var drop = require("./drop");
+const client = require("models/client");
+const Blog = require("models/blog");
+const key = require("./key");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const drop = require("./drop");
 
 // Carries a locally-edited template over to the template that was just built
 // from its renamed folder: settings which live in Redis rather than in the
 // folder's files are copied across, the blog is switched over if the old
 // template was installed, and then the old template is dropped.
 module.exports = async function renameLocalTemplate(blogID, fromID, toID) {
-  var from = await getMetadata(fromID);
-  var to = await getMetadata(toID);
-  var blog = await Blog.get({ id: blogID });
+  const from = await getMetadata(fromID);
+  const to = await getMetadata(toID);
+  const blog = await Blog.get({ id: blogID });
 
-  var changes = { localEditing: true };
+  const changes = { localEditing: true };
 
   ["description", "thumb", "previewPath", "cloneFrom"].forEach(
     function (field) {
@@ -37,7 +37,7 @@ module.exports = async function renameLocalTemplate(blogID, fromID, toID) {
   await setMetadata(toID, changes);
 
   // Dropping removes the share link, so we re-point it afterwards
-  var shareID = from.shareID;
+  const shareID = from.shareID;
 
   await drop.byID(blogID, fromID);
 

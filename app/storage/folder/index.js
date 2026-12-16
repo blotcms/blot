@@ -1,5 +1,5 @@
-var { NotFoundError } = require("./errors");
-var { check } = require("./guard");
+const { NotFoundError } = require("./errors");
+const { check } = require("./guard");
 
 // Every read and write of a blog's folder (the files its owner syncs) goes
 // through this module, the way generated assets go through storage/assets.

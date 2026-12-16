@@ -1,8 +1,8 @@
 describe("rebuildDependents", function () {
-  var rebuildDependents = require("../update/rebuildDependents");
-  var Blog = require("models/blog");
-  var Entry = require("models/entry");
-  var client = require("models/client");
+  const rebuildDependents = require("../update/rebuildDependents");
+  const Blog = require("models/blog");
+  const Entry = require("models/entry");
+  const client = require("models/client");
 
   it("uses sMembers and rejects with redis errors", async function () {
     spyOn(Blog, "get").and.callFake(async function () {
@@ -26,7 +26,7 @@ describe("rebuildDependents", function () {
   });
 
   it("iterates over dependent paths returned by sMembers", async function () {
-    var paths = ["/a.md", "/b.md"];
+    const paths = ["/a.md", "/b.md"];
 
     spyOn(Blog, "get").and.callFake(async function () {
       return { id: "blog-2" };

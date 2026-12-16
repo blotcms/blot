@@ -1,20 +1,20 @@
-var crypto = require("crypto");
-var ensure = require("helper/ensure");
-var client = require("models/client");
-var key = require("../key");
-var otp = require("./otp");
-var secret = require("./secret");
+const crypto = require("crypto");
+const ensure = require("helper/ensure");
+const client = require("models/client");
+const key = require("../key");
+const otp = require("./otp");
+const secret = require("./secret");
 
 // Two-factor authentication with an authenticator app. It is on while the
 // account has an encrypted secret (key.totpSecret). Unused backup codes are
 // a Redis set of their hashes beside it, so using one is a single SREM, and
 // codes already used are remembered with SET NX until they expire.
 
-var BACKUP_CODE_COUNT = 10;
+const BACKUP_CODE_COUNT = 10;
 
 // "3f9a2-1c8be": 40 random bits, grouped for reading aloud or typing
 function newBackupCode() {
-  var raw = crypto.randomBytes(5).toString("hex");
+  const raw = crypto.randomBytes(5).toString("hex");
   return raw.slice(0, 5) + "-" + raw.slice(5);
 }
 
@@ -26,10 +26,10 @@ function canonical(code) {
 }
 
 function newBackupCodes(uid) {
-  var codes = [];
-  for (var i = 0; i < BACKUP_CODE_COUNT; i++) codes.push(newBackupCode());
+  const codes = [];
+  for (let i = 0; i < BACKUP_CODE_COUNT; i++) codes.push(newBackupCode());
 
-  var hashes = codes.map(function (code) {
+  const hashes = codes.map(function (code) {
     return secret.hashBackupCode(uid, canonical(code));
   });
 
@@ -44,7 +44,7 @@ async function isEnabled(uid) {
 // Records that a code from the app was used, so it can't be used again
 // while it is still valid. Resolves false if it already was.
 async function claimCode(uid, code) {
-  var result = await client.set(key.totpUsedCode(uid, code), "1", {
+  const result = await client.set(key.totpUsedCode(uid, code), "1", {
     NX: true,
     PX: otp.VALID_FOR_MS + 30 * 1000,
   });
@@ -57,7 +57,7 @@ async function claimCode(uid, code) {
 async function enable(uid, plainSecret) {
   ensure(uid, "string").and(plainSecret, "string");
 
-  var backup = newBackupCodes(uid);
+  const backup = newBackupCodes(uid);
 
   await client
     .multi()
@@ -78,7 +78,7 @@ async function disable(uid) {
 async function regenerateBackupCodes(uid) {
   ensure(uid, "string");
 
-  var backup = newBackupCodes(uid);
+  const backup = newBackupCodes(uid);
 
   await client
     .multi()
@@ -103,11 +103,11 @@ async function check(uid, code) {
 
   if (!code) return false;
 
-  var stored = await client.get(key.totpSecret(uid));
+  const stored = await client.get(key.totpSecret(uid));
 
   if (!stored) return false;
 
-  var plainSecret = null;
+  let plainSecret = null;
 
   try {
     plainSecret = secret.decrypt(stored);
@@ -122,7 +122,7 @@ async function check(uid, code) {
     return (await claimCode(uid, code)) ? "app" : false;
   }
 
-  var removed = await client.sRem(
+  const removed = await client.sRem(
     key.totpBackupCodes(uid),
     secret.hashBackupCode(uid, code)
   );

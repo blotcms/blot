@@ -10,7 +10,7 @@
 // empty one. Reading it once is the classic way to lose files in a big folder.
 function readAllDirectoryEntries(directoryReader) {
   return new Promise(function (resolve, reject) {
-    var entries = [];
+    let entries = [];
 
     function readBatch() {
       directoryReader.readEntries(function (batch) {
@@ -25,7 +25,7 @@ function readAllDirectoryEntries(directoryReader) {
 }
 
 function collectDroppedFilesFromEntry(entry, parentPath) {
-  var basePath = parentPath || "";
+  const basePath = parentPath || "";
 
   if (entry.isFile) {
     return new Promise(function (resolve, reject) {
@@ -41,8 +41,8 @@ function collectDroppedFilesFromEntry(entry, parentPath) {
   }
 
   if (entry.isDirectory) {
-    var nextParent = (basePath + entry.name + "/").replace(/^\//, "");
-    var reader = entry.createReader();
+    const nextParent = (basePath + entry.name + "/").replace(/^\//, "");
+    const reader = entry.createReader();
 
     return readAllDirectoryEntries(reader).then(function (entries) {
       return Promise.all(
@@ -64,8 +64,8 @@ function collectDroppedFilesFromEntry(entry, parentPath) {
 // vendor prefixed. Where it is missing we fall back to whatever the browser
 // gave us: a directory <input> still supplies webkitRelativePath.
 function collectDroppedFiles(dataTransfer) {
-  var items = Array.from((dataTransfer && dataTransfer.items) || []);
-  var files = Array.from((dataTransfer && dataTransfer.files) || []);
+  const items = Array.from((dataTransfer && dataTransfer.items) || []);
+  const files = Array.from((dataTransfer && dataTransfer.files) || []);
 
   if (!items.length) {
     return Promise.resolve(
@@ -78,7 +78,7 @@ function collectDroppedFiles(dataTransfer) {
     );
   }
 
-  var hasEntrySupport = items.some(function (item) {
+  const hasEntrySupport = items.some(function (item) {
     return (
       item.kind === "file" &&
       typeof item.webkitGetAsEntry === "function" &&
@@ -101,17 +101,17 @@ function collectDroppedFiles(dataTransfer) {
   // entry while another yields none. Falling back for the whole payload only
   // when every item lacks an entry would silently drop those odd ones out, so
   // fall back for each item on its own.
-  var tasks = items.map(function (item, index) {
+  const tasks = items.map(function (item, index) {
     if (item.kind !== "file") return Promise.resolve([]);
 
-    var entry =
+    const entry =
       typeof item.webkitGetAsEntry === "function"
         ? item.webkitGetAsEntry()
         : null;
 
     if (entry) return collectDroppedFilesFromEntry(entry, "");
 
-    var file =
+    const file =
       typeof item.getAsFile === "function" ? item.getAsFile() : files[index];
 
     if (!file) return Promise.resolve([]);
@@ -132,7 +132,7 @@ function collectDroppedFiles(dataTransfer) {
 function hasFileDragPayload(dataTransfer) {
   if (!dataTransfer) return false;
 
-  var items = Array.from(dataTransfer.items || []);
+  const items = Array.from(dataTransfer.items || []);
   if (
     items.some(function (item) {
       return item.kind === "file";
@@ -141,7 +141,7 @@ function hasFileDragPayload(dataTransfer) {
     return true;
   }
 
-  var types = Array.from(dataTransfer.types || []);
+  const types = Array.from(dataTransfer.types || []);
   if (
     types.some(function (type) {
       return String(type).toLowerCase() === "files";

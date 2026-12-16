@@ -6,7 +6,7 @@ function canonicalize(url) {
   // encoding. Otherwise a slug containing an encoded "?" (e.g. `foo%3Fbar`)
   // would canonicalize to the same value as a distinct link with a real query
   // string (`foo?bar`).
-  let suffixIndex = url.search(/[?#]/);
+  const suffixIndex = url.search(/[?#]/);
   let suffix = "";
 
   if (suffixIndex !== -1) {

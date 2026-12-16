@@ -1,16 +1,16 @@
-var makeSlug = require("helper/makeSlug");
-var removeDiacritics = require("helper/removeDiacritics");
-var mustache = require("mustache");
-var moment = require("moment");
-var debug = require("debug")("blot:prepare:permalink");
+const makeSlug = require("helper/makeSlug");
+const removeDiacritics = require("helper/removeDiacritics");
+const mustache = require("mustache");
+const moment = require("moment");
+const debug = require("debug")("blot:prepare:permalink");
 
 require("moment-timezone");
 
-var DEFAULT = "{{slug}}";
+const DEFAULT = "{{slug}}";
 
 // this needs to be pulled directly from the moment library
 // i copied them from the docs.
-var MOMENT_TOKENS = [
+const MOMENT_TOKENS = [
   "M",
   "Mo",
   "MM",
@@ -72,8 +72,8 @@ var MOMENT_TOKENS = [
   "X",
   "x",
 ];
-var normalize = require("helper/urlNormalizer");
-var allow = [
+const normalize = require("helper/urlNormalizer");
+const allow = [
   "slug",
   "name",
   "size",
@@ -91,8 +91,8 @@ module.exports = function (timeZone, format, entry) {
   // Add the permalink automatically if the metadata
   // declared a page with no permalink set. We can't
   // do this earlier, since we don't know the slug then
-  var permalink;
-  var view = {};
+  let permalink;
+  const view = {};
 
   format = format || DEFAULT;
 
@@ -105,19 +105,19 @@ module.exports = function (timeZone, format, entry) {
         .format(token);
     });
 
-    for (var i in entry) if (allow.indexOf(i) > -1) view[i] = entry[i];
+    for (const i in entry) if (allow.indexOf(i) > -1) view[i] = entry[i];
 
     // A folder post's path/name is synthesized from its "+" folder (e.g. the
     // aggregate for "/release.v1+" is stored at "/release.v1") and has no
     // real file extension, even when it contains a dot. Don't let a dot
     // anywhere in that path be mistaken for one.
-    var isFolderPost =
+    const isFolderPost =
       typeof entry.html === "string" &&
       entry.html.indexOf('class="multi-file-post"') !== -1;
 
     // this needs a better name but make sure to update any
     // existing custom formats for folks...
-    var pathDot = isFolderPost ? -1 : entry.path.lastIndexOf(".");
+    const pathDot = isFolderPost ? -1 : entry.path.lastIndexOf(".");
     view["path-without-extension"] =
       pathDot === -1 ? entry.path : entry.path.slice(0, pathDot);
 
@@ -126,7 +126,7 @@ module.exports = function (timeZone, format, entry) {
 
     // this needs a better name but make sure to update any
     // existing custom formats for folks...
-    var nameDot = isFolderPost ? -1 : view.name.lastIndexOf(".");
+    const nameDot = isFolderPost ? -1 : view.name.lastIndexOf(".");
     view["name-without-extension"] =
       nameDot === -1 ? view.name : view.name.slice(0, nameDot);
 

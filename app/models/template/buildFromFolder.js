@@ -1,18 +1,18 @@
-var ensure = require("helper/ensure");
-var folder = require("storage/folder");
-var readFromFolder = require("./readFromFolder");
-var getTemplateList = require("./getTemplateList");
-var drop = require("./drop");
-var folderRenames = require("./folderRenames");
-var renameLocalTemplate = require("./renameLocalTemplate");
-var makeID = require("./util/makeID");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var Blog = require("models/blog");
-var defaults = require("models/blog/defaults");
+const ensure = require("helper/ensure");
+const folder = require("storage/folder");
+const readFromFolder = require("./readFromFolder");
+const getTemplateList = require("./getTemplateList");
+const drop = require("./drop");
+const folderRenames = require("./folderRenames");
+const renameLocalTemplate = require("./renameLocalTemplate");
+const makeID = require("./util/makeID");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const Blog = require("models/blog");
+const defaults = require("models/blog/defaults");
 
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-var clfdate = require("helper/clfdate");
+const clfdate = require("helper/clfdate");
 
 // Resolves { failed }: how many templates in the folder could not be read,
 // plus one if removing those no longer in it failed. The caller retries the
@@ -29,16 +29,16 @@ module.exports = async function buildFromFolder(blogID, options = {}) {
 
   let failed = 0;
 
-  var templateDirs = ["/templates", "/Templates"];
+  const templateDirs = ["/templates", "/Templates"];
 
   const templatesInFolder = [];
 
   // Reading a folder whose package.json says `enabled` installs it, so note
   // which template was installed before we scan
-  var installedBefore;
+  let installedBefore;
 
   try {
-    var blog = await Blog.get({ id: blogID });
+    const blog = await Blog.get({ id: blogID });
     installedBefore = blog && blog.template;
   } catch (err) {
     installedBefore = null;

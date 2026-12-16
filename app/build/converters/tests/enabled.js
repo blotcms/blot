@@ -1,9 +1,9 @@
 describe("build/converters/enabled", function () {
-  var converters = require("../index");
-  var enabledConverters = require("../enabled");
+  const converters = require("../index");
+  const enabledConverters = require("../enabled");
 
   it("ensures all converters expose stable ids", function () {
-    var ids = converters.map(function (converter) {
+    const ids = converters.map(function (converter) {
       return converter.id;
     });
 
@@ -16,20 +16,20 @@ describe("build/converters/enabled", function () {
   });
 
   it("returns all converters when blog preferences are missing", function () {
-    var enabled = enabledConverters({ id: "blog" });
+    const enabled = enabledConverters({ id: "blog" });
 
     expect(enabled.length).toBe(converters.length);
   });
 
   it("filters disabled converters", function () {
-    var enabled = enabledConverters({
+    const enabled = enabledConverters({
       id: "blog",
       converters: {
         img: false,
       },
     });
 
-    var ids = enabled.map(function (converter) {
+    const ids = enabled.map(function (converter) {
       return converter.id;
     });
 
@@ -37,14 +37,14 @@ describe("build/converters/enabled", function () {
   });
 
   it("normalizes non-boolean preferences before filtering", function () {
-    var enabled = enabledConverters({
+    const enabled = enabledConverters({
       id: "blog",
       converters: {
         img: "off",
       },
     });
 
-    var ids = enabled.map(function (converter) {
+    const ids = enabled.map(function (converter) {
       return converter.id;
     });
 
@@ -52,14 +52,14 @@ describe("build/converters/enabled", function () {
   });
 
   it("treats disabled image files as wrong type", function () {
-    var enabled = enabledConverters({
+    const enabled = enabledConverters({
       id: "blog",
       converters: {
         img: false,
       },
     });
 
-    var canConvertImage = enabled.some(function (converter) {
+    const canConvertImage = enabled.some(function (converter) {
       return converter.is("/photo.jpg");
     });
 

@@ -16,17 +16,17 @@ module.exports = async function (err, req, res, next) {
       });
     });
     if (!req.handle || !req.blogs.length) return next(err);
-    let handle = req.handle;
+    const handle = req.handle;
     let handleToRedirect;
     // The rest of the URL after /sites/<handle>, query included (req.path is
     // relative to where the dashboard is mounted, so use originalUrl)
-    let pathWithoutHandle = req.originalUrl.slice(
+    const pathWithoutHandle = req.originalUrl.slice(
       req.originalUrl.indexOf("/" + handle) + handle.length + 1
     );
     let similarity;
 
     req.blogs.forEach((blog) => {
-      let candidateSimilarity = Similarity(handle, blog.handle);
+      const candidateSimilarity = Similarity(handle, blog.handle);
       if (!handleToRedirect || candidateSimilarity > similarity) {
         handleToRedirect = blog.handle;
         similarity = candidateSimilarity;

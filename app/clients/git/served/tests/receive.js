@@ -7,22 +7,22 @@ describe("git store: pushes", function () {
     lines: true,
   });
 
-  var Client = require("clients/git/tests/setup/client");
-  var config = require("config");
-  var crypto = require("crypto");
-  var http = require("http");
-  var path = require("path");
-  var context = require("clients/git/served/context");
-  var { PUSH_CACHE_SHARE } = require("clients/git/served/receive");
-  var { manifest } = require("clients/git/store");
+  const Client = require("clients/git/tests/setup/client");
+  const config = require("config");
+  const crypto = require("crypto");
+  const http = require("http");
+  const path = require("path");
+  const context = require("clients/git/served/context");
+  const { PUSH_CACHE_SHARE } = require("clients/git/served/receive");
+  const { manifest } = require("clients/git/store");
 
   function store(ctx) {
     return ctx.stores[ctx.blog.id];
   }
 
   async function lineMatching(ctx, pattern) {
-    for (var i = 0; i < 100; i++) {
-      var found = ctx.storeLines().filter(function (line) {
+    for (let i = 0; i < 100; i++) {
+      const found = ctx.storeLines().filter(function (line) {
         return pattern.test(line);
       });
       if (found.length) return found;
@@ -39,15 +39,15 @@ describe("git store: pushes", function () {
   function request(ctx, method, suffix, options) {
     options = options || {};
 
-    var parsed = new URL(ctx.repoUrl);
-    var auth = Buffer.from(
+    const parsed = new URL(ctx.repoUrl);
+    const auth = Buffer.from(
       decodeURIComponent(parsed.username) +
         ":" +
         decodeURIComponent(parsed.password)
     ).toString("base64");
 
     return new Promise(function (resolve, reject) {
-      var req = http.request(
+      const req = http.request(
         {
           method: method,
           hostname: "127.0.0.1",
@@ -59,7 +59,7 @@ describe("git store: pushes", function () {
           ),
         },
         function (res) {
-          var chunks = [];
+          const chunks = [];
           res.on("data", function (chunk) {
             chunks.push(chunk);
           });
@@ -80,13 +80,13 @@ describe("git store: pushes", function () {
   it("takes a push into the store", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var before = await manifest.read(store(this));
+    const before = await manifest.read(store(this));
 
     await this.local.commitFiles({ "/b.txt": "B" });
     await this.local.git(["tag", "-a", "v1", "-m", "A tag"]);
     // --progress: git sends "quiet" when its stderr is not a terminal, as
     // here, and a quiet client is sent no progress; a user at a terminal is
-    var pushed = await this.local.push([
+    const pushed = await this.local.push([
       "--progress",
       "origin",
       "master",
@@ -95,8 +95,8 @@ describe("git store: pushes", function () {
 
     expect(pushed.stderr).toContain("Saving to Blot...");
 
-    var head = await this.local.head();
-    var current = await manifest.read(store(this));
+    const head = await this.local.head();
+    const current = await manifest.read(store(this));
 
     expect(current.seq).toBeGreaterThan(before.seq);
     expect(current.refs["refs/heads/master"]).toBe(head);
@@ -105,7 +105,7 @@ describe("git store: pushes", function () {
 
     // What is served now is the push
     expect(await this.local.remoteHead("master")).toBe(head);
-    var clone = await Client.clone({
+    const clone = await Client.clone({
       url: this.repoUrl,
       directory: path.join(this.tmp, "after-push"),
     });
@@ -122,12 +122,12 @@ describe("git store: pushes", function () {
   it("refuses a symbolic link on master with Blot's message, and moves nothing", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var before = await manifest.read(store(this));
+    const before = await manifest.read(store(this));
 
     require("fs").symlinkSync("a.txt", this.local.path("/link"));
     await this.local.commit("A link");
 
-    var pushed = await this.local.tryPush();
+    const pushed = await this.local.tryPush();
 
     expect(pushed.code).not.toBe(0);
     expect(pushed.stderr).toContain(
@@ -143,16 +143,16 @@ describe("git store: pushes", function () {
   it("refuses another branch, and deleting master", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var before = await manifest.read(store(this));
+    const before = await manifest.read(store(this));
 
     await this.local.git(["checkout", "-q", "-b", "other"]);
     await this.local.commitFiles({ "/c.txt": "C" });
 
-    var branch = await this.local.tryPush(["origin", "other"]);
+    const branch = await this.local.tryPush(["origin", "other"]);
     expect(branch.code).not.toBe(0);
     expect(branch.stderr).toContain("only the master branch is allowed");
 
-    var deletion = await this.local.tryPush(["origin", ":master"]);
+    const deletion = await this.local.tryPush(["origin", ":master"]);
     expect(deletion.code).not.toBe(0);
     expect(deletion.stderr).toContain("master cannot be deleted");
 
@@ -167,13 +167,13 @@ describe("git store: pushes", function () {
     config.git_store.cache_bytes = 4 * 1024 * 1024;
     context._reset();
 
-    var limit = Math.floor(config.git_store.cache_bytes * PUSH_CACHE_SHARE);
-    var before = await manifest.read(store(this));
+    const limit = Math.floor(config.git_store.cache_bytes * PUSH_CACHE_SHARE);
+    const before = await manifest.read(store(this));
 
     await this.local.commitFiles({
       "/big.bin": crypto.randomBytes(limit + 1024 * 1024),
     });
-    var pushed = await this.local.tryPush();
+    const pushed = await this.local.tryPush();
 
     expect(pushed.code).not.toBe(0);
     expect(pushed.stderr).toContain(
@@ -196,7 +196,7 @@ describe("git store: pushes", function () {
     // The root tree changes, so it is in the pack; the .gitattributes and
     // .gitmodules blobs it names are not, being in the store already
     await this.local.commitFiles({ "/b.txt": "B" });
-    var pushed = await this.local.tryPush();
+    const pushed = await this.local.tryPush();
 
     expect(pushed.code).toBe(0);
     expect((await manifest.read(store(this))).refs["refs/heads/master"]).toBe(
@@ -211,12 +211,12 @@ describe("git store: pushes", function () {
   it("says another change is being applied when the ref lock stays taken", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var before = await manifest.read(store(this));
-    var release = await require("clients/git/repo").holdRefLock(this.blog.id);
+    const before = await manifest.read(store(this));
+    const release = await require("clients/git/repo").holdRefLock(this.blog.id);
 
     try {
       await this.local.commitFiles({ "/b.txt": "B" });
-      var pushed = await this.local.tryPush();
+      const pushed = await this.local.tryPush();
 
       expect(pushed.code).not.toBe(0);
       expect(pushed.stderr).toContain(
@@ -235,16 +235,16 @@ describe("git store: pushes", function () {
   it("ends a gzipped push whose client goes away part way through", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var ctx = this;
-    var pushesBefore = this.storeLines("push").length;
-    var zlib = require("zlib");
-    var old = (await manifest.read(store(this))).refs["refs/heads/master"];
-    var line =
+    const ctx = this;
+    const pushesBefore = this.storeLines("push").length;
+    const zlib = require("zlib");
+    const old = (await manifest.read(store(this))).refs["refs/heads/master"];
+    const line =
       old + " " + "1".repeat(40) + " refs/heads/master\0report-status\n";
-    var pkt = (line.length + 4).toString(16).padStart(4, "0") + line + "0000";
+    const pkt = (line.length + 4).toString(16).padStart(4, "0") + line + "0000";
 
-    var parsed = new URL(ctx.repoUrl);
-    var auth = Buffer.from(
+    const parsed = new URL(ctx.repoUrl);
+    const auth = Buffer.from(
       decodeURIComponent(parsed.username) +
         ":" +
         decodeURIComponent(parsed.password)
@@ -253,7 +253,7 @@ describe("git store: pushes", function () {
     // The commands and the start of a pack, gzipped and flushed so the server
     // can read them, then the connection is dropped with the body unfinished
     await new Promise(function (resolve) {
-      var req = http.request({
+      const req = http.request({
         method: "POST",
         hostname: "127.0.0.1",
         port: ctx.server.port,
@@ -266,7 +266,7 @@ describe("git store: pushes", function () {
         },
       });
       req.on("error", function () {});
-      var gzip = zlib.createGzip();
+      const gzip = zlib.createGzip();
       gzip.on("data", function (chunk) {
         req.write(chunk);
       });
@@ -287,14 +287,14 @@ describe("git store: pushes", function () {
 
     // The receive ends (and logs) rather than waiting on the decoder for ever
     for (
-      var i = 0;
+      let i = 0;
       i < 100 && this.storeLines("push").length <= pushesBefore;
       i++
     ) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
 
-    var lines = this.storeLines("push");
+    const lines = this.storeLines("push");
     expect(lines.length).toBeGreaterThan(pushesBefore);
     expect(lines[lines.length - 1]).not.toContain("outcome=ok");
   });
@@ -302,14 +302,14 @@ describe("git store: pushes", function () {
   it("answers git's 0000 probe and a body which is not git", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var probe = await request(this, "POST", "/git-receive-pack", {
+    const probe = await request(this, "POST", "/git-receive-pack", {
       body: "0000",
       headers: { "Content-Type": "application/x-git-receive-pack-request" },
     });
     expect(probe.status).toBe(200);
     expect(probe.body).toBe("");
 
-    var bad = await request(this, "POST", "/git-receive-pack", {
+    const bad = await request(this, "POST", "/git-receive-pack", {
       body: "not git",
       headers: { "Content-Type": "application/x-git-receive-pack-request" },
     });
@@ -319,12 +319,12 @@ describe("git store: pushes", function () {
   it("takes a push from a second clone after the first, and refuses a stale one", async function () {
     await this.local.writeAndPush("/a.txt", "A");
 
-    var other = await this.local.cloneAgain();
+    const other = await this.local.cloneAgain();
 
     await this.local.writeAndPush("/b.txt", "B");
 
     await other.commitFiles({ "/c.txt": "C" });
-    var stale = await other.tryPush();
+    const stale = await other.tryPush();
     expect(stale.code).not.toBe(0);
     expect((await manifest.read(store(this))).refs["refs/heads/master"]).toBe(
       await this.local.head()
@@ -373,8 +373,8 @@ describe("git store: pushes", function () {
     it("refuses the ref " + ref, async function () {
       await this.local.writeAndPush("/a.txt", "A");
 
-      var before = await manifest.read(store(this));
-      var pushed = await this.local.tryPush(["origin", "master:" + ref]);
+      const before = await manifest.read(store(this));
+      const pushed = await this.local.tryPush(["origin", "master:" + ref]);
 
       expect(pushed.code).not.toBe(0);
       expect((await manifest.read(store(this))).seq).toBe(before.seq);

@@ -1,17 +1,17 @@
-var PUBLIC = require("./scheme").PUBLIC;
-var config = require("config");
-var protocol = "https";
-var punycode = require("helper/punycode");
-var imageExif = require("./util/imageExif");
-var converters = require("./util/converters");
-var normalized = require("./util/normalized");
+const PUBLIC = require("./scheme").PUBLIC;
+const config = require("config");
+const protocol = "https";
+const punycode = require("helper/punycode");
+const imageExif = require("./util/imageExif");
+const converters = require("./util/converters");
+const normalized = require("./util/normalized");
 
 module.exports = function extend(blog) {
-  var pages = [];
+  const pages = [];
 
   // External links have a timestamp
   // as their ID, pages have their entry ID
-  for (var a in blog.menu)
+  for (const a in blog.menu)
     if (blog.menu[a].id.length < 10) pages.push(blog.menu[a]);
 
   // is it bad to extend the blog object here?
@@ -27,7 +27,7 @@ module.exports = function extend(blog) {
 
   // this is a hack and should be
   if (blog.menu && blog.menu.length) {
-    for (var i in blog.menu) {
+    for (const i in blog.menu) {
       // External links have a timestamp
       // as their ID, pages have their entry ID
       if (blog.menu[i].id[0] === "/") {
@@ -75,7 +75,7 @@ module.exports = function extend(blog) {
 
   // Import blog info into
   // rendering context
-  for (var x in blog) if (PUBLIC.indexOf(x) > -1) blog.locals[x] = blog[x];
+  for (const x in blog) if (PUBLIC.indexOf(x) > -1) blog.locals[x] = blog[x];
 
   return blog;
 };

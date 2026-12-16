@@ -2,25 +2,25 @@ const ReconnectingEventSource = require("./reconnecting-event-source.js");
 const syncProgress = require("./sync-progress.js");
 const shortenPaths = require("./sync-summarise.js").shorten;
 
-var THROTTLE_DELAY = 2000; // ms
+const THROTTLE_DELAY = 2000; // ms
 
-var inFlight = false;
-var nextAt = 0;
-var timerId = null;
-var pendingWhileHidden = false;
-var evtSource = null;
-var shouldReload = false;
-var lastRawMessage = null;
-var adoptFetchedStatus = false;
-var messageCount = 0;
-var PROGRESS_MESSAGE_RE = /^\((\d+)\/(\d+)\)\s*(.*)$/;
+let inFlight = false;
+let nextAt = 0;
+let timerId = null;
+let pendingWhileHidden = false;
+let evtSource = null;
+let shouldReload = false;
+let lastRawMessage = null;
+let adoptFetchedStatus = false;
+let messageCount = 0;
+const PROGRESS_MESSAGE_RE = /^\((\d+)\/(\d+)\)\s*(.*)$/;
 
 function q(sel) {
   return document.querySelector(sel);
 }
 
 function parseSyncStatusMessage(message) {
-  var match = (message || "").match(PROGRESS_MESSAGE_RE);
+  const match = (message || "").match(PROGRESS_MESSAGE_RE);
 
   if (!match) {
     return {
@@ -32,9 +32,9 @@ function parseSyncStatusMessage(message) {
     };
   }
 
-  var current = parseInt(match[1], 10);
-  var total = parseInt(match[2], 10);
-  var percent = total > 0 ? (current / total) * 100 : 0;
+  const current = parseInt(match[1], 10);
+  const total = parseInt(match[2], 10);
+  let percent = total > 0 ? (current / total) * 100 : 0;
 
   percent = Math.max(0, Math.min(100, percent));
 
@@ -55,10 +55,10 @@ function shortenSyncingFilename(message) {
 }
 
 function renderSyncStatusMessage(message) {
-  var statusContainer = q(".sync-status");
+  const statusContainer = q(".sync-status");
   if (!statusContainer) return;
 
-  var statusText = q(".sync-status-text");
+  const statusText = q(".sync-status-text");
   if (!statusText) return;
 
   // The server rendered a client health issue in place of the sync status.
@@ -80,26 +80,28 @@ function renderSyncStatusMessage(message) {
   // recover the progress prefix.
   lastRawMessage = message;
 
-  var parsed = parseSyncStatusMessage(message);
-  var visibleMessage = shortenSyncingFilename(parsed.text);
-  var dashboardStatus = statusContainer.closest(".site-dashboard-status");
-  var syncSource =
+  const parsed = parseSyncStatusMessage(message);
+  let visibleMessage = shortenSyncingFilename(parsed.text);
+  const dashboardStatus = statusContainer.closest(".site-dashboard-status");
+  const syncSource =
     dashboardStatus && dashboardStatus.getAttribute("data-sync-source");
 
   if (syncSource && parsed.text === "Synced") {
     visibleMessage = "Synced from " + syncSource;
   }
 
-  var progressBar = q(".sync-status-progress-bar");
-  var progressLabel = q(".sync-status-progress-label");
+  const progressBar = q(".sync-status-progress-bar");
+  const progressLabel = q(".sync-status-progress-label");
   // Folder footer stays a single compact status line. Drive/iCloud syncs still
   // emit "(n/m) ..." messages; show the text, but never expand into a bar here.
-  var hideProgress = !!statusContainer.closest(".status-link");
+  const hideProgress = !!statusContainer.closest(".status-link");
 
   statusText.innerText = visibleMessage;
 
   if (parsed.hasProgress && !hideProgress) {
-    var roundedPercent = Math.round(Math.max(0, Math.min(100, parsed.percent)));
+    const roundedPercent = Math.round(
+      Math.max(0, Math.min(100, parsed.percent))
+    );
 
     statusContainer.classList.add("has-progress");
     if (progressBar) setProgressWidth(progressBar, roundedPercent);
@@ -138,9 +140,9 @@ function setProgressWidth(bar, percent) {
 }
 
 function updateContainerClass() {
-  var statusContainer = q(".sync-status");
-  var statusTextElement = q(".sync-status-text");
-  var statusText = statusTextElement ? statusTextElement.innerText || "" : "";
+  const statusContainer = q(".sync-status");
+  const statusTextElement = q(".sync-status-text");
+  const statusText = statusTextElement ? statusTextElement.innerText || "" : "";
 
   if (!statusContainer) return;
 
@@ -160,8 +162,8 @@ function updateContainerClass() {
 // can ask to re-render sooner than a folder listing would, with
 // data-throttle (ms) on its .live-updates
 function throttleDelay() {
-  var live = q(".live-updates");
-  var ms = live && parseInt(live.getAttribute("data-throttle"), 10);
+  const live = q(".live-updates");
+  const ms = live && parseInt(live.getAttribute("data-throttle"), 10);
   return ms > 0 ? ms : THROTTLE_DELAY;
 }
 
@@ -179,8 +181,8 @@ function scheduleLoad() {
     return;
   }
 
-  var now = Date.now();
-  var when = Math.max(nextAt, now);
+  const now = Date.now();
+  const when = Math.max(nextAt, now);
 
   if (!inFlight && now >= nextAt) {
     runLoad();
@@ -195,7 +197,7 @@ function scheduleLoad() {
 function runLoad() {
   if (inFlight) return;
   inFlight = true;
-  var started = Date.now();
+  const started = Date.now();
 
   loadFolder(function done() {
     inFlight = false;
@@ -212,7 +214,7 @@ function runLoad() {
 // menu's trigger, so hold the latest HTML until focus has left the container
 // and no menu is open, then apply it.
 var pendingLiveHTML = null;
-var pendingLiveTimer = null;
+let pendingLiveTimer = null;
 
 function liveUpdatesBusy(node) {
   return (
@@ -226,7 +228,7 @@ function swapLiveUpdates(node, html) {
     pendingLiveHTML = html;
     if (!pendingLiveTimer) {
       pendingLiveTimer = setInterval(function () {
-        var current = q(".live-updates");
+        const current = q(".live-updates");
         if (!current || pendingLiveHTML === null) {
           clearInterval(pendingLiveTimer);
           pendingLiveTimer = null;
@@ -235,7 +237,7 @@ function swapLiveUpdates(node, html) {
         if (liveUpdatesBusy(current)) return;
         clearInterval(pendingLiveTimer);
         pendingLiveTimer = null;
-        var latest = pendingLiveHTML;
+        const latest = pendingLiveHTML;
         pendingLiveHTML = null;
         if (current.innerHTML !== latest) swapLiveUpdates(current, latest);
       }, 300);
@@ -264,35 +266,35 @@ function swapLiveUpdates(node, html) {
 }
 
 function loadFolder(callback) {
-  var xhr = new XMLHttpRequest();
-  var messagesAtStart = messageCount;
+  const xhr = new XMLHttpRequest();
+  const messagesAtStart = messageCount;
 
   xhr.onreadystatechange = function () {
     if (xhr.readyState === 4) {
       if (xhr.status === 200) {
-        var parser = new DOMParser();
-        var xml = parser.parseFromString(xhr.responseText, "text/html");
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(xhr.responseText, "text/html");
 
         // After a reconnect the status we last heard is stale, and renders
         // use it in preference to the fetched text, so adopt the fetched one.
-        var fetchedStatusText = null;
+        let fetchedStatusText = null;
         // A stream message that arrived after this fetch began is newer than
         // the fetched snapshot, so keep it.
         if (adoptFetchedStatus) {
           adoptFetchedStatus = false;
-          var fetchedStatus = xml.querySelector(".sync-status-text");
+          const fetchedStatus = xml.querySelector(".sync-status-text");
           if (fetchedStatus && messageCount === messagesAtStart) {
             fetchedStatusText = fetchedStatus.textContent.trim();
             lastRawMessage = fetchedStatusText;
           }
         }
 
-        var currentNode = q(".live-updates");
-        var newNode = xml.querySelector(".live-updates");
+        const currentNode = q(".live-updates");
+        const newNode = xml.querySelector(".live-updates");
 
         if (currentNode && newNode) {
-          var currentState = currentNode.innerHTML;
-          var newState = newNode.innerHTML;
+          const currentState = currentNode.innerHTML;
+          const newState = newNode.innerHTML;
 
           if (newState !== currentState) {
             swapLiveUpdates(currentNode, newState);
@@ -311,21 +313,21 @@ function loadFolder(callback) {
         // differs, so the animated classes are left alone the rest of the
         // time.
         try {
-          var currentStatus = q(".sync-status");
-          var newStatus = xml.querySelector(".sync-status");
-          var statusIsLive =
+          const currentStatus = q(".sync-status");
+          const newStatus = xml.querySelector(".sync-status");
+          const statusIsLive =
             currentNode && currentStatus && currentNode.contains(currentStatus);
 
           if (currentStatus && newStatus && !statusIsLive) {
-            var oldHealth = currentStatus.hasAttribute("data-health")
+            const oldHealth = currentStatus.hasAttribute("data-health")
               ? currentStatus.getAttribute("data-health")
               : null;
-            var newHealth = newStatus.hasAttribute("data-health")
+            const newHealth = newStatus.hasAttribute("data-health")
               ? newStatus.getAttribute("data-health")
               : null;
 
             if (oldHealth !== newHealth) {
-              var importedStatus = document.importNode(newStatus, true);
+              const importedStatus = document.importNode(newStatus, true);
               currentStatus.replaceWith(importedStatus);
               renderSyncStatusMessage();
             }
@@ -339,8 +341,8 @@ function loadFolder(callback) {
         // its contents in from the fetched doc whenever they differ, rather
         // than relying on the .live-updates diff above.
         try {
-          var currentBadge = q(".header-health-badge");
-          var newBadge = xml.querySelector(".header-health-badge");
+          const currentBadge = q(".header-health-badge");
+          const newBadge = xml.querySelector(".header-health-badge");
 
           if (
             currentBadge &&
@@ -375,13 +377,13 @@ function loadFolder(callback) {
 function attachSSE() {
   // Pages with live parts but no status line of their own (the overview)
   // stream through the page's sync status at the top right
-  var statusContainer =
+  const statusContainer =
     q(".sync-status") || (q(".live-updates") && q(".global-sync"));
   if (!statusContainer) return;
 
   renderSyncStatusMessage();
 
-  var syncStatusURL = statusContainer.getAttribute("data-sync-status-url");
+  const syncStatusURL = statusContainer.getAttribute("data-sync-status-url");
   if (!syncStatusURL) {
     console.error("No sync status URL provided.");
     return;
@@ -395,7 +397,7 @@ function attachSSE() {
   // A message published while the stream was down is lost (the server sends
   // no state on connect), so load again whenever it re-opens after a drop.
   // The first open is skipped: the page was just rendered.
-  var hasOpened = false;
+  let hasOpened = false;
   evtSource.onopen = function () {
     if (hasOpened) {
       adoptFetchedStatus = true;
@@ -406,7 +408,7 @@ function attachSSE() {
   };
 
   evtSource.onmessage = function (event) {
-    var message = event.data || "";
+    const message = event.data || "";
 
     // The progress, not a status (js/sync-progress.js)
     if (syncProgress.isProgress(message)) {

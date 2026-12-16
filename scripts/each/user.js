@@ -1,19 +1,19 @@
-var User = require("models/user");
-var progress = require("./progress");
+const User = require("models/user");
+const progress = require("./progress");
 
 // Calls fn(user) for every user in turn. fn may be async; a rejection stops
 // the run.
 async function eachUser(fn) {
-  var uids = await User.getAllIds();
+  const uids = await User.getAllIds();
 
   if (!uids) throw new Error("No uids");
 
-  var bar = progress.push("User", uids.length);
+  const bar = progress.push("User", uids.length);
 
   try {
     for (const uid of uids) {
       try {
-        var user = await User.getById(uid);
+        const user = await User.getById(uid);
 
         if (!user) {
           console.log("Warning: No user found for uid:", uid);

@@ -11,14 +11,14 @@ describe("Blot configuration", function () {
     }).not.toThrow();
   });
 
-  var fetch = require("node-fetch");
+  const fetch = require("node-fetch");
   // The app builds templates once it is listening, under a Redis lock that
   // only expires after 60s if the holder is killed mid-build. Killing the
   // app before that finishes would leave the lock behind, and the next
   // spec to build templates in this process would wait it out.
-  var START_MESSAGE = "Built templates after listen";
-  var server;
-  var stdout = "";
+  const START_MESSAGE = "Built templates after listen";
+  let server;
+  let stdout = "";
 
   beforeAll(function (done) {
     server = require("child_process").fork(__dirname + "/../../../app", {

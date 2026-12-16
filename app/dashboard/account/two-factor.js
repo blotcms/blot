@@ -1,13 +1,13 @@
-var Express = require("express");
-var TwoFactor = new Express.Router();
-var qrcode = require("qrcode-generator");
-var User = require("models/user");
-var checkPassword = require("./util/checkPassword");
-var passwordLimit = require("./util/passwordLimit");
+const Express = require("express");
+const TwoFactor = new Express.Router();
+const qrcode = require("qrcode-generator");
+const User = require("models/user");
+const checkPassword = require("./util/checkPassword");
+const passwordLimit = require("./util/passwordLimit");
 
 // A secret waiting to be confirmed with a code is kept in the session,
 // encrypted, for ten minutes
-var SETUP_TTL_MS = 10 * 60 * 1000;
+const SETUP_TTL_MS = 10 * 60 * 1000;
 
 // These pages show a secret or backup codes, which must not be kept in
 // the browser's cache
@@ -30,7 +30,7 @@ TwoFactor.use(async function (req, res, next) {
 
 TwoFactor.route("/").get(async function (req, res, next) {
   try {
-    var backupCodes = req.user.totpEnabled
+    const backupCodes = req.user.totpEnabled
       ? await User.totp.countBackupCodes(req.user.uid)
       : 0;
 
@@ -101,7 +101,7 @@ TwoFactor.route("/backup-codes")
 
   .post(passwordLimit, checkPassword, async function (req, res, next) {
     try {
-      var codes = await User.totp.regenerateBackupCodes(req.user.uid);
+      const codes = await User.totp.regenerateBackupCodes(req.user.uid);
 
       // Someone else may have the old codes, and a session of theirs
       await User.endSessions(req.user.uid, { req: req });
@@ -133,7 +133,7 @@ function requireDisabled(req, res, next) {
 }
 
 function pendingSecret(req) {
-  var pending = req.session.pendingTotpSetup;
+  const pending = req.session.pendingTotpSetup;
 
   if (!pending) return null;
 
@@ -161,10 +161,10 @@ function beginSetup(req, res, next) {
 
 function renderSetup(req, res, next) {
   try {
-    var secret = pendingSecret(req);
-    var qr = qrcode(0, "M");
+    const secret = pendingSecret(req);
+    const qr = qrcode(0, "M");
 
-    var keyUri = User.totp.keyUri(req.user.email, secret);
+    const keyUri = User.totp.keyUri(req.user.email, secret);
 
     qr.addData(keyUri);
     qr.make();
@@ -185,14 +185,14 @@ function renderSetup(req, res, next) {
 
 async function confirmSetup(req, res, next) {
   try {
-    var secret = pendingSecret(req);
+    const secret = pendingSecret(req);
 
     if (!secret)
       return next(
         new Error("That took more than ten minutes. Please start again.")
       );
 
-    var code = User.totp.canonical(req.body.code);
+    const code = User.totp.canonical(req.body.code);
 
     // The code is claimed as well as checked, so it can't then be used
     // again to log in while it is still valid
@@ -206,7 +206,7 @@ async function confirmSetup(req, res, next) {
     // A right code is not counted by passwordLimit
     req.passwordMatched = true;
 
-    var codes = await User.totp.enable(req.user.uid, secret);
+    const codes = await User.totp.enable(req.user.uid, secret);
 
     // Ends the sessions signed in without a code, often the reason it was
     // turned on

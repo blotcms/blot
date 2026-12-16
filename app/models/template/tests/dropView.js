@@ -1,10 +1,10 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true, createView: true });
 
-  var dropView = require("../index").dropView;
-  var getAllViews = require("../index").getAllViews;
-  var getMetadata = require("../index").getMetadata;
-  var client = require("models/client");
+  const dropView = require("../index").dropView;
+  const getAllViews = require("../index").getAllViews;
+  const getMetadata = require("../index").getMetadata;
+  const client = require("models/client");
 
   it("dropView removes a view", async function () {
     await dropView(this.template.id, this.view.name);
@@ -20,7 +20,7 @@ describe("template", function () {
   });
 
   it("dropView gives the template a new cache ID", async function () {
-    var test = this;
+    const test = this;
     const before = await getMetadata(test.template.id);
     await dropView(test.template.id, test.view.name);
     const after = await getMetadata(test.template.id);
@@ -29,7 +29,7 @@ describe("template", function () {
   });
 
   it("dropView removes a view from the list of views", async function () {
-    var test = this;
+    const test = this;
     const { views } = await getAllViews(test.template.id);
     expect(views[test.view.name].content).toEqual(test.view.content);
     await dropView(test.template.id, test.view.name);
@@ -46,7 +46,7 @@ describe("template", function () {
   }
 
   it("dropView removes the key for the view", async function () {
-    var test = this;
+    const test = this;
     await expectKeyDeleted(
       "template:" + test.template.id + ":view:*",
       test.template.id,
@@ -55,7 +55,7 @@ describe("template", function () {
   });
 
   it("dropView removes the URL key for the view", async function () {
-    var test = this;
+    const test = this;
     await expectKeyDeleted(
       "template:" + test.template.id + ":url:*",
       test.template.id,
@@ -64,7 +64,7 @@ describe("template", function () {
   });
 
   it("dropView removes the URL patterns key for the view", async function () {
-    var test = this;
+    const test = this;
     await expectKeyDeleted(
       "template:" + test.template.id + ":url_patterns",
       test.template.id,
@@ -73,7 +73,7 @@ describe("template", function () {
   });
 
   it("dropView returns an error when the template does not exist", async function () {
-    var test = this;
+    const test = this;
     let err;
     try {
       await dropView("nonexistent:template", test.view.name);

@@ -1,9 +1,9 @@
-var eachBlog = require("../each/blog");
-var Template = require("models/template");
-var Blog = require("models/blog");
-var fs = require("fs-extra");
-var templateDir = require("path").resolve(__dirname + "/../../app/templates");
-var makeSlug = require("helper/makeSlug");
+const eachBlog = require("../each/blog");
+const Template = require("models/template");
+const Blog = require("models/blog");
+const fs = require("fs-extra");
+const templateDir = require("path").resolve(__dirname + "/../../app/templates");
+const makeSlug = require("helper/makeSlug");
 
 // This script is used to archive one of Blot's included templates
 // It will create a copy of the template for each blog on which it
@@ -33,9 +33,9 @@ ${fs
 }
 
 async function main(name) {
-  var templateID = "SITE:" + name;
-  var setTemplateMetadata = Template.setMetadata;
-  var dropTemplate = Template.drop;
+  const templateID = "SITE:" + name;
+  const setTemplateMetadata = Template.setMetadata;
+  const dropTemplate = Template.drop;
 
   if (!fs.existsSync(templateDir + "/" + name))
     console.warn(
@@ -43,14 +43,14 @@ async function main(name) {
         name
     );
 
-  var template = await Template.getMetadata(templateID);
+  const template = await Template.getMetadata(templateID);
 
   if (!template)
     throw new Error(
       "There is no template in the database with id: " + templateID
     );
 
-  var total = 0;
+  let total = 0;
 
   console.log(
     "Checking all blogs to see if any use template",
@@ -61,7 +61,7 @@ async function main(name) {
   await eachBlog(async function (user, blog) {
     if (blog.template !== templateID) return;
 
-    var cloneMetadata = await createCloneWithUniqueSlug(blog.id, name, {
+    const cloneMetadata = await createCloneWithUniqueSlug(blog.id, name, {
       name: name,
       cloneFrom: blog.template,
     });
@@ -71,7 +71,7 @@ async function main(name) {
     // duplicate template bug for unknown reasons.
     await setTemplateMetadata(cloneMetadata.id, { name: template.name });
 
-    var clonedTemplate = await Template.getMetadata(cloneMetadata.id);
+    const clonedTemplate = await Template.getMetadata(cloneMetadata.id);
 
     if (!clonedTemplate) throw new Error("no template");
 
@@ -112,19 +112,22 @@ async function main(name) {
 // Template slugs must be unique per blog, so retry with a suffixed slug when
 // cloning into a namespace that already owns the target slug.
 async function createCloneWithUniqueSlug(owner, name, metadata) {
-  var createTemplate = Template.create;
-  var baseSlug = makeSlug(name).slice(0, 30);
-  var attempt = 1;
+  const createTemplate = Template.create;
+  const baseSlug = makeSlug(name).slice(0, 30);
+  let attempt = 1;
 
   while (true) {
-    var suffix = attempt === 1 ? "" : "-" + attempt;
-    var trimmedBase =
+    const suffix = attempt === 1 ? "" : "-" + attempt;
+    const trimmedBase =
       attempt === 1 ? baseSlug : baseSlug.slice(0, 30 - suffix.length);
-    var attemptSlug = makeSlug((trimmedBase || baseSlug) + suffix).slice(0, 30);
-    var attemptMetadata = Object.assign({}, metadata, {
+    const attemptSlug = makeSlug((trimmedBase || baseSlug) + suffix).slice(
+      0,
+      30
+    );
+    const attemptMetadata = Object.assign({}, metadata, {
       slug: attemptSlug,
     });
-    var attemptName = attemptSlug;
+    const attemptName = attemptSlug;
 
     try {
       return await createTemplate(owner, attemptName, attemptMetadata);

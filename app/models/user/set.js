@@ -1,13 +1,13 @@
-var ensure = require("helper/ensure");
-var validate = require("./validate");
-var client = require("models/client");
-var updateBillingEmail = require("./updateBillingEmail");
-var key = require("./key");
+const ensure = require("helper/ensure");
+const validate = require("./validate");
+const client = require("models/client");
+const updateBillingEmail = require("./updateBillingEmail");
+const key = require("./key");
 
 // Compare the exact value we validated, then update the document and its
 // indexes together. Unlike WATCH on the shared connection this is safe when
 // several requests (or application processes) update users concurrently.
-var commit = `
+const commit = `
   if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
   for i = 2, 4 do
     if KEYS[i] ~= '' then
@@ -42,8 +42,8 @@ function indexes(user) {
 module.exports = async function save(uid, updates) {
   ensure(uid, "string").and(updates, "object");
 
-  for (var attempt = 0; attempt < 20; attempt++) {
-    var previous = await client.get(key.user(uid));
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const previous = await client.get(key.user(uid));
     if (!previous) throw new Error("No user");
 
     var user;
@@ -53,18 +53,18 @@ module.exports = async function save(uid, updates) {
     } catch (err) {
       throw new Error("BADJSON", { cause: err });
     }
-    var former = JSON.parse(previous);
+    const former = JSON.parse(previous);
 
-    var result = await validate(user, updates);
+    const result = await validate(user, updates);
 
-    var status = await client.eval(commit, {
+    const status = await client.eval(commit, {
       keys: [key.user(uid)].concat(indexes(result.user), indexes(former)),
       arguments: [previous, JSON.stringify(result.user), uid],
     });
 
     if (status === 0) continue;
     if (status < 0) {
-      var conflict = new Error(
+      const conflict = new Error(
         status === -2 ? "This email is in use." : "This subscription is in use."
       );
       conflict.code = "EEXISTS";
@@ -81,7 +81,7 @@ module.exports = async function save(uid, updates) {
     return result.changes;
   }
 
-  var busy = new Error("User changed too frequently; please retry");
+  const busy = new Error("User changed too frequently; please retry");
   busy.code = "EAGAIN";
   throw busy;
 };

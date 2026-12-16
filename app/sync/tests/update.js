@@ -1,7 +1,7 @@
 describe("update", function () {
-  var sync = require("../index");
-  var folder = require("storage/folder");
-  var build = require("build");
+  const sync = require("../index");
+  const folder = require("storage/folder");
+  const build = require("build");
 
   // Runs fn(syncFolder) while holding the blog's sync lock, then releases it.
   // Resolves to what fn resolves to.

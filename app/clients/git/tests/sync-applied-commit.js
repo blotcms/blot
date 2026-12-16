@@ -6,18 +6,18 @@
 describe("git client: the last applied commit", function () {
   require("./setup")({ clone: false, client: true });
 
-  var database = require("clients/git/database");
-  var Entry = require("models/entry");
-  var disconnect = require("clients/git/disconnect");
-  var sync = require("clients/git/sync");
-  var write = require("clients/git/write");
-  var helpers = require("./setup/helpers");
+  const database = require("clients/git/database");
+  const Entry = require("models/entry");
+  const disconnect = require("clients/git/disconnect");
+  const sync = require("clients/git/sync");
+  const write = require("clients/git/write");
+  const helpers = require("./setup/helpers");
 
-  var getApplied = database.getApplied;
-  var setApplied = database.setApplied;
-  var removeApplied = database.removeApplied;
+  const getApplied = database.getApplied;
+  const setApplied = database.setApplied;
+  const removeApplied = database.removeApplied;
 
-  var NOT_A_COMMIT = "0123456789012345678901234567890123456789";
+  const NOT_A_COMMIT = "0123456789012345678901234567890123456789";
 
   it("is the commit of the last push once it has synced", async function () {
     await this.local.writeAndPush("/first.txt", "First");
@@ -30,7 +30,7 @@ describe("git client: the last applied commit", function () {
   });
 
   it("applies a push again if the sync did not get to record it", async function () {
-    var before = await this.local.remoteHead();
+    const before = await this.local.remoteHead();
 
     await this.local.writeAndPush("/interrupted.txt", "Interrupted");
 

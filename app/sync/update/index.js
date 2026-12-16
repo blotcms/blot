@@ -1,16 +1,16 @@
-var storage = require("storage/folder");
-var clfdate = require("helper/clfdate");
-var drop = require("./drop");
-var set = require("./set");
-var dependents = require("./dependents");
-var pathNormalizer = require("helper/pathNormalizer");
-var statusPath = require("clients/util/statusPath");
-var Blog = require("models/blog");
-var build = require("build");
-var Entry = require("models/entry");
-var Sequence = require("./sequence");
-var folderPostSourceFolder = require("./folderPostSourceFolder");
-var isRedisUnavailableError =
+const storage = require("storage/folder");
+const clfdate = require("helper/clfdate");
+const drop = require("./drop");
+const set = require("./set");
+const dependents = require("./dependents");
+const pathNormalizer = require("helper/pathNormalizer");
+const statusPath = require("clients/util/statusPath");
+const Blog = require("models/blog");
+const build = require("build");
+const Entry = require("models/entry");
+const Sequence = require("./sequence");
+const folderPostSourceFolder = require("./folderPostSourceFolder");
+const isRedisUnavailableError =
   require("helper/redisUnavailable").isRedisUnavailableError;
 
 // Keep the first error, except that a Redis outage always wins: it is the
@@ -40,12 +40,12 @@ function fingerprint(stat) {
 
 // How many files of one sync build at once. Memory (images, Pandoc) and the
 // sandbox's one-job-at-a-time browser bound it.
-var MAX_CONCURRENT_BUILDS = 4;
+const MAX_CONCURRENT_BUILDS = 4;
 
 module.exports = function (blog, log, status) {
   // What this sync changed, for rebuilding what depends on it once the sync
   // ends (./dependents.js)
-  var track = dependents.tracker();
+  const track = dependents.tracker();
 
   // Puts a changed file live as soon as it is saved, rather than when the
   // whole sync ends. The entry lists that render pages read are cached per
@@ -63,7 +63,7 @@ module.exports = function (blog, log, status) {
 
   // Updates overlap their builds, one file's code at a time otherwise, in
   // the order update() was called (./sequence.js)
-  var seq = Sequence({ max: MAX_CONCURRENT_BUILDS });
+  const seq = Sequence({ max: MAX_CONCURRENT_BUILDS });
 
   // update() for one path, inside the turn it was given. The re-syncs below
   // call this with the same turn, never run() again, which would wait for
@@ -78,8 +78,8 @@ module.exports = function (blog, log, status) {
 
     status("Building " + statusPath(path));
 
-    var stat = null;
-    var missing = false;
+    let stat = null;
+    let missing = false;
 
     // A symlink at the path or in its way rejects with ELOOP, which (like any
     // error other than a missing path) is the caller's to handle.
@@ -90,7 +90,7 @@ module.exports = function (blog, log, status) {
       missing = true;
     }
 
-    var before = fingerprint(stat);
+    const before = fingerprint(stat);
 
     // result: set's, e.g. { changed: false } when nothing was written
     async function done(err, result) {
@@ -108,9 +108,9 @@ module.exports = function (blog, log, status) {
       // Any other error is usually about this one file (a source that
       // will not build, say) and must not stop the rest of the sync,
       // so it is logged above and never escapes.
-      var updateError = err;
-      var afterStat;
-      var statErr = null;
+      const updateError = err;
+      let afterStat;
+      let statErr = null;
 
       try {
         afterStat = await storage.stat(blog.id, path);
@@ -118,7 +118,7 @@ module.exports = function (blog, log, status) {
         statErr = err;
       }
 
-      var after = statErr ? null : fingerprint(afterStat);
+      const after = statErr ? null : fingerprint(afterStat);
 
       if (before !== after) {
         status("Building " + statusPath(path));
@@ -126,9 +126,9 @@ module.exports = function (blog, log, status) {
         // This pass may already have stored the file's new entry, which
         // the next one then finds unchanged: the change still needs to be
         // published, and the sync its cacheID bump
-        var changedHere = !(result && result.changed === false);
+        const changedHere = !(result && result.changed === false);
 
-        var retried = await inner(path, turn);
+        const retried = await inner(path, turn);
 
         if (changedHere && retried && retried.changed === false) {
           await publish();
@@ -150,15 +150,15 @@ module.exports = function (blog, log, status) {
     }
 
     if (missing) {
-      var multiInfo = build.findMultiFolder(path);
+      const multiInfo = build.findMultiFolder(path);
 
-      var targets = await resolveEnoentTargets(blog, path, multiInfo);
+      const targets = await resolveEnoentTargets(blog, path, multiInfo);
 
       if (targets.error) return done(targets.error);
 
-      var dropTargets = targets.dropTargets;
-      var rebuildTarget = targets.rebuildTarget;
-      var dropError = null;
+      const dropTargets = targets.dropTargets;
+      const rebuildTarget = targets.rebuildTarget;
+      let dropError = null;
 
       for (const target of dropTargets) {
         log(target, "Dropping from database");
@@ -174,7 +174,7 @@ module.exports = function (blog, log, status) {
 
       if (!rebuildTarget) return done(dropError);
 
-      var exists;
+      let exists;
 
       try {
         exists = await storage.exists(blog.id, rebuildTarget);
@@ -191,8 +191,8 @@ module.exports = function (blog, log, status) {
         // the aggregate only if it is really this folder's,
         // never a colliding sibling's.
         if (multiInfo && rebuildTarget === multiInfo.folderPath) {
-          var folderErr;
-          var folderResult;
+          let folderErr;
+          let folderResult;
 
           try {
             folderResult = await inner(rebuildTarget, turn);
@@ -228,12 +228,12 @@ module.exports = function (blog, log, status) {
     if (stat.isDirectory) {
       await maybeEnableInjectTitle(blog, path);
 
-      var folderInfo = build.findMultiFolder(path);
+      const folderInfo = build.findMultiFolder(path);
 
       // there is nothing else to do for directories
       if (!folderInfo) return done();
 
-      var targetPath = folderInfo.folderPath;
+      const targetPath = folderInfo.folderPath;
 
       log(path, "Saving multi-folder in database");
 
@@ -250,8 +250,8 @@ module.exports = function (blog, log, status) {
 
     log(path, "Saving file in database");
 
-    var setResult;
-    var setError;
+    let setResult;
+    let setError;
 
     try {
       setResult = await set(blog, path, track, turn);
@@ -285,8 +285,8 @@ module.exports = function (blog, log, status) {
 //    aggregate): rebuild that folder now that the collision is gone.
 async function resolveEnoentTargets(blog, path, multiInfo) {
   if (multiInfo && multiInfo.folderPath === path && multiInfo.entryPath) {
-    var existing;
-    var getErr;
+    let existing;
+    let getErr;
 
     try {
       existing = await Entry.get(blog.id, multiInfo.entryPath);
@@ -299,8 +299,8 @@ async function resolveEnoentTargets(blog, path, multiInfo) {
     if (!existing && getErr && isRedisUnavailableError(getErr))
       return { error: getErr };
 
-    var sourceFolder = folderPostSourceFolder(existing);
-    var isOwnAggregate =
+    const sourceFolder = folderPostSourceFolder(existing);
+    const isOwnAggregate =
       sourceFolder &&
       pathNormalizer(sourceFolder) === pathNormalizer(multiInfo.folderPath);
 
@@ -317,8 +317,8 @@ async function resolveEnoentTargets(blog, path, multiInfo) {
     };
   }
 
-  var siblingFolder = path + "+";
-  var exists = false;
+  const siblingFolder = path + "+";
+  let exists = false;
 
   try {
     exists = await storage.exists(blog.id, siblingFolder);

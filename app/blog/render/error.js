@@ -1,7 +1,7 @@
-var ERROCODE = "BADTEMPLATE";
-var DEFAULT = "Your template was badly formed";
+const ERROCODE = "BADTEMPLATE";
+const DEFAULT = "Your template was badly formed";
 
-var MESSAGES = {
+const MESSAGES = {
   NO_BLOG: "This blog does not exist.",
   NO_TEMPLATE: "This template does not exist.",
   NO_VIEW: "This view does not exist.",
@@ -13,11 +13,11 @@ var MESSAGES = {
 };
 
 function newErr(message) {
-  var error = new Error(message || DEFAULT);
+  const error = new Error(message || DEFAULT);
   error.code = ERROCODE;
   return error;
 }
 
-for (var i in MESSAGES) newErr[i] = newErr.bind(this, MESSAGES[i]);
+for (const i in MESSAGES) newErr[i] = newErr.bind(this, MESSAGES[i]);
 
 module.exports = newErr;

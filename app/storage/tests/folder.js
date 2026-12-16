@@ -2,19 +2,19 @@
 // the bucket (objects, markers, the index and the content cache) is specified
 // after the shared contract.
 describe("storage/folder", function () {
-  var { Readable } = require("stream");
+  const { Readable } = require("stream");
   global.test.blog();
 
-  var folder = require("storage/folder");
-  var hashFile = require("helper/hashFile");
-  var fs = require("fs-extra");
-  var os = require("os");
-  var express = require("express");
-  var fetch = require("node-fetch");
-  var { join } = require("path");
+  const folder = require("storage/folder");
+  const hashFile = require("helper/hashFile");
+  const fs = require("fs-extra");
+  const os = require("os");
+  const express = require("express");
+  const fetch = require("node-fetch");
+  const { join } = require("path");
 
   // A directory outside every blog folder, for files to copy in
-  var outside;
+  let outside;
 
   beforeEach(async function () {
     outside = await fs.mkdtemp(join(os.tmpdir(), "storage-folder-"));
@@ -34,14 +34,14 @@ describe("storage/folder", function () {
   }
 
   async function slurp(stream) {
-    var chunks = [];
-    for await (var chunk of stream) chunks.push(chunk);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
     return Buffer.concat(chunks).toString();
   }
 
   async function collect(iterator) {
-    var found = [];
-    for await (var item of iterator) found.push(item);
+    const found = [];
+    for await (const item of iterator) found.push(item);
     return found;
   }
 
@@ -65,15 +65,15 @@ describe("storage/folder", function () {
   // Serves the blog's folder with folder.serve on a local port. Sets origin
   // and lets each spec set options.
   function useServer(state) {
-    var server;
+    let server;
 
     beforeEach(function (done) {
-      var test = this;
+      const test = this;
 
       state.blogID = test.blog.id;
       state.options = {};
 
-      var app = express();
+      const app = express();
 
       app.use("/serve", function (req, res, next) {
         folder
@@ -110,7 +110,7 @@ describe("storage/folder", function () {
       });
 
       it("rejects a missing file with NotFoundError and code ENOENT", async function () {
-        var err = await rejection(folder.read(this.blog.id, "/nope.txt"));
+        const err = await rejection(folder.read(this.blog.id, "/nope.txt"));
 
         expect(err instanceof folder.NotFoundError).toBe(true);
         expect(err.code).toEqual("ENOENT");
@@ -119,13 +119,13 @@ describe("storage/folder", function () {
       it("treats a path below a file as missing", async function () {
         await folder.write(this.blog.id, "/a.txt", "x");
 
-        var err = await rejection(folder.read(this.blog.id, "/a.txt/b"));
+        const err = await rejection(folder.read(this.blog.id, "/a.txt/b"));
 
         expect(err.code).toEqual("ENOENT");
       });
 
       it("reads names with non-ASCII, spaces and control characters", async function () {
-        var weird = [
+        const weird = [
           "/café ☕.txt",
           "/日本語/ファイル.txt",
           "/ leading and trailing .txt",
@@ -135,7 +135,7 @@ describe("storage/folder", function () {
           "/100% #hash ?q.txt",
         ];
 
-        for (var path of weird) {
+        for (const path of weird) {
           await folder.write(this.blog.id, path, path);
           expect((await folder.read(this.blog.id, path)).toString()).toEqual(
             path
@@ -196,7 +196,7 @@ describe("storage/folder", function () {
       });
 
       it("emits NotFoundError for a missing file", async function () {
-        var err = await streamError(
+        const err = await streamError(
           folder.createReadStream(this.blog.id, "/nope.txt")
         );
 
@@ -207,7 +207,7 @@ describe("storage/folder", function () {
       it("emits an invalid range as an error", async function () {
         await folder.write(this.blog.id, "/range.txt", "0123456789");
 
-        var err = await streamError(
+        const err = await streamError(
           folder.createReadStream(this.blog.id, "/range.txt", {
             start: 2,
             end: 1,
@@ -220,7 +220,7 @@ describe("storage/folder", function () {
 
     describe("write and writeFrom", function () {
       it("rejects when a stream fails before writing starts", async function () {
-        var stream = fs.createReadStream(join(outside, "missing.txt"));
+        const stream = fs.createReadStream(join(outside, "missing.txt"));
 
         expect(
           (await rejection(folder.write(this.blog.id, "/early.txt", stream)))
@@ -230,7 +230,7 @@ describe("storage/folder", function () {
       });
 
       it("writes a stream to a name near the filesystem's limit", async function () {
-        var name = "/" + "a".repeat(250) + ".txt";
+        const name = "/" + "a".repeat(250) + ".txt";
 
         await folder.write(
           this.blog.id,
@@ -246,7 +246,7 @@ describe("storage/folder", function () {
       it("keeps the existing file when a stream fails part way", async function () {
         await folder.write(this.blog.id, "/keep.txt", "old");
 
-        var stream = new Readable({
+        const stream = new Readable({
           read: function () {
             this.push("par");
             this.destroy(new Error("source failed"));
@@ -302,7 +302,7 @@ describe("storage/folder", function () {
       });
 
       it("copies a local file in, leaving the source", async function () {
-        var source = join(outside, "source.txt");
+        const source = join(outside, "source.txt");
         await fs.outputFile(source, "copied");
 
         await folder.writeFrom(this.blog.id, "/x/copy.txt", source);
@@ -314,7 +314,7 @@ describe("storage/folder", function () {
       });
 
       it("moves a local file in, replacing what is there", async function () {
-        var source = join(outside, "source.txt");
+        const source = join(outside, "source.txt");
         await fs.outputFile(source, "moved");
         await folder.write(this.blog.id, "/x/move.txt", "old");
 
@@ -329,7 +329,7 @@ describe("storage/folder", function () {
       });
 
       it("rejects copying in a missing local file with ENOENT", async function () {
-        var err = await rejection(
+        const err = await rejection(
           folder.writeFrom(this.blog.id, "/x.txt", join(outside, "missing.txt"))
         );
 
@@ -357,7 +357,7 @@ describe("storage/folder", function () {
 
     describe("path and commit", function () {
       it("gives a tool a place to write and commits what it wrote", async function () {
-        var place = await folder.path(this.blog.id, "/tool/out.txt");
+        const place = await folder.path(this.blog.id, "/tool/out.txt");
 
         await fs.outputFile(place, "from a tool");
         await folder.commit(this.blog.id, "/tool/out.txt");
@@ -391,7 +391,7 @@ describe("storage/folder", function () {
       it("is a local file with the file's bytes", async function () {
         await folder.write(this.blog.id, "/a.txt", "x");
 
-        var local = await folder.ensureLocal(this.blog.id, "/a.txt");
+        const local = await folder.ensureLocal(this.blog.id, "/a.txt");
 
         expect(await fs.readFile(local, "utf8")).toEqual("x");
       });
@@ -410,7 +410,7 @@ describe("storage/folder", function () {
       });
 
       it("rejects a missing file with ENOENT", async function () {
-        var err = await rejection(
+        const err = await rejection(
           folder.ensureLocal(this.blog.id, "/nope.txt")
         );
 
@@ -422,8 +422,8 @@ describe("storage/folder", function () {
       it("calls fn with a local file holding the bytes, and resolves to its result", async function () {
         await folder.write(this.blog.id, "/a.txt", "held");
 
-        var seen;
-        var result = await folder.withLocal(
+        let seen;
+        const result = await folder.withLocal(
           this.blog.id,
           "/a.txt",
           async function (local) {
@@ -451,7 +451,7 @@ describe("storage/folder", function () {
       it("passes on fn's failure", async function () {
         await folder.write(this.blog.id, "/a.txt", "x");
 
-        var err = await rejection(
+        const err = await rejection(
           folder.withLocal(this.blog.id, "/a.txt", async function () {
             throw new Error("the tool failed");
           })
@@ -461,8 +461,8 @@ describe("storage/folder", function () {
       });
 
       it("rejects a missing file without calling fn", async function () {
-        var fn = jasmine.createSpy("fn");
-        var err = await rejection(
+        const fn = jasmine.createSpy("fn");
+        const err = await rejection(
           folder.withLocal(this.blog.id, "/nope.txt", fn)
         );
 
@@ -617,7 +617,7 @@ describe("storage/folder", function () {
       });
 
       it("rejects moving a missing path with ENOENT", async function () {
-        var err = await rejection(folder.move(this.blog.id, "/nope", "/b"));
+        const err = await rejection(folder.move(this.blog.id, "/nope", "/b"));
 
         expect(err.code).toEqual("ENOENT");
       });
@@ -625,11 +625,11 @@ describe("storage/folder", function () {
 
     describe("stat and exists", function () {
       it("describes a file", async function () {
-        var before = Date.now();
+        const before = Date.now();
 
         await folder.write(this.blog.id, "/a.txt", "12345");
 
-        var stat = await folder.stat(this.blog.id, "/a.txt");
+        const stat = await folder.stat(this.blog.id, "/a.txt");
 
         expect(Object.keys(stat).sort()).toEqual([
           "isDirectory",
@@ -646,7 +646,7 @@ describe("storage/folder", function () {
       it("describes a directory without a hash", async function () {
         await folder.mkdir(this.blog.id, "/d");
 
-        var stat = await folder.stat(this.blog.id, "/d", { hash: true });
+        const stat = await folder.stat(this.blog.id, "/d", { hash: true });
 
         expect(stat.isDirectory).toBe(true);
         expect(stat.size).toEqual(0);
@@ -655,15 +655,15 @@ describe("storage/folder", function () {
 
       it("includes the Dropbox content hash only when asked", async function () {
         // Larger than one 4 MB block, so the block hashing is exercised
-        var bytes = Buffer.alloc(5 * 1024 * 1024, "ab");
+        const bytes = Buffer.alloc(5 * 1024 * 1024, "ab");
 
         await folder.write(this.blog.id, "/big.bin", bytes);
         await folder.write(this.blog.id, "/empty.txt", "");
         await fs.outputFile(join(outside, "big.bin"), bytes);
         await fs.outputFile(join(outside, "empty.txt"), "");
 
-        var big = await folder.stat(this.blog.id, "/big.bin", { hash: true });
-        var empty = await folder.stat(this.blog.id, "/empty.txt", {
+        const big = await folder.stat(this.blog.id, "/big.bin", { hash: true });
+        const empty = await folder.stat(this.blog.id, "/empty.txt", {
           hash: true,
         });
 
@@ -673,7 +673,7 @@ describe("storage/folder", function () {
       });
 
       it("includes the SHA-1 of the file's bytes only when asked", async function () {
-        var crypto = require("crypto");
+        const crypto = require("crypto");
 
         await folder.write(this.blog.id, "/a.txt", "hello");
         await folder.write(this.blog.id, "/empty.txt", "");
@@ -695,7 +695,7 @@ describe("storage/folder", function () {
       });
 
       it("rejects a missing file with ENOENT and exists is false", async function () {
-        var err = await rejection(
+        const err = await rejection(
           folder.stat(this.blog.id, "/nope.txt", { hash: true })
         );
 
@@ -714,12 +714,12 @@ describe("storage/folder", function () {
     });
 
     describe("placeholders and flags", function () {
-      var TOO_LARGE = { code: "SYNC_TOO_LARGE", size: 200, limit: 100 };
+      const TOO_LARGE = { code: "SYNC_TOO_LARGE", size: 200, limit: 100 };
 
       it("writes an empty placeholder which stat reports as one", async function () {
         await folder.writePlaceholder(this.blog.id, "/big.mov", TOO_LARGE);
 
-        var stat = await folder.stat(this.blog.id, "/big.mov");
+        const stat = await folder.stat(this.blog.id, "/big.mov");
 
         expect(stat.size).toEqual(0);
         expect(stat.placeholder).toBe(true);
@@ -732,19 +732,19 @@ describe("storage/folder", function () {
       it("tells a placeholder from a file which really is empty", async function () {
         await folder.write(this.blog.id, "/empty.txt", "");
 
-        var stat = await folder.stat(this.blog.id, "/empty.txt");
+        const stat = await folder.stat(this.blog.id, "/empty.txt");
 
         expect(stat.placeholder).toBeUndefined();
         expect(stat.flags).toBeUndefined();
       });
 
       it("refuses a code which isn't a placeholder's, or isn't known", async function () {
-        var notPlaceholder = await rejection(
+        const notPlaceholder = await rejection(
           folder.writePlaceholder(this.blog.id, "/a.txt", {
             code: "SYNC_FAILED",
           })
         );
-        var unknown = await rejection(
+        const unknown = await rejection(
           folder.writePlaceholder(this.blog.id, "/a.txt", { code: "NOPE" })
         );
 
@@ -757,7 +757,7 @@ describe("storage/folder", function () {
         await folder.writePlaceholder(this.blog.id, "/big.mov", TOO_LARGE);
         await folder.write(this.blog.id, "/big.mov", "real bytes");
 
-        var stat = await folder.stat(this.blog.id, "/big.mov");
+        const stat = await folder.stat(this.blog.id, "/big.mov");
 
         expect(stat.placeholder).toBeUndefined();
         expect(stat.flags).toBeUndefined();
@@ -790,7 +790,7 @@ describe("storage/folder", function () {
       it("doesn't flag bytes it never saw", async function () {
         await folder.write(this.blog.id, "/a.md", "# Hi");
 
-        var flagged = await folder.setFlags(
+        const flagged = await folder.setFlags(
           this.blog.id,
           "/a.md",
           "build",
@@ -808,8 +808,8 @@ describe("storage/folder", function () {
       });
 
       it("caps a flag's detail", async function () {
-        var targets = [];
-        for (var i = 0; i < 30; i++) targets.push("/missing-" + i + ".png");
+        const targets = [];
+        for (let i = 0; i < 30; i++) targets.push("/missing-" + i + ".png");
 
         await folder.write(this.blog.id, "/a.md", "# Hi");
         await folder.setFlags(this.blog.id, "/a.md", "references", [
@@ -819,7 +819,7 @@ describe("storage/folder", function () {
           { code: "BUILD_FAILED", error: "x".repeat(500) },
         ]);
 
-        var flags = (await folder.stat(this.blog.id, "/a.md")).flags;
+        const flags = (await folder.stat(this.blog.id, "/a.md")).flags;
 
         expect(flags[0]).toEqual({
           code: "BROKEN_IMAGE",
@@ -833,7 +833,7 @@ describe("storage/folder", function () {
         await folder.writePlaceholder(this.blog.id, "/big.mov", TOO_LARGE);
         await folder.write(this.blog.id, "/a.txt", "a");
 
-        var entries = (await folder.list(this.blog.id, "/")).entries;
+        const entries = (await folder.list(this.blog.id, "/")).entries;
 
         expect(entries[0].name).toEqual("a.txt");
         expect(entries[0].flags).toBeUndefined();
@@ -849,8 +849,8 @@ describe("storage/folder", function () {
           { code: "BUILD_FAILED" },
         ]);
 
-        var found = [];
-        for await (var file of folder.flagged(this.blog.id)) found.push(file);
+        const found = [];
+        for await (const file of folder.flagged(this.blog.id)) found.push(file);
 
         found.sort(function (a, b) {
           return a.path < b.path ? -1 : 1;
@@ -873,7 +873,7 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/a.txt", "a");
         await folder.mkdir(this.blog.id, "/c");
 
-        var page = await folder.list(this.blog.id, "/");
+        const page = await folder.list(this.blog.id, "/");
 
         expect(page.cursor).toBeNull();
         expect(
@@ -889,15 +889,15 @@ describe("storage/folder", function () {
       });
 
       it("paginates across a cursor boundary without repeats or gaps", async function () {
-        for (var i = 0; i < 7; i++)
+        for (let i = 0; i < 7; i++)
           await folder.write(this.blog.id, "/d/f" + i + ".txt", "x");
 
-        var first = await folder.list(this.blog.id, "/d", { limit: 3 });
-        var second = await folder.list(this.blog.id, "/d", {
+        const first = await folder.list(this.blog.id, "/d", { limit: 3 });
+        const second = await folder.list(this.blog.id, "/d", {
           limit: 3,
           cursor: first.cursor,
         });
-        var third = await folder.list(this.blog.id, "/d", {
+        const third = await folder.list(this.blog.id, "/d", {
           limit: 3,
           cursor: second.cursor,
         });
@@ -913,21 +913,21 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/d/a.txt", "x");
         await folder.write(this.blog.id, "/d/b.txt", "x");
 
-        var page = await folder.list(this.blog.id, "/d", { limit: 2 });
+        const page = await folder.list(this.blog.id, "/d", { limit: 2 });
 
         expect(names(page)).toEqual(["a.txt", "b.txt"]);
         expect(page.cursor).toBeNull();
       });
 
       it("keeps its place when entries change between pages", async function () {
-        for (var name of ["a", "b", "c", "d"])
+        for (const name of ["a", "b", "c", "d"])
           await folder.write(this.blog.id, "/d/" + name, "x");
 
-        var first = await folder.list(this.blog.id, "/d", { limit: 2 });
+        const first = await folder.list(this.blog.id, "/d", { limit: 2 });
         await folder.remove(this.blog.id, "/d/a");
         await folder.remove(this.blog.id, "/d/b");
         await folder.write(this.blog.id, "/d/bb", "x");
-        var second = await folder.list(this.blog.id, "/d", {
+        const second = await folder.list(this.blog.id, "/d", {
           limit: 2,
           cursor: first.cursor,
         });
@@ -936,7 +936,7 @@ describe("storage/folder", function () {
       });
 
       it("sorts names naturally, ignoring case, accents and control characters", async function () {
-        for (var name of [
+        for (const name of [
           "é",
           "z",
           "a b",
@@ -948,7 +948,7 @@ describe("storage/folder", function () {
         ])
           await folder.write(this.blog.id, "/d/" + name, "x");
 
-        var page = await folder.list(this.blog.id, "/d");
+        const page = await folder.list(this.blog.id, "/d");
 
         expect(names(page)).toEqual([
           "a b",
@@ -963,10 +963,17 @@ describe("storage/folder", function () {
       });
 
       it("pages by position, without hidden names, either way round", async function () {
-        for (var name of ["f10", "f9", "f1", ".hidden", "x.preview.html", "F2"])
+        for (const name of [
+          "f10",
+          "f9",
+          "f1",
+          ".hidden",
+          "x.preview.html",
+          "F2",
+        ])
           await folder.write(this.blog.id, "/d/" + name, "x");
 
-        var page = await folder.listPage(this.blog.id, "/d", {
+        const page = await folder.listPage(this.blog.id, "/d", {
           offset: 1,
           limit: 2,
         });
@@ -974,7 +981,7 @@ describe("storage/folder", function () {
         expect(names(page)).toEqual(["F2", "f9"]);
         expect(page.total).toEqual(4);
 
-        var last = await folder.listPage(this.blog.id, "/d", {
+        const last = await folder.listPage(this.blog.id, "/d", {
           offset: 0,
           limit: 3,
           order: "desc",
@@ -1040,16 +1047,18 @@ describe("storage/folder", function () {
       });
 
       it("listNames rejects a missing directory", async function () {
-        var missing = await rejection(folder.listNames(this.blog.id, "/nope"));
+        const missing = await rejection(
+          folder.listNames(this.blog.id, "/nope")
+        );
 
         expect(missing instanceof folder.NotFoundError).toBe(true);
       });
 
       it("listAll collects every page", async function () {
-        for (var i = 0; i < 5; i++)
+        for (let i = 0; i < 5; i++)
           await folder.write(this.blog.id, "/d/" + i, "x");
 
-        var all = await folder.listAll(this.blog.id, "/d");
+        const all = await folder.listAll(this.blog.id, "/d");
 
         expect(
           all.map(function (entry) {
@@ -1107,16 +1116,18 @@ describe("storage/folder", function () {
       it("yields nothing for an empty folder and rejects a missing directory", async function () {
         expect(await collect(folder.walk(this.blog.id, "/"))).toEqual([]);
 
-        var err = await rejection(collect(folder.walk(this.blog.id, "/nope")));
+        const err = await rejection(
+          collect(folder.walk(this.blog.id, "/nope"))
+        );
 
         expect(err.code).toEqual("ENOENT");
       });
 
       it("can be stopped early", async function () {
-        for (var i = 0; i < 5; i++)
+        for (let i = 0; i < 5; i++)
           await folder.write(this.blog.id, "/d/" + i, "x");
 
-        for await (var path of folder.walk(this.blog.id, "/")) {
+        for await (const path of folder.walk(this.blog.id, "/")) {
           expect(path).toEqual("/d/0");
           break;
         }
@@ -1186,10 +1197,10 @@ describe("storage/folder", function () {
       it("rejects a missing path with ENOENT, and a path below a file", async function () {
         await folder.write(this.blog.id, "/a.txt", "x");
 
-        var missing = await rejection(
+        const missing = await rejection(
           folder.resolveCaseInsensitive(this.blog.id, "/b.txt")
         );
-        var below = await rejection(
+        const below = await rejection(
           folder.resolveCaseInsensitive(this.blog.id, "/A.TXT/b")
         );
 
@@ -1224,7 +1235,7 @@ describe("storage/folder", function () {
     });
 
     describe("serve", function () {
-      var state = {};
+      const state = {};
 
       useServer(state);
 
@@ -1236,7 +1247,7 @@ describe("storage/folder", function () {
           headers: { "Content-Type": "text/x-test" },
         };
 
-        var res = await fetch(state.origin + "/a.txt");
+        const res = await fetch(state.origin + "/a.txt");
 
         expect(res.status).toEqual(200);
         expect(await res.text()).toEqual("hello");
@@ -1252,7 +1263,7 @@ describe("storage/folder", function () {
       it("answers a Range request with 206, and an unsatisfiable one with 416", async function () {
         await folder.write(state.blogID, "/a.txt", "0123456789");
 
-        var partial = await fetch(state.origin + "/a.txt", {
+        const partial = await fetch(state.origin + "/a.txt", {
           headers: { Range: "bytes=2-4" },
         });
 
@@ -1260,7 +1271,7 @@ describe("storage/folder", function () {
         expect(await partial.text()).toEqual("234");
         expect(partial.headers.get("content-range")).toEqual("bytes 2-4/10");
 
-        var bad = await fetch(state.origin + "/a.txt", {
+        const bad = await fetch(state.origin + "/a.txt", {
           headers: { Range: "bytes=50-60" },
         });
 
@@ -1270,8 +1281,8 @@ describe("storage/folder", function () {
       it("answers a conditional request with 304", async function () {
         await folder.write(state.blogID, "/a.txt", "hello");
 
-        var first = await fetch(state.origin + "/a.txt");
-        var second = await fetch(state.origin + "/a.txt", {
+        const first = await fetch(state.origin + "/a.txt");
+        const second = await fetch(state.origin + "/a.txt", {
           headers: { "If-None-Match": first.headers.get("etag") },
         });
 
@@ -1306,7 +1317,7 @@ describe("storage/folder", function () {
       });
 
       it("keeps .. inside the folder", async function () {
-        var err = await rejection(
+        const err = await rejection(
           folder.serve({ headers: {} }, {}, state.blogID, "/../escaped.txt")
         );
 
@@ -1316,11 +1327,11 @@ describe("storage/folder", function () {
   }
 
   describe("on S3", function () {
-    var config = require("config");
-    var crypto = require("crypto");
-    var s3 = require("storage/s3");
-    var File = require("models/file");
-    var backend = require("storage/folder/s3");
+    const config = require("config");
+    const crypto = require("crypto");
+    const s3 = require("storage/s3");
+    const File = require("models/file");
+    const backend = require("storage/folder/s3");
 
     require("./minio")();
 
@@ -1331,8 +1342,8 @@ describe("storage/folder", function () {
     }
 
     async function keys(blogID) {
-      var found = [];
-      for await (var entry of s3.listEntries(backend.root(blogID)))
+      const found = [];
+      for await (const entry of s3.listEntries(backend.root(blogID)))
         found.push(entry.key);
       return found.sort();
     }
@@ -1345,7 +1356,7 @@ describe("storage/folder", function () {
           this.blog.id + "/folder/a/b.txt",
         ]);
 
-        var record = await File.get(this.blog.id, "/a/b.txt");
+        const record = await File.get(this.blog.id, "/a/b.txt");
 
         expect(record.type).toEqual("file");
         expect(record.size).toEqual(5);
@@ -1354,8 +1365,8 @@ describe("storage/folder", function () {
       });
 
       it("leaves the blog's other keys alone, even on removeAll", async function () {
-        var assetKey = this.blog.id + "/_assets/x.css";
-        var gitKey = this.blog.id + "/git/x";
+        const assetKey = this.blog.id + "/_assets/x.css";
+        const gitKey = this.blog.id + "/git/x";
 
         await s3.putBuffer(assetKey, "x");
         await s3.putBuffer(gitKey, "x");
@@ -1375,7 +1386,7 @@ describe("storage/folder", function () {
       });
 
       it("hashes a stream and a copied file as they upload", async function () {
-        var source = join(outside, "source.txt");
+        const source = join(outside, "source.txt");
         await fs.outputFile(source, "from disk");
 
         await folder.write(
@@ -1421,8 +1432,8 @@ describe("storage/folder", function () {
       });
 
       it("keeps the source's modified time when a local file is moved in", async function () {
-        var source = join(outside, "old.txt");
-        var then = new Date("2020-01-02T03:04:05Z");
+        const source = join(outside, "old.txt");
+        const then = new Date("2020-01-02T03:04:05Z");
 
         await fs.outputFile(source, "old");
         await fs.utimes(source, then, then);
@@ -1439,7 +1450,7 @@ describe("storage/folder", function () {
       it("keeps sizes, times and hashes when a directory moves", async function () {
         await folder.write(this.blog.id, "/d/a/1.txt", "one");
 
-        var before = await File.get(this.blog.id, "/d/a/1.txt");
+        const before = await File.get(this.blog.id, "/d/a/1.txt");
 
         await folder.move(this.blog.id, "/d", "/e");
 
@@ -1477,7 +1488,7 @@ describe("storage/folder", function () {
       });
 
       it("leaves the index alone when the upload fails", async function () {
-        var endpoint = config.storage.endpoint;
+        const endpoint = config.storage.endpoint;
 
         await folder.write(this.blog.id, "/a.txt", "old");
 
@@ -1524,8 +1535,8 @@ describe("storage/folder", function () {
     });
 
     describe("the content cache", function () {
-      var contentCache = require("storage/folder/cache");
-      var maxFileBytes;
+      const contentCache = require("storage/folder/cache");
+      let maxFileBytes;
 
       beforeEach(function () {
         maxFileBytes = config.folder_cache.max_file_bytes;
@@ -1537,7 +1548,7 @@ describe("storage/folder", function () {
 
       // Counts the downloads of one file's object
       function countGets(blogID, path) {
-        var get = spyOn(s3, "get").and.callThrough();
+        const get = spyOn(s3, "get").and.callThrough();
 
         return function () {
           return get.calls.allArgs().filter(function (args) {
@@ -1556,9 +1567,9 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/a.txt", "cached");
         await forget(this.blog.id);
 
-        var gets = countGets(this.blog.id, "/a.txt");
-        var first = await folder.ensureLocal(this.blog.id, "/a.txt");
-        var second = await folder.ensureLocal(this.blog.id, "/a.txt");
+        const gets = countGets(this.blog.id, "/a.txt");
+        const first = await folder.ensureLocal(this.blog.id, "/a.txt");
+        const second = await folder.ensureLocal(this.blog.id, "/a.txt");
 
         expect(second).toEqual(first);
         expect(first.indexOf(config.folder_cache.directory)).toEqual(0);
@@ -1569,7 +1580,7 @@ describe("storage/folder", function () {
       it("reads from S3 when the cache's disk is full", async function () {
         await folder.write(this.blog.id, "/a.txt", "from S3");
 
-        var full = Object.assign(new Error("no space left on device"), {
+        const full = Object.assign(new Error("no space left on device"), {
           code: "ENOSPC",
         });
 
@@ -1584,7 +1595,7 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/a.txt", "0123456789");
         await forget(this.blog.id);
 
-        var gets = countGets(this.blog.id, "/a.txt");
+        const gets = countGets(this.blog.id, "/a.txt");
 
         expect((await folder.read(this.blog.id, "/a.txt")).toString()).toEqual(
           "0123456789"
@@ -1613,7 +1624,7 @@ describe("storage/folder", function () {
 
         await folder.write(this.blog.id, "/big.txt", "too big");
 
-        var gets = countGets(this.blog.id, "/big.txt");
+        const gets = countGets(this.blog.id, "/big.txt");
 
         expect(
           (await folder.read(this.blog.id, "/big.txt")).toString()
@@ -1628,7 +1639,7 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/a.txt", "one");
         await forget(this.blog.id);
 
-        var gets = countGets(this.blog.id, "/a.txt");
+        const gets = countGets(this.blog.id, "/a.txt");
 
         expect((await folder.read(this.blog.id, "/a.txt")).toString()).toEqual(
           "one"
@@ -1664,7 +1675,7 @@ describe("storage/folder", function () {
       it("removes the blog's cached copies with its folder", async function () {
         await folder.write(this.blog.id, "/a.txt", "x");
 
-        var local = await folder.ensureLocal(this.blog.id, "/a.txt");
+        const local = await folder.ensureLocal(this.blog.id, "/a.txt");
 
         await folder.removeAll(this.blog.id);
 
@@ -1675,19 +1686,19 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/a.txt", "x");
         await forget(this.blog.id);
 
-        var before = contentCache().stats();
+        const before = contentCache().stats();
 
         await folder.read(this.blog.id, "/a.txt");
         await folder.read(this.blog.id, "/a.txt");
 
-        var after = contentCache().stats();
+        const after = contentCache().stats();
 
         expect(after.misses - before.misses).toEqual(1);
         expect(after.hits - before.hits).toEqual(1);
       });
 
       describe("filled by writes", function () {
-        var tmp;
+        let tmp;
 
         beforeEach(async function () {
           await fs.ensureDir(config.tmp_directory);
@@ -1705,9 +1716,9 @@ describe("storage/folder", function () {
         }
 
         it("makes a read straight after a write of a Buffer, a string or a stream a hit", async function () {
-          var blogID = this.blog.id;
-          var before = contentCache().stats();
-          var get = spyOn(s3, "get").and.callThrough();
+          const blogID = this.blog.id;
+          const before = contentCache().stats();
+          const get = spyOn(s3, "get").and.callThrough();
 
           await folder.write(blogID, "/buffer.txt", Buffer.from("buffer"));
           await folder.write(blogID, "/string.txt", "string");
@@ -1733,7 +1744,7 @@ describe("storage/folder", function () {
             )
           ).toEqual("stream");
 
-          var after = contentCache().stats();
+          const after = contentCache().stats();
 
           expect(get).not.toHaveBeenCalled();
           expect(after.filled - before.filled).toEqual(3);
@@ -1742,13 +1753,13 @@ describe("storage/folder", function () {
         });
 
         it("makes a read straight after writeFrom a hit, for a copy and a move", async function () {
-          var copied = join(tmp, "copied.txt");
-          var moved = join(tmp, "moved.txt");
+          const copied = join(tmp, "copied.txt");
+          const moved = join(tmp, "moved.txt");
 
           await fs.writeFile(copied, "copied");
           await fs.writeFile(moved, "moved");
 
-          var get = spyOn(s3, "get").and.callThrough();
+          const get = spyOn(s3, "get").and.callThrough();
 
           await folder.writeFrom(this.blog.id, "/copied.txt", copied);
           await folder.writeFrom(this.blog.id, "/moved.txt", moved, {
@@ -1767,11 +1778,11 @@ describe("storage/folder", function () {
         });
 
         it("makes a read straight after a commit a hit", async function () {
-          var staged = await folder.path(this.blog.id, "/tool.txt");
+          const staged = await folder.path(this.blog.id, "/tool.txt");
 
           await fs.outputFile(staged, "from a tool");
 
-          var get = spyOn(s3, "get").and.callThrough();
+          const get = spyOn(s3, "get").and.callThrough();
 
           await folder.commit(this.blog.id, "/tool.txt");
 
@@ -1782,8 +1793,8 @@ describe("storage/folder", function () {
         });
 
         it("serves the new bytes after an overwrite", async function () {
-          var source = join(tmp, "three.txt");
-          var gets = countGets(this.blog.id, "/a.txt");
+          const source = join(tmp, "three.txt");
+          const gets = countGets(this.blog.id, "/a.txt");
 
           await folder.write(this.blog.id, "/a.txt", "one");
           expect(
@@ -1807,8 +1818,8 @@ describe("storage/folder", function () {
         it("does not fill the cache with a file over the size limit", async function () {
           config.folder_cache.max_file_bytes = 2;
 
-          var before = filled();
-          var source = join(tmp, "big.txt");
+          const before = filled();
+          const source = join(tmp, "big.txt");
 
           await fs.writeFile(source, "too big");
           await folder.write(this.blog.id, "/big.txt", "too big");
@@ -1822,7 +1833,7 @@ describe("storage/folder", function () {
           expect(filled()).toEqual(before);
 
           // ensureLocal, which caches any size, downloads it
-          var gets = countGets(this.blog.id, "/big.txt");
+          const gets = countGets(this.blog.id, "/big.txt");
 
           expect(
             await fs.readFile(
@@ -1834,11 +1845,11 @@ describe("storage/folder", function () {
         });
 
         it("still writes when the cache fails, and the read downloads", async function () {
-          var full = Object.assign(new Error("no space left on device"), {
+          const full = Object.assign(new Error("no space left on device"), {
             code: "ENOSPC",
           });
-          var source = join(tmp, "moved.txt");
-          var put = spyOn(contentCache(), "put").and.callFake(() =>
+          const source = join(tmp, "moved.txt");
+          const put = spyOn(contentCache(), "put").and.callFake(() =>
             Promise.reject(full)
           );
 
@@ -1862,7 +1873,7 @@ describe("storage/folder", function () {
             sha1("moved")
           );
 
-          var gets = countGets(this.blog.id, "/a.txt");
+          const gets = countGets(this.blog.id, "/a.txt");
 
           expect(
             (await folder.read(this.blog.id, "/a.txt")).toString()
@@ -1877,25 +1888,25 @@ describe("storage/folder", function () {
         });
 
         it("caches nothing when the source changes after its upload", async function () {
-          var source = join(tmp, "source.txt");
-          var upload = s3.uploadFile;
+          const source = join(tmp, "source.txt");
+          const upload = s3.uploadFile;
 
           await fs.writeFile(source, "uploaded");
 
           // As if the source was rewritten while it was being uploaded
           spyOn(s3, "uploadFile").and.callFake(async function () {
-            var uploaded = await upload.apply(s3, arguments);
+            const uploaded = await upload.apply(s3, arguments);
             await fs.writeFile(source, "rewritten");
             return uploaded;
           });
 
-          var before = filled();
+          const before = filled();
 
           await folder.writeFrom(this.blog.id, "/a.txt", source);
 
           expect(filled()).toEqual(before);
 
-          var gets = countGets(this.blog.id, "/a.txt");
+          const gets = countGets(this.blog.id, "/a.txt");
 
           expect(
             (await folder.read(this.blog.id, "/a.txt")).toString()
@@ -1905,7 +1916,7 @@ describe("storage/folder", function () {
       });
 
       describe("when serving", function () {
-        var state = {};
+        const state = {};
 
         useServer(state);
 
@@ -1913,11 +1924,11 @@ describe("storage/folder", function () {
           await folder.write(state.blogID, "/a.txt", "hello");
           await forget(state.blogID);
 
-          var gets = countGets(state.blogID, "/a.txt");
-          var open = spyOn(s3, "open").and.callThrough();
+          const gets = countGets(state.blogID, "/a.txt");
+          const open = spyOn(s3, "open").and.callThrough();
 
-          var first = await fetch(state.origin + "/a.txt");
-          var second = await fetch(state.origin + "/a.txt", {
+          const first = await fetch(state.origin + "/a.txt");
+          const second = await fetch(state.origin + "/a.txt", {
             headers: { "If-None-Match": first.headers.get("etag") },
           });
 
@@ -1931,7 +1942,7 @@ describe("storage/folder", function () {
         it("serves a cached file with no extension as HTML, as S3 would", async function () {
           await folder.write(state.blogID, "/page", "<p>hello</p>");
 
-          var res = await fetch(state.origin + "/page");
+          const res = await fetch(state.origin + "/page");
 
           expect(await res.text()).toEqual("<p>hello</p>");
           expect(res.headers.get("content-type")).toMatch(/^text\/html/);
@@ -1942,8 +1953,8 @@ describe("storage/folder", function () {
 
           await folder.write(state.blogID, "/big.txt", "too big");
 
-          var open = spyOn(s3, "open").and.callThrough();
-          var res = await fetch(state.origin + "/big.txt");
+          const open = spyOn(s3, "open").and.callThrough();
+          const res = await fetch(state.origin + "/big.txt");
 
           expect(await res.text()).toEqual("too big");
           expect(open).toHaveBeenCalled();
@@ -1953,7 +1964,7 @@ describe("storage/folder", function () {
 
     describe("path and commit", function () {
       it("stages a tool's file in the tmp directory and uploads it on commit", async function () {
-        var place = await folder.path(this.blog.id, "/tool/out.txt");
+        const place = await folder.path(this.blog.id, "/tool/out.txt");
 
         expect(place.indexOf(config.tmp_directory)).toEqual(0);
 
@@ -1984,14 +1995,14 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/c.txt", "cc");
         await folder.mkdir(this.blog.id, "/empty");
 
-        var before = await collect(
+        const before = await collect(
           folder.walk(this.blog.id, "/", { directories: true })
         );
-        var record = await File.get(this.blog.id, "/a/b.txt");
+        const record = await File.get(this.blog.id, "/a/b.txt");
 
         await File.removeAll(this.blog.id);
 
-        var counts = await backend.rebuildIndex(this.blog.id, { hash: true });
+        const counts = await backend.rebuildIndex(this.blog.id, { hash: true });
 
         expect(counts).toEqual({ files: 2, dirs: 2, bytes: 7, skipped: [] });
         expect(
@@ -2028,7 +2039,7 @@ describe("storage/folder", function () {
         await folder.write(this.blog.id, "/two/a.txt", "2");
 
         // As a rebuild without hashing leaves them: same name, size and time
-        for (var path of ["/one/a.txt", "/two/a.txt"]) {
+        for (const path of ["/one/a.txt", "/two/a.txt"]) {
           await File.set(this.blog.id, path, {
             type: "file",
             size: 1,

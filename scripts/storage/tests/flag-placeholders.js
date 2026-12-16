@@ -1,6 +1,6 @@
 describe("scripts/storage/flag-placeholders", function () {
-  var folder = require("storage/folder");
-  var {
+  const folder = require("storage/folder");
+  const {
     unflaggedEmpty,
     incompleteReason,
     SKIPPED,

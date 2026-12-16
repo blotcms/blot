@@ -1,15 +1,15 @@
-var type = require("./type");
+const type = require("./type");
 
 function str(len) {
-  var res = "";
+  let res = "";
   while (res.length < len) res += " ";
   return res;
 }
 
 function printarr(arr, indent) {
-  for (var i = 0; i < arr.length; i++) {
-    var comma = i === arr.length - 1 ? "" : ",";
-    var variable = arr[i];
+  for (let i = 0; i < arr.length; i++) {
+    const comma = i === arr.length - 1 ? "" : ",";
+    const variable = arr[i];
 
     console.log(str(indent) + variable + comma, "(" + type(variable) + ") ");
   }
@@ -20,9 +20,9 @@ function print(obj, indent) {
 
   if (indent === 1) console.log("{");
 
-  for (var i in obj) {
-    var comma = i === Object.keys(obj).slice(-1)[0] ? "" : ",";
-    var variable = obj[i];
+  for (const i in obj) {
+    const comma = i === Object.keys(obj).slice(-1)[0] ? "" : ",";
+    let variable = obj[i];
 
     if (type(variable, "array")) {
       console.log(str(indent) + '"' + i + '": [');
@@ -73,7 +73,7 @@ function debug(param, is) {
 
   console.log("In summary object is:");
 
-  for (var i in is) {
+  for (const i in is) {
     if (param[i] === undefined) {
       console.log(
         '- missing key "' +
@@ -99,7 +99,7 @@ function debug(param, is) {
     }
   }
 
-  for (var x in param) {
+  for (const x in param) {
     if (!is[x]) {
       console.log('- has key "' + x + '" that is not specified in the model.');
       continue;
@@ -112,18 +112,18 @@ function debug(param, is) {
 
 function ensure(param, is, strictly, recursive) {
   if (type(is) === "array") {
-    for (var x in param) {
+    for (const x in param) {
       ensure(param[x], is[0]);
     }
 
     return { and: ensure };
   }
 
-  var deleted = [];
+  const deleted = [];
 
   if (type(is) === "object") {
     try {
-      for (var i in param) {
+      for (const i in param) {
         if (is[i]) {
           ensure(param[i], is[i], strictly, true);
         } else {
@@ -132,7 +132,7 @@ function ensure(param, is, strictly, recursive) {
         }
       }
 
-      if (strictly) for (var j in is) ensure(param[j], is[j], strictly, true);
+      if (strictly) for (const j in is) ensure(param[j], is[j], strictly, true);
     } catch (e) {
       if (!recursive) debug(param, is);
       throw e;

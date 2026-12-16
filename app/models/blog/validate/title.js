@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
+const ensure = require("helper/ensure");
 
-var TOO_LONG = "Choose a title under 70 characters";
+const TOO_LONG = "Choose a title under 70 characters";
 
 module.exports = async function validateTitle(blogID, title) {
   ensure(blogID, "string").and(title, "string");

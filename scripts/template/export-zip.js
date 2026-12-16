@@ -7,13 +7,13 @@
 // localEditing enabled, since its files already live in the blog's folder.
 // Status messages go to stderr so stdout stays a clean zip stream.
 
-var archiver = require("archiver");
+const archiver = require("archiver");
 // Blog.get rather than scripts/get/blog, which mints a dashboard login token
-var Blog = require("models/blog");
-var Template = require("models/template");
-var shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const Blog = require("models/blog");
+const Template = require("models/template");
+const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
 
-var LOCAL_EDITING_EXIT_CODE = 3;
+const LOCAL_EDITING_EXIT_CODE = 3;
 
 function fail(message, code) {
   console.error(message);
@@ -24,7 +24,7 @@ async function main() {
   if (!process.argv[2])
     fail("Pass a blog identifier (blog ID) as the first argument");
 
-  var blog;
+  let blog;
 
   try {
     blog = await Blog.get({ id: process.argv[2] });
@@ -36,7 +36,7 @@ async function main() {
 
   if (!blog.template) fail("Blog " + blog.id + " has no template");
 
-  var views, metadata;
+  let views, metadata;
 
   try {
     const result = await Template.getAllViews(blog.template);
@@ -53,8 +53,8 @@ async function main() {
     process.exit(LOCAL_EDITING_EXIT_CODE);
   }
 
-  var slug = metadata.slug;
-  var archive = archiver("zip");
+  const slug = metadata.slug;
+  const archive = archiver("zip");
 
   archive.on("error", function (err) {
     fail(err.message);
@@ -72,7 +72,7 @@ async function main() {
   });
 
   Object.keys(views).forEach(function (name) {
-    var view = views[name];
+    const view = views[name];
     if (!view || !view.name || !view.content) return;
     if (shouldIgnoreFile(view.name)) return;
     archive.append(view.content, { name: slug + "/" + view.name });

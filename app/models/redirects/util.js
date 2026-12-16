@@ -1,4 +1,4 @@
-var RE2 = require("re2");
+const RE2 = require("re2");
 
 function isRegex(string) {
   return (
@@ -34,8 +34,8 @@ function map(input, from, to) {
 }
 
 function matches(to, mappings) {
-  for (var i = 0; i < mappings.length; i++) {
-    var from = mappings[i].from;
+  for (let i = 0; i < mappings.length; i++) {
+    const from = mappings[i].from;
 
     if (from === to) {
       return true;

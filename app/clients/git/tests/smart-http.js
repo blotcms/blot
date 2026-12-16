@@ -5,10 +5,10 @@
 describe("git client smart HTTP reads", function () {
   require("./setup")({ clone: false, client: true, once: true });
 
-  var crypto = require("crypto");
-  var http = require("http");
-  var zlib = require("zlib");
-  var limiter = require("clients/git/limiter");
+  const crypto = require("crypto");
+  const http = require("http");
+  const zlib = require("zlib");
+  const limiter = require("clients/git/limiter");
 
   beforeAll(async function () {
     await this.local.commitFiles({ "/smart-http/one.txt": "One" });
@@ -30,14 +30,14 @@ describe("git client smart HTTP reads", function () {
   function request(ctx, method, path, options) {
     options = options || {};
 
-    var parsed = new URL(ctx.repoUrl);
-    var auth =
+    const parsed = new URL(ctx.repoUrl);
+    const auth =
       decodeURIComponent(parsed.username) +
       ":" +
       decodeURIComponent(parsed.password);
 
     return new Promise(function (resolve, reject) {
-      var req = http.request(
+      const req = http.request(
         {
           method: method,
           hostname: "127.0.0.1",
@@ -49,7 +49,7 @@ describe("git client smart HTTP reads", function () {
           ),
         },
         function (res) {
-          var chunks = [];
+          const chunks = [];
 
           res.on("data", function (chunk) {
             chunks.push(chunk);
@@ -81,7 +81,7 @@ describe("git client smart HTTP reads", function () {
 
   // A request for the commit and everything under it
   async function fetchRequest(ctx) {
-    var head = await ctx.local.remoteHead();
+    const head = await ctx.local.remoteHead();
 
     return (
       pktLine("want " + head + " ofs-delta\n") + "0000" + pktLine("done\n")
@@ -98,12 +98,12 @@ describe("git client smart HTTP reads", function () {
 
   describe("ref advertisement", function () {
     it("has the headers and body Blot's git server has always given", async function () {
-      var response = await request(
+      const response = await request(
         this,
         "GET",
         "/info/refs?service=git-upload-pack"
       );
-      var body = response.body.toString("latin1");
+      const body = response.body.toString("latin1");
 
       expect(response.status).toBe(200);
       expect(response.headers["content-type"]).toBe(
@@ -117,7 +117,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("is protocol version 0 even if the client asks for 2", async function () {
-      var response = await request(
+      const response = await request(
         this,
         "GET",
         "/info/refs?service=git-upload-pack",
@@ -125,7 +125,7 @@ describe("git client smart HTTP reads", function () {
           headers: { "Git-Protocol": "version=2" },
         }
       );
-      var body = response.body.toString("latin1");
+      const body = response.body.toString("latin1");
 
       expect(response.status).toBe(200);
       expect(body).not.toContain("version 2");
@@ -133,12 +133,12 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("offers only what the endpoint implements", async function () {
-      var response = await request(
+      const response = await request(
         this,
         "GET",
         "/info/refs?service=git-upload-pack"
       );
-      var capabilities = response.body
+      const capabilities = response.body
         .toString("latin1")
         .split("\u0000")[1]
         .split("\n")[0]
@@ -158,7 +158,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("accepts the service without its git- prefix", async function () {
-      var response = await request(
+      const response = await request(
         this,
         "GET",
         "/info/refs?service=upload-pack"
@@ -171,7 +171,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("answers a missing service with a 400", async function () {
-      var response = await request(this, "GET", "/info/refs");
+      const response = await request(this, "GET", "/info/refs");
 
       expect(response.status).toBe(400);
       expect(response.body.toString()).toBe("service parameter required");
@@ -180,7 +180,7 @@ describe("git client smart HTTP reads", function () {
 
   describe("upload-pack", function () {
     it("answers git's 0000 probe with an empty result", async function () {
-      var response = await upload(this, "0000");
+      const response = await upload(this, "0000");
 
       expect(response.status).toBe(200);
       expect(response.headers["content-type"]).toBe(
@@ -191,7 +191,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("answers git's 0000 probe for receive-pack too", async function () {
-      var response = await request(this, "POST", "/git-receive-pack", {
+      const response = await request(this, "POST", "/git-receive-pack", {
         body: "0000",
         headers: { "Content-Type": "application/x-git-receive-pack-request" },
       });
@@ -205,7 +205,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("sends a pack for a request", async function () {
-      var response = await upload(this, await fetchRequest(this));
+      const response = await upload(this, await fetchRequest(this));
 
       expect(response.status).toBe(200);
       expect(response.headers["content-type"]).toBe(
@@ -217,7 +217,7 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("accepts a gzipped request", async function () {
-      var response = await upload(
+      const response = await upload(
         this,
         zlib.gzipSync(await fetchRequest(this)),
         {
@@ -230,15 +230,15 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("ends a request with a corrupt gzip body, and carries on", async function () {
-      var uncaught = [];
-      var onUncaught = function (err) {
+      const uncaught = [];
+      const onUncaught = function (err) {
         uncaught.push(err);
       };
 
       process.on("uncaughtException", onUncaught);
 
       try {
-        var corrupt = zlib.gzipSync(await fetchRequest(this));
+        let corrupt = zlib.gzipSync(await fetchRequest(this));
 
         corrupt = Buffer.concat([
           corrupt.subarray(0, 10),
@@ -246,7 +246,7 @@ describe("git client smart HTTP reads", function () {
           corrupt.subarray(10),
         ]);
 
-        var response = await upload(this, corrupt, {
+        let response = await upload(this, corrupt, {
           "Content-Encoding": "gzip",
         });
 
@@ -272,8 +272,8 @@ describe("git client smart HTTP reads", function () {
     });
 
     it("answers other methods and services with a 405", async function () {
-      var put = await request(this, "PUT", "/git-upload-pack");
-      var unknown = await request(this, "POST", "/git-upload-pack?x=1", {
+      const put = await request(this, "PUT", "/git-upload-pack");
+      const unknown = await request(this, "POST", "/git-upload-pack?x=1", {
         body: "0000",
       });
 
@@ -284,7 +284,7 @@ describe("git client smart HTTP reads", function () {
 
   describe("a real client", function () {
     it("clones and fetches with protocol version 2 requested, which is answered with version 0", async function () {
-      var clone = await this.local.cloneAgain({
+      const clone = await this.local.cloneAgain({
         config: { "protocol.version": "2" },
       });
 
@@ -304,10 +304,12 @@ describe("git client smart HTTP reads", function () {
 
     // The store serves no shallow clones (served/reads.js)
     it("refuses a shallow clone", async function () {
-      var result = await this.local.cloneAgain({ args: ["--depth", "1"] }).then(
-        () => null,
-        (err) => err
-      );
+      const result = await this.local
+        .cloneAgain({ args: ["--depth", "1"] })
+        .then(
+          () => null,
+          (err) => err
+        );
 
       expect(result).not.toBe(null);
     });
@@ -315,7 +317,7 @@ describe("git client smart HTTP reads", function () {
 
   describe("a client which goes away", function () {
     it("gives its place in the interactive lane back", async function () {
-      var ctx = this;
+      const ctx = this;
 
       // A pack big enough that the store is still sending when we leave
       await ctx.local.write(
@@ -326,12 +328,12 @@ describe("git client smart HTTP reads", function () {
       await ctx.local.push();
       await ctx.local.waitForSync();
 
-      var parsed = new URL(ctx.repoUrl);
-      var auth =
+      const parsed = new URL(ctx.repoUrl);
+      const auth =
         decodeURIComponent(parsed.username) +
         ":" +
         decodeURIComponent(parsed.password);
-      var body = await fetchRequest(ctx);
+      const body = await fetchRequest(ctx);
 
       await new Promise(function (resolve) {
         var req = http.request(
@@ -361,7 +363,7 @@ describe("git client smart HTTP reads", function () {
         req.end(body);
       });
 
-      var deadline = Date.now() + 10 * 1000;
+      const deadline = Date.now() + 10 * 1000;
 
       while (limiter.stats().interactive.running && Date.now() < deadline) {
         await new Promise(function (resolve) {

@@ -1,11 +1,11 @@
 describe("internalLinks", function () {
-  var cheerio = require("cheerio");
-  var internalLinks = require("../internalLinks");
-  var BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
+  const cheerio = require("cheerio");
+  const internalLinks = require("../internalLinks");
+  const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
 
   beforeEach(function () {
     this.internalLinks = function (html, blogID) {
-      var $ = cheerio.load(
+      const $ = cheerio.load(
         html,
         {
           decodeEntities: false,
@@ -29,8 +29,8 @@ describe("internalLinks", function () {
   });
 
   it("recovers the original path from a link baked before #2695", function () {
-    var blogID = "blog_abc123";
-    var baked = `${BLOT_CDN_TOKEN}/folder/v-deadbeef/${blogID}/photo.jpg`;
+    const blogID = "blog_abc123";
+    const baked = `${BLOT_CDN_TOKEN}/folder/v-deadbeef/${blogID}/photo.jpg`;
 
     expect(this.internalLinks(`<a href="${baked}">Photo</a>`, blogID)).toEqual([
       "/photo.jpg",
@@ -55,8 +55,8 @@ describe("internalLinks", function () {
   });
 
   it("recovers the original path from a link baked by app/build/plugins/folderAssets", function () {
-    var blogID = "blog_abc123";
-    var baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/photo.jpg`;
+    const blogID = "blog_abc123";
+    const baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/photo.jpg`;
 
     expect(this.internalLinks(`<a href="${baked}">Photo</a>`, blogID)).toEqual([
       "/photo.jpg",
@@ -64,8 +64,8 @@ describe("internalLinks", function () {
   });
 
   it("normalizes fragments and query strings on a baked link", function () {
-    var blogID = "blog_abc123";
-    var baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/target?x=1#section`;
+    const blogID = "blog_abc123";
+    const baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/target?x=1#section`;
 
     expect(this.internalLinks(`<a href="${baked}">Target</a>`, blogID)).toEqual(
       ["/target"]
@@ -73,8 +73,8 @@ describe("internalLinks", function () {
   });
 
   it("decodes a baked link's path, keeping an encoded '#' in a file name", function () {
-    var blogID = "blog_abc123";
-    var baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/my%20post%231.txt?x=1#section`;
+    const blogID = "blog_abc123";
+    const baked = `${BLOT_CDN_TOKEN}/${blogID}/folder/v-deadbeef/my%20post%231.txt?x=1#section`;
 
     expect(this.internalLinks(`<a href="${baked}">Post</a>`, blogID)).toEqual([
       "/my post#1.txt",
@@ -82,7 +82,7 @@ describe("internalLinks", function () {
   });
 
   it("ignores a baked link when no blogID is provided", function () {
-    var baked = `${BLOT_CDN_TOKEN}/blog_abc123/folder/v-deadbeef/photo.jpg`;
+    const baked = `${BLOT_CDN_TOKEN}/blog_abc123/folder/v-deadbeef/photo.jpg`;
 
     expect(this.internalLinks(`<a href="${baked}">Photo</a>`)).toEqual([]);
   });

@@ -6,8 +6,8 @@
 // them. Steps are matched by their data-step name, remembered per page path
 // or per the list's data-steps-key.
 
-var PREFIX = "steps-progress:";
-var STAGGER = 0.12; // seconds between steps that finish together
+const PREFIX = "steps-progress:";
+const STAGGER = 0.12; // seconds between steps that finish together
 
 function keyFor(list) {
   return PREFIX + (list.getAttribute("data-steps-key") || location.pathname);
@@ -30,30 +30,30 @@ function write(key, value) {
 }
 
 // What each list's steps were the last time this page showed them, by key
-var known = {};
+const known = {};
 
 function update() {
-  var lists = document.querySelectorAll(".steps-progress");
+  const lists = document.querySelectorAll(".steps-progress");
   // Lists that share a key (several on one page path) are remembered
   // together: each one's steps read and write the same record
-  var before = {};
-  var next = {};
+  const before = {};
+  const next = {};
 
-  for (var l = 0; l < lists.length; l++) {
-    var key = keyFor(lists[l]);
+  for (let l = 0; l < lists.length; l++) {
+    const key = keyFor(lists[l]);
     if (!(key in before)) {
       before[key] = key in known ? known[key] : read(key);
       next[key] = {};
     }
 
-    var steps = lists[l].querySelectorAll(":scope > ol > li[data-step]");
-    var delay = 0;
+    const steps = lists[l].querySelectorAll(":scope > ol > li[data-step]");
+    let delay = 0;
 
-    for (var i = 0; i < steps.length; i++) {
-      var step = steps[i];
-      var name = step.getAttribute("data-step");
-      var done = step.classList.contains("done");
-      var was = before[key];
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      const name = step.getAttribute("data-step");
+      const done = step.classList.contains("done");
+      const was = before[key];
       next[key][name] = done;
 
       if (done && was && was[name] === false) {
@@ -64,7 +64,7 @@ function update() {
     }
   }
 
-  for (var k in next) {
+  for (const k in next) {
     known[k] = next[k];
     write(k, next[k]);
   }
@@ -75,11 +75,11 @@ function start() {
 
   // sync_status.js swaps the children of .live-updates on each re-render,
   // which can bring a checklist in that the page didn't load with
-  var live = document.querySelector(".live-updates");
+  const live = document.querySelector(".live-updates");
   if (!live || !window.MutationObserver) return;
 
   new MutationObserver(function (records) {
-    for (var i = 0; i < records.length; i++)
+    for (let i = 0; i < records.length; i++)
       if (records[i].type === "childList" && records[i].target === live)
         return update();
   }).observe(live, { childList: true });

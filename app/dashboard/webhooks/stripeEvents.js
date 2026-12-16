@@ -8,15 +8,15 @@
 // deploy, say) is handled when Stripe retries it, and release() drops it
 // at once when the handler fails, for the same reason.
 
-var client = require("models/client");
+const client = require("models/client");
 
-var PREFIX = "stripe:webhook:event:";
+const PREFIX = "stripe:webhook:event:";
 
 // Longer than any handler takes
-var CLAIM_SECONDS = 5 * 60;
+const CLAIM_SECONDS = 5 * 60;
 
 // Longer than Stripe retries an event for (3 days)
-var DONE_SECONDS = 7 * 24 * 60 * 60;
+const DONE_SECONDS = 7 * 24 * 60 * 60;
 
 function key(id) {
   return PREFIX + id;
@@ -28,7 +28,7 @@ function key(id) {
 async function claim(id) {
   if (!id) return true;
 
-  var result = await client.set(key(id), "handling", {
+  const result = await client.set(key(id), "handling", {
     NX: true,
     EX: CLAIM_SECONDS,
   });

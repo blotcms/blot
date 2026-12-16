@@ -57,7 +57,7 @@ module.exports = async function (blog, path) {
           }
         );
 
-        let entry = resolveDisplayedEntry({
+        const entry = resolveDisplayedEntry({
           path,
           ownEntry,
           aggregatedEntry,
@@ -66,7 +66,7 @@ module.exports = async function (blog, path) {
 
         const entryLookupPath = entry ? entry.path : path;
 
-        let ignored = {};
+        const ignored = {};
 
         if (!entry) {
           if (path.toLowerCase().indexOf("/templates/") === 0) {
@@ -336,7 +336,7 @@ function normalizeExtension(path) {
     extension = "jpg";
   }
 
-  let res = { category: {} };
+  const res = { category: {} };
 
   res.category[
     Object.keys(CATEGORIES).find((category) => {

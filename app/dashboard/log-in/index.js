@@ -1,23 +1,23 @@
-var Express = require("express");
-var safeThen = require("./safeThen");
+const Express = require("express");
+const safeThen = require("./safeThen");
 
-var blockCrawlers = require("./blockCrawlers");
-var checkToken = require("./checkToken");
-var checkReset = require("./checkReset");
-var checkEmail = require("./checkEmail");
-var checkPassword = require("./checkPassword");
-var checkTotp = require("./checkTotp");
-var rateLimitTotp = require("./rateLimitTotp");
-var pendingTotp = require("./pendingTotp");
-var errorHandler = require("./errorHandler");
-var { redisUnavailableHandler } = require("helper/redisUnavailable");
-var redirect = require("./redirect");
+const blockCrawlers = require("./blockCrawlers");
+const checkToken = require("./checkToken");
+const checkReset = require("./checkReset");
+const checkEmail = require("./checkEmail");
+const checkPassword = require("./checkPassword");
+const checkTotp = require("./checkTotp");
+const rateLimitTotp = require("./rateLimitTotp");
+const pendingTotp = require("./pendingTotp");
+const errorHandler = require("./errorHandler");
+const { redisUnavailableHandler } = require("helper/redisUnavailable");
+const redirect = require("./redirect");
 
-var form = new Express.Router();
+const form = new Express.Router();
 
 // Used to give context to the user when not logged in.
 // E.g. please log in to access the Services page
-var DASHBOARD_PAGE_DESCRIPTION = {
+const DASHBOARD_PAGE_DESCRIPTION = {
   "/questions/ask": "ask a question",
   "/settings/urls/redirects": "set up redirects on your dashboard",
   "/settings/404s": "view 404s on your dashboard",
@@ -32,7 +32,7 @@ form.use(function (req, res, next) {
   // Send logged-in users to the dashboard unless we're using
   // a one-time log-in link
   if (req.session && req.session.uid && !req.query.token) {
-    var then = safeThen(req.query.then || (req.body && req.body.then));
+    const then = safeThen(req.query.then || (req.body && req.body.then));
     return res.redirect(then);
   }
 

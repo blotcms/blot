@@ -1,5 +1,5 @@
-var defaultPlugins = require("build/plugins").defaultList;
-var _ = require("lodash");
+const defaultPlugins = require("build/plugins").defaultList;
+const _ = require("lodash");
 
 module.exports = {
   client: "",

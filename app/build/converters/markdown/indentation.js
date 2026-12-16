@@ -21,33 +21,33 @@
 
 // This function will not remove the indents for pre
 // formatted text <pre> since pandoc will leave those.
-var cheerio = require("cheerio");
-var $ = cheerio.load("", null, false);
+const cheerio = require("cheerio");
+const $ = cheerio.load("", null, false);
 
 function indentation(text) {
   // Ensure the text contains the ingredients
   // needed for a complete HTML tag! (<,>,/)
   if (!/<|>|\//.test(text)) return text;
 
-  var before = text;
-  var lines = text.split("\n");
-  var totalLines = lines.length;
+  const before = text;
+  const lines = text.split("\n");
+  const totalLines = lines.length;
 
   // Tag names already known to have no closing tag from some line onwards.
   // The closing-tag search below always runs to the end of the text, so
   // once it fails for a name it fails for every later line too. Without
   // this, many unclosed tags (<img>, <br>, <p>...) make the pass quadratic.
-  var unclosed = {};
+  const unclosed = {};
 
-  for (var i = 0; i < totalLines; i++) {
-    var line = lines[i];
-    var closingIndex = null;
-    var name = firstTag(line);
+  for (let i = 0; i < totalLines; i++) {
+    const line = lines[i];
+    let closingIndex = null;
+    const name = firstTag(line);
 
     if (leadingWhitespace(line)) continue;
 
     if (hasPreTag(line)) {
-      for (var l = i + 1; l < totalLines; l++) {
+      for (let l = i + 1; l < totalLines; l++) {
         if (hasPreTag(lines[l])) {
           i = l;
           break;
@@ -59,7 +59,7 @@ function indentation(text) {
 
     if (!name || unclosed[name] === true) continue;
 
-    for (var x = i; x < totalLines; x++) {
+    for (let x = i; x < totalLines; x++) {
       if (hasClosingTag(lines[x], name)) {
         closingIndex = x;
         break;
@@ -85,11 +85,11 @@ function indentation(text) {
 // inside code: fenced code blocks and <pre> elements keep their indentation,
 // since it is part of the code (a Python block inside <details>, say).
 function trimRange(lines, start, end) {
-  var fence = null;
-  var inPre = false;
+  let fence = null;
+  let inPre = false;
 
-  for (var y = start; y <= end; y++) {
-    var line = lines[y];
+  for (let y = start; y <= end; y++) {
+    const line = lines[y];
 
     if (fence) {
       lines[y] = removeIndent(line, fence.indent);
@@ -102,7 +102,7 @@ function trimRange(lines, start, end) {
       continue;
     }
 
-    var opened = opensFence(line);
+    const opened = opensFence(line);
 
     if (opened) {
       fence = opened;
@@ -122,13 +122,13 @@ function trimRange(lines, start, end) {
 var FENCE = /^([ \t]*)(`{3,}|~{3,})/;
 
 function opensFence(line) {
-  var m = FENCE.exec(line);
+  const m = FENCE.exec(line);
   if (!m) return null;
   return { indent: m[1].length, char: m[2][0], length: m[2].length };
 }
 
 function closesFence(line, fence) {
-  var m = FENCE.exec(line);
+  const m = FENCE.exec(line);
   return (
     !!m &&
     m[2][0] === fence.char &&
@@ -138,7 +138,7 @@ function closesFence(line, fence) {
 }
 
 function removeIndent(line, indent) {
-  var n = 0;
+  let n = 0;
   while (n < indent && (line[n] === " " || line[n] === "\t")) n++;
   return line.slice(n);
 }
@@ -148,8 +148,8 @@ var PRE_CLOSE = /<\/pre\s*>/i;
 
 // True when the line opens a <pre> element that is still open at its end
 function opensPre(line) {
-  var lastOpen = -1;
-  var m;
+  let lastOpen = -1;
+  let m;
 
   PRE_OPEN.lastIndex = 0;
   while ((m = PRE_OPEN.exec(line))) lastOpen = m.index;
@@ -190,9 +190,9 @@ function firstTag(str) {
   if (str[0] !== "<" || !(str.indexOf(">") > 0)) return false;
 
   // Parsing every tag line with cheerio is the dominant cost of this pass
-  var m = SIMPLE_TAG.exec(str);
+  const m = SIMPLE_TAG.exec(str);
   if (m) {
-    var simple = m[1].toLowerCase();
+    const simple = m[1].toLowerCase();
     if (SIMPLE.has(simple)) return simple;
   }
 

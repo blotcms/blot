@@ -3,12 +3,12 @@
 // gives the image
 async function render($, options = {}) {
   $("img").each(function () {
-    var altText =
+    const altText =
       options.caption || $(this).attr("title") || $(this).attr("alt");
 
     if (!altText) return;
 
-    var ignore;
+    let ignore;
 
     if ($(this).hasClass("emoji")) return;
 

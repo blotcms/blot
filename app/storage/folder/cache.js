@@ -1,10 +1,10 @@
-var config = require("config");
-var fs = require("fs-extra");
+const config = require("config");
+const fs = require("fs-extra");
 // statfs is looked up on the module object when called, so specs can fake a full disk
-var fsPromises = require("fs").promises;
-var crypto = require("crypto");
-var { pipeline } = require("stream/promises");
-var { join, dirname, basename, extname } = require("path");
+const fsPromises = require("fs").promises;
+const crypto = require("crypto");
+const { pipeline } = require("stream/promises");
+const { join, dirname, basename, extname } = require("path");
 
 // The content cache of the S3 backend (./s3.js): the bytes of blog files it
 // has read, on the host's instance store, so a second read of the same file
@@ -73,34 +73,34 @@ var { join, dirname, basename, extname } = require("path");
 function noop() {}
 
 // Entries used this recently are never evicted, by any process
-var GRACE_MS = 60 * 1000;
+const GRACE_MS = 60 * 1000;
 
 // How often the directory is rescanned and the disk checked for room
-var CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 // A temporary file older than this was abandoned by a process which died; a
 // younger one may be another process's download in progress
-var ABANDONED_MS = 60 * 60 * 1000;
+const ABANDONED_MS = 60 * 60 * 1000;
 
-var ID = /^[0-9a-f]{40}$/;
+const ID = /^[0-9a-f]{40}$/;
 
 // The bytes S3 sent are not the ones the index describes: the index is behind
 // a write (it is updated after S3, see ./s3.js), or the object was replaced
 // outside the app. Nothing is cached; callers read S3 directly or retry.
 function changed(message) {
-  var err = new Error(message);
+  const err = new Error(message);
   err.code = "ECHANGED";
   return err;
 }
 
 // The disk refuses a name over 255 bytes, which a file in the bucket can have
-var NAME_MAX_BYTES = 255;
-var EXTENSION_MAX_BYTES = 32;
+const NAME_MAX_BYTES = 255;
+const EXTENSION_MAX_BYTES = 32;
 
 function localName(path) {
-  var name = basename(path);
+  const name = basename(path);
   if (Buffer.byteLength(name) <= NAME_MAX_BYTES) return name;
-  var extension = extname(name);
+  let extension = extname(name);
   if (Buffer.byteLength(extension) > EXTENSION_MAX_BYTES) extension = "";
   return "file" + extension;
 }
@@ -119,30 +119,30 @@ function idOf(path, version) {
 //   checkIntervalMs see CHECK_INTERVAL_MS; 0 for no periodic check
 //   minFreePercent  evict when the disk has less free than this
 function createCache(options) {
-  var dir = options.dir;
-  var maxBytes = options.maxBytes;
-  var graceMs = options.graceMs === undefined ? GRACE_MS : options.graceMs;
-  var checkIntervalMs =
+  const dir = options.dir;
+  const maxBytes = options.maxBytes;
+  const graceMs = options.graceMs === undefined ? GRACE_MS : options.graceMs;
+  const checkIntervalMs =
     options.checkIntervalMs === undefined
       ? CHECK_INTERVAL_MS
       : options.checkIntervalMs;
-  var minFreePercent = options.minFreePercent || 0;
+  const minFreePercent = options.minFreePercent || 0;
 
   if (!dir || !(maxBytes >= 0))
     throw new Error("storage/folder cache needs a dir and a maxBytes");
 
-  var blogsDir = join(dir, "blogs");
-  var tmpDir = join(dir, "tmp");
+  const blogsDir = join(dir, "blogs");
+  const tmpDir = join(dir, "tmp");
 
   // "{blogID}/{id}" -> { file, size, used, pins }. Map order is recency:
   // the first is the least recently used.
-  var entries = new Map();
-  var entryBytes = 0;
-  var writingBytes = 0;
-  var downloads = new Map();
+  let entries = new Map();
+  let entryBytes = 0;
+  let writingBytes = 0;
+  const downloads = new Map();
   // name -> the promise of an eviction deleting it
-  var removing = new Map();
-  var counters = {
+  const removing = new Map();
+  const counters = {
     hits: 0,
     misses: 0,
     evictions: 0,
@@ -150,13 +150,13 @@ function createCache(options) {
     changed: 0,
     filled: 0,
   };
-  var timer = null;
-  var checking = null;
+  let timer = null;
+  let checking = null;
   // While a scan runs: the names evicted since it started, which its listing
   // may still show
-  var evictedDuringScan = null;
+  let evictedDuringScan = null;
   // Heartbeats of the entries use() is holding
-  var heartbeats = new Set();
+  const heartbeats = new Set();
 
   function add(name, entry) {
     forget(name);
@@ -165,14 +165,14 @@ function createCache(options) {
   }
 
   function forget(name) {
-    var entry = entries.get(name);
+    const entry = entries.get(name);
     if (!entry) return;
     entries.delete(name);
     entryBytes -= entry.size;
   }
 
   function locate(spec) {
-    var id = idOf(spec.path, spec.version);
+    const id = idOf(spec.path, spec.version);
 
     return {
       name: spec.blogID + "/" + id,
@@ -183,7 +183,7 @@ function createCache(options) {
   // Marks an entry used now, on disk too so other processes and the next
   // scan see it. Fails with ENOENT if another process evicted it.
   async function touch(name, entry) {
-    var now = new Date();
+    const now = new Date();
 
     await fs.utimes(entry.file, now, now);
 
@@ -197,16 +197,16 @@ function createCache(options) {
   // The entry for spec if it is on disk, here or put there by another
   // process, marked used and, with pin, pinned
   async function lookup(spec, pin) {
-    var { name, file } = locate(spec);
+    const { name, file } = locate(spec);
 
     // Being evicted: it will be gone in a moment
     if (removing.has(name)) await removing.get(name);
 
-    var entry = entries.get(name);
+    let entry = entries.get(name);
 
     if (!entry) {
       try {
-        var stat = await fs.stat(file);
+        const stat = await fs.stat(file);
         if (stat.size !== spec.size) return null;
         entry = entries.get(name) || {
           file: file,
@@ -249,14 +249,14 @@ function createCache(options) {
   // so two callers never pick the same entries, then checks each on disk: an
   // entry another process used within the grace period is kept.
   async function evict(needed, bytes) {
-    var now = Date.now();
-    var short =
+    const now = Date.now();
+    let short =
       bytes === undefined
         ? entryBytes + writingBytes + needed - maxBytes
         : bytes;
-    var doomed = [];
+    const doomed = [];
 
-    for (var [name, entry] of entries) {
+    for (const [name, entry] of entries) {
       if (short <= 0) break;
       if (!evictable(entry, now)) continue;
       doomed.push([name, entry]);
@@ -269,7 +269,7 @@ function createCache(options) {
 
     await Promise.all(
       doomed.map(function ([name, entry]) {
-        var removal = removeEntry(name, entry, now).finally(function () {
+        const removal = removeEntry(name, entry, now).finally(function () {
           removing.delete(name);
         });
 
@@ -281,7 +281,7 @@ function createCache(options) {
 
   async function removeEntry(name, entry, now) {
     try {
-      var stat = await fs.stat(entry.file);
+      const stat = await fs.stat(entry.file);
 
       if (recent(stat.mtimeMs, now)) {
         entry.used = stat.mtimeMs;
@@ -305,9 +305,9 @@ function createCache(options) {
   // fetched: open() reads S3, so its bytes count as fetched and a mismatch as
   // S3 holding a version the index does not have
   async function download(spec, open, file, fetched) {
-    var temporary = join(tmpDir, crypto.randomBytes(12).toString("hex"));
-    var hash = crypto.createHash("sha1");
-    var bytes = 0;
+    const temporary = join(tmpDir, crypto.randomBytes(12).toString("hex"));
+    const hash = crypto.createHash("sha1");
+    let bytes = 0;
 
     writingBytes += spec.size;
 
@@ -315,12 +315,12 @@ function createCache(options) {
       await evict(0);
       await fs.ensureDir(tmpDir);
 
-      var body = await open();
+      const body = await open();
 
       await pipeline(
         body,
         async function* (source) {
-          for await (var chunk of source) {
+          for await (const chunk of source) {
             hash.update(chunk);
             bytes += chunk.length;
             yield chunk;
@@ -346,7 +346,7 @@ function createCache(options) {
 
       // An empty entry directory may be removed by another process's scan
       // between the two calls below, so the rename is tried twice
-      for (var attempt = 0; ; attempt++) {
+      for (let attempt = 0; ; attempt++) {
         try {
           await fs.ensureDir(dirname(file));
           await fs.rename(temporary, file);
@@ -371,7 +371,7 @@ function createCache(options) {
   //            so a caller learns what happened to its own read (the
   //            counters are shared by every concurrent one)
   async function get(spec, open, pin, outcome) {
-    var entry = await lookup(spec, pin);
+    let entry = await lookup(spec, pin);
 
     if (entry) {
       counters.hits++;
@@ -394,10 +394,10 @@ function createCache(options) {
   // does not inherit that fill's failure, since a put's source is the
   // writer's own copy and is optional: it fills the entry itself instead.
   async function fill(spec, open, fetched) {
-    var { name, file } = locate(spec);
+    const { name, file } = locate(spec);
 
     if (!downloads.has(name)) {
-      var fetching = download(spec, open, file, fetched).finally(function () {
+      const fetching = download(spec, open, file, fetched).finally(function () {
         if (downloads.get(name) === current) downloads.delete(name);
       });
       var current = { promise: fetching, fetched: fetched };
@@ -405,7 +405,7 @@ function createCache(options) {
       downloads.set(name, current);
     }
 
-    var joined = downloads.get(name);
+    const joined = downloads.get(name);
 
     try {
       await joined.promise;
@@ -415,8 +415,8 @@ function createCache(options) {
       return fill(spec, open, fetched);
     }
 
-    var now = Date.now();
-    var entry = entries.get(name);
+    const now = Date.now();
+    let entry = entries.get(name);
 
     if (entry) entry.used = now;
     else
@@ -441,10 +441,10 @@ function createCache(options) {
   function hold(name, file) {
     if (!(graceMs > 0)) return null;
 
-    var beat = setInterval(
+    const beat = setInterval(
       function () {
-        var entry = entries.get(name);
-        var now = new Date();
+        const entry = entries.get(name);
+        const now = new Date();
 
         if (entry && entry.file === file) entry.used = now.getTime();
 
@@ -471,24 +471,24 @@ function createCache(options) {
   // evicted, here or by any other process using the directory, until the
   // promise fn returns has settled
   async function use(spec, open, fn, outcome) {
-    var file = await get(spec, open, true, outcome);
-    var { name } = locate(spec);
-    var heartbeat = hold(name, file);
+    const file = await get(spec, open, true, outcome);
+    const { name } = locate(spec);
+    const heartbeat = hold(name, file);
 
     try {
       return await fn(file);
     } finally {
       release(heartbeat);
-      var entry = entries.get(name);
+      const entry = entries.get(name);
       if (entry && entry.file === file && entry.pins > 0) entry.pins--;
     }
   }
 
   // Forgets every entry of a blog and deletes them
   async function removeBlog(blogID) {
-    var prefix = blogID + "/";
+    const prefix = blogID + "/";
 
-    for (var name of Array.from(entries.keys())) {
+    for (const name of Array.from(entries.keys())) {
       if (name.indexOf(prefix) === 0) forget(name);
     }
 
@@ -498,25 +498,25 @@ function createCache(options) {
   // Rebuilds the recency list from the directory, keeping what this process
   // learned since the scan started, and clears what dead processes left
   async function scan() {
-    var started = Date.now();
-    var found = [];
+    const started = Date.now();
+    let found = [];
 
     evictedDuringScan = new Set();
 
     await fs.ensureDir(blogsDir);
 
-    for (var temporary of await readdir(tmpDir)) {
-      var stat = await fs.stat(join(tmpDir, temporary)).catch(noop);
+    for (const temporary of await readdir(tmpDir)) {
+      const stat = await fs.stat(join(tmpDir, temporary)).catch(noop);
       if (stat && started - stat.mtimeMs > ABANDONED_MS)
         await fs.remove(join(tmpDir, temporary)).catch(noop);
     }
 
-    for (var blogID of await readdir(blogsDir)) {
-      for (var id of await readdir(join(blogsDir, blogID))) {
-        var entryDir = join(blogsDir, blogID, id);
-        var names = ID.test(id) ? await readdir(entryDir) : [];
-        var file = names.length === 1 ? join(entryDir, names[0]) : null;
-        var info = file && (await fs.stat(file).catch(noop));
+    for (const blogID of await readdir(blogsDir)) {
+      for (const id of await readdir(join(blogsDir, blogID))) {
+        const entryDir = join(blogsDir, blogID, id);
+        const names = ID.test(id) ? await readdir(entryDir) : [];
+        const file = names.length === 1 ? join(entryDir, names[0]) : null;
+        const info = file && (await fs.stat(file).catch(noop));
 
         if (info && info.isFile()) {
           found.push({
@@ -528,14 +528,14 @@ function createCache(options) {
 
         // Not an entry: something half made or foreign. Left alone while it
         // may be another process's rename in progress.
-        var dirStat = await fs.stat(entryDir).catch(noop);
+        const dirStat = await fs.stat(entryDir).catch(noop);
         if (dirStat && started - dirStat.mtimeMs > ABANDONED_MS)
           await fs.remove(entryDir).catch(noop);
       }
     }
 
-    var previous = entries;
-    var evicted = evictedDuringScan;
+    const previous = entries;
+    const evicted = evictedDuringScan;
 
     evictedDuringScan = null;
 
@@ -546,7 +546,7 @@ function createCache(options) {
     });
 
     found.forEach(function (item) {
-      var known = previous.get(item.name);
+      const known = previous.get(item.name);
       if (known && known.file === item.entry.file) {
         known.used = Math.max(known.used, item.entry.used);
         known.size = item.entry.size;
@@ -555,8 +555,8 @@ function createCache(options) {
     });
 
     // Entries added here while the scan ran may have been missed by it
-    var seen = new Set(found.map((item) => item.name));
-    for (var [name, entry] of previous) {
+    const seen = new Set(found.map((item) => item.name));
+    for (const [name, entry] of previous) {
       if (!seen.has(name) && (entry.pins || entry.used >= started))
         found.push({ name: name, entry: entry });
     }
@@ -585,8 +585,8 @@ function createCache(options) {
   async function diskShortfall() {
     if (!minFreePercent) return 0;
 
-    var disk = await fsPromises.statfs(dir);
-    var wanted = (disk.blocks * minFreePercent) / 100;
+    const disk = await fsPromises.statfs(dir);
+    const wanted = (disk.blocks * minFreePercent) / 100;
 
     return disk.bavail < wanted
       ? Math.ceil((wanted - disk.bavail) * disk.bsize)
@@ -602,7 +602,7 @@ function createCache(options) {
         await scan();
         await evict(0);
 
-        var shortfall = await diskShortfall();
+        const shortfall = await diskShortfall();
 
         if (shortfall > 0) await evict(0, shortfall);
       })().finally(function () {
@@ -613,7 +613,7 @@ function createCache(options) {
     return checking;
   }
 
-  var ready = check().catch(function (err) {
+  const ready = check().catch(function (err) {
     console.error("storage/folder cache: could not scan " + dir, err);
   });
 
@@ -657,7 +657,7 @@ function createCache(options) {
   };
 }
 
-var shared = null;
+let shared = null;
 
 // The host's cache, configured by config.folder_cache, made on first use
 function cache() {

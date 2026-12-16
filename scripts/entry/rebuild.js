@@ -1,6 +1,6 @@
-var get = require("../get/entry");
-var establishSyncLock = require("sync/establishSyncLock");
-var wipeCaches = require("./wipe-image-and-thumbnail-cache");
+const get = require("../get/entry");
+const establishSyncLock = require("sync/establishSyncLock");
+const wipeCaches = require("./wipe-image-and-thumbnail-cache");
 
 if (!process.argv[2]) {
   console.log(
@@ -15,7 +15,7 @@ async function rebuild(url) {
 
   const { blog, entry } = await get(url);
 
-  var path;
+  let path;
 
   if (entry) {
     path = entry.path;

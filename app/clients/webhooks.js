@@ -255,7 +255,7 @@ function listen({ host }) {
     if (parsed.chunk !== undefined) {
       // Handle chunked data on the client
       const requestId = parsed.requestId; // Ensure each request has a unique ID
-      let requestState = pendingRequests.get(requestId);
+      const requestState = pendingRequests.get(requestId);
 
       if (!requestState) {
         console.error(

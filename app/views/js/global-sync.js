@@ -6,15 +6,15 @@
 // that stream opens it reads the stored status too, since a sync can finish
 // before the stream is connected.
 
-var ReconnectingEventSource = require("./reconnecting-event-source.js");
+const ReconnectingEventSource = require("./reconnecting-event-source.js");
 
-var summarise = require("./sync-summarise.js");
-var syncProgress = require("./sync-progress.js");
-var announce = require("./announce.js");
+const summarise = require("./sync-summarise.js");
+const syncProgress = require("./sync-progress.js");
+const announce = require("./announce.js");
 
 // Screen readers hear the sync change state (started, done, failed), not
 // every progress message, through the page's one announcer
-var STATE_ANNOUNCEMENTS = {
+const STATE_ANNOUNCEMENTS = {
   syncing: "Syncing your folder",
   synced: "Folder synced",
   error: "Sync failed",
@@ -29,27 +29,27 @@ function announceState(el, state) {
 // (js/site-settings-autosubmit.js): "Saving…", then "Saved" or "Not saved",
 // then the pill goes back to the sync status, or to a rebuild the save
 // started. Screen readers hear the save from that script, so not here.
-var SAVE_STATES = {
+const SAVE_STATES = {
   saving: { state: "syncing", text: "Saving…" },
   saved: { state: "synced", text: "Saved" },
   error: { state: "error", text: "Not saved" },
 };
-var SAVE_SHOWN_MS = { saved: 2000, error: 4000 };
-var beforeSave = null;
-var saveTimer = null;
+const SAVE_SHOWN_MS = { saved: 2000, error: 4000 };
+let beforeSave = null;
+let saveTimer = null;
 // Whether a sync message or progress came in while the save showed, to be
 // applied after it
-var held = false;
+let held = false;
 
 // What the pill shows is the last status message and the sync's progress
 // together (js/sync-summarise.js); the server rendered both into the pill
-var message = "";
-var progress = null;
+let message = "";
+let progress = null;
 
 function showSave(el, name) {
-  var show = SAVE_STATES[name];
-  var label = el.querySelector(".global-sync__label");
-  var count = el.querySelector(".global-sync__count");
+  const show = SAVE_STATES[name];
+  const label = el.querySelector(".global-sync__label");
+  const count = el.querySelector(".global-sync__count");
   if (!show || !label) return;
 
   if (!beforeSave) {
@@ -88,8 +88,8 @@ function restoreSync(el) {
     render(el);
     return;
   }
-  var label = el.querySelector(".global-sync__label");
-  var count = el.querySelector(".global-sync__count");
+  const label = el.querySelector(".global-sync__label");
+  const count = el.querySelector(".global-sync__count");
   el.className = beforeSave.className;
   el.title = beforeSave.title;
   if (label) label.textContent = beforeSave.label;
@@ -100,7 +100,7 @@ function restoreSync(el) {
 }
 
 function render(el) {
-  var summary = summarise(message, progress);
+  const summary = summarise(message, progress);
 
   // While a save shows, only a sync in progress (a rebuild the save started)
   // replaces it; anything else waits until it ends
@@ -113,8 +113,8 @@ function render(el) {
   held = false;
 
   announceState(el, summary.state);
-  var label = el.querySelector(".global-sync__label");
-  var count = el.querySelector(".global-sync__count");
+  const label = el.querySelector(".global-sync__label");
+  const count = el.querySelector(".global-sync__count");
 
   el.classList.remove("is-synced", "is-syncing", "is-error", "is-off");
   el.classList.add("is-" + summary.state);
@@ -126,7 +126,7 @@ function render(el) {
   }
   el.setAttribute("data-state", summary.state);
   el.title = summary.title || summary.label;
-  var text = summary.text || summary.label;
+  const text = summary.text || summary.label;
   if (label && label.textContent !== text) label.textContent = text;
   if (count && count.textContent !== (summary.count || "")) {
     count.textContent = summary.count || "";
@@ -136,7 +136,7 @@ function render(el) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  var el = document.querySelector(".global-sync");
+  const el = document.querySelector(".global-sync");
   if (!el) return;
 
   document.addEventListener("blot:settings-save", function (event) {
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function () {
   )
     return;
 
-  var stream = null;
+  let stream = null;
 
   // Shows the latest message and progress; closes this page's own stream
   // once the site is synced again, which a count still going keeps open
@@ -167,13 +167,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // The stored status, e.g. after a save started a rebuild
   function check() {
-    var xhr = new XMLHttpRequest();
+    const xhr = new XMLHttpRequest();
     xhr.open("GET", el.getAttribute("data-sync-summary-url"));
     xhr.setRequestHeader("Accept", "application/json");
     xhr.onload = function () {
       try {
         if (xhr.status === 200) {
-          var data = JSON.parse(xhr.responseText);
+          const data = JSON.parse(xhr.responseText);
           // The stored progress too: a message missed while the stream was
           // down would leave a count up, or hide one that is running
           message = data.message || "Synced";

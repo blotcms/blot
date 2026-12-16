@@ -6,13 +6,13 @@
 //
 // Not a spec: the runner loads this file, finds no specs and moves on, and
 // CI's planner leaves it out (scripts/tests/ci/plan.js, declaresSpecs).
-var http = require("http");
+const http = require("http");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // PayPal retries a failed payment five days later (PayPal docs, payment
 // failure retries)
-var RETRY_AFTER_MS = 5 * DAY_MS;
+const RETRY_AFTER_MS = 5 * DAY_MS;
 
 function iso(ms) {
   return new Date(ms).toISOString();
@@ -45,16 +45,16 @@ function statusInvalid(sub) {
 module.exports = function fakePaypal(options) {
   options = options || {};
 
-  var subscriptions = new Map();
-  var requestLog = [];
+  const subscriptions = new Map();
+  const requestLog = [];
   // Responses already given, by method, path and PayPal-Request-Id
-  var replies = new Map();
-  var server = null;
+  const replies = new Map();
+  let server = null;
 
   // What GET returns for the subscription. Fields PayPal leaves out by
   // default are added only when requested with ?fields=.
   function view(sub, fields) {
-    var billing = {
+    const billing = {
       outstanding_balance: money(sub.outstanding, sub.currency),
       cycle_executions: [],
       failed_payments_count: sub.failedPayments,
@@ -134,7 +134,7 @@ module.exports = function fakePaypal(options) {
         "Subscription has no outstanding balance"
       );
 
-    var value = parseFloat(body.amount.value);
+    const value = parseFloat(body.amount.value);
 
     // PayPal docs: the amount can't be more than the outstanding balance
     if (!(value > 0) || value > sub.outstanding + 1e-9)
@@ -155,7 +155,7 @@ module.exports = function fakePaypal(options) {
         "The instrument presented was declined"
       );
 
-    var transaction = {
+    const transaction = {
       id: "T-" + sub.id + "-" + (sub.transactions.length + 1),
       value: value,
       time: Date.now(),
@@ -239,8 +239,8 @@ module.exports = function fakePaypal(options) {
         "start_time and end_time are required"
       );
 
-    var from = Date.parse(query.start_time);
-    var to = Date.parse(query.end_time);
+    const from = Date.parse(query.start_time);
+    const to = Date.parse(query.end_time);
 
     return {
       status: 200,
@@ -264,9 +264,9 @@ module.exports = function fakePaypal(options) {
   }
 
   function route(req, parsed, body) {
-    var parts = parsed.pathname.split("/").filter(Boolean);
+    const parts = parsed.pathname.split("/").filter(Boolean);
 
-    var expected =
+    const expected =
       "Basic " +
       Buffer.from(options.clientID + ":" + options.secret).toString("base64");
 
@@ -295,7 +295,7 @@ module.exports = function fakePaypal(options) {
     )
       return issue(404, "RESOURCE_NOT_FOUND", "NOT_FOUND", parsed.pathname);
 
-    var sub = subscriptions.get(decodeURIComponent(parts[3] || ""));
+    const sub = subscriptions.get(decodeURIComponent(parts[3] || ""));
 
     if (!sub)
       return issue(
@@ -305,10 +305,10 @@ module.exports = function fakePaypal(options) {
         "Subscription not found"
       );
 
-    var action = parts[4];
+    const action = parts[4];
 
     if (req.method === "GET" && !action) {
-      var fields = String(parsed.query.fields || "").split(",");
+      const fields = String(parsed.query.fields || "").split(",");
       return { status: 200, body: view(sub, fields) };
     }
 
@@ -321,15 +321,15 @@ module.exports = function fakePaypal(options) {
   }
 
   function handle(req, res) {
-    var chunks = [];
+    const chunks = [];
 
     req.on("data", function (chunk) {
       chunks.push(chunk);
     });
 
     req.on("end", function () {
-      var text = Buffer.concat(chunks).toString("utf8");
-      var body = null;
+      const text = Buffer.concat(chunks).toString("utf8");
+      let body = null;
 
       try {
         body = text ? JSON.parse(text) : null;
@@ -337,24 +337,26 @@ module.exports = function fakePaypal(options) {
         // Not JSON: handled as no body
       }
 
-      var location = new URL(req.url, "http://127.0.0.1");
-      var parsed = {
+      const location = new URL(req.url, "http://127.0.0.1");
+      const parsed = {
         pathname: location.pathname,
         query: Object.fromEntries(location.searchParams),
       };
-      var requestID = req.headers["paypal-request-id"] || null;
-      var replayKey =
+      const requestID = req.headers["paypal-request-id"] || null;
+      const replayKey =
         requestID && req.method + " " + parsed.pathname + " " + requestID;
-      var replayed = Boolean(replayKey && replies.has(replayKey));
+      const replayed = Boolean(replayKey && replies.has(replayKey));
 
       // PayPal docs (idempotency): a POST repeated with the same
       // PayPal-Request-Id gets the first response back and does nothing the
       // second time
-      var reply = replayed ? replies.get(replayKey) : route(req, parsed, body);
+      const reply = replayed
+        ? replies.get(replayKey)
+        : route(req, parsed, body);
 
       if (replayKey && !replayed) replies.set(replayKey, reply);
 
-      var parts = parsed.pathname.split("/");
+      const parts = parsed.pathname.split("/");
 
       requestLog.push({
         method: req.method,
@@ -408,7 +410,7 @@ module.exports = function fakePaypal(options) {
     // A subscription last paid at lastPaymentTime that renews every
     // intervalMs, for amount in currency
     create: function (sub) {
-      var record = {
+      const record = {
         id: sub.id,
         planID: sub.planID,
         status: sub.status || "ACTIVE",
@@ -452,7 +454,7 @@ module.exports = function fakePaypal(options) {
     // the subscription moves on to its next billing cycle; once the count
     // reaches payment_failure_threshold PayPal suspends the subscription.
     failRenewal: function (id, when, reason) {
-      var sub = subscriptions.get(id);
+      const sub = subscriptions.get(id);
       sub.outstanding += sub.amount;
       sub.failedPayments += 1;
       sub.lastFailed = {
@@ -470,7 +472,7 @@ module.exports = function fakePaypal(options) {
 
     // A payment PayPal took at when, as for a renewal that went through
     pay: function (id, when) {
-      var sub = subscriptions.get(id);
+      const sub = subscriptions.get(id);
       sub.lastPayment = { value: sub.amount, time: when };
       sub.outstanding = 0;
       sub.failedPayments = 0;
@@ -478,7 +480,7 @@ module.exports = function fakePaypal(options) {
 
     // PayPal finishes processing the captures it has accepted
     settle: function (id) {
-      var sub = subscriptions.get(id);
+      const sub = subscriptions.get(id);
       sub.transactions.forEach(function (t) {
         if (t.status !== "PENDING") return;
         t.visible = true;

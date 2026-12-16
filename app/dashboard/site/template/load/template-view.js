@@ -1,6 +1,6 @@
-var Template = require("models/template");
-var extname = require("path").extname;
-var isReadme = require("models/template/util/isReadme");
+const Template = require("models/template");
+const extname = require("path").extname;
+const isReadme = require("models/template/util/isReadme");
 
 module.exports = async function (req, res, next) {
   try {
@@ -79,7 +79,7 @@ function editorMode(name) {
   // A README is plain text, never Mustache (models/template/util/isReadme)
   if (isReadme(name)) return "text/plain";
 
-  var mode = "htmlmixed";
+  let mode = "htmlmixed";
 
   if (extname(name) === ".js") mode = "javascript";
 

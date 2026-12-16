@@ -1,13 +1,13 @@
-var fs = require("fs-extra");
-var ensure = require("helper/ensure");
-var withLocalHeld = require("build/converters/folderStat").withLocalHeld;
-var extname = require("path").extname;
-var cheerio = require("cheerio");
-var Metadata = require("build/metadata");
-var extend = require("helper/extend");
-var assets = require("storage/assets");
-var pandoc = require("build/converters/pandoc");
-var hash = require("helper/hash");
+const fs = require("fs-extra");
+const ensure = require("helper/ensure");
+const withLocalHeld = require("build/converters/folderStat").withLocalHeld;
+const extname = require("path").extname;
+const cheerio = require("cheerio");
+const Metadata = require("build/metadata");
+const extend = require("helper/extend");
+const assets = require("storage/assets");
+const pandoc = require("build/converters/pandoc");
+const hash = require("helper/hash");
 
 function is(path) {
   return [".docx"].indexOf(extname(path).toLowerCase()) > -1;
@@ -18,28 +18,28 @@ async function read(blog, path) {
 
   // pandoc keeps the document's own folder names (media/ for docx, Pictures/
   // for odt), so give each document its own directory and commit all of it
-  var assetDir = "_assets/" + hash(path);
+  const assetDir = "_assets/" + hash(path);
 
   // The sandbox streams the file from a local path, and a big document may
   // take it longer than the cache keeps a path, so the file is held
-  var file = await withLocalHeld(blog.id, path, function (localPath) {
+  const file = await withLocalHeld(blog.id, path, function (localPath) {
     return pandoc({ from: "docx" }, { path: localPath });
   });
 
-  var stat = file.stat;
-  var result = file.value;
+  const stat = file.stat;
+  const result = file.value;
 
-  var html = result.html;
+  let html = result.html;
   // remove everything between '<!--[if lt IE 9]>' and '<![endif]-->' including those comments
   html = html.replace(/<!--\[if lt IE 9\]>[\s\S]*<!\[endif\]-->/g, "");
 
-  var $ = cheerio.load(html, { decodeEntities: false }, false);
+  const $ = cheerio.load(html, { decodeEntities: false }, false);
 
   // all p that contain possible metadata are checked until one is encountered that does not
   // p that are entirely bold are turned into h tags
   // first p that is entirely bold is h1, next are all h2
 
-  var metadata = {};
+  const metadata = {};
 
   // remove <style>, <meta> and <title>
   $("style").remove();
@@ -53,16 +53,16 @@ async function read(blog, path) {
       return false;
     }
 
-    var text = $(this).text();
+    const text = $(this).text();
 
     if (text.indexOf(":") === -1) return false;
 
-    var key = text.slice(0, text.indexOf(":"));
+    const key = text.slice(0, text.indexOf(":"));
 
     // Key has space
     if (/\s/.test(key.trim())) return false;
 
-    var parsed = Metadata(text);
+    const parsed = Metadata(text);
 
     if (parsed.html === text) return false;
 
@@ -71,7 +71,7 @@ async function read(blog, path) {
     $(this).remove();
   });
 
-  var titleTag = $("header h1");
+  const titleTag = $("header h1");
 
   $("header").replaceWith(titleTag);
 
@@ -89,21 +89,21 @@ async function read(blog, path) {
   // the event loop for over 15s on a long directory page (26 Nov 2026).
   // Pandoc's output is loaded as a fragment, with no <body>, so the query
   // always found none and every bold title stays an <h1>: kept as it was.
-  var hasBody = $("body").length > 0;
-  var hasH1 = $("body h1").length > 0;
+  const hasBody = $("body").length > 0;
+  let hasH1 = $("body h1").length > 0;
   $("p").each(function () {
-    var children = $(this).children();
+    const children = $(this).children();
 
     // only a paragraph with exactly one child can be a bold title, so
     // skip the text, find and document-wide h1 query for every other one
     if (children.length !== 1) return;
 
-    var text = $(this).text();
-    var strong = $(this).find("strong");
-    var strongText = strong.text();
+    const text = $(this).text();
+    const strong = $(this).find("strong");
+    const strongText = strong.text();
 
     if (children.length === 1 && text && strongText && text === strongText) {
-      var title = $("<h1>");
+      let title = $("<h1>");
 
       if (hasH1) title = $("<h2>");
       if (hasBody) hasH1 = true;
@@ -115,24 +115,24 @@ async function read(blog, path) {
   });
 
   $("a").each(function () {
-    var children = $(this).children();
+    const children = $(this).children();
     if (children.length !== 1) return;
 
-    var text = $(this).text();
-    var em = $(this).find("em");
-    var emText = em.text();
+    const text = $(this).text();
+    const em = $(this).find("em");
+    const emText = em.text();
 
     if (children.length === 1 && text && emText && text === emText)
       $(this).html(em.html());
   });
 
   $("li").each(function () {
-    var children = $(this).children();
+    const children = $(this).children();
     if (children.length !== 1) return;
 
-    var text = $(this).text();
-    var blockquote = $(this).find("blockquote");
-    var blockquoteText = blockquote.text();
+    const text = $(this).text();
+    const blockquote = $(this).find("blockquote");
+    const blockquoteText = blockquote.text();
 
     if (
       children.length === 1 &&
@@ -146,7 +146,7 @@ async function read(blog, path) {
   // fix image links etc...
 
   $("img").each(function () {
-    var src = $(this).attr("src");
+    const src = $(this).attr("src");
 
     // pandoc's path to a file it extracted becomes the file's asset URL
     if (src.indexOf(result.dir + "/") === 0)
@@ -164,9 +164,9 @@ async function read(blog, path) {
 
   html = $.html().trim();
 
-  var metadataString = "<!--";
+  let metadataString = "<!--";
 
-  for (var i in metadata) metadataString += "\n" + i + ": " + metadata[i];
+  for (const i in metadata) metadataString += "\n" + i + ": " + metadata[i];
 
   if (metadataString !== "<!--") {
     metadataString += "\n-->\n";
@@ -181,7 +181,7 @@ async function read(blog, path) {
 }
 
 async function writeMedia(blogID, assetDir, media) {
-  for (var i = 0; i < media.length; i++) {
+  for (let i = 0; i < media.length; i++) {
     await fs.outputFile(
       assets.path(blogID, assetDir, media[i].name),
       media[i].data

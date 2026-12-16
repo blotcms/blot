@@ -1,9 +1,9 @@
-var client;
-var config = require("config");
-var ensure = require("helper/ensure");
+let client;
+const config = require("config");
+const ensure = require("helper/ensure");
 
 // Register new clients here
-var clients = {
+const clients = {
   git: require("./git"),
 };
 
@@ -59,7 +59,7 @@ if (config.environment === "development") {
 
 // Verify that each client has the correct
 // signature before exposing them to Blot.
-for (var i in clients) {
+for (const i in clients) {
   client = clients[i];
 
   // Required properties

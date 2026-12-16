@@ -1,10 +1,10 @@
 describe("user writes without a callback", function () {
-  var client = require("models/client");
-  var key = require("../key");
-  var User = require("../index");
+  const client = require("models/client");
+  const key = require("../key");
+  const User = require("../index");
 
   async function expectRejection(promise, message) {
-    var error;
+    let error;
     try {
       await promise;
     } catch (err) {
@@ -14,8 +14,8 @@ describe("user writes without a callback", function () {
   }
 
   describe("create", function () {
-    var email = "promise-create@example.com";
-    var created;
+    const email = "promise-create@example.com";
+    let created;
 
     afterEach(async function () {
       await client.del(key.email(email));
@@ -46,14 +46,14 @@ describe("user writes without a callback", function () {
     global.test.user();
 
     it("returns promises", async function () {
-      var uid = this.user.uid;
+      const uid = this.user.uid;
 
       expect(await User.set(uid, { lastSession: "abc" })).toEqual([
         "lastSession",
       ]);
 
       await User.disable(await User.getById(uid), { lastSession: "def" });
-      var disabled = await User.getById(uid);
+      const disabled = await User.getById(uid);
       expect(disabled.isDisabled).toBe(true);
       expect(disabled.lastSession).toBe("def");
 
@@ -63,7 +63,12 @@ describe("user writes without a callback", function () {
       await expectRejection(User.set("user_nonexistent", {}), "No user");
 
       // The shared user is removed after each spec, so remove another one
-      var other = await User.create("promise-remove@example.com", "h", {}, {});
+      const other = await User.create(
+        "promise-remove@example.com",
+        "h",
+        {},
+        {}
+      );
       await User.remove(other.uid);
       expect(await User.getById(other.uid)).toBe(null);
       expect(await client.get(key.email("promise-remove@example.com"))).toBe(

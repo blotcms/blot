@@ -1,10 +1,10 @@
-var key = require("./key");
-var client = require("models/client");
-var getByShareID = require("./getByShareID");
-var setMetadata = require("./setMetadata");
+const key = require("./key");
+const client = require("models/client");
+const getByShareID = require("./getByShareID");
+const setMetadata = require("./setMetadata");
 
 module.exports = async function dropShareID(shareID) {
-  var template = await getByShareID(shareID);
+  const template = await getByShareID(shareID);
 
   template.shareID = "";
   await setMetadata(template.id, template);

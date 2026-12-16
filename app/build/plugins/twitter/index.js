@@ -1,7 +1,7 @@
 const eachConcurrent = require("../eachElConcurrent");
 const Url = require("url");
 const fetch = require("../fetchWithTimeout");
-var { report } = require("build/flags");
+const { report } = require("build/flags");
 
 // The link stays in the post, so it still works; the flag says it wasn't
 // embedded
@@ -13,7 +13,7 @@ async function render($) {
   await eachConcurrent($, "a", lookup, apply);
 
   async function lookup(el) {
-    var href, host, text;
+    let href, host, text;
 
     try {
       href = $(el).attr("href");
@@ -32,12 +32,12 @@ async function render($) {
     // which point to a post on flickr, include all flickr hosts including www. subdomain
     if (!/^(www\.)?(twitter\.com|x\.com)$/.test(host)) return;
 
-    var params = {
+    const params = {
       url: href,
       format: "json",
     };
 
-    var oembedUrl =
+    const oembedUrl =
       "https://publish.twitter.com/oembed?" +
       new URLSearchParams(params).toString();
 

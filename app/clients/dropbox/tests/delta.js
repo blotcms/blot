@@ -27,9 +27,9 @@ describe("dropbox client", function () {
     specs();
 
     xit("retrieves changes after blog folder is renamed", function (done) {
-      var addFile = this.addFile;
-      var oldFolder = this.account.folder;
-      var newFolder = "/" + this.fake.random.uuid();
+      const addFile = this.addFile;
+      const oldFolder = this.account.folder;
+      const newFolder = "/" + this.fake.random.uuid();
 
       // Other methods depend on knowing the latest folder...
       this.account.folder = newFolder;
@@ -47,7 +47,7 @@ describe("dropbox client", function () {
 
     // This does not work right now, you'll need to go the dashboard and re-create
     xit("retrieves changes after blog folder is removed then re-created", function (done) {
-      var ctx = this;
+      const ctx = this;
 
       ctx.client
         .filesDelete({
@@ -70,7 +70,7 @@ describe("dropbox client", function () {
     });
 
     xit("returns a tidy error when the folder is removed", function (done) {
-      var ctx = this;
+      const ctx = this;
 
       ctx.client
         .filesDelete({
@@ -111,18 +111,18 @@ describe("dropbox client", function () {
 });
 
 describe("dropbox delta relative path normalization", function () {
-  var Delta = require("../delta");
-  var Path = require("path");
+  const Delta = require("../delta");
+  const Path = require("path");
 
   it("strips leading slash when the blog folder path is known", async function () {
-    var entries = [
+    const entries = [
       {
         ".tag": "file",
         path_display: "/Blog/root.txt",
       },
     ];
 
-    var client = {
+    const client = {
       filesListFolder: function () {
         return Promise.resolve({
           result: { entries: entries, cursor: "cursor", has_more: false },
@@ -133,7 +133,7 @@ describe("dropbox delta relative path normalization", function () {
       },
     };
 
-    var delta = Delta(client, "folder-id", "blog-id");
+    const delta = Delta(client, "folder-id", "blog-id");
 
     const res = await delta(null);
 
@@ -143,14 +143,14 @@ describe("dropbox delta relative path normalization", function () {
   });
 
   it("handles folder metadata path case mismatches", async function () {
-    var entries = [
+    const entries = [
       {
         ".tag": "file",
         path_display: "/Apps/Blot/SiteA/root.txt",
       },
     ];
 
-    var client = {
+    const client = {
       filesListFolder: function () {
         return Promise.resolve({
           result: { entries: entries, cursor: "cursor", has_more: false },
@@ -163,7 +163,7 @@ describe("dropbox delta relative path normalization", function () {
       },
     };
 
-    var delta = Delta(client, "folder-id", "blog-id");
+    const delta = Delta(client, "folder-id", "blog-id");
 
     const res = await delta(null);
 
@@ -172,14 +172,14 @@ describe("dropbox delta relative path normalization", function () {
   });
 
   it("normalizes root-level entries to stay inside the blog folder", async function () {
-    var entries = [
+    const entries = [
       {
         ".tag": "file",
         path_display: "/root.txt",
       },
     ];
 
-    var client = {
+    const client = {
       filesListFolder: function () {
         return Promise.resolve({
           result: { entries: entries, cursor: "cursor", has_more: false },
@@ -187,23 +187,23 @@ describe("dropbox delta relative path normalization", function () {
       },
     };
 
-    var delta = Delta(client, "", "blog-id");
+    const delta = Delta(client, "", "blog-id");
 
     const res = await delta(null);
 
     expect(res.entries.length).toEqual(1);
     expect(res.entries[0].relative_path).toEqual("root.txt");
 
-    var pathOnDisk = Path.join("/tmp/blog", res.entries[0].relative_path);
+    const pathOnDisk = Path.join("/tmp/blog", res.entries[0].relative_path);
     expect(pathOnDisk.indexOf("/tmp/blog")).toEqual(0);
   });
 });
 
 describe("dropbox delta case-only renames", function () {
-  var Delta = require("../delta");
-  var folder = require("storage/folder");
+  const Delta = require("../delta");
+  const folder = require("storage/folder");
 
-  var blogID = "blog_deltacaseonly" + Date.now();
+  const blogID = "blog_deltacaseonly" + Date.now();
 
   afterEach(function () {
     return folder.removeAll(blogID);
@@ -212,7 +212,7 @@ describe("dropbox delta case-only renames", function () {
   // The Dropbox folder holds only what is listed in dropboxEntries, as
   // both the delta and the listing which checks for the old name
   async function run(dropboxEntries) {
-    var client = {
+    const client = {
       filesListFolder: function () {
         return Promise.resolve({
           result: {
@@ -233,7 +233,7 @@ describe("dropbox delta case-only renames", function () {
   it("deletes the old name of a file renamed only in case", async function () {
     await folder.write(blogID, "/Photo.txt", "x");
 
-    var entries = await run([
+    const entries = await run([
       {
         ".tag": "file",
         name: "photo.txt",
@@ -252,7 +252,7 @@ describe("dropbox delta case-only renames", function () {
     await folder.write(blogID, "/Sub/a.txt", "x");
     await folder.write(blogID, "/Sub/Inner/b.txt", "x");
 
-    var entries = await run([
+    const entries = await run([
       {
         ".tag": "folder",
         name: "sub",
@@ -275,7 +275,7 @@ describe("dropbox delta case-only renames", function () {
   it("finds a renamed file in a parent folder spelled differently", async function () {
     await folder.write(blogID, "/Sub/Photo.txt", "x");
 
-    var entries = await run([
+    const entries = await run([
       {
         ".tag": "file",
         name: "photo.txt",
@@ -295,7 +295,7 @@ describe("dropbox delta case-only renames", function () {
   it("injects nothing when the name is the same", async function () {
     await folder.write(blogID, "/photo.txt", "x");
 
-    var entries = await run([
+    const entries = await run([
       {
         ".tag": "file",
         name: "photo.txt",
@@ -308,11 +308,11 @@ describe("dropbox delta case-only renames", function () {
 });
 
 function setupDelta(done) {
-  var Delta = require("../delta");
+  const Delta = require("../delta");
 
-  var context = this;
-  var account = this.account;
-  var delta = new Delta(
+  const context = this;
+  const account = this.account;
+  const delta = new Delta(
     account.access_token,
     account.folder_id,
     context.blog.id
@@ -342,11 +342,11 @@ function setupDelta(done) {
 }
 
 function addFile() {
-  var ctx = this;
+  const ctx = this;
   this.addFile = function (callback) {
-    var path = ctx.fake.path(".txt");
-    var contents = ctx.fake.file();
-    var pathInDropbox = ctx.account.folder + path;
+    const path = ctx.fake.path(".txt");
+    const contents = ctx.fake.file();
+    const pathInDropbox = ctx.account.folder + path;
 
     ctx.client
       .filesUpload({
@@ -374,7 +374,7 @@ function addFile() {
 }
 
 function removeFile() {
-  var ctx = this;
+  const ctx = this;
   this.removeFile = function (callback) {
     ctx.addFile(function (err, path) {
       ctx.client

@@ -1,9 +1,9 @@
-var moment = require("moment");
+const moment = require("moment");
 
 function fromPath(path) {
-  var created, parsed, fileName, tokens, hasTime;
-  var year, month, day;
-  var hour, minute, second;
+  let created, parsed, fileName, tokens, hasTime;
+  let year, month, day;
+  let hour, minute, second;
 
   path = path.trim();
 
@@ -12,7 +12,7 @@ function fromPath(path) {
   // '/1/2/3-4.txt' -> ['',1','2','3','4.txt']
   tokens = path.split(/-|\/|_|\s|\./);
 
-  for (var i = 0; i < tokens.length; i++) {
+  for (let i = 0; i < tokens.length; i++) {
     // There aren't enough remaing tokens to form
     // a valid date. This show stops now.
     if (tokens[i + 2] === undefined) break;
@@ -30,7 +30,7 @@ function fromPath(path) {
       continue;
     }
 
-    var numberOfValidTokens = 3;
+    let numberOfValidTokens = 3;
 
     // The path only encodes a time of day when it has a valid hour token.
     hasTime = hour !== false;
@@ -48,7 +48,7 @@ function fromPath(path) {
     minute = (hour !== false && minute) || 0;
     hour = hour || 0;
 
-    var composed = [
+    const composed = [
       year,
       pad(month),
       pad(day),
@@ -63,10 +63,10 @@ function fromPath(path) {
     if (parsed.isValid()) {
       created = parsed;
 
-      var invalidTokens = tokens.slice(i + numberOfValidTokens);
-      var lengthOfInvalidTokens =
+      const invalidTokens = tokens.slice(i + numberOfValidTokens);
+      const lengthOfInvalidTokens =
         invalidTokens.join("").length + invalidTokens.length;
-      var pathOfInvalidTokens = path.slice(-lengthOfInvalidTokens);
+      const pathOfInvalidTokens = path.slice(-lengthOfInvalidTokens);
 
       // Try to separate the numbers which are part of the date
       // from the file name. This is used later to generate titles aautomatically.

@@ -1,17 +1,17 @@
-var config = require("config");
-var Express = require("express");
-var vhost = require("vhost");
-var blog = require("blog");
-var site = require("site");
-var trace = require("helper/trace");
-var clfdate = require("helper/clfdate");
-var drain = require("helper/drain");
+const config = require("config");
+const Express = require("express");
+const vhost = require("vhost");
+const blog = require("blog");
+const site = require("site");
+const trace = require("helper/trace");
+const clfdate = require("helper/clfdate");
+const drain = require("helper/drain");
 
 // Welcome to Blot. This is the Express application which listens on port 8080.
 // NGINX listens on port 80 in front of Express app and proxies requests to
 // port 8080. NGINX handles SSL termination, cached response delivery and
 // compression. See ../config/nginx for more. Blot does the rest.
-var server = Express();
+const server = Express();
 
 // Removes a header otherwise added by Express. No wasted bytes
 server.disable("x-powered-by");
@@ -107,21 +107,21 @@ server.get("/redis-health", async function (req, res) {
 server.use(function (req, res, next) {
   if (!config.host) return next();
 
-  var allowFromHeader = config.host;
-  var allowFromOrigin = config.protocol + config.host;
-  var frameAncestorsSources = ["'self'", allowFromOrigin];
-  var frameAncestors = "frame-ancestors " + frameAncestorsSources.join(" ");
+  const allowFromHeader = config.host;
+  const allowFromOrigin = config.protocol + config.host;
+  const frameAncestorsSources = ["'self'", allowFromOrigin];
+  const frameAncestors = "frame-ancestors " + frameAncestorsSources.join(" ");
 
   res.set("X-Frame-Options", "ALLOW-FROM " + allowFromHeader);
 
-  var existingCSP = res.get("Content-Security-Policy");
+  const existingCSP = res.get("Content-Security-Policy");
 
   if (existingCSP && /frame-ancestors/i.test(existingCSP)) {
     return next();
   }
 
   if (existingCSP) {
-    var sanitized = existingCSP.trim().replace(/;$/, "");
+    const sanitized = existingCSP.trim().replace(/;$/, "");
     res.set("Content-Security-Policy", sanitized + "; " + frameAncestors);
   } else {
     res.set("Content-Security-Policy", frameAncestors);

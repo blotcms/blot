@@ -1,11 +1,11 @@
-var key = require("./key");
-var client = require("models/client");
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var { v4: uuid } = require("uuid");
+const key = require("./key");
+const client = require("models/client");
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const { v4: uuid } = require("uuid");
 
 module.exports = async function createShareID(templateID) {
-  var template = await getMetadata(templateID);
+  const template = await getMetadata(templateID);
 
   template.shareID = uuid();
   await setMetadata(templateID, template);

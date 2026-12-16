@@ -18,9 +18,9 @@ async function getPopular(blogID, options) {
   if (options.limit !== undefined) ensure(options.limit, "number");
   if (options.offset !== undefined) ensure(options.offset, "number");
 
-  var limit =
+  const limit =
     options.limit !== undefined ? Math.max(0, Math.floor(options.limit)) : 10;
-  var offset =
+  const offset =
     options.offset !== undefined ? Math.max(0, Math.floor(options.offset)) : 0;
 
   if (limit === 0) return [];
@@ -31,8 +31,8 @@ async function getPopular(blogID, options) {
 
   if (!total) return [];
 
-  var start = offset;
-  var stop = offset + limit - 1;
+  const start = offset;
+  const stop = offset + limit - 1;
 
   const tagScores = await client.zRangeWithScores(popularityKey, start, stop, {
     REV: true,

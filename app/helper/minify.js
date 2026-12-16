@@ -1,5 +1,5 @@
-var CleanCSS = require("clean-css");
-var minimize = new CleanCSS();
+const CleanCSS = require("clean-css");
+const minimize = new CleanCSS();
 
 const minifyCSS = (css) => {
   try {

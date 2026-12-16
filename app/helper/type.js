@@ -1,4 +1,4 @@
-var TYPES = {
+const TYPES = {
     undefined: "undefined",
     number: "number",
     boolean: "boolean",

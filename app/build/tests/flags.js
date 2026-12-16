@@ -1,8 +1,8 @@
 describe("build/flags", function () {
-  var { report, collect, fromError } = require("../flags");
+  const { report, collect, fromError } = require("../flags");
 
   it("collects what a build reports, one flag per code", async function () {
-    var { result, flags } = await collect(async function () {
+    const { result, flags } = await collect(async function () {
       report({ code: "EMBED_FAILED", targets: ["https://x.com/a"] });
       await new Promise((resolve) => setTimeout(resolve, 1));
       report({ code: "EMBED_FAILED", targets: ["https://x.com/b"] });
@@ -19,7 +19,7 @@ describe("build/flags", function () {
   });
 
   it("keeps builds running at once apart", async function () {
-    var [a, b] = await Promise.all([
+    const [a, b] = await Promise.all([
       collect(async function () {
         await new Promise((resolve) => setTimeout(resolve, 5));
         report({ code: "DATE_INVALID", value: "a" });
@@ -36,7 +36,7 @@ describe("build/flags", function () {
   it("ignores a report outside a build, or of an unknown code", async function () {
     report({ code: "DATE_INVALID", value: "nowhere" });
 
-    var { flags } = await collect(async function () {
+    const { flags } = await collect(async function () {
       report({ code: "NOT_A_CODE" });
     });
 
@@ -50,14 +50,14 @@ describe("build/flags", function () {
       )
     ).toEqual({ code: "BUILD_TIMEOUT", step: "pandoc" });
 
-    var killed = new Error("Pandoc exited with code null (SIGKILL) in 9ms: ");
+    const killed = new Error("Pandoc exited with code null (SIGKILL) in 9ms: ");
     killed.code = "SANDBOX_KILLED";
     expect(fromError(killed)).toEqual({
       code: "BUILD_TOO_COMPLEX",
       step: "pandoc",
     });
 
-    var busy = new Error("sandbox: busy");
+    const busy = new Error("sandbox: busy");
     busy.code = "SANDBOX_BUSY";
     expect(fromError(busy).code).toEqual("BUILD_DEFERRED");
 

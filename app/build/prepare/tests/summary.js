@@ -1,10 +1,10 @@
 describe("summary", function () {
-  var cheerio = require("cheerio");
-  var summary = require("../summary");
+  const cheerio = require("cheerio");
+  const summary = require("../summary");
 
   beforeEach(function () {
     this.summary = function (input) {
-      var $ = cheerio.load(
+      const $ = cheerio.load(
         input.html,
         {
           decodeEntities: false,

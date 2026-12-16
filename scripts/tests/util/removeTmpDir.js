@@ -1,4 +1,4 @@
-var fs = require("fs-extra");
+const fs = require("fs-extra");
 
 module.exports = function (done) {
   if (!this.tmp) return done(new Error("No tmp dir to remove!"));

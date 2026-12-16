@@ -5,11 +5,11 @@ module.exports = function firstSentence(str) {
 
   str = str.trim();
 
-  var lines = str.split("\n");
+  const lines = str.split("\n");
 
   str = lines[0];
 
-  var sentenceArr = str.match(/[^.!?]+[.!?]+/g);
+  const sentenceArr = str.match(/[^.!?]+[.!?]+/g);
 
   if (sentenceArr && sentenceArr[0]) return sentenceArr[0];
 

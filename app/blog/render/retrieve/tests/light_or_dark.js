@@ -1,6 +1,6 @@
 describe("light_or_dark", function () {
-  var light_or_dark = require("blog/render/retrieve/light_or_dark");
-  var mustache = require("mustache");
+  const light_or_dark = require("blog/render/retrieve/light_or_dark");
+  const mustache = require("mustache");
 
   async function render(template, view = {}) {
     const lambda = await light_or_dark({}, {});

@@ -13,13 +13,13 @@
 // file changes too fast to read, and stays in the tooltip. A message with no
 // count shows its verb and file name ("Removing x.md").
 
-var PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
+const PROGRESS = /^\((\d+)\/(\d+)\)\s*(.*)$/;
 
 // A path in a message starts with a space, a slash and a name
 // (clients/util/statusPath), so "A / B" is not one. This matches its
 // folders: each part up to a slash, which may hold spaces but not the " /"
 // which starts the next path ("Renamed /a/b.md -> /a/B.md").
-var FOLDERS = / \/(?=[^\s/])(?:(?:[^/ ]| (?!\/))*\/)*/g;
+const FOLDERS = / \/(?=[^\s/])(?:(?:[^/ ]| (?!\/))*\/)*/g;
 
 // Each path in a message cut to its file's name, so the dashboard shows
 // "Downloading Imagination.md" for "Downloading /Essays/Imagination.md",
@@ -43,12 +43,12 @@ function summarise(message, progress) {
 
   if (progress) {
     // A file message is a verb and what it acts on: kept for the tooltip
-    var isFile = /^\S+\s+\S/.test(message) && message !== "Synced";
-    var text = progress.phase === "building" ? "Building" : "Syncing";
-    var count = progress.total
+    const isFile = /^\S+\s+\S/.test(message) && message !== "Synced";
+    const text = progress.phase === "building" ? "Building" : "Syncing";
+    const count = progress.total
       ? number(progress.done) + " of " + number(progress.total)
       : number(progress.done) + " so far";
-    var summary = {
+    const summary = {
       state: "syncing",
       label: text + " " + count,
       text: text,
@@ -56,7 +56,7 @@ function summarise(message, progress) {
     };
     if (isFile) summary.title = message;
     if (progress.total) {
-      var done = Math.round((100 * progress.done) / progress.total);
+      const done = Math.round((100 * progress.done) / progress.total);
       summary.progress = Math.max(0, Math.min(100, done));
     }
     return summary;
@@ -66,12 +66,12 @@ function summarise(message, progress) {
     return { state: "synced", label: "Synced just now" };
 
   // "(3/120) Building /Essays/x.md": the text and the count apart
-  var counts = message.match(PROGRESS);
+  const counts = message.match(PROGRESS);
   if (counts) {
     // The verb alone ("Building"), as with any count
-    var countedText = counts[3].replace(/\s+\/.*$/, "") || "Syncing";
-    var countedCount = number(counts[1]) + " of " + number(counts[2]);
-    var percent = Math.round((100 * counts[1]) / Math.max(1, counts[2]));
+    const countedText = counts[3].replace(/\s+\/.*$/, "") || "Syncing";
+    const countedCount = number(counts[1]) + " of " + number(counts[2]);
+    const percent = Math.round((100 * counts[1]) / Math.max(1, counts[2]));
     return {
       state: "syncing",
       label: countedText + " " + countedCount,

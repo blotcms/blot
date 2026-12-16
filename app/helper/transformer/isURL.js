@@ -1,12 +1,12 @@
-var protocols = ["http:", "https:"];
-var Url = require("url");
+const protocols = ["http:", "https:"];
+const Url = require("url");
 
 function isURL(url) {
   if (!url) return false;
 
   if (url.indexOf("//") === 0) url = "http:" + url;
 
-  var parsed;
+  let parsed;
 
   try {
     parsed = Url.parse(url);

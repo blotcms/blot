@@ -1,42 +1,42 @@
-var client = require("models/client");
-var email = require("helper/email");
-var prettyDate = require("helper/prettyDate");
-var key = require("./key");
+const client = require("models/client");
+const email = require("helper/email");
+const prettyDate = require("helper/prettyDate");
+const key = require("./key");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // How long before its deletion a customer is warned, and the least notice
 // they ever get: a warning sent late pushes the deletion back
-var WARNING_MS = 7 * DAY_MS;
+const WARNING_MS = 7 * DAY_MS;
 
 // A warning is about one closure: the one whose deletion date it was sent
 // for. A due date that moved by less than this (a payment retry nudging an
 // overdue schedule) is the same closure; a new closure is a billing period
 // or more away.
-var SAME_CLOSURE_MS = WARNING_MS;
+const SAME_CLOSURE_MS = WARNING_MS;
 
 // A warning whose date passed this long ago without the account being
 // deleted is stale (the removal was held, then the account changed): the
 // customer is warned again before anything is deleted
-var STALE_MS = 14 * DAY_MS;
+const STALE_MS = 14 * DAY_MS;
 
 // Held while a send is in progress, longer than any send
-var CLAIM_MS = 10 * 60 * 1000;
+const CLAIM_MS = 10 * 60 * 1000;
 
 // The record outlives any closed account: a deleted account takes it with
 // it (models/user/remove), and a closing or reopened one clears it
 // (models/user/disable, models/user/enable)
-var RECORD_SECONDS = 365 * 24 * 60 * 60;
+const RECORD_SECONDS = 365 * 24 * 60 * 60;
 
 // { sentAt, deletesAt, deleteAfter } in ms, or null if this account was
 // never warned since it last closed. deletesAt is the due date the warning
 // was sent for, deleteAfter the date it gave.
 async function record(uid) {
-  var value = await client.get(key.deletionWarning(uid));
+  const value = await client.get(key.deletionWarning(uid));
   if (!value) return null;
 
   try {
-    var parsed = JSON.parse(value);
+    const parsed = JSON.parse(value);
     if (typeof parsed.deleteAfter !== "number") return null;
     if (typeof parsed.deletesAt !== "number") return null;
     return parsed;
@@ -60,7 +60,7 @@ function matches(warning, dueAt, now) {
 // The record of the warning for the closure due for deletion at dueAt, or
 // null if that closure has not been warned
 async function current(uid, dueAt, now) {
-  var warning = await record(uid);
+  const warning = await record(uid);
   return matches(warning, dueAt, now) ? warning : null;
 }
 
@@ -101,19 +101,19 @@ async function send(user, deletesAt, now) {
   if (!user || !user.uid) return false;
   if (!(await due(user.uid, deletesAt, now))) return false;
 
-  var durable = key.deletionWarning(user.uid);
-  var claim = key.deletionWarningClaim(user.uid);
+  const durable = key.deletionWarning(user.uid);
+  const claim = key.deletionWarningClaim(user.uid);
 
-  var won = await client.set(claim, "1", { NX: true, PX: CLAIM_MS });
+  const won = await client.set(claim, "1", { NX: true, PX: CLAIM_MS });
   if (!won) return false;
 
   try {
     // Another run may have sent it and released its claim in between
     if (await current(user.uid, deletesAt, now)) return false;
 
-    var deleteAfter = Math.max(deletesAt, now + WARNING_MS);
+    const deleteAfter = Math.max(deletesAt, now + WARNING_MS);
 
-    var result = await email.DELETION_WARNING(user.uid, {
+    const result = await email.DELETION_WARNING(user.uid, {
       deletion: prettyDate(deleteAfter),
     });
 
@@ -142,7 +142,7 @@ async function send(user, deletesAt, now) {
 async function holdReason(uid, dueAt, now) {
   now = now || Date.now();
 
-  var warning = await current(uid, dueAt, now);
+  const warning = await current(uid, dueAt, now);
 
   if (!warning) return "it has not been warned of its deletion yet";
 

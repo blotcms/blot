@@ -61,7 +61,7 @@ SourceCode.route("/create")
       .then(function (view) {
         view = view || {};
 
-        let content = view.content || "";
+        const content = view.content || "";
         let url = view.url;
 
         // Determine the default URL for a new view:
@@ -147,7 +147,7 @@ SourceCode.route("/:viewSlug/edit")
       res.status(status).send(err.message || "An error occurred");
     }
 
-    var view = formJSON(req.body, Template.viewModel);
+    const view = formJSON(req.body, Template.viewModel);
 
     view.name = req.view.name;
 
@@ -357,14 +357,14 @@ SourceCode.route("/:viewSlug/rename")
       return next(new Error("You cannot rename package.json"));
     }
 
-    var view = formJSON(req.body, Template.viewModel);
+    const view = formJSON(req.body, Template.viewModel);
 
     view.locals = view.locals || {};
 
     extend(view).and(req.view);
 
-    var newName = view.name;
-    var oldName = req.params.viewSlug;
+    const newName = view.name;
+    const oldName = req.params.viewSlug;
 
     // (a failed lookup is the same as no existing view)
     Template.getView(req.template.id, newName)
@@ -415,7 +415,7 @@ async function saveViews(templateID, views) {
 
     view = view || {};
     view.name = view.name || name;
-    for (var i in views[name]) view[i] = views[name][i];
+    for (const i in views[name]) view[i] = views[name][i];
 
     view.url = view.url || "/" + view.name;
 

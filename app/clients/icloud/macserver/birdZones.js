@@ -34,7 +34,7 @@ const readBplist = (buf) => {
     let at = offset(i);
     const marker = buf[at];
     const type = marker >> 4;
-    let n = marker & 0xf;
+    const n = marker & 0xf;
     const length = () => {
       if (n !== 0xf) return n;
       const size = 1 << (buf[at + 1] & 0xf);

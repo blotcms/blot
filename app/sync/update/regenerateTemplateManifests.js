@@ -1,6 +1,6 @@
-var client = require("models/client");
-var key = require("models/template/key");
-var updateCdnManifest = require("models/template/util/updateCdnManifest");
+const client = require("models/client");
+const key = require("models/template/key");
+const updateCdnManifest = require("models/template/util/updateCdnManifest");
 
 // Regenerates the CDN manifest of each template that rebuildDependents marked
 // as pending during this sync, once each however many of its files changed.
@@ -13,11 +13,11 @@ var updateCdnManifest = require("models/template/util/updateCdnManifest");
 // the next sync retries it rather than leaving its manifest stale. The set is
 // read once, so a template that keeps failing is tried once per call.
 module.exports = async function regenerateTemplateManifests(blogID, { log }) {
-  var pendingKey = key.templateManifestsPending(blogID);
-  var templateIDs = await client.sMembers(pendingKey);
-  var count = 0;
+  const pendingKey = key.templateManifestsPending(blogID);
+  const templateIDs = await client.sMembers(pendingKey);
+  let count = 0;
 
-  for (var templateID of templateIDs) {
+  for (const templateID of templateIDs) {
     try {
       await updateCdnManifest(templateID);
     } catch (err) {

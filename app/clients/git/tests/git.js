@@ -1,7 +1,7 @@
 describe("git client's git wrapper", function () {
-  var fs = require("fs-extra");
-  var Git = require("clients/git/git");
-  var os = require("os");
+  const fs = require("fs-extra");
+  const Git = require("clients/git/git");
+  const os = require("os");
 
   beforeEach(async function () {
     this.tmp = await fs.mkdtemp(os.tmpdir() + "/git-wrapper-");
@@ -11,10 +11,15 @@ describe("git client's git wrapper", function () {
     await fs.remove(this.tmp);
   });
 
-  var identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
+  const identity = [
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.com",
+  ];
 
   it("throws if the directory does not exist", function () {
-    var missing = this.tmp + "/missing";
+    const missing = this.tmp + "/missing";
 
     expect(function () {
       Git(missing);
@@ -22,7 +27,7 @@ describe("git client's git wrapper", function () {
   });
 
   it("returns git's output exactly as written", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
     await git.raw([
@@ -34,14 +39,14 @@ describe("git client's git wrapper", function () {
       "first",
     ]);
 
-    var head = await git.raw(["rev-parse", "HEAD"]);
+    const head = await git.raw(["rev-parse", "HEAD"]);
 
     expect(head).toMatch(/^[0-9a-f]{40}\n$/);
     expect(await git.raw(["config", "--local", "--list"])).toContain("\n");
   });
 
   it("returns an empty string, not null, for no output", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
 
@@ -49,8 +54,8 @@ describe("git client's git wrapper", function () {
   });
 
   it("fails with git's own message when git exits non-zero and writes to stderr", async function () {
-    var git = Git(this.tmp);
-    var error;
+    const git = Git(this.tmp);
+    let error;
 
     await git.raw(["init", "-q"]);
 
@@ -68,7 +73,7 @@ describe("git client's git wrapper", function () {
   });
 
   it("succeeds when git exits non-zero without writing to stderr", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
     await git.raw([
@@ -81,7 +86,7 @@ describe("git client's git wrapper", function () {
     ]);
 
     // Exits 1, with its message on stdout
-    var output = await git.raw([...identity, "commit", "-m", "second"]);
+    const output = await git.raw([...identity, "commit", "-m", "second"]);
 
     expect(output).toContain("nothing to commit");
 
@@ -90,7 +95,7 @@ describe("git client's git wrapper", function () {
   });
 
   it("calls back with (err, stdout) when given a callback", function (done) {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     git.raw(["init", "-q"], function (err) {
       expect(err).toBeNull();
@@ -109,13 +114,13 @@ describe("git client's git wrapper", function () {
   });
 
   it("runs the commands of one instance one at a time, in order", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
 
     // If these ran together, git would fail on config.lock
-    var keys = [];
-    for (var i = 0; i < 12; i++) keys.push("test.key" + i);
+    const keys = [];
+    for (let i = 0; i < 12; i++) keys.push("test.key" + i);
 
     await Promise.all(
       keys.map(function (key) {
@@ -123,7 +128,7 @@ describe("git client's git wrapper", function () {
       })
     );
 
-    var config = await git.raw(["config", "--local", "--list"]);
+    const config = await git.raw(["config", "--local", "--list"]);
 
     keys.forEach(function (key) {
       expect(config).toContain(key + "=value");
@@ -131,11 +136,11 @@ describe("git client's git wrapper", function () {
   });
 
   it("keeps running queued commands after one fails", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
 
-    var results = await Promise.allSettled([
+    const results = await Promise.allSettled([
       git.raw(["add", "--", "nothing-here.txt"]),
       git.raw(["config", "--local", "test.key", "value"]),
     ]);
@@ -146,31 +151,31 @@ describe("git client's git wrapper", function () {
   });
 
   it("does not limit output to execFile's default of 1MB", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
     await fs.outputFile(this.tmp + "/big.txt", "x".repeat(3 * 1024 * 1024));
     await git.raw(["add", "--", "big.txt"]);
     await git.raw([...identity, "commit", "-q", "-m", "big"]);
 
-    var output = await git.raw(["show", "HEAD:big.txt"]);
+    const output = await git.raw(["show", "HEAD:big.txt"]);
 
     expect(output.length).toBe(3 * 1024 * 1024);
   });
 
   it("adds options.env to the environment", async function () {
-    var parent = this.tmp;
-    var child = parent + "/child";
+    const parent = this.tmp;
+    const child = parent + "/child";
 
     await Git(parent).raw(["init", "-q"]);
     await fs.mkdir(child);
 
     // Without a ceiling git finds the repository above the folder
-    var found = await Git(child).raw(["rev-parse", "--show-toplevel"]);
+    const found = await Git(child).raw(["rev-parse", "--show-toplevel"]);
 
     expect(found.trim()).toBe(fs.realpathSync(parent));
 
-    var error;
+    let error;
 
     try {
       await Git(child, { env: { GIT_CEILING_DIRECTORIES: parent } }).raw([
@@ -185,7 +190,7 @@ describe("git client's git wrapper", function () {
   });
 
   it("passes arguments to git without a shell", async function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     await git.raw(["init", "-q"]);
     await git.raw([
@@ -201,7 +206,7 @@ describe("git client's git wrapper", function () {
   });
 
   it("refuses arguments that are not an array", function () {
-    var git = Git(this.tmp);
+    const git = Git(this.tmp);
 
     expect(function () {
       git.raw("status");

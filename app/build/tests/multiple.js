@@ -1,7 +1,7 @@
 describe("build multiple", function () {
-  var build = require("../index");
-  var folder = require("storage/folder");
-  var path = require("path");
+  const build = require("../index");
+  const folder = require("storage/folder");
+  const path = require("path");
 
   global.test.blog();
 
@@ -10,7 +10,7 @@ describe("build multiple", function () {
   });
 
   it("aggregates convertible files inside a + folder", async function () {
-    var root = "/album+";
+    const root = "/album+";
 
     await folder.write(
       this.blog.id,
@@ -28,7 +28,7 @@ describe("build multiple", function () {
       Buffer.from("fake")
     );
 
-    var entry = await this.buildEntry("/album+");
+    const entry = await this.buildEntry("/album+");
 
     expect(entry.path).toEqual("/album");
     expect(entry.html).toContain(
@@ -55,7 +55,7 @@ describe("build multiple", function () {
   });
 
   it("keeps the filename caption for an image in a folder post", async function () {
-    var root = "/photos+";
+    const root = "/photos+";
 
     await folder.write(this.blog.id, path.join(root, "notes.md"), "Notes");
     await folder.writeFrom(
@@ -67,19 +67,19 @@ describe("build multiple", function () {
     this.blog.imageExif = "basic";
     this.blog.plugins.imageCaption.enabled = true;
 
-    var entry = await this.buildEntry("/photos+");
+    const entry = await this.buildEntry("/photos+");
 
     expect(entry.html).toContain('<span class="caption">Sunset</span>');
     expect(entry.html).not.toContain("Point Reyes</strong>");
   });
 
   it("builds the aggregated entry when a child file is targeted", async function () {
-    var root = "/note+";
+    const root = "/note+";
 
     await folder.write(this.blog.id, path.join(root, "first.md"), "# First");
     await folder.write(this.blog.id, path.join(root, "second.md"), "# Second");
 
-    var entry = await this.buildEntry("/note+/first.md");
+    const entry = await this.buildEntry("/note+/first.md");
 
     expect(entry.path).toEqual("/note");
     expect(entry.html).toContain(
@@ -93,7 +93,7 @@ describe("build multiple", function () {
   });
 
   it("injects a folder-based title when no heading exists", async function () {
-    var root = "/vacation-photos+";
+    const root = "/vacation-photos+";
 
     await folder.write(
       this.blog.id,
@@ -101,7 +101,7 @@ describe("build multiple", function () {
       "A quiet afternoon on the beach."
     );
 
-    var entry = await this.buildEntry("/vacation-photos+");
+    const entry = await this.buildEntry("/vacation-photos+");
 
     expect(entry.html).toContain(
       '<h1 class="multi-file-title">Vacation Photos</h1>'
@@ -124,7 +124,7 @@ describe("build multiple", function () {
       img: false,
     });
 
-    var root = "/album+";
+    const root = "/album+";
     await folder.write(this.blog.id, path.join(root, "one.md"), "# One");
     await folder.write(
       this.blog.id,
@@ -132,14 +132,14 @@ describe("build multiple", function () {
       Buffer.from("fake")
     );
 
-    var entry = await this.buildEntry("/album+");
+    const entry = await this.buildEntry("/album+");
 
     expect(entry.metadata._sourcePaths).toEqual(["/album+/one.md"]);
     expect(entry.html).not.toContain("cover.jpg");
   });
 
   it("unions comma-separated tags from every source file", async function () {
-    var root = "/tagged+";
+    const root = "/tagged+";
 
     await folder.write(
       this.blog.id,
@@ -152,13 +152,13 @@ describe("build multiple", function () {
       "Tags: beta, gamma\n\n# Two"
     );
 
-    var entry = await this.buildEntry("/tagged+");
+    const entry = await this.buildEntry("/tagged+");
 
     expect(entry.tags.slice().sort()).toEqual(["alpha", "beta", "gamma"]);
   });
 
   it("unions tags even when source files spell the key with different case", async function () {
-    var root = "/tagcase+";
+    const root = "/tagcase+";
 
     await folder.write(
       this.blog.id,
@@ -171,13 +171,13 @@ describe("build multiple", function () {
       "tags: beta\n\n# Two"
     );
 
-    var entry = await this.buildEntry("/tagcase+");
+    const entry = await this.buildEntry("/tagcase+");
 
     expect(entry.tags.slice().sort()).toEqual(["alpha", "beta"]);
   });
 
   it("lets a later source file replace a non-tag metadata array instead of unioning it", async function () {
-    var root = "/authors+";
+    const root = "/authors+";
 
     await folder.write(
       this.blog.id,
@@ -190,7 +190,7 @@ describe("build multiple", function () {
       ["---", "Authors:", "  - Bob", "---", "", "# Two"].join("\n")
     );
 
-    var entry = await this.buildEntry("/authors+");
+    const entry = await this.buildEntry("/authors+");
 
     // Only Tags are documented as unioned; every other repeated array
     // follows the same "later file wins" rule as a scalar.
@@ -198,7 +198,7 @@ describe("build multiple", function () {
   });
 
   it("excludes .textbundle asset files from folder post sources", async function () {
-    var root = "/bundle+";
+    const root = "/bundle+";
 
     await folder.write(
       this.blog.id,
@@ -211,7 +211,7 @@ describe("build multiple", function () {
       Buffer.from("fake")
     );
 
-    var entry = await this.buildEntry("/bundle+");
+    const entry = await this.buildEntry("/bundle+");
 
     expect(entry.metadata._sourcePaths).not.toContain(
       "/bundle+/note.textbundle/assets/pic.png"
@@ -222,7 +222,7 @@ describe("build multiple", function () {
   });
 
   it("lets later source files override a repeated scalar metadata key", async function () {
-    var root = "/drafty+";
+    const root = "/drafty+";
 
     await folder.write(
       this.blog.id,
@@ -235,13 +235,13 @@ describe("build multiple", function () {
       "Draft: yes\n\n# Two"
     );
 
-    var entry = await this.buildEntry("/drafty+");
+    const entry = await this.buildEntry("/drafty+");
 
     expect(entry.draft).toBe(true);
   });
 
   it("lets a later source file clear an earlier scalar value", async function () {
-    var root = "/undrafty+";
+    const root = "/undrafty+";
 
     await folder.write(
       this.blog.id,
@@ -254,13 +254,13 @@ describe("build multiple", function () {
       "Draft: no\n\n# Two"
     );
 
-    var entry = await this.buildEntry("/undrafty+");
+    const entry = await this.buildEntry("/undrafty+");
 
     expect(entry.draft).toBe(false);
   });
 
   it("overrides a repeated scalar key spelled with a different case", async function () {
-    var root = "/titlecase+";
+    const root = "/titlecase+";
 
     await folder.write(
       this.blog.id,
@@ -273,9 +273,9 @@ describe("build multiple", function () {
       "title: Second\n\n# Two"
     );
 
-    var entry = await this.buildEntry("/titlecase+");
+    const entry = await this.buildEntry("/titlecase+");
 
-    var titleKeys = Object.keys(entry.metadata).filter(function (key) {
+    const titleKeys = Object.keys(entry.metadata).filter(function (key) {
       return key.toLowerCase() === "title";
     });
     expect(titleKeys.length).toBe(1);
@@ -283,7 +283,7 @@ describe("build multiple", function () {
   });
 
   it("injects a heading when the only h1 is beyond the first three source files", async function () {
-    var root = "/long-read+";
+    const root = "/long-read+";
 
     await folder.write(
       this.blog.id,
@@ -298,7 +298,7 @@ describe("build multiple", function () {
       "# The Real Heading\n\nBody."
     );
 
-    var entry = await this.buildEntry("/long-read+");
+    const entry = await this.buildEntry("/long-read+");
 
     // prepare/title.js never reaches the 4th file's <h1>, so a heading is
     // injected and the stored title matches what renders at the top.
@@ -307,7 +307,7 @@ describe("build multiple", function () {
   });
 
   it("does not inject a heading when an early source file has an h1", async function () {
-    var root = "/early-head+";
+    const root = "/early-head+";
 
     await folder.write(
       this.blog.id,
@@ -325,13 +325,13 @@ describe("build multiple", function () {
       "# Third File Heading"
     );
 
-    var entry = await this.buildEntry("/early-head+");
+    const entry = await this.buildEntry("/early-head+");
 
     expect(entry.html).not.toContain('class="multi-file-title"');
   });
 
   it("injects a heading when the only h1 is past the first three nodes of a source file", async function () {
-    var root = "/buried-head+";
+    const root = "/buried-head+";
 
     await folder.write(
       this.blog.id,
@@ -339,7 +339,7 @@ describe("build multiple", function () {
       "One.\n\nTwo.\n\nThree.\n\n# Buried Heading"
     );
 
-    var entry = await this.buildEntry("/buried-head+");
+    const entry = await this.buildEntry("/buried-head+");
 
     // prepare/title.js only inspects the first three children at each
     // nesting level, so a 4th-position heading within a single source file
@@ -350,7 +350,7 @@ describe("build multiple", function () {
   });
 
   it("uses an explicit Title from metadata for the injected heading", async function () {
-    var root = "/trip-photos+";
+    const root = "/trip-photos+";
 
     await folder.write(
       this.blog.id,
@@ -358,7 +358,7 @@ describe("build multiple", function () {
       "Title: A Weekend Away\n\nNo heading in the body."
     );
 
-    var entry = await this.buildEntry("/trip-photos+");
+    const entry = await this.buildEntry("/trip-photos+");
 
     expect(entry.html).toContain(
       '<h1 class="multi-file-title">A Weekend Away</h1>'
@@ -375,8 +375,8 @@ describe("build multiple", function () {
   });
 
   it("does not collide trees that differ only by an ancestor +", function () {
-    var a = build.findMultiFolder("/foo+/bar+/x.md");
-    var b = build.findMultiFolder("/foo/bar+/x.md");
+    const a = build.findMultiFolder("/foo+/bar+/x.md");
+    const b = build.findMultiFolder("/foo/bar+/x.md");
 
     expect(a.entryPath).toEqual("/foo");
     expect(b.entryPath).toEqual("/foo/bar");
@@ -384,11 +384,11 @@ describe("build multiple", function () {
   });
 
   it("returns an EMPTY error when no convertible files are present", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await folder.mkdir(blog.id, "/void+");
 
-    var err;
+    let err;
     try {
       await build(blog, "/void+");
     } catch (e) {
@@ -405,8 +405,8 @@ describe("build multiple", function () {
       "# Just A File"
     );
 
-    var entry;
-    var err;
+    let entry;
+    let err;
     try {
       entry = await this.buildEntry("/post.md+");
     } catch (e) {
@@ -435,7 +435,7 @@ describe("build multiple", function () {
       "# Extra section"
     );
 
-    var err;
+    let err;
     try {
       await this.buildEntry("/article.md+/extra.md");
     } catch (e) {

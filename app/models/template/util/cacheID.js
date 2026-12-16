@@ -1,4 +1,4 @@
-var crypto = require("crypto");
+const crypto = require("crypto");
 
 // A template's views are cached per blog cacheID and template cacheID (see
 // blog/render/full-view-cache), so every change to a template's views or
@@ -18,9 +18,9 @@ async function bumpBlogIfInstalled(owner, templateID) {
   if (!owner || owner === "SITE") return;
 
   // Required here to avoid a dependency loop
-  var Blog = require("models/blog");
+  const Blog = require("models/blog");
 
-  var blog = await Blog.get({ id: owner });
+  const blog = await Blog.get({ id: owner });
 
   if (!blog || blog.template !== templateID) return;
 

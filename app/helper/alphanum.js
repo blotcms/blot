@@ -23,9 +23,9 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 // OTHER DEALINGS IN THE SOFTWARE.
 
-var zero = "0".charCodeAt(0);
-var plus = "+".charCodeAt(0);
-var minus = "-".charCodeAt(0);
+const zero = "0".charCodeAt(0);
+const plus = "+".charCodeAt(0);
+const minus = "-".charCodeAt(0);
 
 function isWhitespace(code) {
   return code <= 32;
@@ -39,18 +39,18 @@ function isSign(code) {
   return code === minus || code === plus;
 }
 
-var compare = function (opts, a, b) {
-  var checkSign = opts.sign;
-  var ia = 0;
-  var ib = 0;
-  var ma = a.length;
-  var mb = b.length;
-  var ca, cb; // character code
-  var za, zb; // leading zero count
-  var na, nb; // number length
-  var sa, sb; // number sign
-  var ta, tb; // temporary
-  var bias;
+const compare = function (opts, a, b) {
+  const checkSign = opts.sign;
+  let ia = 0;
+  let ib = 0;
+  const ma = a.length;
+  const mb = b.length;
+  let ca, cb; // character code
+  let za, zb; // leading zero count
+  let na, nb; // number length
+  let sa, sb; // number sign
+  let ta, tb; // temporary
+  let bias;
 
   while (ia < ma && ib < mb) {
     ca = a.charCodeAt(ia);
@@ -219,9 +219,9 @@ module.exports = function (array, opts) {
     opts = {};
   }
   opts.sign = !!opts.sign;
-  var insensitive = !!opts.insensitive;
-  var result = Array(array.length);
-  var i, max, value;
+  const insensitive = !!opts.insensitive;
+  const result = Array(array.length);
+  let i, max, value;
 
   for (i = 0, max = array.length; i < max; i += 1) {
     if (opts.property) {
@@ -250,8 +250,8 @@ module.exports = function (array, opts) {
 module.exports.compare = function (a, b, opts) {
   opts = typeof opts === "object" && opts !== null ? opts : {};
   opts.sign = !!opts.sign;
-  var va = String(a);
-  var vb = String(b);
+  let va = String(a);
+  let vb = String(b);
   if (opts.insensitive) {
     va = va.toLowerCase();
     vb = vb.toLowerCase();

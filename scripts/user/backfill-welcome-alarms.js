@@ -4,9 +4,9 @@
 //
 //   node scripts/user/backfill-welcome-alarms.js [days=7]
 
-var User = require("models/user");
+const User = require("models/user");
 
-var days = parseFloat(process.argv[2]) || 7;
+const days = parseFloat(process.argv[2]) || 7;
 
 User.scheduleWelcomeEmail.reconcile({ days: days }).then(
   function (scheduled) {

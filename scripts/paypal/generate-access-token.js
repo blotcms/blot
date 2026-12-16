@@ -1,8 +1,8 @@
-var request = require("request");
-var config = require("config");
+const request = require("request");
+const config = require("config");
 
 async function main() {
-  var data = await new Promise(function (resolve, reject) {
+  const data = await new Promise(function (resolve, reject) {
     request.post(
       {
         uri: "https://api.sandbox.paypal.com/v1/oauth2/token",

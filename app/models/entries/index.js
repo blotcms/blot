@@ -1,19 +1,19 @@
-var redis = require("models/client");
-var ensure = require("helper/ensure");
-var Entry = require("../entry");
-var entryKey = require("../entry/key").entry;
-var pathNormalizer = require("helper/pathNormalizer");
-var DateStamp = require("../../build/prepare/dateStamp");
-var Blog = require("../blog");
-var pathIndex = require("./pathIndex");
-var normalizePathPrefix = require("helper/pathPrefix").normalizePathPrefix;
-var isRedisUnavailableError =
+const redis = require("models/client");
+const ensure = require("helper/ensure");
+const Entry = require("../entry");
+const entryKey = require("../entry/key").entry;
+const pathNormalizer = require("helper/pathNormalizer");
+const DateStamp = require("../../build/prepare/dateStamp");
+const Blog = require("../blog");
+const pathIndex = require("./pathIndex");
+const normalizePathPrefix = require("helper/pathPrefix").normalizePathPrefix;
+const isRedisUnavailableError =
   require("helper/redisUnavailable").isRedisUnavailableError;
 
-var MAX_RANDOM_ATTEMPTS = 10;
+const MAX_RANDOM_ATTEMPTS = 10;
 
 module.exports = (function () {
-  var lists = [
+  const lists = [
     "all",
     "created",
     "entries",
@@ -27,18 +27,18 @@ module.exports = (function () {
   // async resave(blogID) re-saves every entry; rejects with "no blog" if the
   // blog is gone, or with the first error from Entry.set.
   async function resave(blogID) {
-    var blog = await Blog.get({ id: blogID });
+    const blog = await Blog.get({ id: blogID });
 
     if (!blog) throw new Error("no blog");
 
     await each(blogID, async function (entry) {
-      var dateStamp = DateStamp(
+      const dateStamp = DateStamp(
         blog,
         entry.path,
         entry.metadata,
         typeof entry.created === "number" ? entry.created : undefined
       );
-      var changes = {};
+      const changes = {};
 
       // This is fine!
       if (dateStamp !== undefined) changes.dateStamp = dateStamp;
@@ -58,15 +58,15 @@ module.exports = (function () {
 
     try {
       // Get the index of the entry in the list of entries
-      var rank = await redis.zRank(listKey(blogID, "entries"), entryID);
+      const rank = await redis.zRank(listKey(blogID, "entries"), entryID);
 
       // If the entry has no rank its not got siblings
       // make sure you don't just bang rank, 0 is falsy in JS!
       if (typeof rank !== "number") return {};
 
-      var lowerBound = rank > 0 ? rank - 1 : 0;
+      const lowerBound = rank > 0 ? rank - 1 : 0;
 
-      var entryIDs = await redis.zRange(
+      const entryIDs = await redis.zRange(
         listKey(blogID, "entries"),
         lowerBound,
         rank + 1
@@ -75,18 +75,18 @@ module.exports = (function () {
       // The caller already has the entry itself, so read only its
       // neighbours: entries are read in full (html and body included), and
       // re-reading this one doubled the bytes an entry page parses.
-      var previousID = entryIDs[0] !== entryID ? entryIDs[0] : undefined;
-      var nextID =
+      const previousID = entryIDs[0] !== entryID ? entryIDs[0] : undefined;
+      const nextID =
         entryIDs.length && entryIDs[entryIDs.length - 1] !== entryID
           ? entryIDs[entryIDs.length - 1]
           : undefined;
-      var neighbourIDs = [previousID, nextID].filter(Boolean);
+      const neighbourIDs = [previousID, nextID].filter(Boolean);
 
       // A failed read leaves no neighbours
-      var entries = await Entry.get(blogID, neighbourIDs).catch(function () {
+      const entries = await Entry.get(blogID, neighbourIDs).catch(function () {
         return [];
       });
-      var next, previous;
+      let next, previous;
 
       entries.forEach(function (entry) {
         if (entry.id === previousID) previous = entry;
@@ -100,7 +100,7 @@ module.exports = (function () {
   }
 
   async function getTotal(blogID) {
-    var entriesKey = listKey(blogID, "entries");
+    const entriesKey = listKey(blogID, "entries");
 
     return await redis.zCard(entriesKey);
   }
@@ -113,15 +113,15 @@ module.exports = (function () {
   // entry-ghosts) scan one Redis round trip at a time - includes drafts,
   // pages, scheduled and deleted entries that getTotal's "entries" list
   // excludes, so this is the count that actually predicts that workload.
-  var getAllTotal = async function getAllTotal(blogID) {
-    var allKey = listKey(blogID, "all");
+  const getAllTotal = async function getAllTotal(blogID) {
+    const allKey = listKey(blogID, "all");
 
     return await redis.zCard(allKey);
   };
 
   // includes deleted entries
   async function getAllIDs(blogID) {
-    var allKey = listKey(blogID, "all");
+    const allKey = listKey(blogID, "all");
 
     return await redis.zRange(allKey, 0, -1, { REV: true });
   }
@@ -153,7 +153,7 @@ module.exports = (function () {
     // Skinny is true by default
     options.skinny = options.skinny !== false;
 
-    var response = {},
+    const response = {},
       lists = options.lists.slice();
 
     delete options.lists;
@@ -179,13 +179,13 @@ module.exports = (function () {
     return response;
   }
 
-  var getListIDs = async function getListIDs(blogID, listName, options) {
+  const getListIDs = async function getListIDs(blogID, listName, options) {
     ensure(blogID, "string").and(listName, "string").and(options, "object");
 
-    var list = listKey(blogID, listName);
+    const list = listKey(blogID, listName);
 
-    var start = 0;
-    var end = -1;
+    let start = 0;
+    let end = -1;
 
     if (options.first) {
       start = 0;
@@ -206,14 +206,14 @@ module.exports = (function () {
   async function each(blogID, dothis) {
     ensure(blogID, "string").and(dothis, "function");
 
-    var ids = await redis.zRange(listKey(blogID, "all"), 0, -1, {
+    const ids = await redis.zRange(listKey(blogID, "all"), 0, -1, {
       REV: true,
     });
 
     // One entry at a time, in order
-    for (var id of ids) {
+    for (const id of ids) {
       // A failed read is the same as no entry
-      var entry = await Entry.get(blogID, id).catch(function () {});
+      const entry = await Entry.get(blogID, id).catch(function () {});
 
       if (!entry) continue;
 
@@ -233,14 +233,14 @@ module.exports = (function () {
   // checking each list independently used to re-fetch that same entry once
   // per list it belonged to - up to 8x for one entry. Collecting every list's
   // ids first and checking each unique id once avoids that.
-  var PRUNE_BATCH_SIZE = 100;
+  const PRUNE_BATCH_SIZE = 100;
 
   async function prune(blogID) {
-    var idsByList = {};
-    var uniqueIds = new Set();
+    const idsByList = {};
+    const uniqueIds = new Set();
 
-    for (var listName of lists) {
-      var ids = await redis.zRange(listKey(blogID, listName), 0, -1);
+    for (const listName of lists) {
+      const ids = await redis.zRange(listKey(blogID, listName), 0, -1);
 
       idsByList[listName] = ids || [];
       (ids || []).forEach(function (id) {
@@ -248,11 +248,11 @@ module.exports = (function () {
       });
     }
 
-    var allIds = Array.from(uniqueIds);
-    var existing = {};
-    var batches = [];
+    const allIds = Array.from(uniqueIds);
+    const existing = {};
+    const batches = [];
 
-    for (var i = 0; i < allIds.length; i += PRUNE_BATCH_SIZE) {
+    for (let i = 0; i < allIds.length; i += PRUNE_BATCH_SIZE) {
       batches.push(allIds.slice(i, i + PRUNE_BATCH_SIZE));
     }
 
@@ -268,10 +268,10 @@ module.exports = (function () {
         existsMulti.exists(entryKey(blogID, id));
       });
 
-      var found = await existsMulti.exec();
+      const found = await existsMulti.exec();
 
       (found || []).forEach(function (exists, i) {
-        var id = batch[i];
+        const id = batch[i];
 
         // entryKey normalizes the path, so a noncanonical id
         // (eg. a trailing slash) maps to the same Redis key as
@@ -292,10 +292,10 @@ module.exports = (function () {
 
     // listName -> ids removed from that list, for callers (list-ghosts)
     // that want to report/account for what was pruned.
-    var removed = {};
+    const removed = {};
 
-    for (var name of lists) {
-      var missing = idsByList[name].filter(function (id) {
+    for (const name of lists) {
+      const missing = idsByList[name].filter(function (id) {
         return !existing[id];
       });
 
@@ -318,12 +318,12 @@ module.exports = (function () {
   async function getCreated(blogID, after) {
     ensure(blogID, "string").and(after, "number");
 
-    var key = listKey(blogID, "created");
+    const key = listKey(blogID, "created");
 
-    var ids = await redis.zRangeByScore(key, after, Date.now());
+    const ids = await redis.zRangeByScore(key, after, Date.now());
 
     // A failed read is the same as no entries
-    var entries = await Entry.get(blogID, ids).catch(function () {
+    const entries = await Entry.get(blogID, ids).catch(function () {
       return [];
     });
 
@@ -333,12 +333,12 @@ module.exports = (function () {
   async function getDeleted(blogID, after) {
     ensure(blogID, "string").and(after, "number");
 
-    var key = listKey(blogID, "deleted");
+    const key = listKey(blogID, "deleted");
 
-    var ids = await redis.zRangeByScore(key, after, Date.now());
+    const ids = await redis.zRangeByScore(key, after, Date.now());
 
     // A failed read is the same as no entries
-    var entries = await Entry.get(blogID, ids).catch(function () {
+    const entries = await Entry.get(blogID, ids).catch(function () {
       return [];
     });
 
@@ -357,9 +357,9 @@ module.exports = (function () {
       .and(end, "number")
       .and(options, "object");
 
-    var listName = options.list || "entries";
-    var key = listKey(blogID, listName);
-    var entryIDs;
+    const listName = options.list || "entries";
+    const key = listKey(blogID, listName);
+    let entryIDs;
 
     try {
       entryIDs = await redis.zRange(key, start, end, { REV: true });
@@ -379,12 +379,12 @@ module.exports = (function () {
 
   // async random(blogID) resolves a random published entry that has a url,
   // or undefined if there is none within MAX_ATTEMPTS tries or on a Redis error.
-  var random = async function random(blogID) {
+  const random = async function random(blogID) {
     ensure(blogID, "string");
 
-    var key = listKey(blogID, "entries");
+    const key = listKey(blogID, "entries");
 
-    for (var attempts = 0; attempts < MAX_RANDOM_ATTEMPTS; attempts++) {
+    for (let attempts = 0; attempts < MAX_RANDOM_ATTEMPTS; attempts++) {
       var entryID;
 
       try {
@@ -528,18 +528,18 @@ module.exports = (function () {
   async function fetchEntryScores(blogID, entryIDs) {
     if (!entryIDs.length) return [];
 
-    var key = listKey(blogID, "entries");
+    const key = listKey(blogID, "entries");
 
-    var rawScores = await Promise.all(
+    const rawScores = await Promise.all(
       entryIDs.map(function (entryID) {
         return redis.zScore(key, entryID);
       })
     );
 
-    var withScores = [];
+    const withScores = [];
 
-    for (var i = 0; i < entryIDs.length; i++) {
-      var score = rawScores && rawScores[i];
+    for (let i = 0; i < entryIDs.length; i++) {
+      const score = rawScores && rawScores[i];
       if (score === null || score === undefined) continue;
 
       withScores.push({
@@ -562,9 +562,9 @@ module.exports = (function () {
     zeroIndexedPageNo,
     pageNo
   ) {
-    var min = "[" + pathPrefix;
-    var max = "[" + pathPrefix + "\xff";
-    var matchingIDs, pagedIDs, totalEntries;
+    const min = "[" + pathPrefix;
+    const max = "[" + pathPrefix + "\xff";
+    let matchingIDs, pagedIDs, totalEntries;
 
     try {
       matchingIDs = await redis.zRangeByLex(pathIndex.lexKey(blogID), min, max);
@@ -573,17 +573,17 @@ module.exports = (function () {
       if (!totalEntries) {
         pagedIDs = [];
       } else if (sortBy === "id") {
-        var ids =
+        const ids =
           order === "desc"
             ? matchingIDs.slice().reverse()
             : matchingIDs.slice();
 
         pagedIDs = ids.slice(start, end + 1);
       } else {
-        var scoredEntries = await fetchEntryScores(blogID, matchingIDs);
+        const scoredEntries = await fetchEntryScores(blogID, matchingIDs);
 
         scoredEntries.sort(function (a, b) {
-          var scoreDifference =
+          const scoreDifference =
             order === "asc" ? b.score - a.score : a.score - b.score;
 
           if (scoreDifference !== 0) return scoreDifference;
@@ -654,8 +654,8 @@ module.exports = (function () {
 
     const zeroIndexedPageNo = pageNo - 1; // zero indexed
 
-    var start = zeroIndexedPageNo * pageSize;
-    var end = start + (pageSize - 1);
+    const start = zeroIndexedPageNo * pageSize;
+    const end = start + (pageSize - 1);
 
     // Determine how to fetch the sorted list
     if (pathPrefix) {
@@ -672,13 +672,13 @@ module.exports = (function () {
       );
     }
 
-    var results;
+    let results;
 
     try {
       if (sortBy === "id") {
-        var entriesKey = listKey(blogID, "entries");
-        var entriesLexKey = pathIndex.lexKey(blogID);
-        var lexRangePromise =
+        const entriesKey = listKey(blogID, "entries");
+        const entriesLexKey = pathIndex.lexKey(blogID);
+        const lexRangePromise =
           order === "desc"
             ? redis.zRange(entriesLexKey, start, end, { REV: true })
             : redis.zRange(entriesLexKey, start, end);
@@ -730,11 +730,11 @@ module.exports = (function () {
     pageNo
   ) {
     // A failed read is the same as no entries
-    var entries = await Entry.get(blogID, entryIDs).catch(function () {
+    const entries = await Entry.get(blogID, entryIDs).catch(function () {
       return [];
     });
 
-    var pagination = {};
+    const pagination = {};
 
     totalEntries = parseInt(totalEntries);
 
@@ -766,7 +766,7 @@ module.exports = (function () {
   }
 
   async function lastUpdate(blogID) {
-    var entries = await getRange(blogID, 0, 1, { skinny: true });
+    const entries = await getRange(blogID, 0, 1, { skinny: true });
 
     if (entries && entries.length) return entries[0].dateStamp;
   }
@@ -775,11 +775,11 @@ module.exports = (function () {
   // resolves [], unless options.rejectOnOutage is set: an outage then rejects
   // with the error, so that no caller renders or caches an empty list as real.
   async function getRecent(blogID, options = {}) {
-    var entries = await getRange(blogID, 0, 30, {
+    const entries = await getRange(blogID, 0, 30, {
       skinny: true,
       rejectOnOutage: options.rejectOnOutage,
     });
-    var totalEntries;
+    let totalEntries;
 
     try {
       totalEntries = await redis.zCard(listKey(blogID, "entries"));

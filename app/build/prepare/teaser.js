@@ -1,13 +1,13 @@
-var debug = require("debug")("blot:build:prepare:teaser");
+const debug = require("debug")("blot:build:prepare:teaser");
 // Some of these characters are different, though they look the same...
 // Lines 5 - 24 should be removed, if I work out how to consolidate
 // escaped chars?
 // I should probably just escape the contents of each text node automatically?
 // Then it's important that code and pre and other is ignored...
-var invisible = ["h1", "h2", "h3", "h4", "h5", "h6", "script", "style"];
-var cheerio = require("cheerio");
+const invisible = ["h1", "h2", "h3", "h4", "h5", "h6", "script", "style"];
+const cheerio = require("cheerio");
 
-var breakPoints = [
+const breakPoints = [
   "<< more >>",
   "{{more}}",
   "<<more>>",
@@ -15,16 +15,16 @@ var breakPoints = [
   "<!- more ->",
   "<!— more —>",
 ];
-var charMap = {
+const charMap = {
   "<": "&lt;",
   ">": "&gt;",
   "-": "&#x2014;",
 };
 
-for (var x in breakPoints) {
-  var newBP = breakPoints[x];
+for (const x in breakPoints) {
+  let newBP = breakPoints[x];
 
-  for (var y in charMap) {
+  for (const y in charMap) {
     if (newBP.indexOf(y) > -1) {
       newBP = newBP.split(y).join(charMap[y]);
       if (newBP !== breakPoints[x]) breakPoints.push(newBP);
@@ -36,7 +36,7 @@ function removeNextSiblings(node, $) {
   if (!node) return;
 
   // Remove this node's siblings...
-  var nextSibling = node.next;
+  let nextSibling = node.next;
 
   while (nextSibling) {
     $(nextSibling).remove();
@@ -50,7 +50,7 @@ function removeNextSiblings(node, $) {
 function makeTeaser(html) {
   debug("loading HTML");
 
-  var $ = cheerio.load(
+  const $ = cheerio.load(
     html,
     {
       decodeEntities: false,
@@ -64,15 +64,15 @@ function makeTeaser(html) {
   // so we can chech if
   // there is stuff after the teaser
   debug("caching HTML");
-  var _html = $.html();
+  const _html = $.html();
   debug("cached HTML");
 
-  var root = $.root();
+  const root = $.root();
 
   // Flag to use so we can determine
   // whether to create a teaser automatically
   // as opposed to a breakpoint inserterd by the user
-  var foundABreakPoint;
+  let foundABreakPoint;
 
   debug("looking for breakpoints...");
 
@@ -90,8 +90,8 @@ function makeTeaser(html) {
     // A copy: finding the breakpoint removes the nodes after it
     nodes = nodes.slice();
 
-    for (var i = 0; i < nodes.length && !foundABreakPoint; i++) {
-      var node = nodes[i];
+    for (let i = 0; i < nodes.length && !foundABreakPoint; i++) {
+      const node = nodes[i];
 
       // This node is itself the breakpoint
       // or contains a breakPoint in its text content
@@ -104,8 +104,8 @@ function makeTeaser(html) {
         // and the parent node of the breakpoint
         // so we can use them after removing
         // the breakpoint node itself
-        var next = node.next;
-        var parent = node.parent;
+        const next = node.next;
+        let parent = node.parent;
 
         // We remove the breakpoint, calculate
         // the new HTML then proceed to strip the rest
@@ -143,8 +143,8 @@ function makeTeaser(html) {
   if (!foundABreakPoint) {
     debug("did not find a breakpoint!");
 
-    var MAXCHILDREN = 3;
-    var index = 0;
+    const MAXCHILDREN = 3;
+    let index = 0;
 
     // Remove everything after the third node
     // remember i is zero indexed...
@@ -157,7 +157,7 @@ function makeTeaser(html) {
     });
   }
 
-  var teaserHTML = $.html();
+  const teaserHTML = $.html();
 
   if (teaserHTML.trim() === _html) {
     return false;
@@ -167,7 +167,7 @@ function makeTeaser(html) {
 }
 
 function isBreakPoint(node) {
-  var content;
+  let content;
 
   if (node.children && node.children[0] && node.children[0].data) {
     content = node.children[0].data.trim().toLowerCase();
@@ -192,23 +192,23 @@ function isBreakPoint(node) {
 function containsBreakPoint(node) {
   if (node.data === undefined || node.type !== "text") return false;
 
-  var content = node.data.trim().toLowerCase();
+  const content = node.data.trim().toLowerCase();
 
   // Text node contains breakpoint string
   // as well as other text
-  for (var i in breakPoints)
+  for (const i in breakPoints)
     if (content.indexOf(breakPoints[i]) > -1) return true;
 }
 
 function stripOtherText(node) {
-  var content = node.data.trim().toLowerCase(),
+  let content = node.data.trim().toLowerCase(),
     data = node.data,
     dataWithoutBreakPoint,
     dataStripped;
 
-  for (var x in breakPoints) {
+  for (const x in breakPoints) {
     if (content.indexOf(breakPoints[x]) > -1) {
-      var i = content.indexOf(breakPoints[x]);
+      const i = content.indexOf(breakPoints[x]);
 
       dataStripped = data.slice(0, i);
       dataWithoutBreakPoint =
@@ -222,7 +222,7 @@ function stripOtherText(node) {
 // Returns the HTML with the first breakpoint marker removed and all
 // content kept. Called after the teaser is calculated so the marker
 // does not leak into the rendered entry.
-var markerPatterns = breakPoints.map(function (marker) {
+const markerPatterns = breakPoints.map(function (marker) {
   return new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 });
 
@@ -240,15 +240,15 @@ function stripBreakPoint(html) {
   // Cheap precheck: every marker contains "more"
   if (!html || !/more/i.test(html)) return html;
 
-  var $ = cheerio.load(html, { decodeEntities: false }, false);
-  var found = false;
+  const $ = cheerio.load(html, { decodeEntities: false }, false);
+  let found = false;
 
   function earliestMarker(text) {
-    var best = null;
+    let best = null;
 
     // Search the original string: lowercasing can change its length
     markerPatterns.forEach(function (pattern) {
-      var m = pattern.exec(text);
+      const m = pattern.exec(text);
       if (
         m &&
         (!best ||
@@ -271,7 +271,7 @@ function stripBreakPoint(html) {
           $(node).remove();
         }
       } else if (node.type === "text") {
-        var marker = earliestMarker(node.data);
+        const marker = earliestMarker(node.data);
         if (!marker) return;
 
         found = true;
@@ -280,7 +280,7 @@ function stripBreakPoint(html) {
           node.data.slice(marker.index + marker.length);
 
         // The marker was the only content of its element (e.g. <p>{{more}}</p>)
-        var parent = node.parent;
+        const parent = node.parent;
         if (
           !node.data.trim() &&
           parent &&

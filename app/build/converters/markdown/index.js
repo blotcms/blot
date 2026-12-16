@@ -1,16 +1,16 @@
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var time = require("helper/time");
-var extname = require("path").extname;
+const folder = require("storage/folder");
+const ensure = require("helper/ensure");
+const time = require("helper/time");
+const extname = require("path").extname;
 
-var layout = require("./layout");
-var convert = require("./convert");
-var extractMetadata = require("build/metadata");
-var yaml = require("yaml");
-var extractBibAndCSL = require("./extractBibAndCSL");
-var linebreaks = require("./linebreaks");
-var postSourceSize = require("build/converters/post-source-size");
-var folderStat = require("build/converters/folderStat");
+const layout = require("./layout");
+const convert = require("./convert");
+const extractMetadata = require("build/metadata");
+const yaml = require("yaml");
+const extractBibAndCSL = require("./extractBibAndCSL");
+const linebreaks = require("./linebreaks");
+const postSourceSize = require("build/converters/post-source-size");
+const folderStat = require("build/converters/folderStat");
 
 function is(path) {
   return (
@@ -24,7 +24,7 @@ async function read(blog, path) {
 
   time("stat");
 
-  var stat;
+  let stat;
 
   try {
     stat = await folderStat(blog.id, path);
@@ -37,7 +37,7 @@ async function read(blog, path) {
 
   time("readFile");
 
-  var buffer;
+  let buffer;
 
   try {
     buffer = await folder.read(blog.id, path);
@@ -45,7 +45,7 @@ async function read(blog, path) {
     time.end("readFile");
   }
 
-  var text = buffer.toString("utf-8");
+  let text = buffer.toString("utf-8");
 
   // Normalize newlines. Windows does \r\n
   // Some strange text editor does \r\r.
@@ -68,7 +68,7 @@ async function read(blog, path) {
 
   const [bib, csl] = await extractBibAndCSL(blog, path, parsed.metadata);
 
-  let options = {
+  const options = {
     bib,
     csl,
   };

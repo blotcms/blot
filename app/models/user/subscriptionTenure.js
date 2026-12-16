@@ -1,7 +1,7 @@
-var subscriptionLifecycle = require("./subscriptionLifecycle");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
 
 function stripeTenureStartMs(user) {
-  var subscription = user && user.subscription;
+  const subscription = user && user.subscription;
   if (!subscription || !subscription.customer) return null;
 
   return (
@@ -11,7 +11,7 @@ function stripeTenureStartMs(user) {
 }
 
 function paypalTenureStartMs(user) {
-  var paypal = user && user.paypal;
+  const paypal = user && user.paypal;
   if (!paypal || !paypal.id) return null;
 
   return subscriptionLifecycle.toMs(paypal.start_time);
@@ -20,7 +20,7 @@ function paypalTenureStartMs(user) {
 function getSubscriptionDurationMs(user, now) {
   now = typeof now === "number" ? now : Date.now();
 
-  var starts = [stripeTenureStartMs(user), paypalTenureStartMs(user)].filter(
+  const starts = [stripeTenureStartMs(user), paypalTenureStartMs(user)].filter(
     function (value) {
       return typeof value === "number" && value > 0;
     }
@@ -28,7 +28,7 @@ function getSubscriptionDurationMs(user, now) {
 
   if (!starts.length) return null;
 
-  var start = starts.reduce(function (earliest, candidate) {
+  const start = starts.reduce(function (earliest, candidate) {
     return candidate < earliest ? candidate : earliest;
   }, starts[0]);
 

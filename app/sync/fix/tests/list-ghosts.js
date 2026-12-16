@@ -1,9 +1,9 @@
 describe("sync/fix/list-ghosts", function () {
-  var Entry = require("models/entry");
-  var Entries = require("models/entries");
-  var client = require("models/client");
-  var entryKey = require("models/entry/key").entry;
-  var fixListGhosts = require("../list-ghosts");
+  const Entry = require("models/entry");
+  const Entries = require("models/entries");
+  const client = require("models/client");
+  const entryKey = require("models/entry/key").entry;
+  const fixListGhosts = require("../list-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
   const settle_fixListGhosts = (...args) =>
@@ -19,10 +19,10 @@ describe("sync/fix/list-ghosts", function () {
     spyOn(client, "mGet").and.callFake(function (keys) {
       return Promise.resolve(
         keys.map(function (key) {
-          var id = Object.keys(entriesByID).find(function (candidateID) {
+          const id = Object.keys(entriesByID).find(function (candidateID) {
             return entryKey(blogID, candidateID) === key;
           });
-          var entry = id && entriesByID[id];
+          const entry = id && entriesByID[id];
           return entry ? JSON.stringify(entry) : null;
         })
       );
@@ -102,7 +102,7 @@ describe("sync/fix/list-ghosts", function () {
     spyOn(client, "zRem").and.returnValue(Promise.resolve(1));
     spyOn(client, "del").and.returnValue(Promise.resolve(1));
 
-    var rawValue = JSON.stringify({ id: "moved-id", title: "Moved" });
+    const rawValue = JSON.stringify({ id: "moved-id", title: "Moved" });
     spyOn(client, "get").and.returnValue(Promise.resolve(rawValue));
     spyOn(client, "set").and.returnValue(Promise.resolve("OK"));
 
@@ -114,7 +114,7 @@ describe("sync/fix/list-ghosts", function () {
       return Promise.resolve({ id: "moved-id", title: "Moved" });
     });
 
-    var setEntryError = new Error("set entry failed");
+    const setEntryError = new Error("set entry failed");
     spyOn(Entry, "set").and.callFake(async function (_blogID, id, entry) {
       throw setEntryError;
     });
@@ -157,7 +157,7 @@ describe("sync/fix/list-ghosts", function () {
       return Promise.resolve({ id: "moved-id" });
     });
 
-    var setEntryError = new Error("set entry failed");
+    const setEntryError = new Error("set entry failed");
     spyOn(Entry, "set").and.callFake(async function (_blogID, id, entry) {
       throw setEntryError;
     });

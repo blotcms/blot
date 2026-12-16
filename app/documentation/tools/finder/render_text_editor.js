@@ -1,5 +1,5 @@
-var mustache = require("mustache");
-var template_directory = __dirname + "/templates";
+const mustache = require("mustache");
+const template_directory = __dirname + "/templates";
 
 module.exports = function render_text_editor(text, classes, title) {
   return mustache.render(

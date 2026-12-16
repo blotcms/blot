@@ -1,8 +1,8 @@
-var ensure = require("helper/ensure");
-var key = require("./key");
-var client = require("models/client");
-var validate = require("./validate");
-var generateId = require("./generateId");
+const ensure = require("helper/ensure");
+const key = require("./key");
+const client = require("models/client");
+const validate = require("./validate");
+const generateId = require("./generateId");
 
 module.exports = async function create(
   email,
@@ -18,9 +18,9 @@ module.exports = async function create(
   try {
     // Retry with a new ID if the generated one was in use
     while (true) {
-      var uid = generateId();
+      const uid = generateId();
 
-      var user = {
+      let user = {
         uid: uid,
         isDisabled: false,
         blogs: [],
@@ -37,11 +37,11 @@ module.exports = async function create(
 
       user = (await validate({ uid: uid }, user)).user;
 
-      var userString = JSON.stringify(user);
+      const userString = JSON.stringify(user);
 
       // If I add or remove an index key here (email/customer/paypal),
       // also update the indexes() helper in set.js.
-      var multi = client.multi();
+      const multi = client.multi();
       multi.sAdd(key.uids, uid);
       multi.setNX(key.user(uid), userString);
       multi.set(key.email(user.email), uid);
@@ -55,7 +55,7 @@ module.exports = async function create(
       if (user.paypal && user.paypal.id)
         multi.set(key.paypal(user.paypal.id), uid);
 
-      var results = await multi.exec();
+      const results = await multi.exec();
 
       if (results && (results[1] === false || results[1] === 0)) continue;
 

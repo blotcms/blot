@@ -1,12 +1,12 @@
-var config = require("config");
-var paypalAPI = require("helper/paypal");
-var stripeClients = require("helper/stripe");
-var plans = require("models/plans");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
-var paypalCapture = require("./paypalCapture");
+const config = require("config");
+const paypalAPI = require("helper/paypal");
+const stripeClients = require("helper/stripe");
+const plans = require("models/plans");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
+const paypalCapture = require("./paypalCapture");
 
-var ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 // The pinned client: the account's default API version predates 2016-07-06
 // and so rejects status: "all" when listing subscriptions
@@ -16,7 +16,7 @@ function getStripe() {
 
 function toMs(value) {
   if (!value) return null;
-  var parsed = Date.parse(value);
+  const parsed = Date.parse(value);
   return Number.isNaN(parsed) ? null : parsed;
 }
 
@@ -26,7 +26,7 @@ function toMs(value) {
 // and was voided, written off or left open. latest_invoice is expanded by
 // the list above; without it the period counts as paid, as before.
 function unpaidPeriod(subscription) {
-  var invoice = subscription.latest_invoice;
+  const invoice = subscription.latest_invoice;
 
   if (!invoice || typeof invoice !== "object") return false;
 
@@ -46,18 +46,18 @@ function secondsToMs(value) {
 // The plan's billing interval, from the price list, or null when the plan
 // isn't one of ours any more
 function paypalIntervalMs(planID) {
-  var plan = plans.fromPaypal(planID);
+  const plan = plans.fromPaypal(planID);
   return plan ? plan.intervalMs : null;
 }
 
 // Stripe's own view of the customer's subscriptions, not the copy the
 // webhooks cache on the user, which can be stale or name an old subscription
 async function stripeReason(user, candidate, now) {
-  var customer = user.subscription && user.subscription.customer;
+  const customer = user.subscription && user.subscription.customer;
 
   if (!customer) return null;
 
-  var subscriptions = [];
+  const subscriptions = [];
 
   try {
     await getStripe()
@@ -77,7 +77,7 @@ async function stripeReason(user, candidate, now) {
   }
 
   for (const subscription of subscriptions) {
-    var status = subscription.status;
+    const status = subscription.status;
 
     if (subscription.pause_collection)
       return "Stripe subscription " + subscription.id + " is paused";
@@ -92,7 +92,7 @@ async function stripeReason(user, candidate, now) {
     // whose invoice was never paid (an unpaid renewal cancelled at once,
     // its invoice voided) wasn't paid for: that one ended when it ended.
     if (status === "canceled") {
-      var periodEnd = secondsToMs(subscription.ended_at);
+      let periodEnd = secondsToMs(subscription.ended_at);
 
       if (!unpaidPeriod(subscription))
         periodEnd = Math.max(
@@ -127,8 +127,8 @@ async function stripeReason(user, candidate, now) {
   // Only when the overdue subscription is Stripe's: a customer who moved to
   // PayPal keeps their old Stripe record, which is not overdue
   if (candidate.reason === "overdue" && candidate.provider !== "paypal") {
-    var id = user.subscription.id;
-    var live = subscriptions.find(function (subscription) {
+    const id = user.subscription.id;
+    const live = subscriptions.find(function (subscription) {
       return subscription.id === id;
     });
 
@@ -150,11 +150,11 @@ async function stripeReason(user, candidate, now) {
 // payment bought. When the plan isn't in config that period is taken to be a
 // year, so a yearly customer is never removed with time left.
 async function paypalReason(user, candidate, now) {
-  var id = user.paypal && user.paypal.id;
+  const id = user.paypal && user.paypal.id;
 
   if (!id) return null;
 
-  var response = await fetch(
+  const response = await fetch(
     config.paypal.api_base +
       "/v1/billing/subscriptions/" +
       encodeURIComponent(id) +
@@ -176,8 +176,8 @@ async function paypalReason(user, candidate, now) {
   if (!response.ok)
     throw new Error("PayPal subscription lookup failed: " + response.status);
 
-  var live = await response.json();
-  var status = String(live.status || "").toUpperCase();
+  const live = await response.json();
+  const status = String(live.status || "").toUpperCase();
 
   // An account removed for missed PayPal payments goes only if PayPal still
   // shows them missing, and missing since at least two months before now:
@@ -185,13 +185,13 @@ async function paypalReason(user, candidate, now) {
   // off plus a fresh failure must not delete an account within days. The
   // subscription may still be ACTIVE: PayPal suspends it only after several
   // failed payments.
-  var behind = subscriptionLifecycle.paypalOverdueStartedAtMs(live);
+  let behind = subscriptionLifecycle.paypalOverdueStartedAtMs(live);
 
   // Later failures move PayPal's latest failure forward: the episode's
   // first missed payment, as Blot stored it, counts while PayPal shows no
   // payment since. Required here: paypalOverdue loads the email module.
   if (behind && candidate && candidate.reason === "overdue") {
-    var paypalOverdue = require("./paypalOverdue");
+    const paypalOverdue = require("./paypalOverdue");
     behind = Math.min(
       behind,
       await paypalOverdue.episodeStart(
@@ -243,7 +243,7 @@ async function paypalReason(user, candidate, now) {
   if (status !== "CANCELLED" && status !== "EXPIRED" && status !== "SUSPENDED")
     return "PayPal subscription " + id + " is " + (status || "unknown");
 
-  var lastPayment = toMs(
+  const lastPayment = toMs(
     live.billing_info &&
       live.billing_info.last_payment &&
       live.billing_info.last_payment.time
@@ -251,7 +251,7 @@ async function paypalReason(user, candidate, now) {
 
   if (!lastPayment) return null;
 
-  var paidThrough =
+  const paidThrough =
     lastPayment + (paypalIntervalMs(live.plan_id) || ONE_YEAR_MS);
 
   if (paidThrough + ONE_MONTH_MS > now)

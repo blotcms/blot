@@ -1,28 +1,28 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true });
 
-  var getFullView = require("../index").getFullView;
-  var setView = require("../index").setView;
+  const getFullView = require("../index").getFullView;
+  const setView = require("../index").setView;
 
   // Saves the views in parallel, as the callback each() loop used to
   const setViews = (templateID, views) =>
     Promise.all(views.map((view) => setView(templateID, view)));
 
   it("gets a full view", async function () {
-    var test = this;
+    const test = this;
 
-    var header = {
+    const header = {
       name: "header.html",
       content: "<header>Header content</header>",
     };
 
-    var view = {
+    const view = {
       name: "page.html",
       locals: { words: "test words" },
       content: "Page content {{> " + header.name + "}}",
     };
 
-    var views = [view, header];
+    const views = [view, header];
 
     await setViews(test.template.id, views);
 
@@ -34,7 +34,7 @@ describe("template", function () {
 
     expect(fullView).toEqual(jasmine.any(Array));
 
-    var allPartials = {};
+    const allPartials = {};
     allPartials[header.name] = header.content;
 
     expect(fullView[0]).toEqual(view.locals); // view.locals
@@ -60,7 +60,7 @@ describe("template", function () {
     ["neither", "{{title}}{{> links.html}}", "{{url}}", false],
   ].forEach(function (example) {
     it("says whether backlinks are used: " + example[0], async function () {
-      var test = this;
+      const test = this;
 
       await setViews(test.template.id, [
         { name: "entry.html", content: example[1] },
@@ -78,14 +78,14 @@ describe("template", function () {
   });
 
   it("merges projected allEntries fields from view and partials", async function () {
-    var test = this;
+    const test = this;
 
-    var partial = {
+    const partial = {
       name: "entry-url.html",
       content: "{{#allEntries}}{{url}}{{/allEntries}}",
     };
 
-    var view = {
+    const view = {
       name: "entries.html",
       content:
         "{{#allEntries}}{{title}}{{/allEntries}}{{> " + partial.name + "}}",
@@ -105,14 +105,14 @@ describe("template", function () {
   });
 
   it("handles partial usage inside allEntries sections", async function () {
-    var test = this;
+    const test = this;
 
-    var partial = {
+    const partial = {
       name: "entry-partial.html",
       content: "{{{html}}}",
     };
 
-    var view = {
+    const view = {
       name: "entries-with-partial.html",
       content: "{{#allEntries}}{{> " + partial.name + "}}{{/allEntries}}",
     };
@@ -131,14 +131,14 @@ describe("template", function () {
   });
 
   it("keeps a heavy field a partial renders under a nested entry predicate", async function () {
-    var test = this;
+    const test = this;
 
-    var partial = {
+    const partial = {
       name: "entry-thumbnail-partial.html",
       content: "{{{html}}}",
     };
 
-    var view = {
+    const view = {
       name: "entries-thumbnail-with-partial.html",
       content:
         "{{#allEntries}}{{#thumbnail}}{{> " +
@@ -163,14 +163,14 @@ describe("template", function () {
   });
 
   it("projects fields from partials used inside tagged.entries", async function () {
-    var test = this;
+    const test = this;
 
-    var partial = {
+    const partial = {
       name: "tagged-entry-partial.html",
       content: "{{title}}",
     };
 
-    var view = {
+    const view = {
       name: "tagged-with-partial.html",
       content:
         "{{#tagged.entries}}{{> " + partial.name + "}}{{/tagged.entries}}",
@@ -190,16 +190,16 @@ describe("template", function () {
   });
 
   it("keeps a heavy field a nested partial renders in a fresh context", async function () {
-    var test = this;
+    const test = this;
 
     // `item` is first used at the root, then reached again through `wrapper`
     // inside {{#allEntries}}. The bundle backstop must still keep `html`.
-    var item = { name: "bundle-item.html", content: "{{{html}}}" };
-    var wrapper = {
+    const item = { name: "bundle-item.html", content: "{{{html}}}" };
+    const wrapper = {
       name: "bundle-wrapper.html",
       content: "{{> " + item.name + "}}",
     };
-    var view = {
+    const view = {
       name: "bundle-parent.html",
       content:
         "{{> " +
@@ -222,9 +222,9 @@ describe("template", function () {
   });
 
   it("does not keep a heavy field referenced only from a string local", async function () {
-    var test = this;
+    const test = this;
 
-    var view = {
+    const view = {
       name: "snippet-view.html",
       locals: { snippet: "{{#allEntries}}{{{html}}}{{/allEntries}}" },
       content: "{{#allEntries}}{{title}}{{/allEntries}}{{{snippet}}}",

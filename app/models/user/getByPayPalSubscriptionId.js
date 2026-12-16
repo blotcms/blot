@@ -1,12 +1,12 @@
-var ensure = require("helper/ensure");
-var client = require("models/client");
-var key = require("./key");
-var getById = require("./getById");
+const ensure = require("helper/ensure");
+const client = require("models/client");
+const key = require("./key");
+const getById = require("./getById");
 
 module.exports = async function getByPayPalSubscriptionId(subscriptionId) {
   ensure(subscriptionId, "string");
 
-  var uid = await client.get(key.paypal(subscriptionId));
+  const uid = await client.get(key.paypal(subscriptionId));
 
   if (!uid) return null;
 

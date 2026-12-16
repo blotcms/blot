@@ -1,15 +1,15 @@
 describe("template", function () {
   require("./setup")({ createTemplate: true });
 
-  var isOwner = require("../index").isOwner;
+  const isOwner = require("../index").isOwner;
 
   it("exposes an isOwner method which checks who owns a template", async function () {
-    var res = await isOwner(this.blog.id, this.template.id);
+    const res = await isOwner(this.blog.id, this.template.id);
     expect(res).toBeTruthy();
   });
 
   it("exposes an isOwner method which checks who owns a template", async function () {
-    var res = await isOwner(this.blog.id, "nonexistent:template");
+    const res = await isOwner(this.blog.id, "nonexistent:template");
     expect(res).toBeFalsy();
   });
 
