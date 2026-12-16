@@ -19,7 +19,7 @@ services:
       retries: 30
 
   app:
-    # The production image build.yml pushes for this commit, run as deployed:
+    # The production image unit-image.yml pushes for this commit, run as deployed:
     # its own source, user, NODE_ENV and CMD. BLOT_APP_IMAGE is required.
     image: ${BLOT_APP_IMAGE:?set BLOT_APP_IMAGE to the app image to test}
     network_mode: host

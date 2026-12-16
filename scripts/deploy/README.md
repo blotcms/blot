@@ -227,7 +227,7 @@ Before using the GitHub Actions deployment workflow, ensure you have:
    - Run Docker commands
    - Access `/var/www/blot/data` and `/etc/blot/secrets.env`
 
-3. **Docker Images:** The commit you're deploying must have a corresponding Docker image built and pushed to the registry (via the `build.yml` workflow)
+3. **Docker Images:** The commit you're deploying must have a corresponding Docker image built and pushed to the registry (via the `unit-image.yml` workflow)
 
 ### How to Deploy
 

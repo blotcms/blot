@@ -1,5 +1,5 @@
-# The unit image and the OpenResty stage it is assembled from, built together by
-# .github/workflows/unit-image.yml (after proxy/build/build.sh has generated the
+# The unit image, the OpenResty stage it is assembled from and the Node-only prod
+# image under it, built together by .github/workflows/unit-image.yml (after proxy/build/build.sh has generated the
 # proxy's config):
 #
 #   docker buildx bake -f config/docker/docker-bake.hcl unit
@@ -51,10 +51,13 @@ target "proxy" {
   }
 }
 
-target "unit" {
+# The Node-only image the unit stage is built `FROM`. Built with the unit target
+# in one bake run, its stages are built once. A pull request that does not
+# change the unit image builds only this one, for app-e2e.
+target "prod" {
   context    = "."
   dockerfile = "config/docker/Dockerfile"
-  target     = "unit"
+  target     = "prod"
   platforms  = ["linux/arm64"]
   args = {
     NODE_BASE      = NODE_BASE
@@ -62,6 +65,11 @@ target "unit" {
     NSJAIL_VERSION = NSJAIL_VERSION
     NSJAIL_COMMIT  = NSJAIL_COMMIT
   }
+}
+
+target "unit" {
+  inherits = ["prod"]
+  target   = "unit"
   contexts = {
     blot-proxy = "target:proxy"
   }

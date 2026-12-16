@@ -193,7 +193,7 @@ jobs:
       # GITHUB_TOKEN is deliberately not used here: GitHub does not let a
       # push authenticated with GITHUB_TOKEN trigger other workflow runs (to
       # prevent recursive triggering), so the "Commit changes" push at the
-      # end of this job would silently never run build.yml/node.yml's checks
+      # end of this job would silently never run the build and node checks
       # on this PR. SCREENSHOTS_PUSH_TOKEN is a personal access token (repo
       # Settings -> Secrets and variables -> Actions) scoped to this repo's
       # Contents: Read and write - falls back to GITHUB_TOKEN if unset, which
