@@ -1,9 +1,9 @@
 const crypto = require("crypto");
-const storage = require("storage/folder");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const statusPath = require("clients/util/statusPath");
+const storage = require("../../../storage/folder");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const statusPath = require("../../util/statusPath");
 const isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../../helper/redisUnavailable").isRedisUnavailableError;
 const api = require("../api");
 const database = require("../database");
 const hashes = require("../util/hashes");

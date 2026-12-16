@@ -1,7 +1,7 @@
-const entriesModel = require("models/entries");
+const entriesModel = require("../../models/entries");
 const postsRetrieve = require("../render/retrieve/posts");
-const cachedTagged = require("models/tags/cachedTagged");
-const cachedPage = require("models/entries/cachedPage");
+const cachedTagged = require("../../models/tags/cachedTagged");
+const cachedPage = require("../../models/entries/cachedPage");
 
 // app/blog/render/retrieve/tests/posts.js already covers the {{#posts}}
 // local's pagination, tag filtering, and cache-key/mutation-isolation

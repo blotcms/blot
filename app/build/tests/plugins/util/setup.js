@@ -1,5 +1,5 @@
 module.exports = () => {
-  const build = require("build");
+  const build = require("../../..");
 
   global.test.blog();
 

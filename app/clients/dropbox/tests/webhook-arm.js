@@ -1,6 +1,6 @@
 describe("dropbox webhook follow-ups", function () {
-  const Database = require("clients/dropbox/database");
-  const site = require("clients/dropbox/routes/site");
+  const Database = require("../database");
+  const site = require("../routes/site");
   const { followUps } = site;
 
   let events;

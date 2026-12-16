@@ -1,4 +1,4 @@
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
 
 // Whether the author chose the entry's URL with Permalink, Link or URL
 // metadata, as opposed to Blot picking one from the blog's permalink format,

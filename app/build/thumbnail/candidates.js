@@ -1,7 +1,7 @@
 const cheerio = require("cheerio");
 const URL = require("url");
 
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
 
 const YOUTUBE_HOSTS = [
   "www.youtube.com",

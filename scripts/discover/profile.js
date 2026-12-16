@@ -14,9 +14,9 @@
 // whole profile. With no options it prints the profile.
 
 const fs = require("fs-extra");
-const Blog = require("models/blog");
-const Discover = require("models/discover");
-const blogForHost = require("documentation/featured/blogForHost");
+const Blog = require("../../app/models/blog");
+const Discover = require("../../app/models/discover");
+const blogForHost = require("../../app/documentation/featured/blogForHost");
 
 function usage(message) {
   if (message) console.error(message + "\n");

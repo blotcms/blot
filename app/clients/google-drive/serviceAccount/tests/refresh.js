@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../../config");
 const { refreshServiceAccount } = require("../fetchStorageInfo");
 const intercept = require("./util/intercept");
 

@@ -25,8 +25,8 @@
 // bytes they take now and would take after. Pass --apply to write.
 // Usage: node scripts/entry/compact-entries.js [blog-identifier] [--expand] [--apply]
 
-const client = require("models/client");
-const codec = require("models/entry/codec");
+const client = require("../../app/models/client");
+const codec = require("../../app/models/entry/codec");
 const getBlog = require("../get/blog");
 
 // Replace the entry only if it is still exactly what was read

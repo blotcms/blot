@@ -39,12 +39,12 @@
 //   node scripts/google-drive/purge-dangling-records.js --apply
 const apply = process.argv.slice(2).includes("--apply");
 
-const client = require("models/client");
-const Blog = require("models/blog");
-const blogKey = require("models/blog/key");
-const PREFIX = require("clients/google-drive/database/prefix");
-const database = require("clients/google-drive/database");
-const forget = require("clients/google-drive/forget");
+const client = require("../../app/models/client");
+const Blog = require("../../app/models/blog");
+const blogKey = require("../../app/models/blog/key");
+const PREFIX = require("../../app/clients/google-drive/database/prefix");
+const database = require("../../app/clients/google-drive/database");
+const forget = require("../../app/clients/google-drive/forget");
 
 const BLOG_ID = /^blog_[a-f0-9]+$/;
 const SCAN_COUNT = 1000;

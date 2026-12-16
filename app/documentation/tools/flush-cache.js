@@ -1,6 +1,6 @@
-const config = require("config");
+const config = require("../../config");
 const host = config.host;
-const flush = require("helper/flushProxies");
+const flush = require("../../helper/flushProxies");
 
 module.exports = () => {
   flush(host)

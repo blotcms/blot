@@ -1,7 +1,7 @@
-const User = require("models/user");
-const Blog = require("models/blog");
-const eachLimit = require("helper/eachLimit");
-const type = require("helper/type");
+const User = require("../../app/models/user");
+const Blog = require("../../app/models/blog");
+const eachLimit = require("../../app/helper/eachLimit");
+const type = require("../../app/helper/type");
 const progress = require("./progress");
 
 // Calls doThis(user, blog) for every blog with an owner. doThis may be async;

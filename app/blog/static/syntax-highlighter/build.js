@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const directory = __dirname + "/themes";
-const titleCase = require("helper/titlecase");
+const titleCase = require("../../../helper/titlecase");
 const MinifyCSS = require("clean-css");
 
 fs.outputJsonSync(

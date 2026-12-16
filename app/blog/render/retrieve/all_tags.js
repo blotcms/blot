@@ -1,4 +1,4 @@
-const Tags = require("models/tags");
+const Tags = require("../../../models/tags");
 const asRetriever = require("../../lib/asRetriever");
 const tagSlug = require("./helpers/tagSlug");
 

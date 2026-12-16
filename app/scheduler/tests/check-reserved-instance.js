@@ -1,5 +1,5 @@
 describe("scheduler check-reserved-instance", function () {
-  const client = require("models/client");
+  const client = require("../../models/client");
   const check = require("../check-reserved-instance");
 
   const DAY = 24 * 60 * 60 * 1000;

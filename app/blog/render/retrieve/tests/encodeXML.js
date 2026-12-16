@@ -1,5 +1,5 @@
 describe("encode_xml", function () {
-  const encode_xml = require("blog/render/retrieve/encode_xml");
+  const encode_xml = require("../encode_xml");
   const mustache = require("mustache");
 
   global.test.blog();

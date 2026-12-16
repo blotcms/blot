@@ -3,8 +3,8 @@
 
 const get = require("../get/blog");
 const moment = require("moment");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
+const Entries = require("../../app/models/entries");
+const Entry = require("../../app/models/entry");
 
 const identifier = process.argv[2];
 let limit = process.argv[3];

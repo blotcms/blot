@@ -1,5 +1,5 @@
 describe("folder path helper and listing route", function () {
-  const folder = require("storage/folder");
+  const folder = require("../../../storage/folder");
   const folderPath = require("../folder-path");
   const folderList = require("../../site/folder-list");
 

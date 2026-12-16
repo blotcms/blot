@@ -5,10 +5,10 @@
 // Each payment links its Stripe invoice PDF when there is one. Never link
 // hosted_invoice_url: Blot owns the checkout (#3096).
 
-const config = require("config");
+const config = require("../../../config");
 const { LRUCache } = require("lru-cache");
-const formatMoney = require("helper/formatMoney");
-const plans = require("models/plans");
+const formatMoney = require("../../../helper/formatMoney");
+const plans = require("../../../models/plans");
 
 // "Dec 3, 2026", short enough for the table's first column on a phone
 const shortDate = new Intl.DateTimeFormat("en-US", {
@@ -17,10 +17,12 @@ const shortDate = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-const { getClient } = require("models/user/syncPaymentMethods");
+const { getClient } = require("../../../models/user/syncPaymentMethods");
 
 // Enough for decades of monthly renewals; stops a runaway loop
 const MAX_STRIPE_PAGES = 10;
+// Replaced PayPal subscriptions looked up (models/user's paypalPrevious)
+const MAX_PAYPAL_PREVIOUS = 10;
 const PAYPAL_TIMEOUT = 15 * 1000;
 // PayPal needs a start time; accounts with no creation date look back this far
 const PAYPAL_FALLBACK_RANGE = 5 * 365 * 24 * 60 * 60 * 1000;
@@ -48,6 +50,7 @@ function cacheKey(user) {
     subscription.quantity,
     subscription.cancel_at_period_end,
     paypal.id,
+    (user.paypalPrevious || []).join(","),
     paypal.status,
     lastPayPalPayment,
   ].join(":");
@@ -56,7 +59,8 @@ function cacheKey(user) {
 function hasPaymentHistory(user) {
   return Boolean(
     (user.subscription && user.subscription.customer) ||
-    (user.paypal && user.paypal.id)
+    (user.paypal && user.paypal.id) ||
+    (user.paypalPrevious && user.paypalPrevious.length)
   );
 }
 
@@ -359,15 +363,13 @@ function paypalTransaction(transaction) {
   };
 }
 
-async function loadPayPal(paypal) {
+// One subscription's transactions, from start (a time in ms)
+async function loadPayPalSubscription(id, start) {
   const now = Date.now();
-  const created = Date.parse(paypal.create_time || paypal.start_time);
-  // A minute early, in case the clocks disagree
-  const start = isNaN(created) ? now - PAYPAL_FALLBACK_RANGE : created - 60000;
 
   const url =
     `${config.paypal.api_base}/v1/billing/subscriptions/` +
-    `${encodeURIComponent(paypal.id)}/transactions` +
+    `${encodeURIComponent(id)}/transactions` +
     `?start_time=${encodeURIComponent(new Date(start).toISOString())}` +
     `&end_time=${encodeURIComponent(new Date(now).toISOString())}`;
 
@@ -397,6 +399,42 @@ async function loadPayPal(paypal) {
     .filter(Boolean);
 }
 
+// The current subscription's transactions and those of the subscriptions a
+// restart replaced (user.paypalPrevious, a few at most), each listed once
+async function loadPayPal(user) {
+  const now = Date.now();
+  const created = Date.parse(user.paypal.create_time || user.paypal.start_time);
+  // A minute early, in case the clocks disagree
+  const start = isNaN(created) ? now - PAYPAL_FALLBACK_RANGE : created - 60000;
+  // A replaced subscription's own dates aren't kept: look back to when the
+  // account was made
+  const accountStart =
+    typeof user.created === "number" && user.created > 0
+      ? user.created - 60000
+      : now - PAYPAL_FALLBACK_RANGE;
+
+  const requests = [];
+  const seen = new Set();
+
+  if (user.paypal.id) {
+    seen.add(user.paypal.id);
+    requests.push(loadPayPalSubscription(user.paypal.id, start));
+  }
+
+  (user.paypalPrevious || []).slice(-MAX_PAYPAL_PREVIOUS).forEach((id) => {
+    if (typeof id !== "string" || !id || seen.has(id)) return;
+    seen.add(id);
+    requests.push(loadPayPalSubscription(id, Math.min(accountStart, start)));
+  });
+
+  const ids = new Set();
+  return (await Promise.all(requests)).flat().filter((payment) => {
+    if (ids.has(payment.id)) return false;
+    ids.add(payment.id);
+    return true;
+  });
+}
+
 // Resolves to { payments, failed }: payments newest first, failed true when
 // Stripe or PayPal couldn't be reached (the other's payments still show).
 // A partial list isn't cached, so the next view asks again.
@@ -405,11 +443,14 @@ async function paymentHistory(user) {
   if (cache.has(key)) return cache.get(key);
 
   const subscription = user.subscription || {};
-  const paypal = user.paypal && user.paypal.id ? user.paypal : null;
+  const hasPayPal = Boolean(
+    (user.paypal && user.paypal.id) ||
+    (user.paypalPrevious && user.paypalPrevious.length)
+  );
 
   const results = await Promise.allSettled([
     subscription.customer ? loadStripe(subscription) : [],
-    paypal ? loadPayPal(paypal) : [],
+    hasPayPal ? loadPayPal({ ...user, paypal: user.paypal || {} }) : [],
   ]);
 
   let payments = [];

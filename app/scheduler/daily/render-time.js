@@ -3,7 +3,7 @@ const {
   encodeEntry,
   decodeEntry,
   DAILY_HISTORY_KEY,
-} = require("blog/render/renderTimeMetric");
+} = require("../../blog/render/renderTimeMetric");
 
 // Mirrors the three deploy containers in scripts/deploy (blue/green/yellow),
 // then the processes of the two units (config.container, #2119).
@@ -34,7 +34,7 @@ const HISTORY_MAX_LENGTH = 100 * 366;
 const SUBSTANTIAL_CHANGE_FRACTION = 0.15;
 
 async function main() {
-  const client = require("models/client");
+  const client = require("../../models/client");
 
   const lists = await Promise.all(
     CONTAINERS.map((container) => client.lRange(redisKey(container), 0, -1))

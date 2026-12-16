@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const rtf = require("build/converters/rtf/index");
+const rtf = require("../index");
 
 describe("rtf converter", function () {
   global.test.blog();
@@ -35,9 +35,9 @@ describe("rtf converter", function () {
 });
 
 describe("rtf converter images", function () {
-  const assets = require("storage/assets");
-  const folder = require("storage/folder");
-  const hash = require("helper/hash");
+  const assets = require("../../../../storage/assets");
+  const folder = require("../../../../storage/folder");
+  const hash = require("../../../../helper/hash");
 
   global.test.blog();
 

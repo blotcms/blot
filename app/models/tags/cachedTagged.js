@@ -16,16 +16,16 @@
 // pagination }, a copy the caller may change. Only for rendering: the cacheID
 // can lag a write by the moment it takes to bump, so code that writes back
 // what it read (sync, fix, scripts) must use get.
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { Uncacheable } = require("models/cache/uncacheable");
-const { createRenderCache, timeClone } = require("models/cache/metrics");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
-const { normalizePathPrefix } = require("helper/pathPrefix");
-const { sortEntries } = require("blog/sortOptions");
-const { keepFields, stripHeavyFields } = require("models/entries/heavyFields");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const fetchCached = require("../cache/fetchCached");
+const { Uncacheable } = require("../cache/uncacheable");
+const { createRenderCache, timeClone } = require("../cache/metrics");
+const client = require("../client");
+const blogKey = require("../blog/key");
+const { normalizePathPrefix } = require("../../helper/pathPrefix");
+const { sortEntries } = require("../../blog/sortOptions");
+const { keepFields, stripHeavyFields } = require("../entries/heavyFields");
 
 const taggedCache = createRenderCache("tagged", {
   max: 1000,
@@ -45,11 +45,11 @@ const taggedCache = createRenderCache("tagged", {
 
     // Required here: models/tags requires this module (and specs spy on
     // tagged)
-    const result = await require("models/tags").tagged(blogID, slugs, query);
+    const result = await require(".").tagged(blogID, slugs, query);
     const entryIDs = result.entryIDs || [];
     // Required here: models/entry requires models/tags. A failed read is
     // the same as no entries (see below).
-    const entries = await require("models/entry")
+    const entries = await require("../entry")
       .get(blogID, entryIDs)
       .catch(() => []);
 

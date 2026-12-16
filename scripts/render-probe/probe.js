@@ -212,7 +212,7 @@ function instrumentRender() {
   wrapExport("blog/render/main", null, "mustache");
 
   // retrieve() looks retrievers up in this dictionary per call.
-  const { dictionary } = require("blog/render/retrieve");
+  const { dictionary } = require("../../app/blog/render/retrieve");
   for (const name of Object.keys(dictionary)) {
     dictionary[name] = timed("retrieve:" + name, dictionary[name]);
   }
@@ -238,8 +238,10 @@ const stores = new Map();
 
 function startServer() {
   const express = require("express");
-  const blog = require("blog");
-  const { redisUnavailableHandler } = require("helper/redisUnavailable");
+  const blog = require("../../app/blog");
+  const {
+    redisUnavailableHandler,
+  } = require("../../app/helper/redisUnavailable");
   checkInstrumentation();
 
   const app = express();
@@ -437,7 +439,7 @@ async function runReplay(port) {
 function fieldBreakdown(entries) {
   const {
     HEAVY_FIELDS,
-  } = require("blog/render/retrieve/helpers/projectEntryFields");
+  } = require("../../app/blog/render/retrieve/helpers/projectEntryFields");
   const bytesByField = {};
   let total = 0;
   for (const entry of entries) {
@@ -469,17 +471,17 @@ function fieldBreakdown(entries) {
 // cache preparation, each timed on its own. Reads only; the same commands
 // Entries.getAll sends, in the same batches.
 async function catalogTimings(blog, entries) {
-  const redisClient = require("models/client");
-  const Entries = require("models/entries");
-  const { entry: entryKey } = require("models/entry/key");
+  const redisClient = require("../../app/models/client");
+  const Entries = require("../../app/models/entries");
+  const { entry: entryKey } = require("../../app/models/entry/key");
   const { cloneDeep, prepareCacheValue } = require(
     tryResolve("models/cache/clone") ? "models/cache/clone" : "blog/lib/clone"
   );
-  const { getAll } = require("blog/lib/models");
+  const { getAll } = require("../../app/blog/lib/models");
   // As Entry.get parses them (models/entry/codec restores the fields an
   // entry stores as positions); images from before the codec use JSON.parse
   const parseEntry = tryResolve("models/entry/codec")
-    ? require("models/entry/codec").decode
+    ? require("../../app/models/entry/codec").decode
     : JSON.parse;
 
   const elapsed = (start) => Math.round((performance.now() - start) * 10) / 10;
@@ -586,7 +588,7 @@ async function catalogTimings(blog, entries) {
 // time (the keys) or different ones (Redis or the network), and compare batch
 // sizes and pipelined GETs against MGET. Reads only; about 5MB per pass.
 async function catalogExperiment(blog, ids, redisClient) {
-  const { entry: entryKey } = require("models/entry/key");
+  const { entry: entryKey } = require("../../app/models/entry/key");
   const round1 = (n) => Math.round(n * 10) / 10;
   const keys = ids.map((id) => entryKey(blog.id, id));
   const t0 = performance.now();
@@ -652,7 +654,7 @@ async function catalogSweep(
   redisClient,
   { sizes = [10, 25, 50, 100], passes = 2 } = {}
 ) {
-  const { entry: entryKey } = require("models/entry/key");
+  const { entry: entryKey } = require("../../app/models/entry/key");
   const round1 = (n) => Math.round(n * 10) / 10;
   const keys = ids.map((id) => entryKey(blog.id, id));
   const results = Object.fromEntries(sizes.map((size) => [size, []]));
@@ -692,7 +694,7 @@ async function catalogSweep(
 // recent slow commands. Read-only. Slow log entries keep the command name and
 // duration, not the arguments. Any of these may be disabled; each says so.
 async function redisDiagnostics() {
-  const redisClient = require("models/client");
+  const redisClient = require("../../app/models/client");
   const out = {};
   const attempt = async (name, fn) => {
     try {
@@ -743,7 +745,7 @@ async function redisDiagnostics() {
 
 // Catalog facts, no rendering: is this blog unusual in size or backlinks?
 async function runStats(identifier) {
-  const { getBlog, getAll } = require("blog/lib/models");
+  const { getBlog, getAll } = require("../../app/blog/lib/models");
   let lookup = { handle: identifier };
   if (/^https?:\/\//.test(identifier))
     lookup = { domain: new URL(identifier).hostname };

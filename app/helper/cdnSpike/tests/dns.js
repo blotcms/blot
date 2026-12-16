@@ -1,5 +1,5 @@
 describe("cdnSpike dns", function () {
-  const config = require("config");
+  const config = require("../../../config");
   const { edgeName, records } = require("../dns");
 
   const suffix = ".host." + config.host;

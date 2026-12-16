@@ -1,6 +1,6 @@
-const firstSentence = require("helper/firstSentence");
+const firstSentence = require("../../helper/firstSentence");
 const titlify = require("./titlify");
-const titlecase = require("helper/titlecase");
+const titlecase = require("../../helper/titlecase");
 
 function tidy(str) {
   return str.split("  ").join(" ").trim();

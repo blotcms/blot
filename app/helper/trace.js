@@ -1,5 +1,5 @@
 const Debug = require("debug");
-const config = require("config");
+const config = require("../config");
 
 // Export a version of this function which does nothing in production
 if (config.environment !== "development") {

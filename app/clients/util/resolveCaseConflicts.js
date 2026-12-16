@@ -1,6 +1,6 @@
 const path = require("path");
-const folder = require("storage/folder");
-const clfdate = require("helper/clfdate");
+const folder = require("../../storage/folder");
+const clfdate = require("../../helper/clfdate");
 const statusPath = require("./statusPath");
 
 const prefix = () => `${clfdate()} case-conflict:`;

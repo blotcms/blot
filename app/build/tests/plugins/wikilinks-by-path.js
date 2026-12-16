@@ -1,6 +1,6 @@
 describe("wikilinks byPath: extensionless links", function () {
-  const folder = require("storage/folder");
-  const { searchForExtension } = require("build/plugins/wikilinks/byPath");
+  const folder = require("../../../storage/folder");
+  const { searchForExtension } = require("../../plugins/wikilinks/byPath");
 
   let listing;
 

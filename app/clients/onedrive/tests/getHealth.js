@@ -1,4 +1,4 @@
-const health = require("clients/health");
+const health = require("../../health");
 const database = require("../database");
 const getHealth = require("../getHealth");
 const getFolderUrl = require("../getFolderUrl");
@@ -69,7 +69,7 @@ describe("onedrive getHealth", function () {
 
   it("reports syncing while the folder lock is held", async function () {
     await save(this.blog.id, { transfer_pending: true });
-    const sync = require("sync");
+    const sync = require("../../../sync");
     let result;
     await sync(this.blog.id, async () => {
       result = await getHealth(this.blog.id);

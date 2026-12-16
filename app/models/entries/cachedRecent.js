@@ -10,13 +10,13 @@
 // Resolves to a copy the caller may change. Only for rendering: the cacheID
 // can lag a write by the moment it takes to bump, so code that writes back
 // what it read (sync, fix, scripts) must use getRecent.
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { Uncacheable } = require("models/cache/uncacheable");
-const { createRenderCache, timeClone } = require("models/cache/metrics");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const fetchCached = require("../cache/fetchCached");
+const { Uncacheable } = require("../cache/uncacheable");
+const { createRenderCache, timeClone } = require("../cache/metrics");
+const client = require("../client");
+const blogKey = require("../blog/key");
 
 const recentEntriesCache = createRenderCache("recentEntries", {
   max: 1000,
@@ -37,7 +37,7 @@ const recentEntriesCache = createRenderCache("recentEntries", {
     // Required here: models/entries requires this module (and specs spy
     // on getRecent). rejectOnOutage makes a Redis outage reject rather than
     // resolve [].
-    const recent = await require("models/entries").getRecent(context.blogID, {
+    const recent = await require(".").getRecent(context.blogID, {
       rejectOnOutage: true,
     });
     const prepared = prepareCacheValue(recent, {

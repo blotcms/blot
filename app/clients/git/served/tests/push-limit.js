@@ -1,6 +1,6 @@
 describe("git store: push limit", function () {
-  const config = require("config");
-  const { pushLimit, PUSH_CACHE_SHARE } = require("clients/git/served/receive");
+  const config = require("../../../../config");
+  const { pushLimit, PUSH_CACHE_SHARE } = require("../receive");
   const { container } = require("../../../../../proxy/build/locals");
 
   const MiB = 1024 * 1024;

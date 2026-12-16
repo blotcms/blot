@@ -7,12 +7,12 @@ describe("github setup routes", function () {
     const location = new URL(res.headers.get("location"), "http://x");
     return location.pathname + location.search;
   }
-  const api = require("clients/github/api");
-  const database = require("clients/github/database");
-  const dashboard = require("clients/github/routes/dashboard");
-  const site = require("clients/github/routes/site");
-  const transfer = require("clients/github/setup/transfer");
-  const setupState = require("clients/github/setup/state");
+  const api = require("../api");
+  const database = require("../database");
+  const dashboard = require("../routes/dashboard");
+  const site = require("../routes/site");
+  const transfer = require("../setup/transfer");
+  const setupState = require("../setup/state");
 
   global.test.blog();
 

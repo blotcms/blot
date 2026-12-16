@@ -1,5 +1,5 @@
 describe("titleFromSlug", function () {
-  const titleFromSlug = require("helper/titleFromSlug");
+  const titleFromSlug = require("../titleFromSlug");
 
   it("converts hyphenated slug to title", function () {
     expect(titleFromSlug("hello-world")).toBe("Hello world");

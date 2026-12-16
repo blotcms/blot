@@ -1,8 +1,8 @@
 const createTemplate = require("./create-template");
-const slugForName = require("models/template/util/slugForName");
-const makeID = require("models/template/util/makeID");
-const Template = require("models/template");
-const Blog = require("models/blog");
+const slugForName = require("../../../../models/template/util/slugForName");
+const makeID = require("../../../../models/template/util/makeID");
+const Template = require("../../../../models/template");
+const Blog = require("../../../../models/blog");
 
 // /template/:slug shows the SITE original even once the blog has moved its
 // own copy into the local editing folder (see ../load/template.js), so a

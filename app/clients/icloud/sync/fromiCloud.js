@@ -1,24 +1,24 @@
 const { join } = require("path");
-const folder = require("storage/folder");
-const clfdate = require("helper/clfdate");
+const folder = require("../../../storage/folder");
+const clfdate = require("../../../helper/clfdate");
 const download = require("./util/download");
 const CheckWeCanContinue = require("./util/checkWeCanContinue");
 const localReaddir = require("./util/localReaddir");
 const remoteReaddir = require("./util/remoteReaddir");
 const remoteRecursiveList = require("./util/remoteRecursiveList");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-const modifiedSince = require("clients/util/modifiedSince");
-const localDescendants = require("clients/util/localDescendants");
-const statusPath = require("clients/util/statusPath");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
+const modifiedSince = require("../../util/modifiedSince");
+const localDescendants = require("../../util/localDescendants");
+const statusPath = require("../../util/statusPath");
 const {
   countLocalFiles,
   createProgress,
-} = require("clients/util/resyncProgress");
+} = require("../../util/resyncProgress");
 
 const database = require("../database");
-const health = require("clients/health");
+const health = require("../../health");
 const { resolveCode } = require("../error");
-const config = require("config");
+const config = require("../../../config");
 const maxFileSize = config.icloud.maxFileSize; // Maximum file size for iCloud uploads in bytes
 const createDownloadLimiter = require("./util/downloadLimiter");
 

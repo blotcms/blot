@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 const fs = require("fs-extra");
 // statfs is looked up on the module object when called, so specs can fake a full disk
 const fsPromises = require("fs").promises;

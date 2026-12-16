@@ -394,3 +394,4 @@ body{counter-reset:katexEqnNo mmlEqnNo}
 .katex .sout{border-bottom-style:solid;border-bottom-width:.08em}
 .katex-display>.katex>.katex-html>.tag{position:absolute;right:0}
 .katex-display.leqno>.katex>.katex-html>.tag{left:0;right:auto}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}

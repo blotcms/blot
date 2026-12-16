@@ -2,7 +2,7 @@
 // refused, so posts keep their remote links and no spec needs the network.
 // pages maps a URL to the text to answer it with.
 module.exports = function fakeFetch(pages = {}) {
-  const sandboxFetch = require("sandbox/fetch");
+  const sandboxFetch = require("../../../../../sandbox/fetch");
   const answer = (request) =>
     Object.prototype.hasOwnProperty.call(pages, request.url)
       ? {

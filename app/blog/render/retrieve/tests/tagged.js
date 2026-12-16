@@ -1,5 +1,5 @@
 describe("tagged block", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("lists entries for a single tag", async function () {
     await this.write({
@@ -67,7 +67,7 @@ describe("tagged block", function () {
 
     // Publishing/indexing the entries above also calls Entry.get - only spy
     // once that's done, so the count below reflects just the request.
-    const Entry = require("models/entry");
+    const Entry = require("../../../../models/entry");
     spyOn(Entry, "get").and.callThrough();
 
     const res = await this.get("/tagged/foo");
@@ -325,9 +325,9 @@ describe("tagged block", function () {
   });
 
   it("ignores non-string entry IDs when filtering by path_prefix", async function () {
-    const tagged = require("blog/render/retrieve/tagged");
-    const Tags = require("models/tags");
-    const Entry = require("models/entry");
+    const tagged = require("../tagged");
+    const Tags = require("../../../../models/tags");
+    const Entry = require("../../../../models/entry");
 
     spyOn(Tags, "get").and.callFake(async function () {
       return {
@@ -472,7 +472,7 @@ describe("tagged block", function () {
       "tagged.html": `<ul>{{#tagged}}{{#entries}}<li>{{title}}</li>{{/entries}}{{/tagged}}</ul>`,
     });
 
-    const Tags = require("models/tags");
+    const Tags = require("../../../../models/tags");
     spyOn(Tags, "get").and.callThrough();
 
     const first = await this.get("/tagged/foo");
@@ -492,10 +492,10 @@ describe("tagged block", function () {
 });
 
 describe("tagged cache", function () {
-  const Entry = require("models/entry");
-  const Tags = require("models/tags");
+  const Entry = require("../../../../models/entry");
+  const Tags = require("../../../../models/tags");
   const tagged = require("../tagged");
-  const cachedTagged = require("models/tags/cachedTagged");
+  const cachedTagged = require("../../../../models/tags/cachedTagged");
 
   beforeEach(function () {
     cachedTagged._clear();
@@ -665,7 +665,7 @@ describe("tagged cache", function () {
   });
 
   it("keys on the heavy fields kept", function () {
-    const { keepFields } = require("models/entries/heavyFields");
+    const { keepFields } = require("../../../../models/entries/heavyFields");
     const query = { sortBy: "date", order: "desc", limit: 100, offset: 0 };
     const key = (keep) =>
       cachedTagged._createCacheKey(

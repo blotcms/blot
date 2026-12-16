@@ -12,10 +12,10 @@
 // Where it does not, the source URL is still emitted as a best guess and the
 // caller drops the pair if it 404s.
 
-const config = require("config");
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
+const config = require("../../../app/config");
+const Blog = require("../../../app/models/blog");
+const Entries = require("../../../app/models/entries");
+const Entry = require("../../../app/models/entry");
 
 const getBlog = (by) => Blog.get(by);
 const getListIDs = (blogID, list, options) =>

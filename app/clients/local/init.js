@@ -3,9 +3,9 @@
 // is restarted, not just the worker processes.
 const debug = require("debug")("blot:clients:local:setup");
 const setup = require("./setup");
-const redisSubscriber = require("helper/redisSubscriber");
-const clfdate = require("helper/clfdate");
-const Blog = require("models/blog");
+const redisSubscriber = require("../../helper/redisSubscriber");
+const clfdate = require("../../helper/clfdate");
+const Blog = require("../../models/blog");
 const prefix = () => clfdate() + " Local folder client:";
 
 module.exports = async () => {

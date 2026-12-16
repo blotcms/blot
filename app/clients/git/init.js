@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 const { SETUP_MIN_AGE_MS } = require("./store/leftovers");
 
 // At startup, clears the scratch directories of setups killed by the deploy

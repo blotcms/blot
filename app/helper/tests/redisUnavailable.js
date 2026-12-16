@@ -1,7 +1,7 @@
 describe("redisUnavailable", function () {
   const Express = require("express");
   const fetch = require("node-fetch");
-  const config = require("config");
+  const config = require("../../config");
   const {
     ClientOfflineError,
     ClientClosedError,
@@ -12,7 +12,7 @@ describe("redisUnavailable", function () {
     isRedisUnavailableError,
     redisUnavailableHandler,
     markRedisClientError,
-  } = require("helper/redisUnavailable");
+  } = require("../redisUnavailable");
 
   describe("isRedisUnavailableError", function () {
     it("recognises node-redis connectivity errors", function () {
@@ -298,7 +298,7 @@ describe("redisUnavailable", function () {
   // state is undone afterwards.
   describe("against a redis that rejects writes", function () {
     const redis = require("redis");
-    const createRedisClient = require("models/redis");
+    const createRedisClient = require("../../models/redis");
     let admin, client, original;
 
     // Runs the callback and resolves to the error it rejects with
@@ -464,14 +464,14 @@ describe("redisUnavailable", function () {
       await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
 
       // models/redis reads the address when it is loaded
-      const modulePath = require.resolve("models/redis");
+      const modulePath = require.resolve("../../models/redis");
       const original = { host: config.redis.host, port: config.redis.port };
       const cached = require.cache[modulePath];
       config.redis.host = "127.0.0.1";
       config.redis.port = proxy.address().port;
       delete require.cache[modulePath];
       try {
-        client = require("models/redis")();
+        client = require("../../models/redis")();
       } finally {
         config.redis.host = original.host;
         config.redis.port = original.port;

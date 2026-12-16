@@ -12,9 +12,14 @@
 // with --no-dns setup leaves that name alone. fallback sends readers to the
 // proxy instead of the zone, and resume back. Switch the CDN on from the
 // site's Flags page after setup.
-const getBlog = require("models/blog/get");
-const { setup, teardown, fallback, resume } = require("helper/cdnSpike/setup");
-const site = require("helper/cdnSpike/site");
+const getBlog = require("../../app/models/blog/get");
+const {
+  setup,
+  teardown,
+  fallback,
+  resume,
+} = require("../../app/helper/cdnSpike/setup");
+const site = require("../../app/helper/cdnSpike/site");
 
 async function main() {
   const args = process.argv.slice(2);

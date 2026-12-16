@@ -6,8 +6,8 @@
 describe("git client: Blot's own writes", function () {
   require("./setup")({ clone: false, client: true });
 
-  const write = require("clients/git/write");
-  const remove = require("clients/git/remove");
+  const write = require("../write");
+  const remove = require("../remove");
   const helpers = require("./setup/helpers");
 
   afterEach(async function () {
@@ -15,7 +15,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   it("asks for the repository to be compacted after a commit, but not after no change", async function () {
-    const upkeep = require("clients/git/served/upkeep");
+    const upkeep = require("../served/upkeep");
 
     spyOn(upkeep, "compactAfter");
 
@@ -297,7 +297,7 @@ describe("git client: Blot's own writes", function () {
         let error = null;
 
         try {
-          await require("clients/git/repo").commit(this.blog.id, {
+          await require("../repo").commit(this.blog.id, {
             path: path,
             contents: "x",
           });
@@ -314,7 +314,7 @@ describe("git client: Blot's own writes", function () {
   });
 
   describe("against a user's push", function () {
-    const repo = require("clients/git/repo");
+    const repo = require("../repo");
 
     it("waits for the ref lock which a push holds, then commits on what the push left", async function () {
       const before = await this.local.remoteHead();

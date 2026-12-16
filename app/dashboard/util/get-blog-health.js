@@ -1,6 +1,6 @@
-const clients = require("clients");
-const health = require("clients/health");
-const readOnly = require("helper/readOnly");
+const clients = require("../../clients");
+const health = require("../../clients/health");
+const readOnly = require("../../helper/readOnly");
 
 // A slow or failing health check must never break or stall a dashboard page.
 const TIMEOUT = 2000;

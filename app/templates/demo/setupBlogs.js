@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 const setBlog = (...args) => Blog.set(...args);
 const getBlog = (by) => Blog.get(by);
 const createBlog = (...args) => Blog.create(...args);

@@ -7,14 +7,14 @@ const listingViews = require("./listingViews");
 const { carryListPagination } = require("./retrieve/helpers/listPagination");
 const { getFullView } = require("../lib/models");
 
-const ensure = require("helper/ensure");
-const extend = require("helper/extend");
-const getTemplateSortOptions = require("blog/sortOptions");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const config = require("config");
+const ensure = require("../../helper/ensure");
+const extend = require("../../helper/extend");
+const getTemplateSortOptions = require("../sortOptions");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
+const config = require("../../config");
 const fromCloudflare = require("../lib/fromCloudflare");
 const cdnOrigin = require("../lib/cdnOrigin");
-const cdnSpike = require("helper/cdnSpike");
+const cdnSpike = require("../../helper/cdnSpike");
 const CACHE = config.cache;
 
 const CONTENT_TYPE = "Content-Type";

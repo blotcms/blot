@@ -1,5 +1,5 @@
-const config = require("config");
-const User = require("models/user");
+const config = require("../../config");
+const User = require("../../models/user");
 const FOLDER_ACCOUNT_EMAIL = config.admin.email || "example@example.com";
 const format = require("url").format;
 

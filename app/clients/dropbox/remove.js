@@ -1,8 +1,8 @@
 const debug = require("debug")("blot:clients:dropbox:remove");
 const loadClient = require("./util/loadClient");
 const join = require("path").join;
-const folder = require("storage/folder");
-const guard = require("storage/folder/guard");
+const folder = require("../../storage/folder");
+const guard = require("../../storage/folder/guard");
 const retry = require("./util/retry");
 const persistError = require("./util/persistError");
 const { SOURCES } = require("./util/classifyError");

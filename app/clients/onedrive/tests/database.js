@@ -1,5 +1,5 @@
 const database = require("../database");
-const client = require("models/client");
+const client = require("../../../models/client");
 
 describe("onedrive database", function () {
   global.test.blog();
@@ -136,7 +136,7 @@ describe("onedrive database", function () {
 
     expect(await database.listBlogs(saved.account_id)).toEqual([]);
 
-    await require("models/blog").set(blogID, { client: "onedrive" });
+    await require("../../../models/blog").set(blogID, { client: "onedrive" });
     expect(await database.listBlogs(saved.account_id)).toEqual([blogID]);
     await database.drop(blogID);
   });

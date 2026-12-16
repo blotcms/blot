@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 // The token cookie uses the __Host- prefix. Browsers only accept a
 // __Host- cookie when it is Secure, has no Domain attribute and has

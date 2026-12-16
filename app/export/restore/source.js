@@ -1,5 +1,5 @@
-const blogExport = require("export");
-const { safeName } = require("export/collect");
+const blogExport = require("..");
+const { safeName } = require("../collect");
 const { ArchiveError } = require("./archive");
 
 // Reads what a restore needs from an export, whatever its format, into one
@@ -183,7 +183,7 @@ async function format1(archive) {
   const sourceBlogID = typeof blog.id === "string" ? blog.id : undefined;
   const settings = {};
 
-  for (const name of Object.keys(require("models/blog").scheme.TYPE))
+  for (const name of Object.keys(require("../../models/blog").scheme.TYPE))
     if (blog[name] !== undefined) settings[name] = blog[name];
 
   const slugs = new Set();

@@ -1,5 +1,5 @@
 const customerID = process.argv[2];
-const User = require("models/user");
+const User = require("../../app/models/user");
 
 async function main() {
   const uids = await User.getAllIds();

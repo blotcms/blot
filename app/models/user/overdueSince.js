@@ -1,4 +1,4 @@
-const stripeClients = require("helper/stripe");
+const stripeClients = require("../../helper/stripe");
 
 // When an open invoice fell overdue, in epoch seconds: its due date when it
 // was emailed (collection_method send_invoice gives the customer days to

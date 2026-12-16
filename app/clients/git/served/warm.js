@@ -25,7 +25,7 @@
 //     errors=... reason=...
 const fs = require("fs/promises");
 const path = require("path");
-const config = require("config");
+const config = require("../../../config");
 const { warmRepo, packList, lastWritten, warmPack } = require("../store/warm");
 const { cacheKeyOf, CACHE_SHARE } = require("../store/packcache");
 const limiter = require("../limiter");

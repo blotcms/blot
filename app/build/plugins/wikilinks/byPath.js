@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const {
   join,
   resolve,
@@ -6,8 +6,8 @@ const {
   dirname,
   normalize: normalizePath,
 } = require("path");
-const makeSlug = require("helper/makeSlug");
-const withoutExtension = require("helper/withoutExtension");
+const makeSlug = require("../../../helper/makeSlug");
+const withoutExtension = require("../../../helper/withoutExtension");
 
 // We want to think about the specific kinds of wikilinks we want to
 // support here. The first should be a relative path, e.g.
@@ -87,7 +87,7 @@ module.exports = async function byPath(blogID, pathOfPost, href, isLink) {
 module.exports.searchForExtension = searchForExtension;
 
 function getEntry(blogID, path) {
-  const get = require("models/entry").get;
+  const get = require("../../../models/entry").get;
 
   // A failed read is the same as no entry
   return get(blogID, path).catch(() => undefined);

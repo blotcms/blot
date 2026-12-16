@@ -75,7 +75,7 @@ function post(random, i, kb) {
 // after each file and Blog.set calls on any change): installed before
 // anything requires it, so every caller gets the counting wrapper.
 let flushes = 0;
-const flushCachePath = require.resolve("models/blog/flushCache");
+const flushCachePath = require.resolve("../../app/models/blog/flushCache");
 const flushCache = require(flushCachePath);
 require.cache[flushCachePath].exports = function () {
   flushes++;
@@ -83,12 +83,12 @@ require.cache[flushCachePath].exports = function () {
 };
 
 async function main() {
-  const Blog = require("models/blog");
+  const Blog = require("../../app/models/blog");
   const getBlog = (by) => Blog.get(by);
 
   await require("../tests/util/bucket")();
 
-  await require("templates")({ watch: false });
+  await require("../../app/templates")({ watch: false });
 
   const context = {};
   await promisify(require("../tests/util/createUser").bind(context))();
@@ -117,7 +117,7 @@ async function main() {
 
   // A resync: what a client sends on reconnect, an update of every file
   // through sync(), as Dropbox, Google Drive or iCloud do after a reset
-  const sync = require("sync");
+  const sync = require("../../app/sync");
   const paths = [];
   for (let i = 0; i < FILES; i++) paths.push(`/Posts/post-${i}.md`);
   const resync = () =>

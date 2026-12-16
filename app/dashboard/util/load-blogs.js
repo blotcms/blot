@@ -1,7 +1,7 @@
-const Blog = require("models/blog");
-const Template = require("models/template");
-const config = require("config");
-const readOnly = require("helper/readOnly");
+const Blog = require("../../models/blog");
+const Template = require("../../models/template");
+const config = require("../../config");
+const readOnly = require("../../helper/readOnly");
 const getBlogHealth = require("./get-blog-health");
 
 async function getBlog(id) {

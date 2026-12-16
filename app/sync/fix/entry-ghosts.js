@@ -1,14 +1,14 @@
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const storage = require("storage/folder");
-const buildQueue = require("sync/buildQueue");
-const pathNormalizer = require("helper/pathNormalizer");
+const Entries = require("../../models/entries");
+const Entry = require("../../models/entry");
+const storage = require("../../storage/folder");
+const buildQueue = require("../buildQueue");
+const pathNormalizer = require("../../helper/pathNormalizer");
 
 // A folder post is synthesized at a "+"-stripped path with no file behind it
 // (the aggregate for "/Album +" is stored at "/album"). resolvePath would
 // never find a file there and drop it as a ghost on every sync/restart, so
 // these entries are checked against their source "+" folder instead.
-const folderPostFolder = require("sync/update/folderPostSourceFolder");
+const folderPostFolder = require("../update/folderPostSourceFolder");
 
 // The paths under which an entry's pending build may be in the build queue:
 // its own, and its lowercased form, as Dropbox names a deleted file in lower

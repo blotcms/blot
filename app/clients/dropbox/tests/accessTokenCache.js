@@ -1,5 +1,5 @@
 describe("dropbox accessTokenCache", function () {
-  const redis = require("models/client");
+  const redis = require("../../../models/client");
   const cache = require("../util/accessTokenCache");
 
   const blogID = "blog_tokencache" + Date.now();

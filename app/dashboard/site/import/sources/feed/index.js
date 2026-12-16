@@ -1,8 +1,8 @@
 const fs = require("fs-extra");
-const download = require("dashboard/site/import/helper/download");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const readZip = require("dashboard/site/import/helper/read_zip");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
+const download = require("../../helper/download");
+const importEntries = require("../../helper/import_entries");
+const readZip = require("../../helper/read_zip");
+const htmlAssets = require("../../helper/html_assets");
 // The feed is parsed in the sandbox, never in Node
 const parse = (source) => htmlAssets.feed(source);
 

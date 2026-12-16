@@ -2,8 +2,8 @@
 // the sync that holds the lock runs again as soon as it has finished.
 describe("followUpSync dirty flag", function () {
   const { randomUUID } = require("crypto");
-  const client = require("models/client");
-  const folderLock = require("sync/lock");
+  const client = require("../../../models/client");
+  const folderLock = require("../../../sync/lock");
   const followUpSync = require("../followUpSync");
 
   let name, blogID, held;

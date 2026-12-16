@@ -1,9 +1,9 @@
 const Candidates = require("./candidates");
 const Create = require("./create");
-const Transformer = require("helper/transformer");
+const Transformer = require("../../helper/transformer");
 const STORE_PREFIX = "thumbnails";
 const debug = require("debug")("blot:entry:build:thumbnail");
-const { report } = require("build/flags");
+const { report } = require("../flags");
 
 async function thumbnail(blog, path, metadata, html) {
   // Attempt to build a list of candidate image

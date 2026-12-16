@@ -1,5 +1,5 @@
 const syncOrThrow = require("./syncOrThrow");
-const followUpSync = require("clients/util/followUpSync");
+const followUpSync = require("../../util/followUpSync");
 
 // The one follow-up queue for Google Drive syncs, shared by everything that
 // starts one on a change (the webhook, changes.list, the search): syncs a

@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const markdown = require("build/converters/markdown/index");
+const markdown = require("../index");
 
 describe("markdown converter", function () {
   global.test.blog();

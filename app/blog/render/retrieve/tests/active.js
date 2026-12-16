@@ -1,5 +1,5 @@
 describe("active property", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   async function active(url, local) {
     const helper = await require("../active")({ url: url }, {});

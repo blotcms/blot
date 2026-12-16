@@ -5,9 +5,9 @@
 // environment variables the app reads (BLOT_STORAGE_BUCKET, BLOT_STORAGE_ENDPOINT,
 // BLOT_AWS_KEY, BLOT_AWS_SECRET), which scripts/tests/invoke.sh and
 // .github/workflows/node.yml set for a MinIO started alongside the tests.
-const s3 = require("storage/s3");
+const s3 = require("../../../app/storage/s3");
 const { CreateBucketCommand } = require("@aws-sdk/client-s3");
-const config = require("config");
+const config = require("../../../app/config");
 
 // Generous: on a loaded CI runner MinIO can take tens of seconds to listen
 const READY_TIMEOUT_MS = 120000;

@@ -4,7 +4,7 @@
 //
 //   node scripts/icloud/sweep-orphans.js           # dry run
 //   node scripts/icloud/sweep-orphans.js --apply
-const sweepOrphans = require("clients/icloud/sweepOrphans");
+const sweepOrphans = require("../../app/clients/icloud/sweepOrphans");
 
 const main = async () => {
   const apply = process.argv.includes("--apply");

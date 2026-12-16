@@ -1,5 +1,5 @@
 const cheerio = require("cheerio");
-const makeUid = require("helper/makeUid");
+const makeUid = require("../../../helper/makeUid");
 
 module.exports = function (html) {
   // Only a ".footnotes" element is rewritten (decodeEntities is off, so the

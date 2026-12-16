@@ -1,6 +1,6 @@
 describe("card payments with 3D Secure", function () {
-  const cardPayment = require("dashboard/account/util/cardPayment");
-  const stripeClients = require("helper/stripe");
+  const cardPayment = require("../util/cardPayment");
+  const stripeClients = require("../../../helper/stripe");
 
   const stored = { id: "sub_1", customer: "cus_1", status: "active" };
 

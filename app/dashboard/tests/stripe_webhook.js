@@ -1,9 +1,9 @@
-const Blog = require("models/blog");
-const email = require("helper/email");
-const User = require("models/user");
-const webhook = require("dashboard/webhooks/stripe_webhook");
-const client = require("models/client");
-const key = require("models/user/key");
+const Blog = require("../../models/blog");
+const email = require("../../helper/email");
+const User = require("../../models/user");
+const webhook = require("../webhooks/stripe_webhook");
+const client = require("../../models/client");
+const key = require("../../models/user/key");
 
 const setUser = User.set;
 const getUser = User.getById;
@@ -344,7 +344,7 @@ describe("Stripe subscription webhooks", function () {
   });
 
   it("verifies the signature over the raw request body, as a Buffer", async function () {
-    const config = require("config");
+    const config = require("../../config");
     const originalSecret = config.stripe.webhook_secret;
     const seen = [];
 
@@ -384,7 +384,7 @@ describe("Stripe subscription webhooks", function () {
   });
 
   it("ignores the version Stripe names in the query", async function () {
-    const config = require("config");
+    const config = require("../../config");
     const originalSecret = config.stripe.webhook_secret;
 
     config.stripe.webhook_secret = "whsec_test";
@@ -415,7 +415,7 @@ describe("Stripe subscription webhooks", function () {
   });
 
   describe("an event delivered twice", function () {
-    const stripeEvents = require("dashboard/webhooks/stripeEvents");
+    const stripeEvents = require("../webhooks/stripeEvents");
 
     beforeEach(function () {
       this.eventId = "evt_" + this.subscriptionId;

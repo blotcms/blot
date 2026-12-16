@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const letterboxd = require("./index");
 
 module.exports = uploadRouter({

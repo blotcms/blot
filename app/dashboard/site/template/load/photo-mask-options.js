@@ -3,7 +3,7 @@ const {
   ORGANIC_SHAPES,
   normalizeShape,
   shapeIcon,
-} = require("sandbox/jobs/image-mask");
+} = require("../../../../sandbox/jobs/image-mask");
 
 module.exports = function photoMaskOptions(mask) {
   let selectedMask = "circle";

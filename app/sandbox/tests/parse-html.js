@@ -1,6 +1,6 @@
 describe("sandbox parse-html job", function () {
   const cheerio = require("cheerio");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
   const html = require("../jobs/html");
 

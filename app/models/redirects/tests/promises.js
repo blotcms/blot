@@ -1,5 +1,5 @@
 describe("redirects (promise form)", function () {
-  const Redirects = require("models/redirects");
+  const Redirects = require("..");
 
   global.test.blog();
 

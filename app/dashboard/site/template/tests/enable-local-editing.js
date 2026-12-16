@@ -1,7 +1,7 @@
 describe("enable local editing", function () {
   global.test.blog();
 
-  const Template = require("models/template");
+  const Template = require("../../../../models/template");
   const enableLocalEditing = require("../save/enable-local-editing");
 
   function createTemplate(blogID) {
@@ -33,7 +33,7 @@ describe("enable local editing", function () {
 
   it("removes the files already written if a later write fails", async function () {
     const template = await createTemplate(this.blog.id);
-    const blogFolder = require("clients/folder");
+    const blogFolder = require("../../../../clients/folder");
     const write = blogFolder.write;
     const failure = new Error("insufficient_space");
 
@@ -60,13 +60,13 @@ describe("enable local editing", function () {
     expect(err).toBe(failure);
     expect(blogFolder.write).toHaveBeenCalled();
     expect(
-      await require("storage/folder").exists(
+      await require("../../../../storage/folder").exists(
         this.blog.id,
         "/Templates/" + template.slug
       )
     ).toBe(false);
     expect(
-      await require("storage/folder").exists(
+      await require("../../../../storage/folder").exists(
         this.blog.id,
         "/templates/" + template.slug
       )

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const getQuestion = require("models/question/get");
+const getQuestion = require("../../app/models/question/get");
 
 function printUsage() {
   console.error("Usage: node scripts/questions/author.js <question-id or URL>");

@@ -1,5 +1,5 @@
 describe("clients/util localDescendants", function () {
-  const folder = require("storage/folder");
+  const folder = require("../../../storage/folder");
   const localDescendants = require("../localDescendants");
 
   global.test.blog();

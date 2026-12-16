@@ -4,9 +4,9 @@
 describe("git client sync: materializing the blog folder", function () {
   require("./setup")({ clone: false, client: true });
 
-  const database = require("clients/git/database");
-  const write = require("clients/git/write");
-  const remove = require("clients/git/remove");
+  const database = require("../database");
+  const write = require("../write");
+  const remove = require("../remove");
   const helpers = require("./setup/helpers");
   const folder = require("./setup/folder");
 

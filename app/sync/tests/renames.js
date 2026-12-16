@@ -1,11 +1,11 @@
 describe("update", function () {
   const { promisify } = require("util");
   const sync = require("../index");
-  const storage = require("storage/folder");
+  const storage = require("../../storage/folder");
 
-  const redis = require("models/client");
-  const entryKey = require("models/entry/key").entry;
-  const titlify = require("build/prepare/titlify");
+  const redis = require("../../models/client");
+  const entryKey = require("../../models/entry/key").entry;
+  const titlify = require("../../build/prepare/titlify");
 
   // Each spec runs two to four syncs, about a quarter of a second in all, and
   // "detects a large number of renamed files" builds 20 entries in 2 seconds.
@@ -251,7 +251,7 @@ describe("update", function () {
 
   describe("in a long sync", function () {
     const renames = require("../renames");
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
     const MINUTE = 60 * 1000;
 
     // Writes entries as a sync that began minutes ago would have left them:

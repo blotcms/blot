@@ -1,5 +1,5 @@
 const { drive, auth: googleAuth } = require("@googleapis/drive");
-const config = require("config");
+const config = require("../../../config");
 const cachedAuth = require("./cachedAuth");
 const retryConfig = require("./retryConfig");
 

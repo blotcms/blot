@@ -1,5 +1,5 @@
 const build = require("../../../index");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const path = require("path");
 
 describe("html converter metadata", function () {

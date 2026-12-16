@@ -1,6 +1,6 @@
 describe("import download stages", function () {
   const fs = require("fs-extra");
-  const sandboxFetch = require("sandbox/fetch");
+  const sandboxFetch = require("../../../../../sandbox/fetch");
   const downloadImages = require("../download_images");
   const downloadAudio = require("../download_audio");
   const downloadPdfs = require("../download_pdfs");

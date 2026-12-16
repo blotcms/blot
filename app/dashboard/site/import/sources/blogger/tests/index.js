@@ -10,11 +10,12 @@ describe("Blogger importer", function () {
   // Stub the fetch job the download helpers use. These conversion specs
   // deliberately leave assets remote and never need the network.
   beforeEach(function () {
-    spyOn(require("sandbox/fetch"), "many").and.callFake(async (requests) =>
-      requests.map(() => ({
-        ok: false,
-        error: Object.assign(new Error("404"), { status: 404 }),
-      }))
+    spyOn(require("../../../../../../sandbox/fetch"), "many").and.callFake(
+      async (requests) =>
+        requests.map(() => ({
+          ok: false,
+          error: Object.assign(new Error("404"), { status: 404 }),
+        }))
     );
   });
 

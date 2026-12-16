@@ -1,6 +1,6 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const key = require("./key");
-const client = require("models/client");
+const client = require("../client");
 const validate = require("./validate");
 const generateId = require("./generateId");
 
@@ -30,6 +30,7 @@ module.exports = async function create(
         email: email,
         subscription: subscription,
         paypal: paypal,
+        paypalPrevious: [],
         paymentMethods: [],
         paymentMethodsSyncedAt: 0,
         passwordHash: passwordHash,

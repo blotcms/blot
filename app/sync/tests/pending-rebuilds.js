@@ -4,8 +4,8 @@
 describe("pending rebuilds", function () {
   const pendingRebuilds = require("../pendingRebuilds");
   const folderLock = require("../lock");
-  const client = require("models/client");
-  const Entry = require("models/entry");
+  const client = require("../../models/client");
+  const Entry = require("../../models/entry");
   const buildQueue = require("../buildQueue");
 
   global.test.blog();

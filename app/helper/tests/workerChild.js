@@ -1,6 +1,6 @@
 describe("workerChild", function () {
   const EventEmitter = require("events");
-  const workerChild = require("helper/workerChild");
+  const workerChild = require("../workerChild");
 
   let forks, supervisor;
 
