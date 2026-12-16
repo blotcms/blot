@@ -25,8 +25,8 @@ describe("google drive prefetch", function () {
     let n = 0;
     const module = { exports: {} };
     const stubs = {
-      "helper/tempDir": () => dir,
-      "helper/guid": () => "file-" + n++,
+      "../../../helper/tempDir": () => dir,
+      "../../../helper/guid": () => "file-" + n++,
       "./verifyContent": require("../util/verifyContent"),
     };
     vm.runInNewContext(

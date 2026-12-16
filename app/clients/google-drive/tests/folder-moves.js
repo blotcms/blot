@@ -48,7 +48,7 @@ function harness({ remote, local, mapping, hints = {}, failUpdate = null }) {
   }
 
   const stubs = {
-    "storage/folder": {
+    "../../../storage/folder": {
       exists: async (blogID, path) => exists(path),
       mkdir: async (blogID, path) => files.add(path + "/"),
       remove: async (blogID, path) => {
@@ -127,10 +127,10 @@ function harness({ remote, local, mapping, hints = {}, failUpdate = null }) {
       files: { get: async () => ({ data: { name: "root" } }) },
     }),
     "../util/checkWeCanContinue": () => async () => {},
-    "clients/util/shouldIgnoreFile": () => false,
-    "clients/util/modifiedSince": require("../../util/modifiedSince"),
-    "clients/util/localDescendants": async (blogID, path) => below(path),
-    "clients/util/resyncProgress": {
+    "../../util/shouldIgnoreFile": () => false,
+    "../../util/modifiedSince": require("../../util/modifiedSince"),
+    "../../util/localDescendants": async (blogID, path) => below(path),
+    "../../util/resyncProgress": {
       countLocalFiles: async () => 0,
       createProgress: () => ({
         publish() {},

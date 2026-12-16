@@ -20,7 +20,7 @@ function load(account) {
         };
       }
       if (name === "./database/error") return require("../database/error");
-      if (name === "clients/health") return require("../../health");
+      if (name === "../health") return require("../../health");
       return require(name);
     },
   });

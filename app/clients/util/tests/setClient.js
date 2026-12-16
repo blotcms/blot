@@ -14,8 +14,8 @@ describe("setClient", function () {
         },
       };
     const stubs = {
-      clients,
-      "models/blog": {
+      "..": clients,
+      "../../models/blog": {
         set: async (blogID, data) => calls.push(["set", blogID, data]),
       },
     };

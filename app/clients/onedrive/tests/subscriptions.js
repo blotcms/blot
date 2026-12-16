@@ -42,7 +42,7 @@ describe("onedrive subscriptions", function () {
       async (accountID) => blogs[accountID] || []
     );
 
-    originalGraph = require_("clients/onedrive/util/graph");
+    originalGraph = require_("../util/graph");
     require.cache[graphPath] = {
       id: graphPath,
       filename: graphPath,

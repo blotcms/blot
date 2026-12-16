@@ -1,5 +1,6 @@
 const fs = require("fs");
 const vm = require("vm");
+const { createRequire } = require("module");
 const health = require("../../health");
 const { classify } = require("../database/error");
 
@@ -68,25 +69,25 @@ function load({
   };
 
   const stubs = {
-    "clients/util/scheduleExclusive": (name, cron, fn) => {
+    "../util/scheduleExclusive": (name, cron, fn) => {
       calls.scheduled.push({ name, cron, fn });
     },
-    "helper/clfdate": () => "",
-    "helper/email": {
+    "../../helper/clfdate": () => "",
+    "../../helper/email": {
       async GOOGLE_DRIVE_SYNC_ISSUE(uid, locals) {
         calls.emails.push(locals);
       },
     },
-    "helper/eventLoopMonitor": {
+    "../../helper/eventLoopMonitor": {
       measure: () => () => ({ durationMs: 0, maxLagMs: 0, p99LagMs: 0 }),
     },
-    "models/entries": {
+    "../../models/entries": {
       getAllTotal: async () => 3,
     },
-    "models/blog": {
+    "../../models/blog": {
       get: async ({ id }) => blogs[id] || null,
     },
-    "sync/establishSyncLock": async (blogID) => {
+    "../../sync/establishSyncLock": async (blogID) => {
       if (locks[blogID]) throw locks[blogID];
       if (onLock[blogID]) onLock[blogID]();
       return {
@@ -99,7 +100,7 @@ function load({
         done: async () => calls.released.push(blogID),
       };
     },
-    "sync/fix": async (blog) => {
+    "../../sync/fix": async (blog) => {
       calls.fixed.push(blog.id);
       calls.fixedBlogs.push(blog);
       const fix = fixes[blog.id] || {};
@@ -144,7 +145,10 @@ function load({
   // syncReport itself is the real thing; only its Redis reads are faked
   stubRedis(heldSince, reported);
 
-  vm.runInNewContext(fs.readFileSync(require.resolve("../validate"), "utf8"), {
+  const file = require.resolve("../validate");
+  // What isn't stubbed is required as validate.js itself would
+  const requireFromFile = createRequire(file);
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), {
     module,
     exports: module.exports,
     console: { log() {}, error() {} },
@@ -152,7 +156,7 @@ function load({
     require: (name) =>
       Object.prototype.hasOwnProperty.call(stubs, name)
         ? stubs[name]
-        : require(name),
+        : requireFromFile(name),
   });
 
   return { validate: module.exports, calls };

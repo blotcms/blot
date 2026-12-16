@@ -27,21 +27,21 @@ function load({
   let detectCount = 0;
 
   const stubs = {
-    "helper/clfdate": () => "",
-    "helper/lock": async () => {
+    "../../../helper/clfdate": () => "",
+    "../../../helper/lock": async () => {
       if (walkLocked)
         throw Object.assign(new Error("locked"), { code: "ELOCKED" });
       events.push("walk-lock");
       return { release: async () => events.push("walk-release") };
     },
-    "models/client": {
+    "../../../models/client": {
       set: async (key) => events.push("set " + key),
       del: async () => {},
       // A request arrives during each of the first `rewalkAfter` walks
       getDel: async () => (rewalks-- > 0 ? "1" : null),
     },
     "../database/prefix": "p:",
-    "sync/establishSyncLock": async () => {
+    "../../../sync/establishSyncLock": async () => {
       events.push("lock");
       return {
         folder: {

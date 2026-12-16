@@ -62,7 +62,7 @@ function harness(count = 1) {
   };
   const byPath = (path) => local.find((file) => "/" + file.name === path);
   const localState = load("../util/localState", {
-    "storage/folder": {
+    "../../../storage/folder": {
       stat: async (blogID, path, options) => {
         const file = byPath(path);
         if (!file)
@@ -78,7 +78,7 @@ function harness(count = 1) {
     },
   });
   const stubs = {
-    "storage/folder": {},
+    "../../../storage/folder": {},
     "../database": {
       blog: {
         get: async () => ({
@@ -142,8 +142,8 @@ function harness(count = 1) {
       },
     }),
     "../util/checkWeCanContinue": () => async () => {},
-    "clients/util/shouldIgnoreFile": () => false,
-    "clients/util/resyncProgress": {
+    "../../util/shouldIgnoreFile": () => false,
+    "../../util/resyncProgress": {
       countLocalFiles: async () => count,
       createProgress: () => ({
         publish() {},

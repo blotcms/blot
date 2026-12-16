@@ -31,7 +31,10 @@ function harness(count, { canContinue = async () => {} } = {}) {
   };
 
   const stubs = {
-    "storage/folder": { remove: async () => {}, mkdir: async () => {} },
+    "../../../storage/folder": {
+      remove: async () => {},
+      mkdir: async () => {},
+    },
     "../database": {
       blog: {
         get: async () => ({
@@ -78,9 +81,9 @@ function harness(count, { canContinue = async () => {} } = {}) {
       files: { get: async () => ({ data: { name: "folder" } }) },
     }),
     "../util/checkWeCanContinue": () => canContinue,
-    "clients/util/shouldIgnoreFile": () => false,
-    "clients/util/modifiedSince": require("../../util/modifiedSince"),
-    "clients/util/resyncProgress": {
+    "../../util/shouldIgnoreFile": () => false,
+    "../../util/modifiedSince": require("../../util/modifiedSince"),
+    "../../util/resyncProgress": {
       countLocalFiles: async () => 0,
       createProgress: () => ({
         publish() {},

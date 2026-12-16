@@ -1,16 +1,20 @@
 const fs = require("fs");
 const vm = require("vm");
+const { createRequire } = require("module");
 
 function load(file, stubs) {
   const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
+  const resolved = require.resolve(file);
+  // What isn't stubbed is required as the module itself would
+  const requireFromFile = createRequire(resolved);
+  vm.runInNewContext(fs.readFileSync(resolved, "utf8"), {
     module,
     exports: module.exports,
     console,
     require: (name) =>
       Object.prototype.hasOwnProperty.call(stubs, name)
         ? stubs[name]
-        : require(name),
+        : requireFromFile(name),
   });
   return module.exports;
 }
@@ -81,11 +85,13 @@ function loadDisconnect(database) {
         folderId: account.folderId,
         serviceAccountId: account.serviceAccountId,
       }),
-    "sync/seize": async (blogID, fn) => fn(),
-    "clients/util/placeholders": {
+    "../../sync/seize": async (blogID, fn) => fn(),
+    "../util/placeholders": {
       removeAtDisconnect: async (blogID) => removed.push(blogID),
     },
-    "models/blog": { set: async (blogID, data) => set.push([blogID, data]) },
+    "../../models/blog": {
+      set: async (blogID, data) => set.push([blogID, data]),
+    },
   });
   return { disconnect, removed, set, accessRemoved };
 }
@@ -152,7 +158,7 @@ describe("Drive folder access removal", function () {
   function loadRemove(drive) {
     return load("../serviceAccount/removeFolderAccess", {
       "./createDriveClient": async () => drive,
-      "helper/clfdate": () => "",
+      "../../../helper/clfdate": () => "",
     });
   }
 

@@ -1,5 +1,6 @@
 const fs = require("fs-extra");
 const vm = require("vm");
+const { createRequire } = require("module");
 const { SimpleError } = require("redis");
 const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 
@@ -52,11 +53,14 @@ describe("Git sync when Redis is unavailable", function () {
   // what it requires replaced
   function load(file, stubs) {
     const module = { exports: {} };
-    vm.runInNewContext(fs.readFileSync(require.resolve(file), "utf8"), {
+    const resolved = require.resolve(file);
+    // What isn't stubbed is required as the module itself would
+    const requireFromFile = createRequire(resolved);
+    vm.runInNewContext(fs.readFileSync(resolved, "utf8"), {
       module,
       exports: module.exports,
       console,
-      require: (name) => (name in stubs ? stubs[name] : require(name)),
+      require: (name) => (name in stubs ? stubs[name] : requireFromFile(name)),
     });
     return module.exports;
   }
@@ -102,7 +106,7 @@ describe("Git sync when Redis is unavailable", function () {
 
     return new Promise((resolve) => {
       const sync = load("../sync", {
-        sync: async (id, fn) => {
+        "../../sync": async (id, fn) => {
           try {
             return await fn({
               log(message) {
@@ -132,7 +136,9 @@ describe("Git sync when Redis is unavailable", function () {
         },
         "./served/sync": served,
         // The blog is on git, so the sync goes ahead
-        "models/blog": { get: async () => ({ id: "test", client: "git" }) },
+        "../../models/blog": {
+          get: async () => ({ id: "test", client: "git" }),
+        },
       });
 
       sync("test", "test").then(() => resolve(null), resolve);

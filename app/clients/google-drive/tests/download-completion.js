@@ -51,7 +51,7 @@ describe("Drive download completion", function () {
           removed = true;
         },
       },
-      "storage/folder": {
+      "../../../storage/folder": {
         writeFrom: async () => {
           moved = true;
         },
@@ -73,8 +73,8 @@ describe("Drive download completion", function () {
         green: (x) => x,
       },
       debug: () => () => {},
-      "helper/tempDir": () => "/test-temp",
-      "helper/guid": () => "download",
+      "../../../helper/tempDir": () => "/test-temp",
+      "../../../helper/guid": () => "download",
       "./verifyContent": async (filename) => {
         if (filename.startsWith("/test-temp"))
           return {
@@ -86,7 +86,7 @@ describe("Drive download completion", function () {
         );
       },
       config: {},
-      "helper/hash": () => {},
+      "../../../helper/hash": () => {},
       cheerio: {},
       yauzl: {},
       "../serviceAccount/hotDocPoller": {},
@@ -181,7 +181,7 @@ describe("Drive download checksum optimization", function () {
         remove: async () => {},
       },
       // storage/folder's stat of the file, a different one on each call
-      "storage/folder": {
+      "../../../storage/folder": {
         stat: async () => stats.shift(),
       },
       "./localFile": async () => "/test-blog/file.txt",
@@ -189,14 +189,14 @@ describe("Drive download checksum optimization", function () {
         green: (x) => x,
       },
       debug: () => () => {},
-      "helper/tempDir": () => "/test-temp",
-      "helper/guid": () => "download",
+      "../../../helper/tempDir": () => "/test-temp",
+      "../../../helper/guid": () => "download",
       "./verifyContent": async () => ({
         checksum: "same",
         sha1: "sha",
       }),
       config: {},
-      "helper/hash": () => {},
+      "../../../helper/hash": () => {},
       cheerio: {},
       yauzl: {},
       "../serviceAccount/hotDocPoller": {},
@@ -252,7 +252,7 @@ describe("Drive download of a prefetched file", function () {
     const written = [];
     const download = load({
       "fs-extra": { remove: async () => {} },
-      "storage/folder": {
+      "../../../storage/folder": {
         writeFrom: async (blogID, path, from, options) =>
           written.push([path, from, options]),
         stat: async (blogID, path, options) => {
@@ -279,11 +279,11 @@ describe("Drive download of a prefetched file", function () {
       "./localFile": async () => null,
       "colors/safe": { green: (x) => x },
       debug: () => () => {},
-      "helper/tempDir": () => "/test-temp",
-      "helper/guid": () => "download",
+      "../../../helper/tempDir": () => "/test-temp",
+      "../../../helper/guid": () => "download",
       "./verifyContent": async () => null,
       config: {},
-      "helper/hash": () => {},
+      "../../../helper/hash": () => {},
       cheerio: {},
       "../serviceAccount/hotDocPoller": {},
       "../database": {},
@@ -344,7 +344,7 @@ describe("Drive download of a file that changes while downloading", function () 
           removed += 1;
         },
       },
-      "storage/folder": {
+      "../../../storage/folder": {
         writeFrom: async () => published.push(onDisk),
         stat: async (blogID, path, options) => {
           if (!published.length)
@@ -355,14 +355,14 @@ describe("Drive download of a file that changes while downloading", function () 
       "./localFile": async () => null,
       "colors/safe": { green: (x) => x },
       debug: () => () => {},
-      "helper/tempDir": () => "/test-temp",
-      "helper/guid": () => "download",
+      "../../../helper/tempDir": () => "/test-temp",
+      "../../../helper/guid": () => "download",
       "./verifyContent": async (filename, expected) =>
         onDisk === expected
           ? { checksum: expected, sha1: "sha-" + onDisk }
           : null,
       config: {},
-      "helper/hash": () => {},
+      "../../../helper/hash": () => {},
       cheerio: {},
       "../serviceAccount/hotDocPoller": {},
       "../database": {},

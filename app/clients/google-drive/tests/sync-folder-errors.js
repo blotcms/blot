@@ -31,13 +31,13 @@ function harness(options) {
         forgotten.push([blogID, folderId]);
       },
     },
-    "storage/folder": {
+    "../../../storage/folder": {
       remove: async function (blogID, path) {
         removed.push(path);
       },
       mkdir: async function () {},
     },
-    "clients/util/localDescendants": async function descendants(_, path) {
+    "../../util/localDescendants": async function descendants(_, path) {
       const paths = [];
       for (const name of localTree[path] || []) {
         const child = path + "/" + name.replace(/\/$/, "");
@@ -109,10 +109,10 @@ function harness(options) {
     "../util/checkWeCanContinue": function () {
       return async function () {};
     },
-    "clients/util/shouldIgnoreFile": function () {
+    "../../util/shouldIgnoreFile": function () {
       return false;
     },
-    "clients/util/resyncProgress": {
+    "../../util/resyncProgress": {
       countLocalFiles: async function () {
         return 0;
       },

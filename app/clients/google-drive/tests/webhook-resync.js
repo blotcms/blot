@@ -25,7 +25,7 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
       console: { log: function () {}, error: function () {} },
       require: function (name) {
         if (name === "config") return {};
-        if (name === "helper/clfdate") return () => "[date]";
+        if (name === "../../../helper/clfdate") return () => "[date]";
         if (name === "express")
           return {
             Router: function () {
@@ -33,7 +33,7 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
             },
           };
         // The real follow-up queue module, over a stubbed followUpSync
-        if (name === "clients/google-drive/sync/followUps") {
+        if (name === "../sync/followUps") {
           const followUps = { exports: {} };
           vm.runInNewContext(
             fs.readFileSync(require.resolve("../sync/followUps"), "utf8"),
@@ -41,7 +41,7 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
               module: followUps,
               exports: followUps.exports,
               require: function (name) {
-                if (name === "clients/google-drive/sync") return sync;
+                if (name === ".") return sync;
                 // The real syncOrThrow, over the stubbed sync
                 if (name === "./syncOrThrow") {
                   const syncOrThrow = { exports: {} };
@@ -53,15 +53,12 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
                     {
                       module: syncOrThrow,
                       exports: syncOrThrow.exports,
-                      require: (name) =>
-                        name === "clients/google-drive/sync"
-                          ? sync
-                          : require(name),
+                      require: (name) => (name === "." ? sync : require(name)),
                     }
                   );
                   return syncOrThrow.exports;
                 }
-                if (name === "clients/util/followUpSync")
+                if (name === "../../util/followUpSync")
                   return function (followUpName, fn) {
                     syncBlog = fn;
                     return { run };
@@ -72,7 +69,7 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
           );
           return followUps.exports;
         }
-        if (name === "clients/google-drive/database") {
+        if (name === "../database") {
           return {
             blog: {
               iterateByServiceAccountId: async function (id, fn) {

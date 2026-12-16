@@ -25,7 +25,7 @@ function harness(files) {
   download.CHANGED_DURING_DOWNLOAD = "CHANGED_DURING_DOWNLOAD";
 
   const stubs = {
-    "storage/folder": {
+    "../../../storage/folder": {
       remove: async () => {},
       mkdir: async () => {},
     },
@@ -64,9 +64,9 @@ function harness(files) {
       },
     }),
     "../util/checkWeCanContinue": () => async () => {},
-    "clients/util/shouldIgnoreFile": () => false,
-    "clients/util/modifiedSince": require("../../util/modifiedSince"),
-    "clients/util/resyncProgress": {
+    "../../util/shouldIgnoreFile": () => false,
+    "../../util/modifiedSince": require("../../util/modifiedSince"),
+    "../../util/resyncProgress": {
       countLocalFiles: async () => 0,
       createProgress: () => ({
         publish() {},
