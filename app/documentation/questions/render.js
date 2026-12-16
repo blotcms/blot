@@ -4,17 +4,16 @@ const cheerio = require("cheerio");
 const { marked } = require("marked");
 
 module.exports = function render(input) {
-  let html = { body: input, summary: "" };
-
   try {
     const parsed = marked.parse(input);
     const sanitized = sanitizeHTML(parsed);
-    html = highlight(sanitized);
+    return highlight(sanitized);
   } catch (e) {
     console.error(e);
+    // The body is printed unescaped, so on failure show it as plain text
+    const text = String(input || "");
+    return { body: "<p>" + he.encode(text) + "</p>", summary: text };
   }
-
-  return html;
 };
 
 function highlight(html) {
@@ -217,7 +216,7 @@ function safeURL(value) {
 function removeXMLInvalidChars(string) {
   var regex =
     // eslint-disable-next-line no-control-regex
-    /((?:[\0-\x08\x0B\f\x0E-\x1F�￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]))/g;
+    /((?:[\0-\x08\x0B\f\x0E-\x1F\uFFFD\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]))/g;
   return string.replace(regex, "");
 }
 

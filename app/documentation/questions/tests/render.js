@@ -1,5 +1,6 @@
 const render = require("documentation/questions/render");
 const { sanitizeHTML } = render;
+const marked = require("marked");
 
 describe("questions render", function () {
   it("keeps ordinary Markdown", function () {
@@ -51,6 +52,20 @@ describe("questions render", function () {
     expect(body).toContain('<td align="right">2</td>');
     expect(body).toContain("<hr>");
     expect(body).not.toContain("<html>");
+  });
+
+  it("shows the body as plain text when rendering fails", function () {
+    spyOn(marked.marked, "parse").and.throwError("render failed");
+    spyOn(console, "error");
+
+    const input = '<img src=x onerror="alert(1)"><script>alert(1)</script>';
+    const { body, summary } = render(input);
+
+    expect(body.startsWith("<p>")).toBe(true);
+    expect(body).not.toContain("<img");
+    expect(body).not.toContain("<script");
+    expect(body).toContain("&#x3C;script&#x3E;");
+    expect(summary).toBe(input);
   });
 
   it("highlights code blocks", function () {
