@@ -33,6 +33,17 @@ async function present(blogID, path) {
   }
 }
 
+// As present, but the path must not be a directory
+async function presentFile(blogID, path) {
+  try {
+    return !(await storage.stat(blogID, path)).isDirectory;
+  } catch (err) {
+    if (err.code === "ELOOP") return true;
+    if (err.code === "ENOENT") return false;
+    throw err;
+  }
+}
+
 // As present, but the path must be a directory
 async function presentDirectory(blogID, path) {
   try {
@@ -69,31 +80,54 @@ async function resolvePath(blogID, path) {
     }
   }
 
-  for (const filePath of candidates) {
-    if (await present(blogID, filePath)) return filePath;
+  // The entry's own path counts whatever is there, as it always has. A
+  // respelling of it must be a file: an entry moved onto a directory of the
+  // same name would never be dropped
+  if (await present(blogID, path)) return path;
+
+  for (const filePath of candidates.slice(1)) {
+    if (await presentFile(blogID, filePath)) return filePath;
+  }
+
+  // The candidates above only ever lowercase, so an entry stored as
+  // /posts/a.md misses its file at /Posts/a.md, and was dropped as a ghost
+  // (15 Nov 2026: every older post of a blog). Look the path up ignoring
+  // case before deciding it's gone.
+  for (const filePath of new Set([path, path.trim()])) {
+    const found = await resolveIgnoringCase(blogID, filePath);
+    if (found) return found;
   }
 }
 
-// Resolves to the path on disk which names the same file ignoring case
-// ("/Posts/a.txt" for an entry at "/posts/a.txt"), or to nothing if there
-// is none. An error other than a missing path is thrown.
-async function presentIgnoringCase(blogID, path) {
+// The stored spelling of the file that path names ignoring case, or nothing
+// if there is none (a directory doesn't count: an entry is a file). Any
+// error other than not found is thrown, as in present.
+async function resolveIgnoringCase(blogID, path) {
   try {
-    return await storage.resolveCaseInsensitive(blogID, path);
+    const found = await storage.resolveCaseInsensitive(blogID, path);
+    const stat = await storage.stat(blogID, found);
+    return stat.isDirectory ? undefined : found;
   } catch (err) {
     if (err.code === "ENOENT") return;
     throw err;
   }
 }
 
-// A safety valve: a run which finds more than this many ghosts, and more
-// than this share of the blog's entries, drops none of them and reports
-// them instead. Losing that many files at once is far more likely to be a
-// bug here or in the folder's index than something a sync missed, and a
-// wrong drop unpublishes posts.
-const MAX_DROPS = 10;
-const MAX_DROP_SHARE = 0.1;
+// A run that would drop more than this share of a blog's entries, and at
+// least MASS_DROP_MIN of them, drops none and fails instead. Ghosts are
+// leftovers, a few at a time; a run that finds a large share of the blog
+// missing more likely has the wrong idea of where its files are (a case or
+// normalisation mismatch, a folder that isn't there yet), and dropping them
+// would unpublish the posts. The path fixes are still made and the other
+// checks still run (continueFix); the error shows in the sync digest, once
+// while it lasts. Nothing else drops a ghost, so when they are real, someone
+// runs Fix(blog, { allowMassDrop: true }) for the blog.
+const MASS_DROP_SHARE = 0.25;
+const MASS_DROP_MIN = 10;
 
+function massDrop(missing, live) {
+  return missing >= MASS_DROP_MIN && missing > live * MASS_DROP_SHARE;
+}
 // The purpose of this script was to resolve an issue with entries having
 // path properties that were not equal to the location of the file on disk
 // if the file system is case sensitive.
@@ -104,13 +138,12 @@ const MAX_DROP_SHARE = 0.1;
 // peak memory instead of letting it climb for the length of the walk.
 const YIELD_EVERY = 50;
 
-async function main(blog) {
+async function main(blog, options = {}) {
   let missing = [];
-  const edit = [];
-  const mismatched = [];
+  let edit = [];
   const report = [];
   let count = 0;
-  let checked = 0;
+  let live = 0;
 
   async function done() {
     count++;
@@ -125,7 +158,7 @@ async function main(blog) {
 
     if (_entry.deleted) return done();
 
-    checked++;
+    live++;
 
     // Folder posts have no file at their own path; they are ghosts only if
     // the "+" folder they were built from is gone - or has been replaced by
@@ -149,17 +182,8 @@ async function main(blog) {
     const path = await resolvePath(blog.id, _entry.path);
 
     if (path && path !== _entry.path) {
-      edit.push({ oldPath: _entry.path, path: path });
+      edit.push({ id: _entry.id, oldPath: _entry.path, path: path });
     } else if (!path) {
-      // The file is on disk under a different case, e.g. the entry is at
-      // "/posts/a.txt" and the folder is "/Posts". The entry is not a ghost:
-      // keep it and report the mismatch.
-      const onDisk = await presentIgnoringCase(blog.id, _entry.path);
-      if (onDisk) {
-        mismatched.push({ id: _entry.id, path: _entry.path, onDisk });
-        return done();
-      }
-
       missing.push({
         id: _entry.id,
         path: _entry.path,
@@ -187,40 +211,46 @@ async function main(blog) {
       .map(({ id, path }) => ({ id, path }));
   }
 
-  // Kept, not repaired, and logged rather than reported: a report row would
-  // put the blog in the sync digest, and flush its cache, every hour until
-  // someone renamed the folder
-  if (mismatched.length) {
-    console.warn(
-      "Fix: entry-ghosts:",
-      blog.id,
-      `kept ${mismatched.length} entries whose folder differs in case on disk, e.g.`,
-      mismatched[0].path,
-      "is",
-      mismatched[0].onDisk
-    );
+  // An entry already stored at the path its file was found under is the
+  // live one: this entry is a stale duplicate (a case-only rename whose
+  // delete was missed), to drop rather than rewrite into a second copy. The
+  // same goes for a second stale entry whose file another already claimed.
+  // An entry whose id is still its old spelling finds itself there: that is
+  // no duplicate
+  const claimed = new Set();
+  const edits = edit;
+  edit = [];
+  for (const item of edits) {
+    const target = pathNormalizer(item.path);
+    const stored = await Entry.get(blog.id, item.path);
+    const self =
+      stored && pathNormalizer(stored.id || "") === pathNormalizer(item.id);
+    if (claimed.has(target) || (stored && !stored.deleted && !self)) {
+      missing.push({ id: item.id, path: item.oldPath });
+    } else {
+      claimed.add(target);
+      edit.push(item);
+    }
   }
 
   if (!missing.length && !edit.length) return;
 
-  const tooMany =
-    missing.length > MAX_DROPS && missing.length > checked * MAX_DROP_SHARE;
+  if (massDrop(missing.length, live) && !options.allowMassDrop) {
+    for (const item of edit) {
+      await Entry.set(blog.id, item.id || item.oldPath, { path: item.path });
+    }
 
-  if (tooMany) {
-    console.error(
-      "Fix: entry-ghosts:",
-      blog.id,
-      `refused to drop ${missing.length} of ${checked} entries whose files are missing`
+    const err = new Error(
+      `entry-ghosts: refusing to drop ${missing.length} of ${live} entries in one run`
     );
-    report.push([
-      "TOO_MANY_MISSING",
-      {
-        missing: missing.length,
-        entries: checked,
-        sample: missing.slice(0, 5).map((item) => item.path),
-      },
+    err.code = "EMASSDROP";
+    err.continueFix = true;
+    err.missing = missing.slice(0, 20).map((item) => item.path);
+    err.report = edit.map((item) => [
+      "CASE",
+      { oldPath: item.oldPath, path: item.path },
     ]);
-    missing = [];
+    throw err;
   }
 
   // One row per repair, like the other checks, so the report's length
@@ -230,11 +260,11 @@ async function main(blog) {
   });
 
   edit.forEach(function (item) {
-    report.push(["CASE", item]);
+    report.push(["CASE", { oldPath: item.oldPath, path: item.path }]);
   });
 
   for (const item of edit) {
-    await Entry.set(blog.id, item.oldPath, { path: item.path });
+    await Entry.set(blog.id, item.id || item.oldPath, { path: item.path });
   }
 
   for (const item of missing) {

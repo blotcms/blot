@@ -26,7 +26,7 @@ function getRunningChecks() {
 // Runs the checks one after the other and resolves with { error, report }:
 // a check failing part way still leaves the repairs made before that, and
 // the callers want both. Only a status function that throws rejects.
-async function run(blog, status) {
+async function run(blog, status, options) {
   const finalReport = {};
   const checks = [
     { name: "entry-ghosts", fn: entryGhosts },
@@ -53,7 +53,7 @@ async function run(blog, status) {
     let checkError = null;
 
     try {
-      report = await check.fn(blog);
+      report = await check.fn(blog, options);
     } catch (err) {
       checkError = err;
     }
@@ -66,6 +66,15 @@ async function run(blog, status) {
       check.name,
       `duration=${Date.now() - startedAt}ms`
     );
+
+    // A check that held back on purpose (entry-ghosts' mass-drop guard)
+    // reports what it did repair and lets the others run: its error is the
+    // signal for a person, not a reason to stop repairing the blog
+    if (checkError && checkError.continueFix) {
+      error = error || checkError;
+      report = checkError.report;
+      checkError = null;
+    }
 
     if (checkError) {
       error = checkError;
@@ -135,7 +144,7 @@ async function Fix(blog, options) {
   let outcome;
 
   try {
-    outcome = await run(blog, status);
+    outcome = await run(blog, status, options);
   } catch (err) {
     // Only a check's status function throwing gets here
     throw withReport(err, {});
