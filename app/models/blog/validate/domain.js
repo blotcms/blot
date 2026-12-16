@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const punycode = require("helper/punycode");
+const ensure = require("../../../helper/ensure");
+const punycode = require("../../../helper/punycode");
 const url = require("url");
 const HOST =
   /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])$/;
@@ -10,7 +10,7 @@ const SUBDOMAIN =
   "Do not enter a Blot subdomain. This is for custom domains only.";
 const TOO_LONG = "Please choose a domain shorter than 70 letters.";
 
-const config = require("config");
+const config = require("../../../config");
 
 // Resolves to the valid domain. Rejects with a message (a string) or an Error.
 module.exports = async function validateDomain(blogID, domain) {

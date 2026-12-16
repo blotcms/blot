@@ -7,12 +7,12 @@
 describe("entry.set run concurrently for one blog", function () {
   require("./setup")();
 
-  const folder = require("storage/folder");
-  const build = require("build");
-  const Blog = require("models/blog");
-  const client = require("models/client");
+  const folder = require("../../../storage/folder");
+  const build = require("../../../build");
+  const Blog = require("../../blog");
+  const client = require("../../client");
   const key = require("../key");
-  const tagKey = require("models/tags/key");
+  const tagKey = require("../../tags/key");
 
   const ITERATIONS = 20;
   const TIMEOUT = 5 * 60 * 1000;

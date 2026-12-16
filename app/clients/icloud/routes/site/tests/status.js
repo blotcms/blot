@@ -2,20 +2,21 @@ const statusPath = require.resolve("../status");
 const databasePath = require.resolve("../../../database");
 const fromiCloudPath = require.resolve("../../../sync/fromiCloud");
 const initialTransferPath = require.resolve("../../../sync/initialTransfer");
-const establishSyncLockPath = require.resolve("sync/establishSyncLock");
-const emailPath = require.resolve("helper/email");
-const blogPath = require.resolve("models/blog");
-const entriesPath = require.resolve("models/entries");
-const fixPath = require.resolve("sync/fix");
+const establishSyncLockPath =
+  require.resolve("../../../../../sync/establishSyncLock");
+const emailPath = require.resolve("../../../../../helper/email");
+const blogPath = require.resolve("../../../../../models/blog");
+const entriesPath = require.resolve("../../../../../models/entries");
+const fixPath = require.resolve("../../../../../sync/fix");
 const getHealthPath = require.resolve("../../../getHealth");
 const validateBlogPath = require.resolve("../../../sync/validateBlog");
 const stampLastSyncPath = require.resolve("../stampLastSync");
-const messengerPath = require.resolve("sync/messenger");
+const messengerPath = require.resolve("../../../../../sync/messenger");
 
 describe("icloud status route", function () {
   // The email caps count in Redis, so their counts outlive a spec
   const clearEmailCap = () =>
-    require("models/client").del(
+    require("../../../../../models/client").del(
       ["blog_a", "blog_b"].flatMap((id) => [
         "notify-cap:icloud-resync-requested:" + id,
         "notify-cap:icloud-setup-failed:" + id,

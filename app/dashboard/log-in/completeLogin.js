@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../models/user");
 const authenticate = require("./authenticate");
 
 // Signs the user in once every step is done and resolves with where to go

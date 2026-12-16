@@ -1,6 +1,6 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const validate = require("./validate");
-const client = require("models/client");
+const client = require("../client");
 const updateBillingEmail = require("./updateBillingEmail");
 const key = require("./key");
 

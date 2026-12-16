@@ -1,5 +1,5 @@
 const webloc = require("../index");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 describe("webloc converter", function () {
   global.test.blog();

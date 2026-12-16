@@ -1,5 +1,5 @@
 const childProcess = require("child_process");
-const clfdate = require("helper/clfdate");
+const clfdate = require("./clfdate");
 
 // Forks a worker child and keeps it running (#2119).
 //

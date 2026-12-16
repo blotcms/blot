@@ -6,8 +6,8 @@
 // The settings editor derives the selected card from the live locals; it
 // never stores a separate selected-preset value.
 
-const FONTS = require("blog/static/fonts");
-const specimen = require("blog/static/fonts/specimen");
+const FONTS = require("../../../blog/static/fonts");
+const specimen = require("../../../blog/static/fonts/specimen");
 const {
   isPlainObject,
   ownKeys,

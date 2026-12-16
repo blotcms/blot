@@ -1,7 +1,7 @@
 describe("account password attempt limit", function () {
   const express = require("express");
   const fetch = require("node-fetch");
-  const User = require("models/user");
+  const User = require("../../../../models/user");
   const passwordLimit = require("../passwordLimit");
   const checkPassword = require("../checkPassword");
 

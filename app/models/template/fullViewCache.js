@@ -15,12 +15,12 @@
 // options.log: req.log, told how the lookup was served (models/cache/fetchCached).
 //
 // Resolves with a copy the caller may change.
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { createRenderCache, timeClone } = require("models/cache/metrics");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const fetchCached = require("../cache/fetchCached");
+const { createRenderCache, timeClone } = require("../cache/metrics");
+const client = require("../client");
+const blogKey = require("../blog/key");
 const key = require("./key");
 
 const fullViewCache = createRenderCache("fullView", {

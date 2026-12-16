@@ -1,11 +1,11 @@
 describe("user", function () {
   global.test.user();
 
-  const User = require("models/user");
-  const client = require("models/client");
+  const User = require("..");
+  const client = require("../../client");
 
-  const email = require("helper/email");
-  const scheduleWelcomeEmail = require("models/user/scheduleWelcomeEmail");
+  const email = require("../../../helper/email");
+  const scheduleWelcomeEmail = require("../scheduleWelcomeEmail");
   const alarms = scheduleWelcomeEmail.alarm;
   const DELAY = scheduleWelcomeEmail.WELCOME_EMAIL_DELAY_MS;
 

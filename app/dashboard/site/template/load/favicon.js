@@ -1,4 +1,4 @@
-const Template = require("models/template");
+const Template = require("../../../../models/template");
 const { LRUCache } = require("lru-cache");
 
 // Whether a template's views use a favicon only changes when a view does,

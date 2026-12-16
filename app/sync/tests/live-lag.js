@@ -1,6 +1,6 @@
 describe("sync live lag", function () {
   const sync = require("../index");
-  const storage = require("storage/folder");
+  const storage = require("../../storage/folder");
 
   global.test.blog();
 

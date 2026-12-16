@@ -1,5 +1,5 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const client = require("../../../models/client");
+const clfdate = require("../../../helper/clfdate");
 
 // The delay between a file's mtime on iCloud and Blot taking it, for each
 // file the macserver pushes, kept for the delay alert (syncDelays.js). One

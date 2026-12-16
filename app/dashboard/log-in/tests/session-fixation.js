@@ -3,10 +3,10 @@
 describe("log in on a new session ID", function () {
   const express = require("express");
   const session = require("express-session");
-  const User = require("models/user");
-  const logIn = require("dashboard/log-in");
-  const Password = require("dashboard/account/password");
-  const message = require("dashboard/util/message");
+  const User = require("../../../models/user");
+  const logIn = require("..");
+  const Password = require("../../account/password");
+  const message = require("../../util/message");
 
   global.test.user();
 

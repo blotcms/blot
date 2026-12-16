@@ -1,5 +1,5 @@
 const database = require("./database");
-const health = require("clients/health");
+const health = require("../health");
 const { classify, isSetupError } = require("./database/error");
 
 module.exports = async function getHealth(blogID) {

@@ -11,7 +11,7 @@
 const fs = require("fs");
 const net = require("net");
 const { Readable } = require("stream");
-const config = require("config");
+const config = require("../config");
 const alerts = require("./alerts");
 
 const JOB = /^[a-z-]+$/;

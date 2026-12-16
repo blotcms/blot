@@ -1,7 +1,7 @@
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
-const client = require("models/client");
-const establishSyncLock = require("sync/establishSyncLock");
+const clfdate = require("../../../helper/clfdate");
+const lock = require("../../../helper/lock");
+const client = require("../../../models/client");
+const establishSyncLock = require("../../../sync/establishSyncLock");
 const database = require("../database");
 const PREFIX = require("../database/prefix");
 

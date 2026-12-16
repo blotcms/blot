@@ -1,4 +1,4 @@
-const Redirects = require("models/redirects");
+const Redirects = require("../../../models/redirects");
 
 // Explains why a redirect will never run, e.g. because a post already
 // exists at the URL it redirects from. The warnings are a nicety, so if we

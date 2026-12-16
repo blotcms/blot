@@ -1,6 +1,6 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
-const caseSensitivePath = require("helper/caseSensitivePath");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const caseSensitivePath = require("../../helper/caseSensitivePath");
 const key = require("./key");
 const { pack, parse } = require("./record");
 const flags = require("./flags");

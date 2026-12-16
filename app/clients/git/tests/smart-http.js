@@ -8,7 +8,7 @@ describe("git client smart HTTP reads", function () {
   const crypto = require("crypto");
   const http = require("http");
   const zlib = require("zlib");
-  const limiter = require("clients/git/limiter");
+  const limiter = require("../limiter");
 
   beforeAll(async function () {
     await this.local.commitFiles({ "/smart-http/one.txt": "One" });

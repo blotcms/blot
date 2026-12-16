@@ -1,9 +1,9 @@
-const Entries = require("models/entries");
-const Tags = require("models/tags");
+const Entries = require("../../../models/entries");
+const Tags = require("../../../models/tags");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const listPagination = require("./helpers/listPagination");
 const paginationURLs = require("../../lib/paginationURLs");
-const getTemplateSortOptions = require("blog/sortOptions");
+const getTemplateSortOptions = require("../../sortOptions");
 const { assertPageInRange } = require("../../lib/pageNotFound");
 const asRetriever = require("../../lib/asRetriever");
 const {

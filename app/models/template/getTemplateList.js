@@ -1,7 +1,7 @@
-const client = require("models/client");
+const client = require("../client");
 const key = require("./key");
 const getMetadata = require("./getMetadata");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 
 // The list of possible template choices
 // for a given blog. Accepts a UID and

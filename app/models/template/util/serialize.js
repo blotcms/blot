@@ -1,5 +1,5 @@
 const _ = require("lodash");
-const ensure = require("helper/ensure");
+const ensure = require("../../../helper/ensure");
 
 module.exports = function serialize(sourceObj, model) {
   ensure(sourceObj, model);

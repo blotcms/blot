@@ -1,8 +1,8 @@
 const database = require("./database");
-const storage = require("storage/folder");
-const clfdate = require("helper/clfdate");
-const sync = require("sync");
-const messenger = require("sync/messenger");
+const storage = require("../../storage/folder");
+const clfdate = require("../../helper/clfdate");
+const sync = require("../../sync");
+const messenger = require("../../sync/messenger");
 
 // What the create page says about a setup that failed (database.setFailed)
 const REASONS = {

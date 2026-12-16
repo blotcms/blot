@@ -5,14 +5,14 @@ describe("restore of a format 1 export", function () {
   const { join } = require("path");
   const crypto = require("crypto");
   const archiver = require("archiver");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const Template = require("models/template");
-  const folder = require("storage/folder");
-  const assets = require("storage/assets");
-  const { restore } = require("export/restore");
+  const Blog = require("../../models/blog");
+  const Entry = require("../../models/entry");
+  const Template = require("../../models/template");
+  const folder = require("../../storage/folder");
+  const assets = require("../../storage/assets");
+  const { restore } = require("../restore");
 
-  const tmp = join(require("helper/tempDir")(), "restore-format1-spec");
+  const tmp = join(require("../../helper/tempDir")(), "restore-format1-spec");
   const OLD_ID = "blog_" + "a".repeat(32);
 
   // The zip Blot's export made before format 2, as it laid it out

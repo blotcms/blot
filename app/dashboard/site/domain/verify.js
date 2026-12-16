@@ -32,7 +32,7 @@ const dns = require("dns").promises;
 // filter in the jail rejects an A-record that resolves to an internal address,
 // while still connecting to the exact resolved IP rather than resolving again,
 // and Node never parses the response of a customer's server.
-const sandboxFetch = require("sandbox/fetch");
+const sandboxFetch = require("../../../sandbox/fetch");
 const { parse } = require("tldts");
 
 const VERIFICATION_TIMEOUT_MS = 5000;

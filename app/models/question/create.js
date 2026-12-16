@@ -1,5 +1,5 @@
-const client = require("models/client");
-const serializeRedisHashValues = require("models/redisHashSerializer");
+const client = require("../client");
+const serializeRedisHashValues = require("../redisHashSerializer");
 const keys = require("./keys");
 const get = require("./get");
 

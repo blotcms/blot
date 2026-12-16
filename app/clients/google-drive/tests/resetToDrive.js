@@ -1,7 +1,7 @@
 describe("google drive resetToDrive empty files and placeholders", function () {
   const resetPath = require.resolve("../sync/resetToDrive");
   const paths = {
-    storage: require.resolve("storage/folder"),
+    storage: require.resolve("../../../storage/folder"),
     database: require.resolve("../database"),
     createDriveClient: require.resolve("../serviceAccount/createDriveClient"),
     checkWeCanContinue: require.resolve("../util/checkWeCanContinue"),

@@ -1,6 +1,6 @@
-const folder = require("storage/folder");
-const File = require("models/file");
-const contentVersion = require("helper/contentVersion");
+const folder = require("../../../storage/folder");
+const File = require("../../../models/file");
+const contentVersion = require("../../../helper/contentVersion");
 const BLOT_CDN_TOKEN = require("./cdnToken");
 const { folderCdnPath } = require("./shared");
 

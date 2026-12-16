@@ -1,8 +1,8 @@
 const path = require("path");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 const getConfirmation = require("../util/getConfirmation");
-const createClient = require("clients/dropbox/util/createClient");
-const folder = require("storage/folder");
+const createClient = require("../../app/clients/dropbox/util/createClient");
+const folder = require("../../app/storage/folder");
 
 const posixJoin = path.posix.join;
 

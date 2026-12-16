@@ -1,7 +1,7 @@
-const Tags = require("models/tags");
+const Tags = require("../../../../models/tags");
 
 describe("popular tags", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("lists popular tags", async function () {
     await this.write({ path: "/a.txt", content: "Tags: abc\n\nFoo" });

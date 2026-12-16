@@ -66,8 +66,8 @@ async function runChecks(
 }
 
 async function main() {
-  const config = require("config");
-  const createRedisClient = require("models/redis");
+  const config = require("../../../app/config");
+  const createRedisClient = require("../../../app/models/redis");
   const checks = require("./checks");
 
   const redis = createRedisClient();

@@ -1,5 +1,5 @@
-const retry = require("clients/dropbox/util/retry");
-const createClient = require("clients/dropbox/util/createClient");
+const retry = require("../../util/retry");
+const createClient = require("../../util/createClient");
 
 async function remove() {
   const client = createClient(process.env.BLOT_DROPBOX_TEST_ACCOUNT_APP_TOKEN);

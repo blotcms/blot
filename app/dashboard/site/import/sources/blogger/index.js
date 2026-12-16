@@ -1,6 +1,6 @@
-const lifecycle = require("dashboard/site/import/lifecycle");
+const lifecycle = require("../../lifecycle");
 const fs = require("fs-extra");
-const helper = require("dashboard/site/import/helper");
+const helper = require("../../helper");
 const parse = require("./parse");
 
 async function processEntry(entry, outputDirectory) {

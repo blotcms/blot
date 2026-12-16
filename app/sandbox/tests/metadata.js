@@ -3,7 +3,7 @@ describe("sandbox metadata job", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const path = require("path");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
 
   let socket;

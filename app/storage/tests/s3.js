@@ -1,6 +1,6 @@
 describe("storage/s3", function () {
-  const s3 = require("storage/s3");
-  const config = require("config");
+  const s3 = require("../s3");
+  const config = require("../../config");
   const useBucket = require("./minio");
 
   useBucket();

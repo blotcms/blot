@@ -25,11 +25,11 @@
 // objects below "a/", which a folder cannot: those objects are skipped and
 // listed, in the dry run and with --apply alike.
 
-const s3 = require("storage/s3");
-const File = require("models/file");
-const Blog = require("models/blog");
-const hold = require("sync/hold");
-const backend = require("storage/folder/s3");
+const s3 = require("../../app/storage/s3");
+const File = require("../../app/models/file");
+const Blog = require("../../app/models/blog");
+const hold = require("../../app/sync/hold");
+const backend = require("../../app/storage/folder/s3");
 
 function usage(message) {
   if (message) console.error(message + "\n");

@@ -2,9 +2,9 @@ describe("export job", function () {
   global.test.blog();
 
   const yauzl = require("yauzl");
-  const s3 = require("storage/s3");
-  const email = require("helper/email");
-  const job = require("export/job");
+  const s3 = require("../../storage/s3");
+  const email = require("../../helper/email");
+  const job = require("../job");
 
   async function names(body) {
     const chunks = [];

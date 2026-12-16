@@ -1,4 +1,4 @@
-const Entry = require("models/entry");
+const Entry = require("../../app/models/entry");
 const getBlog = require("./blog");
 const parseUrl = require("url").parse;
 

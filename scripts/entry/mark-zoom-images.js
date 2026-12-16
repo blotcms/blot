@@ -24,9 +24,9 @@
 // Usage: node scripts/entry/mark-zoom-images.js [blog-identifier] [--apply]
 
 const cheerio = require("cheerio");
-const client = require("models/client");
-const codec = require("models/entry/codec");
-const { zoomable } = require("build/plugins/zoom");
+const client = require("../../app/models/client");
+const codec = require("../../app/models/entry/codec");
+const { zoomable } = require("../../app/build/plugins/zoom");
 const getBlog = require("../get/blog");
 
 // Replace the entry only if it is still exactly what was read

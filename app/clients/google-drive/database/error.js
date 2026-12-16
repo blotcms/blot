@@ -1,4 +1,4 @@
-const health = require("clients/health");
+const health = require("../../health");
 
 const SETUP_ERROR = "Failed to set up account";
 

@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../../config");
 const yaml = require("yaml");
 const cheerio = require("cheerio");
 const mustache = require("mustache");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../helper/clfdate");
 
 const rootDirectory = config.blot_directory + "/app";
 const toolsDirectory = rootDirectory + "/views/how/tools";

@@ -1,5 +1,5 @@
-const prettyNumber = require("helper/prettyNumber");
-const ensure = require("helper/ensure");
+const prettyNumber = require("./prettyNumber");
+const ensure = require("./ensure");
 
 // Currencies with no minor unit, as Stripe and PayPal count them, among the
 // ones the price list (config/billing/prices.js) uses

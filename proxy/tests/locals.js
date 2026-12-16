@@ -1,7 +1,7 @@
 const mustache = require("mustache");
 const fs = require("fs-extra");
 const path = require("path");
-const config = require("config");
+const config = require("../../app/config");
 const locals = require("../build/locals");
 
 // Mustache renders a variable it cannot find as an empty string. This walks a

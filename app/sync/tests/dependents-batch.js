@@ -2,8 +2,8 @@
 // ends (update/dependents.js), not once per file
 describe("sync dependents batch", function () {
   const sync = require("../index");
-  const Entry = require("models/entry");
-  const client = require("models/client");
+  const Entry = require("../../models/entry");
+  const client = require("../../models/client");
   const sharp = require("sharp");
   const dependents = require("../update/dependents");
 

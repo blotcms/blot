@@ -5,9 +5,9 @@
 // export are fakes.
 describe("google drive hotDocPoller", function () {
   const { randomUUID } = require("crypto");
-  const client = require("models/client");
-  const alarm = require("helper/alarm");
-  const database = require("clients/google-drive/database");
+  const client = require("../../../../models/client");
+  const alarm = require("../../../../helper/alarm");
+  const database = require("../../database");
   const poller = require("../hotDocPoller");
 
   const ITEM_PREFIX = "blot:google-drive:hotdocs:item:";

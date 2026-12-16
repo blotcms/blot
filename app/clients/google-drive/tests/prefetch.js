@@ -24,8 +24,8 @@ describe("google drive prefetch", function () {
     fetched = [];
     let n = 0;
     const stubs = {
-      "helper/tempDir": () => dir,
-      "helper/guid": () => "file-" + n++,
+      "../../../helper/tempDir": () => dir,
+      "../../../helper/guid": () => "file-" + n++,
       "./verifyContent": require("../util/verifyContent"),
     };
     prefetch = loadWithStubs(require.resolve("../util/prefetch"), stubs);

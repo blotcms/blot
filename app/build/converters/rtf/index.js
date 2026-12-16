@@ -1,12 +1,12 @@
-const folder = require("storage/folder");
-const ensure = require("helper/ensure");
-const time = require("helper/time");
+const folder = require("../../../storage/folder");
+const ensure = require("../../../helper/ensure");
+const time = require("../../../helper/time");
 const extname = require("path").extname;
-const Metadata = require("build/metadata");
+const Metadata = require("../../metadata");
 const cheerio = require("cheerio");
-const extend = require("helper/extend");
+const extend = require("../../../helper/extend");
 const convert = require("./convert");
-const folderStat = require("build/converters/folderStat");
+const folderStat = require("../folderStat");
 
 function is(path) {
   return [".rtf"].indexOf(extname(path).toLowerCase()) > -1;

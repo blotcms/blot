@@ -1,6 +1,6 @@
 describe("dependencies", function () {
   const build = require("../index");
-  const folder = require("storage/folder");
+  const folder = require("../../storage/folder");
   const nock = require("nock");
   const sharp = require("sharp");
 

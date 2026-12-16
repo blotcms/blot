@@ -23,10 +23,10 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
 const sharp = require("sharp");
-const client = require("models/client");
-const assets = require("storage/assets");
-const screenshot = require("helper/screenshot");
-const clfdate = require("helper/clfdate");
+const client = require("../../../models/client");
+const assets = require("../../../storage/assets");
+const screenshot = require("../../../helper/screenshot");
+const clfdate = require("../../../helper/clfdate");
 
 const DIRECTORY = "_template_screenshots";
 const WIDTH = 1060; // the same viewport as the template gallery

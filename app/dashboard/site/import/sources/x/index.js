@@ -1,9 +1,9 @@
 const { posix } = require("path");
 const fs = require("fs-extra");
-const plainText = require("dashboard/site/import/helper/plain_text");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const archiveImages = require("dashboard/site/import/helper/archive_images");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const plainText = require("../../helper/plain_text");
+const importEntries = require("../../helper/import_entries");
+const archiveImages = require("../../helper/archive_images");
+const lifecycle = require("../../lifecycle");
 
 // An X (Twitter) archive (Settings → Your account → Download an archive of
 // your data) is a zip with data/tweets.js, or data/tweets-part1.js and so on

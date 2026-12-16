@@ -2,7 +2,7 @@ describe("user", function () {
   global.test.user();
 
   const set = require("../index").set;
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
 
   it("set will remove key for old email when email changes", async function () {

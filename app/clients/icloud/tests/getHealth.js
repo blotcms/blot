@@ -1,7 +1,7 @@
-const health = require("clients/health");
-const database = require("clients/icloud/database");
-const getHealth = require("clients/icloud/getHealth");
-const { BLOG_DIRECTORY_DELETED } = require("clients/icloud/error");
+const health = require("../../health");
+const database = require("../database");
+const getHealth = require("../getHealth");
+const { BLOG_DIRECTORY_DELETED } = require("../error");
 
 describe("icloud getHealth", function () {
   global.test.blog();
@@ -11,7 +11,7 @@ describe("icloud getHealth", function () {
   });
 
   it("is exported on the iCloud client", function () {
-    expect(require("clients/icloud").getHealth).toBe(getHealth);
+    expect(require("..").getHealth).toBe(getHealth);
   });
 
   it("is healthy when there is no account", async function () {

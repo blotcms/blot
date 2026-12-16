@@ -7,7 +7,7 @@ module.exports = function multipart(options = {}) {
   const formOptions = {
     maxFilesSize: 30 * 1024 * 1024,
     ...options,
-    uploadDir: options.uploadDir || require("helper/tempDir")(),
+    uploadDir: options.uploadDir || require("../../helper/tempDir")(),
   };
 
   return function parse(req, res, next) {

@@ -1,11 +1,11 @@
 describe("storage/sweep/references and s3", function () {
   global.test.blog();
 
-  const Entries = require("models/entries");
-  const Entry = require("models/entry");
-  const assets = require("storage/assets");
-  const references = require("storage/sweep/references");
-  const bucket = require("storage/sweep/s3");
+  const Entries = require("../../models/entries");
+  const Entry = require("../../models/entry");
+  const assets = require("../assets");
+  const references = require("../sweep/references");
+  const bucket = require("../sweep/s3");
 
   it("finds generated directories mentioned anywhere in a value", function () {
     const used = references.referencesIn(

@@ -3,11 +3,11 @@
 // only the templates it updated unless a path may have changed them all or a
 // build failed before.
 describe("sync end-of-sync work", function () {
-  const storage = require("storage/folder");
-  const template = require("models/template");
-  const folderRenames = require("models/template/folderRenames");
-  const templateKey = require("models/template/key");
-  const client = require("models/client");
+  const storage = require("../../storage/folder");
+  const template = require("../../models/template");
+  const folderRenames = require("../../models/template/folderRenames");
+  const templateKey = require("../../models/template/key");
+  const client = require("../../models/client");
 
   const syncPath = require.resolve("../index");
   const renamesPath = require.resolve("../renames");

@@ -1,5 +1,5 @@
 const Express = require("express");
-const Clients = require("clients");
+const Clients = require(".");
 const clients = Express.Router();
 
 // Some of the clients, like Dropbox, require publicly exposed

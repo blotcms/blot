@@ -4,7 +4,7 @@ const lifecycle = require("../lifecycle");
 const wordpress = require("../sources/wordpress");
 const helper = require("../helper");
 const assetDirectory = require("../helper/asset_directory");
-const client = require("models/client");
+const client = require("../../../../models/client");
 const init = require("../init");
 
 const xml = `<?xml version="1.0"?><rss><channel><title>Test</title><link>https://example.com</link>

@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const makeSlug = require("helper/makeSlug");
+const ensure = require("./ensure");
+const makeSlug = require("./makeSlug");
 
 module.exports = function withoutExtension(path) {
   // Takes a path, return the path with the file extension

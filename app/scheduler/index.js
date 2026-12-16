@@ -1,13 +1,13 @@
-const User = require("models/user");
+const User = require("../models/user");
 const dailyUpdate = require("./daily");
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
+const email = require("../helper/email");
+const clfdate = require("../helper/clfdate");
 const scheduler = require("node-schedule");
-const lock = require("helper/lock");
-const client = require("models/client");
+const lock = require("../helper/lock");
+const client = require("../models/client");
 const checkFeaturedSites = require("../documentation/featured/check");
-const config = require("config");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const config = require("../config");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
 const freeDiskSpace = require("./free-disk-space");
 const os = require("os");
 const fs = require("fs-extra");
@@ -17,8 +17,8 @@ const zombies = require("./zombies");
 const checkCardTesters = require("./check-card-testers");
 const subscriptionLifecycleJob = require("./subscription-lifecycle");
 const checkPrices = require("./check-prices");
-const geoipUpdate = require("helper/geoip/update");
-const geoip = require("helper/geoip");
+const geoipUpdate = require("../helper/geoip/update");
+const geoip = require("../helper/geoip");
 const checkSSLCertificates = require("./check-ssl-certificates");
 const renewWildcardSSL = require("./renew-wildcard-ssl");
 const checkRedisHost = require("./check-redis-host");
@@ -27,12 +27,12 @@ const checkOneDriveSecret = require("./check-onedrive-secret");
 const checkUnitMemory = require("./check-unit-memory");
 const readHostMemory = require("./host-memory");
 const sweepGit = require("./sweep-git");
-const sweep = require("storage/sweep");
-const purgeQueue = require("cdn/purgeQueue");
+const sweep = require("../storage/sweep");
+const purgeQueue = require("../cdn/purgeQueue");
 const pruneTmp = require("./prune-tmp");
 const gitStoreMaintenance = require("./git-store-maintenance");
 const resumeBlogRemoval = require("./resume-blog-removal");
-const sweepICloudOrphans = require("clients/icloud/sweepOrphans");
+const sweepICloudOrphans = require("../clients/icloud/sweepOrphans");
 
 // If a disk has less than 2GB of space, we should notify the admin.
 const MINIMUM_DISK_SPACE_IN_K = 2 * 1024 * 1024;
@@ -451,7 +451,7 @@ module.exports = function () {
   console.log(clfdate(), "Scheduled daily check of CDN sites");
   lock.cron("check-cdn-sites", { hour: 13, minute: 30 }, async function () {
     try {
-      const { report, sent } = await require("helper/cdnSpike/check")({
+      const { report, sent } = await require("../helper/cdnSpike/check")({
         sendEmail: (view) => email.CDN_SITE_ISSUES(null, view),
       });
       console.log(
@@ -616,7 +616,7 @@ module.exports = function () {
     "20 * * * *",
     async function () {
       try {
-        const counts = await require("models/entry/scheduled").reconcile();
+        const counts = await require("../models/entry/scheduled").reconcile();
 
         if (counts.set || counts.failed)
           console.log(
@@ -644,8 +644,8 @@ module.exports = function () {
   // Site exports and uploaded exports are kept for a week (app/export)
   lock.cron("sweep-exports", { hour: 6, minute: 15 }, async function () {
     try {
-      const deleted = await require("export/job").sweep();
-      const uploads = await require("export/imports").sweep();
+      const deleted = await require("../export/job").sweep();
+      const uploads = await require("../export/imports").sweep();
       console.log(
         clfdate(),
         "Scheduler: deleted",

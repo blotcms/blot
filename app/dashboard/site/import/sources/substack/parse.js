@@ -1,4 +1,4 @@
-const parseCSV = require("dashboard/site/import/helper/csv");
+const parseCSV = require("../../helper/csv");
 
 // A Substack export (Settings → Exports → New export) is a zip with
 // posts.csv, one row per post:

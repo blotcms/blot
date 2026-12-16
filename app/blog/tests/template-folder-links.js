@@ -1,9 +1,9 @@
 describe("folder links in templates", function () {
-  require("blog/tests/util/setup")();
+  require("./util/setup")();
 
-  const config = require("config");
+  const config = require("../../config");
   const crypto = require("crypto");
-  const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  const BLOT_CDN_TOKEN = require("../render/replaceFolderLinks/cdnToken");
 
   // The version of a file's content, as in /<blogID>/folder/v-<version>/ URLs.
   const version = (content) =>
@@ -351,9 +351,9 @@ describe("folder links in templates", function () {
   });
 
   describe("during a sync", function () {
-    const sync = require("sync");
-    const client = require("models/client");
-    const templateKey = require("models/template/key");
+    const sync = require("../../sync");
+    const client = require("../../models/client");
+    const templateKey = require("../../models/template/key");
 
     it("regenerates the manifest once, when the sync finishes", async function () {
       await this.template({

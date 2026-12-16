@@ -1,5 +1,5 @@
 const debug = require("debug")("blot:build:metadata");
-const ensure = require("helper/ensure");
+const ensure = require("../helper/ensure");
 const YAML = require("yaml");
 const { report } = require("./flags");
 

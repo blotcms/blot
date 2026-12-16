@@ -4,17 +4,17 @@ const database = require("./database");
 const disconnect = require("./disconnect");
 const repo = require("./repo");
 const sync = require("./sync");
-const Blog = require("models/blog");
-const setClient = require("clients/util/setClient");
+const Blog = require("../../models/blog");
+const setClient = require("../util/setClient");
 const debug = require("debug")("blot:clients:git:routes");
 const Express = require("express");
 const dashboard = Express.Router();
 const site = Express.Router();
-const clfdate = require("helper/clfdate");
-const followUpSync = require("clients/util/followUpSync");
-const host = require("config").host;
-const client = require("models/client");
-const buildQueue = require("sync/buildQueue");
+const clfdate = require("../../helper/clfdate");
+const followUpSync = require("../util/followUpSync");
+const host = require("../../config").host;
+const client = require("../../models/client");
+const buildQueue = require("../../sync/buildQueue");
 
 // Syncs a blog after a push, or leaves a follow-up for any process to run
 // once a sync already running (here or in another container) has finished.

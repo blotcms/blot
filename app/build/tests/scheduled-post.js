@@ -1,14 +1,14 @@
 // Enable this test once we can run it in parallel
 // it's too slow otherwise
 xdescribe("scheduled posts", function () {
-  const Template = require("models/template");
-  const Blog = require("models/blog");
-  const sync = require("sync");
+  const Template = require("../../models/template");
+  const Blog = require("../../models/blog");
+  const sync = require("../../sync");
   const blogServer = require("../../blog");
-  const storageFolder = require("storage/folder");
+  const storageFolder = require("../../storage/folder");
   const Express = require("express");
-  const config = require("config");
-  const guid = require("helper/guid");
+  const config = require("../../config");
+  const guid = require("../../helper/guid");
   const moment = require("moment");
   const MINUTE = 60 * 1000;
 

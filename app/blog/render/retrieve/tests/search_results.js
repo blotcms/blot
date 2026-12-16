@@ -1,5 +1,5 @@
 describe("search_results", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("returns matching entries", async function () {
     await this.write({ path: "/a.txt", content: "Title: Apple\n\nApple body" });
@@ -34,7 +34,7 @@ describe("search_results", function () {
   });
 
   it("scans once when a view binds both {{#entries}} and {{#search_results}}", async function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../../../models/entry");
     spyOn(Entry, "search").and.callThrough();
 
     await this.write({ path: "/a.txt", content: "Title: Apple\n\nApple body" });
@@ -59,7 +59,7 @@ describe("search_results", function () {
   });
 
   it("scans once for a repeated ?q= query", async function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../../../models/entry");
     spyOn(Entry, "search").and.callThrough();
 
     await this.write({ path: "/a.txt", content: "Title: Apple\n\nApple body" });

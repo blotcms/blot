@@ -1,5 +1,5 @@
-const config = require("config");
-const Blog = require("models/blog");
+const config = require("../../config");
+const Blog = require("../../models/blog");
 
 // The blog a featured site's host (from sites.txt) points to, or undefined.
 // A host under blot.im is a handle; any other is a custom domain, which may

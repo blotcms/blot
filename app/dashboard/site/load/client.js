@@ -1,5 +1,5 @@
-const clients = require("clients");
-const config = require("config");
+const clients = require("../../../clients");
+const config = require("../../../config");
 
 module.exports = function (req, res, next) {
   const requestedClient = req.params.client;

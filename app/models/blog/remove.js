@@ -1,16 +1,16 @@
-const client = require("models/client");
-const config = require("config");
-const folder = require("storage/folder");
-const assets = require("storage/assets");
+const client = require("../client");
+const config = require("../../config");
+const folder = require("../../storage/folder");
+const assets = require("../../storage/assets");
 const get = require("./get");
 const set = require("./set");
 const key = require("./key");
-const templateKey = require("models/template/key");
+const templateKey = require("../template/key");
 const BackupDomain = require("./util/backupDomain");
 const flushCache = require("./flushCache");
-const folderLock = require("sync/lock");
-const purgeQueue = require("cdn/purgeQueue");
-const dropTemplate = require("models/template/drop");
+const folderLock = require("../../sync/lock");
+const purgeQueue = require("../../cdn/purgeQueue");
+const dropTemplate = require("../template/drop");
 
 const START_CURSOR = "0";
 const SCAN_SIZE = 1000;
@@ -80,7 +80,7 @@ const remove = async function remove(blogID) {
   await wipeFolders(blog);
   await dropTemplates(blog);
   // Before deleteKeys, which deletes its record of what to take down
-  await require("helper/cdnSpike/lifecycle").removed(blogID);
+  await require("../../helper/cdnSpike/lifecycle").removed(blogID);
   await deleteKeys(blog);
   await deleteLookups(blogID);
   await purgeQueue.blog(blog.id);
@@ -109,7 +109,7 @@ async function finishWithoutRecord(blogID) {
 
 // Required here, not at the top: models/discover requires models/blog
 async function dropFromDiscover(blog) {
-  await require("models/discover").removeBlog(blog.id);
+  await require("../discover").removeBlog(blog.id);
 }
 
 async function wipeFolders(blog) {
@@ -121,7 +121,7 @@ async function wipeFolders(blog) {
   await Promise.all([
     folder.removeAll(blog.id),
     assets.removeAll(blog.id),
-    require("export/job").removeAll(blog.id),
+    require("../../export/job").removeAll(blog.id),
   ]);
 }
 
@@ -250,7 +250,7 @@ async function deleteLookups(blogID) {
 }
 
 async function disconnectClient(blog) {
-  const clients = require("clients");
+  const clients = require("../../clients");
 
   if (!blog.client || !clients[blog.client]) return;
 
@@ -263,7 +263,7 @@ async function disconnectClient(blog) {
 }
 
 async function updateUser(blog) {
-  const User = require("models/user");
+  const User = require("../user");
   const user = await User.getById(blog.owner);
 
   // If the user has already been deleted then

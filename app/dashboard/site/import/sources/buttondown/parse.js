@@ -1,5 +1,5 @@
-const parseCSV = require("dashboard/site/import/helper/csv");
-const markdownToHTML = require("dashboard/site/import/helper/markdown_to_html");
+const parseCSV = require("../../helper/csv");
+const markdownToHTML = require("../../helper/markdown_to_html");
 const { tags, time, nameOf } = require("../bear-blog/parse");
 
 // Buttondown's export of a newsletter's emails (the Emails page, Export; see

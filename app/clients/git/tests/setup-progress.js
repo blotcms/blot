@@ -3,8 +3,8 @@
 describe("git client setup progress", function () {
   require("./setup")({ clone: false, client: true });
 
-  const database = require("clients/git/database");
-  const disconnect = require("clients/git/disconnect");
+  const database = require("../database");
+  const disconnect = require("../disconnect");
 
   // Clones are recorded without holding up the fetch
   async function eventually(check) {

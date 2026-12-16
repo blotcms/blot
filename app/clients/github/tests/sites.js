@@ -1,10 +1,10 @@
 describe("github changes on GitHub during setup", function () {
-  const database = require("clients/github/database");
-  const sync = require("clients/github/sync");
-  const installation = require("clients/github/events/installation");
-  const installationRepositories = require("clients/github/events/installation_repositories");
-  const repository = require("clients/github/events/repository");
-  const { mark, clear } = require("clients/github/events/sites");
+  const database = require("../database");
+  const sync = require("../sync");
+  const installation = require("../events/installation");
+  const installationRepositories = require("../events/installation_repositories");
+  const repository = require("../events/repository");
+  const { mark, clear } = require("../events/sites");
 
   global.test.blog();
 

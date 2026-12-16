@@ -2,8 +2,8 @@ describe("wordpress export", function () {
   global.test.site({ login: true });
 
   it("resolves %%BLOT_CDN%% tokens baked into entry HTML", async function () {
-    const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
-    const config = require("config");
+    const BLOT_CDN_TOKEN = require("../../blog/render/replaceFolderLinks/cdnToken");
+    const config = require("../../config");
 
     await this.blog.write({ path: "/report.pdf", content: "fake pdf data" });
     await this.blog.write({
@@ -24,7 +24,7 @@ describe("wordpress export", function () {
 describe("zip export", function () {
   global.test.site({ login: true });
 
-  const job = require("export/job");
+  const job = require("../../export/job");
 
   afterEach(async function () {
     await job.removeAll(this.blog.id);

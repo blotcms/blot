@@ -1,9 +1,9 @@
-const Blog = require("models/blog");
-const seize = require("sync/seize");
+const Blog = require("../../models/blog");
+const seize = require("../../sync/seize");
 const database = require("./database");
 const forget = require("./forget");
 const removeFolderAccess = require("./serviceAccount/removeFolderAccess");
-const placeholders = require("clients/util/placeholders");
+const placeholders = require("../util/placeholders");
 
 // Disconnect wins over a running sync: it takes the blog's folder lock from
 // whatever holds it (sync/seize.js). The sync is stopped, its requests to

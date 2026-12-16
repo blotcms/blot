@@ -1,6 +1,6 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
-const alarm = require("helper/alarm");
+const client = require("../../models/client");
+const clfdate = require("../../helper/clfdate");
+const alarm = require("../../helper/alarm");
 const { restore, RestoreError } = require("./index");
 
 // A restore runs in the background, like an export (app/export/job.js), in

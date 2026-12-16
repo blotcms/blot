@@ -1,5 +1,5 @@
-const config = require("config");
-const ensure = require("helper/ensure");
+const config = require("../config");
+const ensure = require("../helper/ensure");
 const fs = require("fs-extra");
 const crypto = require("crypto");
 const { pipeline } = require("stream/promises");

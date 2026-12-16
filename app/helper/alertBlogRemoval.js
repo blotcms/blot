@@ -1,5 +1,5 @@
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
+const email = require("./email");
+const clfdate = require("./clfdate");
 
 // Emails the maintainer that a blog removal, or the reduction of its owner's
 // subscription, did not finish. Never rejects: it runs where the failure is

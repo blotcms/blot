@@ -1,7 +1,7 @@
-const config = require("config");
-const paypalAPI = require("helper/paypal");
-const stripeClients = require("helper/stripe");
-const plans = require("models/plans");
+const config = require("../../config");
+const paypalAPI = require("../../helper/paypal");
+const stripeClients = require("../../helper/stripe");
+const plans = require("../plans");
 const subscriptionLifecycle = require("./subscriptionLifecycle");
 const paypalCapture = require("./paypalCapture");
 

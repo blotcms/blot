@@ -1,4 +1,4 @@
-const build = require("build");
+const build = require("../../../build");
 const set = require("../set");
 const drop = require("../drop");
 const setUrl = require("../_setUrl");
@@ -9,7 +9,11 @@ describe("entry.set and entry.drop promise form", function () {
 
   beforeEach(function () {
     this.built = async (path, contents) => {
-      await require("storage/folder").write(this.blog.id, path, contents);
+      await require("../../../storage/folder").write(
+        this.blog.id,
+        path,
+        contents
+      );
       return build(this.blog, path);
     };
   });

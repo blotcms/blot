@@ -1,4 +1,4 @@
-const bodyParser = require("helper/bodyParser");
+const bodyParser = require("../../helper/bodyParser");
 
 // Auth forms only contain a handful of short fields. Keep these requests
 // separate from the dashboard's larger parser, which is needed for uploads

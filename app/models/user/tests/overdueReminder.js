@@ -1,9 +1,9 @@
-const client = require("models/client");
-const email = require("helper/email");
+const client = require("../../client");
+const email = require("../../../helper/email");
 const key = require("../key");
 const overdueSince = require("../overdueSince");
 const overdueReminder = require("../overdueReminder");
-const prettyDate = require("helper/prettyDate");
+const prettyDate = require("../../../helper/prettyDate");
 
 describe("user overdueReminder", function () {
   const uid = "user_overdue_reminder_test";

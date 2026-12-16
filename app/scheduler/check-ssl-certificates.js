@@ -11,9 +11,9 @@
 // renewals, whose errors are in the app log.
 //
 // Print the report without sending email:
-//   NODE_PATH=app node app/scheduler/check-ssl-certificates.js
+//   node app/scheduler/check-ssl-certificates.js
 const crypto = require("crypto");
-const config = require("config");
+const config = require("../config");
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -199,8 +199,8 @@ async function checkWildcard({ now, client }) {
 async function check(deps = {}) {
   const {
     now = Date.now(),
-    client = require("models/client"),
-    getBlog = (by) => require("models/blog").get(by),
+    client = require("../models/client"),
+    getBlog = (by) => require("../models/blog").get(by),
   } = deps;
 
   const customers = await checkCustomerCerts({ now, client, getBlog });

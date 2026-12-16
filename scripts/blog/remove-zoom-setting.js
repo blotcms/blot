@@ -13,9 +13,9 @@
 // Dry run by default. Pass --apply to write.
 // Usage: node scripts/blog/remove-zoom-setting.js [--apply]
 
-const client = require("models/client");
-const key = require("models/blog/key");
-const Blog = require("models/blog");
+const client = require("../../app/models/client");
+const key = require("../../app/models/blog/key");
+const Blog = require("../../app/models/blog");
 
 const apply = process.argv.includes("--apply");
 

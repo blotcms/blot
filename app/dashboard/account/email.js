@@ -1,7 +1,7 @@
 const Express = require("express");
 const Email = new Express.Router();
-const User = require("models/user");
-const { emailIsTooLong } = require("models/user/auth-limits");
+const User = require("../../models/user");
+const { emailIsTooLong } = require("../../models/user/auth-limits");
 
 Email.route("/")
 

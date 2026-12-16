@@ -3,7 +3,7 @@
 // the remote server sent, and the jail's egress filter keeps the request off
 // internal addresses. What comes back is a small structure of capped text and
 // http(s) URLs.
-const sandboxFetch = require("sandbox/fetch");
+const sandboxFetch = require("../../../sandbox/fetch");
 
 const { REQUEST_TIMEOUT } = require("./constants");
 

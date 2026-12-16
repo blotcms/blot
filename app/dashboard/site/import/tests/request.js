@@ -1,6 +1,6 @@
 describe("import request", function () {
-  const email = require("helper/email");
-  const client = require("models/client");
+  const email = require("../../../../helper/email");
+  const client = require("../../../../models/client");
   const { parseSite } = require("../request");
 
   global.test.site({ login: true });

@@ -1,6 +1,6 @@
 const key = require("./key");
-const client = require("models/client");
-const ensure = require("helper/ensure");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
 const getMultipleViews = require("./getMultipleViews");
 const getMetadata = require("./getMetadata");
 

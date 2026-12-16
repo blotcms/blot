@@ -1,4 +1,4 @@
-const Entry = require("models/entry");
+const Entry = require("../../models/entry");
 const Preview = require("./preview");
 const isDraft = require("./drafts").isDraft;
 const dependents = require("./dependents");

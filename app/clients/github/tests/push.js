@@ -2,14 +2,14 @@ describe("github push webhook", function () {
   const express = require("express");
   const fetch = require("node-fetch");
   const crypto = require("crypto");
-  const config = require("config");
-  const database = require("clients/github/database");
-  const events = require("clients/github/events");
-  const site = require("clients/github/routes/site");
-  const { followUps } = require("clients/github/sync");
-  const push = require("clients/github/events/push");
+  const config = require("../../../config");
+  const database = require("../database");
+  const events = require("../events");
+  const site = require("../routes/site");
+  const { followUps } = require("../sync");
+  const push = require("../events/push");
 
-  const redis = require("models/client");
+  const redis = require("../../../models/client");
 
   const DOCS = "blog_github_push_docs_";
   let repoId, docs, blog, arm, run;

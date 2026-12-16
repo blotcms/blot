@@ -1,9 +1,5 @@
-const Entry = require("models/entry/instance");
-const {
-  cloneDeep,
-  prepareCacheValue,
-  emptyCopy,
-} = require("models/cache/clone");
+const Entry = require("../../entry/instance");
+const { cloneDeep, prepareCacheValue, emptyCopy } = require("../clone");
 
 function fields(n) {
   return Object.fromEntries(Array.from({ length: n }, (_, i) => ["f" + i, i]));

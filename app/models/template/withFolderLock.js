@@ -1,7 +1,7 @@
 const { AsyncLocalStorage } = require("async_hooks");
-const folderLock = require("sync/lock");
-const readOnly = require("helper/readOnly");
-const clfdate = require("helper/clfdate");
+const folderLock = require("../../sync/lock");
+const readOnly = require("../../helper/readOnly");
+const clfdate = require("../../helper/clfdate");
 
 // Template writes change files in the blog folder, so they take the same
 // per-blog lock as a sync. Unlike a sync, which gives up after a few

@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../app/models/user");
 const identifier = process.argv[2];
 
 if (!identifier) throw "Please pass the user's email as an argument.";

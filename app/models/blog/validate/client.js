@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const names = require("clients/names");
+const ensure = require("../../../helper/ensure");
+const names = require("../../../clients/names");
 
 // A blog's client is empty (none) or the name of a client Blot has code for,
 // configured here or not, so a blog's record can name it anywhere

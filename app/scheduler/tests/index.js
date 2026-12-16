@@ -1,10 +1,10 @@
 describe("scheduler", function () {
   const schedule = require("node-schedule");
-  const lock = require("helper/lock");
-  const client = require("models/client");
-  const email = require("helper/email");
-  const User = require("models/user");
-  const geoipUpdate = require("helper/geoip/update");
+  const lock = require("../../helper/lock");
+  const client = require("../../models/client");
+  const email = require("../../helper/email");
+  const User = require("../../models/user");
+  const geoipUpdate = require("../../helper/geoip/update");
 
   const indexPath = require.resolve("../index");
 

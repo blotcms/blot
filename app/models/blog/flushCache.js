@@ -1,10 +1,10 @@
 const BackupDomain = require("./util/backupDomain");
-const config = require("config");
-const flush = require("helper/flushProxies");
+const config = require("../../config");
+const flush = require("../../helper/flushProxies");
 const debug = require("debug")("blot:blog:flushCache");
 const get = require("./get");
-const cdnSpike = require("helper/cdnSpike");
-const cdnLifecycle = require("helper/cdnSpike/lifecycle");
+const cdnSpike = require("../../helper/cdnSpike");
+const cdnLifecycle = require("../../helper/cdnSpike/lifecycle");
 
 // This empties the cache for a blog by emptying the cache
 // for its Blot subdomain and its custom domain, if one is set.
