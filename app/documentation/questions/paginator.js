@@ -19,6 +19,7 @@ module.exports = function Paginator(page, itemsPerPage, totalItems, base) {
       next_page: next_page, // next page int
       previous_page: previous_page, // next page int
       topics_count: totalItems, // total number of topics
+      base, // for the previous and next links
     };
 
     // Produces pagination links like this:

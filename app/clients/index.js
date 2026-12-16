@@ -1,6 +1,7 @@
 let client;
 const config = require("config");
 const ensure = require("helper/ensure");
+const names = require("./names");
 
 // Register new clients here
 const clients = {
@@ -61,6 +62,9 @@ if (config.environment === "development") {
 // signature before exposing them to Blot.
 for (const i in clients) {
   client = clients[i];
+
+  // Keep clients/names.js, which the blog model validates against, complete
+  if (!names.includes(i)) throw new Error("Add " + i + " to clients/names.js");
 
   // Required properties
   ensure(client.display_name, "string");

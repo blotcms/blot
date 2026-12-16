@@ -32,4 +32,24 @@ describe("Blog.validate", function () {
     expect(errors.title.message).toEqual("Choose a title under 70 characters");
     expect(errors.domain).toEqual("Please enter a valid hostname");
   });
+
+  it("accepts no client or a client Blot has code for", async function () {
+    for (const client of ["", "git", "icloud", "onedrive"]) {
+      expect((await validate(this.blog.id, { client })).client).toEqual(client);
+    }
+  });
+
+  it("rejects a client Blot does not have", async function () {
+    for (const client of ["nonsense", "constructor", "__proto__"]) {
+      let errors;
+
+      try {
+        await validate(this.blog.id, { client });
+      } catch (err) {
+        errors = err;
+      }
+
+      expect(errors.client.message).toEqual("Please select a client");
+    }
+  });
 });

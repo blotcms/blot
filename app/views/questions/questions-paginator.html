@@ -1,14 +1,14 @@
 {{#paginator}}
 <nav class="paginator filters" aria-label="Pages">
   {{#previous_page}}
-  <a href="{{{base}}}/page-{{ previous_page }}">Previous</a>
+  <a href="{{ base }}/page-{{ previous_page }}">Previous</a>
   {{/previous_page}}
 
   {{#pages}}
 
   {{^elipsis}}
-  {{#current}}<a class="current" aria-current="page" href="{{{base}}}/page-{{ page }}">{{ page }}</a>{{/current}}
-  {{^current}}<a href="{{{base}}}/page-{{ page }}">{{ page }}</a>{{/current}}
+  {{#current}}<a class="current" aria-current="page" href="{{ base }}/page-{{ page }}">{{ page }}</a>{{/current}}
+  {{^current}}<a href="{{ base }}/page-{{ page }}">{{ page }}</a>{{/current}}
   {{/elipsis}}
 
   {{#elipsis}}
@@ -18,7 +18,7 @@
   {{/pages}}
 
   {{#next_page}}
-  <a href="{{{base}}}/page-{{ next_page }}">Next</a>
+  <a href="{{ base }}/page-{{ next_page }}">Next</a>
   {{/next_page}}
 </nav>
 

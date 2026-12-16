@@ -45,16 +45,11 @@ Regenerate the session when someone logs in
 - Found reviewing #3345 (14 Dec 2026): nothing calls `req.session.regenerate`, so a session keeps its ID across log-in. A blog subdomain can set a `connect.sid` cookie scoped to `Domain=blot.im; Path=/sites`, so a fixated session survives log-in, and a password change keeps it signed in, since the session making the change stays valid (`endSessions` with `req`).
 - Fix by regenerating the session in `app/dashboard/log-in/authenticate.js` and sign-up, carrying over the fields set before log-in (`then`, the pending two-factor step, a transfer token), and consider a `__Host-` cookie name.
 
-Escape tag names in tag page titles
-- Unescaped tag in tag-page titles: when `/tagged/<tag>` matches no entries, `app/blog/render/listingViews.js` sets `res.locals.tag` to the raw `req.params.tag`, and 18 of the 21 templates put it into the title and description partials with `{{{tag}}}` (in `package.json`), which their heads render inside `<title>` and `content="..."` attributes. So a crafted link to any blog runs a stranger's script on that blog's domain. Not urgent: blog pages set no cookies and the dashboard session cookie is host-only on blot.im, so it reaches no account; it amounts to phishing or defacement on someone else's domain. Fix: escape the tag (or don't fall back to the raw param) in `listingViews.js`, switch the partials to `{{tag}}`, and add a spec for a tag URL containing markup.
-
 Remove customer details and Gmail links from this list
 
 Give each site its own Git password
 - Git password is per account (28 Nov 2026, found planning #3026): `user:<uid>:git:token` and `authenticate.js` let one token push to every Git site its owner has, so a password shared for one site grants them all and can only be reset for all. Consider per-site tokens for the Git method too, alongside #3026 step 1.
 
-Check the sync method when switching it
-- Fix this: Weak input validation. The blog schema only type-checks client as string. In app/dashboard/site/client.js, POST /switch disconnects the current client, then saves req.body.client without checking it names a real client. Later, clients[req.blog.client].disconnect hits undefined. It’s minor, but it’s the kind of thing a reviewer finds in five minutes and generalises from.
 
 Follow sensible SOC 2 practices
 - We should follow sane soc 2 practices
@@ -1678,6 +1673,10 @@ Point the dashboard QA scripts at the current local hosts
 ---
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
+
+Fix the storage bucket specs timing out connecting to Redis
+- 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
+- Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
 
 Fix the wikilinks path lookup spec timing out
 - 16 Dec 2026: `app/blog/tests/wikilinks.js`, "wikilinks resolves wikilinks by path for relative, absolute, and parent lookups", timed out after 10000 ms (Jasmine's async timeout). Failed in test 4 (app/blog shard) on master at 464ce9a9e (#3371, PayPal restart email only), which stopped its deploy; the re-run passed: https://github.com/blotcms/blot/actions/runs/49741750864/job/153231839426

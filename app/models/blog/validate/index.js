@@ -3,6 +3,7 @@ const MODEL = require("../scheme").TYPE;
 const type = require("helper/type");
 const ensure = require("helper/ensure");
 const validator = {
+  client: require("./client"),
   domain: require("./domain"),
   handle: require("./handle"),
   plugins: require("./plugins"),
