@@ -41,10 +41,6 @@ Follow sensible SOC 2 practices
 
 ---
 
-Stop Fix() unpublishing posts whose folder case differs on disk
-- 15 Nov 2026 (triage-sync-fix-repair incident log): entry-ghosts dropped every older published post on a blog because the entries' paths had a lowercase top folder while the folder on disk is capitalised. `resolvePath` in `app/sync/fix/entry-ghosts.js` only tries lowercased candidates, so an entry whose stored path is lower case than the file on disk is treated as missing. Fix() runs hourly for Dropbox, iCloud and Google Drive, so any blog with this path shape is exposed at its next run.
-- Fix: match case-insensitively (report and rewrite the path, never drop on a case mismatch), and refuse to drop more than a small share of a blog's entries in one run. Ship with a spec in `app/sync/fix/tests` for both. Found in the CI and test harness audit (16 Dec 2026).
-
 Keep long documents from slowing down other sites
 - Builds that block the event loop (26 Nov 2026: a long .docx, #2988, crashed a unit process every minute for 2.5h). `sync/update/stalledBuilds.js` now skips a file after two builds that crashed or stalled, but each of those two still blocks a process for as long as the build takes. Run builds off the main thread, and check the other converters for per-element whole-document queries like the one #2988 fixed.
 
