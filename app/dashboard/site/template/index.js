@@ -413,34 +413,42 @@ TemplateEditor.route("/:templateSlug/local-editing")
     }
   });
 
-TemplateEditor.route("/:templateSlug/download-zip").get(function (req, res) {
-  // create a zip file of the template on the fly and send it to the user
-  // then in a streaming fashion, append the files to the zip file
-  // then send the zip file to the user
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename=${req.template.slug}-template.zip`
-  );
-  res.setHeader("Content-Type", "application/zip");
+TemplateEditor.route("/:templateSlug/download-zip").get(
+  async function (req, res) {
+    // create a zip file of the template on the fly and send it to the user
+    // then in a streaming fashion, append the files to the zip file
+    // then send the zip file to the user
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=${req.template.slug}-template.zip`
+    );
+    res.setHeader("Content-Type", "application/zip");
 
-  const archive = archiver("zip", {
-    zlib: { level: 9 }, // Sets the compression level.
-  });
+    const archive = archiver("zip", {
+      zlib: { level: 9 }, // Sets the compression level.
+    });
 
-  // Handle errors
-  archive.on("error", function (err) {
-    res.status(400).send({ error: err.message });
-  });
+    // Handle errors
+    archive.on("error", function (err) {
+      res.status(400).send({ error: err.message });
+    });
 
-  // Pipe the archive data to the response.
-  archive.pipe(res);
+    // Pipe the archive data to the response.
+    archive.pipe(res);
 
-  const respond = function (err, result) {
+    let result;
+
+    try {
+      result = await Template.getAllViews(req.template.id);
+    } catch (err) {
+      return res.status(400).send({ error: err.message });
+    }
+
     const views = result && result.views;
     const template = result && result.metadata;
 
-    if (err || !views || !template)
-      return res.status(400).send({ error: err.message });
+    if (!views || !template)
+      return res.status(400).send({ error: "No template views" });
 
     // Add the views to the archive
     for (const view in views) {
@@ -454,13 +462,8 @@ TemplateEditor.route("/:templateSlug/download-zip").get(function (req, res) {
 
     // Finalize the archive
     archive.finalize();
-  };
-
-  Template.getAllViews(req.template.id).then(
-    (result) => respond(null, result),
-    (err) => respond(err)
-  );
-});
+  }
+);
 
 TemplateEditor.route("/:templateSlug/duplicate")
   .get(function (req, res) {

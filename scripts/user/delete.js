@@ -14,13 +14,13 @@ async function getUser(identifier) {
 
 // Runs one of the Delete steps and records its outcome, so the next step
 // still runs when this one fails (what async.reflect did).
-function reflectStep(step, req, res) {
-  return new Promise(function (resolve) {
-    step(req, res, function (err) {
-      if (err) return resolve({ error: err });
-      resolve({ value: undefined });
-    });
-  });
+async function reflectStep(step, req) {
+  try {
+    await step(req);
+    return { value: undefined };
+  } catch (error) {
+    return { error };
+  }
 }
 
 async function main(user) {
@@ -79,7 +79,6 @@ async function main(user) {
   }
 
   const req = { user: user, blogs: blogs };
-  const res = {};
 
   const results = [];
 
@@ -88,7 +87,7 @@ async function main(user) {
     Delete.exports.blogs,
     Delete.exports.user,
   ]) {
-    results.push(await reflectStep(step, req, res));
+    results.push(await reflectStep(step, req));
   }
 
   console.log();

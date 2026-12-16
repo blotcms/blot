@@ -119,20 +119,15 @@ describe("git client authenticate", function () {
     });
   });
 
-  it("allows a user with good credentials to clone a repo", function (done) {
+  it("allows a user with good credentials to clone a repo", async function () {
     const tmp = this.tmp;
     const handle = this.blog.handle;
 
-    Git(tmp)
-      .silent(true)
-      .clone(this.repoUrl, function (err) {
-        if (err) return done.fail(err);
+    await Git(tmp).silent(true).clone(this.repoUrl);
 
-        // Verify that there actually is a new repo on the user's file system
-        expect(fs.readdirSync(tmp)).toEqual([handle]);
-        expect(fs.readdirSync(tmp + "/" + handle)).toEqual([".git"]);
-        done();
-      });
+    // Verify that there actually is a new repo on the user's file system
+    expect(fs.readdirSync(tmp)).toEqual([handle]);
+    expect(fs.readdirSync(tmp + "/" + handle)).toEqual([".git"]);
   });
 
   it("prevents a user with good credentials from accessing someone else's repo", async function () {
@@ -155,16 +150,20 @@ describe("git client authenticate", function () {
       .join(otherBlog.handle);
     repoUrl = url.format(repoUrl);
 
-    const err = await new Promise(function (resolve) {
-      Git(tmp).silent(true).clone(repoUrl, resolve);
-    });
+    const err = await Git(tmp)
+      .silent(true)
+      .clone(repoUrl)
+      .then(
+        () => null,
+        (error) => error
+      );
 
     expect(err).not.toBe(null);
     expect(err && err.message).toContain("401 Unauthorized");
     expect(fs.readdirSync(tmp)).toEqual([]);
   });
 
-  it("prevents a user with invalid credentials from accessing someone else's repo", function (done) {
+  it("prevents a user with invalid credentials from accessing someone else's repo", async function () {
     const tmp = this.tmp;
     let repoUrl = this.repoUrl;
 
@@ -172,13 +171,16 @@ describe("git client authenticate", function () {
     repoUrl.auth = "not_you:not_your_password";
     repoUrl = url.format(repoUrl);
 
-    Git(tmp)
+    const err = await Git(tmp)
       .silent(true)
-      .clone(repoUrl, function (err) {
-        expect(err.message).toContain("401 Unauthorized");
-        expect(fs.readdirSync(tmp)).toEqual([]);
-        done();
-      });
+      .clone(repoUrl)
+      .then(
+        () => null,
+        (error) => error
+      );
+
+    expect(err.message).toContain("401 Unauthorized");
+    expect(fs.readdirSync(tmp)).toEqual([]);
   });
 
   it("prevents a user with an expired token from accessing their repo", async function () {
@@ -188,9 +190,13 @@ describe("git client authenticate", function () {
     // Now the repoUrl, which contains the token, should be invalid
     await require("clients/git/database").refreshToken(this.blog.owner);
 
-    const err = await new Promise(function (resolve) {
-      Git(tmp).silent(true).clone(repoUrl, resolve);
-    });
+    const err = await Git(tmp)
+      .silent(true)
+      .clone(repoUrl)
+      .then(
+        () => null,
+        (error) => error
+      );
 
     expect(err.message).toContain("401 Unauthorized");
     expect(fs.readdirSync(tmp)).toEqual([]);

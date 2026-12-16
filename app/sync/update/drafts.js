@@ -64,29 +64,36 @@ module.exports = (function () {
     return filePath;
   }
 
-  function injectScript(html, filePath, callback) {
+  // Resolves to { html, bodyHTML }: the page with the stream script in its
+  // head, and its body. Never rejects: a page cheerio can't parse is
+  // returned as it is, and one the script can't be added to without it.
+  async function injectScript(html, filePath) {
     let $;
 
     try {
       $ = cheerio.load(html || "", { decodeEntities: false });
     } catch (e) {
-      return callback(html, html);
+      return { html: html, bodyHTML: html };
     }
 
-    fs.readFile(injectionPath, "utf-8", function (err, scriptTag) {
-      if (!err && scriptTag) {
-        try {
-          scriptTag = Mustache.render(scriptTag, {
-            streamURL:
-              streamRoute.slice(0, -WILDCARD.length) +
-              encodeURIComponent(filePath.slice(1)),
-          });
-          $("head").append(scriptTag);
-        } catch (e) {}
-      }
+    let scriptTag;
 
-      return callback($.html(), $("body").html());
-    });
+    try {
+      scriptTag = await fs.readFile(injectionPath, "utf-8");
+    } catch (err) {}
+
+    if (scriptTag) {
+      try {
+        scriptTag = Mustache.render(scriptTag, {
+          streamURL:
+            streamRoute.slice(0, -WILDCARD.length) +
+            encodeURIComponent(filePath.slice(1)),
+        });
+        $("head").append(scriptTag);
+      } catch (e) {}
+    }
+
+    return { html: $.html(), bodyHTML: $("body").html() };
   }
 
   async function previewFile(handle, path) {

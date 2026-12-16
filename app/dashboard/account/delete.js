@@ -30,33 +30,42 @@ Delete.route("/")
   .post(
     passwordLimit,
     checkPassword,
-    issueDeletionRefund,
-    deleteSubscription,
-    clearRemovalBilling,
-    deleteBlogs,
-    deleteUser,
-    emailUser,
+    middleware(issueDeletionRefund),
+    middleware(deleteSubscription),
+    middleware(clearRemovalBilling),
+    middleware(deleteBlogs),
+    middleware(deleteUser),
+    middleware(emailUser),
     logout,
     function (req, res) {
       res.redirect("/sites/deleted");
     }
   );
 
+// Each step below is an async function of req, shared with the scheduler's
+// account removal (models/user/removal.js) and scripts/user/delete.js. The
+// route runs it as middleware, passing its error to next.
+function middleware(step) {
+  return async function (req, res, next) {
+    try {
+      await step(req);
+    } catch (err) {
+      return next(err);
+    }
+
+    next();
+  };
+}
+
 // The whole subscription is cancelled now, so a reduction a site deletion left
 // to the scheduler must not be tried on it. Only after the cancellation: if it
 // fails or a deploy cuts the request short, the reduction is still owed. Until
 // this runs the scheduler skips the cancelled subscription anyway.
-async function clearRemovalBilling(req, res, next) {
-  try {
-    await require("models/blog/removalBilling").clearForUser(req.user.uid);
-  } catch (err) {
-    return next(err);
-  }
-
-  next();
+async function clearRemovalBilling(req) {
+  await require("models/blog/removalBilling").clearForUser(req.user.uid);
 }
 
-async function emailUser(req, res, next) {
+async function emailUser(req) {
   // The pricing page and the terms promise a refund in the first 30 days, so
   // a refund that failed, wholly or for some invoices, must reach a person.
   // Not awaited: the account is gone either way, and a failed send is logged.
@@ -67,62 +76,45 @@ async function emailUser(req, res, next) {
     );
   }
 
-  try {
-    if (req.refund?.issued) {
-      await Email.DELETED_FIRST_PERIOD(
-        "",
-        Object.assign({}, req.user, { refund: req.refund })
-      );
-    } else {
-      await Email.DELETED("", req.user);
-    }
-  } catch (err) {
-    return next(err);
-  }
-
-  next();
-}
-async function deleteBlogs(req, res, next) {
-  try {
-    await Promise.all(
-      (req.user.blogs || []).map(async function (blogID) {
-        try {
-          await Blog.remove(blogID);
-        } catch (err) {
-          if (
-            err &&
-            (err.message === "No blog" || err.message === "Invalid blog id")
-          ) {
-            console.warn("Blog cleanup anomaly; continuing account deletion", {
-              uid: req.user && req.user.uid,
-              blogID,
-              reason: err.message,
-            });
-            return;
-          }
-
-          throw err;
-        }
-      })
+  if (req.refund?.issued) {
+    await Email.DELETED_FIRST_PERIOD(
+      "",
+      Object.assign({}, req.user, { refund: req.refund })
     );
-  } catch (err) {
-    return next(err);
+  } else {
+    await Email.DELETED("", req.user);
   }
-
-  next();
 }
 
-async function deleteUser(req, res, next) {
-  try {
-    await User.remove(req.user.uid);
-  } catch (err) {
-    return next(err);
-  }
+async function deleteBlogs(req) {
+  await Promise.all(
+    (req.user.blogs || []).map(async function (blogID) {
+      try {
+        await Blog.remove(blogID);
+      } catch (err) {
+        if (
+          err &&
+          (err.message === "No blog" || err.message === "Invalid blog id")
+        ) {
+          console.warn("Blog cleanup anomaly; continuing account deletion", {
+            uid: req.user && req.user.uid,
+            blogID,
+            reason: err.message,
+          });
+          return;
+        }
 
-  next();
+        throw err;
+      }
+    })
+  );
 }
 
-async function deleteSubscription(req, res, next) {
+async function deleteUser(req) {
+  await User.remove(req.user.uid);
+}
+
+async function deleteSubscription(req) {
   try {
     await ensureIssueDeletionRefund(req);
 
@@ -204,30 +196,20 @@ async function deleteSubscription(req, res, next) {
 
       console.log("Stripe customer deleted");
     }
-
-    if (typeof next === "function") {
-      next();
-    }
   } catch (error) {
     console.error("Error in deleting subscription:", error);
-    if (typeof next === "function") {
-      next(error);
-    } else {
-      throw error;
-    }
+    throw error;
   }
 }
 
-async function issueDeletionRefund(req, res, next) {
+// Never rejects: a failed refund is recorded on req.refund, and emailUser
+// tells the admin
+async function issueDeletionRefund(req) {
   try {
     await ensureIssueDeletionRefund(req);
   } catch (error) {
     console.error("Error issuing deletion refund:", error);
     recordRefundError(req, undefined, error);
-  }
-
-  if (typeof next === "function") {
-    next();
   }
 }
 
