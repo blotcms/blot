@@ -92,13 +92,14 @@ describe("two-factor authentication settings", function () {
     const begun = await request("POST", "/enable", { password: "right" });
     const stored = begun.session.pendingTotpSetup;
     const secret = User.totp.decryptSecret(stored.secret);
+    const code = otp.generate(secret);
     const confirmed = await request(
       "POST",
       "/enable",
-      { code: otp.generate(secret) },
+      { code },
       { pendingTotpSetup: stored }
     );
-    return { secret, confirmed };
+    return { secret, code, confirmed };
   }
 
   beforeEach(async function () {
@@ -198,7 +199,7 @@ describe("two-factor authentication settings", function () {
     });
 
     it("turns on with a valid code, once, showing backup codes", async function () {
-      const { secret, confirmed } = await turnOn();
+      const { code, confirmed } = await turnOn();
 
       expect(confirmed.view).toBe("dashboard/account/two-factor-backup-codes");
       expect(confirmed.locals.codes.length).toBe(10);
@@ -207,7 +208,8 @@ describe("two-factor authentication settings", function () {
       expect(User.endSessions).toHaveBeenCalledWith(uid, jasmine.any(Object));
 
       // The code that confirmed it can't then log in
-      expect(await User.totp.check(uid, otp.generate(secret))).toBe(false);
+      // (the same code, not a new one, which a 30 s boundary would make valid)
+      expect(await User.totp.check(uid, code)).toBe(false);
     });
 
     it("stores the secret encrypted and the backup codes only as hashes", async function () {
