@@ -10,7 +10,8 @@ const clfdate = require("../clfdate");
 const mailgunClient = (() => {
   if (config && config.mailgun && config.mailgun.key && config.mailgun.domain) {
     const Mailgun = require("mailgun.js");
-    const mailgun = new Mailgun(FormData);
+    const formData = require("form-data");
+    const mailgun = new Mailgun(formData);
 
     return mailgun.client({
       username: (config.mailgun && config.mailgun.username) || "api",
