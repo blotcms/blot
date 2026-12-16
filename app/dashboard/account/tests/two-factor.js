@@ -296,9 +296,10 @@ describe("two-factor authentication settings", function () {
       });
       expect(fresh.locals.codes.length).toBe(10);
 
-      // The one used above is gone; so is every other old code
+      // The one used above is gone; so is every old code not yet used
       expect(await User.totp.check(uid, old)).toBe(false);
-      expect(await User.totp.check(uid, confirmed.locals.codes[1])).toBe(false);
+      for (const unused of confirmed.locals.codes.slice(1))
+        expect(await User.totp.check(uid, unused)).toBe(false);
       expect(await User.totp.check(uid, fresh.locals.codes[0])).toBe("backup");
     });
 

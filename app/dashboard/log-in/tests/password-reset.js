@@ -124,9 +124,10 @@ describe("password reset", function () {
     it("does not email anyone for an email that is not an account", async function () {
       spyOn(User, "getByEmail").and.callFake(async () => null);
 
-      const result = await run(checkEmail, {
-        body: { email: "nobody@example.com", reset: "" },
-      });
+      // As the router chains them
+      const body = { email: "nobody@example.com", reset: "" };
+      let result = await run(checkEmail, { body: body });
+      if (result.next) result = await run(checkReset, result.req);
 
       expect(result.error.code).toBe("BADEMAIL");
       expect(Email.SET_PASSWORD).not.toHaveBeenCalled();
@@ -154,10 +155,13 @@ describe("password reset", function () {
   });
 
   describe("using the link", function () {
-    function open(token, then) {
-      return run(checkToken, {
+    async function open(token, then) {
+      const result = await run(checkToken, {
         query: { token: token, then: then || "/sites/account/password/set" },
       });
+      if (result.session.passwordSetToken)
+        tokens.push(result.session.passwordSetToken);
+      return result;
     }
 
     it("logs in as the account it was issued for and allows setting the password", async function () {
@@ -169,7 +173,6 @@ describe("password reset", function () {
 
       // The password page needs a second token, for the same account
       const setToken = result.session.passwordSetToken;
-      tokens.push(setToken);
       expect(await client.get(key.accessToken(setToken))).toBe(alice.uid);
       expect(setToken).not.toBe(token);
     });
