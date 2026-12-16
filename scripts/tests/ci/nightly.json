@@ -1,0 +1,14 @@
+{
+  "nightly": [
+    "app/helper/screenshot/tests/slow.js",
+    "app/models/entry/tests/search-large-dataset.js",
+    "app/models/entry/tests/search-performance.js"
+  ],
+  "nightlyUnlessChanged": {
+    "app/documentation/tests/index.js": [
+      "app/documentation/",
+      "app/templates/",
+      "app/views/"
+    ]
+  }
+}
