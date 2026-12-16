@@ -108,31 +108,31 @@ describe("github api", function () {
 
     it("retries a 502, then succeeds", async function () {
       nock(API)
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(502, "Bad gateway")
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(200, { id: 7 });
 
-      expect(await api.getRepositoryById("t", 7)).toEqual({ id: 7 });
+      expect(await api.getRepository("t", "o", "r")).toEqual({ id: 7 });
       expect(nock.isDone()).toBe(true);
     });
 
     it("retries a network error, then succeeds", async function () {
       nock(API)
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .replyWithError({ code: "ECONNRESET", message: "socket hang up" })
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(200, { id: 7 });
 
-      expect(await api.getRepositoryById("t", 7)).toEqual({ id: 7 });
+      expect(await api.getRepository("t", "o", "r")).toEqual({ id: 7 });
     });
 
     it("gives up on a 5xx after a few attempts", async function () {
-      nock(API).get("/repositories/7").times(4).reply(503, {
+      nock(API).get("/repos/o/r").times(4).reply(503, {
         message: "Unavailable",
       });
 
-      const err = await rejection(api.getRepositoryById("t", 7));
+      const err = await rejection(api.getRepository("t", "o", "r"));
       expect(err.code).toBe("GITHUB_UNAVAILABLE");
       expect(err.status).toBe(503);
       expect(nock.isDone()).toBe(true);
@@ -140,20 +140,20 @@ describe("github api", function () {
 
     it("waits out a short rate limit", async function () {
       nock(API)
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(429, { message: "Slow down" }, { "Retry-After": "1" })
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(200, { id: 7 });
 
       const started = Date.now();
-      expect(await api.getRepositoryById("t", 7)).toEqual({ id: 7 });
+      expect(await api.getRepository("t", "o", "r")).toEqual({ id: 7 });
       expect(Date.now() - started).toBeGreaterThanOrEqual(900);
     });
 
     it("throws a long rate limit without waiting", async function () {
       const reset = Math.floor(Date.now() / 1000) + 3600;
       nock(API)
-        .get("/repositories/7")
+        .get("/repos/o/r")
         .reply(
           403,
           { message: "API rate limit exceeded" },
@@ -164,7 +164,7 @@ describe("github api", function () {
         );
 
       const started = Date.now();
-      const err = await rejection(api.getRepositoryById("t", 7));
+      const err = await rejection(api.getRepository("t", "o", "r"));
       expect(Date.now() - started).toBeLessThan(1000);
       expect(err.code).toBe("GITHUB_RATE_LIMITED");
       expect(err.status).toBe(403);
@@ -182,8 +182,8 @@ describe("github api", function () {
       ];
 
       for (const [status, message, code] of cases) {
-        nock(API).get("/repositories/7").reply(status, { message });
-        const err = await rejection(api.getRepositoryById("t", 7));
+        nock(API).get("/repos/o/r").reply(status, { message });
+        const err = await rejection(api.getRepository("t", "o", "r"));
         expect(err.status).toBe(status);
         expect(err.code).toBe(code);
         expect(err.githubMessage).toBe(message);
@@ -194,14 +194,14 @@ describe("github api", function () {
 
     it("stops waiting when the signal aborts", async function () {
       request.settings.delays = [10000];
-      nock(API).get("/repositories/7").reply(502);
+      nock(API).get("/repos/o/r").reply(502);
 
       const controller = new AbortController();
       setTimeout(() => controller.abort(), 50);
 
       const started = Date.now();
       const err = await rejection(
-        api.getRepositoryById("t", 7, { signal: controller.signal })
+        api.getRepository("t", "o", "r", { signal: controller.signal })
       );
       expect(Date.now() - started).toBeLessThan(2000);
       expect(err.name).toBe("AbortError");
@@ -213,7 +213,7 @@ describe("github api", function () {
       controller.abort(reason);
 
       const err = await rejection(
-        api.getRepositoryById("t", 7, { signal: controller.signal })
+        api.getRepository("t", "o", "r", { signal: controller.signal })
       );
       expect(err).toBe(reason);
     });

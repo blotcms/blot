@@ -3,6 +3,7 @@ const os = require("os");
 const { join } = require("path");
 const folder = require("../../storage/folder");
 const clients = require("..");
+const names = require("../names");
 const blogFolder = require("../folder");
 const Blog = require("../../models/blog");
 
@@ -11,8 +12,21 @@ describe("clients/folder", function () {
 
   const setClient = (blogID, client) => Blog.set(blogID, { client });
 
+  // The blog model only stores client names in clients/names.js: let it
+  // store this spec's stub client, and a name no registry entry has
+  const SPEC_NAMES = ["routerSpecClient", "not-a-client"];
+
+  beforeEach(function () {
+    names.push(...SPEC_NAMES);
+  });
+
   afterEach(function () {
     delete clients.routerSpecClient;
+    names.splice(
+      0,
+      names.length,
+      ...names.filter((n) => !SPEC_NAMES.includes(n))
+    );
   });
 
   function stubClient() {
