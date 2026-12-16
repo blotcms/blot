@@ -1236,7 +1236,6 @@ describe("entries", function () {
       expect(await Entries.getAllTotal(this.blog.id)).toBe(0);
       expect(await Entries.getCreated(this.blog.id, 0)).toEqual([]);
       expect(await Entries.getDeleted(this.blog.id, 0)).toEqual([]);
-      expect(await Entries.lastUpdate(this.blog.id)).toBeUndefined();
     });
 
     it("rejects for invalid arguments", async function () {

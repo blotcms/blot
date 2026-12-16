@@ -32,7 +32,6 @@ The Dropbox client operates using a webhook-based event notification system comb
 - **`disconnect.js`**: Handles disconnecting a blog from Dropbox by removing credentials, clearing the OAuth token, and revoking it if no other blogs use the same account.
 - **`write.js`**: Writes a file to both the local Blot folder and uploads it to Dropbox. Uses the retry wrapper for resilience.
 - **`remove.js`**: Removes a file from both Dropbox and the local Blot folder. Ensures the file is successfully deleted from Dropbox before removing it locally.
-- **`readme.txt`**: Legacy documentation (superseded by this README).
 
 ### Routes
 

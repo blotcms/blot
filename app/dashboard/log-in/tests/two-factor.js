@@ -3,10 +3,23 @@ const checkPassword = require("../checkPassword");
 const checkToken = require("../checkToken");
 const checkTotp = require("../checkTotp");
 
+// A session as express-session gives one: regenerate swaps in an empty
+// session, as a new session ID would
+function fakeSession(req, fields) {
+  const session = Object.assign({}, fields);
+  Object.defineProperty(session, "regenerate", {
+    value: function (callback) {
+      req.session = fakeSession(req, {});
+      callback();
+    },
+  });
+  return session;
+}
+
 // Runs a log-in middleware and resolves with where it redirected, or the
 // error it passed on
 function run(middleware, req) {
-  req.session = req.session || {};
+  req.session = fakeSession(req, req.session);
   req.query = req.query || {};
   req.body = req.body || {};
 

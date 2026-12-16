@@ -5,7 +5,6 @@ const orgConvert = require("../../../converters/org/convert");
 const rtfConvert = require("../../../converters/rtf/convert");
 const htmlConverter = require("../../../converters/html");
 const gdocConverter = require("../../../converters/gdoc");
-const markdownWithoutPandoc = require("../../../converters/markdown-without-pandoc");
 const cheerio = require("cheerio");
 const { render } = require("../index");
 
@@ -88,15 +87,6 @@ describe("converter math normalization", function () {
       display: "<html><body><p>$$<br>\\frac{1}{2}<br>$$</p></body></html>",
       convert() {
         return readWith(gdocConverter, this.path);
-      },
-    },
-    {
-      name: "markdown without pandoc",
-      path: "/math-normalization.md",
-      inline: "Inline $\\frac{1}{2}$ math",
-      display: "$$\\frac{1}{2}$$",
-      convert() {
-        return readWith(markdownWithoutPandoc, this.path);
       },
     },
   ];

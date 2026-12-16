@@ -5,7 +5,6 @@ module.exports = {
   extend: require("./extend"),
   get: require("./get"),
   getAllIDs: require("./getAllIDs"),
-  getHosts: require("./getHosts"),
   getStatuses: require("./getStatuses"),
   key: require("./key"),
   password: require("./password"),

@@ -223,7 +223,7 @@ Handled by `scheduled.js`.
 
 Every `set` calls it: a scheduled entry sets an alarm (`helper/alarm`, name `scheduled-entries`) at its `dateStamp`, id `{blogID}:{path}`; any other save cancels the path's alarm, which covers a date moved to the past, a draft, a deletion and `drop`. Every process polls the alarm (started in `app/setup.js`), so publication does not depend on the process that saved the entry. When the alarm is due the handler re-reads the entry: if it is gone or no longer scheduled it stops; if its date moved later it re-arms; otherwise it re-saves the entry with an empty update (`{}`), so `set` re-evaluates the `scheduled` flag (now false), and bumps the blog's `cacheID`. Errors are left to the alarm, which retries after its lease. Delivery is at-least-once and the handler is idempotent.
 
-`scripts/entry/backfill-scheduled-alarms.js` arms alarms for entries already in the scheduled lists.
+The scheduler re-arms any missing alarm for entries already in the scheduled lists every hour (`reconcile` in `scheduled.js`).
 
 ---
 

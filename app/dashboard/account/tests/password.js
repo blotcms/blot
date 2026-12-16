@@ -1,6 +1,19 @@
 var Password = require("../password");
 var User = require("../../../models/user");
 
+// A session as express-session gives one: regenerate swaps in an empty
+// session, as a new session ID would
+function fakeSession(req, fields) {
+  var session = Object.assign({}, fields);
+  Object.defineProperty(session, "regenerate", {
+    value: function (callback) {
+      req.session = fakeSession(req, {});
+      callback();
+    },
+  });
+  return session;
+}
+
 function request(hasPassword, token, method) {
   return new Promise(function (resolve, reject) {
     var req = {
@@ -8,9 +21,9 @@ function request(hasPassword, token, method) {
       url: "/set",
       // The dashboard user has been extended: only hasPassword remains.
       user: { uid: "password-route-user", hasPassword: hasPassword },
-      session: token ? { passwordSetToken: token } : {},
       body: { newPasswordA: "new-password", newPasswordB: "new-password" },
     };
+    req.session = fakeSession(req, token ? { passwordSetToken: token } : {});
     var res = {
       redirect: function (location) {
         resolve({ redirect: location });
@@ -89,9 +102,9 @@ describe("password setting authorization", function () {
       method: "POST",
       url: "/set",
       user: { uid: "password-route-user", hasPassword: false },
-      session: {},
       body: { newPasswordA: tooLong, newPasswordB: tooLong },
     };
+    req.session = fakeSession(req, {});
     var result = await new Promise(function (resolve, reject) {
       Password.handle(
         req,

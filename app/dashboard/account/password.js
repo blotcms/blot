@@ -1,6 +1,7 @@
 var Express = require("express");
 var Password = new Express.Router();
 var User = require("../../models/user");
+var regenerateSession = require("../util/regenerate-session");
 var checkPassword = require("./util/checkPassword");
 var passwordLimit = require("./util/passwordLimit");
 var { passwordIsTooLong } = require("../../models/user/auth-limits");
@@ -69,6 +70,9 @@ async function save(req, res, next) {
 
     // Whoever knew the old password is signed out everywhere else
     await User.endSessions(req.user.uid, { req: req });
+    // This session carries on, on a new ID, so a copy of the old ID that
+    // someone else holds is signed out with the rest
+    await regenerateSession(req, regenerateSession.ALL);
 
     res.message("/sites", "Saved your new password");
   } catch (err) {

@@ -19,6 +19,7 @@ var { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 var config = require("../../config");
 var cardPayment = require("../account/util/cardPayment");
 var User = require("../../models/user");
+var authenticate = require("../log-in/authenticate");
 var Template = require("../../models/template");
 var signupSteps = require("./steps");
 var plans = require("../../models/plans");
@@ -116,7 +117,6 @@ signup.get("/paypal", function (req, res, next) {
 signup.use("/paypal", require("./paypal"));
 var alreadyPaid = signup.route("/paid/:token");
 var passwordForm = signup.route("/create-account");
-signup.route("/first-site");
 
 // For users who paid by PayPal or institutional customers
 // who paid on Stripe I have a tool to skip the form using
@@ -429,27 +429,14 @@ passwordForm.post(async function (req, res, next) {
         });
     }
 
-    delete req.session.email;
-    delete req.session.subscription;
-    delete req.session.paypal;
-
-    // if you change this also change log-in
-    res.cookie("signed_into_blot", "true", {
-      domain: "",
-      path: "/",
-      secure: true,
-      httpOnly: false,
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      sameSite: "Lax",
-    });
-
     // Scheduled in the background: the welcome email does not hold up sign up
     User.scheduleWelcomeEmail(user.uid).catch(function (err) {
       console.log(err);
     });
 
-    req.session.uid = user.uid;
-    req.session.authenticatedAt = Date.now();
+    // Signs in on a new session ID, which leaves the sign-up's email,
+    // subscription and PayPal fields behind with the old one
+    await authenticate(req, res, user);
     res.redirect("/sites/account/create-site");
   } catch (err) {
     next(err);

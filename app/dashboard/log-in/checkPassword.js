@@ -30,11 +30,11 @@ module.exports = async function checkPassword(req, res, next) {
     // The right password is only the first step for an account with
     // two-factor authentication on
     if (await User.totp.isEnabled(user.uid)) {
-      pendingTotp.set(req, user.uid, then);
+      await pendingTotp.set(req, user.uid, then);
       return res.redirect("/sites/log-in/two-factor");
     }
 
-    authenticate(req, res, user);
+    await authenticate(req, res, user);
 
     return res.redirect(then);
   } catch (err) {

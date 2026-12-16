@@ -1,7 +1,6 @@
 const folder = require("../../../storage/folder");
 const html = require("../html");
 const markdown = require("../markdown");
-const markdownWithoutPandoc = require("../markdown-without-pandoc");
 const gdoc = require("../gdoc");
 const org = require("../org");
 const { MARKDOWN, HTML, GDOC } = require("../post-source-size");
@@ -13,9 +12,7 @@ describe("post source size limit", function () {
   [".txt", ".text", ".md", ".markdown"].forEach((extension) => {
     it(`recognizes ${extension} in lower and mixed case`, function () {
       expect(markdown.is(`/post${extension}`)).toBe(true);
-      expect(markdownWithoutPandoc.is(`/post${mixedCase(extension)}`)).toBe(
-        true
-      );
+      expect(markdown.is(`/post${mixedCase(extension)}`)).toBe(true);
     });
   });
 
@@ -28,7 +25,6 @@ describe("post source size limit", function () {
 
   const implementations = [
     ["Pandoc Markdown", markdown, ".md", MARKDOWN],
-    ["Markdown without Pandoc", markdownWithoutPandoc, ".markdown", MARKDOWN],
     ["HTML", html, ".html", HTML],
     ["Google Doc", gdoc, ".gdoc", GDOC],
     ["Org", org, ".org", MARKDOWN],
@@ -55,12 +51,6 @@ describe("post source size limit", function () {
     ...[".txt", ".text", ".md", ".markdown"].map((extension) => [
       "Pandoc Markdown",
       markdown,
-      extension,
-      MARKDOWN,
-    ]),
-    ...[".txt", ".text", ".md", ".markdown"].map((extension) => [
-      "Markdown without Pandoc",
-      markdownWithoutPandoc,
       extension,
       MARKDOWN,
     ]),
