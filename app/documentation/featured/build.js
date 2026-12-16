@@ -6,7 +6,7 @@
 
 const THUMBNAIL_SIZE = 96;
 const JPEG_QUALITY = 100;
-const { toUnicode } = require("../../helper/punycode");
+const { domainToUnicode: toUnicode } = require("url");
 
 const sharp = require("sharp");
 const fs = require("fs-extra");
@@ -56,7 +56,7 @@ async function build() {
         bioPart = parts.slice(1, -1).join(", ");
       }
       const bio = tidy(bioPart);
-      const host = toUnicode(parse(link).host);
+      const host = toUnicode(parse(link).hostname);
 
       if (!avatars.find((i) => i.startsWith(host)))
         throw new Error("Missing avatar for " + host);

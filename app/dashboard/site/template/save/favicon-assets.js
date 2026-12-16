@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const sandbox = require("../../../../sandbox");
 const { normalizeShape } = require("../../../../sandbox/jobs/image-mask");
 const {

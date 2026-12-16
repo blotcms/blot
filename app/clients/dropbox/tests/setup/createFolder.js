@@ -1,4 +1,4 @@
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const retry = require("../../util/retry");
 module.exports = function (client, options, callback) {
   if (options.root) {

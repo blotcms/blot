@@ -11,7 +11,7 @@ const upload = require("./util/upload");
 const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const fs = require("fs-extra");
 const tempDir = require("../../helper/tempDir");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 
 // Write should only ever be called inside the function returned
 // from Sync for a given blog, since it modifies the blog folder.

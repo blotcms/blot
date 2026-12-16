@@ -1,6 +1,6 @@
 const folder = require("../../../storage/folder");
 const { extname } = require("path");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const clfdate = require("../../../helper/clfdate");
 const crypto = require("crypto");
 const retry = require("./retry");

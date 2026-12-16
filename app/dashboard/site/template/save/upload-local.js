@@ -1,5 +1,5 @@
 const { extname } = require("path");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const assets = require("../../../../storage/assets");
 const Template = require("../../../../models/template");
 const { isAjaxRequest } = require("./ajax-response");

@@ -6,7 +6,7 @@
 
 const fs = require("fs-extra");
 const retry = require("./retry");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const clfdate = require("../../../helper/clfdate");
 const retryRequest = require("./retryRequest");
 

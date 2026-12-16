@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
 const { join } = require("path");
-const { v4: uuid } = require("uuid");
+const { randomUUID: uuid } = require("crypto");
 const clfdate = require("../../../helper/clfdate");
 const tempDir = require("../../../helper/tempDir");
 const storage = require("../../../storage/folder");

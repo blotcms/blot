@@ -1,5 +1,4 @@
 const ensure = require("../../../helper/ensure");
-const punycode = require("../../../helper/punycode");
 const url = require("url");
 const HOST =
   /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])$/;
@@ -28,8 +27,13 @@ module.exports = async function validateDomain(blogID, domain) {
     // http://google.com -> google.com
     if (domain.indexOf("://") > -1) domain = url.parse(domain).hostname;
 
-    // mañana.com -> xn--maana-pta.com
-    domain = punycode.toASCII(domain);
+    if (!domain) throw INVALID;
+
+    // domainToASCII quietly drops a path, query or port; a domain has none
+    if (/[/?#%@:\\]/.test(domain)) throw INVALID;
+
+    // mañana.com -> xn--maana-pta.com ("" when invalid, which HOST rejects)
+    domain = url.domainToASCII(domain);
   } catch (e) {
     throw INVALID;
   }
