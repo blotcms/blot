@@ -14,6 +14,8 @@ const dropTemplate = require("../template/drop");
 
 const START_CURSOR = "0";
 const SCAN_SIZE = 1000;
+// The most keys deleted by one UNLINK
+const UNLINK_SIZE = 250;
 const BLOG_ID_REGEX = /^blog_[a-f0-9]+$/;
 
 function isValidBlogID(blogID) {
@@ -97,8 +99,8 @@ async function markRemoved(blogID) {
   await multi.exec();
 }
 
-// What is left once the blog's hash is gone: its keys went with it (deleteKeys
-// is one transaction), so it is the Discover posts, folder and generated
+// What is left once the blog's hash is gone: its keys went before it (deleteKeys
+// deletes the hash last), so it is the Discover posts, folder and generated
 // files, the former handles and hosts which name it, and the CDN purge.
 async function finishWithoutRecord(blogID) {
   await dropFromDiscover({ id: blogID });
@@ -145,46 +147,14 @@ async function dropTemplates(blog) {
   }
 }
 
+// Deletes the blog's keys: every template:<id>:* and blog:<id>:* key, page
+// by page as SCAN finds them, at most UNLINK_SIZE in each command, so a very
+// large blog never blocks Redis for long. The blog's hash, its handle and
+// domain keys and its place in the blogs set go last, in one transaction: a
+// removal killed before then still finds the blog and is resumed, which
+// deletes what the first run didn't reach.
 async function deleteKeys(blog) {
-  const multi = client.multi();
-  const patterns = ["template:" + blog.id + ":*", "blog:" + blog.id + ":*"];
-
-  let remove = [
-    "template:owned_by:" + blog.id,
-    templateKey.folderPendingRemoval(blog.id),
-    templateKey.folderFresh(blog.id),
-  ];
-
-  if (blog.handle) {
-    remove.push("handle:" + blog.handle);
-    remove.push("domain:" + blog.handle + "." + config.host);
-  }
-
-  if (blog.domain) {
-    remove.push("domain:" + blog.domain);
-    remove.push("domain:" + BackupDomain(blog.domain));
-  }
-
-  for (const pattern of patterns) {
-    let cursor = START_CURSOR;
-
-    do {
-      const res = await client.scan(cursor, {
-        MATCH: pattern,
-        COUNT: SCAN_SIZE,
-      });
-
-      if (!res || typeof res !== "object") {
-        throw new Error("Unexpected SCAN reply: " + JSON.stringify(res));
-      }
-
-      cursor = String(res.cursor);
-
-      if (Array.isArray(res.keys)) {
-        remove = remove.concat(res.keys);
-      }
-    } while (cursor !== START_CURSOR);
-  }
+  const info = key.info(blog.id);
 
   // A sync (or a script under sync/hold) may still hold the folder
   // lock. Deleting it under them makes their release find it gone, and
@@ -192,18 +162,71 @@ async function deleteKeys(blog) {
   // releases it, or it expires on its own within the lock's TTL. So do
   // the keys a disconnect's seize (sync/seize.js) leaves: without them, a
   // holder it took the lock from would crash instead of stopping.
-  const lockKeys = [
+  const keep = new Set([
+    info,
     folderLock.key(blog.id),
     folderLock.cancelKey(blog.id),
     folderLock.seizedKey(blog.id),
-  ];
-  remove = remove.filter(function (name) {
-    return lockKeys.indexOf(name) === -1;
-  });
+  ]);
 
-  if (remove.length > 0) multi.del(remove);
+  for (const pattern of [
+    "template:" + blog.id + ":*",
+    "blog:" + blog.id + ":*",
+  ]) {
+    await scanAll(pattern, async function (keys) {
+      await unlinkInBatches(keys.filter((name) => !keep.has(name)));
+    });
+  }
+
+  const last = [
+    info,
+    "template:owned_by:" + blog.id,
+    templateKey.folderPendingRemoval(blog.id),
+    templateKey.folderFresh(blog.id),
+  ];
+
+  if (blog.handle) {
+    last.push("handle:" + blog.handle);
+    last.push("domain:" + blog.handle + "." + config.host);
+  }
+
+  if (blog.domain) {
+    last.push("domain:" + blog.domain);
+    last.push("domain:" + BackupDomain(blog.domain));
+  }
+
+  const multi = client.multi();
+  multi.unlink(last);
   multi.sRem(key.ids, blog.id);
   await multi.exec();
+}
+
+async function unlinkInBatches(keys) {
+  for (let i = 0; i < keys.length; i += UNLINK_SIZE) {
+    await client.unlink(keys.slice(i, i + UNLINK_SIZE));
+  }
+}
+
+// Calls async onPage(keys) for each page of keys SCAN finds which match
+// pattern. Keys deleted by onPage meanwhile are fine: SCAN still returns
+// every key which exists for the whole scan.
+async function scanAll(pattern, onPage) {
+  let cursor = START_CURSOR;
+
+  do {
+    const res = await client.scan(cursor, {
+      MATCH: pattern,
+      COUNT: SCAN_SIZE,
+    });
+
+    if (!res || typeof res !== "object") {
+      throw new Error("Unexpected SCAN reply: " + JSON.stringify(res));
+    }
+
+    cursor = String(res.cursor);
+
+    if (Array.isArray(res.keys) && res.keys.length) await onPage(res.keys);
+  } while (cursor !== START_CURSOR);
 }
 
 // Deletes the handle: and domain: keys which still name the blog: Blog.set
@@ -217,36 +240,31 @@ for i, name in ipairs(KEYS) do
 end
 return 0`;
 
+// One pass over the keyspace for both prefixes: a glob has no alternation,
+// so this pattern matches "handle:" and "domain:" letter by letter (and a
+// few made-up words besides, which the prefix check drops)
+const LOOKUP_PATTERN = "[hd][ao][nm][da][li][en]:*";
+const LOOKUP_PREFIXES = ["handle:", "domain:"];
+
 async function deleteLookups(blogID) {
-  for (const pattern of ["handle:*", "domain:*"]) {
-    let cursor = START_CURSOR;
+  await scanAll(LOOKUP_PATTERN, async function (found) {
+    const keys = found.filter((name) =>
+      LOOKUP_PREFIXES.some((prefix) => name.startsWith(prefix))
+    );
 
-    do {
-      const res = await client.scan(cursor, {
-        MATCH: pattern,
-        COUNT: SCAN_SIZE,
+    if (!keys.length) return;
+
+    const values = await client.sendCommand(["MGET", ...keys]);
+    const naming = keys.filter(function (name, i) {
+      return values[i] === blogID;
+    });
+
+    if (naming.length)
+      await client.eval(DELETE_IF_NAMES_BLOG, {
+        keys: naming,
+        arguments: [blogID],
       });
-
-      if (!res || typeof res !== "object") {
-        throw new Error("Unexpected SCAN reply: " + JSON.stringify(res));
-      }
-
-      cursor = String(res.cursor);
-
-      if (Array.isArray(res.keys) && res.keys.length) {
-        const values = await client.sendCommand(["MGET", ...res.keys]);
-        const naming = res.keys.filter(function (name, i) {
-          return values[i] === blogID;
-        });
-
-        if (naming.length)
-          await client.eval(DELETE_IF_NAMES_BLOG, {
-            keys: naming,
-            arguments: [blogID],
-          });
-      }
-    } while (cursor !== START_CURSOR);
-  }
+  });
 }
 
 async function disconnectClient(blog) {
@@ -288,3 +306,4 @@ async function updateUser(blog) {
 
 module.exports = remove;
 module.exports.RESUME_AFTER_MS = RESUME_AFTER_MS;
+module.exports.UNLINK_SIZE = UNLINK_SIZE;

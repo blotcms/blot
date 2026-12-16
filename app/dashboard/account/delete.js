@@ -86,28 +86,33 @@ async function emailUser(req) {
   }
 }
 
+// One blog at a time: the daily job removes accounts unattended, and a removal
+// scans the keyspace. A blog which fails doesn't stop the others; the first
+// error is thrown once they have all been tried, as before.
 async function deleteBlogs(req) {
-  await Promise.all(
-    (req.user.blogs || []).map(async function (blogID) {
-      try {
-        await Blog.remove(blogID);
-      } catch (err) {
-        if (
-          err &&
-          (err.message === "No blog" || err.message === "Invalid blog id")
-        ) {
-          console.warn("Blog cleanup anomaly; continuing account deletion", {
-            uid: req.user && req.user.uid,
-            blogID,
-            reason: err.message,
-          });
-          return;
-        }
+  let firstError = null;
 
-        throw err;
+  for (const blogID of req.user.blogs || []) {
+    try {
+      await Blog.remove(blogID);
+    } catch (err) {
+      if (
+        err &&
+        (err.message === "No blog" || err.message === "Invalid blog id")
+      ) {
+        console.warn("Blog cleanup anomaly; continuing account deletion", {
+          uid: req.user && req.user.uid,
+          blogID,
+          reason: err.message,
+        });
+        continue;
       }
-    })
-  );
+
+      if (!firstError) firstError = err;
+    }
+  }
+
+  if (firstError) throw firstError;
 }
 
 async function deleteUser(req) {

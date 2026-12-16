@@ -75,6 +75,26 @@ describe("Blog.remove", function () {
     await remove(this.blog.id);
   });
 
+  it("removes a blog with more keys than one batch deletes", async function () {
+    const client = require("models/client");
+    const count = remove.UNLINK_SIZE * 2 + 10;
+    const multi = client.multi();
+    const unlink = spyOn(client, "unlink").and.callThrough();
+
+    for (let i = 0; i < count; i++)
+      multi.set("blog:" + this.blog.id + ":extra:" + i, "x");
+    await multi.exec();
+
+    await remove(this.blog.id);
+
+    expect(await redisSearch(this.blog.id)).toEqual([]);
+    expect(await getAllIDs()).not.toContain(this.blog.id);
+    expect(unlink.calls.count()).toBeGreaterThan(2);
+    unlink.calls.allArgs().forEach(function ([keys]) {
+      expect(keys.length).toBeLessThanOrEqual(remove.UNLINK_SIZE);
+    });
+  });
+
   it("removes a blog from list of all blogs", async function () {
     const blog = await remove(this.blog.id);
 
