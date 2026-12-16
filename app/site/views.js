@@ -1,10 +1,10 @@
-const mustache = require("helper/express-mustache");
-const config = require("config");
+const mustache = require("../helper/express-mustache");
+const config = require("../config");
 const {
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
-} = require("models/user/auth-limits");
-const cdnURLHelper = require("documentation/tools/cdn-url-helper");
+} = require("../models/user/auth-limits");
+const cdnURLHelper = require("../documentation/tools/cdn-url-helper");
 
 // The view engine and the locals every page of the site (the dashboard and
 // the public pages) renders with. ./index.js applies them to the site, and
@@ -32,13 +32,13 @@ module.exports = function configureViews(app) {
     app.enable("view cache");
   }
 
-  const plans = require("models/plans");
+  const plans = require("../models/plans");
   const monthly = plans.current("month");
   const yearly = plans.current("year");
 
   app.locals.layout = "partials/layout";
   app.locals.ip = config.ip;
-  app.locals.date = require("documentation/dates");
+  app.locals.date = require("../documentation/dates");
   app.locals.price = plans.format(monthly.amount, monthly.currency);
   app.locals.interval = monthly.interval;
   // For the pricing page's answer about annual billing
@@ -48,7 +48,7 @@ module.exports = function configureViews(app) {
   app.locals.localPrices = localPrices(plans);
   app.locals.cacheID = cacheID;
   // The public footer's "Updated …" (partials/footer.html)
-  app.locals.updated = require("documentation/tools/last-commit");
+  app.locals.updated = require("../documentation/tools/last-commit");
 
   app.locals.cdnURL = config.cdn.origin;
   app.locals.cdn = cdnURLHelper({ cacheID, viewDirectory: VIEW_DIRECTORY });

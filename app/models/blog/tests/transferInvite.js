@@ -72,7 +72,7 @@ describe("Blog.transferInvite", function () {
   });
 
   it("can't be claimed once its site's pointer is gone", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
     const offer = await transferInvite.get(token);
 

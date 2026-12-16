@@ -2,8 +2,8 @@
 // Usage: node scripts/dropbox/resync.js [blog-identifier]
 
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const resetToBlot = require("clients/dropbox/sync/reset-to-blot");
-const establishSyncLock = require("sync/establishSyncLock");
+const resetToBlot = require("../../app/clients/dropbox/sync/reset-to-blot");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
 
 const PROGRESS_INTERVAL_MS = 30000;
 
@@ -68,7 +68,7 @@ const processBlog = async (blog) => {
         resetToBlot(blog.id, publish, folder.update, folder.signal)
       );
       try {
-        await require("sync/fix")(blog);
+        await require("../../app/sync/fix")(blog);
       } catch (err) {
         console.error(
           `WARN: Dropbox resync fix failed for ${blog.id}: ${formatError(err)}`

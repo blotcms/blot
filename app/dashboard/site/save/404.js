@@ -1,4 +1,4 @@
-const fourOhFour = require("models/404");
+const fourOhFour = require("../../../models/404");
 
 module.exports = async function (req, res, next) {
   try {

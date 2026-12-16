@@ -5,10 +5,10 @@ describe("template source editor save", function () {
   const cookieParser = require("cookie-parser");
   const http = require("http");
   const zlib = require("zlib");
-  const Template = require("models/template");
-  const parse = require("dashboard/util/parse");
-  const csrf = require("dashboard/util/csrf");
-  const breadcrumbs = require("dashboard/util/breadcrumbs");
+  const Template = require("../../../../models/template");
+  const parse = require("../../../util/parse");
+  const csrf = require("../../../util/csrf");
+  const breadcrumbs = require("../../../util/breadcrumbs");
   const SourceCode = require("../source-code");
 
   const TOKEN = "test-csrf-token";

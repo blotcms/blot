@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const setView = require("./setView");
 
 module.exports = async function setMultipleViews(name, views) {

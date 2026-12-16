@@ -1,4 +1,4 @@
-const eachLimit = require("helper/eachLimit");
+const eachLimit = require("../../app/helper/eachLimit");
 
 // Calls a spec util, which takes a callback and reads this from its context
 function callUtil(util, context) {

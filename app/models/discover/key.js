@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 
 // Discover is one list for the whole of blot.im, not data of any one blog,
 // so these keys are not under blog:{blogID}.

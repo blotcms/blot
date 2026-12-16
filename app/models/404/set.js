@@ -1,5 +1,5 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
 const Key = require("./key");
 
 const MAX_404s = 500;

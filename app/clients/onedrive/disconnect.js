@@ -1,8 +1,8 @@
 const database = require("./database");
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 const debug = require("debug")("blot:clients:onedrive:disconnect");
-const seize = require("sync/seize");
-const placeholders = require("clients/util/placeholders");
+const seize = require("../../sync/seize");
+const placeholders = require("../util/placeholders");
 const subscriptions = require("./subscriptions");
 
 // The account is dropped under the blog's folder lock, taken from any sync or
@@ -50,7 +50,7 @@ async function remove(blogID) {
     .catch((failure) =>
       console.log("OneDrive: dropping retries failed", failure.message)
     );
-  await require("clients/util/remoteHashes")("onedrive")
+  await require("../util/remoteHashes")("onedrive")
     .drop(blogID)
     .catch((failure) =>
       console.log("OneDrive: dropping hashes failed", failure.message)

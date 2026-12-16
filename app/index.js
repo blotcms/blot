@@ -1,21 +1,21 @@
 const fs = require("fs");
-const config = require("config");
+const config = require("./config");
 
 // One line per console call in app.log (helper/oneLineConsole), before
 // anything else logs
 if (config.environment === "production") {
-  require("helper/oneLineConsole").install();
+  require("./helper/oneLineConsole").install();
 }
 
-const clfdate = require("helper/clfdate");
-const email = require("helper/email");
-const redis = require("models/client");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const clfdate = require("./helper/clfdate");
+const email = require("./helper/email");
+const redis = require("./models/client");
+const { isRedisUnavailableError } = require("./helper/redisUnavailable");
 const setup = require("./setup");
 const server = require("./server");
-const drain = require("helper/drain");
-const listen = require("helper/listen");
-const workerChild = require("helper/workerChild");
+const drain = require("./helper/drain");
+const listen = require("./helper/listen");
+const workerChild = require("./helper/workerChild");
 
 const DEPLOYMENT_MARKER_EXPIRATION_SECONDS = 90 * 24 * 60 * 60;
 const REQUEST_TIMEOUT_MS = 60 * 60 * 1000;
@@ -196,8 +196,8 @@ console.log(clfdate(), `Starting server env=${config.environment}`);
     // Warms the host's git store cache a little after startup, in the
     // background; one process on the host does it (clients/git/served/warm.js).
     // Not node-a, which only serves (helper/servesOnly, #2990).
-    if (!config.preview && !require("helper/servesOnly")())
-      require("clients/git/served/warm").start();
+    if (!config.preview && !require("./helper/servesOnly")())
+      require("./clients/git/served/warm").start();
 
     // Send an email notification if the server starts or restarts
     // Worktree preview sidecars (scripts/development/preview.sh) and forked

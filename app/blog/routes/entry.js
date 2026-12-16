@@ -1,5 +1,5 @@
-const normalize = require("helper/urlNormalizer");
-const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const normalize = require("../../helper/urlNormalizer");
+const metadataCaseInsensitive = require("../../helper/metadataCaseInsensitive");
 const { getEntryByUrl, getViewByURL } = require("../lib/models");
 const attachAdjacent = require("../lib/attachAdjacent");
 const loadPlugin = require("../lib/loadPlugin");

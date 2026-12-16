@@ -1,7 +1,7 @@
-const database = require("clients/google-drive/database");
-const config = require("config");
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
+const database = require("../database");
+const config = require("../../../config");
+const email = require("../../../helper/email");
+const clfdate = require("../../../helper/clfdate");
 
 const MIN_FREE_SPACE_BYTES = 5 * 1024 * 1024 * 1024; // 1 GB
 const WARN_FREE_SPACE_BYTES = 10 * 1024 * 1024 * 1024; // 5 GB

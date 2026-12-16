@@ -39,8 +39,8 @@
 //
 // Blog handles stay out of the logs.
 const path = require("path");
-const config = require("config");
-const Blog = require("models/blog");
+const config = require("../../../config");
+const Blog = require("../../../models/blog");
 const { layout } = require("../store");
 const sweep = require("../store/sweep");
 const check = require("../store/check");
@@ -368,7 +368,7 @@ function deepSample(ids, count, now) {
 // The blog IDs with anything under <blogID>/git/ in the bucket: one listing
 // of the bucket's top level, then one short listing a blog. Specs replace it.
 async function* s3Prefixes() {
-  const s3 = require("storage/s3");
+  const s3 = require("../../../storage/s3");
   for await (const entry of s3.listEntries("", "/")) {
     if (!entry.prefix) continue;
     const blogID = entry.prefix.replace(/\/$/, "");

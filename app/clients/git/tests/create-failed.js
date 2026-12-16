@@ -4,12 +4,12 @@ describe("git client: a failed setup", function () {
   require("./setup")({ setClientToGit: false, clone: false });
 
   const Express = require("express");
-  const client = require("models/client");
-  const Blog = require("models/blog");
-  const database = require("clients/git/database");
-  const create = require("clients/git/create");
-  const disconnect = require("clients/git/disconnect");
-  const establishSyncLock = require("sync/establishSyncLock");
+  const client = require("../../../models/client");
+  const Blog = require("../../../models/blog");
+  const database = require("../database");
+  const create = require("../create");
+  const disconnect = require("../disconnect");
+  const establishSyncLock = require("../../../sync/establishSyncLock");
   const folder = require("./setup/folder");
 
   beforeEach(async function () {
@@ -28,7 +28,7 @@ describe("git client: a failed setup", function () {
         };
         next();
       })
-      .use(require("clients/git/routes").dashboard);
+      .use(require("../routes").dashboard);
 
     this.listener = await new Promise(function (resolve) {
       const server = app.listen(0, function () {

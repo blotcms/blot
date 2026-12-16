@@ -1,4 +1,4 @@
-const stripe = require("helper/stripe");
+const stripe = require("../../../helper/stripe");
 
 // What Stripe says of the subscription stored on a user:
 //   { state: "found" }                      it exists

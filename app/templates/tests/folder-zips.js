@@ -1,10 +1,10 @@
 describe("demo folder ZIPs", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
-  const s3 = require("storage/s3");
-  const tempDir = require("helper/tempDir");
-  const { hashFolder, listFiles } = require("templates/demo/contents");
-  const publishZip = require("templates/demo/publishZip");
+  const s3 = require("../../storage/s3");
+  const tempDir = require("../../helper/tempDir");
+  const { hashFolder, listFiles } = require("../demo/contents");
+  const publishZip = require("../demo/publishZip");
 
   let directory;
 

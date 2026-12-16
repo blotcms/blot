@@ -1,9 +1,9 @@
 describe("/health", function () {
   const fetch = require("node-fetch");
-  const Blog = require("models/blog");
+  const Blog = require("../../models/blog");
   const { ClientOfflineError } = require("redis");
-  const server = require("server");
-  const drain = require("helper/drain");
+  const server = require("../../server");
+  const drain = require("../../helper/drain");
 
   let listener, origin;
 

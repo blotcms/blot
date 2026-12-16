@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../../models/blog");
 
 // Whether the blog is disabled (its account closed or overdue). A disabled
 // blog can still have a Google Drive account, and syncing it fails with

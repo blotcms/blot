@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 describe("cdn template function", function () {
   require("./util/setup")();

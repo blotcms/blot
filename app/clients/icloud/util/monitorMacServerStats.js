@@ -1,10 +1,10 @@
-const config = require("config");
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
-const prettySize = require("helper/prettySize");
-const client = require("models/client");
-const lock = require("helper/lock");
-const { schedule } = require("clients/util/scheduleExclusive");
+const config = require("../../../config");
+const email = require("../../../helper/email");
+const clfdate = require("../../../helper/clfdate");
+const prettySize = require("../../../helper/prettySize");
+const client = require("../../../models/client");
+const lock = require("../../../helper/lock");
+const { schedule } = require("../../util/scheduleExclusive");
 const syncDelays = require("./syncDelays");
 const liveLag = require("./liveLag");
 const probeMacServer = require("./probeMacServer");

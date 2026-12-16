@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const { promisify } = require("util");
-const client = require("models/client");
+const client = require("../client");
 const key = require("./key");
 
 const randomBytes = promisify(crypto.randomBytes);

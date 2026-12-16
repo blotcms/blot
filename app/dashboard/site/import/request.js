@@ -1,7 +1,7 @@
 const express = require("express");
 const { parse } = require("tldts");
-const client = require("models/client");
-const email = require("helper/email");
+const client = require("../../../models/client");
+const email = require("../../../helper/email");
 
 // "Import my site for me": someone enters the address of the site they want
 // moved to Blot and the maintainer gets an email to do the import by hand

@@ -10,10 +10,10 @@
 // interruption run it again. A photo whose JPEG is missing is listed and
 // skipped; its card keeps showing it as before.
 
-const client = require("models/client");
-const assets = require("storage/assets");
-const key = require("models/discover/key");
-const photos = require("models/discover/photos");
+const client = require("../../app/models/client");
+const assets = require("../../app/storage/assets");
+const key = require("../../app/models/discover/key");
+const photos = require("../../app/models/discover/photos");
 
 async function main(apply) {
   const totals = { posts: 0, sized: 0, already: 0, missing: 0 };

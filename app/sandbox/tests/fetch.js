@@ -2,7 +2,7 @@ describe("sandbox fetch job", function () {
   const http = require("http");
   const zlib = require("zlib");
   const sharp = require("sharp");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
   const sandboxFetch = require("../fetch");
   const { MAX_REDIRECTS } = require("../jobs/fetching");

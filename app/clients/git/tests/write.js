@@ -5,10 +5,10 @@ describe("write", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  const write = require("clients/git/write");
-  const repo = require("clients/git/repo");
-  const context = require("clients/git/served/context");
-  const removeRepo = require("clients/git/store/remove");
+  const write = require("../write");
+  const repo = require("../repo");
+  const context = require("../served/context");
+  const removeRepo = require("../store/remove");
   const Git = require("./setup/git");
   const fs = require("fs-extra");
   const folder = require("./setup/folder");

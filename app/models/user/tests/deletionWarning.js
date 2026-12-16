@@ -2,9 +2,9 @@
 describe("user deletionWarning", function () {
   const deletionWarning = require("../deletionWarning");
   const deletionDates = require("../deletionDates");
-  const prettyDate = require("helper/prettyDate");
-  const client = require("models/client");
-  const email = require("helper/email");
+  const prettyDate = require("../../../helper/prettyDate");
+  const client = require("../../client");
+  const email = require("../../../helper/email");
   const key = require("../key");
 
   const DAY = 24 * 60 * 60 * 1000;

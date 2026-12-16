@@ -1,9 +1,9 @@
-const config = require("config");
+const config = require("../../config");
 const sharp = require("sharp");
-const hashFile = require("helper/hashFile");
+const hashFile = require("../../helper/hashFile");
 const { extname, join } = require("path");
 const fs = require("fs-extra");
-const hashString = require("helper/hash");
+const hashString = require("../../helper/hash");
 const TMP_DIRECTORY = config.tmp_directory;
 
 // The template screenshots' AVIF copies: quality 60 keeps the screenshots'

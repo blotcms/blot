@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const setBlog = require("models/blog/set");
+const ensure = require("../../helper/ensure");
+const setBlog = require("../blog/set");
 const set = require("./set");
 
 module.exports = async function disable(user, updates) {

@@ -2,7 +2,7 @@
 // written with. Each one is just the git command line of the same name, run
 // with the client's own git wrapper (../../git.js), and returns a promise of
 // git's output. Any other command goes through raw(args).
-const Git = require("clients/git/git");
+const Git = require("../../git");
 
 module.exports = function (directory) {
   const git = Git(directory);

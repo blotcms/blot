@@ -3,7 +3,7 @@ describe("dropbox sync/index skips a blog with an incomplete transfer", function
   // "sync" (bare specifier) is the app-wide folder lock module it acquires
   // before doing anything - see app/sync/index.js.
   const syncPath = require.resolve("../sync");
-  const lockPath = require.resolve("sync");
+  const lockPath = require.resolve("../../../sync");
   const createClientPath = require.resolve("../util/createClient");
   const databasePath = require.resolve("../database");
   // persistError.js does `const database = require("../database")` once,

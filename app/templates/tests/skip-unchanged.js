@@ -1,7 +1,7 @@
 describe("templates skipUnchanged", function () {
-  const client = require("models/client");
-  const Template = require("models/template");
-  const templates = require("templates");
+  const client = require("../../models/client");
+  const Template = require("../../models/template");
+  const templates = require("..");
   const KEY = "templates:build:fingerprint";
 
   beforeEach(async function () {
@@ -42,7 +42,7 @@ describe("templates skipUnchanged", function () {
   });
 
   it("returns a promise that rejects when the build fails", async function () {
-    const result = require("templates")({ skipUnchanged: true });
+    const result = require("..")({ skipUnchanged: true });
     expect(typeof result.then).toBe("function");
     await result;
 
@@ -51,7 +51,7 @@ describe("templates skipUnchanged", function () {
     });
 
     try {
-      await require("templates")({});
+      await require("..")({});
       fail("expected the build to reject");
     } catch (err) {
       expect(err.message).toBe("Build failure");

@@ -1,9 +1,9 @@
 const { inspect } = require("util");
 const folderLock = require("./lock");
 const gatherLockDiagnostics = require("./lock-diagnostics");
-const clfdate = require("helper/clfdate");
-const readOnly = require("helper/readOnly");
-const guard = require("storage/folder/guard");
+const clfdate = require("../helper/clfdate");
+const readOnly = require("../helper/readOnly");
+const guard = require("../storage/folder/guard");
 
 // Taking and holding a blog's sync lock (./lock.js), shared by sync() and by
 // scripts which must not race a sync but are not one: hold(blogID, fn) runs

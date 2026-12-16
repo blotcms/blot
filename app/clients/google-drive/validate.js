@@ -1,14 +1,14 @@
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const clfdate = require("helper/clfdate");
-const drain = require("helper/drain");
-const email = require("helper/email");
-const Fix = require("sync/fix");
-const establishSyncLock = require("sync/establishSyncLock");
-const syncReport = require("clients/util/syncReport");
-const scheduleExclusive = require("clients/util/scheduleExclusive");
+const Blog = require("../../models/blog");
+const Entries = require("../../models/entries");
+const clfdate = require("../../helper/clfdate");
+const drain = require("../../helper/drain");
+const email = require("../../helper/email");
+const Fix = require("../../sync/fix");
+const establishSyncLock = require("../../sync/establishSyncLock");
+const syncReport = require("../util/syncReport");
+const scheduleExclusive = require("../util/scheduleExclusive");
 const getHealth = require("./getHealth");
-const { measure: measureEventLoop } = require("helper/eventLoopMonitor");
+const { measure: measureEventLoop } = require("../../helper/eventLoopMonitor");
 const database = require("./database");
 const { classify } = require("./database/error");
 // sync.js directly, not sync/index.js: that is the webhook/poll entry point

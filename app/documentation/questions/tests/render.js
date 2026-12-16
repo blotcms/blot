@@ -1,4 +1,4 @@
-const render = require("documentation/questions/render");
+const render = require("../render");
 const { sanitizeHTML } = render;
 const marked = require("marked");
 

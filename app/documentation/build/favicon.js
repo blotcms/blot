@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const sharp = require("sharp");
-const toIco = require("sandbox/jobs/ico");
+const toIco = require("../../sandbox/jobs/ico");
 
 module.exports = async function generateFavicon(sourcePath, destPath) {
   const faviconDimensions = [16, 24, 32, 64];

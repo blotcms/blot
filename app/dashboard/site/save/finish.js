@@ -1,7 +1,7 @@
-const safeRedirect = require("dashboard/util/safe-redirect");
-const Blog = require("models/blog");
-const pendingRebuilds = require("sync/pendingRebuilds");
-const assets = require("storage/assets");
+const safeRedirect = require("../../util/safe-redirect");
+const Blog = require("../../../models/blog");
+const pendingRebuilds = require("../../../sync/pendingRebuilds");
+const assets = require("../../../storage/assets");
 const avatar = require("./avatar");
 
 const dictionary = {

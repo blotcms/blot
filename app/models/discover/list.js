@@ -1,13 +1,13 @@
 const cheerio = require("cheerio");
-const client = require("models/client");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
+const client = require("../client");
+const Blog = require("../blog");
+const Entry = require("../entry");
 const key = require("./key");
 const post = require("./post");
 const photos = require("./photos");
 const profile = require("./profile");
-const getUserById = require("models/user/getById");
-const { getSubscriptionDurationMs } = require("models/user/subscriptionTenure");
+const getUserById = require("../user/getById");
+const { getSubscriptionDurationMs } = require("../user/subscriptionTenure");
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 100;

@@ -1,12 +1,12 @@
-const client = require("models/client");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const Redirects = require("models/redirects");
-const notFoundKey = require("models/404/key");
-const entryKey = require("models/entry/key");
-const templateKey = require("models/template/key");
-const getAllViews = require("models/template/getAllViews");
-const Package = require("models/template/package");
+const client = require("../models/client");
+const Blog = require("../models/blog");
+const Entry = require("../models/entry");
+const Redirects = require("../models/redirects");
+const notFoundKey = require("../models/404/key");
+const entryKey = require("../models/entry/key");
+const templateKey = require("../models/template/key");
+const getAllViews = require("../models/template/getAllViews");
+const Package = require("../models/template/package");
 
 // Fields of the blog's hash which describe this one site, not its settings:
 // a restore gives the new site its own. accessVersion goes with the

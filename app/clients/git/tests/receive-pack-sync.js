@@ -5,10 +5,10 @@
 describe("git client push and the sync", function () {
   require("./setup")({ clone: false, client: true });
 
-  const client = require("models/client");
-  const lock = require("helper/lock");
-  const database = require("clients/git/database");
-  const write = require("clients/git/write");
+  const client = require("../../../models/client");
+  const lock = require("../../../helper/lock");
+  const database = require("../database");
+  const write = require("../write");
   const helpers = require("./setup/helpers");
 
   const ALARM = "alarm:due:git-follow-up-sync";

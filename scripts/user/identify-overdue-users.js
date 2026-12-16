@@ -1,7 +1,7 @@
 const each = require("../each/user");
-const s3 = require("storage/s3");
-const File = require("models/file");
-const prettySize = require("helper/prettySize");
+const s3 = require("../../app/storage/s3");
+const File = require("../../app/models/file");
+const prettySize = require("../../app/helper/prettySize");
 
 let rolling_total = 0;
 

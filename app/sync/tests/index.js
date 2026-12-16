@@ -166,7 +166,7 @@ describe("sync", function () {
 
 describe("sync folder lock", function () {
   const folderLock = require("../lock");
-  const client = require("models/client");
+  const client = require("../../models/client");
 
   global.test.blog();
 
@@ -296,7 +296,7 @@ describe("sync folder lock", function () {
 
 describe("sync folder lock release", function () {
   const folderLock = require("../lock");
-  const client = require("models/client");
+  const client = require("../../models/client");
 
   global.test.blog();
 
@@ -322,8 +322,8 @@ describe("sync folder lock release", function () {
 describe("sync cacheID", function () {
   const sync = require("../index");
   const folderLock = require("../lock");
-  const Blog = require("models/blog");
-  const storage = require("storage/folder");
+  const Blog = require("../../models/blog");
+  const storage = require("../../storage/folder");
 
   global.test.blog();
 
@@ -444,7 +444,7 @@ describe("sync cacheID", function () {
   // must still purge and bump for the change the first pass stored.
   it("bumps the cacheID when a file changed while it built", async function () {
     const blogID = this.blog.id;
-    const storage = require("storage/folder");
+    const storage = require("../../storage/folder");
 
     await syncContents(blogID, "Hello");
 

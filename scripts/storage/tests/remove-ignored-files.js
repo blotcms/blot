@@ -1,7 +1,8 @@
 describe("scripts/storage/remove-ignored-files", function () {
-  const client = require("models/client");
-  const folder = require("storage/folder");
-  const limit = require("build/converters/post-source-size").MARKDOWN.bytes;
+  const client = require("../../../app/models/client");
+  const folder = require("../../../app/storage/folder");
+  const limit = require("../../../app/build/converters/post-source-size")
+    .MARKDOWN.bytes;
   const { removeFor, key } = require("../remove-ignored-files");
 
   global.test.blog();

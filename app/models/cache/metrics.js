@@ -17,8 +17,8 @@
 // and "what does a hit cost?" (clones, cloneMs: the per-request copy of a
 // cached value, which a hit still pays).
 const LRUCache = require("lru-cache").LRUCache;
-const clfdate = require("helper/clfdate");
-const config = require("config");
+const clfdate = require("../../helper/clfdate");
+const config = require("../../config");
 
 // A fill this slow is logged on its own line, with the blog it was for
 const SLOW_FILL_MS = 250;

@@ -4,13 +4,13 @@ const removeUser = require("./removeUser");
 const createBlog = require("./createBlog");
 const removeBlog = require("./removeBlog");
 
-const Server = require("server");
+const Server = require("../../../app/server");
 const checkBrokenLinks = require("./checkBrokenLinks");
-const build = require("documentation/build");
-const templates = require("templates");
+const build = require("../../../app/documentation/build");
+const templates = require("../../../app/templates");
 const cheerio = require("cheerio");
 
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../app/helper/clfdate");
 
 module.exports = function (options = {}) {
   // we must build the views for the documentation

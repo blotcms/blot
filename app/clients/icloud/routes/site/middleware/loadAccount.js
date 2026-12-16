@@ -1,5 +1,5 @@
-const database = require("clients/icloud/database");
-const Blog = require("models/blog");
+const database = require("../../../database");
+const Blog = require("../../../../../models/blog");
 
 module.exports = async function validateBlog(req, res, next) {
   try {

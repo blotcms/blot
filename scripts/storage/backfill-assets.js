@@ -22,9 +22,9 @@
 //
 //   docker exec <container> node scripts/storage/backfill-assets.js --source <dir> --dry-run
 
-const config = require("config");
-const s3 = require("storage/s3");
-const { backfill, summarise, failed } = require("storage/backfill");
+const config = require("../../app/config");
+const s3 = require("../../app/storage/s3");
+const { backfill, summarise, failed } = require("../../app/storage/backfill");
 
 function usage(message) {
   if (message) console.error(message + "\n");

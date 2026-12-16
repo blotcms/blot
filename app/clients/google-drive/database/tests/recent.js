@@ -1,6 +1,6 @@
 describe("google drive recent directories", function () {
-  const client = require("models/client");
-  const recent = require("clients/google-drive/database/recent");
+  const client = require("../../../../models/client");
+  const recent = require("../recent");
 
   const SA = "sa_recent_test";
 

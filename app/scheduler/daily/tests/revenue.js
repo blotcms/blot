@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../../models/user");
 const revenue = require("../revenue");
 const fs = require("fs");
 const Mustache = require("mustache");

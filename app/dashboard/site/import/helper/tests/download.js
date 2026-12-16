@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const os = require("os");
 const path = require("path");
-const sandboxFetch = require("sandbox/fetch");
+const sandboxFetch = require("../../../../../sandbox/fetch");
 const download = require("../download");
 const lifecycle = require("../../lifecycle");
 

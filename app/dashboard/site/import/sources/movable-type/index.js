@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
 const { basename } = require("path");
 const { marked } = require("marked");
-const readZip = require("dashboard/site/import/helper/read_zip");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const readZip = require("../../helper/read_zip");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
 
 // A Movable Type export ("Import/Export" → Export Entries) is one plain-text
 // file, and Typepad's export is the same format. Entries are separated by a

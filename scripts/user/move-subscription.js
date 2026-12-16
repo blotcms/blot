@@ -3,7 +3,7 @@ const to = process.argv[3];
 
 const get = require("../get/user");
 
-const User = require("models/user");
+const User = require("../../app/models/user");
 
 console.log(from);
 console.log(to);

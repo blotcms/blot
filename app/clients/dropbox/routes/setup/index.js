@@ -1,7 +1,7 @@
-const sync = require("sync");
+const sync = require("../../../../sync");
 const cancelled = require("../../util/cancelled");
 
-const database = require("clients/dropbox/database");
+const database = require("../../database");
 
 const getAccount = require("./getAccount");
 const createFolder = require("./createFolder");

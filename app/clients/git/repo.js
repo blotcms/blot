@@ -6,8 +6,8 @@
 // The repository is in the git store (store/, served/), under <blogID>/git/
 // in the storage bucket, keyed by the blog's ID: a change of handle moves
 // nothing.
-const lock = require("helper/lock");
-const clfdate = require("helper/clfdate");
+const lock = require("../../helper/lock");
+const clfdate = require("../../helper/clfdate");
 const treePath = require("./store/commit").treePath;
 
 // Set with onPush

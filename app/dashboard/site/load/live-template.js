@@ -1,4 +1,4 @@
-const Template = require("models/template");
+const Template = require("../../../models/template");
 
 // The live template's name and editor link, for the overview's summary. The
 // metadata read is served by the client-side cache (models/redis-cache).

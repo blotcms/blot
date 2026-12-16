@@ -2,9 +2,9 @@
 // charged twice, and errors that send people back to a form they can use
 describe("sign up", function () {
   const express = require("express");
-  const signup = require("dashboard/sign-up");
-  const cardPayment = require("dashboard/account/util/cardPayment");
-  const User = require("models/user");
+  const signup = require("..");
+  const cardPayment = require("../../account/util/cardPayment");
+  const User = require("../../../models/user");
 
   // Runs the sign-up router on a request as the dashboard would, mounted at
   // /sites/sign-up, and resolves once it redirects or renders
@@ -47,7 +47,7 @@ describe("sign up", function () {
     spyOn(cardPayment, "createCustomer");
     spyOn(cardPayment, "startSubscription");
     // The Price for the form's currency, which would ask Stripe
-    spyOn(require("helper/stripe"), "priceFor").and.returnValue(
+    spyOn(require("../../../helper/stripe"), "priceFor").and.returnValue(
       Promise.resolve("price_1")
     );
   });
@@ -127,7 +127,7 @@ describe("sign up", function () {
   });
 
   it("opens the form with PayPal chosen at /paypal", async function () {
-    const config = require("config");
+    const config = require("../../../config");
     const key = config.stripe.key;
     config.stripe.key = config.stripe.key || "pk_test_spec";
 

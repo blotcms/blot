@@ -1,7 +1,7 @@
 describe("template", function () {
-  const folder = require("storage/folder");
-  const client = require("models/client");
-  const Blog = require("models/blog");
+  const folder = require("../../../storage/folder");
+  const client = require("../../client");
+  const Blog = require("../../blog");
 
   const {
     buildFromFolder,

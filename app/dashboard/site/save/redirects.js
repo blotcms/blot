@@ -1,6 +1,6 @@
-const Redirects = require("models/redirects");
-const formJSON = require("helper/formJSON");
-const arrayify = require("helper/arrayify");
+const Redirects = require("../../../models/redirects");
+const formJSON = require("../../../helper/formJSON");
+const arrayify = require("../../../helper/arrayify");
 
 const normalize = (redirect) => {
   redirect = redirect.trim();

@@ -1,7 +1,7 @@
 const Bottleneck = require("bottleneck");
-const database = require("clients/google-drive/database");
-const clfdate = require("helper/clfdate");
-const followUps = require("clients/google-drive/sync/followUps");
+const database = require("../database");
+const clfdate = require("../../../helper/clfdate");
+const followUps = require("../sync/followUps");
 const hotDocPoller = require("./hotDocPoller");
 const isDisabled = require("../util/isDisabled");
 

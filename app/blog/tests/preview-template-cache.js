@@ -1,9 +1,9 @@
 describe("preview of a template the blog hasn't installed", function () {
   require("./util/setup")();
 
-  const config = require("config");
-  const Template = require("models/template");
-  const Blog = require("models/blog");
+  const config = require("../../config");
+  const Template = require("../../models/template");
+  const Blog = require("../../models/blog");
   const create = Template.create;
   const setView = Template.setView;
   const getBlog = (by) => Blog.get(by);

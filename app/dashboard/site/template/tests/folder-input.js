@@ -1,5 +1,5 @@
 describe("folder_root control", function () {
-  const folder = require("storage/folder");
+  const folder = require("../../../../storage/folder");
   const folderInput = require("../load/folder-input");
   const indexInputs = require("../load/index-inputs");
   const folderRootSave = require("../save/folder-root");

@@ -39,7 +39,7 @@ function requireMode(mode) {
 }
 
 async function health(blogID) {
-  const getHealth = require("clients/google-drive/getHealth");
+  const getHealth = require("../../app/clients/google-drive/getHealth");
   const result = await getHealth(blogID);
   console.log("getHealth:", JSON.stringify(result, null, 2));
 }
@@ -61,8 +61,8 @@ async function run(mode, blogID, keep) {
 
   process.env.BLOT_FAKE_DRIVE_ERROR = mode;
 
-  const database = require("clients/google-drive/database");
-  const sync = require("clients/google-drive/sync");
+  const database = require("../../app/clients/google-drive/database");
+  const sync = require("../../app/clients/google-drive/sync");
   const before = await database.blog.get(blogID);
 
   if (!before || !before.folderId) {

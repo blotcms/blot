@@ -1,5 +1,5 @@
-const plans = require("models/plans");
-const User = require("models/user");
+const plans = require("../../models/plans");
+const User = require("../../models/user");
 const closedAccount = require("./closed-account");
 
 const PAY = "/sites/account/pay-subscription";

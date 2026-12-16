@@ -17,9 +17,9 @@
 // Each change is logged with its lag from Google's change time, so the
 // webhook's delay can be measured across every customer, and init.js passes
 // an onChanges which syncs the blogs it belongs to (syncChanges.js).
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
-const database = require("clients/google-drive/database");
+const client = require("../../../models/client");
+const clfdate = require("../../../helper/clfdate");
+const database = require("../database");
 const isDisabled = require("../util/isDisabled");
 const rateLimit = require("./rateLimit");
 const PREFIX = require("../database/prefix");

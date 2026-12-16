@@ -66,7 +66,7 @@
 // runs the same range again, which ends where an uninterrupted run would.
 const crypto = require("crypto");
 const { Readable } = require("stream");
-const storage = require("storage/folder");
+const storage = require("../../../storage/folder");
 const { parseCommit } = require("../store/objects");
 const { diffTrees, EMPTY_TREE } = require("../store/treediff");
 const { NotFoundError, CorruptError } = require("../store/errors");

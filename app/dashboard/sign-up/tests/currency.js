@@ -1,6 +1,6 @@
 describe("sign-up currency", function () {
   const currency = require("../currency");
-  const geoip = require("helper/geoip");
+  const geoip = require("../../../helper/geoip");
   const prices = require("../../../../config/billing/prices");
 
   // A request from an address helper/geoip places in this country

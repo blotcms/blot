@@ -1,6 +1,6 @@
-const Template = require("models/template");
-const arrayify = require("helper/arrayify");
-const isReadme = require("models/template/util/isReadme");
+const Template = require("../../../../models/template");
+const arrayify = require("../../../../helper/arrayify");
+const isReadme = require("../../../../models/template/util/isReadme");
 
 module.exports = async function (req, res, next) {
   try {

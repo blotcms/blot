@@ -1,4 +1,4 @@
-const Plugins = require("build/plugins");
+const Plugins = require("../../build/plugins");
 
 // Plugins.load is synchronous work behind an async API.
 function loadPlugin(file, blogPlugins) {

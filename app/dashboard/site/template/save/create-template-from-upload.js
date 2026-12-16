@@ -1,7 +1,7 @@
-const Template = require("models/template");
-const client = require("models/client");
-const key = require("models/template/key");
-const urlNormalizer = require("helper/urlNormalizer");
+const Template = require("../../../../models/template");
+const client = require("../../../../models/client");
+const key = require("../../../../models/template/key");
+const urlNormalizer = require("../../../../helper/urlNormalizer");
 const createTemplateWithUniqueName = require("./create-template-with-unique-name");
 
 // Creates a template from the output of parse-uploaded-template.

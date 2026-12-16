@@ -1,6 +1,6 @@
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const extractBibAndCSL = require("../extractBibAndCSL");
-const extractMetadata = require("build/metadata");
+const extractMetadata = require("../../../metadata");
 
 // Resolves to { err, bib, csl }
 async function extract(blog, path, metadata) {

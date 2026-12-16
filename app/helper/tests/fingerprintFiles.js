@@ -1,4 +1,4 @@
-const fingerprintFiles = require("helper/fingerprintFiles");
+const fingerprintFiles = require("../fingerprintFiles");
 const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");

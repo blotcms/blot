@@ -1,9 +1,9 @@
-const config = require("config");
-const Delete = require("dashboard/account/delete");
+const config = require("../../app/config");
+const Delete = require("../../app/dashboard/account/delete");
 const get = require("../get/user");
 const getConfirmation = require("../util/getConfirmation");
 const colors = require("colors");
-const Blog = require("models/blog");
+const Blog = require("../../app/models/blog");
 const each = require("../each/user");
 const moment = require("moment");
 

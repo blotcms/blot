@@ -14,8 +14,8 @@ const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const Mustache = require("mustache");
-const client = require("models/client");
-const Blog = require("models/blog");
+const client = require("../../models/client");
+const Blog = require("../../models/blog");
 const renderView = require("../render/middleware");
 const loadTemplate = require("./loadTemplate");
 

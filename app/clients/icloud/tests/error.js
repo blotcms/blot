@@ -1,4 +1,4 @@
-const health = require("clients/health");
+const health = require("../../health");
 const {
   BLOG_DIRECTORY_DELETED,
   SETUP_FAILED,

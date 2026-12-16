@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const client = require("models/client");
+const ensure = require("../../helper/ensure");
+const client = require("../client");
 const key = require("./key");
 
 module.exports = async function getById(uid) {
