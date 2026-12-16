@@ -1,10 +1,10 @@
 const img = require("../index");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const path = require("path");
-const hash = require("helper/hash");
-const assets = require("storage/assets");
-const s3 = require("storage/s3");
+const hash = require("../../../../helper/hash");
+const assets = require("../../../../storage/assets");
+const s3 = require("../../../../storage/s3");
 
 describe("img converter", function () {
   global.test.blog();
@@ -197,7 +197,7 @@ describe("img converter", function () {
 
   it("reads the EXIF of an image it converts in the same job", async function () {
     const test = this;
-    const sandbox = require("sandbox");
+    const sandbox = require("../../../../sandbox");
     const relativePath = "/car.heic";
 
     await folder.writeFrom(
@@ -225,7 +225,7 @@ describe("img converter", function () {
 
   it("reads the EXIF of an image it does not convert with the exif job", async function () {
     const test = this;
-    const sandbox = require("sandbox");
+    const sandbox = require("../../../../sandbox");
 
     await folder.writeFrom(test.blog.id, "/exif.jpg", __dirname + "/exif.jpg");
 

@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
-const tempDir = require("helper/tempDir")();
-const client = require("models/client");
+const tempDir = require("../../../helper/tempDir")();
+const client = require("../../../models/client");
 const { join } = require("path");
 const archiver = require("archiver");
 const lifecycle = require("./lifecycle");
@@ -145,7 +145,7 @@ module.exports = ({ blogID, label, destination = { type: "zip" } }) => {
     if (finished && toFolder) {
       const place = require("./place");
       try {
-        const blog = await require("models/blog").get({ id: blogID });
+        const blog = await require("../../../models/blog").get({ id: blogID });
         if (!blog) throw new place.PlaceError("The site was deleted");
         await place.place({ blog, importDirectory, importID, destination });
       } catch (error) {

@@ -1,6 +1,6 @@
 const debug = require("debug")("blot:helper:transformer");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
+const client = require("../../models/client");
+const blogKey = require("../../models/blog/key");
 const isURL = require("./isURL");
 const Keys = require("./keys");
 const HashFile = require("./hash");
@@ -9,14 +9,14 @@ const ownHost = require("./ownHost");
 const type = require("../type");
 const ensure = require("../ensure");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
-const config = require("config");
-const assets = require("storage/assets");
+const folder = require("../../storage/folder");
+const config = require("../../config");
+const assets = require("../../storage/assets");
 const resolve = require("path").resolve;
 const he = require("he");
-const unwrapFolderLink = require("blog/render/replaceFolderLinks/unwrapFolderLink");
+const unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
 const decodeFolderPath =
-  require("blog/render/replaceFolderLinks/shared").decodeFolderPath;
+  require("../../blog/render/replaceFolderLinks/shared").decodeFolderPath;
 
 // Tries each task (an async function) in turn until one doesn't fail, then
 // resolves with that task's result. If every task fails it throws the last

@@ -1,11 +1,11 @@
-const templates = require("templates");
+const templates = require("../../../../templates");
 const gdoc = require("../index");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const express = require("express");
 const sharp = require("sharp");
 const nock = require("nock");
-const hash = require("helper/hash");
+const hash = require("../../../../helper/hash");
 
 const imageBuffer = async () =>
   sharp({
@@ -165,7 +165,7 @@ describe("gdoc converter", function () {
 
   it("gives each document its own _assets directory for the same image", async function () {
     const test = this;
-    const assets = require("storage/assets");
+    const assets = require("../../../../storage/assets");
     const html =
       "<html><body><p><img alt='' src='http://localhost:7391/image.jpg'></p></body></html>";
     const first = "/first.gdoc";

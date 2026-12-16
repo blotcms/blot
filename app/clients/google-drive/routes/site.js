@@ -1,9 +1,9 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const express = require("express");
 const site = new express.Router();
 
-const database = require("clients/google-drive/database");
-const followUps = require("clients/google-drive/sync/followUps");
+const database = require("../database");
+const followUps = require("../sync/followUps");
 
 // Google calls this (changes.watch, set up in serviceAccount/watchChanges.js)
 // when anything the service account can see changes. The notification says

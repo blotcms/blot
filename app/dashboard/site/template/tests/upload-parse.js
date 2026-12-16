@@ -1,6 +1,6 @@
 describe("parseUploadedTemplate", function () {
   const parseUploadedTemplate = require("../save/parse-uploaded-template");
-  const Template = require("models/template");
+  const Template = require("../../../../models/template");
   const {
     UPLOAD_MAX_FILES,
     UPLOAD_MAX_RAW_FILES,

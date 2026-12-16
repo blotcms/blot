@@ -1,20 +1,20 @@
 const express = require("express");
 const Delete = new express.Router();
-const pretty = require("helper/prettyPrice");
-const plans = require("models/plans");
+const pretty = require("../../helper/prettyPrice");
+const plans = require("../../models/plans");
 
-const checkPassword = require("dashboard/account/util/checkPassword");
-const passwordLimit = require("dashboard/account/util/passwordLimit");
+const checkPassword = require("../account/util/checkPassword");
+const passwordLimit = require("../account/util/passwordLimit");
 
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const Template = require("models/template");
-const punycode = require("helper/punycode");
+const Blog = require("../../models/blog");
+const Entries = require("../../models/entries");
+const Template = require("../../models/template");
+const punycode = require("../../helper/punycode");
 
-const config = require("config");
-const decreaseSubscription = require("helper/decreaseSubscription");
-const alertBlogRemoval = require("helper/alertBlogRemoval");
-const removalBilling = require("models/blog/removalBilling");
+const config = require("../../config");
+const decreaseSubscription = require("../../helper/decreaseSubscription");
+const alertBlogRemoval = require("../../helper/alertBlogRemoval");
+const removalBilling = require("../../models/blog/removalBilling");
 
 // Save any changes to the user's subscription
 // then remove the blogID from the list of blogs

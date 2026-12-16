@@ -45,17 +45,17 @@ customer.subscription.updated to past_due
 
 */
 
-const parser = require("helper/bodyParser");
+const parser = require("../../helper/bodyParser");
 const Express = require("express");
-const config = require("config");
-const email = require("helper/email");
-const User = require("models/user");
-const emailRecovered = require("models/user/emailRecovered");
-const emailConfirmPayment = require("models/user/emailConfirmPayment");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-const deletionDates = require("models/user/deletionDates");
-const syncPaymentMethods = require("models/user/syncPaymentMethods");
-const stripeClients = require("helper/stripe");
+const config = require("../../config");
+const email = require("../../helper/email");
+const User = require("../../models/user");
+const emailRecovered = require("../../models/user/emailRecovered");
+const emailConfirmPayment = require("../../models/user/emailConfirmPayment");
+const subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+const deletionDates = require("../../models/user/deletionDates");
+const syncPaymentMethods = require("../../models/user/syncPaymentMethods");
+const stripeClients = require("../../helper/stripe");
 const stripeEvents = require("./stripeEvents");
 
 const webhooks = Express.Router();

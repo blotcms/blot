@@ -1,5 +1,5 @@
-const Blog = require("models/blog");
-const User = require("models/user");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
 const format = require("url").format;
 const config = require("../../config");
 

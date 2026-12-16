@@ -1,5 +1,5 @@
 describe("makeSlug", function () {
-  const makeSlug = require("helper/makeSlug");
+  const makeSlug = require("../makeSlug");
   const is = require("./util/is")(makeSlug);
 
   it("works", function () {

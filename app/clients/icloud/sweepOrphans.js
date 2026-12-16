@@ -17,7 +17,7 @@
 // Any failed lookup stops the sweep before it removes anything, and a sweep
 // that would remove more than MAX_REMOVALS folders, or more than MAX_FRACTION
 // of them, removes none: either points at a bug, not at orphans.
-const config = require("config");
+const config = require("../../config");
 const fetch = require("./util/rateLimitedFetchWithRetriesAndTimeout");
 
 const MAX_REMOVALS = 10;
@@ -73,7 +73,7 @@ async function sweepOrphans({ apply = false, deps = {} } = {}) {
     list = listFolders,
     remove = removeFolder,
     // Required here, so the scheduler and specs don't load them up front
-    getBlog = (id) => require("models/blog").get({ id }),
+    getBlog = (id) => require("../../models/blog").get({ id }),
     getAccount = (id) => require("./database").get(id),
     deleteAccount = (id) => require("./database").delete(id),
     listAccounts = listAccountIDs,

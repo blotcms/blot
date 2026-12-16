@@ -5,10 +5,10 @@
 // Each payment links its Stripe invoice PDF when there is one. Never link
 // hosted_invoice_url: Blot owns the checkout (#3096).
 
-const config = require("config");
+const config = require("../../../config");
 const { LRUCache } = require("lru-cache");
-const formatMoney = require("helper/formatMoney");
-const plans = require("models/plans");
+const formatMoney = require("../../../helper/formatMoney");
+const plans = require("../../../models/plans");
 
 // "Dec 3, 2026", short enough for the table's first column on a phone
 const shortDate = new Intl.DateTimeFormat("en-US", {
@@ -17,7 +17,7 @@ const shortDate = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-const { getClient } = require("models/user/syncPaymentMethods");
+const { getClient } = require("../../../models/user/syncPaymentMethods");
 
 // Enough for decades of monthly renewals; stops a runaway loop
 const MAX_STRIPE_PAGES = 10;

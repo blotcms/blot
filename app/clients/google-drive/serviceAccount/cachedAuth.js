@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 
 // One GoogleAuth per service account and set of scopes, kept for the life of
 // the process, with its access token refreshed in the background (#2847).

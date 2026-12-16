@@ -1,5 +1,5 @@
 const cheerio = require("cheerio");
-const pane = require("helper/pane");
+const pane = require("../../helper/pane");
 const finder = require("../tools/finder");
 
 // "Now" for the dates in the pane windows: one value per build process (this module is

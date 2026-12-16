@@ -1,9 +1,9 @@
 describe("github setup: what to copy and the transfer", function () {
-  const api = require("clients/github/api");
-  const database = require("clients/github/database");
-  const hashes = require("clients/github/util/hashes");
-  const decide = require("clients/github/setup/direction");
-  const transfer = require("clients/github/setup/transfer");
+  const api = require("../api");
+  const database = require("../database");
+  const hashes = require("../util/hashes");
+  const decide = require("../setup/direction");
+  const transfer = require("../setup/transfer");
 
   global.test.blog();
 
@@ -140,7 +140,7 @@ describe("github setup: what to copy and the transfer", function () {
     });
 
     it("stops before changing anything when a file is too large for GitHub", async function () {
-      const storage = require("storage/folder");
+      const storage = require("../../../storage/folder");
       await global.test.folder.writeFiles(this.blog.id, {
         "/a.txt": "a",
         "/video.mov": "big",

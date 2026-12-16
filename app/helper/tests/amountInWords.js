@@ -1,5 +1,5 @@
 describe("amountInWords", function () {
-  const amountInWords = require("helper/amountInWords");
+  const amountInWords = require("../amountInWords");
 
   it("returns 'zero' for 0", function () {
     expect(amountInWords(0)).toBe("zero");

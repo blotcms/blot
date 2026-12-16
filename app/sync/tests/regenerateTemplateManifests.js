@@ -1,7 +1,7 @@
 describe("regenerateTemplateManifests", function () {
-  const client = require("models/client");
-  const key = require("models/template/key");
-  const Template = require("models/template");
+  const client = require("../../models/client");
+  const key = require("../../models/template/key");
+  const Template = require("../../models/template");
   const regenerateTemplateManifests = require("../update/regenerateTemplateManifests");
 
   global.test.blog();

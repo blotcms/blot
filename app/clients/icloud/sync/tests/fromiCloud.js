@@ -1,5 +1,5 @@
 const { join } = require("path");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 const fromiCloudPath = require.resolve("../fromiCloud");
 const remoteRecursiveListPath = require.resolve("../util/remoteRecursiveList");
@@ -8,7 +8,7 @@ const localReaddirPath = require.resolve("../util/localReaddir");
 const downloadPath = require.resolve("../util/download");
 const checkWeCanContinuePath = require.resolve("../util/checkWeCanContinue");
 const databasePath = require.resolve("../../database");
-const countChanges = require("clients/util/countChanges");
+const countChanges = require("../../../util/countChanges");
 
 describe("icloud fromiCloud sync", function () {
   test.timeout(10000);

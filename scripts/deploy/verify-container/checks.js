@@ -110,7 +110,7 @@ async function tmpDirectoryWritable({ config }) {
 // s3:GetObject together: it answers "not found", where a wrong bucket or
 // credentials is an error.
 async function storageBucket({ config }) {
-  const s3 = require("storage/s3");
+  const s3 = require("../../../app/storage/s3");
 
   s3.assertConfigured();
 

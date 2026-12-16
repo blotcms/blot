@@ -1,6 +1,6 @@
 describe("backfill-subscriptions", function () {
-  const User = require("models/user");
-  const stripe = require("helper/stripe");
+  const User = require("../../../app/models/user");
+  const stripe = require("../../../app/helper/stripe");
   const backfill = require("../backfill-subscriptions");
 
   global.test.user();

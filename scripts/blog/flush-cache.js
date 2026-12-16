@@ -10,7 +10,7 @@
 // 3. Reports progress and completion statistics
 
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const flushCache = require("models/blog/flushCache");
+const flushCache = require("../../app/models/blog/flushCache");
 
 let totalBlogs = 0;
 let flushedBlogs = 0;

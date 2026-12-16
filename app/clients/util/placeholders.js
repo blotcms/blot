@@ -1,5 +1,5 @@
-const storage = require("storage/folder");
-const clfdate = require("helper/clfdate");
+const storage = require("../../storage/folder");
+const clfdate = require("../../helper/clfdate");
 const statusPath = require("./statusPath");
 
 // A blog's placeholders: the empty files a sync client wrote where it could
@@ -48,7 +48,9 @@ async function removeAtDisconnect(blogID, folder) {
   try {
     if (folder) return await remove(blogID, folder);
 
-    return await require("sync")(blogID, (folder) => remove(blogID, folder));
+    return await require("../../sync")(blogID, (folder) =>
+      remove(blogID, folder)
+    );
   } catch (err) {
     console.error(
       clfdate(),

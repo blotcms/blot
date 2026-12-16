@@ -1,5 +1,5 @@
 describe("uploads for importers", function () {
-  const imports = require("export/imports");
+  const imports = require("../imports");
 
   it("refuses a file over the importer limit before starting an upload", async function () {
     const error = await imports

@@ -1,7 +1,7 @@
 describe("models/redis", function () {
   const { ClientOfflineError } = require("redis");
   const EventEmitter = require("events");
-  const createRedisClient = require("models/redis");
+  const createRedisClient = require("../redis");
 
   // Nothing listens on port 1, so this client is never connected
   function unreachableClient() {
@@ -198,8 +198,10 @@ describe("models/redis", function () {
     const os = require("os");
     const fs = require("fs");
     const path = require("path");
-    const config = require("config");
-    const { isRedisUnavailableError } = require("helper/redisUnavailable");
+    const config = require("../../config");
+    const {
+      isRedisUnavailableError,
+    } = require("../../helper/redisUnavailable");
 
     const socketPath = path.join(
       os.tmpdir(),

@@ -2,13 +2,13 @@ describe("restoring a Blot export from the dashboard", function () {
   global.test.site({ login: true });
 
   const crypto = require("crypto");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const folder = require("storage/folder");
-  const exportJob = require("export/job");
-  const restoreJob = require("export/restore/job");
-  const imports = require("export/imports");
-  const s3 = require("storage/s3");
+  const Blog = require("../../models/blog");
+  const Entry = require("../../models/entry");
+  const folder = require("../../storage/folder");
+  const exportJob = require("../../export/job");
+  const restoreJob = require("../../export/restore/job");
+  const imports = require("../../export/imports");
+  const s3 = require("../../storage/s3");
 
   // The page's CSRF token, which the upload's requests carry
   async function token(context, path) {
@@ -45,7 +45,7 @@ describe("restoring a Blot export from the dashboard", function () {
   // A PayPal subscription with room for more sites, so creating one charges
   // nothing, shaped as models/user/extend reads it
   function activePayPal() {
-    const plans = require("models/plans");
+    const plans = require("../../models/plans");
     return {
       id: "I-TEST",
       status: "ACTIVE",
@@ -158,7 +158,7 @@ describe("restoring a Blot export from the dashboard", function () {
   }, 30000);
 
   it("creates a new site from the export when this one has files", async function () {
-    const User = require("models/user");
+    const User = require("../../models/user");
     const cheerio = require("cheerio");
 
     await User.set(this.user.uid, { paypal: activePayPal() });
@@ -206,9 +206,9 @@ describe("restoring a Blot export from the dashboard", function () {
   }, 30000);
 
   it("creates the new site when the export's title makes a long handle that is taken", async function () {
-    const User = require("models/user");
+    const User = require("../../models/user");
     const title = "a".repeat(68);
-    const handleFromTitle = require("dashboard/account/util/handleFromTitle");
+    const handleFromTitle = require("../account/util/handleFromTitle");
 
     await User.set(this.user.uid, { paypal: activePayPal() });
     // The source site has the handle the title makes
@@ -238,7 +238,7 @@ describe("restoring a Blot export from the dashboard", function () {
   });
 
   it("doesn't restore into a site created later without asking", async function () {
-    const User = require("models/user");
+    const User = require("../../models/user");
 
     await User.set(this.user.uid, { paypal: activePayPal() });
 

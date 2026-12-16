@@ -1,5 +1,5 @@
 const database = require("../../database");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../../helper/clfdate");
 
 // Records that the macserver just pushed something for this blog, which is
 // what makes the hourly sweep (init.js) check it. Only routes driven by the

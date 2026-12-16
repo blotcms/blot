@@ -1,5 +1,5 @@
 describe("archives", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("groups entries by year and month", async function () {
     await this.write({
@@ -109,7 +109,7 @@ describe("archives", function () {
 });
 
 describe("archives cache", function () {
-  const Entries = require("models/entries");
+  const Entries = require("../../../../models/entries");
   const archivesPath = require.resolve("../archives");
   const allEntriesPath = require.resolve("../all_entries");
   const getAllCachedPath = require.resolve("../helpers/getAllCached");
@@ -118,7 +118,7 @@ describe("archives cache", function () {
     delete require.cache[archivesPath];
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
     const archives = require("../archives");
     const getAllCached = require("../helpers/getAllCached");
     return { archives, getAllCached };
@@ -128,7 +128,7 @@ describe("archives cache", function () {
     delete require.cache[archivesPath];
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
   });
 
   function makeReq(blog, retrieve) {
@@ -369,15 +369,15 @@ describe("archives cache", function () {
 });
 
 describe("archives shared augmentation", function () {
-  const Entries = require("models/entries");
-  const Entry = require("models/entry/instance");
+  const Entries = require("../../../../models/entries");
+  const Entry = require("../../../../models/entry/instance");
   const archivesPath = require.resolve("../archives");
   const getAllCachedPath = require.resolve("../helpers/getAllCached");
 
   afterEach(function () {
     delete require.cache[archivesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
   });
 
   function makeReq(blogURL) {
@@ -396,7 +396,7 @@ describe("archives shared augmentation", function () {
   it("shares augmented entries across hits with a per-request absoluteURL", async function () {
     delete require.cache[archivesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
     const archives = require("../archives");
 
     spyOn(Entries, "getAll").and.callFake(function (blogID, options) {

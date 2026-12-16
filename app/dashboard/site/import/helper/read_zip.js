@@ -1,5 +1,5 @@
-const sandbox = require("sandbox");
-const { HARD } = require("sandbox/jobs/unzip");
+const sandbox = require("../../../../sandbox");
+const { HARD } = require("../../../../sandbox/jobs/unzip");
 const lifecycle = require("../lifecycle");
 
 // Reads an uploaded export archive in the sandbox (app/sandbox/jobs/unzip.js),

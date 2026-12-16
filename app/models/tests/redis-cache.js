@@ -1,5 +1,5 @@
 describe("models/redis-cache", function () {
-  const Cache = require("models/redis-cache");
+  const Cache = require("../redis-cache");
 
   it("classifies keys by their full format", function () {
     const cases = {
@@ -288,7 +288,7 @@ describe("models/redis-cache", function () {
     });
 
     it("leaves room above the caps for the blog keys", function () {
-      const createRedisClient = require("models/redis");
+      const createRedisClient = require("../redis");
       const client = createRedisClient();
       const { maxEntries } = createRedisClient.getClientSideCacheStats(client);
       const capped = Object.values(Cache.CLASS_CAPS).reduce((a, b) => a + b, 0);
@@ -298,7 +298,7 @@ describe("models/redis-cache", function () {
 
   // Needs a live Redis, like the other specs in this folder
   it("caches an info key but not an entry key", async function () {
-    const createRedisClient = require("models/redis");
+    const createRedisClient = require("../redis");
     const client = createRedisClient();
     await client.connect();
     const id = "blog:cachespec" + Date.now();
@@ -355,7 +355,7 @@ describe("models/redis-cache", function () {
   // template's metadata read as missing). Dropping the pushes here leaves the
   // client's own bookkeeping as the only thing keeping the cache honest.
   describe("with the server's invalidations arriving late", function () {
-    const createRedisClient = require("models/redis");
+    const createRedisClient = require("../redis");
     let client, id;
 
     beforeEach(async function () {

@@ -39,7 +39,7 @@ function requireMode(mode) {
 }
 
 async function health(blogID) {
-  const getHealth = require("clients/dropbox/getHealth");
+  const getHealth = require("../../app/clients/dropbox/getHealth");
   console.log("getHealth:", JSON.stringify(await getHealth(blogID), null, 2));
 }
 
@@ -49,7 +49,7 @@ async function run(mode, blogID, flags) {
 
   process.env.BLOT_FAKE_DROPBOX_ERROR = mode;
 
-  const database = require("clients/dropbox/database");
+  const database = require("../../app/clients/dropbox/database");
   const get = (...args) => database.get(...args);
   const set = (...args) => database.set(...args);
   const before = await get(blogID);
@@ -63,13 +63,13 @@ async function run(mode, blogID, flags) {
 
   try {
     if (flags.includes("--resync")) {
-      await require("clients/dropbox/sync/reset-to-blot")(blogID);
+      await require("../../app/clients/dropbox/sync/reset-to-blot")(blogID);
     } else if (flags.includes("--reset-from-blot")) {
-      await require("clients/dropbox/sync/reset-from-blot")(blogID);
+      await require("../../app/clients/dropbox/sync/reset-from-blot")(blogID);
     } else {
-      const Blog = require("models/blog");
+      const Blog = require("../../app/models/blog");
       const blog = await Blog.get({ id: blogID });
-      await require("clients/dropbox/sync")(blog);
+      await require("../../app/clients/dropbox/sync")(blog);
     }
     console.log("completed without throwing");
   } catch (err) {

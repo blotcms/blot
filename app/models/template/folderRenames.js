@@ -13,7 +13,7 @@
 // depends on them and everything they contain is in the folder.
 
 const crypto = require("crypto");
-const client = require("models/client");
+const client = require("../client");
 const getAllViews = require("./getAllViews");
 const key = require("./key");
 

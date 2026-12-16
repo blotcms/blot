@@ -8,7 +8,7 @@
 // The subject is base64 so it survives ssh and the shell on the host whatever
 // characters it holds. The image has no git history, so units.sh reads it.
 
-const email = require("helper/email");
+const email = require("../../app/helper/email");
 
 const REPOSITORY = "https://github.com/blotcms/blot";
 

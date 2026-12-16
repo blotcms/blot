@@ -1,5 +1,5 @@
-const User = require("models/user");
-const Blog = require("models/blog");
+const User = require("../../models/user");
+const Blog = require("../../models/blog");
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 

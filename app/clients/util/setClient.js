@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../models/blog");
 
 // Sets the blog's client, disconnecting the client it had first. Every route
 // that connects a client goes through this, as the dashboard's Switch page
@@ -6,7 +6,7 @@ const Blog = require("models/blog");
 // syncing into the blog's folder, and its records of the blog would outlive
 // the connection (a deleted blog disconnects only its current client).
 async function setClient(blog, name) {
-  const clients = require("clients");
+  const clients = require("..");
   const current = blog.client;
 
   if (current && current !== name && clients[current]) {

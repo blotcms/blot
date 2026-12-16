@@ -1,6 +1,6 @@
 const debug = require("debug")("blot:clients:local:remove");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 const source = require("./source");
 
 // Removes a file or folder from at a given path inside

@@ -1,8 +1,8 @@
-const alarm = require("helper/alarm");
-const clfdate = require("helper/clfdate");
-const client = require("models/client");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const Blog = require("models/blog");
+const alarm = require("../helper/alarm");
+const clfdate = require("../helper/clfdate");
+const client = require("../models/client");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
+const Blog = require("../models/blog");
 const folderLock = require("./lock");
 const dependents = require("./update/dependents");
 

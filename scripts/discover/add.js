@@ -13,9 +13,9 @@
 // post already on Discover replaces its photos and keeps its place. Nothing
 // is fetched: the site and the post must be on Blot.
 
-const Entry = require("models/entry");
-const Discover = require("models/discover");
-const blogForHost = require("documentation/featured/blogForHost");
+const Entry = require("../../app/models/entry");
+const Discover = require("../../app/models/discover");
+const blogForHost = require("../../app/documentation/featured/blogForHost");
 
 function usage(message) {
   if (message) console.error(message + "\n");

@@ -1,11 +1,11 @@
 const debug = require("debug")("blot:build:multiple");
 const path = require("path");
-const folder = require("storage/folder");
-const ensure = require("helper/ensure");
-const pathNormalizer = require("helper/pathNormalizer");
+const folder = require("../storage/folder");
+const ensure = require("../helper/ensure");
+const pathNormalizer = require("../helper/pathNormalizer");
 const Single = require("./single");
 const enabledConverters = require("./converters/enabled");
-const titlecase = require("helper/titlecase");
+const titlecase = require("../helper/titlecase");
 const cheerio = require("cheerio");
 
 // Mirrors the traversal in prepare/title.js exactly: preferred tag order and

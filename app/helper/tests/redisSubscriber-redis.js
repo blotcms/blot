@@ -1,8 +1,8 @@
 // Runs against the test Redis server, see redisSubscriber.js for the unit tests
 describe("redisSubscriber with Redis", function () {
-  const client = require("models/client");
-  const subscriberPath = require.resolve("helper/redisSubscriber");
-  const redisPath = require.resolve("models/redis");
+  const client = require("../../models/client");
+  const subscriberPath = require.resolve("../redisSubscriber");
+  const redisPath = require.resolve("../../models/redis");
   let originalRedis;
   let originalSubscriber;
   let created;
@@ -20,7 +20,7 @@ describe("redisSubscriber with Redis", function () {
     originalRedis = require.cache[redisPath];
     originalSubscriber = require.cache[subscriberPath];
 
-    const createRedisClient = require("models/redis");
+    const createRedisClient = require("../../models/redis");
     created = [];
     const counting = Object.assign(function () {
       const redisClient = createRedisClient();
@@ -29,7 +29,7 @@ describe("redisSubscriber with Redis", function () {
     }, createRedisClient);
     require.cache[redisPath] = { exports: counting };
     delete require.cache[subscriberPath];
-    redisSubscriber = require("helper/redisSubscriber");
+    redisSubscriber = require("../redisSubscriber");
   });
 
   afterEach(async function () {

@@ -1,6 +1,6 @@
 const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
 const { SimpleError } = require("redis");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 
 // What a sync does about the commit Blot last applied, which it records in
 // Redis: it moves only once every path has been processed, so whatever
@@ -94,7 +94,7 @@ describe("Git sync when Redis is unavailable", function () {
 
     return new Promise((resolve) => {
       const sync = load("../sync", {
-        sync: async (id, fn) => {
+        "../../sync": async (id, fn) => {
           try {
             return await fn({
               log(message) {
@@ -124,7 +124,9 @@ describe("Git sync when Redis is unavailable", function () {
         },
         "./served/sync": served,
         // The blog is on git, so the sync goes ahead
-        "models/blog": { get: async () => ({ id: "test", client: "git" }) },
+        "../../models/blog": {
+          get: async () => ({ id: "test", client: "git" }),
+        },
       });
 
       sync("test", "test").then(() => resolve(null), resolve);

@@ -1,5 +1,5 @@
 const express = require("express");
-const drafts = require("sync/update/drafts");
+const drafts = require("../../sync/update/drafts");
 
 // /draft/view/{*splat} and /draft/stream/{*splat} replaced /draft/view/* and
 // /draft/stream/*. The handlers read the file path from the URL, not from a

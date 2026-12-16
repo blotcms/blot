@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 
 // The SHA-1 of the file Blot holds at a path, which is all a record needs to
 // tell whether the file has changed since Blot wrote it. The folder's index

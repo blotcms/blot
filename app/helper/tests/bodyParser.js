@@ -1,7 +1,7 @@
 describe("bodyParser", function () {
   const express = require("express");
   const http = require("http");
-  const bodyParser = require("helper/bodyParser");
+  const bodyParser = require("../bodyParser");
 
   async function post(parser, headers, body) {
     const app = express();

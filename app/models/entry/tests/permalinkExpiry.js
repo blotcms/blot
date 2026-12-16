@@ -1,4 +1,4 @@
-const redis = require("models/client");
+const redis = require("../../client");
 const key = require("../key");
 const {
   DELETED_ENTRY_TTL_SECONDS,

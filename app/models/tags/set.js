@@ -1,7 +1,7 @@
-const client = require("models/client");
+const client = require("../client");
 const key = require("./key");
 const _ = require("lodash");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const normalize = require("./normalize");
 const model = require("../entry/model");
 

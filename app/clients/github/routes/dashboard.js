@@ -1,9 +1,11 @@
 const express = require("express");
 const crypto = require("crypto");
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const parseBody = require("helper/bodyParser").urlencoded({ extended: false });
-const setClient = require("clients/util/setClient");
+const config = require("../../../config");
+const clfdate = require("../../../helper/clfdate");
+const parseBody = require("../../../helper/bodyParser").urlencoded({
+  extended: false,
+});
+const setClient = require("../../util/setClient");
 const api = require("../api");
 const database = require("../database");
 const getFolderUrl = require("../getFolderUrl");

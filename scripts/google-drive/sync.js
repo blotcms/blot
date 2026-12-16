@@ -1,4 +1,4 @@
-const sync = require("clients/google-drive/sync");
+const sync = require("../../app/clients/google-drive/sync");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 
 const processBlog = async (blog) => {

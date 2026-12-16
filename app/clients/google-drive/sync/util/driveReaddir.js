@@ -1,4 +1,4 @@
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../../../util/shouldIgnoreFile");
 const localName = require("../../util/localName");
 
 const readdir = async (drive, dirId) => {

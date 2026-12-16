@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 
 // The blog paths of everything inside a folder of the blog, parents before
 // their contents, or [] if it isn't a folder. A sync walk removes a folder

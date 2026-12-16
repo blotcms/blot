@@ -7,7 +7,7 @@
 const fs = require("fs-extra");
 const retry = require("./retry");
 const { v4: uuid } = require("uuid");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const retryRequest = require("./retryRequest");
 
 // Exported on upload.options so specs can shrink them.

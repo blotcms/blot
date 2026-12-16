@@ -1,5 +1,5 @@
 describe("scheduler check-onedrive-secret", function () {
-  const client = require("models/client");
+  const client = require("../../models/client");
   const check = require("../check-onedrive-secret");
 
   const DAY = 24 * 60 * 60 * 1000;

@@ -1,11 +1,11 @@
-const eachLimit = require("helper/eachLimit");
+const eachLimit = require("../../helper/eachLimit");
 const { join, dirname, basename, sep } = require("path");
-const folder = require("storage/folder");
-const client = require("models/client");
-const ensure = require("helper/ensure");
-const urlNormalizer = require("helper/urlNormalizer");
-const Entry = require("models/entry");
-const Template = require("models/template");
+const folder = require("../../storage/folder");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const urlNormalizer = require("../../helper/urlNormalizer");
+const Entry = require("../entry");
+const Template = require("../template");
 const isRegex = require("./util").isRegex;
 
 // Blot only checks a site's redirects once it has failed to find anything

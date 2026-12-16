@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
 const crypto = require("crypto");
 const { join } = require("path");
-const zip = require("sandbox/zip");
-const tempDir = require("helper/tempDir");
-const s3 = require("storage/s3");
+const zip = require("../../sandbox/zip");
+const tempDir = require("../../helper/tempDir");
+const s3 = require("../../storage/s3");
 
 // An uploaded export, which may be far bigger than memory, read in the
 // sandbox (app/sandbox/zip.js): the zip-index job reads its central

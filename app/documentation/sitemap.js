@@ -4,7 +4,7 @@
 // their last reply, the rest with the date their source last changed
 // (./page-dates.js). Without a manifest (in development) the seed below
 // stands in for the built pages.
-const config = require("config");
+const config = require("../config");
 const { manifestPages } = require("./prerendered");
 const { lastmod } = require("./page-dates");
 
@@ -47,8 +47,8 @@ const LEFT_OUT = [/^\/templates\/search(\/|$)/, /^\/sites(\/|$)/];
 const url = (path) => config.protocol + config.host + path;
 
 async function questions() {
-  const client = require("models/client");
-  const keys = require("models/question/keys");
+  const client = require("../models/client");
+  const keys = require("../models/question/keys");
   // Every question, by the time of its last reply (a reply's own id never
   // appears here: its parent's does)
   const list = await client.zRangeWithScores(keys.by_last_reply, 0, -1, {

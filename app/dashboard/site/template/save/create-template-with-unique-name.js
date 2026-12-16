@@ -1,5 +1,5 @@
-const makeSlug = require("helper/makeSlug");
-const slugForName = require("models/template/util/slugForName");
+const makeSlug = require("../../../../helper/makeSlug");
+const slugForName = require("../../../../models/template/util/slugForName");
 const createTemplate = require("./create-template");
 const { MAX_DEDUPLICATION_ATTEMPTS } = require("./constants");
 

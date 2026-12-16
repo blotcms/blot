@@ -1,5 +1,5 @@
-const folder = require("storage/folder");
-const build = require("build");
+const folder = require("../../../storage/folder");
+const build = require("../../../build");
 const setUrl = require("../_setUrl");
 
 describe("entry.urlDeduplication", function () {

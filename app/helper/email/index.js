@@ -1,11 +1,11 @@
 const fs = require("fs-extra");
-const config = require("config");
-const ensure = require("helper/ensure");
-const extend = require("helper/extend");
-const tempDir = require("helper/tempDir")();
+const config = require("../../config");
+const ensure = require("../ensure");
+const extend = require("../extend");
+const tempDir = require("../tempDir")();
 const Mustache = require("mustache");
 const { marked } = require("marked");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../clfdate");
 
 const mailgunClient = (() => {
   if (config && config.mailgun && config.mailgun.key && config.mailgun.domain) {
@@ -150,7 +150,7 @@ const EMAIL_MODEL = {
 async function loadUser(uid) {
   if (!uid) return {};
 
-  const User = require("models/user");
+  const User = require("../../models/user");
 
   const user = await User.getById(uid);
 

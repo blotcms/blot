@@ -1,7 +1,7 @@
 describe("getFullView folder links", function () {
   require("./setup")({ createTemplate: true });
 
-  const config = require("config");
+  const config = require("../../../config");
   const Template = require("../index");
 
   const getView = Template.getView;

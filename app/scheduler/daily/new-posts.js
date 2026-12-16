@@ -1,7 +1,7 @@
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const Discover = require("models/discover");
-const config = require("config");
+const Blog = require("../../models/blog");
+const Entries = require("../../models/entries");
+const Discover = require("../../models/discover");
+const config = require("../../config");
 
 const ADD = "https://" + config.host + "/sites/discover/add/";
 

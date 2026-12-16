@@ -1,10 +1,10 @@
-const Blog = require("models/blog");
-const config = require("config");
-const logContext = require("helper/logContext");
+const Blog = require("../../models/blog");
+const config = require("../../config");
+const logContext = require("../../helper/logContext");
 const { getBlog } = require("../lib/models");
 const fromCloudflare = require("../lib/fromCloudflare");
 const password = require("./password");
-const cdnSpike = require("helper/cdnSpike");
+const cdnSpike = require("../../helper/cdnSpike");
 
 module.exports = async function vhosts(req, res, next) {
   req.log("Loading blog");

@@ -1,4 +1,4 @@
-const User = require("models/user");
+const User = require("../../../models/user");
 const checkPassword = require("../checkPassword");
 const checkToken = require("../checkToken");
 const checkTotp = require("../checkTotp");

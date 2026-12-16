@@ -3,11 +3,11 @@ let puppeteer;
 const { dirname } = require("path");
 const fs = require("fs-extra");
 const Bottleneck = require("bottleneck");
-const config = require("config");
+const config = require("../../config");
 const retry = require("./retry");
-const clfdate = require("helper/clfdate");
-const egress = require("helper/egress");
-const sandbox = require("sandbox");
+const clfdate = require("../clfdate");
+const egress = require("../egress");
+const sandbox = require("../../sandbox");
 
 // In production screenshots run in the sandbox's browser jail (app/sandbox,
 // takeScreenshotInSandbox below), whose egress filter stops a bookmark link
@@ -47,7 +47,7 @@ const NAVIGATION_TIMEOUT = /\bNavigation timeout of \d+ ?ms exceeded/;
 // Per-screenshot budgets, sized for one screenshot at a time. See configure().
 const CLOSE_PAGE_TIMEOUT = 2000;
 const SCREENSHOT_TIMEOUT = 2000;
-const BROWSER_ARGS = require("sandbox/jobs/screenshot-args");
+const BROWSER_ARGS = require("../../sandbox/jobs/screenshot-args");
 
 const DEFAULT_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36";

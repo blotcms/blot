@@ -2,7 +2,7 @@
 // when the lease is lost or the process drains, not carry on after another
 // process has taken over.
 describe("google drive pollDriveActivity", function () {
-  const database = require("clients/google-drive/database");
+  const database = require("../../database");
   const pollDriveActivity = require("../pollDriveActivity");
 
   const finishedWithin = (promise, ms) =>
@@ -67,7 +67,7 @@ describe("google drive pollDriveActivity", function () {
   });
 
   describe("on new activity", function () {
-    const followUps = require("clients/google-drive/sync/followUps");
+    const followUps = require("../../sync/followUps");
     let order;
 
     // One round over one blog whose last stored activity is `stored`, with

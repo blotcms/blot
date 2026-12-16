@@ -1,10 +1,10 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const debug = require("debug")("blot:user:scheduleWelcomeEmail");
-const alarm = require("helper/alarm");
-const lock = require("helper/lock");
-const client = require("models/client");
+const alarm = require("../../helper/alarm");
+const lock = require("../../helper/lock");
+const client = require("../client");
 
-const email = require("helper/email");
+const email = require("../../helper/email");
 const getById = require("./getById");
 const set = require("./set");
 const getAllIds = require("./getAllIds");

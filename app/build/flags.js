@@ -12,8 +12,8 @@
 // the person finds it, not a reason to stop the build.
 
 const { AsyncLocalStorage } = require("async_hooks");
-const { CODES } = require("models/file/flags");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { CODES } = require("../models/file/flags");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
 
 const context = new AsyncLocalStorage();
 

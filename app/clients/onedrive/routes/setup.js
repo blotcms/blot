@@ -1,4 +1,4 @@
-const sync = require("sync");
+const sync = require("../../../sync");
 const fetch = require("node-fetch");
 const database = require("../database");
 const oauth = require("../util/oauth");

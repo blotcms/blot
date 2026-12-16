@@ -434,7 +434,7 @@ condition flapped meanwhile), and each kind of event at most once every 6 hours
 (refused writes: every hour), with what happened in between merged into that
 email (`CONDITION_MIN_INTERVAL` and `EVENT_COOLDOWN`). A Redis outage sends nothing
 from here; `/redis-health` covers that. Print the current report with
-`NODE_PATH=app node app/scheduler/check-redis-host.js`.
+`node app/scheduler/check-redis-host.js`.
 
 ## AWS permissions
 

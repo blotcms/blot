@@ -18,10 +18,10 @@
 // write. Usage: node scripts/template/backfill-font-fallbacks.js [--apply]
 
 const eachTemplate = require("../each/template");
-const bumpCacheID = require("models/blog/bumpCacheID");
-const Template = require("models/template");
-const updateCdnManifest = require("models/template/util/updateCdnManifest");
-const { stackWithFallback } = require("blog/static/fonts/fallback");
+const bumpCacheID = require("../../app/models/blog/bumpCacheID");
+const Template = require("../../app/models/template");
+const updateCdnManifest = require("../../app/models/template/util/updateCdnManifest");
+const { stackWithFallback } = require("../../app/blog/static/fonts/fallback");
 
 const apply = process.argv.includes("--apply");
 const totals = { seen: 0, needed: 0, changed: 0, failed: 0 };

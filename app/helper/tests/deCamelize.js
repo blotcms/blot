@@ -1,5 +1,5 @@
 describe("deCamelize", function () {
-  const deCamelize = require("helper/deCamelize");
+  const deCamelize = require("../deCamelize");
 
   it("converts camelCase to space-separated words", function () {
     expect(deCamelize("helloWorld")).toBe("Hello world");

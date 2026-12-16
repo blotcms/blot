@@ -1,7 +1,7 @@
 const Mustache = require("mustache");
-const { createRenderCache } = require("models/cache/metrics");
-const ensure = require("helper/ensure");
-const cacheStats = require("models/cache/stats");
+const { createRenderCache } = require("../../models/cache/metrics");
+const ensure = require("../../helper/ensure");
+const cacheStats = require("../../models/cache/stats");
 
 const ERROR = require("./error");
 const OVERFLOW = "Maximum call stack size exceeded";

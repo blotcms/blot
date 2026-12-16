@@ -5,9 +5,9 @@ describe("git client dashboard: a setup in progress", function () {
   require("./setup")({ setClientToGit: false, clone: false });
 
   const Express = require("express");
-  const client = require("models/client");
-  const database = require("clients/git/database");
-  const disconnect = require("clients/git/disconnect");
+  const client = require("../../../models/client");
+  const database = require("../database");
+  const disconnect = require("../disconnect");
   const setStatus = database.setStatus;
   const setCreating = database.setCreating;
   const isCreating = database.isCreating;
@@ -33,7 +33,7 @@ describe("git client dashboard: a setup in progress", function () {
         };
         next();
       })
-      .use(require("clients/git/routes").dashboard);
+      .use(require("../routes").dashboard);
 
     const app = this.app;
     this.listener = await new Promise(function (resolve) {
@@ -90,7 +90,7 @@ describe("git client dashboard: a setup in progress", function () {
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(database.CREATING_TTL_SECONDS);
 
-    await require("clients/git/create")(this.blog);
+    await require("../create")(this.blog);
 
     expect(await isCreating(this.blog.id)).toBe(false);
     expect(await landing(this)).toBe("page");
@@ -103,7 +103,7 @@ describe("git client dashboard: a setup in progress", function () {
 
     try {
       // The setup waits a second at the end, so it renews the mark meanwhile
-      await require("clients/git/create")(this.blog);
+      await require("../create")(this.blog);
     } finally {
       database.CREATING_REFRESH_MS = every;
     }
@@ -130,7 +130,7 @@ describe("git client dashboard: a setup in progress", function () {
     expect(await landing(this)).toBe("page");
     expect(this.rendered.createInProgress).toBe(true);
 
-    await require("clients/git/create")(this.blog);
+    await require("../create")(this.blog);
     // A setup for another of the owner's blogs
     await setStatus(this.blog.owner, "createInProgress");
 

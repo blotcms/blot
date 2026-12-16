@@ -1,7 +1,7 @@
 describe("cdn", function () {
-  const cdn = require("blog/render/retrieve/cdn");
+  const cdn = require("../cdn");
   const mustache = require("mustache");
-  const config = require("config");
+  const config = require("../../../../config");
 
   global.test.blog();
 
@@ -164,7 +164,7 @@ describe("cdn", function () {
     });
 
     it("versions a reserved global path by the file in this release", async function () {
-      const { staticVersion } = require("blog/lib/staticVersion");
+      const { staticVersion } = require("../../../lib/staticVersion");
       const lambda = await cdn(this.request, {});
       expect(
         mustache.render("{{#cdn}}/icons/search.svg{{/cdn}}", { cdn: lambda })

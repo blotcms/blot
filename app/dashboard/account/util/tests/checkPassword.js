@@ -1,6 +1,6 @@
-const User = require("models/user");
+const User = require("../../../../models/user");
 const checkPassword = require("../checkPassword");
-const { MAX_PASSWORD_LENGTH } = require("models/user/auth-limits");
+const { MAX_PASSWORD_LENGTH } = require("../../../../models/user/auth-limits");
 
 describe("account password verification", function () {
   it("rejects a password that exceeds the bcrypt byte limit before checking it", function (done) {

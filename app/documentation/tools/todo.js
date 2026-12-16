@@ -11,7 +11,7 @@ const { marked } = require("marked");
 const cheerio = require("cheerio");
 const eachTextNode = require("./typeset/eachTextNode");
 const quotes = require("./typeset/quotes");
-const root = require("helper/rootDir");
+const root = require("../../helper/rootDir");
 
 // The root TODO file. In development the compose files point
 // BLOT_TODO_PATH at it through a mount of the checkout's folder, which,

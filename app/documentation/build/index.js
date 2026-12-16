@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 const { join, dirname, basename, extname } = require("path");
 const fs = require("fs-extra");
 const sharp = require("sharp");
@@ -6,8 +6,8 @@ const chokidar = require("chokidar");
 const html = require("./html");
 const favicon = require("./favicon");
 const recursiveReadDir = require("../../helper/recursiveReadDirSync");
-const clfdate = require("helper/clfdate");
-const fingerprintFiles = require("helper/fingerprintFiles");
+const clfdate = require("../../helper/clfdate");
+const fingerprintFiles = require("../../helper/fingerprintFiles");
 
 const SOURCE_DIRECTORY = join(__dirname, "../../views");
 const DESTINATION_DIRECTORY = config.views_directory;
@@ -34,7 +34,7 @@ const buildHomeToolsSprite = require("./home-tools-sprite")({
   destination: DESTINATION_DIRECTORY,
 });
 
-const zip = require("templates/demo/zip");
+const zip = require("../../templates/demo/zip");
 const tools = require("./tools");
 const templates = require("./templates");
 const generateThumbnail = require("./generate-thumbnail");

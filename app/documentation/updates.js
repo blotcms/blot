@@ -1,17 +1,17 @@
 const Express = require("express");
 const news = new Express.Router();
-const Email = require("helper/email");
-const parse = require("helper/bodyParser").urlencoded({ extended: false });
+const Email = require("../helper/email");
+const parse = require("../helper/bodyParser").urlencoded({ extended: false });
 const { v4: uuid } = require("uuid");
-const config = require("config");
-const client = require("models/client");
+const config = require("../config");
+const client = require("../models/client");
 const gitCommits = require("./tools/git-commits").middleware;
 const todo = require("./tools/todo");
 const newsletter = require("./newsletter");
 const listKey = newsletter.LIST;
 const moment = require("moment");
 const TTL = 60 * 60 * 24; // 1 day in seconds
-const astro = require("helper/astro");
+const astro = require("../helper/astro");
 const { sidebar } = require("./about");
 
 // calculate the date of the next newsletter

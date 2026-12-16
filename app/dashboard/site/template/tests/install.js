@@ -1,8 +1,8 @@
 describe("install template route", function () {
   global.test.blogs(2);
 
-  const Blog = require("models/blog");
-  const Template = require("models/template");
+  const Blog = require("../../../../models/blog");
+  const Template = require("../../../../models/template");
   const router = require("../index");
 
   const installHandler = router.stack

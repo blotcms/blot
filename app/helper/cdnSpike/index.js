@@ -21,8 +21,8 @@
 // Syncs hold the run open from the moment they take the folder lock until
 // they release it (hold, release). Everything else that changes the site
 // passes through Blog.flushCache, which extends or starts a run (pulse).
-const config = require("config");
-const client = require("models/client");
+const config = require("../../config");
+const client = require("../../models/client");
 const api = require("./api");
 const { stage, prune, PREFIX } = require("./stage");
 const { warm } = require("./warm");
@@ -344,7 +344,7 @@ async function newVersion(zoneID, before, storage) {
 
 // Required here: models/blog requires this module (flushCache)
 async function getBlog(blogID) {
-  const blog = await require("models/blog/get")({ id: blogID });
+  const blog = await require("../../models/blog/get")({ id: blogID });
   if (!blog) throw new Error("no blog");
   return blog;
 }

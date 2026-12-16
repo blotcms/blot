@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../client");
 const keys = require("./key");
 const dependentsKey = keys.dependents;
 const _ = require("lodash");

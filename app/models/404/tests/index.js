@@ -1,5 +1,5 @@
 describe("models/404", function () {
-  const fourOhFour = require("models/404");
+  const fourOhFour = require("..");
 
   global.test.blog();
 

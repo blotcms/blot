@@ -2,9 +2,9 @@ describe("storage/assets", function () {
   global.test.blog();
   global.test.tmp();
 
-  const assets = require("storage/assets");
-  const s3 = require("storage/s3");
-  const config = require("config");
+  const assets = require("../assets");
+  const s3 = require("../s3");
+  const config = require("../../config");
   const fs = require("fs-extra");
   const join = require("path").join;
   const { PutObjectCommand } = require("@aws-sdk/client-s3");
@@ -947,7 +947,7 @@ describe("storage/assets", function () {
 
     it("removes more objects than fit in one delete request", async function () {
       const test = this;
-      const pool = require("storage/util").createPool(16);
+      const pool = require("../util").createPool(16);
 
       await fs.outputFile(join(test.tmp, "tiny.txt"), "x");
 

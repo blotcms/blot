@@ -1,6 +1,6 @@
 describe("replaceFolderLinks folderFile", function () {
-  const folder = require("storage/folder");
-  const contentVersion = require("helper/contentVersion");
+  const folder = require("../../../../storage/folder");
+  const contentVersion = require("../../../../helper/contentVersion");
   const { hashFolderFile } = require("../folderFile");
 
   global.test.blog();
@@ -24,7 +24,7 @@ describe("replaceFolderLinks folderFile", function () {
   });
 
   it("reads the index once for a file at the exact path", async function () {
-    const File = require("models/file");
+    const File = require("../../../../models/file");
 
     await folder.write(this.blog.id, "/images/c.jpg", "see");
     spyOn(File, "get").and.callThrough();
@@ -35,7 +35,7 @@ describe("replaceFolderLinks folderFile", function () {
   });
 
   it("does not read a file over the size cap whose index record has no SHA-1", async function () {
-    const File = require("models/file");
+    const File = require("../../../../models/file");
 
     await folder.write(this.blog.id, "/images/big.mp4", "x");
     await File.set(this.blog.id, "/images/big.mp4", {

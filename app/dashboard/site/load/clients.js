@@ -1,4 +1,4 @@
-const clients = require("clients");
+const clients = require("../../../clients");
 const list = [];
 
 // Build the list of clients for the dashboard

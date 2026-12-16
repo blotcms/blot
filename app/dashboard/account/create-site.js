@@ -1,25 +1,25 @@
 const Express = require("express");
 const CreateBlog = new Express.Router();
-const Blog = require("models/blog");
-const prettyPrice = require("helper/prettyPrice");
-const plans = require("models/plans");
-const config = require("config");
+const Blog = require("../../models/blog");
+const prettyPrice = require("../../helper/prettyPrice");
+const plans = require("../../models/plans");
+const config = require("../../config");
 // The SSL-cert warmup below fetches the new blog's URL, which is a user-set
 // custom domain when one is configured; fetch it in the sandbox.
-const sandboxFetch = require("sandbox/fetch");
-const stripe = require("helper/stripe");
-const User = require("models/user");
-const Template = require("models/template");
-const Email = require("helper/email");
+const sandboxFetch = require("../../sandbox/fetch");
+const stripe = require("../../helper/stripe");
+const User = require("../../models/user");
+const Template = require("../../models/template");
+const Email = require("../../helper/email");
 const ERR = "Could not change your subscription.";
 const updatePayPalSubscription =
-  require("dashboard/webhooks/paypal_webhook").updateSubscription;
+  require("../webhooks/paypal_webhook").updateSubscription;
 
 const randomChars = require("./util/randomChars");
 const handleFromTitle = require("./util/handleFromTitle");
-const validateTitle = require("models/blog/validate/title");
+const validateTitle = require("../../models/blog/validate/title");
 const checkStripeSubscription = require("./util/stripeSubscription");
-const signupSteps = require("dashboard/sign-up/steps");
+const signupSteps = require("../sign-up/steps");
 const cardPayment = require("./util/cardPayment");
 
 // The name of this page's payments in the session (util/cardPayment)
@@ -178,7 +178,7 @@ CreateBlog.route("/")
 
     // Sent here from an import or the sites list to see the bill first:
     // the form posts their import and title again
-    const imports = require("export/imports");
+    const imports = require("../../export/imports");
     const fromImport = imports.validID(req.query.import)
       ? req.query.import
       : null;
@@ -241,7 +241,7 @@ CreateBlog.route("/")
 const IMPORT_AFTER_CREATE_MS = 60 * 60 * 1000;
 
 function rememberImport(req, res, next) {
-  const imports = require("export/imports");
+  const imports = require("../../export/imports");
 
   if (imports.validID(req.body.from_import)) {
     req.session.importAfterCreate = {
@@ -270,11 +270,11 @@ async function restoreImport(req) {
   const id = remembered.id;
 
   try {
-    const record = await require("export/imports").get(req.user.uid, id);
+    const record = await require("../../export/imports").get(req.user.uid, id);
 
     if (!record || record.state !== "ready") return false;
 
-    await require("export/restore/job").start(req.blog.id, {
+    await require("../../export/restore/job").start(req.blog.id, {
       importID: record.id,
       objectKey: record.key,
       uid: req.user.uid,
@@ -319,7 +319,7 @@ function requireAgreedCost(req, res, next) {
   // the page shows it first, keeping the import and title to post again
   if (!req.body.quote) {
     const query = new URLSearchParams();
-    if (require("export/imports").validID(req.body.from_import))
+    if (require("../../export/imports").validID(req.body.from_import))
       query.set("import", req.body.from_import);
     if (typeof req.body.title === "string" && req.body.title.trim())
       query.set("title", req.body.title.trim().slice(0, 200));

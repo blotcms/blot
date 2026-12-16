@@ -1,5 +1,5 @@
 describe("user writes without a callback", function () {
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
   const User = require("../index");
 

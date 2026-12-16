@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../../helper/ensure");
 const augment = require("./augment");
 const backlinksFor = require("./backlinks");
 const eachEntry = require("./eachEntry");

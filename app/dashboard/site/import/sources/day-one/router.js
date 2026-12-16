@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const dayOne = require("./index");
 
 // A journal's photos are in the export, so it can be big: it is uploaded in

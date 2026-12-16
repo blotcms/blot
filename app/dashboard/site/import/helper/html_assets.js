@@ -12,7 +12,7 @@
 // many tags, nested too deeply) rejects with an Error whose message says so, and
 // the stage fails the post, as any bad post does.
 
-const sandbox = require("sandbox");
+const sandbox = require("../../../../sandbox");
 const lifecycle = require("../lifecycle");
 
 async function run(args, html) {

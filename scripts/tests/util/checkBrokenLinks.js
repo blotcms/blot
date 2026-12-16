@@ -1,6 +1,6 @@
 const cheerio = require("cheerio");
 const { resolve, parse } = require("url");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../app/helper/clfdate");
 
 class LinkChecker {
   constructor(fetch, baseUrl, options = {}) {

@@ -5,8 +5,8 @@ describe("PayPal overdue", function () {
   const paypalOverdue = require("../paypalOverdue");
   const extend = require("../extend");
   const key = require("../key");
-  const client = require("models/client");
-  const email = require("helper/email");
+  const client = require("../../client");
+  const email = require("../../../helper/email");
 
   const DAY = 24 * 60 * 60 * 1000;
   const MONTH = subscriptionLifecycle.ONE_MONTH_MS;
@@ -291,7 +291,7 @@ describe("PayPal overdue", function () {
       const locals = email.PAYPAL_OVERDUE.calls.argsFor(0)[1];
       expect(locals.sites).toBe("your site");
       expect(locals.dates.closes).toBe(
-        require("helper/prettyDate")(now - 12 * DAY + MONTH)
+        require("../../../helper/prettyDate")(now - 12 * DAY + MONTH)
       );
     });
 

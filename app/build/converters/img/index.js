@@ -1,13 +1,13 @@
 const fs = require("fs-extra");
 const { extname, dirname, join, basename } = require("path");
-const titlify = require("build/prepare/titlify");
-const ensure = require("helper/ensure");
-const { withLocalHeld } = require("build/converters/folderStat");
-const hash = require("helper/hash");
-const sandbox = require("sandbox");
-const assets = require("storage/assets");
+const titlify = require("../../prepare/titlify");
+const ensure = require("../../../helper/ensure");
+const { withLocalHeld } = require("../folderStat");
+const hash = require("../../../helper/hash");
+const sandbox = require("../../../sandbox");
+const assets = require("../../../storage/assets");
 const exif = require("./exif");
-const Transformer = require("helper/transformer");
+const Transformer = require("../../../helper/transformer");
 
 const EXTENSIONS_TO_CONVERT = [
   ".tif",

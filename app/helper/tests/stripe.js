@@ -1,6 +1,6 @@
 describe("helper/stripe", function () {
-  const config = require("config");
-  const stripe = require("helper/stripe");
+  const config = require("../../config");
+  const stripe = require("../stripe");
 
   // A subscription as API versions since 2025-03-31 return it: the billing
   // period only on its item
@@ -360,7 +360,7 @@ describe("helper/stripe", function () {
   });
 
   describe("priceFor", function () {
-    const plans = require("models/plans");
+    const plans = require("../../models/plans");
 
     afterEach(function () {
       stripe._reset();

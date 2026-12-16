@@ -1,4 +1,4 @@
-const capitalize = require("helper/capitalize");
+const capitalize = require("../../../../helper/capitalize");
 const moment = require("moment");
 
 // One line, whatever an export put in it: a line break in a tag or a title

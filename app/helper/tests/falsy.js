@@ -1,5 +1,5 @@
 describe("falsy", function () {
-  const falsy = require("helper/falsy");
+  const falsy = require("../falsy");
 
   describe("returns true for falsy values", function () {
     it("returns true for undefined", function () {

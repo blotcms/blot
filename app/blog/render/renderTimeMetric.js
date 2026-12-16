@@ -1,6 +1,6 @@
 const { createHistogram } = require("perf_hooks");
-const clfdate = require("helper/clfdate");
-const config = require("config");
+const clfdate = require("../../helper/clfdate");
+const config = require("../../config");
 
 // Tracks how long res.renderView takes to render a customer's page (see
 // middleware.js), so the daily update email can report directional p50, p95
@@ -69,7 +69,7 @@ async function flush() {
   histogram.reset();
 
   const container = config.container || "unknown";
-  const client = require("models/client");
+  const client = require("../../models/client");
 
   try {
     const multi = client.multi();

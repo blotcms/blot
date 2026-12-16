@@ -1,4 +1,4 @@
-const Redirects = require("models/redirects");
+const Redirects = require("../../../models/redirects");
 
 module.exports = async function (req, res, next) {
   try {
