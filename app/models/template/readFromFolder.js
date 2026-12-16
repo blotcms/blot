@@ -1,3 +1,4 @@
+const { isUtf8 } = require("buffer");
 const folder = require("../../storage/folder");
 const basename = require("path").basename;
 const getMetadata = require("./getMetadata");
@@ -103,6 +104,14 @@ module.exports = async function readFromFolder(blogID, dir) {
     try {
       buffer = await folder.read(blogID, dir + "/" + name);
     } catch (err) {
+      continue;
+    }
+
+    // A view is text. Images, fonts and other binary files stay in the
+    // blog's folder and are served as files, because reading their bytes as
+    // UTF-8 would corrupt them. A view saved from one before is dropped.
+    if (buffer.includes(0) || !isUtf8(buffer)) {
+      if (existing.has(name)) await dropView(id, name);
       continue;
     }
 
