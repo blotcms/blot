@@ -16,7 +16,7 @@
 // The store lives under <blogID>/git/ in the storage bucket.
 const path = require("path");
 const { LRUCache } = require("lru-cache");
-const config = require("config");
+const config = require("../../../config");
 const { createCache, createS3Store } = require("../store");
 const counting = require("./counting");
 
@@ -32,7 +32,7 @@ const STORES = 1000;
 // sends is counted (counting.js): a large pack's put is several, and a long
 // list several pages. Specs replace this with _setObjectStore.
 function s3ObjectStore(blogID) {
-  const s3 = require("storage/s3");
+  const s3 = require("../../../storage/s3");
 
   s3.assertConfigured();
 

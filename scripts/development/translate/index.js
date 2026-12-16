@@ -11,16 +11,16 @@ const { execFile } = require("child_process");
 const fs = require("fs-extra");
 const { join } = require("path");
 
-const config = require("config");
-const User = require("models/user");
-const Blog = require("models/blog");
-const Template = require("models/template");
-const client = require("models/client");
+const config = require("../../../app/config");
+const User = require("../../../app/models/user");
+const Blog = require("../../../app/models/blog");
+const Template = require("../../../app/models/template");
+const client = require("../../../app/models/client");
 // The Local client's source directory is where the maintainer and the scripts
 // edit files; the client copies them into the blog's folder
-const sourceDirectory = require("clients/local/source").directory;
-const nsv = require("helper/nsv");
-const determineTemplateFolder = require("models/template/determineTemplateFolder");
+const sourceDirectory = require("../../../app/clients/local/source").directory;
+const nsv = require("../../../app/helper/nsv");
+const determineTemplateFolder = require("../../../app/models/template/determineTemplateFolder");
 
 const { resolve: resolveHandle } = require("./handle");
 

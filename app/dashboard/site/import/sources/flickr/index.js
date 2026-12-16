@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const { posix } = require("path");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
 
 // A Flickr export (Settings → Your Flickr data → Request my Flickr data) is
 // several zips: an account zip of JSON files and one or more data-download-N

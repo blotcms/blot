@@ -1,5 +1,5 @@
 describe("urlNormalizer", function () {
-  const urlNormalizer = require("helper/urlNormalizer");
+  const urlNormalizer = require("../urlNormalizer");
   const is = require("./util/is")(urlNormalizer);
 
   it("works", function () {

@@ -10,7 +10,7 @@
 // file's), so changes.list stays the source that sees everything.
 //
 // The first search only notes what is there; later ones pass on what's new.
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const { placeChanges, blogsOf } = require("./readChanges");
 const rateLimit = require("./rateLimit");
 

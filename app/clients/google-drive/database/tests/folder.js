@@ -1,7 +1,7 @@
 describe("folder module", function () {
-  const folderModule = require("clients/google-drive/database/folder");
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
+  const folderModule = require("../folder");
+  const client = require("../../../../models/client");
+  const prefix = require("../prefix");
 
   let folder;
 

@@ -6,7 +6,7 @@
 // for detected Obsidian vaults, but authors can still opt out via the plugin
 // settings.
 const titlify = require("../../prepare/titlify");
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../../../helper/makeSlug");
 
 async function render($, options = {}) {
   try {

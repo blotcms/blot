@@ -1,4 +1,4 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const makeID = require("./util/makeID");
 const setMetadata = require("./setMetadata");
 

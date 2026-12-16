@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const mustache = require("mustache");
-const config = require("config");
+const config = require("../../app/config");
 const { container } = require("../build/locals");
 
 // Git pushes can be hundreds of MB over a slow connection, so /clients/git/end/

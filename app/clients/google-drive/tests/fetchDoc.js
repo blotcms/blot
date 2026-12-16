@@ -14,7 +14,7 @@ describe("google drive fetchDoc", function () {
     };
     const file = require.resolve("../util/fetchDoc");
     const stubs = {
-      "storage/folder": {
+      "../../../storage/folder": {
         write: async (blogID, path, data) => {
           state.folderWrites = (state.folderWrites || 0) + 1;
           state.files.set(path, data);
@@ -25,11 +25,11 @@ describe("google drive fetchDoc", function () {
           return Buffer.from(state.files.get(path));
         },
       },
-      "storage/assets": {
+      "../../../storage/assets": {
         write: async (blogID, path) => state.written.push(path),
         remove: async (blogID, path) => state.removed.push(path),
       },
-      "helper/clfdate": () => "",
+      "../../../helper/clfdate": () => "",
       "../database": {
         blog: { get: async () => ({ serviceAccountId: "sa" }) },
       },

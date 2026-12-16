@@ -1,5 +1,5 @@
-const client = require("models/client");
-const email = require("helper/email");
+const client = require("../client");
+const email = require("../../helper/email");
 const subscriptionLifecycle = require("./subscriptionLifecycle");
 const deletionDates = require("./deletionDates");
 const key = require("./key");

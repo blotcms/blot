@@ -1,8 +1,8 @@
 describe("blog/lib/staticVersion", function () {
   const crypto = require("crypto");
   const fs = require("fs");
-  const { GLOBAL_STATIC_DIR } = require("blog/lib/staticPaths");
-  const { staticVersion, staticSuffix } = require("blog/lib/staticVersion");
+  const { GLOBAL_STATIC_DIR } = require("../staticPaths");
+  const { staticVersion, staticSuffix } = require("../staticVersion");
 
   const PATH = "/icons/search.svg";
   const VERSION = crypto

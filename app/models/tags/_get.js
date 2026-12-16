@@ -1,6 +1,6 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
-const type = require("helper/type");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
+const type = require("../../helper/type");
 const key = require("./key");
 
 // This is a private method which assumes the tag has been normalized.

@@ -1,6 +1,6 @@
 const odt = require("../index");
 const fs = require("fs-extra");
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 
 // Resolves to { err, result } so specs can assert on failures too
 async function read(blog, path) {

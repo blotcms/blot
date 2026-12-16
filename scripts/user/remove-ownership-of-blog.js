@@ -4,7 +4,7 @@ const blogID = process.argv[3];
 if (!userID) throw new Error("Please pass userID as first argument");
 if (!blogID) throw new Error("Please pass blogID as second argument");
 
-const User = require("models/user");
+const User = require("../../app/models/user");
 
 async function main() {
   const user = await User.getById(userID);

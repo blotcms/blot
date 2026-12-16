@@ -1,9 +1,9 @@
 describe("github disconnect", function () {
-  const database = require("clients/github/database");
-  const hashes = require("clients/github/util/hashes");
-  const disconnect = require("clients/github/disconnect");
-  const Blog = require("models/blog");
-  const redis = require("models/client");
+  const database = require("../database");
+  const hashes = require("../util/hashes");
+  const disconnect = require("../disconnect");
+  const Blog = require("../../../models/blog");
+  const redis = require("../../../models/client");
 
   global.test.blog();
 

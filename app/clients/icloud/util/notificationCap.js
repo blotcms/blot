@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../../models/client");
 
 // Caps how many notification emails are sent for a given key, so a burst of
 // events (e.g. repeated macserver resync requests) can't flood the admin inbox.

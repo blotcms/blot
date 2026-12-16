@@ -1,5 +1,5 @@
 const mustache = require("mustache");
-const config = require("config");
+const config = require("../../app/config");
 const fs = require("fs-extra");
 const path = require("path");
 const child_process = require("child_process");

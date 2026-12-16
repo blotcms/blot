@@ -1,9 +1,9 @@
 describe("sandbox pandoc job", function () {
   const fs = require("fs-extra");
   const path = require("path");
-  const config = require("config");
+  const config = require("../../config");
   const sandbox = require("../");
-  const pandoc = require("build/converters/pandoc");
+  const pandoc = require("../../build/converters/pandoc");
 
   const converters = path.join(__dirname, "../../build/converters");
   const files = path.join(converters, "markdown/tests/examples/files");
@@ -146,7 +146,7 @@ describe("sandbox pandoc job", function () {
     });
 
     it("reports pandoc killed by something other than its timeout", async function () {
-      const alerts = require("sandbox/alerts");
+      const alerts = require("../alerts");
       spyOn(alerts, "jobFailed");
       const run = spyOn(sandbox, "run");
       const error = { code: null, signal: "SIGKILL", ms: 5, stderr: "" };

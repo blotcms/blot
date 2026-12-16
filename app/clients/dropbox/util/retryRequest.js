@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 
 // Retries a single Dropbox API call (e.g. list_folder) that failed with a
 // transient 5xx, 429 or network error, so one blip doesn't abort a whole

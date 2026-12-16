@@ -1,15 +1,15 @@
 const express = require("express");
-const config = require("config");
-const Blog = require("models/blog");
-const User = require("models/user");
-const plans = require("models/plans");
-const transferInvite = require("models/blog/transferInvite");
-const Email = require("helper/email");
-const escapeMarkdown = require("helper/escapeMarkdown");
-const client = require("models/client");
+const config = require("../../config");
+const Blog = require("../../models/blog");
+const User = require("../../models/user");
+const plans = require("../../models/plans");
+const transferInvite = require("../../models/blog/transferInvite");
+const Email = require("../../helper/email");
+const escapeMarkdown = require("../../helper/escapeMarkdown");
+const client = require("../../models/client");
 const billing = require("./create-site").billing;
 const updatePayPalSubscription =
-  require("dashboard/webhooks/paypal_webhook").updateSubscription;
+  require("../webhooks/paypal_webhook").updateSubscription;
 
 // Accepting a site its owner offered (dashboard/site/transfer.js). The link
 // in the offer's email, /sites/transfer/<token>, works signed out: it keeps

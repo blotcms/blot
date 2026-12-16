@@ -1,7 +1,7 @@
 describe("geoip", function () {
   const fs = require("fs-extra");
-  const geoip = require("helper/geoip");
-  const { months } = require("helper/geoip/update");
+  const geoip = require("..");
+  const { months } = require("../update");
 
   afterEach(function () {
     geoip._reset();

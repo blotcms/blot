@@ -1,8 +1,8 @@
 // A site's CDN settings (#3259): the zone that serves it, the host readers
 // use, and the storage zone that holds its pages. setup.js writes them when
 // it makes a site's zone and removes them when it takes it down.
-const config = require("config");
-const client = require("models/client");
+const config = require("../../config");
+const client = require("../../models/client");
 
 const key = (blogID) => `blog:${blogID}:cdnSpike:site`;
 // What a teardown still has to delete, kept until it has

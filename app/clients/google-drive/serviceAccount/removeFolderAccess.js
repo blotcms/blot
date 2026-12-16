@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const createDriveClient = require("./createDriveClient");
 
 // Takes the service account off a folder's sharing, so a folder whose blog

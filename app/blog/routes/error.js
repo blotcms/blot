@@ -1,9 +1,9 @@
-const type = require("helper/type");
-const store404 = require("models/404").set;
-const config = require("config");
+const type = require("../../helper/type");
+const store404 = require("../../models/404").set;
+const config = require("../../config");
 const path = require("path");
-const clfdate = require("helper/clfdate");
-const { redisUnavailableHandler } = require("helper/redisUnavailable");
+const clfdate = require("../../helper/clfdate");
+const { redisUnavailableHandler } = require("../../helper/redisUnavailable");
 const { checkRedirect } = require("../lib/models");
 const { NOT_FOUND_LOCALS } = require("../lib/pageNotFound");
 

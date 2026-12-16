@@ -1,4 +1,4 @@
-const createRedisClient = require("models/redis");
+const createRedisClient = require("../../app/models/redis");
 
 async function redisKeys(pattern, iterator) {
   const client = createRedisClient();

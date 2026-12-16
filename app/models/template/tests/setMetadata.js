@@ -3,9 +3,9 @@ describe("template", function () {
 
   const setMetadata = require("../index").setMetadata;
   const getMetadata = require("../index").getMetadata;
-  const getBlog = (by) => require("models/blog").get(by);
+  const getBlog = (by) => require("../../blog").get(by);
   const setBlog = (blogID, updates) =>
-    require("models/blog").set(blogID, updates);
+    require("../../blog").set(blogID, updates);
 
   it("returns a promise", async function () {
     const direct = require("../index").setMetadata;
@@ -78,7 +78,7 @@ describe("template", function () {
   });
 
   it("never writes a template cache ID it was given or had read", async function () {
-    const client = require("models/client");
+    const client = require("../../client");
     const key = require("../key");
     await client.hSet(key.metadata(this.template.id), "cacheID", "newer");
     await setMetadata(this.template.id, { cacheID: "older" });

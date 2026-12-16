@@ -1,8 +1,8 @@
 const Express = require("express");
 const TemplateEditor = new Express.Router();
-const formJSON = require("helper/formJSON");
-const Template = require("models/template");
-const Blog = require("models/blog");
+const formJSON = require("../../../helper/formJSON");
+const Template = require("../../../models/template");
+const Blog = require("../../../models/blog");
 const archiver = require("archiver");
 const duplicateTemplate = require("./save/duplicate-template");
 const persistTemplateUpdate = require("./save/persist-template-update");
@@ -11,9 +11,10 @@ const removeTemplateAssetsIfUnreferenced =
 const loadFavicon = require("./load/favicon");
 const syntaxHighlighterPreview = require("./syntax-highlighter-preview");
 const previewState = require("./preview-state");
-const clfdate = require("helper/clfdate");
-const makeSlug = require("helper/makeSlug");
-const holdFolderLock = require("models/template/withFolderLock").holdForRequest;
+const clfdate = require("../../../helper/clfdate");
+const makeSlug = require("../../../helper/makeSlug");
+const holdFolderLock =
+  require("../../../models/template/withFolderLock").holdForRequest;
 const photoMaskOptions = require("./load/photo-mask-options");
 const { isAjaxRequest } = require("./save/ajax-response");
 
@@ -512,7 +513,7 @@ TemplateEditor.route("/:templateSlug/rename")
   });
 
 TemplateEditor.route("/:templateSlug/links")
-  .get(require("dashboard/site/load/menu"), function (req, res) {
+  .get(require("../load/menu"), function (req, res) {
     res.locals.title = `Links - ${req.template.displayName}`;
     res.locals.selected = { ...res.locals.selected, settings: "selected" };
     res.render("dashboard/template/links");

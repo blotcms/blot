@@ -1,7 +1,7 @@
 const database = require("./database");
-const health = require("clients/health");
+const health = require("../health");
 const { issueFromAccount } = require("./util/classifyError");
-const folderLock = require("sync/lock");
+const folderLock = require("../../sync/lock");
 
 module.exports = async function getHealth(blogID) {
   const account = await database.get(blogID);

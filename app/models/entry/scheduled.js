@@ -1,6 +1,6 @@
-const ensure = require("helper/ensure");
-const alarm = require("helper/alarm");
-const clfdate = require("helper/clfdate");
+const ensure = require("../../helper/ensure");
+const alarm = require("../../helper/alarm");
+const clfdate = require("../../helper/clfdate");
 const model = require("./model");
 
 // Publishes future-dated entries. Each scheduled entry has an alarm in Redis
@@ -34,7 +34,7 @@ function setEntry(blogID, path) {
 }
 
 function bumpCacheID(blogID) {
-  const Blog = require("models/blog");
+  const Blog = require("../blog");
   return Blog.bumpCacheID(blogID);
 }
 
@@ -120,8 +120,8 @@ async function addToSchedule(blogID, entry) {
 // missing or different alarms. Resolves to counts; a blog that fails is
 // logged and counted, and the rest carry on.
 async function reconcile() {
-  const Blog = require("models/blog");
-  const Entries = require("models/entries");
+  const Blog = require("../blog");
+  const Entries = require("../entries");
   const Entry = require("./index");
 
   const blogIDs = await Blog.getAllIDs();

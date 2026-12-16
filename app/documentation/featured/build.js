@@ -6,14 +6,14 @@
 
 const THUMBNAIL_SIZE = 96;
 const JPEG_QUALITY = 100;
-const { toUnicode } = require("helper/punycode");
+const { toUnicode } = require("../../helper/punycode");
 
 const sharp = require("sharp");
 const fs = require("fs-extra");
 const { parse } = require("url");
 const { join } = require("path");
 
-const config = require("config");
+const config = require("../../config");
 const avatarDirectory = __dirname + "/avatars";
 const outputDirectory = join(__dirname, "../../views/images/featured");
 const verifySiteIsOnline = require("./verifySiteIsOnline");

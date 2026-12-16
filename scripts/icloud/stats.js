@@ -1,5 +1,5 @@
-const database = require("clients/icloud/database");
-const statistics = require("clients/icloud/statistics");
+const database = require("../../app/clients/icloud/database");
+const statistics = require("../../app/clients/icloud/statistics");
 
 const main = async () => {
   const blogIDs = await database.list();

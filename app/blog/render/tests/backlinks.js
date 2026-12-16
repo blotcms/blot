@@ -1,5 +1,5 @@
 describe("backlinks", function () {
-  const Entry = require("models/entry");
+  const Entry = require("../../../models/entry");
   const backlinksFor = require("../load/backlinks");
   const { createBacklinks, isNeeded } = backlinksFor;
 

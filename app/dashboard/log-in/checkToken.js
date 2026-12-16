@@ -1,9 +1,9 @@
-const User = require("models/user");
+const User = require("../../models/user");
 const completeLogin = require("./completeLogin");
 const pendingTotp = require("./pendingTotp");
-const closedAccount = require("dashboard/util/closed-account");
+const closedAccount = require("../util/closed-account");
 const LogInError = require("./logInError");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 
 // The purpose of this function is to check to see if the
 // user has requested the log in page with a one-time access

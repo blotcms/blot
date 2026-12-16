@@ -1,5 +1,5 @@
 const { docs, auth: googleAuth } = require("@googleapis/docs");
-const config = require("config");
+const config = require("../../../config");
 const cachedAuth = require("./cachedAuth");
 
 module.exports = async (serviceAccountId) => {

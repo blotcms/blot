@@ -1,7 +1,7 @@
 // The page is fetched and parsed in the sandbox (sandbox/fetch, kind "html",
 // extraction "og-video"): Node never parses what bandcamp's server sent.
-const sandboxFetch = require("sandbox/fetch");
-const client = require("models/client");
+const sandboxFetch = require("../../../sandbox/fetch");
+const client = require("../../../models/client");
 
 const ERROR_MESSAGE = "Could not retrieve song properties";
 

@@ -7,10 +7,10 @@ describe("PayPal capture", function () {
   const providerCheck = require("../providerCheck");
   const subscriptionLifecycle = require("../subscriptionLifecycle");
   const key = require("../key");
-  const client = require("models/client");
-  const paypalAPI = require("helper/paypal");
-  const email = require("helper/email");
-  const config = require("config");
+  const client = require("../../client");
+  const paypalAPI = require("../../../helper/paypal");
+  const email = require("../../../helper/email");
+  const config = require("../../../config");
 
   const DAY = 24 * 60 * 60 * 1000;
   const MONTH = subscriptionLifecycle.ONE_MONTH_MS;

@@ -1,7 +1,7 @@
 describe("Drive disconnect seizes the folder lock", function () {
-  const sync = require("sync");
-  const lock = require("sync/lock");
-  const client = require("models/client");
+  const sync = require("../../../sync");
+  const lock = require("../../../sync/lock");
+  const client = require("../../../models/client");
   const database = require("../database");
   const disconnect = require("../disconnect");
 

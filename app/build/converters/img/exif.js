@@ -1,7 +1,7 @@
 // exif.js — exiftool-backed, path-based
 
 const fs = require("node:fs/promises");
-const sandbox = require("sandbox");
+const sandbox = require("../../../sandbox");
 const markdown = require("./markdown");
 
 const BASIC_WHITELIST = [

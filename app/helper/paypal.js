@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../config");
 
 const TIMEOUT_MS = 15000;
 

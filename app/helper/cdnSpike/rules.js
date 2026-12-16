@@ -2,7 +2,7 @@
 // change with the code that switches them. ensure() adds any that are
 // missing and updates any that differ, matching rules by name; whether a
 // rule is on is left to the run, except for rules that are always on.
-const config = require("config");
+const config = require("../../config");
 const api = require("./api");
 
 // Action and trigger types, from the CDN API's schema

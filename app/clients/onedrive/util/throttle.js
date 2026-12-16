@@ -1,4 +1,4 @@
-const redis = require("models/client");
+const redis = require("../../../models/client");
 
 // Graph throttles with 429, or 503 with Retry-After, and wants every request
 // for the account held back until Retry-After has passed: an app that keeps

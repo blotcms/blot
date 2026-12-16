@@ -114,7 +114,7 @@ describe("contentVersion", function () {
   });
 
   describe("fromFolder", function () {
-    const folder = require("storage/folder");
+    const folder = require("../../storage/folder");
 
     global.test.blog();
 

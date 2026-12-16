@@ -1,8 +1,8 @@
 const { eachSeries } = require("./callbacks");
-const type = require("helper/type");
+const type = require("../../../app/helper/type");
 const CheckEntry = require("./checkEntry");
-const sync = require("sync");
-const storage = require("storage/folder");
+const sync = require("../../../app/sync");
+const storage = require("../../../app/storage/folder");
 
 module.exports = function SyncAndCheck(blogID) {
   return (files, entries, callback) => {

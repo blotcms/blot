@@ -11,7 +11,7 @@ describe("bandcamp embeds", function () {
       <body></body>
     </html>`;
 
-  const client = require("models/client");
+  const client = require("../../../../models/client");
 
   const clearCache = async () => {
     const keys = await client.keys("cache:bandcamp:*");

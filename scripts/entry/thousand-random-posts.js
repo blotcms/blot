@@ -1,6 +1,6 @@
 const each = require("../each/entry");
-const folder = require("storage/folder");
-const TMP = require("helper/tempDir")() + "/thousand";
+const folder = require("../../app/storage/folder");
+const TMP = require("../../app/helper/tempDir")() + "/thousand";
 const fs = require("fs-extra");
 const join = require("path").join;
 

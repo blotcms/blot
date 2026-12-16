@@ -1,7 +1,7 @@
 const url = require("url");
 const querystring = require("querystring");
-const eachElConcurrent = require("build/plugins/eachElConcurrent");
-const { report } = require("build/flags");
+const eachElConcurrent = require("../eachElConcurrent");
+const { report } = require("../../flags");
 
 const soundcloud = require("./soundcloud");
 

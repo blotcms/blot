@@ -2,7 +2,7 @@ describe("entry.get", function () {
   require("./setup")();
 
   const get = require("../get");
-  const redis = require("models/client");
+  const redis = require("../../client");
 
   const original = get.BATCH_SIZE;
   const paths = ["/a.txt", "/b.txt", "/c.txt", "/d.txt", "/e.txt"];

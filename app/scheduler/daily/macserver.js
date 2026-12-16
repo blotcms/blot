@@ -12,7 +12,7 @@
 // iCloud figure under its warning threshold is bold, as are host memory under
 // HOST_RAM_WARNING and a macserver that can't be reached. This never fails the
 // rest of the email.
-const config = require("config");
+const config = require("../../config");
 const trend = require("./trend");
 
 // JSON [{ time, used }] of the daily runs, used being the root disk's bytes
@@ -98,7 +98,7 @@ function line(stats, { history = [], now = Date.now() } = {}) {
 }
 
 async function fetchStats() {
-  const fetch = require("clients/icloud/util/rateLimitedFetchWithRetriesAndTimeout");
+  const fetch = require("../../clients/icloud/util/rateLimitedFetchWithRetriesAndTimeout");
   const body = await fetch(config.icloud.server_address + "/stats", {
     readBody: true,
     headers: { Authorization: config.icloud.secret },
@@ -129,7 +129,7 @@ async function main(deps = {}) {
 
   try {
     const now = deps.now || Date.now();
-    const client = deps.client || require("models/client");
+    const client = deps.client || require("../../models/client");
     const history = trend.parse(await client.sendCommand(["GET", HISTORY_KEY]));
     const view = { macserver: line(stats, { history, now }) };
 

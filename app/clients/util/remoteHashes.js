@@ -1,5 +1,5 @@
 const { RESP_TYPES } = require("redis");
-const client = require("models/client");
+const client = require("../../models/client");
 
 // A client's remote hash of the files in a blog's folder (Dropbox's
 // content_hash, Google Drive's md5Checksum), so a walk comparing the folder

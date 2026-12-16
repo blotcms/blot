@@ -1,6 +1,6 @@
-const lock = require("helper/lock");
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
+const lock = require("../../helper/lock");
+const client = require("../../models/client");
+const clfdate = require("../../helper/clfdate");
 
 const FIFTEEN_MINUTES_IN_MS = 15 * 60 * 1000;
 

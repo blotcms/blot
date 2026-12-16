@@ -7,7 +7,7 @@
 const fetch = require("node-fetch");
 
 // The same version as the app's client (app/helper/stripe.js)
-const { API_VERSION } = require("helper/stripe");
+const { API_VERSION } = require("../../../app/helper/stripe");
 const API_BASE = "https://api.stripe.com/v1";
 
 // Stripe's form encoding: { a: { b: 1 }, c: [x] } -> a[b]=1&c[0]=x

@@ -2,8 +2,8 @@
 // Usage: node scripts/google-drive/resync.js [blog-identifier]
 
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
-const resetFromDrive = require("clients/google-drive/sync/resetFromDrive");
-const establishSyncLock = require("sync/establishSyncLock");
+const resetFromDrive = require("../../app/clients/google-drive/sync/resetFromDrive");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
 
 let totalGoogleDriveBlogs = 0;
 let successfulResyncs = 0;

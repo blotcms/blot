@@ -2,8 +2,8 @@ const fs = require("fs-extra");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
-const config = require("config");
-const build = require("documentation/build");
+const config = require("../../config");
+const build = require("../build");
 
 describe("Blot's documentation'", function () {
   global.test.site();

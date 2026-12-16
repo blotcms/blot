@@ -1,5 +1,5 @@
 describe("capitalize", function () {
-  const capitalize = require("helper/capitalize");
+  const capitalize = require("../capitalize");
 
   it("capitalizes the first letter of a string", function () {
     expect(capitalize("hello")).toBe("Hello");

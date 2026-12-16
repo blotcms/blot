@@ -1,15 +1,15 @@
 const fs = require("fs-extra");
-const client = require("models/client");
-const Blog = require("models/blog");
-const Entry = require("models/entry");
-const File = require("models/file");
-const Template = require("models/template");
-const Redirects = require("models/redirects");
-const notFoundKey = require("models/404/key");
-const templateKey = require("models/template/key");
-const assets = require("storage/assets");
-const blogFolder = require("clients/folder");
-const sync = require("sync");
+const client = require("../../models/client");
+const Blog = require("../../models/blog");
+const Entry = require("../../models/entry");
+const File = require("../../models/file");
+const Template = require("../../models/template");
+const Redirects = require("../../models/redirects");
+const notFoundKey = require("../../models/404/key");
+const templateKey = require("../../models/template/key");
+const assets = require("../../storage/assets");
+const blogFolder = require("../../clients/folder");
+const sync = require("../../sync");
 const { Archive } = require("./archive");
 const source = require("./source");
 

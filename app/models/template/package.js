@@ -1,5 +1,5 @@
 const setMetadata = require("./setMetadata");
-const type = require("helper/type");
+const type = require("../../helper/type");
 
 module.exports = {
   generate: function (blogID, metadata, views) {

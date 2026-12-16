@@ -1,7 +1,7 @@
 const Express = require("express");
-const dashboard = require("dashboard");
-const documentation = require("documentation");
-const readOnly = require("helper/readOnly");
+const dashboard = require("../dashboard");
+const documentation = require("../documentation");
+const readOnly = require("../helper/readOnly");
 const configureViews = require("./views");
 
 const site = Express();
@@ -75,17 +75,17 @@ site.use(
 site.use("/sites", dashboard);
 
 // The client requests handler
-site.use("/clients", require("clients/routes"));
+site.use("/clients", require("../clients/routes"));
 
 // The stripe webhook handler
-site.use("/stripe-webhook", require("dashboard/webhooks/stripe_webhook"));
+site.use("/stripe-webhook", require("../dashboard/webhooks/stripe_webhook"));
 
-site.use("/paypal-webhook", require("dashboard/webhooks/paypal_webhook"));
+site.use("/paypal-webhook", require("../dashboard/webhooks/paypal_webhook"));
 
 // The currency to suggest for this visitor's country (helper/geoip), which
 // the public footer's script asks for (partials/local-prices.html). Never
 // cached: it depends on the address asking.
-const currency = require("dashboard/sign-up/currency");
+const currency = require("../dashboard/sign-up/currency");
 site.get("/currency", (req, res, next) => {
   // Only this spelling: the proxy bypasses its cache for /currency alone
   // (proxy/config/blot-site.conf), and Express would otherwise answer

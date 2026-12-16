@@ -6,7 +6,7 @@
 describe("git client sync: history", function () {
   require("./setup")({ clone: false, client: true });
 
-  const Entry = require("models/entry");
+  const Entry = require("../../../models/entry");
   const helpers = require("./setup/helpers");
   const folder = require("./setup/folder");
 

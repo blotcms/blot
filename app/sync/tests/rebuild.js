@@ -88,7 +88,7 @@ describe("rebuild", function () {
     expect(rebuiltEntry.thumbnail).toEqual(entry.thumbnail);
     for (const size of Object.keys(rebuiltEntry.thumbnail))
       expect(
-        await require("storage/assets").exists(
+        await require("../../storage/assets").exists(
           this.blog.id,
           rebuiltEntry.thumbnail[size].path
         )
@@ -126,7 +126,7 @@ describe("rebuild", function () {
   }, 60000);
 
   it("keeps a folder post aggregate through a full rebuild", async function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
     const getEntry = (id) => Entry.get(this.blog.id, id);
 
     await this.blog.write({ path: "/essay+/01 intro.md", content: "# Intro" });
@@ -165,7 +165,7 @@ describe("rebuild", function () {
   });
 
   it("drops a folder post aggregate when its + folder is emptied before a rebuild", async function () {
-    const Entry = require("models/entry");
+    const Entry = require("../../models/entry");
     const getEntry = (id) => Entry.get(this.blog.id, id);
 
     await this.blog.write({ path: "/essay+/01 intro.md", content: "# Intro" });

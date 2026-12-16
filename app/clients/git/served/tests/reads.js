@@ -1,13 +1,13 @@
 describe("git store: reads", function () {
   // A blog on the git client with a clone, a memory store per blog, and the
   // store's log lines kept
-  require("clients/git/tests/setup")({
+  require("../../tests/setup")({
     clone: false,
     client: true,
     lines: true,
   });
 
-  const Client = require("clients/git/tests/setup/client");
+  const Client = require("../../tests/setup/client");
   const http = require("http");
   const path = require("path");
 
@@ -83,8 +83,8 @@ describe("git store: reads", function () {
 
   // Leaves the blog with an empty store
   function emptyStore(ctx) {
-    ctx.stores[ctx.blog.id] = require("clients/git/store").createMemoryStore();
-    require("clients/git/served/context")._reset();
+    ctx.stores[ctx.blog.id] = require("../../store").createMemoryStore();
+    require("../context")._reset();
   }
 
   it("serves the advertisements, clones and fetches from the store", async function () {
@@ -288,7 +288,7 @@ describe("git store: reads", function () {
   });
 
   it("tells a shallow request from a filter and anything else", function () {
-    const { refusalReason } = require("clients/git/served/reads");
+    const { refusalReason } = require("../reads");
     const want = pktLine("want " + "a".repeat(40) + "\n");
 
     expect(

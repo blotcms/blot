@@ -1,6 +1,6 @@
 const Express = require("express");
 const developers = new Express.Router();
-const makeSlug = require("helper/makeSlug");
+const makeSlug = require("../helper/makeSlug");
 const { marked } = require("marked");
 
 developers.use(function (req, res, next) {

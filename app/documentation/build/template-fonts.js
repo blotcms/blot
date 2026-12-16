@@ -1,5 +1,5 @@
-const FONTS = require("blog/static/fonts");
-const specimen = require("blog/static/fonts/specimen");
+const FONTS = require("../../blog/static/fonts");
+const specimen = require("../../blog/static/fonts/specimen");
 
 // The fonts a template's page offers to try on its demo (templates/
 // template.html, js/template-customise.js), in place of the template

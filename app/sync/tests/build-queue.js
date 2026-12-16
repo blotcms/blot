@@ -4,8 +4,8 @@
 describe("build queue", function () {
   const buildQueue = require("../buildQueue");
   const folderLock = require("../lock");
-  const client = require("models/client");
-  const Entry = require("models/entry");
+  const client = require("../../models/client");
+  const Entry = require("../../models/entry");
 
   global.test.timeout(60 * 1000);
   global.test.blog();
@@ -128,7 +128,7 @@ describe("build queue", function () {
 
   it("starts nothing more once the process is draining for a deploy", async function () {
     const blogID = this.blog.id;
-    const drain = require("helper/drain");
+    const drain = require("../../helper/drain");
     const paths = Array.from({ length: 10 }, (_, i) => "/f" + i + ".txt");
     let draining = false;
     spyOn(drain, "isDraining").and.callFake(() => draining);
@@ -212,7 +212,7 @@ describe("build queue", function () {
     });
 
     it("stops waiting for a build once the process is draining", async function () {
-      const drain = require("helper/drain");
+      const drain = require("../../helper/drain");
       const blogID = this.blog.id;
       const paths = Array.from({ length: 8 }, (_, i) => "/f" + i + ".txt");
       let draining = false;

@@ -1,7 +1,7 @@
 const crypto = require("crypto");
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const client = require("../models/client");
+const clfdate = require("./clfdate");
+const { isRedisUnavailableError } = require("./redisUnavailable");
 
 // Alarms held in Redis that any process can claim: an alarm is set for a
 // time, can be reset or cancelled, and fires in whichever of any number of

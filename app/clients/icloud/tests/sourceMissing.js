@@ -1,5 +1,5 @@
-const database = require("clients/icloud/database");
-const { BLOG_DIRECTORY_DELETED } = require("clients/icloud/error");
+const database = require("../database");
+const { BLOG_DIRECTORY_DELETED } = require("../error");
 
 describe("iCloud write and remove while the folder is missing", function () {
   global.test.blog();

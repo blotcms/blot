@@ -1,7 +1,7 @@
 describe("storage/s3 uploadStream", function () {
   const crypto = require("crypto");
   const { Readable } = require("stream");
-  const s3 = require("storage/s3");
+  const s3 = require("../s3");
   const useBucket = require("./minio");
 
   useBucket();

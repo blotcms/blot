@@ -1,7 +1,7 @@
 describe("template", function () {
-  const getViewsByURLs = require("models/template").getViewsByURLs;
+  const getViewsByURLs = require("..").getViewsByURLs;
 
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
 
   require("./setup")({ createTemplate: true });

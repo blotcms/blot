@@ -2,9 +2,12 @@ const fs = require("fs-extra");
 const os = require("os");
 const { join } = require("path");
 const { v4: uuid } = require("uuid");
-const sandbox = require("sandbox");
-const { normalizeShape } = require("sandbox/jobs/image-mask");
-const { parseCrop, orientedDimensions } = require("sandbox/jobs/crop");
+const sandbox = require("../../../../sandbox");
+const { normalizeShape } = require("../../../../sandbox/jobs/image-mask");
+const {
+  parseCrop,
+  orientedDimensions,
+} = require("../../../../sandbox/jobs/crop");
 
 const ICO_SIZES = [16, 32, 48];
 const PNG_SIZES = { png16: 16, png32: 32, appleTouch: 180 };

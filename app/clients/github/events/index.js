@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 
 // Hands each webhook delivery from GitHub to the handler for its event, once
 // routes/site.js has checked its signature and answered GitHub. One handler

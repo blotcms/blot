@@ -57,7 +57,7 @@ describe("entry.search", function () {
   });
 
   it("matches the decoded file name of a baked folder link, not its prefix", async function () {
-    const folder = require("storage/folder");
+    const folder = require("../../../storage/folder");
     const path = "/post.txt";
 
     await folder.write(this.blog.id, "/Café pic.jpg", "image");

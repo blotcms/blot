@@ -3,8 +3,8 @@
 // subscription without asking for the address or sending an email first.
 // The token is the only thing in the link: no address reaches a URL.
 const crypto = require("crypto");
-const config = require("config");
-const client = require("models/client");
+const config = require("../config");
+const client = require("../models/client");
 
 const LIST = "newsletter:list";
 // address → token and token → address

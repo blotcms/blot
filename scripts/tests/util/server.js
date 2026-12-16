@@ -1,5 +1,5 @@
 const Express = require("express");
-const trace = require("helper/trace");
+const trace = require("../../../app/helper/trace");
 const checkBrokenLinks = require("./checkBrokenLinks");
 
 module.exports = function (router) {
@@ -28,7 +28,7 @@ module.exports = function (router) {
     });
 
     app.use(trace.init);
-    app.use(require("request-logger"));
+    app.use(require("../../../app/request-logger"));
     app.set("trust proxy", true);
     app.disable("x-powered-by");
     app.set("etag", false);

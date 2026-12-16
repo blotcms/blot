@@ -1,7 +1,7 @@
-const config = require("config");
+const config = require("../../../../config");
 const fetch = require("node-fetch");
 const { Dropbox } = require("dropbox");
-const database = require("clients/dropbox/database");
+const database = require("../../database");
 
 // When a blog that already has a Dropbox account authorizes again (e.g.
 // switching between app folder and full Dropbox permission), Dropbox issues

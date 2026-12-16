@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 
 // The local path of a file in the blog folder, for tools which read from a
 // path (md5, stat), or null if there is no such file. Anything other than a

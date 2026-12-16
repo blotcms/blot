@@ -1,5 +1,5 @@
 describe("plans", function () {
-  const config = require("config");
+  const config = require("../../../config");
   const plans = require("../index");
   const prices = require("../../../../config/billing/prices");
 

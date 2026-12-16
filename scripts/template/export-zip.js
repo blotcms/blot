@@ -9,9 +9,9 @@
 
 const archiver = require("archiver");
 // Blog.get rather than scripts/get/blog, which mints a dashboard login token
-const Blog = require("models/blog");
-const Template = require("models/template");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const Blog = require("../../app/models/blog");
+const Template = require("../../app/models/template");
+const shouldIgnoreFile = require("../../app/clients/util/shouldIgnoreFile");
 
 const LOCAL_EDITING_EXIT_CODE = 3;
 

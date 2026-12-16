@@ -1,6 +1,6 @@
 describe("build multiple", function () {
   const build = require("../index");
-  const folder = require("storage/folder");
+  const folder = require("../../storage/folder");
   const path = require("path");
 
   global.test.blog();

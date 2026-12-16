@@ -1,13 +1,11 @@
 describe("dropbox setup abort", function () {
-  const setupPath = require.resolve("clients/dropbox/routes/setup");
-  const syncPath = require.resolve("sync");
-  const getAccountPath =
-    require.resolve("clients/dropbox/routes/setup/getAccount");
-  const createFolderPath =
-    require.resolve("clients/dropbox/routes/setup/createFolder");
-  const resetPath = require.resolve("clients/dropbox/sync/reset-from-blot");
-  const resetToBlotPath = require.resolve("clients/dropbox/sync/reset-to-blot");
-  const databasePath = require.resolve("clients/dropbox/database");
+  const setupPath = require.resolve("../routes/setup");
+  const syncPath = require.resolve("../../../sync");
+  const getAccountPath = require.resolve("../routes/setup/getAccount");
+  const createFolderPath = require.resolve("../routes/setup/createFolder");
+  const resetPath = require.resolve("../sync/reset-from-blot");
+  const resetToBlotPath = require.resolve("../sync/reset-to-blot");
+  const databasePath = require.resolve("../database");
   const paths = [
     setupPath,
     syncPath,
@@ -69,7 +67,7 @@ describe("dropbox setup abort", function () {
       },
     };
     delete require.cache[setupPath];
-    return require("clients/dropbox/routes/setup");
+    return require("../routes/setup");
   }
 
   it("finishes and clears the session", async function () {

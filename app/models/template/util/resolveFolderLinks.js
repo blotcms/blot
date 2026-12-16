@@ -1,7 +1,7 @@
 const { posix } = require("path");
 const mime = require("mime-types");
 const Mustache = require("mustache");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+const BLOT_CDN_TOKEN = require("../../../blog/render/replaceFolderLinks/cdnToken");
 const {
   htmlExtRegex,
   fileExtRegex,
@@ -9,7 +9,7 @@ const {
   stripOwnHost,
   pathPartOf,
   isSafeCdnTarget,
-} = require("blog/render/replaceFolderLinks/shared");
+} = require("../../../blog/render/replaceFolderLinks/shared");
 
 // Template views can't be baked per blog at build time the way entries are
 // (app/build/plugins/folderAssets). Instead, when a blog's own template view

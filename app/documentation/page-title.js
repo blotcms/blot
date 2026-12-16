@@ -20,7 +20,7 @@ const TITLE = /<title>[\s\S]*?<\/title>/;
 const OG_TITLE =
   /(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*(")/g;
 
-const config = require("config");
+const config = require("../config");
 const absolute = (path) => config.protocol + config.host + path;
 
 const escape = (text) =>

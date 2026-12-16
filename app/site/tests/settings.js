@@ -1,5 +1,5 @@
 describe("Blot dashboard settings", function () {
-  const folder = require("storage/folder");
+  const folder = require("../../storage/folder");
   const browser = require("./util/browser");
 
   // Removing a local-client blog waits for the watcher sync's folder lock.

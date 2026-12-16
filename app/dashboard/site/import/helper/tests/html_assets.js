@@ -1,8 +1,8 @@
 describe("import stages' use of the parse-html job", function () {
   const cheerio = require("cheerio");
   const fs = require("fs-extra");
-  const sandbox = require("sandbox");
-  const sandboxFetch = require("sandbox/fetch");
+  const sandbox = require("../../../../../sandbox");
+  const sandboxFetch = require("../../../../../sandbox/fetch");
   const downloadImages = require("../download_images");
   const downloadPdfs = require("../download_pdfs");
   const downloadAudio = require("../download_audio");

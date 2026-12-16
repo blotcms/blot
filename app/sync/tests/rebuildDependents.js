@@ -1,8 +1,8 @@
 describe("rebuildDependents", function () {
   const rebuildDependents = require("../update/rebuildDependents");
-  const Blog = require("models/blog");
-  const Entry = require("models/entry");
-  const client = require("models/client");
+  const Blog = require("../../models/blog");
+  const Entry = require("../../models/entry");
+  const client = require("../../models/client");
 
   it("uses sMembers and rejects with redis errors", async function () {
     spyOn(Blog, "get").and.callFake(async function () {

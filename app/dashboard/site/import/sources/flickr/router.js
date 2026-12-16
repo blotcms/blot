@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const flickr = require("./index");
 
 // Flickr's export is an account zip and several zips of photos, so the zips

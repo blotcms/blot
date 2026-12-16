@@ -1,7 +1,7 @@
-const arrayify = require("helper/arrayify");
+const arrayify = require("../../../helper/arrayify");
 const previewHost = "https://preview-of";
-const config = require("config");
-const Template = require("models/template");
+const config = require("../../../config");
+const Template = require("../../../models/template");
 const screenshots = require("./screenshots");
 
 // Adds the URLs and labels the dashboard shows for a template

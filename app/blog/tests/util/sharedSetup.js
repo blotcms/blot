@@ -1,10 +1,10 @@
 module.exports = function setup(options = {}) {
-  const templates = require("templates");
+  const templates = require("../../../templates");
   const blog = require("../../index");
   const cdn = require("../../../cdn");
   const express = require("express");
-  const sync = require("sync");
-  const config = require("config");
+  const sync = require("../../../sync");
+  const config = require("../../../config");
 
   const blogCount = Math.max(1, Number(options.blogs) || 1);
   const skipTeardown = options.skipTeardown === true;

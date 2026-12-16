@@ -22,8 +22,8 @@
 // This does not touch Perma-Cache (Bunny): that part of the weekly run
 // purges what the deleted files leave behind.
 
-const Blog = require("models/blog");
-const generated = require("storage/sweep/generated");
+const Blog = require("../../app/models/blog");
+const generated = require("../../app/storage/sweep/generated");
 
 const blogID = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
 const all = process.argv.includes("--all");

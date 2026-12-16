@@ -1,7 +1,7 @@
 // The large, render-only entry fields (html, body, ...) a cached read can
 // leave out when its caller doesn't need them: see models/template/util/
 // projectableEntryFields for why only these.
-const HEAVY_FIELDS = require("models/template/util/projectableEntryFields");
+const HEAVY_FIELDS = require("../template/util/projectableEntryFields");
 
 // options.keep (a list of field names, or undefined for all of them) as the
 // heavy fields to keep, in HEAVY_FIELDS order

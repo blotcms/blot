@@ -1,14 +1,16 @@
 describe("cdn/purgeQueue", function () {
   global.test.blog();
 
-  const config = require("config");
-  const client = require("models/client");
-  const folder = require("storage/folder");
-  const contentVersion = require("helper/contentVersion");
-  const { folderCdnPath } = require("blog/render/replaceFolderLinks/shared");
+  const config = require("../../config");
+  const client = require("../../models/client");
+  const folder = require("../folder");
+  const contentVersion = require("../../helper/contentVersion");
+  const {
+    folderCdnPath,
+  } = require("../../blog/render/replaceFolderLinks/shared");
 
-  const purgePath = require.resolve("helper/purgeCdnUrls");
-  const queuePath = require.resolve("cdn/purgeQueue");
+  const purgePath = require.resolve("../../helper/purgeCdnUrls");
+  const queuePath = require.resolve("../../cdn/purgeQueue");
   const originalEnvironment = config.environment;
   const originalSecret = config.bunny.secret;
 
@@ -72,7 +74,7 @@ describe("cdn/purgeQueue", function () {
     const blogID = this.blog.id;
 
     await folder.write(blogID, "/a.txt", "one");
-    const before = await require("models/file").get(blogID, "/a.txt");
+    const before = await require("../../models/file").get(blogID, "/a.txt");
     const version = contentVersion.fromFolderRecord(before);
 
     await folder.write(blogID, "/a.txt", "two");
@@ -133,7 +135,7 @@ describe("cdn/purgeQueue", function () {
   });
 
   it("removes a deleted blog's Perma-Cache directory", async function () {
-    const permaCache = require("storage/sweep/permaCache");
+    const permaCache = require("../sweep/permaCache");
     spyOn(permaCache, "removeBlog").and.returnValue(Promise.resolve(true));
     await purgeQueue.blog("blog_abc");
 

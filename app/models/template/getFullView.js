@@ -1,12 +1,12 @@
 const getView = require("./getView");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const getPartials = require("./getPartials");
 const parseTemplate = require("./parseTemplate");
 const mergeRetrieve = require("./util/mergeRetrieve");
 const hardenProjectedRetrieve = require("./util/hardenProjectedRetrieve");
 const referencedIdentifiers = require("./util/referencedIdentifiers");
 const { wrapFolderLinks } = require("./util/resolveFolderLinks");
-const blogHosts = require("blog/lib/blogHosts");
+const blogHosts = require("../../blog/lib/blogHosts");
 const mime = require("mime-types");
 const isReadme = require("./util/isReadme");
 
@@ -119,7 +119,7 @@ async function folderLinkOptions(blogID, templateID) {
   if (templateID.indexOf(blogID + ":") !== 0) return null;
 
   // Required here to avoid a dependency loop
-  const Blog = require("models/blog");
+  const Blog = require("../blog");
 
   const blog = await Blog.get({ id: blogID });
 

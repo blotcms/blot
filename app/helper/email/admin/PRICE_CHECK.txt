@@ -15,4 +15,4 @@ At the European Central Bank's reference rates of {{date}}, less PayPal's {{feeP
 
 - Each suggestion is the next round price that clears {{usdPrice}} by {{headroomPercent}}% after the fee. Set it as `monthly` for the currency in `config/billing/prices.js` (the yearly price is twelve times it).
 - Then run `scripts/billing/stripe.js --apply --live`, which creates new Stripe Prices and moves the lookup keys to them, and `scripts/billing/paypal.js --apply --live` after clearing the currency's live PayPal plan ids, and paste the new ids it prints. Existing subscribers keep the price they pay; only new sign-ups get the new one.
-- Print the check for every currency: `NODE_PATH=app node app/scheduler/check-prices.js --all`
+- Print the check for every currency: `node app/scheduler/check-prices.js --all`

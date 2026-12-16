@@ -1,6 +1,6 @@
-const redis = require("models/client");
-const hash = require("helper/hash");
-const purgeQueue = require("cdn/purgeQueue");
+const redis = require("../models/client");
+const hash = require("./hash");
+const purgeQueue = require("../cdn/purgeQueue");
 
 const KEY = "cdn:purged-on-boot";
 

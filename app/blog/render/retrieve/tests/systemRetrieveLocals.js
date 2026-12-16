@@ -1,6 +1,6 @@
 describe("system retrieve locals", function () {
-  const parseTemplate = require("models/template/parseTemplate");
-  const dictionary = require("blog/render/retrieve").dictionary;
+  const parseTemplate = require("../../../../models/template/parseTemplate");
+  const dictionary = require("..").dictionary;
 
   it("recognises every name blot can actually fetch", function () {
     const missing = Object.keys(dictionary).filter(function (name) {

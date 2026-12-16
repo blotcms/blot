@@ -1,16 +1,16 @@
 const express = require("express");
-const paypalAPI = require("helper/paypal");
+const paypalAPI = require("../../helper/paypal");
 const paypal = new express.Router();
-const parser = require("helper/bodyParser");
-const User = require("models/user");
-const config = require("config");
-const clfdate = require("helper/clfdate");
-const email = require("helper/email");
-const client = require("models/client");
-const key = require("models/user/key");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-const paypalOverdue = require("models/user/paypalOverdue");
-const paypalCapture = require("models/user/paypalCapture");
+const parser = require("../../helper/bodyParser");
+const User = require("../../models/user");
+const config = require("../../config");
+const clfdate = require("../../helper/clfdate");
+const email = require("../../helper/email");
+const client = require("../../models/client");
+const key = require("../../models/user/key");
+const subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+const paypalOverdue = require("../../models/user/paypalOverdue");
+const paypalCapture = require("../../models/user/paypalCapture");
 
 const SUBSCRIPTION_EVENTS = [
   "BILLING.SUBSCRIPTION.CANCELLED",

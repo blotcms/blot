@@ -1,6 +1,6 @@
-const User = require("models/user");
-const Blog = require("models/blog");
-const config = require("config");
+const User = require("./models/user");
+const Blog = require("./models/blog");
+const config = require("./config");
 const format = require("url").format;
 
 const email = "example@example.com";

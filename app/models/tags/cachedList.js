@@ -9,13 +9,13 @@
 // Resolves to a copy the caller may change. Only for rendering: the cacheID
 // can lag a write by the moment it takes to bump, so code that writes back
 // what it read (sync, fix, scripts) must use list.
-const { cloneDeep, prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { createRenderCache } = require("models/cache/metrics");
-const client = require("models/client");
-const blogKey = require("models/blog/key");
-const { normalizePathPrefix } = require("helper/pathPrefix");
+const { cloneDeep, prepareCacheValue } = require("../cache/clone");
+const cacheStats = require("../cache/stats");
+const fetchCached = require("../cache/fetchCached");
+const { createRenderCache } = require("../cache/metrics");
+const client = require("../client");
+const blogKey = require("../blog/key");
+const { normalizePathPrefix } = require("../../helper/pathPrefix");
 const { compactTags, expandTags } = require("./compact");
 
 // Tag entries are IDs (or nulls without a path prefix, which compactTags
@@ -34,7 +34,7 @@ const allTagsCache = createRenderCache("allTags", {
     const { blogID, pathPrefix } = context;
     // Required here: models/tags requires this module (and specs spy on
     // list)
-    const tags = await require("models/tags").list(blogID, {
+    const tags = await require(".").list(blogID, {
       path_prefix: pathPrefix,
     });
     return prepareCacheValue(compactTags(tags));

@@ -1,13 +1,13 @@
 const fs = require("fs-extra");
-const ensure = require("helper/ensure");
-const withLocalHeld = require("build/converters/folderStat").withLocalHeld;
+const ensure = require("../../../helper/ensure");
+const withLocalHeld = require("../folderStat").withLocalHeld;
 const extname = require("path").extname;
 const cheerio = require("cheerio");
-const Metadata = require("build/metadata");
-const extend = require("helper/extend");
-const assets = require("storage/assets");
-const pandoc = require("build/converters/pandoc");
-const hash = require("helper/hash");
+const Metadata = require("../../metadata");
+const extend = require("../../../helper/extend");
+const assets = require("../../../storage/assets");
+const pandoc = require("../pandoc");
+const hash = require("../../../helper/hash");
 
 function is(path) {
   return [".docx"].indexOf(extname(path).toLowerCase()) > -1;
