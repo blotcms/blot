@@ -440,7 +440,9 @@ describe("asset middleware", function () {
       const res = await this.get(file.path);
       expect(res.headers.get("content-type")).toContain(file.type);
     }
-  });
+    // Seven syncs, and the sandbox's image conversion of the fake .webp
+    // alone has taken 5 s on a busy runner
+  }, 20000);
 
   it("resolves a relative link to a local file even when the post's URL differs from its folder location", async function () {
     await this.template({ "entry.html": "{{{entry.html}}}" });
