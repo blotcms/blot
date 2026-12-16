@@ -9,7 +9,7 @@ Items in this model serve two distinct roles determined by the presence of a `pa
 - **Questions** — top-level items with no `parent`. They carry a `title`, `body`, `tags`, and indexing metadata.
 - **Replies** — items with a `parent` set to a question's `id`. They carry only a `body`; their `tags` field is always stored as an empty JSON array.
 
-The data structure supports one additional level of nesting: replies can themselves be parents of comment items. `export.js` walks this three-level hierarchy; the current public API does not expose comment creation directly.
+The data structure supports one additional level of nesting: replies can themselves be parents of comment items. The current public API does not expose comment creation directly.
 
 ---
 
@@ -28,8 +28,6 @@ The data structure supports one additional level of nesting: replies can themsel
 | `list.js` | Returns a paginated list of questions with configurable sort order and optional tag filtering. |
 | `search.js` | Full-scan keyword search across question titles, bodies, and reply bodies with a relevance scoring function. |
 | `tags.js` | Returns all known tags sorted by the number of questions that carry each tag, with pagination. |
-| `export.js` | Dumps the entire question store to a plain JavaScript array, walking the question → reply → comment hierarchy. |
-| `import.js` | Populates the store from a previously exported array by calling `create` for each question and its replies. |
 
 ### Test files (`tests/`)
 
@@ -43,8 +41,6 @@ The data structure supports one additional level of nesting: replies can themsel
 | `list.js` | Pagination, sort modes, tag filtering, reply count metadata. |
 | `search.js` | Keyword matching, title-vs-body scoring, reply inclusion, empty-body filtering, pagination. |
 | `tags.js` | Tag popularity ordering and pagination stats. |
-| `export.js` | Full hierarchy export, edge cases for empty stores and Redis error paths. |
-| `import.js` | Round-trip import/export consistency, empty input, invalid input type. |
 
 ---
 

@@ -39,7 +39,6 @@ This module is the authoritative data layer for blog records in Blot. It defines
 | File | Description |
 |---|---|
 | `getAllIDs.js` | Returns all blog IDs from the Redis set `blogs`. |
-| `getHosts.js` | Returns all `[host, blogID]` pairs across every blog — both custom domains and Blot subdomains. Used when rebuilding host-to-blog routing maps. |
 | `generateID.js` | Generates a new blog ID of the form `blog_<32-hex-chars>` using UUID v4. |
 | `flushCache.js` | Clears the on-disk response cache for a blog's current and former hostnames by calling `helper/flushCache` configured with the application's reverse proxy list. |
 
@@ -113,7 +112,7 @@ The blog schema is declared in `scheme.js`. Each field is classified along three
 
 All of the following are exported from `index.js`.
 
-`get`, `set`, `create`, `remove`, `getAllIDs`, `getHosts`, `getStatuses`, `setStatus` and `flushCache` return a promise and take no callback (#2559). `set` resolves to the list of changed fields and rejects with `validate`'s errors object (fields mapped to errors) or the error that stopped the save. `create` resolves to the new blog and rejects with `validate`'s errors object or the error that stopped the creation. `remove` resolves to the removed blog.
+`get`, `set`, `create`, `remove`, `getAllIDs`, `getStatuses`, `setStatus` and `flushCache` return a promise and take no callback (#2559). `set` resolves to the list of changed fields and rejects with `validate`'s errors object (fields mapped to errors) or the error that stopped the save. `create` resolves to the new blog and rejects with `validate`'s errors object or the error that stopped the creation. `remove` resolves to the removed blog.
 
 ### `create(uid, info, callback)`
 
@@ -198,10 +197,6 @@ Retrieves paginated sync status entries.
 ### `getAllIDs(callback)`
 
 Returns the complete list of blog IDs from the Redis set `blogs`.
-
-### `getHosts(callback)`
-
-Returns an array of `[hostname, blogID]` pairs for every blog. Each blog contributes up to two pairs: its custom domain (if set) and its Blot subdomain. This is an expensive operation that reads every blog record.
 
 ### `validate(blogID, updates, callback)`
 

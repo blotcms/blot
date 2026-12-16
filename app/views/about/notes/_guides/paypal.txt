@@ -18,23 +18,7 @@ I also used the guide here to install the JavaScript SDK:
 
 https://github.com/paypal/PayPal-node-SDK
 
-Wrote a script to do this: 
+The product and its plans are now created by one script, which makes PayPal match the price list:
 
-node scripts/paypal/generate-access-token.js
-
-Used these tokens to create a product:
-
-node scripts/paypal/product/create.js
-
-Verify the product was created by listing your products:
-
-node scripts/paypal/product/list.js
-
-Used this product tokens to create a plan:
-
-node scripts/paypal/product/create.js
-
-Verify the product was created by listing your products:
-
-node scripts/paypal/product/list.js
+node scripts/billing/paypal.js
 
