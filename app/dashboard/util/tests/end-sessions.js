@@ -9,6 +9,19 @@ describe("dashboard sessions ended by the account", function () {
 
   let user;
 
+  // A session as express-session gives one: regenerate swaps in an empty
+  // session, as a new session ID would
+  function fakeSession(req, fields) {
+    const session = Object.assign({}, fields);
+    Object.defineProperty(session, "regenerate", {
+      value: function (callback) {
+        req.session = fakeSession(req, {});
+        callback();
+      },
+    });
+    return session;
+  }
+
   beforeEach(async function () {
     user = await User.create(
       "end-sessions-" + Date.now() + "@example.com",
@@ -57,21 +70,26 @@ describe("dashboard sessions ended by the account", function () {
     return req.session.uid === user.uid && !!req.user;
   }
 
-  // Sets a password from a reset email, which shares its save with a change
+  // Sets a password from a reset email, which shares its save with a change,
+  // and resolves with the session it carries on with
   function setPassword(session) {
     spyOn(User, "checkAccessToken").and.returnValue(Promise.resolve(user.uid));
-    session.passwordSetToken = "token";
+
+    const req = {
+      method: "POST",
+      url: "/set",
+      user: { uid: user.uid, hasPassword: true },
+      body: { newPasswordA: "new-password", newPasswordB: "new-password" },
+    };
+    req.session = fakeSession(
+      req,
+      Object.assign({}, session, { passwordSetToken: "token" })
+    );
 
     return new Promise(function (resolve, reject) {
       Password.handle(
-        {
-          method: "POST",
-          url: "/set",
-          session: session,
-          user: { uid: user.uid, hasPassword: true },
-          body: { newPasswordA: "new-password", newPasswordB: "new-password" },
-        },
-        { message: resolve },
+        req,
+        { message: () => resolve(req.session) },
         function (err) {
           reject(err || new Error("Password route did not respond"));
         }
@@ -80,13 +98,14 @@ describe("dashboard sessions ended by the account", function () {
   }
 
   it("records when a session signs in", async function () {
-    const session = {};
+    const req = {};
+    req.session = fakeSession(req, {});
     const before = Date.now();
 
-    await authenticate({ session: session }, { cookie: () => {} }, user);
+    await authenticate(req, { cookie: () => {} }, user);
 
-    expect(session.uid).toBe(user.uid);
-    expect(session.authenticatedAt).not.toBeLessThan(before);
+    expect(req.session.uid).toBe(user.uid);
+    expect(req.session.authenticatedAt).not.toBeLessThan(before);
   });
 
   it("signs out the other sessions after a password change and keeps this one", async function () {
@@ -95,9 +114,7 @@ describe("dashboard sessions ended by the account", function () {
 
     expect(signedIn(await load(other))).toBe(true);
 
-    await setPassword(current);
-
-    expect(signedIn(await load(current))).toBe(true);
+    expect(signedIn(await load(await setPassword(current)))).toBe(true);
 
     const ended = await load(other);
     expect(signedIn(ended)).toBe(false);

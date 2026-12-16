@@ -41,10 +41,6 @@ Rotate the OneDrive app secrets
 
 ---
 
-Regenerate the session when someone logs in
-- Found reviewing #3345 (14 Dec 2026): nothing calls `req.session.regenerate`, so a session keeps its ID across log-in. A blog subdomain can set a `connect.sid` cookie scoped to `Domain=blot.im; Path=/sites`, so a fixated session survives log-in, and a password change keeps it signed in, since the session making the change stays valid (`endSessions` with `req`).
-- Fix by regenerating the session in `app/dashboard/log-in/authenticate.js` and sign-up, carrying over the fields set before log-in (`then`, the pending two-factor step, a transfer token), and consider a `__Host-` cookie name.
-
 Escape tag names in tag page titles
 - Unescaped tag in tag-page titles: when `/tagged/<tag>` matches no entries, `app/blog/render/listingViews.js` sets `res.locals.tag` to the raw `req.params.tag`, and 18 of the 21 templates put it into the title and description partials with `{{{tag}}}` (in `package.json`), which their heads render inside `<title>` and `content="..."` attributes. So a crafted link to any blog runs a stranger's script on that blog's domain. Not urgent: blog pages set no cookies and the dashboard session cookie is host-only on blot.im, so it reaches no account; it amounts to phishing or defacement on someone else's domain. Fix: escape the tag (or don't fall back to the raw param) in `listingViews.js`, switch the partials to `{{tag}}`, and add a spec for a tag URL containing markup.
 

@@ -78,7 +78,7 @@ module.exports = async function checkToken(req, res, next) {
     // A link from an email proves access to the inbox, not to the
     // authenticator app, so it can't stand in for the second step
     if (await User.totp.isEnabled(user.uid)) {
-      pendingTotp.set(req, user.uid, then);
+      await pendingTotp.set(req, user.uid, then);
       return res.redirect("/sites/log-in/two-factor");
     }
 

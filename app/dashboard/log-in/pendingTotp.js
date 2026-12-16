@@ -3,11 +3,15 @@
 // remembers who, and where to go afterwards, for ten minutes.
 var TTL_MS = 10 * 60 * 1000;
 
+var regenerateSession = require("dashboard/util/regenerate-session");
+var KEEP = require("./authenticate").KEEP;
+
 module.exports = {
-  set: function (req, uid, then) {
-    // Signed out until the code is checked, so an older session can't skip
-    // the second step
-    delete req.session.uid;
+  set: async function (req, uid, then) {
+    // On a new session ID, signed out until the code is checked, so neither
+    // an older session nor one whose ID someone else planted can skip or
+    // take over the second step
+    await regenerateSession(req, KEEP);
 
     req.session.pendingTotp = { uid: uid, then: then, createdAt: Date.now() };
   },
