@@ -1,5 +1,5 @@
 describe("nameFrom ", function () {
-  const nameFrom = require("../nameFrom");
+  const nameFrom = require("../download/nameFrom");
 
   function is(src, expected) {
     it("handles " + src, function () {

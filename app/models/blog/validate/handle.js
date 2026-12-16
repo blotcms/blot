@@ -1,4 +1,4 @@
-const nsv = require("../../../helper/nsv");
+const nsv = require("./nsv");
 const ensure = require("../../../helper/ensure");
 
 const NO_HANDLE = "Please enter a username.";
