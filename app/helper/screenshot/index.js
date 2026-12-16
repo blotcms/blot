@@ -31,10 +31,11 @@ const PAGE_TIMEOUT = 10000;
 // tracking pixel or long poll that hangs), so this is best effort.
 const RENDER_GRACE = 8000;
 // Navigation errors that will recur on every attempt: the hostname does not
-// exist, the certificate is bad, the URL is unusable or redirects forever.
+// exist, the certificate is bad or the TLS handshake cannot succeed, the URL is
+// unusable or redirects forever.
 // Resets, refusals and network changes can be transient, so they are retried.
 const PERMANENT_NAVIGATION_ERROR =
-  /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
+  /net::ERR_(NAME_NOT_RESOLVED|CERT_[A-Z_]+|SSL_PROTOCOL_ERROR|SSL_UNRECOGNIZED_NAME_ALERT|SSL_VERSION_OR_CIPHER_MISMATCH|SSL_KEY_USAGE_INCOMPATIBLE|BAD_SSL_CLIENT_AUTH_CERT|INVALID_URL|UNSAFE_PORT|UNKNOWN_URL_SCHEME|TOO_MANY_REDIRECTS)\b/;
 // The sandbox's browser jail refuses a destination it must not reach, and the
 // page never loads for anyone: as final as an unresolvable hostname.
 const BLOCKED_NAVIGATION_ERROR = /net::ERR_BLOCKED_BY_CLIENT\b/;

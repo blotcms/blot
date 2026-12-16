@@ -15,14 +15,12 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check a Dropbox site finished its first transfer
-- Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
-- One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
-
 Check which Google Drive change sources ever see a change first
 - From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
 - On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
 - The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+- Interim reading, 16 Dec 2026, over 2-16 Dec (14 days, 39 blogs): the source that first saw each live file was the hot doc poller for 73%, the recent folder poller 15%, `changes.list` 7%, search 4%, walks and recent-directory checks the rest. The Drive Activity poller found something only 13 times, but it was first for at least six changes: three files by 34-175 ms over the recent folder poller, two folder events by 8-42 ms, and one bulk change by about 2.4 s over `changes.list`. By the bar above it stays for now, and every other source leads for some directories too.
+- `seen_by` keeps only the first source. Logging the second source's time on the live line would make the margin a direct read for the re-run.
 
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
@@ -87,19 +85,6 @@ Keep iCloud sync running when the Mac's host has an outage
 - Other options: a Mac mini we own on a separate network (the most independent, for the one-off cost of a base Mac mini), Mac Mini Vault's rented Mac mini (whole machine, from about $85/mo), MacinCloud's Dedicated plan. Avoid macOS VPSs on non-Apple hardware (ishosting, UltaHost, SolidVPS), which break Apple's licence.
 - Then design the switch-over: one macserver active at a time (two would push every change twice), a runbook to point `BLOT_ICLOUD_SERVER_ADDRESS` at the standby and deploy, and practise it once. Automatic failover only if outages turn out to be frequent.
 
-Stop blaming the link when iCloud setup can't run
-- 6 Dec 2026: every iCloud setup failed from 2 Dec to 6 Dec because node on the macserver had lost its macOS Automation and Accessibility permissions (see "After upgrading node" in the macserver README). The dashboard told people "iCloud took too long. Check the link". The admin is now emailed for each failed setup (`ICLOUD_SETUP_FAILED`) and when the macserver's AppleScript check fails (`ICLOUD_MACSERVER_APPLESCRIPT`).
-- While the check fails (`apple_events.state` in the macserver's `/stats`), the iCloud setup page could say setup is unavailable for now instead of letting people paste links that can't work. Ask the maintainer before changing the flow.
-
-Stop removing a closed site from briefly republishing it
-- From the review of the automatic account removal (1 Dec 2026). `models/blog/remove.js` sets `isDisabled: false` on a disabled blog with a sync client so it can disconnect it, so every closed account's site is public again for the length of the Dropbox or Drive disconnect, and longer if a deploy kills the process in that gap (until `resume-blog-removal` finishes it). Disconnect without re-enabling the blog.
-
-Stop syncing disabled sites that still have a Google Drive account
-- Seen 4 Dec 2026 while running the Drive folder access backfill (#3153). Drive's change webhook (`routes/site.js`) syncs every blog on the service account, including a disabled blog whose Drive account was never removed. Each of those syncs fails in `sync/index.js` acquire with "Cannot sync blog", and its follow-up retries until "Follow-up sync keeps failing, leaving it to the next change" (also on 2 and 3 Dec). Skip disabled blogs in the webhook and in `syncChanges`, and work out why the disabled blog still has a Drive account (a removal or disable that didn't disconnect).
-
-Delete a removed site's Redis keys in batches
-- From the same review. `deleteKeys` in `models/blog/remove.js` collects every `blog:<id>:*` key into one array and sends one `DEL`, which blocks Redis for every unit on a very large blog, and `deleteLookups` scans the keyspace twice per blog. Use `UNLINK` in batches. `dashboard/account/delete.js` also removes all of an account's blogs at once with `Promise.all`; one at a time would be gentler now that the daily job removes accounts unattended.
-
 ---
 
 Refresh templates' CDN stylesheets when a plugin's CSS changes
@@ -117,9 +102,6 @@ Make the importers handle larger and less common exports
 Stop typeset turning "--" in a bare link into an en dash
 - Noticed on #1075 (1 Dec 2026): `https://www.youtube.com/watch?v=-2--8j4JRcI` on its own line rendered as `<a href="...-2--8j4JRcI">...-2–8j4JRcI</a>`: the typeset plugin changed the link's text, so the text no longer matches the URL. Readers who copy the text get a broken URL, and plugins that need text = href (link cards, likely video embeds, which left that link as a plain link) skip it. Typeset should leave text that is a URL alone.
 
-Keep past PayPal payments listed after a PayPal subscription restarts
-- From Codex on #3370 (15 Dec 2026). Restarting a cancelled PayPal subscription (`dashboard/account/restart-paypal`) replaces `user.paypal` with the new subscription, and the Payments page (`dashboard/account/util/paymentHistory.js`, `loadPayPal`) only fetches transactions for the current `paypal.id`, so payments made on the old subscription no longer show. Keep the replaced subscription ids on the account and load their transactions too.
-
 Fix pages that wrongly show “not found” past a list's last page
 - Listing 404s past the last page (30 Nov 2026, from the tagged no-tag fix after #2734): (1) the template parser records a top-level `tagged` retrieve for `{{#tagged.x}}` inside an entry loop (`{{#entries}}`/`{{#posts}}`), where `tagged` is always the entry's own map, so every such view fetches a tag list it never shows. Stop recording it there (stored retrieves then need a re-parse). (2) Only a view's main listing should 404 past its last page: a sidebar `{{#posts}}` on a custom `:page` view, or a template `tag` local with a different `tagged_page_size`, can still 404 a page that exists. (3) tagged.js fills `res.locals.pagination` from an empty-tag list on views with no `posts`.
 
@@ -136,11 +118,7 @@ Make syncing faster
 - Sync latency follow-ups from #2814 (20 Nov 2026)
 - Check after 20 Nov's deploys (#2838-#2846): Dropbox download times (`Downloading` to `Downloaded to folder successfully`) were p50 0.86s before keep-alive; compare after a day. The one blog whose orphaned templates were rebuilt and deleted on every sync (#2838) should log "removing template" for them once, at its next template build, and never again. (The walk-time part is confirmed: walks take seconds since #2844 and #2960.)
 - Retry builds that fail for temporary reasons (a sandbox job killed or timed out, a fetch that failed) once or twice where they happen, and keep a per-blog set of paths whose build still failed, rebuilt by the next sync or Fix() and shown on the dashboard. Today such an entry stays built without the failed part (no thumbnail, an unoptimised image) until something rebuilds it.
-- Sandbox `fetch` jobs are almost all (~96%) the featured-sites check: `app/setup.js:277` runs `documentation/featured/check` on every process start (about 70 fetches, one at a time, ~30s), and `lock.cron("check-featured-sites")` runs it daily at 08:00. None run in sync. Skip the startup check when `featured.json` is less than a day old, so deploys don't fill the sandbox's fetch queue. Separately, `app/build/plugins/videoEmbeds/bandcamp.js:43` fetches each Bandcamp link on every build with no cache (unused in the last day): cache by URL with a TTL.
 - Nothing warms the cache after a change goes live, so the first reader (usually the author) gets a cold render. Covered by the pre-building work in #2476; don't build a separate warmer.
-
-Stop wide equations pushing pages sideways
-- KaTeX plugin (20 Nov 2026): a very wide display equation pushes the page sideways on narrow templates (torture's `/markdown-edge-cases` on wireframe). Add `.katex-display { overflow-x: auto; }` to the plugin's CSS (`app/build/plugins/katex`) so every template gets it.
 
 Fix small caps and hanging punctuation in fonts
 - Fonts, found reviewing #2770: `.small-caps` (`font-family: <name>small-caps`) is a global class like `.pull-double`, so a title or code font that has small caps overrides the body font's (4 fonts generate it). Also, with "punctuation" off and "hanging punctuation" on, the typographer pulls straight quotes, which now get the curly quote's width (in Computer Modern 0.33em instead of 0.5em). (17 Nov 2026)
@@ -162,9 +140,6 @@ Bring the last sign-up pages in line with the new form
 
 Close card accounts on the date the overdue emails give
 - Billing plan (#3096), 4 Dec 2026. A Stripe subscription that stays `past_due` for more than 30 days, because Stripe keeps retrying, closes later than the overdue emails say. The safe direction (the customer keeps their sites longer), but the dates should agree: close on the date given, or give the date Blot will act on.
-
-Fix sitemap addresses in the bundled templates
-- Seen on a hand import (7 Dec 2026): `sitemap.xml` in the bundled templates (blog, album, cv, documentation, gallery, event, index, journal, hypertext, keynote and others under `app/templates/source/`) writes `<loc>{{siteURL}}</loc>` with double braces, so the slashes come out escaped (`https:&#x2F;&#x2F;example.blot.im`), and each entry's `<loc>{{{absoluteURL}}}/</loc>` adds a trailing slash, so it differs from the post's canonical address. Use `{{{siteURL}}}` and drop the slash.
 
 Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
@@ -215,9 +190,6 @@ Run builds in isolated workers
 Consider moving from Redis to a relational database
 - Switch from redis to relational db?
 - Per-blog SQLite on object storage
-
-Stop retrying bookmark screenshots of sites whose HTTPS is broken
-- 2 Dec 2026, seen after the #3062 deploys: `net::ERR_SSL_UNRECOGNIZED_NAME_ALERT` (and similar TLS handshake errors) isn't in `PERMANENT_NAVIGATION_ERROR` (`app/helper/screenshot/index.js`), so the failed-screenshot cache (#3064) doesn't remember it and every rebuild of that bookmark tries again. Check the app log for which `net::ERR_*` codes recur, and add the ones that are as final as a bad certificate.
 
 ---
 
@@ -1663,6 +1635,10 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the built-in templates rebuild spec timing out
+- 16 Dec 2026: `app/templates/tests/skip-unchanged.js`, "built-in templates keep their cacheID and views when built again unchanged", timed out after 5000 ms, then failed with "Build failure" from `checkForExtinctTemplates` (`app/templates/index.js:628`) via `buildPass` and `buildLocked`. Failed in test 1 (app/templates 1/2) on #3391 at 2954811b5 (pane QA workflow triggers only): https://github.com/blotcms/blot/actions/runs/49802304611/job/153439345668
+- Investigate: whether building every built-in template twice fits in 5000 ms on a busy lane, and what `checkForExtinctTemplates` failed on when the first build was still running.
+
 Fix the storage bucket specs timing out connecting to Redis
 - 16 Dec 2026: the `config/storage-bucket` process failed before running a spec with `ConnectionTimeoutError: Connection timeout` from `@redis/client`. Failed in test 3 on a manual coverage run (nyc) of claude/ci-phase1-measurement at 3830f8ddd (#3379, CI timing and coverage changes only); the re-run passed: https://github.com/blotcms/blot/actions/runs/49767738659/job/153318371647
 - Investigate: whether the lane's Redis was starved by heavy suites sharing the runner under nyc (scripts/tests/ci/README, CPU_WEIGHT), and whether the test Redis client's connect timeout should be longer in CI.
@@ -1712,6 +1688,7 @@ Fix the multiple-source build specs timing out
 - Investigate: which conversion in those specs is slow (Pandoc or the KaTeX plugin under load), and whether the shard's parallel lanes push them past the default timeout.
 
 Stop app-e2e failing when port 443 is taken on the runner
+- 16 Dec 2026: the same in app-e2e on #3390 at ebd7ff73e (Fix() entry-ghosts only): https://github.com/blotcms/blot/actions/runs/49813905778/job/153478004103
 - 15 Dec 2026: the same on #3357 at eb7a88745 (the GitHub client integration PR, no proxy or CI changes): https://github.com/blotcms/blot/actions/runs/49567609323/job/152624042356
 - 8 Dec 2026: the proxy-e2e proxy container exited at start with "bind() to 0.0.0.0:443 failed (98: Address in use)", so no test ran. Failed on #3252 at d0f46f18f, which doesn't touch the proxy or CI: https://github.com/blotcms/blot/actions/runs/48046206927/job/147407921962
 - 10 Dec 2026: the same error in `unit-deploy-e2e`, step "blue-green starts both units when none is running" ("blot-blue did not become ready in 40s"). Failed on master at 5fccb93f1 (#3331), which passed the same job on its PR, and so blocked that commit's deploy: https://github.com/blotcms/blot/actions/runs/48623705612
