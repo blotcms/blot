@@ -11,8 +11,54 @@ describe("bandcamp embeds", function () {
       <body></body>
     </html>`;
 
-  beforeEach(function () {
+  const client = require("models/client");
+
+  const clearCache = async () => {
+    const keys = await client.keys("cache:bandcamp:*");
+    if (keys.length) await client.del(keys);
+  };
+
+  beforeEach(async function () {
     nock.disableNetConnect();
+    await clearCache();
+  });
+
+  afterAll(clearCache);
+
+  it("does not fetch a link again once it is cached", async function () {
+    const href = "https://oliviachaney.bandcamp.com/album/circus-of-desire";
+    nock("https://oliviachaney.bandcamp.com")
+      .get("/album/circus-of-desire")
+      .once()
+      .reply(
+        200,
+        bandcampOgHtml({
+          src: "https://bandcamp.com/EmbeddedPlayer/v=2/album=1/size=large/",
+          width: 400,
+          height: 120,
+        })
+      );
+    const first = await bandcamp(href);
+    // No second mock: a second fetch would throw on the disabled network
+    expect(await bandcamp(href)).toEqual(first);
+  });
+
+  it("remembers a failure for a short while", async function () {
+    const href = "https://oliviachaney.bandcamp.com/album/circus-of-desire";
+    nock("https://oliviachaney.bandcamp.com")
+      .get("/album/circus-of-desire")
+      .once()
+      .reply(404, "");
+    for (let i = 0; i < 2; i++) {
+      let err;
+      try {
+        await bandcamp(href);
+      } catch (e) {
+        err = e;
+      }
+      expect(err.message).toEqual("Could not retrieve song properties");
+    }
+    expect(nock.isDone()).toBe(true);
   });
 
   afterEach(function () {
