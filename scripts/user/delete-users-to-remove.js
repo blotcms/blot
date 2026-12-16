@@ -1,4 +1,4 @@
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 const eachUser = require("../each/user");
 const getConfirmation = require("../util/getConfirmation");
 const Blog = require("../../app/models/blog");

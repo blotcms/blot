@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const parseXMLAsync = require("util").promisify(require("xml2js").parseString);
-const colors = require("colors/safe");
+const colors = require("../../../../../helper/colors");
 const Item = require("./item");
 const helper = require("../../helper");
 

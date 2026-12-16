@@ -6,7 +6,7 @@ const config = require("../../app/config");
 const stripe = require("../../app/helper/stripe");
 const getConfirmation = require("../util/getConfirmation");
 const moment = require("moment");
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 
 async function getUser(identifier) {
   const { user } = await get(identifier);

@@ -2,7 +2,7 @@ const User = require("../../app/models/user");
 const syncPaymentMethods = require("../../app/models/user/syncPaymentMethods");
 const getConfirmation = require("../util/getConfirmation");
 const each = require("../each/user");
-const colors = require("colors/safe");
+const colors = require("../../app/helper/colors");
 
 function syncUserPaymentMethods(user) {
   return syncPaymentMethods(user);

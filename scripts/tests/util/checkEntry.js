@@ -1,5 +1,5 @@
 const assert = require("assert");
-const colors = require("colors");
+const colors = require("../../../app/helper/colors");
 const type = require("../../../app/helper/type");
 
 function pad(len) {
