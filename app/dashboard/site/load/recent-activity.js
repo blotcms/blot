@@ -180,5 +180,3 @@ module.exports = async function (req, res, next) {
 
   next();
 };
-
-module.exports.parseFileStatus = parseFileStatus;

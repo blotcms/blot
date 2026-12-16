@@ -15,17 +15,11 @@
 // A second phase then streams the packs themselves into the cache (runPacks,
 // below), newest repositories first, and stops well short of the budget.
 //
-// It also deletes the per-process cache directories which came before the
-// shared one, once nothing has written to them for an hour.
-//
 // One line when it is done:
 //
 //   [git-store-served] op=warm outcome=warmed|skipped|error ms=... requests=...
 //     bytesDown=... blogs=... fetched=... cached=... bytes=... full=...
 //     errors=... reason=...
-const fs = require("fs/promises");
-const path = require("path");
-const config = require("../../../config");
 const { warmRepo, packList, lastWritten, warmPack } = require("../store/warm");
 const { cacheKeyOf, CACHE_SHARE } = require("../store/packcache");
 const limiter = require("../limiter");
@@ -42,9 +36,6 @@ const WARM_EVERY = 12 * HOUR;
 const CONCURRENCY = 2;
 const BUDGET_SHARE = 4;
 const LOCK_STALE = 10 * MINUTE;
-
-// A per-process cache directory unwritten for this long is not in use
-const LEGACY_IDLE = HOUR;
 
 async function run({ ids = null, force = false, now = Date.now } = {}) {
   const started = now();
@@ -341,41 +332,6 @@ async function yieldToGit(step = BUSY_WAIT) {
   }
 }
 
-// Deletes the per-process caches which came before the shared one (<cache
-// directory>/<container label>), each once nothing has been written to it,
-// or to its tmp or scratch, for LEGACY_IDLE: a process still running the old
-// code on the host keeps its own
-async function removeLegacy({ now = Date.now } = {}) {
-  const root = config.git_store.cache_directory;
-  const shared = path.basename(context.cacheDirectory());
-  const removed = [];
-
-  for (const name of await fs.readdir(root).catch(() => [])) {
-    if (name === shared) continue;
-    const dir = path.join(root, name);
-    const stats = await Promise.all(
-      ["", "tmp", "scratch"].map((sub) =>
-        fs.stat(path.join(dir, sub)).catch(() => null)
-      )
-    );
-    if (!stats[0] || !stats[0].isDirectory()) continue;
-    const newest = Math.max(
-      ...stats.filter(Boolean).map((stat) => stat.mtimeMs)
-    );
-    if (now() - newest < LEGACY_IDLE) continue;
-    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
-    removed.push(name);
-  }
-
-  if (removed.length)
-    log({
-      op: "warm",
-      outcome: "legacy-removed",
-      detail: removed.length + " directories",
-    });
-  return removed;
-}
-
 let timers = [];
 
 // Called once the process is listening. Does nothing without a bucket.
@@ -389,13 +345,11 @@ function start() {
   };
 
   later(DELAY, async () => {
-    await removeLegacy();
     await run();
     // The packs, after the indexes and history are in and a while apart
     await sleep(PHASE_GAP);
     await runPacks();
   });
-  later(DELAY + LEGACY_IDLE + MINUTE, () => removeLegacy());
 }
 
 function stop() {
@@ -403,4 +357,4 @@ function stop() {
   timers = [];
 }
 
-module.exports = { run, runPacks, start, stop, removeLegacy, WARM_EVERY };
+module.exports = { run, runPacks, start, stop, WARM_EVERY };

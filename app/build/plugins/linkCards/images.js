@@ -96,4 +96,4 @@ async function stillStored(blogID, images) {
   }
 }
 
-module.exports = { storeImages, stillStored, pathFor };
+module.exports = { storeImages, stillStored };

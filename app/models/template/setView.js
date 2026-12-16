@@ -18,6 +18,7 @@ const serializeRedisHashValues = require("../redisHashSerializer");
 const clfdate = require("../../helper/clfdate");
 const applyUserRetrieveOptions = require("./util/applyUserRetrieveOptions");
 const isReadme = require("./util/isReadme");
+const { viewPatterns } = require("./viewURLPatterns");
 const MAX_VIEW_PAYLOAD_SIZE = 2 * 1024 * 1024;
 
 // options.source is the fingerprint of the folder file the view was read
@@ -99,7 +100,7 @@ module.exports = async function setView(templateID, updates, options = {}) {
   // Normalize legacy views' urlPatterns for short-circuit comparison
   // This ensures legacy views with only view.url can properly short-circuit
   if (!view.urlPatterns && view.url) {
-    view.urlPatterns = [urlNormalizer(view.url)];
+    view.urlPatterns = viewPatterns(view);
   }
 
   let changes;
@@ -283,16 +284,6 @@ module.exports = async function setView(templateID, updates, options = {}) {
   const parseResult = readme
     ? { partials: {}, retrieve: {} }
     : parseTemplate(view.content);
-
-  // TO DO REMOVE THIS
-  if (type(view.partials, "array")) {
-    const _partials = {};
-
-    for (let p = 0; p < view.partials.length; p++)
-      _partials[view.partials[p]] = null;
-
-    view.partials = _partials;
-  }
 
   // Drop file-backed partial markers this save no longer references -
   // neither parsed from the current content nor explicitly passed in

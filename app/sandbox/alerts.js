@@ -137,4 +137,4 @@ function reset() {
   lastSent = 0;
 }
 
-module.exports = { jobFailed, reset, REPORTED };
+module.exports = { jobFailed, reset };

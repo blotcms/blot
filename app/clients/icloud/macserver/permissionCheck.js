@@ -22,7 +22,7 @@ const reported = new Map(); // blogID -> permission last told to Blot
 const NOT_SYNCING_RETRY_MS = 24 * 60 * 60 * 1000;
 const notSyncingUntil = new Map(); // blogID -> when to ask again
 
-export const checkPermissions = async () => {
+const checkPermissions = async () => {
   let readOnly = 0;
   let changed = 0;
 

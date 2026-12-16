@@ -52,4 +52,3 @@ async function removeConvertedAssets(blogID, path) {
 }
 
 module.exports = removeConvertedAssets;
-module.exports.hasConvertedAssets = hasConvertedAssets;

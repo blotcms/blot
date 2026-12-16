@@ -29,8 +29,16 @@ seconds against timings.json (drift.js) and warns when they differ by more
 than 40%, or when untimed files took more than 30s: that is the sign to
 refresh.
 
-`plan.js --check` (run by every test job) fails the job if a spec file isn't
-planned exactly once.
+`plan.js --runner=N` (run once by every test job) also checks that every spec
+file is planned exactly once, and fails the job if not (`--check` alone does
+only that).
+
+nightly.json lists slow specs that pull request and master runs skip: the
+"nightly" files run only in the nightly and manual runs (NIGHTLY=true), and
+the "nightlyUnlessChanged" ones also run on a pull request that changes a path
+under one of their prefixes (node.yml lists the pull request's files in
+CHANGED_FILES). Add a slow performance or heavy check there, not a spec a
+normal change could break unnoticed.
 
 The lanes are dealt out to the jobs by CPU load, not just by time: the
 suites in plan.js's CPU_WEIGHT (app/build, app/sandbox, app/blog,

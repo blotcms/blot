@@ -1,7 +1,7 @@
 const Tags = require("../../../models/tags");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const listPagination = require("./helpers/listPagination");
-const { assertPageInRange } = require("../../lib/pageNotFound");
+const { recordListingPage } = require("../../lib/pageNotFound");
 const asRetriever = require("../../lib/asRetriever");
 const {
   normalizePageNumber,
@@ -52,11 +52,11 @@ async function tagged(req, res) {
     log,
   });
 
-  // A page past the last one is a 404 (page 1 never is). Not without a tag:
-  // the list is empty, and the parser fetches `tagged` for any view that
-  // reads an entry's own {{#tagged.photos}}, so /page/2 of a home page that
-  // checks its posts' tags would 404 on this list rather than its own.
-  if (tags) assertPageInRange(res, payload.pagination);
+  // A page past the last one can be a 404 (see retrieve/index.js). Not
+  // without a tag: there is no list then, just an empty one, which views that
+  // read an entry's own {{#tagged.photos}} fetched before the parser learned
+  // to tell the two apart, and which must not 404 their /page/2.
+  if (tags) recordListingPage(req, "tagged", payload.pagination);
 
   // /tagged/:tag for a tag with no posts is a 404 too, but the template's own
   // tagged.html still renders it, so the page looks just as it did. Only on
@@ -68,7 +68,9 @@ async function tagged(req, res) {
   // A copy with next_url and previous_url, which depend on the request
   const pagination = paginationURLs(req, payload.pagination);
 
-  res.locals.pagination = res.locals.pagination || pagination;
+  // Not from an empty list without a tag, which would give a view with no
+  // {{#posts}} a pagination of its own that describes nothing
+  if (tags) res.locals.pagination = res.locals.pagination || pagination;
 
   // {{#tagged.pagination}} is the documented form; this also gives
   // {{#entries.pagination}} on tagged.html and the last-entry copy

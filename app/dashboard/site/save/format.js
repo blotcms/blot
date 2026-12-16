@@ -75,17 +75,7 @@ module.exports = function (req, res, next) {
   }
 
   if (Object.prototype.hasOwnProperty.call(req.updates, "converters")) {
-    const converterUpdates = req.updates.converters;
-
-    if (
-      converterUpdates &&
-      typeof converterUpdates.img === "object" &&
-      Object.prototype.hasOwnProperty.call(converterUpdates.img, "enabled")
-    ) {
-      converterUpdates.img = converterUpdates.img.enabled;
-    }
-
-    req.updates.converters = normalizeConverters(converterUpdates, {
+    req.updates.converters = normalizeConverters(req.updates.converters, {
       fallback:
         req.blog && req.blog.converters ? req.blog.converters : undefined,
     });

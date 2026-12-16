@@ -73,6 +73,27 @@ async function resolvePath(blogID, path) {
     if (await present(blogID, filePath)) return filePath;
   }
 }
+
+// Resolves to the path on disk which names the same file ignoring case
+// ("/Posts/a.txt" for an entry at "/posts/a.txt"), or to nothing if there
+// is none. An error other than a missing path is thrown.
+async function presentIgnoringCase(blogID, path) {
+  try {
+    return await storage.resolveCaseInsensitive(blogID, path);
+  } catch (err) {
+    if (err.code === "ENOENT") return;
+    throw err;
+  }
+}
+
+// A safety valve: a run which finds more than this many ghosts, and more
+// than this share of the blog's entries, drops none of them and reports
+// them instead. Losing that many files at once is far more likely to be a
+// bug here or in the folder's index than something a sync missed, and a
+// wrong drop unpublishes posts.
+const MAX_DROPS = 10;
+const MAX_DROP_SHARE = 0.1;
+
 // The purpose of this script was to resolve an issue with entries having
 // path properties that were not equal to the location of the file on disk
 // if the file system is case sensitive.
@@ -86,8 +107,10 @@ const YIELD_EVERY = 50;
 async function main(blog) {
   let missing = [];
   const edit = [];
+  const mismatched = [];
   const report = [];
   let count = 0;
+  let checked = 0;
 
   async function done() {
     count++;
@@ -101,6 +124,8 @@ async function main(blog) {
     if (!_entry) return done();
 
     if (_entry.deleted) return done();
+
+    checked++;
 
     // Folder posts have no file at their own path; they are ghosts only if
     // the "+" folder they were built from is gone - or has been replaced by
@@ -126,6 +151,15 @@ async function main(blog) {
     if (path && path !== _entry.path) {
       edit.push({ oldPath: _entry.path, path: path });
     } else if (!path) {
+      // The file is on disk under a different case, e.g. the entry is at
+      // "/posts/a.txt" and the folder is "/Posts". The entry is not a ghost:
+      // keep it and report the mismatch.
+      const onDisk = await presentIgnoringCase(blog.id, _entry.path);
+      if (onDisk) {
+        mismatched.push({ id: _entry.id, path: _entry.path, onDisk });
+        return done();
+      }
+
       missing.push({
         id: _entry.id,
         path: _entry.path,
@@ -153,7 +187,41 @@ async function main(blog) {
       .map(({ id, path }) => ({ id, path }));
   }
 
+  // Kept, not repaired, and logged rather than reported: a report row would
+  // put the blog in the sync digest, and flush its cache, every hour until
+  // someone renamed the folder
+  if (mismatched.length) {
+    console.warn(
+      "Fix: entry-ghosts:",
+      blog.id,
+      `kept ${mismatched.length} entries whose folder differs in case on disk, e.g.`,
+      mismatched[0].path,
+      "is",
+      mismatched[0].onDisk
+    );
+  }
+
   if (!missing.length && !edit.length) return;
+
+  const tooMany =
+    missing.length > MAX_DROPS && missing.length > checked * MAX_DROP_SHARE;
+
+  if (tooMany) {
+    console.error(
+      "Fix: entry-ghosts:",
+      blog.id,
+      `refused to drop ${missing.length} of ${checked} entries whose files are missing`
+    );
+    report.push([
+      "TOO_MANY_MISSING",
+      {
+        missing: missing.length,
+        entries: checked,
+        sample: missing.slice(0, 5).map((item) => item.path),
+      },
+    ]);
+    missing = [];
+  }
 
   // One row per repair, like the other checks, so the report's length
   // is the number of repairs.

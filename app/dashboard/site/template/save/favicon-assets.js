@@ -91,4 +91,4 @@ async function generate(
   }
 }
 
-module.exports = { generate, cropFor, ICO_SIZES, PNG_SIZES };
+module.exports = { generate, cropFor, PNG_SIZES };
