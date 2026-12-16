@@ -67,8 +67,19 @@ function forgetOwnWrites(client, cache) {
   const target = client._self || client;
   const sendCommand = target.sendCommand;
   target.sendCommand = function (args, options) {
-    cache.forgetWrittenKeys(args);
-    return sendCommand.call(this, args, options);
+    // A read the cache turned away (cacheableRead) is counted with its
+    // reply's size, and is not a write
+    const bypass = cache.takeBypass(args);
+    if (!bypass) {
+      cache.forgetWrittenKeys(args);
+      return sendCommand.call(this, args, options);
+    }
+    const reply = sendCommand.call(this, args, options);
+    reply.then(
+      (value) => cache.countBypassReply(bypass, value),
+      () => {}
+    );
+    return reply;
   };
 
   ["_executeMulti", "_executePipeline"].forEach(function (name) {
