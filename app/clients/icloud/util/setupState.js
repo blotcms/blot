@@ -72,6 +72,7 @@ const folderName = (account) => {
 // options.linkError: "empty" or "format", from a link the form turned down
 // options.sharingLink: what was pasted, to put back in the box
 // options.email: Blot's iCloud account
+// options.unavailable: the macserver can't run setup (util/setupUnavailable.js)
 module.exports = function setupState(account, options = {}) {
   const email = options.email || "";
   const fill = (text) => text.replace("{email}", email);
@@ -127,7 +128,11 @@ module.exports = function setupState(account, options = {}) {
   if (options.linkError === "empty") state.linkProblem = EMPTY_PROBLEM;
   if (options.linkError === "format") state.linkProblem = FORMAT_PROBLEM;
 
-  if (failed && !options.linkError) {
+  // Setup can't run, so the page says so in place of the steps, and a
+  // failure now isn't the link's fault
+  state.unavailable = stage === "share" && options.unavailable === true;
+
+  if (failed && !options.linkError && !state.unavailable) {
     const reason = account.setupErrorReason || reasonFromMessage(account.error);
     if (SHARE_PROBLEMS[reason])
       state.shareProblem = fill(SHARE_PROBLEMS[reason]);
