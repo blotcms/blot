@@ -1621,6 +1621,11 @@ Point the dashboard QA scripts at the current local hosts
 
 Flaky specs (newest first; see "Flaky specs" in AGENTS.md). Remove an entry when its fix merges.
 
+Fix the Fix() regression spec timing out on a larger blog
+- 16 Dec 2026: `app/sync/fix/tests/regression.js`, "sync/fix regression (outcome-based) a larger blog Fix() is a no-op on a clean 200+ entry blog, and touches only the entries that were corrupted", timed out after 180000 ms, then failed with "TypeError: Fix: Expected blog as first argument". The only failure in app/sync (169 of 170 passed, the suite took 364 s). Failed in test 2 on #3453 at 1f362c01d (sync client contract specs, nothing in app/sync): https://github.com/blotcms/blot/actions/runs/49927073884/job/153880612155
+- It also timed out on 16 Dec alongside the starved-runner failures (see "Stop four test shards failing together in one CI job").
+- Investigate: how long building and fixing the 200+ entry blog takes on a busy lane, and why the spec's cleanup calls Fix() without a blog once it has timed out.
+
 Stop the unit swap load test failing on one reset connection
 - 16 Dec 2026: `unit-swap-load-e2e`, step "Deploy under load, back, again, again onto itself, and a deploy that fails", failed at `b-to-a-warm` with "the load generator saw failed or wrong responses": one new connection reset before any response byte (`reset: 1`), every other count 0 and the other three swaps clean. On #3428 at 41f46c6f7 (swaps body-parser and colors for built-ins, nothing in the proxy or deploy): https://github.com/blotcms/blot/actions/runs/49844802644/job/153587762642
 - 16 Dec 2026: again in `unit-swap-load-e2e` (same step), this time at `a-to-b` with `sse: 2` and every other count 0, on #3431 at 95cb1ae7a (built-in fetch; touches neither the load generator nor any SSE code): https://github.com/blotcms/blot/actions/runs/49848673275/job/153601603294
