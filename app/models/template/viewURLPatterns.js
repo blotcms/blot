@@ -1,5 +1,20 @@
 const { match, parse } = require("path-to-regexp");
 const isReadme = require("./util/isReadme");
+const urlNormalizer = require("../../helper/urlNormalizer");
+
+/**
+ * The URL patterns stored for a view: its own urlPatterns, or for a view saved
+ * before patterns existed, its one URL. setView stores these in the template's
+ * url_patterns hash, and scripts/template/backfill-url-patterns.js uses them
+ * for views saved before setView did.
+ *
+ * @param {object} view - A deserialized view, with url and urlPatterns.
+ * @returns {?Array} - The patterns, or undefined if the view has no URL.
+ */
+function viewPatterns(view) {
+  if (view.urlPatterns) return view.urlPatterns;
+  if (view.url) return [urlNormalizer(view.url)];
+}
 
 /**
  * Normalize a pathname by adding a leading slash, removing trailing slashes, and converting to lowercase.
@@ -188,9 +203,11 @@ function resolveView(entries, viewPatternStrings, pathname, exactKeyView) {
 }
 
 module.exports = {
+  EXACT,
   matchViewPatterns,
   normalizePathname,
   parseViewPatterns,
   resolveView,
   safeMatch,
+  viewPatterns,
 };

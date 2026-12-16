@@ -886,5 +886,6 @@
   "scripts/storage/tests/rebuild-file-index.js": 0.2,
   "scripts/storage/tests/redis-vestiges.js": 2.9,
   "scripts/storage/tests/replaced-avatars.js": 0.4,
-  "scripts/stripe/tests/backfill-subscriptions.js": 0.4
+  "scripts/stripe/tests/backfill-subscriptions.js": 0.4,
+  "scripts/template/tests/backfill-url-patterns.js": 0.3
 }
