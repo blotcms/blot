@@ -468,11 +468,12 @@ jobs:
           echo "Merging $(ls .nyc_output | wc -l) raw coverage files from $(ls coverage-raw | wc -l) jobs"
 
           # The coverage was recorded in the test containers, where the
-          # checkout is /usr/src/app; point that at this checkout so the
-          # report finds the sources.
-          sudo mkdir -p /usr/src
-          sudo ln -sfn "$GITHUB_WORKSPACE" /usr/src/app
-          cd /usr/src/app
+          # checkout is /usr/src/app; rewrite those paths to this checkout so
+          # the report finds the sources. (A /usr/src/app symlink is not
+          # enough: node resolves the working directory to the real path, so
+          # nyc's --include, which is relative to it, matches no file and the
+          # report comes out empty.)
+          find .nyc_output -name '*.json' -exec sed -i "s#\"/usr/src/app/#\"$GITHUB_WORKSPACE/#g" {} +
 
           # Same nyc as package.json
           NYC_VERSION=$(jq -r '.devDependencies.nyc // .dependencies.nyc' "$GITHUB_WORKSPACE/package.json" 2>/dev/null || true)
@@ -481,6 +482,13 @@ jobs:
           npx --yes "nyc@${NYC_VERSION:-17.1.0}" report -t .nyc_output $NYC_ARGS \
             --reporter=text --reporter=text-summary --reporter=lcov --reporter=json-summary -o coverage \
             | tee coverage/text-report.txt
+
+          # An empty report means the merge is broken, not that nothing ran
+          LINES=$(jq '.total.lines.total' coverage/coverage-summary.json)
+          if [ "${LINES:-0}" -eq 0 ]; then
+            echo "[FAIL] The merged coverage report covers no lines"
+            exit 1
+          fi
 
       - name: Add coverage summary to job summary
         if: steps.merge-coverage.outcome == 'success'

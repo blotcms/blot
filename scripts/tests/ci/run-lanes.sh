@@ -24,7 +24,10 @@ REDIS_IMAGE="redis:${REDIS_VERSION}"
 # A spec that starves the event loop stops Jasmine's own timeout firing, so
 # cap each process rather than hold the runner.
 PROCESS_TIMEOUT="${PROCESS_TIMEOUT:-12m}"
-NYC_ARGS="--include=app/**/*.js --exclude=**/tests/** --exclude=**/tests.js --exclude=app/views-built/** --exclude=app/templates/source/**"
+# The pane QA helpers pass their functions to puppeteer's page.evaluate, which
+# runs their source in the browser: instrumented, they throw there for want of
+# nyc's cov_ counters. The merge in node.yml excludes them too.
+NYC_ARGS="--include=app/**/*.js --exclude=**/tests/** --exclude=**/tests.js --exclude=app/views-built/** --exclude=app/templates/source/** --exclude=app/helper/pane/qa/**"
 
 # nyc instruments every app file as it loads, which slows the specs down
 RUN_TESTS="node scripts/tests"
@@ -178,6 +181,11 @@ done
 # Every process's per-file seconds, merged
 jq -s 'add // {}' "$ROOT"/*/meta/*.json > "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json" 2>/dev/null \
   || echo '{}' > "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json"
+
+# Warn when timings.json no longer matches what the specs take (not under nyc,
+# which slows everything down)
+[ -z "${COVERAGE:-}" ] && node "$(dirname "$0")/drift.js" \
+  "$WORKSPACE/.test-timings/${GITHUB_JOB:-test}-${RUNNER_INDEX:-0}.json" || true
 
 for lane in $(seq 0 $((LANE_COUNT - 1))); do
   docker rm -f "lane-$lane-redis" "lane-$lane-minio" > /dev/null 2>&1
