@@ -51,8 +51,14 @@ diagnose() {
     docker logs --tail 200 "$c" 2>&1 || true
   done
   echo "--- OpenResty's own log files (the unit writes them to files)"
+  # docker cp, not exec: it also reads a unit whose supervisor has stopped it,
+  # and this runs before the teardown removes the container
   if [ "${E2E_UNIT:-}" = true ]; then
-    "${compose[@]}" exec -T app sh -c 'tail -n 60 /var/log/openresty/error.log' 2>&1 || true
+    local app
+    app=$("${compose[@]}" ps -a -q app 2>/dev/null | head -n 1)
+    if [ -n "$app" ]; then
+      docker cp "$app:/var/log/openresty/error.log" - 2>/dev/null | tar -xO 2>/dev/null | tail -n 60 || true
+    fi
   fi
   echo "::endgroup::"
 }
