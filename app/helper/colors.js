@@ -4,7 +4,7 @@
 // stdout isn't a terminal or NO_COLOR is set.
 const { styleText, inspect } = require("util");
 
-const STYLES = ["red", "green", "yellow", "cyan", "dim"];
+const STYLES = ["red", "green", "yellow", "cyan", "dim", "underline"];
 
 const text = (arg) => (typeof arg === "string" ? arg : inspect(arg));
 

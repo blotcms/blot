@@ -46,7 +46,7 @@ describe("Drive download completion", function () {
         },
       },
       "./localFile": async () => "/test-blog/file.txt",
-      "colors/safe": {
+      "../../../helper/colors": {
         green: (x) => x,
       },
       debug: () => () => {},
@@ -160,7 +160,7 @@ describe("Drive download checksum optimization", function () {
         stat: async () => stats.shift(),
       },
       "./localFile": async () => "/test-blog/file.txt",
-      "colors/safe": {
+      "../../../helper/colors": {
         green: (x) => x,
       },
       debug: () => () => {},
@@ -250,7 +250,7 @@ describe("Drive download of a prefetched file", function () {
             : null,
       },
       "./localFile": async () => null,
-      "colors/safe": { green: (x) => x },
+      "../../../helper/colors": { green: (x) => x },
       debug: () => () => {},
       "../../../helper/tempDir": () => "/test-temp",
       "../../../helper/guid": () => "download",
@@ -325,7 +325,7 @@ describe("Drive download of a file that changes while downloading", function () 
         },
       },
       "./localFile": async () => null,
-      "colors/safe": { green: (x) => x },
+      "../../../helper/colors": { green: (x) => x },
       debug: () => () => {},
       "../../../helper/tempDir": () => "/test-temp",
       "../../../helper/guid": () => "download",
