@@ -1,10 +1,10 @@
-var loadClient = require("./util/loadClient");
-var database = require("./database");
-var Blog = require("models/blog");
-var debug = require("debug")("blot:clients:dropbox");
-var seize = require("sync/seize");
-var placeholders = require("clients/util/placeholders");
-var hashes = require("./util/hashes");
+const loadClient = require("./util/loadClient");
+const database = require("./database");
+const Blog = require("models/blog");
+const debug = require("debug")("blot:clients:dropbox");
+const seize = require("sync/seize");
+const placeholders = require("clients/util/placeholders");
+const hashes = require("./util/hashes");
 
 // Dont write tests for this or you'll need to regenerate
 // an access token for Travis and it'll be annoying. Just

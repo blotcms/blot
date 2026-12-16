@@ -1,10 +1,10 @@
-var resolve = require("./resolve");
-var cheerio = require("cheerio");
-var is_url = require("./is_url");
-var debug = require("debug")("blot:build:dependencies");
-var is_path = require("./is_path");
-var extname = require("path").extname;
-var metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const resolve = require("./resolve");
+const cheerio = require("cheerio");
+const is_url = require("./is_url");
+const debug = require("debug")("blot:build:dependencies");
+const is_path = require("./is_path");
+const extname = require("path").extname;
+const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
 
 // Make a resolved filesystem path safe to drop into an HTML attribute
 // without changing which file it points at. We only percent-encode the
@@ -89,10 +89,10 @@ function serializePath(path) {
 function dependencies(path, html, metadata) {
   // In future it would be nice NOT to reparse the HTML
   // Multiple times. The plugins features also do this.
-  var $ = cheerio.load(html, { decodeEntities: false }, false);
-  var dependencies = [];
-  var value, resolved_value;
-  var metadataByLowercaseKey = metadataCaseInsensitive(metadata);
+  const $ = cheerio.load(html, { decodeEntities: false }, false);
+  const dependencies = [];
+  let value, resolved_value;
+  const metadataByLowercaseKey = metadataCaseInsensitive(metadata);
 
   // We have to be slightly stricter for
   Object.keys(metadata).forEach(function (attribute) {
@@ -121,7 +121,7 @@ function dependencies(path, html, metadata) {
 
     // Try and resolve the thumbnail path
     // Likewise if it's e.g. ./image.png
-    var isThumbnail =
+    const isThumbnail =
       attribute.toLowerCase() === "thumbnail" &&
       value === metadataByLowercaseKey.thumbnail;
 
@@ -143,13 +143,12 @@ function dependencies(path, html, metadata) {
   // including images, videos, scripts and, now,
   // links to any local file.
   $("link[href], a[href], [src]").each(function () {
-    var $el = $(this);
-    var isWikilink = $el.attr("title") === "wikilink";
-    var suffix;
+    const $el = $(this);
+    const isWikilink = $el.attr("title") === "wikilink";
 
     // Decide the attribute for this element alone: src wins over href,
     // and an element with neither set must not reuse the previous one's.
-    var attribute = "href";
+    let attribute = "href";
     if ($el.attr("src")) attribute = "src";
 
     // Browsers strip all ASCII tab/newline characters (wherever
@@ -174,10 +173,10 @@ function dependencies(path, html, metadata) {
     // Strip it before resolving and reattach it, untouched, after - so
     // the suffix keeps its literal ? / # rather than being encoded into
     // the path.
-    var cutIndex = value.search(/[#?]/);
-    var pathPart = cutIndex === -1 ? value : value.slice(0, cutIndex);
+    const cutIndex = value.search(/[#?]/);
+    let pathPart = cutIndex === -1 ? value : value.slice(0, cutIndex);
 
-    suffix = cutIndex === -1 ? "" : value.slice(cutIndex);
+    const suffix = cutIndex === -1 ? "" : value.slice(cutIndex);
 
     // Browsers treat a backslash the same as a forward slash when
     // parsing a URL for an http(s) page - e.g. "\Files\report.pdf"
@@ -222,7 +221,7 @@ function dependencies(path, html, metadata) {
     // these refer to a directory, and need to keep a trailing slash:
     // the browser resolves relative resources inside the linked page
     // differently with and without one.
-    var referencesDirectory =
+    const referencesDirectory =
       value.slice(-1) === "/" ||
       value === "." ||
       value === ".." ||
@@ -236,7 +235,7 @@ function dependencies(path, html, metadata) {
     // A link to a post's own source file resolves to its own path.
     // We still want to rewrite the attribute (see below), but there's
     // no point recording a post as a dependency of itself.
-    var isSelfReference = resolved_value === path;
+    const isSelfReference = resolved_value === path;
 
     if (isSelfReference) {
       debug(path, attribute, value, "is the same as its path");
@@ -252,7 +251,7 @@ function dependencies(path, html, metadata) {
     // target text, including deliberately leaving it untouched when
     // it can't find a match.
     if (!isWikilink) {
-      var serialized = serializePath(resolved_value);
+      const serialized = serializePath(resolved_value);
       if (serialized !== resolved_value)
         debug(path, attribute, resolved_value, "encoded to", serialized);
       $el.attr(attribute, serialized + suffix);

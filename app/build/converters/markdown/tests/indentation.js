@@ -8,19 +8,19 @@ describe("indentation", function () {
   }
 
   function m() {
-    var args = Array.prototype.slice.call(arguments);
+    const args = Array.prototype.slice.call(arguments);
     return args.join("\n");
   }
 
-  var aIn = m("<foo>", "    <bar>", "</foo>");
+  const aIn = m("<foo>", "    <bar>", "</foo>");
 
-  var aOut = m("<foo>", "<bar>", "</foo>");
+  const aOut = m("<foo>", "<bar>", "</foo>");
 
   testIndentation(aIn, aOut);
 
   // testIndentation(bIn, bOut);
 
-  var cIn = m("```", "<li>", "  Chet", "</li>", "```");
+  const cIn = m("```", "<li>", "  Chet", "</li>", "```");
 
   testIndentation(cIn, cIn);
 
@@ -31,7 +31,7 @@ describe("indentation", function () {
   );
 
   // A fenced code block inside <details> keeps its indentation
-  var details = m(
+  const details = m(
     "<details>",
     "<summary>Code</summary>",
     "",
@@ -72,7 +72,7 @@ describe("indentation", function () {
   );
 
   // A longer fence is not closed by a shorter one inside it
-  var nested = m(
+  const nested = m(
     "<details>",
     "````",
     "```",
@@ -106,7 +106,7 @@ describe("indentation", function () {
   );
 
   // A fenced code block inside a <div> inside <details>
-  var div = m(
+  const div = m(
     "<details>",
     "<div>",
     "",
@@ -122,7 +122,7 @@ describe("indentation", function () {
   testIndentation(div, div);
 
   // Raw <pre> inside <details> keeps its indentation
-  var pre = m(
+  const pre = m(
     "<details>",
     "<summary>Code</summary>",
     "",
@@ -139,7 +139,7 @@ describe("indentation", function () {
   testIndentation(pre, pre);
 
   // A top-level <pre> keeps its indentation
-  var topLevelPre = m("<pre>", "def f(x):", "    return 1", "</pre>");
+  const topLevelPre = m("<pre>", "def f(x):", "    return 1", "</pre>");
 
   testIndentation(topLevelPre, topLevelPre);
 

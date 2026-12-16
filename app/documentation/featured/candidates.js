@@ -2,12 +2,12 @@
 // for new sites to feature on the homepage and list the email
 // to contact for the site.
 
-var Blog = require("models/blog");
-var moment = require("moment");
-var Entries = require("models/entries");
-var User = require("models/user");
-var colors = require("colors/safe");
-var verifySiteIsOnline = require("./verifySiteIsOnline");
+const Blog = require("models/blog");
+const moment = require("moment");
+const Entries = require("models/entries");
+const User = require("models/user");
+const colors = require("colors/safe");
+const verifySiteIsOnline = require("./verifySiteIsOnline");
 
 if (require.main === module) {
   main().then(function (sites) {
@@ -36,16 +36,16 @@ if (require.main === module) {
 
 // We want to be able to check if a candidate is already
 // featured, so transform the existing list into an array
-var featured = require("./featured").sites.map(function (site) {
+const featured = require("./featured").sites.map(function (site) {
   return site.host;
 });
 
 async function main() {
-  var ids = await Blog.getAllIDs();
+  const ids = await Blog.getAllIDs();
 
-  var sites = await Promise.all(
+  let sites = await Promise.all(
     ids.map(async function (id) {
-      var blog, user, page;
+      let blog, user, page;
 
       try {
         blog = await Blog.get({ id: id });
@@ -69,7 +69,7 @@ async function main() {
         return;
       }
 
-      var entries = page.entries;
+      const entries = page.entries;
       if (!entries || !entries.length) return;
 
       return {
@@ -98,8 +98,8 @@ async function main() {
 
   console.log("Checking", sites.length, "candidates");
 
-  for (var i = 0; i < sites.length; i++) {
-    var isOnline = await verifySiteIsOnline(sites[i].host);
+  for (let i = 0; i < sites.length; i++) {
+    const isOnline = await verifySiteIsOnline(sites[i].host);
     if (isOnline) {
       filteredSites.push(sites[i]);
     }

@@ -5,13 +5,13 @@ describe("git client branches", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var fs = require("fs-extra");
-  var http = require("http");
-  var url = require("url");
-  var folder = require("./setup/folder");
+  const fs = require("fs-extra");
+  const http = require("http");
+  const url = require("url");
+  const folder = require("./setup/folder");
 
   function waitForSync(ctx, done) {
-    var syncUrl = url.format({
+    const syncUrl = url.format({
       protocol: "http",
       hostname: "127.0.0.1",
       port: ctx.server.port,
@@ -19,7 +19,7 @@ describe("git client branches", function () {
     });
 
     http.get(syncUrl, function check(res) {
-      var response = "";
+      let response = "";
       res.setEncoding("utf8");
       res.on("data", function (chunk) {
         response += chunk;
@@ -34,9 +34,9 @@ describe("git client branches", function () {
   }
 
   it("accepts pushes to master", async function () {
-    var ctx = this;
-    var path = ctx.fake.path(".txt");
-    var content = ctx.fake.file();
+    const ctx = this;
+    const path = ctx.fake.path(".txt");
+    const content = ctx.fake.file();
 
     await fs.outputFile(ctx.repoDirectory + path, content);
     await ctx.git.add(".");
@@ -48,17 +48,17 @@ describe("git client branches", function () {
   });
 
   it("rejects pushes to non-master branches", async function () {
-    var ctx = this;
-    var branch = "feature/branch-check";
-    var path = ctx.fake.path(".txt");
-    var content = ctx.fake.file();
+    const ctx = this;
+    const branch = "feature/branch-check";
+    const path = ctx.fake.path(".txt");
+    const content = ctx.fake.file();
 
     await ctx.git.checkoutLocalBranch(branch);
     await fs.outputFile(ctx.repoDirectory + path, content);
     await ctx.git.add(".");
     await ctx.git.commit("add file on branch");
 
-    var err = await ctx.git.push("origin", branch).then(
+    const err = await ctx.git.push("origin", branch).then(
       () => null,
       (error) => error
     );

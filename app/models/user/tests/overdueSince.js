@@ -1,10 +1,10 @@
 describe("user overdueSince", function () {
-  var stripeClients = require("helper/stripe");
-  var overdueSince = require("../overdueSince");
-  var removal = require("../removal");
+  const stripeClients = require("helper/stripe");
+  const overdueSince = require("../overdueSince");
+  const removal = require("../removal");
 
-  var DAY = 24 * 60 * 60 * 1000;
-  var now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
 
   function seconds(ms) {
     return Math.floor(ms / 1000);
@@ -12,7 +12,7 @@ describe("user overdueSince", function () {
 
   // Stands in for Stripe's list of the subscription's open invoices
   function openInvoices(invoices) {
-    var list = jasmine.createSpy("list").and.returnValue({
+    const list = jasmine.createSpy("list").and.returnValue({
       autoPagingEach: async function (fn) {
         invoices.forEach(fn);
       },
@@ -38,7 +38,7 @@ describe("user overdueSince", function () {
   }
 
   it("dates a past due subscription from its oldest open invoice", async function () {
-    var list = openInvoices([
+    const list = openInvoices([
       { id: "in_new", created: seconds(now - 30 * DAY) },
       { id: "in_old", created: seconds(now - 400 * DAY) },
     ]);
@@ -68,7 +68,7 @@ describe("user overdueSince", function () {
   });
 
   it("looks up nothing for a subscription that isn't overdue", async function () {
-    var list = openInvoices([]);
+    const list = openInvoices([]);
 
     expect(await overdueSince(user("active"))).toBeNull();
     expect(list).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("user overdueSince", function () {
   it("puts a past due account a year behind into the deletion flow", async function () {
     openInvoices([{ id: "in_1", created: seconds(now - 330 * DAY) }]);
 
-    var details = await removal.overdueFor(user("past_due"));
+    const details = await removal.overdueFor(user("past_due"));
 
     expect(details.overdue).toBe(true);
     expect(details.phase).toBe("deletion_flow");

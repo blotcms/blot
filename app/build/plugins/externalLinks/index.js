@@ -1,9 +1,9 @@
-var Url = require("url");
+const Url = require("url");
 
 async function render($, options) {
   // Links with these hosts
   // are not external.
-  var ignore;
+  let ignore;
 
   try {
     // sometimes url parse returns null for
@@ -22,8 +22,8 @@ async function render($, options) {
 
   $("a").each(function () {
     try {
-      var href = $(this).attr("href");
-      var host = Url.parse(href).host;
+      const href = $(this).attr("href");
+      const host = Url.parse(href).host;
 
       if (host && ignore.indexOf(host) === -1) $(this).attr("target", "_blank");
     } catch (e) {}

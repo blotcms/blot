@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
-var setBlog = require("models/blog/set");
-var set = require("./set");
+const ensure = require("helper/ensure");
+const setBlog = require("models/blog/set");
+const set = require("./set");
 
 module.exports = async function enable(user, updates) {
   updates = updates || {};
@@ -8,7 +8,7 @@ module.exports = async function enable(user, updates) {
   ensure(user, "object");
   ensure(updates, "object");
 
-  var blogs = Array.isArray(user.blogs) ? user.blogs.slice() : [];
+  const blogs = Array.isArray(user.blogs) ? user.blogs.slice() : [];
 
   updates.isDisabled = false;
 
@@ -20,7 +20,7 @@ module.exports = async function enable(user, updates) {
     })
   );
 
-  var changes = await set(user.uid, updates);
+  const changes = await set(user.uid, updates);
 
   // A reopened account is warned afresh if it ever closes again. Required
   // here so the warning's email module isn't loaded with models/user.

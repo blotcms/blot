@@ -1,11 +1,11 @@
 describe("date from file path", function () {
-  var fromPath = require("../fromPath");
+  const fromPath = require("../fromPath");
 
   function check(str, date, fileName) {
     it(
       "parses " + str + " as " + date + " with filename " + fileName,
       function () {
-        var res = fromPath(str);
+        const res = fromPath(str);
 
         if (date === false) {
           expect(res).toEqual(false);
@@ -18,7 +18,7 @@ describe("date from file path", function () {
     );
   }
 
-  var stamp = 1453075200000;
+  const stamp = 1453075200000;
 
   // Has 'no' filename
   check("2016_1_18.txt", stamp, ".txt");

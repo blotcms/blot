@@ -1,15 +1,15 @@
 module.exports = function Extract($, el) {
   return function (name, arr) {
-    var result = [];
+    let result = [];
 
-    var matches = $(el)
+    const matches = $(el)
       .contents()
       .filter(function () {
         return this.name === name;
       });
 
     matches.each(function () {
-      var html = $(this).html();
+      let html = $(this).html();
 
       if (html.indexOf("<![CDATA[") === 0) {
         html = html.slice("<![CDATA[".length, -3);
@@ -36,7 +36,7 @@ module.exports = function Extract($, el) {
 
 // https://stackoverflow.com/questions/18749591/encode-html-entities-in-javascript/39243641#39243641
 
-var htmlEntities = {
+const htmlEntities = {
   nbsp: " ",
   cent: "¢",
   pound: "£",
@@ -53,7 +53,7 @@ var htmlEntities = {
 
 function unescapeHTML(str) {
   return str.replace(/&([^;]+);/g, function (entity, entityCode) {
-    var match;
+    let match;
 
     if (entityCode in htmlEntities) {
       return htmlEntities[entityCode];

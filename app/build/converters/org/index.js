@@ -1,11 +1,11 @@
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var time = require("helper/time");
-var extname = require("path").extname;
-var Metadata = require("build/metadata");
-var convert = require("./convert");
-var folderStat = require("build/converters/folderStat");
-var postSourceSize = require("build/converters/post-source-size");
+const folder = require("storage/folder");
+const ensure = require("helper/ensure");
+const time = require("helper/time");
+const extname = require("path").extname;
+const Metadata = require("build/metadata");
+const convert = require("./convert");
+const folderStat = require("build/converters/folderStat");
+const postSourceSize = require("build/converters/post-source-size");
 
 function is(path) {
   return [".org"].indexOf(extname(path).toLowerCase()) > -1;

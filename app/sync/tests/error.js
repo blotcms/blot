@@ -1,4 +1,4 @@
-var sync = require("../index");
+const sync = require("../index");
 
 // The purpose of this code is to test the feature
 // that sync will release any locks held by a particular

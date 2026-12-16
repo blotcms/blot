@@ -1,23 +1,23 @@
-var client = require("models/client");
-var paypalAPI = require("helper/paypal");
-var subscriptionLifecycle = require("./subscriptionLifecycle");
-var key = require("./key");
+const client = require("models/client");
+const paypalAPI = require("helper/paypal");
+const subscriptionLifecycle = require("./subscriptionLifecycle");
+const key = require("./key");
 
-var DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Longer than the slowest payment: helper/paypal gives each call 15
 // seconds, and a payment makes at most a dozen calls. Released when the
 // payment finishes; the expiry only frees a lock left by a crash.
-var LOCK_SECONDS = 5 * 60;
+const LOCK_SECONDS = 5 * 60;
 
 // Longer than an overdue account takes to reach deletion, so a capture
 // Blot made is never mistaken for a suspension by hand while it matters
-var MARKER_SECONDS = 90 * 24 * 60 * 60;
+const MARKER_SECONDS = 90 * 24 * 60 * 60;
 
-var ATTEMPT_SECONDS = 90 * 24 * 60 * 60;
+const ATTEMPT_SECONDS = 90 * 24 * 60 * 60;
 
 // Reactivating after a capture is tried this many times, this far apart
-var ACTIVATE_TRIES = 3;
+const ACTIVATE_TRIES = 3;
 
 function wait(ms) {
   return new Promise(function (resolve) {
@@ -26,7 +26,7 @@ function wait(ms) {
 }
 
 async function call(method, id, action, body, headers) {
-  var response = await paypalAPI.request(
+  const response = await paypalAPI.request(
     method,
     paypalAPI.subscriptionPath(id, action),
     body,
@@ -34,7 +34,7 @@ async function call(method, id, action, body, headers) {
   );
 
   if (response.status < 200 || response.status >= 300) {
-    var err = new Error(
+    const err = new Error(
       "PayPal " + (action || "lookup") + " failed: " + response.status
     );
     err.status = response.status;
@@ -49,14 +49,14 @@ async function call(method, id, action, body, headers) {
 // sinceMs: one Blot or PayPal started that may yet go through, so taking
 // the balance again could charge the customer twice
 async function paymentPending(id, sinceMs, now) {
-  var query =
+  const query =
     "?start_time=" +
     encodeURIComponent(new Date(sinceMs).toISOString()) +
     "&end_time=" +
     encodeURIComponent(new Date(now).toISOString());
 
-  var body = await call("GET", id, "transactions" + query);
-  var transactions = (body && body.transactions) || [];
+  const body = await call("GET", id, "transactions" + query);
+  const transactions = (body && body.transactions) || [];
 
   return transactions.some(function (transaction) {
     return String(transaction.status).toUpperCase() === "PENDING";
@@ -85,9 +85,9 @@ async function activated(uid, subscriptionID) {
 // whether it is ACTIVE. PayPal may already have reactivated it by itself
 // after the capture, which makes activate fail, so each failure looks.
 async function activate(id, reason) {
-  var lastErr = null;
+  let lastErr = null;
 
-  for (var i = 0; i < module.exports.ACTIVATE_TRIES; i++) {
+  for (let i = 0; i < module.exports.ACTIVATE_TRIES; i++) {
     if (i > 0) await wait(module.exports.ACTIVATE_DELAY_MS * i);
 
     try {
@@ -99,7 +99,7 @@ async function activate(id, reason) {
     }
 
     try {
-      var live = await call("GET", id);
+      const live = await call("GET", id);
       if (String(live.status).toUpperCase() === "ACTIVE") return true;
     } catch (err) {
       console.error("Could not look up PayPal subscription", id, err);
@@ -131,8 +131,8 @@ async function activate(id, reason) {
 async function pay(user, now) {
   now = now || Date.now();
 
-  var id = user.paypal.id;
-  var lock = key.paypalPaymentLock(user.uid);
+  const id = user.paypal.id;
+  const lock = key.paypalPaymentLock(user.uid);
 
   if (!(await client.set(lock, String(now), { NX: true, EX: LOCK_SECONDS })))
     return { outcome: "busy" };
@@ -146,12 +146,12 @@ async function pay(user, now) {
 }
 
 async function payLocked(user, id, now) {
-  var paypal = await call("GET", id);
-  var startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
+  const paypal = await call("GET", id);
+  const startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
 
   if (!startedAt) return { outcome: "current" };
 
-  var balance = (paypal.billing_info || {}).outstanding_balance;
+  const balance = (paypal.billing_info || {}).outstanding_balance;
 
   if (!balance || !(parseFloat(balance.value) > 0))
     return { outcome: "no-balance" };
@@ -165,8 +165,8 @@ async function payLocked(user, id, now) {
   // repeated after a timeout or a double submit is one payment. Each one
   // PayPal turned down bumps the attempt, so the customer can try again
   // after fixing their payment method.
-  var paypalOverdue = require("./paypalOverdue");
-  var episode = await paypalOverdue.episodeStart(
+  const paypalOverdue = require("./paypalOverdue");
+  const episode = await paypalOverdue.episodeStart(
     user.uid,
     {
       subscriptionID: id,
@@ -175,14 +175,14 @@ async function payLocked(user, id, now) {
     },
     false
   );
-  var attemptKey = key.paypalCaptureAttempt(user.uid, id, episode);
-  var attempt = parseInt(await client.get(attemptKey), 10) || 0;
-  var requestID = ["blot-capture", id, episode, attempt].join("-");
+  const attemptKey = key.paypalCaptureAttempt(user.uid, id, episode);
+  const attempt = parseInt(await client.get(attemptKey), 10) || 0;
+  const requestID = ["blot-capture", id, episode, attempt].join("-");
 
-  var suspendedHere = false;
-  var captured = false;
-  var capturing = false;
-  var unconfirmed = false;
+  let suspendedHere = false;
+  let captured = false;
+  let capturing = false;
+  let unconfirmed = false;
 
   try {
     if (String(paypal.status).toUpperCase() === "ACTIVE") {
@@ -224,7 +224,7 @@ async function payLocked(user, id, now) {
   if (!captured && !suspendedHere)
     return { outcome: unconfirmed ? "unconfirmed" : "declined" };
 
-  var active = await activate(
+  const active = await activate(
     id,
     captured
       ? "Outstanding balance paid"

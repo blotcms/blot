@@ -1,14 +1,14 @@
-var debug = require("debug")("blot:build:single");
-var Metadata = require("./metadata");
-var Dependencies = require("./dependencies");
-var Plugins = require("./plugins").convert;
-var ensure = require("helper/ensure");
-var enabledConverters = require("./converters/enabled");
-var cheerio = require("cheerio");
-var wikilinks = require("./plugins/wikilinks");
-var bakeHTML = require("./plugins/folderAssets").bakeHTML;
-var metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
-var isCameraDefault = require("./converters/img/markdown").isCameraDefault;
+const debug = require("debug")("blot:build:single");
+const Metadata = require("./metadata");
+const Dependencies = require("./dependencies");
+const Plugins = require("./plugins").convert;
+const ensure = require("helper/ensure");
+const enabledConverters = require("./converters/enabled");
+const cheerio = require("cheerio");
+const wikilinks = require("./plugins/wikilinks");
+const bakeHTML = require("./plugins/folderAssets").bakeHTML;
+const metadataCaseInsensitive = require("helper/metadataCaseInsensitive");
+const isCameraDefault = require("./converters/img/markdown").isCameraDefault;
 
 // Resolves to [html, metadata, stat, dependencies, extras].
 // options.inFolderPost is set for each file of a folder post (multiple.js).
@@ -16,13 +16,13 @@ async function single(blog, path, options = {}) {
   ensure(blog, "object").and(path, "string");
 
   // No two converters take the same file extension
-  var converter = enabledConverters(blog).find(function (converter) {
+  const converter = enabledConverters(blog).find(function (converter) {
     return converter.is(path);
   });
 
   if (!converter) throw cannotConvert(path);
 
-  var html, stat, extras;
+  let html, stat, extras;
 
   try {
     [html, stat, extras] = await converter.read(blog, path);
@@ -33,7 +33,7 @@ async function single(blog, path, options = {}) {
 
   debug("Blog:", blog.id, path, "back from converter");
 
-  var parsed, metadata, dependencies;
+  let parsed, metadata, dependencies;
 
   // Some converters need to extract metadata before converting the body.
   // Use those original values directly instead of reparsing converted HTML.
@@ -61,8 +61,8 @@ async function single(blog, path, options = {}) {
   // A post made from one image file is captioned with its description,
   // unless a camera wrote it. The images of a folder post keep their
   // filename captions. Checked before baking, which could change the text.
-  var exif = extras && extras.exif;
-  var captioned =
+  const exif = extras && extras.exif;
+  const captioned =
     !options.inFolderPost &&
     !!exif &&
     typeof exif.ImageDescription === "string" &&
@@ -71,8 +71,8 @@ async function single(blog, path, options = {}) {
 
   // Baked before the plugins run, since the Caption plugin puts it into
   // the post's HTML
-  var descriptionDependencies = await description(blog, path, extras);
-  var caption = captioned ? exif.ImageDescription : undefined;
+  const descriptionDependencies = await description(blog, path, extras);
+  const caption = captioned ? exif.ImageDescription : undefined;
 
   debug("Blog:", blog.id, path, "running through plugins");
 
@@ -82,7 +82,7 @@ async function single(blog, path, options = {}) {
   // The first image of a post is the one its thumbnails are made from, so the
   // Image plugin makes them while it has the image, unless the metadata names
   // another, or the post is a folder's, whose files are joined after this.
-  var [pluginHTML, newDependencies] = await Plugins(blog, path, html, {
+  let [pluginHTML, newDependencies] = await Plugins(blog, path, html, {
     caption: caption,
     seedThumbnail:
       !options.inFolderPost && !metadataCaseInsensitive(metadata).thumbnail,
@@ -105,14 +105,14 @@ module.exports = single;
 // against the image's path, wikilinks (when that plugin is enabled), and
 // folder files baked into CDN URLs. Resolves to the dependencies they add.
 async function description(blog, path, extras) {
-  var html = extras && extras.exif && extras.exif.ImageDescription;
+  let html = extras && extras.exif && extras.exif.ImageDescription;
 
   if (typeof html !== "string" || !html) return [];
 
-  var newDependencies = [];
+  let newDependencies = [];
 
   try {
-    var parsed = Dependencies(path, html, {});
+    const parsed = Dependencies(path, html, {});
     html = parsed.html;
     newDependencies = newDependencies.concat(parsed.dependencies);
 
@@ -122,15 +122,15 @@ async function description(blog, path, extras) {
       blog.plugins.wikilinks &&
       blog.plugins.wikilinks.enabled
     ) {
-      var $ = cheerio.load(html, { decodeEntities: false }, false);
-      var result = await wikilinks.render($, { blogID: blog.id, path: path });
+      const $ = cheerio.load(html, { decodeEntities: false }, false);
+      const result = await wikilinks.render($, { blogID: blog.id, path: path });
       html = $.html();
       newDependencies = newDependencies.concat(
         (result && result.newDependencies) || []
       );
     }
 
-    var baked = await bakeHTML(html, {
+    const baked = await bakeHTML(html, {
       blogID: blog.id,
       handle: blog.handle,
       domain: blog.domain,

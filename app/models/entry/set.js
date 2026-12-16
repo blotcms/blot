@@ -1,26 +1,26 @@
-var ensure = require("helper/ensure");
-var model = require("./model");
-var redis = require("models/client");
-var guid = require("helper/guid");
-var clfdate = require("helper/clfdate");
-var debug = require("debug")("blot:entry:set");
-var get = require("./get");
-var codec = require("./codec");
-var key = require("./key");
-var setUrl = require("./_setUrl");
-var Candidates = setUrl.Candidates;
-var Blog = require("models/blog");
-var isEqual = require("lodash").isEqual;
+const ensure = require("helper/ensure");
+const model = require("./model");
+const redis = require("models/client");
+const guid = require("helper/guid");
+const clfdate = require("helper/clfdate");
+const debug = require("debug")("blot:entry:set");
+const get = require("./get");
+const codec = require("./codec");
+const key = require("./key");
+const setUrl = require("./_setUrl");
+const Candidates = setUrl.Candidates;
+const Blog = require("models/blog");
+const isEqual = require("lodash").isEqual;
 
 // Queue items
-var rebuildDependencyGraph = require("./_rebuildDependencyGraph");
-var backlinksToUpdate = require("./_backlinksToUpdate");
-var updateTagList = require("models/tags").set;
-var addToSchedule = require("./scheduled");
-var notifyDrafts = require("./_notifyDrafts");
-var assignToLists = require("./_assign");
-var { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
-var serialByKey = require("helper/serialByKey");
+const rebuildDependencyGraph = require("./_rebuildDependencyGraph");
+const backlinksToUpdate = require("./_backlinksToUpdate");
+const updateTagList = require("models/tags").set;
+const addToSchedule = require("./scheduled");
+const notifyDrafts = require("./_notifyDrafts");
+const assignToLists = require("./_assign");
+const { DELETED_ENTRY_TTL_SECONDS } = require("../entries/sweepExpiredDeleted");
+const serialByKey = require("helper/serialByKey");
 
 // One blog's saves run one at a time in this process, each from its first
 // read to the last linked entry's backlinks. A save reads shared state and
@@ -38,7 +38,7 @@ var serialByKey = require("helper/serialByKey");
 // sync are all queued here. Saves from elsewhere (a scheduled entry's
 // publication, a rebuild started from the dashboard's settings) can still
 // overlap with a sync in another process, as they could before.
-var queue = serialByKey();
+const queue = serialByKey();
 
 // Set is a private method which takes any valid
 // properties in the updates param and then overwrites those.
@@ -57,42 +57,42 @@ async function set(blogID, path, updates) {
 // The save itself, run inside the blog's queue. It updates linked entries by
 // calling itself, not set(), which would wait for this save to finish.
 async function save(blogID, path, updates) {
-  var entryKey = key.entry(blogID, path);
+  const entryKey = key.entry(blogID, path);
 
   debug("set", blogID, path);
 
   // Get the entry stored against this ID. A failed read is not a new entry:
   // carrying on would overwrite the stored one, and the caller (e.g. a
   // scheduled publish) needs the Redis error.
-  var entry = await get(blogID, path);
+  let entry = await get(blogID, path);
 
   // What is stored now, to tell the caller whether this set changed it.
   // Compared as data, not as a string: a stored entry's keys are in the
   // order its build produced them, a re-read one's in Entry's.
-  var stored = entry ? JSON.parse(JSON.stringify(entry)) : null;
+  const stored = entry ? JSON.parse(JSON.stringify(entry)) : null;
 
   // Create an empty object if new entry
   entry = entry || {};
 
-  var previousPermalink = entry.permalink;
+  const previousPermalink = entry.permalink;
 
   // So an entry that stops being scheduled (drafted, deleted) cancels its alarm
-  var wasScheduled = !!entry.scheduled;
+  const wasScheduled = !!entry.scheduled;
 
-  var previousInternalLinks = entry.internalLinks
+  const previousInternalLinks = entry.internalLinks
     ? entry.internalLinks.slice()
     : [];
 
-  var previousDependencies = entry.dependencies
+  const previousDependencies = entry.dependencies
     ? entry.dependencies.slice()
     : [];
 
-  var previousUrl = entry.url;
+  const previousUrl = entry.url;
 
   // Overwrite any updates to the entry
-  for (var i in updates) entry[i] = updates[i];
+  for (const i in updates) entry[i] = updates[i];
 
-  var dateStampWasRemoved = entry.dateStampWasRemoved;
+  const dateStampWasRemoved = entry.dateStampWasRemoved;
 
   if (dateStampWasRemoved) {
     delete entry.dateStamp;
@@ -142,9 +142,9 @@ async function save(blogID, path, updates) {
   debug("set", blogID, path, "calling setUrl");
 
   // A rejection here should be pretty serious (i.e. issue with DB)
-  var result = await setUrl(blogID, entry);
-  var url = result.url;
-  var conflictingEntryPath = result.conflictingEntryPath;
+  const result = await setUrl(blogID, entry);
+  const url = result.url;
+  const conflictingEntryPath = result.conflictingEntryPath;
 
   debug("set", blogID, path, "setUrl returned", url);
 
@@ -152,21 +152,21 @@ async function save(blogID, path, updates) {
   // drafts, scheduled entries and deleted entries
   entry.url = url;
 
-  var blog = await Blog.get({ id: blogID });
+  const blog = await Blog.get({ id: blogID });
 
   if (!blog) throw new Error("Blog not found");
 
   // Skip dependency tracking for deleted entries
   // to preserve entry.permalink for backlink removal
   if (!entry.deleted) {
-    var firstCandidateList = Candidates(blog, entry);
-    var firstCandidate = firstCandidateList && firstCandidateList[0];
-    var dependenciesProvided = Array.isArray(updates.dependencies);
-    var baseDependencies = dependenciesProvided
+    const firstCandidateList = Candidates(blog, entry);
+    const firstCandidate = firstCandidateList && firstCandidateList[0];
+    const dependenciesProvided = Array.isArray(updates.dependencies);
+    const baseDependencies = dependenciesProvided
       ? updates.dependencies.slice()
       : previousDependencies.slice();
 
-    var deduplicated =
+    const deduplicated =
       !!conflictingEntryPath &&
       !!firstCandidate &&
       url &&
@@ -178,14 +178,14 @@ async function save(blogID, path, updates) {
       }
     }
 
-    var previousUrlWasDeduped = previousUrl && /-\d+$/.test(previousUrl);
-    var reclamation =
+    const previousUrlWasDeduped = previousUrl && /-\d+$/.test(previousUrl);
+    const reclamation =
       !!firstCandidate && !!previousUrlWasDeduped && url === firstCandidate;
 
     if (reclamation) {
       entry.dependencies = entry.dependencies.filter(function (dependency) {
-        var wasPrevious = previousDependencies.indexOf(dependency) > -1;
-        var inBase = baseDependencies.indexOf(dependency) > -1;
+        const wasPrevious = previousDependencies.indexOf(dependency) > -1;
+        const inBase = baseDependencies.indexOf(dependency) > -1;
 
         if (!dependenciesProvided) {
           return !(
@@ -202,8 +202,8 @@ async function save(blogID, path, updates) {
   // keys it should have and no more
   ensure(entry, model, true);
 
-  var json = JSON.stringify(entry);
-  var value = codec.encode(entry);
+  const json = JSON.stringify(entry);
+  const value = codec.encode(entry);
 
   // Store the entry
   if (entry.deleted) {
@@ -211,18 +211,18 @@ async function save(blogID, path, updates) {
     // since setUrl gives a deleted entry none) expires with the entry, so it
     // doesn't outlive it. Only if it points at this entry: another entry may
     // have claimed the url since. Keys for older urls are redirects and stay.
-    var permalinkKey = previousUrl ? key.url(blogID, previousUrl) : null;
-    var ownsPermalink =
+    const permalinkKey = previousUrl ? key.url(blogID, previousUrl) : null;
+    const ownsPermalink =
       permalinkKey && (await redis.get(permalinkKey)) === entry.id;
 
-    var multi = redis
+    const multi = redis
       .multi()
       .set(entryKey, value)
       .expire(entryKey, DELETED_ENTRY_TTL_SECONDS);
 
     if (ownsPermalink) multi.expire(permalinkKey, DELETED_ENTRY_TTL_SECONDS);
 
-    var replies = await multi.exec();
+    const replies = await multi.exec();
 
     if (!replies[1])
       throw new Error("Failed to set expiration for deleted entry");
@@ -234,7 +234,7 @@ async function save(blogID, path, updates) {
   }
 
   // These all start at once and run in parallel. updateTagList is first.
-  var queue = [
+  const queue = [
     updateTagList(blogID, entry),
     assignToLists(blogID, entry),
     rebuildDependencyGraph(blogID, entry, previousDependencies),
@@ -247,11 +247,11 @@ async function save(blogID, path, updates) {
 
   if (entry.draft) queue.push(notifyDrafts(blogID, entry));
 
-  var results = await Promise.all(queue);
+  const results = await Promise.all(queue);
 
-  var tagsChanged = !!(results[0] && results[0].changed);
+  const tagsChanged = !!(results[0] && results[0].changed);
 
-  var changes = await backlinksToUpdate(
+  const changes = await backlinksToUpdate(
     blogID,
     entry,
     previousInternalLinks,
@@ -260,7 +260,7 @@ async function save(blogID, path, updates) {
   );
 
   // An object of linked entry path -> backlinks
-  var backlinksMoved = Object.keys(changes).length > 0;
+  const backlinksMoved = Object.keys(changes).length > 0;
 
   if (backlinksMoved)
     console.log(clfdate(), blogID.slice(0, 12), "updating backlinks:", path);

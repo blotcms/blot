@@ -1,10 +1,10 @@
-var client;
-var config = require("config");
-var ensure = require("helper/ensure");
-var names = require("./names");
+let client;
+const config = require("config");
+const ensure = require("helper/ensure");
+const names = require("./names");
 
 // Register new clients here
-var clients = {
+const clients = {
   git: require("./git"),
 };
 
@@ -60,7 +60,7 @@ if (config.environment === "development") {
 
 // Verify that each client has the correct
 // signature before exposing them to Blot.
-for (var i in clients) {
+for (const i in clients) {
   client = clients[i];
 
   // Keep clients/names.js, which the blog model validates against, complete

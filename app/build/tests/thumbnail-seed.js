@@ -1,17 +1,17 @@
 // A post's first image has its thumbnails made by the sandbox job that resizes
 // it (build/plugins/image, build/thumbnail/seed.js), not by a job of their own
 describe("build: thumbnails made with the image", function () {
-  var build = require("../index");
-  var folder = require("storage/folder");
-  var assets = require("storage/assets");
-  var sandbox = require("sandbox");
-  var Transform = require("build/thumbnail/transform");
-  var { THUMBNAILS } = require("build/thumbnail/config");
-  var fs = require("fs-extra");
+  const build = require("../index");
+  const folder = require("storage/folder");
+  const assets = require("storage/assets");
+  const sandbox = require("sandbox");
+  const Transform = require("build/thumbnail/transform");
+  const { THUMBNAILS } = require("build/thumbnail/config");
+  const fs = require("fs-extra");
 
   global.test.blog();
 
-  var jobs = function () {
+  const jobs = function () {
     return sandbox.run.calls.allArgs().map(function (args) {
       return args[0];
     });
@@ -31,7 +31,7 @@ describe("build: thumbnails made with the image", function () {
     await this.write("/post.txt", "![A](small.jpg)");
     await this.image("/small.jpg", __dirname + "/small.jpg");
 
-    var entry = await build(this.blog, "/post.txt");
+    const entry = await build(this.blog, "/post.txt");
 
     expect(Object.keys(entry.thumbnail).sort()).toEqual(
       Object.keys(THUMBNAILS).sort()
@@ -41,7 +41,7 @@ describe("build: thumbnails made with the image", function () {
     expect(jobs()).toContain("resize");
     expect(jobs()).not.toContain("thumbnail");
 
-    for (var name of Object.keys(entry.thumbnail))
+    for (const name of Object.keys(entry.thumbnail))
       expect(
         await assets.exists(this.blog.id, entry.thumbnail[name].path)
       ).toBe(true);
@@ -51,25 +51,25 @@ describe("build: thumbnails made with the image", function () {
     await this.write("/post.txt", "![A](small.jpg)");
     await this.image("/small.jpg", __dirname + "/small.jpg");
 
-    var entry = await build(this.blog, "/post.txt");
-    var cached = entry.html.match(/_image_cache\/[^"]+/)[0];
-    var local = await assets.ensureLocal(
+    const entry = await build(this.blog, "/post.txt");
+    const cached = entry.html.match(/_image_cache\/[^"]+/)[0];
+    const local = await assets.ensureLocal(
       this.blog.id,
       decodeURIComponent(cached)
     );
 
-    var reply = await sandbox.run(
+    const reply = await sandbox.run(
       "thumbnail",
       Transform.request(".jpg", false),
       { path: local }
     );
-    var names = Object.keys(THUMBNAILS);
+    const names = Object.keys(THUMBNAILS);
 
     expect(reply.outputs.length).toEqual(names.length);
 
-    for (var i = 0; i < names.length; i++) {
-      var made = entry.thumbnail[names[i]];
-      var stored = await assets.ensureLocal(this.blog.id, made.path);
+    for (let i = 0; i < names.length; i++) {
+      const made = entry.thumbnail[names[i]];
+      const stored = await assets.ensureLocal(this.blog.id, made.path);
 
       expect(made.width).toEqual(reply.meta.thumbnails[i].width);
       expect(made.height).toEqual(reply.meta.thumbnails[i].height);
@@ -84,7 +84,7 @@ describe("build: thumbnails made with the image", function () {
 
     await build(this.blog, "/post.txt");
 
-    var asked = sandbox.run.calls
+    const asked = sandbox.run.calls
       .allArgs()
       .filter((args) => args[0] === "resize")
       .map((args) => !!args[1].thumbnail);
@@ -96,7 +96,7 @@ describe("build: thumbnails made with the image", function () {
     await this.write("/post.txt", "Thumbnail: small.jpg\n\n![A](small.jpg)");
     await this.image("/small.jpg", __dirname + "/small.jpg");
 
-    var entry = await build(this.blog, "/post.txt");
+    const entry = await build(this.blog, "/post.txt");
 
     expect(entry.thumbnail.small).toBeDefined();
     expect(jobs()).toContain("thumbnail");
@@ -110,7 +110,7 @@ describe("build: thumbnails made with the image", function () {
     await this.image("/tiny.jpg", __dirname + "/too-small.jpg");
     await this.image("/small.jpg", __dirname + "/small.jpg");
 
-    var entry = await build(this.blog, "/post.txt");
+    const entry = await build(this.blog, "/post.txt");
 
     expect(entry.thumbnail.small).toBeDefined();
 
@@ -120,15 +120,15 @@ describe("build: thumbnails made with the image", function () {
     sandbox.run.calls.reset();
 
     // The first image's rejection was stored: building again runs no job
-    var again = await build(this.blog, "/post.txt");
+    const again = await build(this.blog, "/post.txt");
 
     expect(again.thumbnail).toEqual(entry.thumbnail);
     expect(jobs()).not.toContain("thumbnail");
   });
 
   it("falls back to the thumbnail job if the resize job makes none", async function () {
-    var run = sandbox.run.and.callFake(async function (job, args, input) {
-      var reply = await require("sandbox/jobs/" + job).run(
+    const run = sandbox.run.and.callFake(async function (job, args, input) {
+      const reply = await require("sandbox/jobs/" + job).run(
         args,
         Buffer.isBuffer(input) ? input : fs.readFileSync(input.path)
       );
@@ -147,7 +147,7 @@ describe("build: thumbnails made with the image", function () {
     await this.write("/post.txt", "![A](small.jpg)");
     await this.image("/small.jpg", __dirname + "/small.jpg");
 
-    var entry = await build(this.blog, "/post.txt");
+    const entry = await build(this.blog, "/post.txt");
 
     expect(entry.thumbnail.small.name).toEqual("small.jpg");
     expect(jobs()).toContain("thumbnail");

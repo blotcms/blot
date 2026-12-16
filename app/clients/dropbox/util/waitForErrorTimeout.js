@@ -1,4 +1,4 @@
-var clfdate = require("helper/clfdate");
+const clfdate = require("helper/clfdate");
 
 // Check if the error returned from Dropbox has a delay
 // before we should retry the request. Search for 'retry_after'
@@ -10,7 +10,7 @@ module.exports = function waitForErrorTimeout(err) {
   console.log(prefix(), err);
 
   // These crazy nested errors are returned by Dropbox
-  var delay = err.error && err.error.error && err.error.error.retry_after;
+  let delay = err.error && err.error.error && err.error.error.retry_after;
 
   // Alternative location of retry-after value
   if (!delay) {

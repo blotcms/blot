@@ -1,36 +1,36 @@
 (function () {
-  var root = document.documentElement;
-  var storageKey = "dashboard-sidebar-width";
-  var getCssNumber = function (name, fallback) {
-    var value = parseFloat(
+  const root = document.documentElement;
+  const storageKey = "dashboard-sidebar-width";
+  const getCssNumber = function (name, fallback) {
+    const value = parseFloat(
       window.getComputedStyle(root).getPropertyValue(name)
     );
     return isFinite(value) ? value : fallback;
   };
-  var minWidth = getCssNumber("--dashboard-sidebar-min-width", 140);
-  var maxWidth = getCssNumber("--dashboard-sidebar-max-width", 480);
-  var defaultWidth = getCssNumber("--dashboard-sidebar-default-width", 296);
-  var width = getCssNumber("--dashboard-sidebar-width", defaultWidth);
+  const minWidth = getCssNumber("--dashboard-sidebar-min-width", 140);
+  const maxWidth = getCssNumber("--dashboard-sidebar-max-width", 480);
+  const defaultWidth = getCssNumber("--dashboard-sidebar-default-width", 296);
+  let width = getCssNumber("--dashboard-sidebar-width", defaultWidth);
 
   try {
-    var storedWidth = parseFloat(window.localStorage.getItem(storageKey));
+    const storedWidth = parseFloat(window.localStorage.getItem(storageKey));
     if (isFinite(storedWidth)) {
       width = Math.round(Math.max(minWidth, Math.min(maxWidth, storedWidth)));
     }
   } catch (err) {}
 
-  var setWidth = function (nextWidth) {
+  const setWidth = function (nextWidth) {
     width = Math.round(Math.max(minWidth, Math.min(maxWidth, nextWidth)));
     root.style.setProperty("--dashboard-sidebar-width", width + "px");
   };
 
-  var persist = function () {
+  const persist = function () {
     try {
       window.localStorage.setItem(storageKey, String(width));
     } catch (err) {}
   };
 
-  var updateHandle = function (handle) {
+  const updateHandle = function (handle) {
     handle.setAttribute("aria-valuemin", String(minWidth));
     handle.setAttribute("aria-valuemax", String(maxWidth));
     handle.setAttribute("aria-valuenow", String(width));
@@ -40,13 +40,13 @@
   document
     .querySelectorAll("[data-dashboard-sidebar-resize-handle]")
     .forEach(function (handle) {
-      var sidebar = handle.closest("[data-dashboard-sidebar]");
+      const sidebar = handle.closest("[data-dashboard-sidebar]");
       if (!sidebar) return;
 
-      var drag = null;
+      let drag = null;
       updateHandle(handle);
 
-      var finish = function (event) {
+      const finish = function (event) {
         if (!drag || (event && event.pointerId !== drag.pointerId)) return;
         drag = null;
         document.body.classList.remove("is-resizing-dashboard-sidebar");
@@ -70,7 +70,7 @@
 
       handle.addEventListener("pointermove", function (event) {
         if (!drag || event.pointerId !== drag.pointerId) return;
-        var candidateWidth = drag.startWidth + event.clientX - drag.startX;
+        const candidateWidth = drag.startWidth + event.clientX - drag.startX;
         setWidth(candidateWidth);
         updateHandle(handle);
       });
@@ -79,8 +79,8 @@
       handle.addEventListener("pointercancel", finish);
       handle.addEventListener("lostpointercapture", finish);
       handle.addEventListener("keydown", function (event) {
-        var step = event.shiftKey ? 40 : 10;
-        var nextWidth = width;
+        const step = event.shiftKey ? 40 : 10;
+        let nextWidth = width;
         if (event.key === "ArrowLeft") nextWidth -= step;
         else if (event.key === "ArrowRight") nextWidth += step;
         else if (event.key === "Home") nextWidth = minWidth;

@@ -1,7 +1,7 @@
 describe("sync/fix", function () {
-  var Blog = require("models/blog");
+  const Blog = require("models/blog");
 
-  var checkNames = [
+  const checkNames = [
     "entry-ghosts",
     "tag-ghosts",
     "list-ghosts",
@@ -9,24 +9,24 @@ describe("sync/fix", function () {
     "entries-path-index",
   ];
 
-  var indexPath = require.resolve("../index");
-  var checkPaths = checkNames.map(function (name) {
+  const indexPath = require.resolve("../index");
+  const checkPaths = checkNames.map(function (name) {
     return require.resolve("../" + name);
   });
 
-  var restoreCache;
+  let restoreCache;
 
   // index.js resolves its dependencies via require() at module-load time,
   // so to stub a check we have to replace the cache entry *before* index.js
   // itself is (re-)required. Returns the freshly (re-)loaded fix function.
   function loadFixWithStubs(stubsByName) {
-    var originalIndexModule = require.cache[indexPath];
-    var originalCheckModules = {};
+    const originalIndexModule = require.cache[indexPath];
+    const originalCheckModules = {};
 
     delete require.cache[indexPath];
 
     checkNames.forEach(function (name, i) {
-      var path = checkPaths[i];
+      const path = checkPaths[i];
       originalCheckModules[name] = require.cache[path];
 
       require.cache[path] = {
@@ -45,7 +45,7 @@ describe("sync/fix", function () {
       }
 
       checkNames.forEach(function (name, i) {
-        var path = checkPaths[i];
+        const path = checkPaths[i];
         if (originalCheckModules[name]) {
           require.cache[path] = originalCheckModules[name];
         } else {
@@ -62,12 +62,12 @@ describe("sync/fix", function () {
     restoreCache = null;
   });
 
-  var clean = async function (blog) {
+  const clean = async function (blog) {
     return [];
   };
 
   it("rejects when called without a blog", async function () {
-    var fix = require("../index");
+    const fix = require("../index");
     try {
       await fix(undefined);
       fail("expected a rejection");
@@ -77,13 +77,13 @@ describe("sync/fix", function () {
   });
 
   it("keeps getRunningChecks", function () {
-    var fix = require("../index");
+    const fix = require("../index");
     expect(typeof fix.getRunningChecks).toBe("function");
     expect(Array.isArray(fix.getRunningChecks())).toBe(true);
   });
 
   it("resolves an empty report and does not touch the blog when nothing is wrong", async function () {
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": clean,
       "tag-ghosts": clean,
       "list-ghosts": clean,
@@ -93,17 +93,17 @@ describe("sync/fix", function () {
 
     spyOn(Blog, "set");
 
-    var report = await fix({ id: "blog-id" });
+    const report = await fix({ id: "blog-id" });
     expect(report).toEqual({});
     expect(Blog.set).not.toHaveBeenCalled();
   });
 
   it("bumps the blog's cacheID when a check reports a fix", async function () {
-    var reported = async function (blog) {
+    const reported = async function (blog) {
       return ["fixed something"];
     };
 
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": reported,
       "tag-ghosts": clean,
       "list-ghosts": clean,
@@ -116,18 +116,18 @@ describe("sync/fix", function () {
       expect(typeof updates.cacheID).toBe("number");
     });
 
-    var report = await fix({ id: "blog-id" });
+    const report = await fix({ id: "blog-id" });
     expect(report).toEqual({ "entry-ghosts": ["fixed something"] });
     expect(Blog.set).toHaveBeenCalled();
   });
 
   it("does not email the admin about what it repaired - callers report the returned report", async function () {
-    var email = require("helper/email");
-    var reported = async function (blog) {
+    const email = require("helper/email");
+    const reported = async function (blog) {
       return ["fixed something"];
     };
 
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": reported,
       "tag-ghosts": clean,
       "list-ghosts": clean,
@@ -140,7 +140,7 @@ describe("sync/fix", function () {
     });
     spyOn(Blog, "set").and.callFake(async function (blogID, updates) {});
 
-    var report = await fix({ id: "blog-id" });
+    const report = await fix({ id: "blog-id" });
     expect(report).toEqual({ "entry-ghosts": ["fixed something"] });
     Object.keys(email).forEach(function (name) {
       if (typeof email[name] === "function") {
@@ -150,7 +150,7 @@ describe("sync/fix", function () {
   });
 
   it("reports progress through the status callback in order", async function () {
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": clean,
       "tag-ghosts": clean,
       "list-ghosts": clean,
@@ -158,7 +158,7 @@ describe("sync/fix", function () {
       "entries-path-index": clean,
     });
 
-    var statuses = [];
+    const statuses = [];
 
     await fix(
       { id: "blog-id" },
@@ -179,8 +179,8 @@ describe("sync/fix", function () {
   });
 
   it("rejects with a status function's error and an empty report", async function () {
-    var statusError = new Error("status exploded");
-    var fix = loadFixWithStubs({
+    const statusError = new Error("status exploded");
+    const fix = loadFixWithStubs({
       "entry-ghosts": clean,
       "tag-ghosts": clean,
       "list-ghosts": clean,
@@ -205,10 +205,10 @@ describe("sync/fix", function () {
   });
 
   it("stops running further checks once one errors, and still surfaces the error", async function () {
-    var checkError = new Error("tag-ghosts exploded");
-    var listGhostsCalled = false;
+    const checkError = new Error("tag-ghosts exploded");
+    let listGhostsCalled = false;
 
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": clean,
       "tag-ghosts": async function (blog) {
         throw checkError;
@@ -232,9 +232,9 @@ describe("sync/fix", function () {
   });
 
   it("still surfaces a check's error, with the earlier repairs as err.report, when the cacheID bump succeeds", async function () {
-    var checkError = new Error("tag-ghosts exploded");
+    const checkError = new Error("tag-ghosts exploded");
 
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": async function (blog) {
         return ["fixed something"];
       },
@@ -261,9 +261,9 @@ describe("sync/fix", function () {
   });
 
   it("rejects with the cacheID bump's error, with the repairs as err.report", async function () {
-    var setError = new Error("set exploded");
+    const setError = new Error("set exploded");
 
-    var fix = loadFixWithStubs({
+    const fix = loadFixWithStubs({
       "entry-ghosts": async function (blog) {
         return ["fixed something"];
       },

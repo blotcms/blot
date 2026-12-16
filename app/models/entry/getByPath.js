@@ -1,7 +1,7 @@
-var ensure = require("helper/ensure");
-var pathNormalizer = require("helper/pathNormalizer");
-var redis = require("models/client");
-var get = require("./get");
+const ensure = require("helper/ensure");
+const pathNormalizer = require("helper/pathNormalizer");
+const redis = require("models/client");
+const get = require("./get");
 
 // async getByPath(blogID, path)
 //
@@ -15,15 +15,15 @@ var get = require("./get");
 module.exports = async function getByPath(blogID, path) {
   ensure(blogID, "string").and(path, "string");
 
-  var normalizedPath = pathNormalizer(path);
+  const normalizedPath = pathNormalizer(path);
 
   // A failed read is the same as no entry here
-  var exactEntry = await get(blogID, normalizedPath).catch(function () {});
+  const exactEntry = await get(blogID, normalizedPath).catch(function () {});
 
   // A live exact-case match is unambiguous - use it.
   if (exactEntry && !exactEntry.deleted) return exactEntry;
 
-  var paths;
+  let paths;
 
   try {
     paths = await redis.zRange("blog:" + blogID + ":all", 0, -1);
@@ -32,9 +32,9 @@ module.exports = async function getByPath(blogID, path) {
     return exactEntry || undefined;
   }
 
-  var lowerPath = normalizedPath.toLowerCase();
-  var candidates = (paths || []).filter(function (candidate) {
-    var normalized = pathNormalizer(candidate);
+  const lowerPath = normalizedPath.toLowerCase();
+  const candidates = (paths || []).filter(function (candidate) {
+    const normalized = pathNormalizer(candidate);
     return (
       normalized !== normalizedPath && normalized.toLowerCase() === lowerPath
     );
@@ -45,7 +45,7 @@ module.exports = async function getByPath(blogID, path) {
   if (!candidates.length) return exactEntry || undefined;
 
   // A failed read is the same as no entries here
-  var entries = await get(blogID, candidates).catch(function () {
+  let entries = await get(blogID, candidates).catch(function () {
     return [];
   });
 
@@ -53,7 +53,7 @@ module.exports = async function getByPath(blogID, path) {
 
   // Prefer a live entry at a differently-cased path; otherwise keep the
   // exact-case tombstone, then any differently-cased match.
-  var live = entries.find(function (entry) {
+  const live = entries.find(function (entry) {
     return !entry.deleted;
   });
 

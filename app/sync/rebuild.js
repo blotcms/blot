@@ -105,7 +105,7 @@ module.exports = async function main(blogID, options = {}) {
   const updatePathCounts = new Map();
 
   paths.forEach(function (path) {
-    var multiInfo = build.findMultiFolder(path);
+    const multiInfo = build.findMultiFolder(path);
 
     if (multiInfo) {
       if (!updatePathCounts.has(multiInfo.folderPath)) {

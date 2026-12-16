@@ -1,11 +1,11 @@
 describe("sync's final status", function () {
-  var sync = require("../index");
-  var Blog = require("models/blog");
+  const sync = require("../index");
+  const Blog = require("models/blog");
 
   global.test.blog();
 
   async function newest(blogID) {
-    var statuses = (await Blog.getStatuses(blogID)).statuses;
+    const statuses = (await Blog.getStatuses(blogID)).statuses;
     return statuses.length ? statuses[0].message : undefined;
   }
 
@@ -13,7 +13,7 @@ describe("sync's final status", function () {
   // newest message to be the one expected, then a little longer, so that a
   // message written after it would have landed too
   async function latest(blogID, expected) {
-    for (var i = 0; i < 20 && (await newest(blogID)) !== expected; i++) {
+    for (let i = 0; i < 20 && (await newest(blogID)) !== expected; i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -48,7 +48,7 @@ describe("sync's final status", function () {
   });
 
   it("says the sync failed when it threw without writing an error", async function () {
-    var thrown = new Error("boom");
+    const thrown = new Error("boom");
 
     await expectAsync(
       sync(this.blog.id, async function (folder) {
@@ -63,7 +63,7 @@ describe("sync's final status", function () {
   });
 
   it("ends on the error it wrote when it failed after more messages", async function () {
-    var thrown = new Error("boom");
+    const thrown = new Error("boom");
 
     await expectAsync(
       sync(this.blog.id, async function (folder) {

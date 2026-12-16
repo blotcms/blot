@@ -1,7 +1,7 @@
 describe("caseSensitivePath ", function () {
-  var resolveCaseInsensitivePathToFile = require("../caseSensitivePath");
-  var fs = require("fs-extra");
-  var os = require("os");
+  const resolveCaseInsensitivePathToFile = require("../caseSensitivePath");
+  const fs = require("fs-extra");
+  const os = require("os");
 
   // The helper reads a real directory, so give it one of its own
   beforeEach(async function () {
@@ -13,14 +13,14 @@ describe("caseSensitivePath ", function () {
   });
 
   it("resolves case insensitive paths to a file", async function () {
-    var cwd = this.cwd;
+    const cwd = this.cwd;
 
-    for (var i = 0; i < 100; i++) {
-      var truePath = global.test.fake.path(Date.now().toString() + ".txt");
-      var randomizedPath = addSlashes(randomizeCase(truePath));
+    for (let i = 0; i < 100; i++) {
+      const truePath = global.test.fake.path(Date.now().toString() + ".txt");
+      const randomizedPath = addSlashes(randomizeCase(truePath));
       fs.outputFileSync(cwd + truePath, "");
 
-      var resolvedPath = await resolveCaseInsensitivePathToFile(
+      const resolvedPath = await resolveCaseInsensitivePathToFile(
         cwd,
         randomizedPath
       );
@@ -53,7 +53,7 @@ function randomizeCase(str) {
   return str
     .split("/")
     .map(function (s) {
-      for (var i = 0; i < s.length; i++) {
+      for (let i = 0; i < s.length; i++) {
         if (Math.random() > 0.5) {
           s = s.split(s[i]).join(s[i].toLowerCase());
         } else {

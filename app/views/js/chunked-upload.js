@@ -12,30 +12,31 @@
 // posted to its action when every file is uploaded, with the file input
 // left out and each upload's ID as an "uploadID" field.
 (function () {
-  var form = document.querySelector("[data-chunked-upload]");
+  const form = document.querySelector("[data-chunked-upload]");
   if (!form || !window.fetch || !window.FormData) return;
 
-  var input = form.querySelector("input[type=file]");
-  var csrf = form.querySelector("input[name=_csrf]").value;
-  var partSize = parseInt(form.getAttribute("data-part-size"), 10);
-  var uploadURL =
+  const input = form.querySelector("input[type=file]");
+  const csrf = form.querySelector("input[name=_csrf]").value;
+  const partSize = parseInt(form.getAttribute("data-part-size"), 10);
+  const uploadURL =
     form.getAttribute("data-upload-url") || form.getAttribute("action");
-  var posts = form.hasAttribute("data-upload-url");
-  var extensions = (form.getAttribute("data-extensions") || "")
+  const posts = form.hasAttribute("data-upload-url");
+  const extensions = (form.getAttribute("data-extensions") || "")
     .toLowerCase()
     .split(",")
     .filter(Boolean);
-  var maxFiles = parseInt(form.getAttribute("data-max-files"), 10) || Infinity;
-  var maxSize = parseInt(form.getAttribute("data-max-size"), 10) || Infinity;
-  var progress = form.querySelector("[data-upload-progress]");
-  var bar = form.querySelector("[data-upload-bar]");
-  var label = form.querySelector("[data-upload-label]");
-  var submit = form.querySelector("[data-upload-submit]");
+  const maxFiles =
+    parseInt(form.getAttribute("data-max-files"), 10) || Infinity;
+  const maxSize = parseInt(form.getAttribute("data-max-size"), 10) || Infinity;
+  const progress = form.querySelector("[data-upload-progress]");
+  const bar = form.querySelector("[data-upload-bar]");
+  const label = form.querySelector("[data-upload-label]");
+  const submit = form.querySelector("[data-upload-submit]");
 
   function post(url, data) {
-    var body = new FormData();
+    const body = new FormData();
     body.append("_csrf", csrf);
-    for (var name in data) body.append(name, data[name]);
+    for (const name in data) body.append(name, data[name]);
 
     return fetch(url, {
       method: "POST",
@@ -66,8 +67,8 @@
     if (files.length > maxFiles)
       return "Please choose at most " + maxFiles + " files";
 
-    for (var i = 0; i < files.length; i++) {
-      var name = files[i].name.toLowerCase();
+    for (let i = 0; i < files.length; i++) {
+      const name = files[i].name.toLowerCase();
       if (
         extensions.length &&
         !extensions.some(function (extension) {
@@ -85,16 +86,16 @@
   function uploadFile(file, onPiece) {
     return post(uploadURL, { name: file.name, size: file.size }).then(
       function (upload) {
-        var n = 0;
+        let n = 0;
 
         function next() {
           n++;
           if (n > upload.parts)
             return post(uploadURL + "/" + upload.id + "/complete", {});
 
-          var start = (n - 1) * partSize;
-          var end = Math.min(start + partSize, file.size);
-          var blob = file.slice(start, end);
+          const start = (n - 1) * partSize;
+          const end = Math.min(start + partSize, file.size);
+          const blob = file.slice(start, end);
 
           return sendPart(
             uploadURL + "/" + upload.id + "/parts/" + n,
@@ -114,21 +115,21 @@
   form.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    var files = Array.prototype.slice.call(input.files || []);
+    const files = Array.prototype.slice.call(input.files || []);
     if (!files.length) return;
 
-    var wrong = problem(files);
+    const wrong = problem(files);
     if (wrong) {
       label.textContent = wrong + ".";
       progress.hidden = false;
       return;
     }
 
-    var total = files.reduce(function (sum, file) {
+    const total = files.reduce(function (sum, file) {
       return sum + file.size;
     }, 0);
-    var sent = 0;
-    var finished = [];
+    let sent = 0;
+    const finished = [];
 
     submit.disabled = true;
     progress.hidden = false;
@@ -160,7 +161,7 @@
         label.textContent = "Starting the import…";
         input.disabled = true;
         finished.forEach(function (done) {
-          var field = document.createElement("input");
+          const field = document.createElement("input");
           field.type = "hidden";
           field.name = "uploadID";
           field.value = done.id;

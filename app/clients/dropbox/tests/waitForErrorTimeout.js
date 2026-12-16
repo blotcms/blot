@@ -1,7 +1,7 @@
 describe("dropbox client utility", function () {
-  var waitForErrorTimeout = require("../util/waitForErrorTimeout");
+  const waitForErrorTimeout = require("../util/waitForErrorTimeout");
 
-  var randomFail = function (input) {
+  const randomFail = function (input) {
     return new Promise(function (resolve, reject) {
       if (input === "yes") {
         resolve("Yes!");

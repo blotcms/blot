@@ -8,25 +8,25 @@ describe("git client create", function () {
     clone: false,
   });
 
-  var fs = require("fs-extra");
-  var Express = require("express");
-  var promisify = require("util").promisify;
-  var Blog = require("models/blog");
-  var repo = require("clients/git/repo");
-  var create = require("clients/git/create");
-  var disconnect = require("clients/git/disconnect");
-  var Git = require("./setup/git");
-  var folder = require("./setup/folder");
-  var setClientToGit = require("./setup/setClientToGit");
-  var inStore = repo.exists;
+  const fs = require("fs-extra");
+  const Express = require("express");
+  const promisify = require("util").promisify;
+  const Blog = require("models/blog");
+  const repo = require("clients/git/repo");
+  const create = require("clients/git/create");
+  const disconnect = require("clients/git/disconnect");
+  const Git = require("./setup/git");
+  const folder = require("./setup/folder");
+  const setClientToGit = require("./setup/setClientToGit");
+  const inStore = repo.exists;
 
   // this prevents an existing repository from being clobbered
   it("should fail when the client has already been initialized", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await create(blog);
 
-    var err = await create(blog).then(
+    const err = await create(blog).then(
       () => null,
       (err) => err
     );
@@ -37,12 +37,12 @@ describe("git client create", function () {
   });
 
   it("refuses to set up a repository over the one the blog has", async function () {
-    var blog = this.blog;
-    var messages = [];
+    const blog = this.blog;
+    const messages = [];
 
     await create(blog);
 
-    var server = Express()
+    let server = Express()
       .use(function (req, res, next) {
         req.blog = blog;
         req.body = {};
@@ -66,7 +66,7 @@ describe("git client create", function () {
       server.close(resolve);
     });
 
-    var latest = await Blog.get({ id: blog.id });
+    const latest = await Blog.get({ id: blog.id });
 
     expect(messages.length).toBe(1);
     expect(latest.client).not.toBe("git");
@@ -77,7 +77,7 @@ describe("git client create", function () {
   // this simulates a user connecting the git client, disconnecting
   // then connecting again..
   it("should not fail when disconnect is called in between", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await create(blog);
     await disconnect(blog.id);
@@ -85,7 +85,7 @@ describe("git client create", function () {
   });
 
   it("should fail when there is a repo with an origin in the blog's folder", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await folder.write(blog.id, "/.git/HEAD", "ref: refs/heads/master\n");
     await folder.write(
@@ -94,7 +94,7 @@ describe("git client create", function () {
       '[remote "origin"]\n\turl = http://git.com/foo.git\n'
     );
 
-    var err = await create(blog).then(
+    const err = await create(blog).then(
       () => null,
       (err) => err
     );
@@ -106,14 +106,14 @@ describe("git client create", function () {
   });
 
   it("preserves existing files and folders", async function () {
-    var blog = this.blog;
-    var clonedDir = this.tmp + "/" + this.blog.handle;
+    const blog = this.blog;
+    const clonedDir = this.tmp + "/" + this.blog.handle;
 
     await folder.write(blog.id, "/first.txt", "Hello");
     await folder.write(blog.id, "/Sub Folder/second.txt", "World");
     await folder.write(blog.id, "/third", "!");
 
-    var repoUrl = await promisify(setClientToGit)(
+    const repoUrl = await promisify(setClientToGit)(
       this.user,
       blog,
       this.server.port
@@ -141,8 +141,8 @@ describe("git client create", function () {
   // A placeholder is an empty file standing in for a file Blot could not
   // download, so it isn't added. A file which really is empty is.
   it("adds empty files to the repository, but not placeholders", async function () {
-    var blog = this.blog;
-    var clonedDir = this.tmp + "/" + this.blog.handle;
+    const blog = this.blog;
+    const clonedDir = this.tmp + "/" + this.blog.handle;
 
     await folder.write(blog.id, "/post.txt", "Hello");
     await folder.write(blog.id, "/empty.txt", "");
@@ -156,7 +156,7 @@ describe("git client create", function () {
       }
     );
 
-    var repoUrl = await promisify(setClientToGit)(
+    const repoUrl = await promisify(setClientToGit)(
       this.user,
       blog,
       this.server.port
@@ -173,14 +173,14 @@ describe("git client create", function () {
   });
 
   it("skips files ignored by an existing .gitignore", async function () {
-    var blog = this.blog;
-    var clonedDir = this.tmp + "/" + this.blog.handle;
+    const blog = this.blog;
+    const clonedDir = this.tmp + "/" + this.blog.handle;
 
     await folder.write(blog.id, "/.gitignore", ".verification/\n");
     await folder.write(blog.id, "/post.txt", "Hello");
     await folder.write(blog.id, "/.verification/agent.jsonl", "notes");
 
-    var repoUrl = await promisify(setClientToGit)(
+    const repoUrl = await promisify(setClientToGit)(
       this.user,
       blog,
       this.server.port

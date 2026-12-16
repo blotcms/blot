@@ -1,5 +1,5 @@
-var type = require("./type");
-var ensure = require("./ensure");
+const type = require("./type");
+const ensure = require("./ensure");
 
 /*
 
@@ -25,10 +25,10 @@ module.exports = function arrayify(obj, manipulate) {
   // This is useful for mustache templates
   // manipulate should be a simple function
 
-  var list = [];
-  var count = 0;
+  const list = [];
+  let count = 0;
 
-  for (var i in obj) {
+  for (const i in obj) {
     try {
       ensure(obj.name, "undefined");
     } catch (e) {
@@ -38,14 +38,14 @@ module.exports = function arrayify(obj, manipulate) {
     }
 
     if (type(obj[i], "string") || type(obj[i], "number")) {
-      var name = i;
+      const name = i;
       obj[i] = { content: obj[i], name: name, index: ++count };
     } else {
       obj[i] = obj[i] || {};
       obj[i].name = obj[i].name || i;
     }
 
-    var foo = true;
+    let foo = true;
 
     if (manipulate) foo = manipulate(obj[i], list.length);
 

@@ -1,16 +1,16 @@
 describe("rebuild when Redis is unavailable", function () {
-  var Entry = require("models/entry");
-  var { SimpleError } = require("redis");
-  var { isRedisUnavailableError } = require("helper/redisUnavailable");
+  const Entry = require("models/entry");
+  const { SimpleError } = require("redis");
+  const { isRedisUnavailableError } = require("helper/redisUnavailable");
 
   global.test.timeout(15 * 1000);
 
   global.test.blog();
 
   it("stops and passes the error on, and the next rebuild builds everything", async function () {
-    var first = "/First.txt";
-    var second = "/Second.txt";
-    var realSet = Entry.set;
+    const first = "/First.txt";
+    const second = "/Second.txt";
+    const realSet = Entry.set;
 
     await this.blog.write({ path: first, content: "Title: First" });
     await this.blog.write({ path: second, content: "Title: Second" });
@@ -19,7 +19,7 @@ describe("rebuild when Redis is unavailable", function () {
       throw new SimpleError("NOREPLICAS Not enough good replicas to write.");
     });
 
-    var error;
+    let error;
 
     try {
       await this.blog.rebuild();
@@ -40,10 +40,10 @@ describe("rebuild when Redis is unavailable", function () {
   });
 
   it("carries on past other errors and reports them once", async function () {
-    var broken = "/Broken.txt";
-    var fine = "/Fine.txt";
-    var realSet = Entry.set;
-    var log = jasmine.createSpy("log");
+    const broken = "/Broken.txt";
+    const fine = "/Fine.txt";
+    const realSet = Entry.set;
+    const log = jasmine.createSpy("log");
 
     spyOn(console, "error");
 
@@ -59,7 +59,7 @@ describe("rebuild when Redis is unavailable", function () {
 
     await this.blog.check({ path: fine, title: "Fine" });
 
-    var summaries = log.calls.allArgs().filter(function (args) {
+    const summaries = log.calls.allArgs().filter(function (args) {
       return /failed to build/.test(args.join(" "));
     });
 
@@ -69,11 +69,11 @@ describe("rebuild when Redis is unavailable", function () {
   });
 
   it("carries on past a path update rejects outright", async function () {
-    var storage = require("storage/folder");
-    var realStat = storage.stat;
-    var broken = "/Broken.txt";
-    var fine = "/Fine.txt";
-    var log = jasmine.createSpy("log");
+    const storage = require("storage/folder");
+    const realStat = storage.stat;
+    const broken = "/Broken.txt";
+    const fine = "/Fine.txt";
+    const log = jasmine.createSpy("log");
 
     spyOn(console, "error");
 
@@ -96,7 +96,7 @@ describe("rebuild when Redis is unavailable", function () {
     await this.blog.rebuild({ log: log, status: function () {} });
     await this.blog.check({ path: fine, title: "Fine" });
 
-    var summaries = log.calls.allArgs().filter(function (args) {
+    const summaries = log.calls.allArgs().filter(function (args) {
       return /failed to build/.test(args.join(" "));
     });
 

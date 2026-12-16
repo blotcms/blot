@@ -1,12 +1,12 @@
 const { marked } = require("marked");
-var config = require("config");
-var cheerio = require("cheerio");
-var fs = require("fs");
-var ensure = require("helper/ensure");
-var extend = require("helper/extend");
-var deCamelize = require("helper/deCamelize");
-var time = require("helper/time");
-var _ = require("lodash");
+const config = require("config");
+const cheerio = require("cheerio");
+const fs = require("fs");
+const ensure = require("helper/ensure");
+const extend = require("helper/extend");
+const deCamelize = require("helper/deCamelize");
+const time = require("helper/time");
+const _ = require("lodash");
 const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 const { GLOBAL_STATIC_SUBDIRECTORIES } = require("blog/lib/staticPaths");
 const { staticSuffix } = require("blog/lib/staticVersion");
@@ -41,14 +41,14 @@ function cdnGlobalStaticUrls(css) {
 }
 
 // Wait 10 minutes to go to next plugin
-var TIMEOUT = 10 * 60 * 1000;
+const TIMEOUT = 10 * 60 * 1000;
 
 // Will contain a dictionary
 // of every public plugin on
 // blog, can be used to render a string
-var defaultPlugins = {};
+const defaultPlugins = {};
 
-var loaded = loadPlugins({
+const loaded = loadPlugins({
   analytics: require("./analytics"),
   autoImage: require("./autoImage"),
   bluesky: require("./bluesky"),
@@ -80,9 +80,9 @@ var loaded = loadPlugins({
   folderAssets: require("./folderAssets"),
 });
 
-var list = loaded.list;
-var plugins = loaded.plugins;
-var prerenderers = loaded.prerenderers;
+const list = loaded.list;
+const plugins = loaded.plugins;
+const prerenderers = loaded.prerenderers;
 
 // Takes a string and based on the user's
 // plugins converts it into an HTML string. Resolves to
@@ -92,14 +92,14 @@ var prerenderers = loaded.prerenderers;
 async function convert(blog, path, contents, extra = {}) {
   ensure(contents, "string").and(path, "string").and(blog, "object");
 
-  var enabled = Enabled(blog.plugins);
-  var dependencies = [];
+  const enabled = Enabled(blog.plugins);
+  let dependencies = [];
 
   // This is passed to all plugins
   // I need to change this when we move
   // to HTTPS... Ideally it shouldn't be
   // needed. I'd look up local files on disk...
-  var globalOptions = {
+  const globalOptions = {
     isHTML: isHTML(path),
     domain: blog.domain,
     handle: blog.handle,
@@ -143,7 +143,7 @@ async function convert(blog, path, contents, extra = {}) {
   }
 
   // Don't decode entities, preserve the original content
-  var $ = cheerio.load(contents, { decodeEntities: false }, false);
+  const $ = cheerio.load(contents, { decodeEntities: false }, false);
 
   for (const plugin of plugins) {
     const id = plugin.id;
@@ -188,14 +188,14 @@ async function convert(blog, path, contents, extra = {}) {
 // so that one plugin that never settles cannot hold up the others. A plugin
 // that rejects, or throws before returning, makes runPlugin throw its error.
 async function runPlugin(id, call) {
-  var timeout;
-  var timedOut = new Promise(function (resolve) {
+  let timeout;
+  const timedOut = new Promise(function (resolve) {
     timeout = Timeout(id, resolve);
   });
 
   time(id);
 
-  var settled = (async function () {
+  const settled = (async function () {
     try {
       return await call();
     } finally {
@@ -210,9 +210,9 @@ async function runPlugin(id, call) {
 // Load plugin templates. This is synchronous work, so it is
 // async only to match the callback API it used to have.
 async function load(file, blogPlugins) {
-  var response = "";
+  let response = "";
 
-  for (var i in blogPlugins) {
+  for (const i in blogPlugins) {
     if (blogPlugins[i].enabled && list[i]) {
       if (file === "entryHTML" && list[i].entryHTML)
         response += list[i].entryHTML || "";
@@ -228,9 +228,9 @@ async function load(file, blogPlugins) {
 }
 
 function Enabled(blogPlugins) {
-  var enabled = {};
+  const enabled = {};
 
-  for (var i in blogPlugins) if (blogPlugins[i].enabled) enabled[i] = true;
+  for (const i in blogPlugins) if (blogPlugins[i].enabled) enabled[i] = true;
 
   return enabled;
 }
@@ -240,9 +240,9 @@ function isHTML(path) {
 }
 
 function read(name, file) {
-  var path = __dirname + "/" + name + "/" + file;
+  const path = __dirname + "/" + name + "/" + file;
 
-  var contents = "";
+  let contents = "";
 
   try {
     contents = fs.readFileSync(path, "utf8");
@@ -254,12 +254,12 @@ function read(name, file) {
 }
 
 function loadPlugins(plugins) {
-  var _list = {};
-  var _plugins = [];
-  var _prerenderers = [];
+  const _list = {};
+  const _plugins = [];
+  const _prerenderers = [];
 
   Object.keys(plugins).forEach(function (name) {
-    var plugin = plugins[name];
+    const plugin = plugins[name];
 
     if (plugin.disabled) return;
 

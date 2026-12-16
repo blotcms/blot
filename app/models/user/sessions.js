@@ -1,5 +1,5 @@
-var client = require("models/client");
-var key = require("./key");
+const client = require("models/client");
+const key = require("./key");
 
 // A dashboard session records when it signed in (authenticatedAt, set by
 // dashboard/log-in/authenticate and sign-up). Ending an account's sessions
@@ -12,8 +12,8 @@ var key = require("./key");
 async function endSessions(uid, options) {
   if (!uid) throw new Error("endSessions needs a uid");
 
-  var req = options && options.req;
-  var now = Date.now();
+  const req = options && options.req;
+  const now = Date.now();
 
   await client.set(key.sessionsAfter(uid), String(now));
 

@@ -1,6 +1,6 @@
-var debug = require("debug")("blot:build:prepare:internalLinks");
-var unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
-var decodeFolderPath =
+const debug = require("debug")("blot:build:prepare:internalLinks");
+const unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
+const decodeFolderPath =
   require("../../blog/render/replaceFolderLinks/shared").decodeFolderPath;
 
 // The purpose of this module is to take the HTML for
@@ -18,10 +18,10 @@ var decodeFolderPath =
 // list, not a broken link or lost data. See the matching comment in
 // dependencies/index.js for more.
 function internalLinks($, blogID) {
-  var result = [];
+  const result = [];
 
   $("[href]").each(function () {
-    let value = $(this).attr("href");
+    const value = $(this).attr("href");
     let normalizedValue = value;
 
     // app/build/plugins/folderAssets bakes hrefs that resolve to a real
@@ -31,7 +31,7 @@ function internalLinks($, blogID) {
     // permalink (the known edge case above) is still detected as a
     // backlink candidate, exactly as it would be if it hadn't been
     // baked.
-    var unwrapped = unwrapFolderLink(value, blogID);
+    const unwrapped = unwrapFolderLink(value, blogID);
 
     if (unwrapped !== null) {
       // The baked path is percent-encoded, so drop the ?query/#hash

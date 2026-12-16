@@ -1,13 +1,13 @@
 describe("scripts/storage/remove-ignored-files", function () {
-  var client = require("models/client");
-  var folder = require("storage/folder");
-  var limit = require("build/converters/post-source-size").MARKDOWN.bytes;
-  var { removeFor, key } = require("../remove-ignored-files");
+  const client = require("models/client");
+  const folder = require("storage/folder");
+  const limit = require("build/converters/post-source-size").MARKDOWN.bytes;
+  const { removeFor, key } = require("../remove-ignored-files");
 
   global.test.blog();
 
   it("flags the files still too large, and deletes the hash, only with apply", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     await folder.write(blogID, "/big.md", Buffer.alloc(limit + 1, 32));
     await folder.write(blogID, "/shrunk.md", "small now");

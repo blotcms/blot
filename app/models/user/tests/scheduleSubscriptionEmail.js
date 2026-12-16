@@ -1,16 +1,16 @@
 describe("scheduleSubscriptionEmail", function () {
-  var email = require("helper/email");
-  var client = require("models/client");
-  var User = require("models/user");
-  var subscriptionEmail = require("models/user/scheduleSubscriptionEmail");
+  const email = require("helper/email");
+  const client = require("models/client");
+  const User = require("models/user");
+  const subscriptionEmail = require("models/user/scheduleSubscriptionEmail");
 
-  var DAY = 24 * 60 * 60;
-  var now = 1700000000000; // fixed clock, ms
-  var nowSeconds = Math.floor(now / 1000);
+  const DAY = 24 * 60 * 60;
+  const now = 1700000000000; // fixed clock, ms
+  const nowSeconds = Math.floor(now / 1000);
 
   // A subscription whose period ends `daysLeft` days from `now`
   function subscription(daysLeft, extra) {
-    var periodEnd = nowSeconds + daysLeft * DAY;
+    const periodEnd = nowSeconds + daysLeft * DAY;
     return Object.assign(
       {
         status: "active",
@@ -29,7 +29,7 @@ describe("scheduleSubscriptionEmail", function () {
 
   describe("decide", function () {
     it("sends a renewal email for an annual plan inside the window", function () {
-      var sub = subscription(5);
+      const sub = subscription(5);
       expect(decide(sub)).toEqual({
         name: "UPCOMING_RENEWAL",
         periodEnd: sub.current_period_end,
@@ -67,8 +67,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("sends the first monthly renewal email", function () {
-      var periodEnd = nowSeconds + 5 * DAY;
-      var sub = subscription(5, {
+      const periodEnd = nowSeconds + 5 * DAY;
+      const sub = subscription(5, {
         plan: { interval: "month" },
         created: periodEnd - 30 * DAY,
         current_period_start: periodEnd - 30 * DAY,
@@ -77,8 +77,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("skips later monthly renewals", function () {
-      var periodEnd = nowSeconds + 5 * DAY;
-      var sub = subscription(5, {
+      const periodEnd = nowSeconds + 5 * DAY;
+      const sub = subscription(5, {
         plan: { interval: "month" },
         created: periodEnd - 90 * DAY,
         current_period_start: periodEnd - 30 * DAY,
@@ -90,9 +90,9 @@ describe("scheduleSubscriptionEmail", function () {
   // PayPal annual subscribers get the renewal email a week before, as
   // pricing.html promises
   describe("decide for PayPal", function () {
-    var YEARLY = "P-TEST-YEARLY-44";
-    var MONTHLY = "P-TEST-MONTHLY-4";
-    var originalEnv;
+    const YEARLY = "P-TEST-YEARLY-44";
+    const MONTHLY = "P-TEST-MONTHLY-4";
+    let originalEnv;
 
     beforeEach(function () {
       originalEnv = {
@@ -104,14 +104,14 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     afterEach(function () {
-      for (var name in originalEnv) {
+      for (const name in originalEnv) {
         if (originalEnv[name] === undefined) delete process.env[name];
         else process.env[name] = originalEnv[name];
       }
     });
 
     function paypal(daysLeft, extra) {
-      var next = now + daysLeft * DAY * 1000;
+      const next = now + daysLeft * DAY * 1000;
       return Object.assign(
         {
           id: "I-RENEWS",
@@ -138,7 +138,7 @@ describe("scheduleSubscriptionEmail", function () {
     }
 
     it("sends the renewal email to an annual subscriber a week before", function () {
-      var record = paypal(5);
+      const record = paypal(5);
       expect(decidePaypal(record)).toEqual({
         name: "UPCOMING_RENEWAL",
         periodEnd: Math.floor(
@@ -157,7 +157,7 @@ describe("scheduleSubscriptionEmail", function () {
       expect(decidePaypal(paypal(5, { status: "CANCELLED" }))).toBe(null);
       expect(decidePaypal(paypal(5, { status: "SUSPENDED" }))).toBe(null);
 
-      var overdue = paypal(5);
+      const overdue = paypal(5);
       overdue.billing_info.failed_payments_count = 1;
       expect(decidePaypal(overdue)).toBe(null);
     });
@@ -175,7 +175,7 @@ describe("scheduleSubscriptionEmail", function () {
     beforeEach(function () {
       this.sends = [];
       this.periodEnds = [];
-      var sends = this.sends;
+      const sends = this.sends;
       [
         "UPCOMING_RENEWAL",
         "UPCOMING_EXPIRY",
@@ -188,7 +188,7 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     afterEach(async function () {
-      for (var periodEnd of this.periodEnds) {
+      for (const periodEnd of this.periodEnds) {
         await client.del(subscriptionEmail.sentKey(this.user.uid, periodEnd));
         await client.del(
           subscriptionEmail.sendingKey(this.user.uid, periodEnd)
@@ -207,15 +207,15 @@ describe("scheduleSubscriptionEmail", function () {
     }
 
     it("asks PayPal for a renewal date it doesn't have, rather than skip the subscriber", async function () {
-      var uid = this.user.uid;
-      var previous = process.env.BLOT_PAYPAL_YEARLY_44;
+      const uid = this.user.uid;
+      const previous = process.env.BLOT_PAYPAL_YEARLY_44;
       process.env.BLOT_PAYPAL_YEARLY_44 = "P-TEST-YEARLY-44";
 
-      var next = now + 5 * DAY * 1000;
-      var periodEnd = Math.floor(next / 1000);
+      const next = now + 5 * DAY * 1000;
+      const periodEnd = Math.floor(next / 1000);
       this.periodEnds.push(periodEnd);
 
-      var record = {
+      const record = {
         id: "I-NO-NEXT-" + uid,
         status: "ACTIVE",
         plan_id: "P-TEST-YEARLY-44",
@@ -225,9 +225,9 @@ describe("scheduleSubscriptionEmail", function () {
 
       await setUser(uid, { subscription: {}, paypal: record });
 
-      var webhook = require("dashboard/webhooks/paypal_webhook");
+      const webhook = require("dashboard/webhooks/paypal_webhook");
       spyOn(webhook, "updateSubscription").and.callFake(async function () {
-        var refreshed = Object.assign({}, record, {
+        const refreshed = Object.assign({}, record, {
           billing_info: { next_billing_time: new Date(next).toISOString() },
         });
         await setUser(uid, { paypal: refreshed });
@@ -246,8 +246,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("sends once per user per period even when run twice", async function () {
-      var uid = this.user.uid;
-      var sub = subscription(5);
+      const uid = this.user.uid;
+      const sub = subscription(5);
       this.periodEnds.push(sub.current_period_end);
 
       await setUser(uid, { subscription: sub });
@@ -259,8 +259,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("sends once when two runs happen at the same time", async function () {
-      var uid = this.user.uid;
-      var sub = subscription(5);
+      const uid = this.user.uid;
+      const sub = subscription(5);
       this.periodEnds.push(sub.current_period_end);
 
       await setUser(uid, { subscription: sub });
@@ -273,9 +273,9 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("sends again for the next billing period", async function () {
-      var uid = this.user.uid;
-      var first = subscription(5);
-      var second = subscription(5 + 365);
+      const uid = this.user.uid;
+      const first = subscription(5);
+      const second = subscription(5 + 365);
       this.periodEnds.push(first.current_period_end, second.current_period_end);
 
       await setUser(uid, { subscription: first });
@@ -287,8 +287,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("clears its claim when the send fails so the next scan retries", async function () {
-      var uid = this.user.uid;
-      var sub = subscription(5);
+      const uid = this.user.uid;
+      const sub = subscription(5);
       this.periodEnds.push(sub.current_period_end);
 
       await setUser(uid, { subscription: sub });
@@ -297,7 +297,7 @@ describe("scheduleSubscriptionEmail", function () {
         throw new Error("mail is down");
       });
 
-      var failed = false;
+      let failed = false;
       try {
         await subscriptionEmail.sendForUser(uid, now);
       } catch (err) {
@@ -313,8 +313,8 @@ describe("scheduleSubscriptionEmail", function () {
     });
 
     it("can resend after a crash between the send and the durable marker, once the claim expires", async function () {
-      var uid = this.user.uid;
-      var sub = subscription(5);
+      const uid = this.user.uid;
+      const sub = subscription(5);
       this.periodEnds.push(sub.current_period_end);
 
       await setUser(uid, { subscription: sub });
@@ -322,14 +322,14 @@ describe("scheduleSubscriptionEmail", function () {
       // marker: only a claim remains. Its TTL is long enough that a slow
       // runner cannot expire it before the first call; it is shortened below
       // to stand in for the wait.
-      var claim = subscriptionEmail.sendingKey(uid, sub.current_period_end);
+      const claim = subscriptionEmail.sendingKey(uid, sub.current_period_end);
       await client.set(claim, "1", { PX: 30 * 1000 });
 
       expect(await subscriptionEmail.sendForUser(uid, now)).toBe(null);
       await client.pExpire(claim, 100);
 
-      var resent = null;
-      for (var i = 0; i < 100 && !resent; i++) {
+      let resent = null;
+      for (let i = 0; i < 100 && !resent; i++) {
         await new Promise(function (r) {
           setTimeout(r, 100);
         });

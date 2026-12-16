@@ -1,9 +1,9 @@
-var client = require("models/client");
-var key = require("../key");
-var check = require("../checkAccessToken");
+const client = require("models/client");
+const key = require("../key");
+const check = require("../checkAccessToken");
 
 describe("one-time access tokens", function () {
-  var token = "atomic-access-token-test";
+  const token = "atomic-access-token-test";
 
   afterEach(async function () {
     await client.del(key.accessToken(token));
@@ -11,7 +11,7 @@ describe("one-time access tokens", function () {
 
   it("allows exactly one concurrent consumer", async function () {
     await client.set(key.accessToken(token), "user-id");
-    var results = await Promise.all(
+    const results = await Promise.all(
       Array.from({ length: 10 }, function () {
         return check(token).then(
           (value) => ({ value }),
@@ -29,7 +29,7 @@ describe("one-time access tokens", function () {
   it("rejects missing and expired tokens", async function () {
     await client.set(key.accessToken(token), "user-id");
     await client.pExpireAt(key.accessToken(token), Date.now() - 1);
-    var error = await check(token).then(
+    const error = await check(token).then(
       () => null,
       (err) => err
     );
@@ -40,7 +40,7 @@ describe("one-time access tokens", function () {
     spyOn(client, "getDel").and.returnValue(
       Promise.reject(new Error("Redis unavailable"))
     );
-    var error = await check(token).then(
+    const error = await check(token).then(
       () => null,
       (err) => err
     );

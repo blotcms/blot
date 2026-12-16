@@ -1,6 +1,6 @@
 module.exports = function Paginator(page, itemsPerPage, totalItems, base) {
   // Data for pagination
-  let pages_count = Math.ceil(totalItems / itemsPerPage);
+  const pages_count = Math.ceil(totalItems / itemsPerPage);
 
   // Paginator object for the view
   let paginator = {};

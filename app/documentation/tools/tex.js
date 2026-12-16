@@ -1,14 +1,14 @@
-var katex = require("katex");
-var { TEX_STYLESHEET_PATH } = require("../build/pageSpecificAssets");
-var OPEN_TAG = "\\(";
-var CLOSE_TAG = "\\)";
-var TEX_STYLESHEET =
+const katex = require("katex");
+const { TEX_STYLESHEET_PATH } = require("../build/pageSpecificAssets");
+const OPEN_TAG = "\\(";
+const CLOSE_TAG = "\\)";
+const TEX_STYLESHEET =
   '<link rel="stylesheet" type="text/css" href="{{#cdn}}' +
   TEX_STYLESHEET_PATH +
   '{{/cdn}}">';
 
 module.exports = ($) => {
-  var hadTex = false;
+  let hadTex = false;
 
   $(":root").each(function () {
     findTextNodes(this);
@@ -30,7 +30,7 @@ module.exports = ($) => {
   }
 
   function render(text) {
-    var TeX = text.slice(
+    let TeX = text.slice(
       text.indexOf(OPEN_TAG) + OPEN_TAG.length,
       text.indexOf(CLOSE_TAG)
     );
@@ -51,10 +51,10 @@ module.exports = ($) => {
     $(node)
       .contents()
       .each(function () {
-        var childNode = this;
+        const childNode = this;
 
         if (childNode.type === "text") {
-          var text = childNode.data;
+          let text = childNode.data;
 
           if (has_TeX(text)) {
             while (has_TeX(text)) {

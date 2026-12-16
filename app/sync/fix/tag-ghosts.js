@@ -1,7 +1,7 @@
-var Tags = require("models/tags");
-var Entry = require("models/entry");
-var client = require("models/client");
-var entryKey = require("models/entry/key").entry;
+const Tags = require("models/tags");
+const Entry = require("models/entry");
+const client = require("models/client");
+const entryKey = require("models/entry/key").entry;
 
 // Resolves when the commands queued on multi have run. They are sent as a
 // pipeline, not wrapped in MULTI/EXEC, as they always were: this used to pass
@@ -15,12 +15,12 @@ async function execTransaction(multi) {
 // rejects with at once (the others already running finish on their own), as
 // async.eachLimit did.
 async function eachLimit(items, limit, iteratee) {
-  var next = 0;
-  var failed = false;
+  let next = 0;
+  let failed = false;
 
   async function worker() {
     while (!failed && next < items.length) {
-      var item = items[next++];
+      const item = items[next++];
 
       try {
         await iteratee(item);
@@ -31,9 +31,9 @@ async function eachLimit(items, limit, iteratee) {
     }
   }
 
-  var workers = [];
+  const workers = [];
 
-  for (var i = 0; i < Math.min(limit, items.length); i++) {
+  for (let i = 0; i < Math.min(limit, items.length); i++) {
     workers.push(worker());
   }
 
@@ -51,27 +51,27 @@ async function eachLimit(items, limit, iteratee) {
 // pruned from later tags. Each MGET reply holds whole entries and shares a
 // connection with the lock heartbeat, so a batch is kept to the 20 full
 // reads the previous version had in flight at once.
-var BATCH_SIZE = 20;
+const BATCH_SIZE = 20;
 
 async function resolveEntryIDs(blogID, entryIDs, resolved) {
-  var unresolved = entryIDs.filter(function (id) {
+  const unresolved = entryIDs.filter(function (id) {
     return !resolved.has(id);
   });
 
-  var batches = [];
-  for (var i = 0; i < unresolved.length; i += BATCH_SIZE) {
+  const batches = [];
+  for (let i = 0; i < unresolved.length; i += BATCH_SIZE) {
     batches.push(unresolved.slice(i, i + BATCH_SIZE));
   }
 
   for (const batch of batches) {
-    var keys = batch.map(function (id) {
+    const keys = batch.map(function (id) {
       return entryKey(blogID, id);
     });
 
-    var values = await client.mGet(keys);
+    const values = await client.mGet(keys);
 
     (values || []).forEach(function (value, index) {
-      var id = batch[index];
+      const id = batch[index];
 
       if (!value) return;
 
@@ -166,10 +166,10 @@ module.exports = async function main(blog) {
       }
 
       report.push(["MISMATCH", entryID, entry.id]);
-      var multi = client.multi();
-      var entryKeyForIncorrectID = Tags.key.entry(blog.id, entryID);
-      var entryKeyForCorrectID = Tags.key.entry(blog.id, entry.id);
-      var score = entry.dateStamp;
+      const multi = client.multi();
+      const entryKeyForIncorrectID = Tags.key.entry(blog.id, entryID);
+      const entryKeyForCorrectID = Tags.key.entry(blog.id, entry.id);
+      let score = entry.dateStamp;
       if (typeof score !== "number" || isNaN(score)) {
         score = Date.now();
       }

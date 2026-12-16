@@ -2,7 +2,7 @@ const plugin = require("../plugin");
 const Plugins = require("build/plugins");
 
 describe("plugin", function () {
-  var originalList;
+  let originalList;
 
   beforeEach(function () {
     originalList = Plugins.list;

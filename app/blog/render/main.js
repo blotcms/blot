@@ -1,10 +1,10 @@
-var Mustache = require("mustache");
-var { createRenderCache } = require("models/cache/metrics");
-var ensure = require("helper/ensure");
-var cacheStats = require("models/cache/stats");
+const Mustache = require("mustache");
+const { createRenderCache } = require("models/cache/metrics");
+const ensure = require("helper/ensure");
+const cacheStats = require("models/cache/stats");
 
-var ERROR = require("./error");
-var OVERFLOW = "Maximum call stack size exceeded";
+const ERROR = require("./error");
+const OVERFLOW = "Maximum call stack size exceeded";
 
 // Mustache's default templateCache is a plain object keyed on the full
 // template string, with no eviction. Swap in a bounded LRU cache (same
@@ -25,7 +25,7 @@ Mustache.templateCache = createRenderCache("template", {
 module.exports = function render(content, locals, partials) {
   ensure(content, "string").and(locals, "object").and(partials, "object");
 
-  var output;
+  let output;
 
   try {
     output = Mustache.render(content, locals, partials);

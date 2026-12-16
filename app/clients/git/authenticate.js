@@ -1,15 +1,15 @@
-var auth = require("http-auth");
-var Blog = require("models/blog");
-var User = require("models/user");
-var database = require("./database");
-var clfdate = require("helper/clfdate");
-var logContext = require("helper/logContext");
+const auth = require("http-auth");
+const Blog = require("models/blog");
+const User = require("models/user");
+const database = require("./database");
+const clfdate = require("helper/clfdate");
+const logContext = require("helper/logContext");
 
 // Resolves to whether the user with this email address and token may push to
 // or pull from the repository of the blog with the handle req.gitHandle. A
 // failure to look anything up denies access.
 async function check(email, token, req) {
-  var user;
+  let user;
 
   try {
     user = await User.getByEmail(email);
@@ -25,7 +25,7 @@ async function check(email, token, req) {
 
   console.log(clfdate() + " Git: authenticate: checking token");
 
-  var valid;
+  let valid;
 
   try {
     valid = await database.checkToken(user.uid, token);
@@ -40,7 +40,7 @@ async function check(email, token, req) {
   }
 
   // User is attempting to push or pull another user's repo
-  var blog;
+  let blog;
 
   try {
     blog = await Blog.get({ handle: req.gitHandle });

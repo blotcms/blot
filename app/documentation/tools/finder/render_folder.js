@@ -1,17 +1,17 @@
-var mustache = require("mustache");
-var decode = require("he").decode;
-var template_directory = __dirname + "/templates";
-var determine_icon = require("./determine_icon");
+const mustache = require("mustache");
+const decode = require("he").decode;
+const template_directory = __dirname + "/templates";
+const determine_icon = require("./determine_icon");
 
-var MAX_NAME_LENGTH = 60;
+const MAX_NAME_LENGTH = 60;
 
 function truncateMiddle(name, maxLength) {
   if (name.length <= maxLength) return name;
 
-  var ellipsis = "...";
-  var available = maxLength - ellipsis.length;
-  var front = Math.ceil(available / 2);
-  var back = Math.floor(available / 2);
+  const ellipsis = "...";
+  const available = maxLength - ellipsis.length;
+  const front = Math.ceil(available / 2);
+  const back = Math.floor(available / 2);
 
   return name.slice(0, front) + ellipsis + name.slice(name.length - back);
 }
@@ -20,10 +20,10 @@ function truncateMiddle(name, maxLength) {
 // tag containing the list of files and
 // folders inside the folder window.
 module.exports = function render_folder(pre_text, classes, title) {
-  var file;
-  var files = pre_text.split("\n");
+  let file;
+  const files = pre_text.split("\n");
 
-  for (var i = 0; i < files.length; i++) {
+  for (let i = 0; i < files.length; i++) {
     file = {};
     file.name = decode(files[i].trim());
     file.displayName = truncateMiddle(file.name, MAX_NAME_LENGTH);
@@ -57,7 +57,7 @@ module.exports = function render_folder(pre_text, classes, title) {
     files[i] = file;
   }
 
-  var output = mustache.render(
+  const output = mustache.render(
     require("fs-extra").readFileSync(
       template_directory + "/folder.mustache",
       "utf8"

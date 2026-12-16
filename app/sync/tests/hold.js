@@ -1,8 +1,8 @@
 describe("sync/hold", function () {
-  var hold = require("../hold");
-  var sync = require("../index");
-  var lock = require("../lock");
-  var readOnly = require("helper/readOnly");
+  const hold = require("../hold");
+  const sync = require("../index");
+  const lock = require("../lock");
+  const readOnly = require("helper/readOnly");
 
   global.test.timeout(60 * 1000);
 
@@ -34,10 +34,10 @@ describe("sync/hold", function () {
   }
 
   it("runs fn holding the lock, so a sync cannot take it, and releases it after", async function () {
-    var blogID = this.blog.id;
-    var syncError;
+    const blogID = this.blog.id;
+    let syncError;
 
-    var result = await hold(blogID, async function () {
+    const result = await hold(blogID, async function () {
       expect((await lock.inspect(blogID)).held).toBe(true);
       syncError = await trySync(blogID);
       return "done";
@@ -54,8 +54,8 @@ describe("sync/hold", function () {
   });
 
   it("releases the lock when fn throws", async function () {
-    var blogID = this.blog.id;
-    var err;
+    const blogID = this.blog.id;
+    let err;
 
     try {
       await hold(blogID, async function () {
@@ -70,10 +70,10 @@ describe("sync/hold", function () {
   });
 
   it("rejects with ELOCKED when the lock is held, without running fn", async function () {
-    var blogID = this.blog.id;
-    var held = await lock.lock(blogID);
-    var called = false;
-    var err;
+    const blogID = this.blog.id;
+    const held = await lock.lock(blogID);
+    let called = false;
+    let err;
 
     try {
       await hold(blogID, async function () {
@@ -90,12 +90,12 @@ describe("sync/hold", function () {
   });
 
   it("waits while the data directory is read-only", async function () {
-    var blogID = this.blog.id;
-    var called = false;
+    const blogID = this.blog.id;
+    let called = false;
 
     await readOnly.enable({ reason: "test", ttl: 100 });
 
-    var finished = hold(blogID, async function () {
+    const finished = hold(blogID, async function () {
       called = true;
     });
 
@@ -113,7 +113,7 @@ describe("sync/hold", function () {
   });
 
   it("holds the lock of a disabled blog", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     await this.blog.update({ isDisabled: true });
 

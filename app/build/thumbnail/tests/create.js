@@ -2,16 +2,16 @@ describe("create", function () {
   global.test.blog();
   global.test.tmp();
 
-  var create = require("build/thumbnail/create");
-  var assets = require("storage/assets");
+  const create = require("build/thumbnail/create");
+  const assets = require("storage/assets");
 
   // metadata should be at top of queue
   // then the images in the html if there are any
   // in the order they appear in the post
   it("creates thumbnails", function (done) {
-    var test = this;
-    var path = __dirname + "/images/portrait.jpg";
-    var ratio;
+    const test = this;
+    const path = __dirname + "/images/portrait.jpg";
+    let ratio;
 
     // {density: 2400} is only for svg images, but it doesn't
     // currently cause any trouble if we pass this for all formats
@@ -73,11 +73,11 @@ describe("create", function () {
     // 5 seconds on a busy runner
     global.test.timeout(30 * 1000);
 
-    var images = __dirname + "/images/";
+    const images = __dirname + "/images/";
 
     it("names the directory for the image, so the same image gets the same one", async function () {
-      var first = await create(this.blog.id, images + "portrait.jpg");
-      var second = await create(this.blog.id, images + "portrait.jpg");
+      const first = await create(this.blog.id, images + "portrait.jpg");
+      const second = await create(this.blog.id, images + "portrait.jpg");
 
       expect(first.small.path).toMatch(
         /^\/_thumbnails\/[a-f0-9]{32}\/small\.jpg$/
@@ -86,17 +86,17 @@ describe("create", function () {
     });
 
     it("gives another image another directory", async function () {
-      var a = await create(this.blog.id, images + "portrait.jpg");
-      var b = await create(this.blog.id, images + "p3.jpg");
+      const a = await create(this.blog.id, images + "portrait.jpg");
+      const b = await create(this.blog.id, images + "p3.jpg");
 
       expect(b.small.path).not.toBe(a.small.path);
     });
 
     it("makes an image's thumbnails once for two builds at a time", async function () {
-      var sandbox = require("sandbox");
-      var run = spyOn(sandbox, "run").and.callThrough();
+      const sandbox = require("sandbox");
+      const run = spyOn(sandbox, "run").and.callThrough();
 
-      var [a, b] = await Promise.all([
+      const [a, b] = await Promise.all([
         create(this.blog.id, images + "portrait.jpg"),
         create(this.blog.id, images + "portrait.jpg"),
       ]);

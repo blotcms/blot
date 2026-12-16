@@ -1,29 +1,29 @@
 describe("folderAssets plugin", function () {
-  var build = require("../../../index");
-  var fs = require("fs-extra");
-  var folder = require("storage/folder");
-  var os = require("os");
-  var BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  const build = require("../../../index");
+  const fs = require("fs-extra");
+  const folder = require("storage/folder");
+  const os = require("os");
+  const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
 
   global.test.blog();
 
-  var buildEntry = (blog, path) => build(blog, path);
+  const buildEntry = (blog, path) => build(blog, path);
 
-  var escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  var tokenRegex = (path) =>
+  const tokenRegex = (path) =>
     new RegExp(
       `${escapeRegex(BLOT_CDN_TOKEN)}/[^/"]+/folder/v-[a-f0-9]{8}[^"]*${path}`
     );
 
   it("bakes a relative folder link into a %%BLOT_CDN%%-prefixed, versioned URL at build time", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](photo.jpg)";
+    const path = "/Hello.txt";
+    const contents = "![Image](photo.jpg)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/photo.jpg", "fake image data");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(tokenRegex("/photo\\.jpg"));
   });
@@ -31,7 +31,7 @@ describe("folderAssets plugin", function () {
   describe("in an image's EXIF ImageDescription", function () {
     // Its description is "[Original](original.zip), ![Detail](detail.jpg),
     // [Missing](missing.pdf) and [Elsewhere](https://example.com)"
-    var image = require("path").join(
+    const image = require("path").join(
       __dirname,
       "../../../converters/img/tests/descriptions/relative.jpg"
     );
@@ -43,8 +43,8 @@ describe("folderAssets plugin", function () {
     });
 
     it("resolves relative links against the image's folder and bakes them", async function () {
-      var entry = await buildEntry(this.blog, "/photos/Sunset.jpg");
-      var description = entry.exif.ImageDescription;
+      const entry = await buildEntry(this.blog, "/photos/Sunset.jpg");
+      const description = entry.exif.ImageDescription;
 
       expect(description).toMatch(tokenRegex("/photos/original\\.zip"));
       expect(description).toMatch(tokenRegex("/photos/detail\\.jpg"));
@@ -57,11 +57,11 @@ describe("folderAssets plugin", function () {
     });
 
     it("bakes a new version when a linked file changes", async function () {
-      var first = await buildEntry(this.blog, "/photos/Sunset.jpg");
+      const first = await buildEntry(this.blog, "/photos/Sunset.jpg");
 
       await folder.write(this.blog.id, "/photos/detail.jpg", "new image data");
 
-      var second = await buildEntry(this.blog, "/photos/Sunset.jpg");
+      const second = await buildEntry(this.blog, "/photos/Sunset.jpg");
 
       expect(second.exif.ImageDescription).toMatch(
         tokenRegex("/photos/detail\\.jpg")
@@ -81,7 +81,7 @@ describe("folderAssets plugin", function () {
         )
       );
 
-      var entry = await buildEntry(this.blog, "/photos/Plain.jpg");
+      const entry = await buildEntry(this.blog, "/photos/Plain.jpg");
 
       expect(entry.exif.ImageDescription).toEqual(
         'Sunset at <strong>Point Reyes</strong>, by <a href="https://ann.example">Ann</a><br>IMG_2041_final_v2'
@@ -90,93 +90,93 @@ describe("folderAssets plugin", function () {
   });
 
   it("leaves non-matching/ENOENT links untouched", async function () {
-    var path = "/Hello.txt";
-    var contents = "[Missing](missing.pdf)";
+    const path = "/Hello.txt";
+    const contents = "[Missing](missing.pdf)";
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain('href="/missing.pdf"');
     expect(entry.html).not.toContain(BLOT_CDN_TOKEN);
   });
 
   it("leaves internal .html links untouched", async function () {
-    var path = "/Hello.txt";
-    var contents = "[Other post](other.html)";
+    const path = "/Hello.txt";
+    const contents = "[Other post](other.html)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/other.html", "<p>hi</p>");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain('href="/other.html"');
     expect(entry.html).not.toContain(BLOT_CDN_TOKEN);
   });
 
   it("produces a new version when the dependency file's content changes", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](photo.jpg)";
+    const path = "/Hello.txt";
+    const contents = "![Image](photo.jpg)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/photo.jpg", "version one");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
-    var firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
+    const firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
 
     await folder.write(this.blog.id, "/photo.jpg", "version two");
 
-    var entry2 = await buildEntry(this.blog, path);
+    const entry2 = await buildEntry(this.blog, path);
 
-    var secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
+    const secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
 
     expect(secondVersion).not.toEqual(firstVersion);
   });
 
   it("produces the same version for identical content even if the file was rewritten", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](photo.jpg)";
+    const path = "/Hello.txt";
+    const contents = "![Image](photo.jpg)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/photo.jpg", "same content");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
-    var firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
+    const firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
 
     await folder.write(this.blog.id, "/photo.jpg", "same content");
 
-    var entry2 = await buildEntry(this.blog, path);
+    const entry2 = await buildEntry(this.blog, path);
 
-    var secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
+    const secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
 
     expect(secondVersion).toEqual(firstVersion);
   });
 
   it("produces the same version when only the file's mtime changes", async function () {
-    var path = "/Hello.txt";
-    var contents = "![Image](photo.jpg)";
-    var blog = this.blog;
+    const path = "/Hello.txt";
+    const contents = "![Image](photo.jpg)";
+    const blog = this.blog;
 
     await folder.write(blog.id, path, contents);
     await folder.write(blog.id, "/photo.jpg", "unchanged content");
 
-    var entry = await buildEntry(blog, path);
+    const entry = await buildEntry(blog, path);
 
-    var firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
+    const firstVersion = entry.html.match(/v-([a-f0-9]{8})/)[1];
 
     // The same content, but a different modified time
-    var rewritten = os.tmpdir() + "/folderAssets-mtime-" + blog.id + ".jpg";
+    const rewritten = os.tmpdir() + "/folderAssets-mtime-" + blog.id + ".jpg";
     await fs.outputFile(rewritten, "unchanged content");
     await folder.writeFrom(blog.id, "/photo.jpg", rewritten, {
       modified: new Date("2030-01-01").getTime(),
     });
     await fs.remove(rewritten);
 
-    var entry2 = await buildEntry(blog, path);
+    const entry2 = await buildEntry(blog, path);
 
-    var secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
+    const secondVersion = entry2.html.match(/v-([a-f0-9]{8})/)[1];
 
     expect(secondVersion).toEqual(firstVersion);
   });
@@ -190,18 +190,18 @@ describe("folderAssets plugin", function () {
     ["a file above the hashing limit", 6 * 1024 * 1024],
   ].forEach(function ([label, size]) {
     it("bakes the version contentVersion gives " + label, async function () {
-      var contentVersion = require("helper/contentVersion");
-      var blog = this.blog;
+      const contentVersion = require("helper/contentVersion");
+      const blog = this.blog;
 
       await folder.write(blog.id, "/Hello.txt", "![Image](photo.jpg)");
       await folder.write(blog.id, "/photo.jpg", Buffer.alloc(size, "x"));
 
-      var expected = await contentVersion.fromFolder(
+      const expected = await contentVersion.fromFolder(
         blog.id,
         "/photo.jpg",
         await folder.stat(blog.id, "/photo.jpg")
       );
-      var entry = await buildEntry(blog, "/Hello.txt");
+      const entry = await buildEntry(blog, "/Hello.txt");
 
       expect(entry.html).toContain(
         `${BLOT_CDN_TOKEN}/${blog.id}/folder/v-${expected}/photo.jpg`
@@ -210,7 +210,7 @@ describe("folderAssets plugin", function () {
   });
 
   it("finds a file ignoring case, preferring the exact name over a sibling differing only by case", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
     await folder.write(
       this.blog.id,
@@ -225,9 +225,9 @@ describe("folderAssets plugin", function () {
       "found by its stored spelling"
     );
 
-    var entry = await buildEntry(blog, "/Hello.txt");
+    const entry = await buildEntry(blog, "/Hello.txt");
 
-    var links = entry.html.match(/\/[^/"]+\/folder\/v-[a-f0-9]{8}\/[^"]*/g);
+    const links = entry.html.match(/\/[^/"]+\/folder\/v-[a-f0-9]{8}\/[^"]*/g);
 
     expect(links.length).toEqual(3);
     expect(links[0]).toMatch(
@@ -242,17 +242,17 @@ describe("folderAssets plugin", function () {
   });
 
   it("bakes a reserved global-static file from the global static directory", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       "![Icon](/icons/search.svg) ![Encoded](/ic%6Fns/search.svg?v=2#a)";
 
     await folder.write(this.blog.id, path, contents);
     // A same-named file in the blog folder must not win over the global one.
     await folder.write(this.blog.id, "/icons/search.svg", "blog file");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
-    var version = require("blog/lib/staticVersion").staticVersion(
+    const version = require("blog/lib/staticVersion").staticVersion(
       "/icons/search.svg"
     );
 
@@ -267,14 +267,14 @@ describe("folderAssets plugin", function () {
   });
 
   it("falls back to the blog folder when a reserved path isn't in the global static directory", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       "![Font icon](fonts/icon.png) ![Missing](/katex/missing.png)";
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/fonts/icon.png", "blog file");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(tokenRegex("/fonts/icon\\.png"));
     expect(entry.html).toContain('src="/katex/missing.png"');
@@ -283,11 +283,11 @@ describe("folderAssets plugin", function () {
   });
 
   it("doesn't let a reserved-looking path escape the global static directory", async function () {
-    var path = "/Hello.txt";
+    const path = "/Hello.txt";
 
     await folder.write(this.blog.id, path, "![Up](/icons/../layout.css)");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     // layout.css exists in the global static directory, but not under a
     // reserved prefix, and there is no such file in the blog folder.
@@ -295,14 +295,14 @@ describe("folderAssets plugin", function () {
   });
 
   it("is not optional, so it runs for blogs without a stored folderAssets plugin entry", function () {
-    var plugins = require("../../index");
+    const plugins = require("../../index");
 
     expect(plugins.list.folderAssets.optional).toBe(false);
   });
 
   it("bakes poster and srcset candidates and records them as dependencies", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       '<video poster="/poster.jpg"></video>\n\n' +
       '<img src="/a.jpg" srcset="/a.jpg 1x, /a2.jpg 2x">';
 
@@ -311,7 +311,7 @@ describe("folderAssets plugin", function () {
       await folder.write(this.blog.id, file, "data " + file);
     }
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(
       new RegExp(
@@ -327,26 +327,26 @@ describe("folderAssets plugin", function () {
   });
 
   it("only treats whole path segments as reserved (/fontsFoo is a normal folder)", async function () {
-    var path = "/Hello.txt";
+    const path = "/Hello.txt";
 
     await folder.write(this.blog.id, path, "![Pic](/fontsFoo/pic.png)");
     await folder.write(this.blog.id, "/fontsFoo/pic.png", "blog file");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(tokenRegex("/fontsFoo/pic\\.png"));
   });
 
   it("bakes absolute URLs on the blog's own host, and leaves other hosts alone", async function () {
-    var config = require("config");
-    var path = "/Hello.txt";
-    var own = `https://${this.blog.handle}.${config.host}`;
-    var contents = `![Own](${own}/photo.jpg) ![Other](https://example.org/photo.jpg)`;
+    const config = require("config");
+    const path = "/Hello.txt";
+    const own = `https://${this.blog.handle}.${config.host}`;
+    const contents = `![Own](${own}/photo.jpg) ![Other](https://example.org/photo.jpg)`;
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/photo.jpg", "fake image data");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(tokenRegex("/photo\\.jpg"));
     expect(entry.html).not.toContain(own);
@@ -355,7 +355,7 @@ describe("folderAssets plugin", function () {
   });
 
   it("bakes a link to the entry's own file but doesn't record it as a dependency", async function () {
-    var path = "/Hello.txt";
+    const path = "/Hello.txt";
 
     await folder.write(
       this.blog.id,
@@ -364,7 +364,7 @@ describe("folderAssets plugin", function () {
     );
     await folder.write(this.blog.id, "/other.pdf", "pdf");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(tokenRegex("/Hello\\.txt"));
     expect(entry.dependencies).not.toContain("/Hello.txt");
@@ -372,8 +372,8 @@ describe("folderAssets plugin", function () {
   });
 
   it("resolves entry-relative poster and srcset paths before baking", async function () {
-    var path = "/posts/Hello.txt";
-    var contents =
+    const path = "/posts/Hello.txt";
+    const contents =
       '<video poster="movie.jpg"></video><img src="/posts/a.jpg" srcset="small.jpg 1x, ../big.jpg 2x">';
 
     await folder.write(this.blog.id, path, contents);
@@ -382,7 +382,7 @@ describe("folderAssets plugin", function () {
     await folder.write(this.blog.id, "/big.jpg", "b");
     await folder.write(this.blog.id, "/posts/a.jpg", "a");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(
       new RegExp('poster="' + tokenRegex("/posts/movie\\.jpg").source)
@@ -395,11 +395,11 @@ describe("folderAssets plugin", function () {
   });
 
   it("records a missing file's path as authored, for the case-insensitive dependents key", async function () {
-    var path = "/Hello.txt";
+    const path = "/Hello.txt";
 
     await folder.write(this.blog.id, path, "![Pic](/Photo.JPG)");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain(
       `src="${BLOT_CDN_TOKEN}/${this.blog.id}/folder/v-pending/Photo.JPG"`
@@ -408,17 +408,17 @@ describe("folderAssets plugin", function () {
   });
 
   it("bakes a missing image in src, poster and srcset as a pending CDN URL", async function () {
-    var path = "/posts/Hello.txt";
-    var pending = (file) =>
+    const path = "/posts/Hello.txt";
+    const pending = (file) =>
       `${BLOT_CDN_TOKEN}/${this.blog.id}/folder/v-pending${file}`;
-    var contents =
+    const contents =
       '<video poster="still.png"></video>\n\n' +
       '<img src="/a%20b.jpg?w=1#top" loading="lazy" srcset="/here.jpg 1x, /gone.webp 2x">';
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/here.jpg", "here");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain(`poster="${pending("/posts/still.png")}"`);
     expect(entry.html).toContain(`src="${pending("/a%20b.jpg")}?w=1#top"`);
@@ -438,13 +438,13 @@ describe("folderAssets plugin", function () {
   });
 
   it("leaves a missing image in an href, a missing non-image and a dot segment on the blog's domain", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       '<a href="/big.jpg">Big</a> <video src="/clip.mp4"></video> <img src="/.hidden/pic.jpg">';
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain('href="/big.jpg"');
     expect(entry.html).toContain('src="/clip.mp4"');
@@ -453,15 +453,15 @@ describe("folderAssets plugin", function () {
   });
 
   it("leaves another host's network-path image and a generated asset as written", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       '<img src="//images.example.org/photo.jpg" srcset="//images.example.org/big.jpg 2x">' +
       '<video poster="//images.example.org/still.png"></video>' +
       '<img src="/_assets/doc/image1.png"> <img src="/_Image_Cache/x.jpg">';
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toContain('src="//images.example.org/photo.jpg"');
     expect(entry.html).toContain('srcset="//images.example.org/big.jpg 2x"');
@@ -472,14 +472,14 @@ describe("folderAssets plugin", function () {
   });
 
   it("decodes the path of a missing poster and srcset file before recording it as a dependency", async function () {
-    var path = "/Hello.txt";
-    var contents =
+    const path = "/Hello.txt";
+    const contents =
       '<video poster="/my%20pic.jpg"></video>\n\n' +
       '<img src="/a.jpg" srcset="/a.jpg 1x, /big%20pic.jpg 2x, /50%zz.jpg 3x">';
 
     await folder.write(this.blog.id, path, contents);
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.dependencies).toContain("/my pic.jpg");
     expect(entry.dependencies).toContain("/big pic.jpg");
@@ -489,19 +489,19 @@ describe("folderAssets plugin", function () {
   });
 
   describe("bakeHTML (front matter markup overrides)", function () {
-    var bakeHTML = require("../index").bakeHTML;
+    const bakeHTML = require("../index").bakeHTML;
 
     it("bakes a string and returns the dependencies, leaving an untouched string as it was", async function () {
       await folder.write(this.blog.id, "/photo.jpg", "fake image data");
 
-      var options = {
+      const options = {
         blogID: this.blog.id,
         handle: this.blog.handle,
         domain: this.blog.domain,
         path: "/Hello.txt",
       };
 
-      var baked = await bakeHTML(
+      const baked = await bakeHTML(
         '<p><img src="/photo.jpg"> <a href="/missing%20one.pdf">x</a></p>',
         options
       );
@@ -510,14 +510,14 @@ describe("folderAssets plugin", function () {
       expect(baked.dependencies).toContain("/photo.jpg");
       expect(baked.dependencies).toContain("/missing one.pdf");
 
-      var untouched = "<p>Hello<br>there</p>";
+      const untouched = "<p>Hello<br>there</p>";
 
       expect((await bakeHTML(untouched, options)).html).toEqual(untouched);
     });
 
     it("bakes teaser and teaserBody set by front matter and records their dependencies", async function () {
-      var path = "/Hello.md";
-      var contents =
+      const path = "/Hello.md";
+      const contents =
         "---\n" +
         "teaser: '<img src=\"/photo.jpg\">'\n" +
         'teaserBody: \'<a href="/photo.jpg">Photo</a> <a href="/later.pdf">Later</a>\'\n' +
@@ -527,7 +527,7 @@ describe("folderAssets plugin", function () {
       await folder.write(this.blog.id, path, contents);
       await folder.write(this.blog.id, "/photo.jpg", "fake image data");
 
-      var entry = await buildEntry(this.blog, path);
+      const entry = await buildEntry(this.blog, path);
 
       expect(entry.teaser).toMatch(tokenRegex("/photo\\.jpg"));
       expect(entry.teaserBody).toMatch(tokenRegex("/photo\\.jpg"));
@@ -538,19 +538,19 @@ describe("folderAssets plugin", function () {
   });
 
   it("percent-encodes the baked path so a space doesn't split a srcset candidate", async function () {
-    var { parseSrcset } = require("blog/render/replaceFolderLinks/shared");
-    var path = "/Hello.txt";
-    var contents =
+    const { parseSrcset } = require("blog/render/replaceFolderLinks/shared");
+    const path = "/Hello.txt";
+    const contents =
       '<img src="/my pic.jpg" srcset="/my%20pic.jpg 1x, /big%20pic.jpg 2x">';
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/my pic.jpg", "small");
     await folder.write(this.blog.id, "/big pic.jpg", "big");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
-    var srcset = entry.html.match(/srcset="([^"]*)"/)[1];
-    var candidates = parseSrcset(srcset);
+    const srcset = entry.html.match(/srcset="([^"]*)"/)[1];
+    const candidates = parseSrcset(srcset);
 
     expect(candidates.length).toEqual(2);
     expect(candidates[0].url).toMatch(tokenRegex("/my%20pic\\.jpg$"));
@@ -565,7 +565,7 @@ describe("folderAssets plugin", function () {
   });
 
   it("keeps an encoded '#' or '?' in a file name part of the path", async function () {
-    var path = "/Hello.txt";
+    const path = "/Hello.txt";
 
     await folder.write(
       this.blog.id,
@@ -574,7 +574,7 @@ describe("folderAssets plugin", function () {
     );
     await folder.write(this.blog.id, "/it's #1?.jpg", "image");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(
       tokenRegex('/it%27s%20%231%3F\\.jpg\\?w=1#top"')
@@ -583,15 +583,15 @@ describe("folderAssets plugin", function () {
   });
 
   it("re-bakes an already-baked encoded srcset, keeping a missing file's path encoded", async function () {
-    var path = "/Hello.txt";
-    var baked = (file) =>
+    const path = "/Hello.txt";
+    const baked = (file) =>
       `${BLOT_CDN_TOKEN}/${this.blog.id}/folder/v-deadbeef${file}`;
-    var contents = `<img srcset="${baked("/my%20pic.jpg")} 2x, ${baked("/gone%20pic.jpg")} 1x">`;
+    const contents = `<img srcset="${baked("/my%20pic.jpg")} 2x, ${baked("/gone%20pic.jpg")} 1x">`;
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/my pic.jpg", "small");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(
       new RegExp(
@@ -606,15 +606,15 @@ describe("folderAssets plugin", function () {
     expect(entry.dependencies).toContain("/gone pic.jpg");
   });
   it("re-bakes an already-baked encoded srcset, keeping a missing file's path encoded (baked before #2695)", async function () {
-    var path = "/Hello.txt";
-    var baked = (file) =>
+    const path = "/Hello.txt";
+    const baked = (file) =>
       `${BLOT_CDN_TOKEN}/folder/v-deadbeef/${this.blog.id}${file}`;
-    var contents = `<img srcset="${baked("/my%20pic.jpg")} 2x, ${baked("/gone%20pic.jpg")} 1x">`;
+    const contents = `<img srcset="${baked("/my%20pic.jpg")} 2x, ${baked("/gone%20pic.jpg")} 1x">`;
 
     await folder.write(this.blog.id, path, contents);
     await folder.write(this.blog.id, "/my pic.jpg", "small");
 
-    var entry = await buildEntry(this.blog, path);
+    const entry = await buildEntry(this.blog, path);
 
     expect(entry.html).toMatch(
       new RegExp(
@@ -637,7 +637,7 @@ describe("folderAssets plugin", function () {
         "Image: /cover.jpg\n\nBody"
       );
 
-      var entry = await buildEntry(this.blog, "/Hello.txt");
+      const entry = await buildEntry(this.blog, "/Hello.txt");
 
       expect(entry.metadata.Image).toEqual("/cover.jpg");
     });

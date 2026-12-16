@@ -1,5 +1,5 @@
 describe("nameFrom ", function () {
-  var nameFrom = require("../nameFrom");
+  const nameFrom = require("../nameFrom");
 
   function is(src, expected) {
     it("handles " + src, function () {

@@ -1,16 +1,16 @@
-var getById = require("./getById");
-var ensure = require("helper/ensure");
-var client = require("models/client");
-var key = require("./key");
+const getById = require("./getById");
+const ensure = require("helper/ensure");
+const client = require("models/client");
+const key = require("./key");
 
 module.exports = async function remove(uid) {
   ensure(uid, "string");
 
-  var user = await getById(uid);
+  const user = await getById(uid);
 
   if (!user) throw new Error("No user");
 
-  var keys = [
+  let keys = [
     key.user(uid),
     key.email(user.email),
     "sync:lease:" + uid,
@@ -34,7 +34,7 @@ module.exports = async function remove(uid) {
     keys = keys.concat(found);
   }
 
-  var multi = client.multi();
+  const multi = client.multi();
 
   multi.sRem(key.uids, uid);
   multi.del(keys);

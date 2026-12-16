@@ -18,13 +18,13 @@ document.addEventListener("keydown", function (event) {
   if (event.key !== "Escape") return;
   openOnes().forEach(function (details) {
     details.removeAttribute("open");
-    var summary = details.querySelector("summary");
+    const summary = details.querySelector("summary");
     if (summary && details.contains(document.activeElement)) summary.focus();
   });
 });
 
 document.addEventListener("focusout", function (event) {
-  var next = event.relatedTarget;
+  const next = event.relatedTarget;
   // No next element: focus left the window or went to the page itself
   if (!next) return;
   openOnes().forEach(function (details) {

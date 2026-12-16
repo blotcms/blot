@@ -1,17 +1,17 @@
-var { v4: uuid } = require("uuid");
-var extname = require("path").extname;
-var assets = require("storage/assets");
-var Blog = require("models/blog");
-var folder = "_avatars";
+const { v4: uuid } = require("uuid");
+const extname = require("path").extname;
+const assets = require("storage/assets");
+const Blog = require("models/blog");
+const folder = "_avatars";
 
-var VALID_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif"];
-var INVALID_EXTENSION =
+const VALID_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif"];
+const INVALID_EXTENSION =
   "Please choose an image of these formats: " + VALID_EXTENSIONS.join(", ");
 
 module.exports = function (req, res, next) {
   if (!req.files || !req.files.avatar) return next();
 
-  var avatar = Array.isArray(req.files.avatar)
+  const avatar = Array.isArray(req.files.avatar)
     ? req.files.avatar[0]
     : req.files.avatar;
 
@@ -19,19 +19,19 @@ module.exports = function (req, res, next) {
     return next();
   }
 
-  var extension = extname(avatar.path).toLowerCase();
+  const extension = extname(avatar.path).toLowerCase();
 
   if (VALID_EXTENSIONS.indexOf(extension) === -1) {
     return next(new Error(INVALID_EXTENSION));
   }
 
-  var name = uuid() + extension;
-  var relPath = folder + "/" + name;
-  var url = assets.url(req.blog.id, relPath);
+  const name = uuid() + extension;
+  const relPath = folder + "/" + name;
+  const url = assets.url(req.blog.id, relPath);
 
   // The combined photo/favicon flow needs the temporary upload after the
   // avatar has been stored, so it opts into copying rather than moving it.
-  var move = !req.preserveAvatarUpload;
+  const move = !req.preserveAvatarUpload;
 
   assets
     .writeFrom(req.blog.id, relPath, avatar.path, { move: move })
@@ -47,7 +47,7 @@ module.exports = function (req, res, next) {
 function relPathOf(blogID, url) {
   if (!url || typeof url !== "string") return null;
 
-  var pathname;
+  let pathname;
 
   try {
     pathname = decodeURIComponent(new URL(url).pathname);
@@ -55,8 +55,8 @@ function relPathOf(blogID, url) {
     return null;
   }
 
-  var prefix = "/" + blogID + "/" + folder + "/";
-  var name = pathname.slice(prefix.length);
+  const prefix = "/" + blogID + "/" + folder + "/";
+  const name = pathname.slice(prefix.length);
 
   if (pathname.indexOf(prefix) !== 0 || !name || /[/\\]|^\.+$/.test(name))
     return null;
@@ -70,7 +70,7 @@ function relPathOf(blogID, url) {
 // scripts/storage/replaced-avatars.js removes those.
 async function removeReplaced(blogID, previousUrl, currentUrl) {
   try {
-    var previous = relPathOf(blogID, previousUrl);
+    const previous = relPathOf(blogID, previousUrl);
 
     if (!previous || previous === relPathOf(blogID, currentUrl)) return;
 

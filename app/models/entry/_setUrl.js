@@ -1,23 +1,23 @@
-var ensure = require("helper/ensure");
-var _ = require("lodash");
-var urlNormalizer = require("helper/urlNormalizer");
-var UID = require("helper/makeUid");
-var makeSlug = require("helper/makeSlug");
-var withoutExtension = require("helper/withoutExtension");
-var redis = require("models/client");
-var Permalink = require("build/prepare/permalink");
-var Key = require("./key").url;
-var model = require("./model");
-var Blog = require("models/blog");
-var hasExactView = require("models/template/hasExactView");
-var hasURLMetadata = require("./hasURLMetadata");
-var get = require("./get");
-var debug = require("debug")("blot:entry:set");
+const ensure = require("helper/ensure");
+const _ = require("lodash");
+const urlNormalizer = require("helper/urlNormalizer");
+const UID = require("helper/makeUid");
+const makeSlug = require("helper/makeSlug");
+const withoutExtension = require("helper/withoutExtension");
+const redis = require("models/client");
+const Permalink = require("build/prepare/permalink");
+const Key = require("./key").url;
+const model = require("./model");
+const Blog = require("models/blog");
+const hasExactView = require("models/template/hasExactView");
+const hasURLMetadata = require("./hasURLMetadata");
+const get = require("./get");
+const debug = require("debug")("blot:entry:set");
 
-var MIN_SUMMARY_SLUG_WORDS = 3;
-var MAX_SUMMARY_SLUG_WORDS = 10;
+const MIN_SUMMARY_SLUG_WORDS = 3;
+const MAX_SUMMARY_SLUG_WORDS = 10;
 
-var PERMALINK_PERMUTATIONS = 5;
+const PERMALINK_PERMUTATIONS = 5;
 
 // The random permalinks are
 // this long. I figure 3 gives
@@ -29,12 +29,12 @@ var PERMALINK_PERMUTATIONS = 5;
 // a random url are rare enough.
 // It also avoids the issue of rude
 // 4 letter words being generated.
-var UID_LENGTH = 3;
+const UID_LENGTH = 3;
 
 // We generate this number
 // of random permalinks in
 // case all else fails.
-var UID_PERMUTATIONS = 500;
+const UID_PERMUTATIONS = 500;
 
 // A folder post ("Album+") is synthesized at the plus-stripped path
 // ("/album") where no source file exists, so unlike a real file it is
@@ -48,10 +48,10 @@ function isFolderPostEntry(entry) {
 }
 
 function Candidates(blog, entry) {
-  var candidates = [];
-  var folderPost = isFolderPostEntry(entry);
+  let candidates = [];
+  const folderPost = isFolderPostEntry(entry);
 
-  var format = blog.permalink.isCustom
+  const format = blog.permalink.isCustom
     ? blog.permalink.custom
     : blog.permalink.format;
 
@@ -69,7 +69,7 @@ function Candidates(blog, entry) {
 
     // If the permalink is unavailable, try appending a number
     // e.g. if 'apple', try 'apple-2', 'apple-3' ... 'apple-99'
-    for (var i = 2; i < PERMALINK_PERMUTATIONS; i++)
+    for (let i = 2; i < PERMALINK_PERMUTATIONS; i++)
       candidates.push(entry.permalink + "-" + i);
   }
 
@@ -86,10 +86,10 @@ function Candidates(blog, entry) {
     );
 
   if (entry.summary) {
-    var words = entry.summary.split(" ");
+    const words = entry.summary.split(" ");
 
     for (
-      var y = MIN_SUMMARY_SLUG_WORDS;
+      let y = MIN_SUMMARY_SLUG_WORDS;
       y < words.length && y < MAX_SUMMARY_SLUG_WORDS;
       y++
     ) {
@@ -105,7 +105,7 @@ function Candidates(blog, entry) {
   // a randomly generated URL consistently.
   if (entry.url) candidates.push(entry.url);
 
-  for (var j = 0; j < UID_PERMUTATIONS; j++) candidates.push(UID(UID_LENGTH));
+  for (let j = 0; j < UID_PERMUTATIONS; j++) candidates.push(UID(UID_LENGTH));
 
   // Trim, lowercase, strip trailing /, add leading /
   // ensure valid url pathname. Always returns a string
@@ -151,9 +151,9 @@ function Candidates(blog, entry) {
 // and if so the path of that entry. held is whether any entry, this one
 // included, has claimed the url before (its url key exists).
 async function check(blogID, candidate, entryID) {
-  var key = Key(blogID, candidate);
+  const key = Key(blogID, candidate);
 
-  var existingID = await redis.get(key);
+  const existingID = await redis.get(key);
 
   // This url is available and unused
   if (!existingID)
@@ -164,7 +164,7 @@ async function check(blogID, candidate, entryID) {
     return { taken: false, held: true, conflictingEntryPath: null };
 
   // This url points to a different entry
-  var existingEntry;
+  let existingEntry;
 
   try {
     existingEntry = await get(blogID, existingID);
@@ -216,25 +216,25 @@ async function setUrl(blogID, entry) {
   if (entry.draft || entry.deleted)
     return { url: "", conflictingEntryPath: null };
 
-  var blog = await Blog.get({ id: blogID });
+  const blog = await Blog.get({ id: blogID });
 
   if (!blog) throw new Error("Blog not found");
 
-  var candidates = Candidates(blog, entry);
-  var firstCandidate = candidates[0];
+  const candidates = Candidates(blog, entry);
+  const firstCandidate = candidates[0];
 
   // The URL the author chose with metadata, which may match a template view
-  var chosenURL =
+  const chosenURL =
     hasURLMetadata(entry) && entry.permalink ? firstCandidate : null;
-  var firstCandidateTaken = false;
-  var firstCandidateConflictingPath = null;
+  let firstCandidateTaken = false;
+  let firstCandidateConflictingPath = null;
 
-  for (var index = 0; index < candidates.length; index++) {
-    var candidate = candidates[index];
+  for (let index = 0; index < candidates.length; index++) {
+    const candidate = candidates[index];
 
     debug("Checking candidate", candidate);
 
-    var checked = await check(blogID, candidate, entry.id);
+    const checked = await check(blogID, candidate, entry.id);
 
     if (checked.taken) {
       if (index === 0) {

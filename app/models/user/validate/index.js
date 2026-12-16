@@ -1,9 +1,9 @@
-var ensure = require("helper/ensure");
+const ensure = require("helper/ensure");
 
-var MODEL = require("../model");
-var toStored = require("helper/stripe").toStored;
+const MODEL = require("../model");
+const toStored = require("helper/stripe").toStored;
 
-var validators = {
+const validators = {
   email: require("./email"),
 };
 
@@ -12,7 +12,7 @@ var validators = {
 module.exports = async function validate(user, updates) {
   ensure(user, MODEL).and(updates, "object");
 
-  var changes = [];
+  const changes = [];
 
   // Every write of a Stripe subscription, whichever API version it was read
   // in, stores the fields its readers expect (see helper/stripe)
@@ -26,7 +26,7 @@ module.exports = async function validate(user, updates) {
   // All the updates are validated at once, and the first error wins
   await Promise.all(
     Object.keys(updates).map(async function (name) {
-      var value = updates[name];
+      let value = updates[name];
 
       ensure(value, MODEL[name]);
 

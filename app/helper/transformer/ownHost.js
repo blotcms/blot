@@ -1,5 +1,5 @@
-var url = require("url");
-var config = require("config");
+const url = require("url");
+const config = require("config");
 
 // Paths app/blog/routes/assets.js mounts globally, ahead of the blog's own
 // folder (see GLOBAL_STATIC_SUBDIRECTORIES in blog/lib/staticPaths.js). A blog folder can
@@ -7,8 +7,8 @@ var config = require("config");
 // site never serves it - the global asset always shadows it - so we must
 // not "helpfully" resolve these locally, or we'd serve different bytes
 // than the URL actually returns.
-var { GLOBAL_STATIC_SUBDIRECTORIES } = require("../../blog/lib/staticPaths");
-var RESERVED_PREFIXES = GLOBAL_STATIC_SUBDIRECTORIES.map(function (dir) {
+const { GLOBAL_STATIC_SUBDIRECTORIES } = require("../../blog/lib/staticPaths");
+const RESERVED_PREFIXES = GLOBAL_STATIC_SUBDIRECTORIES.map(function (dir) {
   return dir.endsWith("/") ? dir : dir + "/";
 });
 
@@ -25,7 +25,7 @@ function stripWWW(hostname) {
 function hostnames(source) {
   source = source || {};
 
-  var hosts = [];
+  const hosts = [];
 
   if (source.domain) hosts.push(stripWWW(String(source.domain).toLowerCase()));
 
@@ -47,7 +47,7 @@ function resolve(src, ownHostnames) {
   // this (fairly common, e.g. copy-pasted from a CMS) form entirely.
   if (src.indexOf("//") === 0) src = "http:" + src;
 
-  var parsed;
+  let parsed;
 
   try {
     parsed = url.parse(src);
@@ -62,14 +62,14 @@ function resolve(src, ownHostnames) {
   // itself - don't assume it maps onto the blog's own folder. An
   // explicit *default* port (:80 for http, :443 for https) is the same
   // origin as no port at all, so that's fine.
-  var defaultPort = parsed.protocol === "https:" ? "443" : "80";
+  const defaultPort = parsed.protocol === "https:" ? "443" : "80";
   if (parsed.port && parsed.port !== defaultPort) return null;
 
-  var hostname = stripWWW(parsed.hostname.toLowerCase());
+  const hostname = stripWWW(parsed.hostname.toLowerCase());
 
   if (ownHostnames.indexOf(hostname) === -1) return null;
 
-  var pathname = (parsed.pathname || "/").toLowerCase();
+  const pathname = (parsed.pathname || "/").toLowerCase();
 
   if (
     RESERVED_PREFIXES.some(function (prefix) {

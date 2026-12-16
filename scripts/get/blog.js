@@ -1,6 +1,6 @@
-var User = require("models/user");
-var Blog = require("models/blog");
-var parseUrl = require("url").parse;
+const User = require("models/user");
+const Blog = require("models/blog");
+const parseUrl = require("url").parse;
 
 // A failed lookup has always counted as "no match" here, so its error is
 // dropped rather than failing the whole lookup
@@ -13,27 +13,26 @@ async function ignoreErrors(lookup) {
 }
 
 async function getByPrefix(identifier) {
-  var blogIDS = await Blog.getAllIDs();
-  var id = blogIDS.filter((id) => id.indexOf(identifier) === 0)[0];
+  const blogIDS = await Blog.getAllIDs();
+  const id = blogIDS.filter((id) => id.indexOf(identifier) === 0)[0];
   if (!id) throw new Error("no blog");
   return Blog.get({ id });
 }
 
 async function find(identifier) {
-  var domain;
-  var handle;
+  let domain;
 
-  handle = identifier;
+  const handle = identifier;
 
-  var identifierWithoutTrailingSlash = (identifier || "").replace(/\/+$/, "");
-  var identifierForParsing = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(
+  const identifierWithoutTrailingSlash = (identifier || "").replace(/\/+$/, "");
+  const identifierForParsing = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(
     identifierWithoutTrailingSlash
   )
     ? identifierWithoutTrailingSlash
     : "https://" + identifierWithoutTrailingSlash;
 
   try {
-    var parsed = parseUrl(identifierForParsing.toLowerCase());
+    const parsed = parseUrl(identifierForParsing.toLowerCase());
 
     if (parsed && parsed.host) {
       // Map 'preview.default.foo.blot.im' -> 'foo.blot.im'
@@ -45,20 +44,20 @@ async function find(identifier) {
 
   if (!domain) domain = identifierWithoutTrailingSlash.toLowerCase();
 
-  var blogFromID = await ignoreErrors(() => Blog.get({ id: identifier }));
-  var blogFromDomain = await ignoreErrors(() => Blog.get({ domain: domain }));
-  var blogFromHandle = await ignoreErrors(() => Blog.get({ handle: handle }));
-  var blogByPrefix = await ignoreErrors(() => getByPrefix(identifier));
+  const blogFromID = await ignoreErrors(() => Blog.get({ id: identifier }));
+  const blogFromDomain = await ignoreErrors(() => Blog.get({ domain: domain }));
+  const blogFromHandle = await ignoreErrors(() => Blog.get({ handle: handle }));
+  const blogByPrefix = await ignoreErrors(() => getByPrefix(identifier));
 
   if (!blogFromDomain && !blogFromHandle && !blogFromID && !blogByPrefix)
     throw new Error("No blog");
 
-  var blog = blogFromID || blogFromHandle || blogFromDomain || blogByPrefix;
+  const blog = blogFromID || blogFromHandle || blogFromDomain || blogByPrefix;
 
-  var user = await User.getById(blog.owner);
+  const user = await User.getById(blog.owner);
   if (!user) throw new Error("No user");
 
-  var url = await require("../blog/access")(blog.handle);
+  const url = await require("../blog/access")(blog.handle);
 
   return { user, blog, url };
 }

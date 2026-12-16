@@ -17,19 +17,19 @@
 //     await this.local.expectSynced();    // clone == blog folder == server
 //   });
 
-var childProcess = require("child_process");
-var crypto = require("crypto");
-var http = require("http");
-var fs = require("fs-extra");
-var path = require("path");
+const childProcess = require("child_process");
+const crypto = require("crypto");
+const http = require("http");
+const fs = require("fs-extra");
+const path = require("path");
 
 // How long to wait for one git command, and for Blot to finish syncing after
 // a push. Both fail with a message rather than hanging the spec.
-var COMMAND_TIMEOUT = 45 * 1000;
-var SYNC_TIMEOUT = 40 * 1000;
+const COMMAND_TIMEOUT = 45 * 1000;
+const SYNC_TIMEOUT = 40 * 1000;
 
 // Between two polls of the syncs-finished route
-var POLL_INTERVAL = 25;
+const POLL_INTERVAL = 25;
 
 function environment() {
   return Object.assign({}, process.env, {
@@ -54,7 +54,7 @@ function attempt(args, options) {
   options = options || {};
 
   return new Promise(function (resolve, reject) {
-    var child = childProcess.execFile(
+    const child = childProcess.execFile(
       "git",
       args,
       {
@@ -67,7 +67,7 @@ function attempt(args, options) {
       },
       function (err, stdout, stderr) {
         if (err && typeof err.code !== "number") {
-          var reason = err.killed
+          const reason = err.killed
             ? "did not finish within " +
               (options.timeout || COMMAND_TIMEOUT) +
               "ms"
@@ -91,7 +91,7 @@ function run(args, options) {
   return attempt(args, options).then(function (result) {
     if (result.code === 0) return result;
 
-    var err = new Error(
+    const err = new Error(
       "git " +
         args.join(" ") +
         " exited with code " +
@@ -116,7 +116,7 @@ function get(url) {
   return new Promise(function (resolve, reject) {
     http
       .get(url, function (res) {
-        var body = "";
+        let body = "";
         res.setEncoding("utf8");
         res.on("data", function (chunk) {
           body += chunk;
@@ -132,17 +132,17 @@ function get(url) {
 // Every file under a directory as { "relative/path": Buffer }, ignoring
 // anything inside a .git directory.
 async function readTree(directory) {
-  var result = {};
+  const result = {};
 
   async function walk(relative) {
-    var entries = await fs.readdir(path.join(directory, relative), {
+    const entries = await fs.readdir(path.join(directory, relative), {
       withFileTypes: true,
     });
 
-    for (var entry of entries) {
+    for (const entry of entries) {
       if (entry.name === ".git") continue;
 
-      var child = path.join(relative, entry.name);
+      const child = path.join(relative, entry.name);
 
       if (entry.isDirectory()) {
         await walk(child);
@@ -160,17 +160,17 @@ async function readTree(directory) {
 // Every directory under a directory (not the directory itself), ignoring
 // anything inside a .git directory.
 async function readDirectories(directory) {
-  var result = [];
+  const result = [];
 
   async function walk(relative) {
-    var entries = await fs.readdir(path.join(directory, relative), {
+    const entries = await fs.readdir(path.join(directory, relative), {
       withFileTypes: true,
     });
 
-    for (var entry of entries) {
+    for (const entry of entries) {
       if (entry.name === ".git" || !entry.isDirectory()) continue;
 
-      var child = path.join(relative, entry.name);
+      const child = path.join(relative, entry.name);
       result.push(child);
       await walk(child);
     }
@@ -203,8 +203,8 @@ function Client(options) {
 //   options.args       extra arguments for `git clone`, e.g. ["--depth", "1"]
 //   options.config     `-c key=value` pairs for the clone and later commands
 Client.clone = async function (options) {
-  var client = new Client(options);
-  var config = [];
+  const client = new Client(options);
+  const config = [];
 
   Object.keys(client.config).forEach(function (key) {
     config.push("-c", key + "=" + client.config[key]);
@@ -260,8 +260,8 @@ Client.prototype.cloneAgain = function (overrides) {
 };
 
 Client.prototype._args = function (args) {
-  var config = [];
-  var client = this;
+  const config = [];
+  const client = this;
 
   Object.keys(this.config).forEach(function (key) {
     config.push("-c", key + "=" + client.config[key]);
@@ -306,7 +306,7 @@ Client.prototype.read = function (file) {
 Client.prototype.commit = async function (message, options) {
   options = options || {};
 
-  var env = {};
+  const env = {};
 
   if (options.date) {
     env.GIT_AUTHOR_DATE = env.GIT_COMMITTER_DATE = options.date.toISOString();
@@ -323,7 +323,7 @@ Client.prototype.commit = async function (message, options) {
 
 // Writes files then commits them. files is { "/path": content }.
 Client.prototype.commitFiles = async function (files, message) {
-  for (var file of Object.keys(files)) await this.write(file, files[file]);
+  for (const file of Object.keys(files)) await this.write(file, files[file]);
 
   await this.commit(message || "Update " + Object.keys(files).join(", "));
 };
@@ -343,8 +343,8 @@ Client.prototype.head = async function () {
 // `git ls-remote`. This is how specs look at the server's side: they never
 // open the repository itself.
 Client.prototype.remoteHead = async function (branch) {
-  var ref = "refs/heads/" + (branch || "master");
-  var output = (await this.git(["ls-remote", "origin", ref])).stdout.trim();
+  const ref = "refs/heads/" + (branch || "master");
+  const output = (await this.git(["ls-remote", "origin", ref])).stdout.trim();
 
   if (!output) return null;
 
@@ -362,7 +362,7 @@ Client.prototype.tryPush = function (args) {
 // the push fails (use tryPush to look at a refused push) or if the sync has
 // not finished before the deadline. Resolves with { stdout, stderr, code }.
 Client.prototype.push = async function (args, options) {
-  var result = await this.git(["push"].concat(args || ["origin", "master"]));
+  const result = await this.git(["push"].concat(args || ["origin", "master"]));
 
   // Nothing was sent, so there is no sync to wait for
   if (!/Everything up-to-date/.test(result.stderr)) {
@@ -376,14 +376,14 @@ Client.prototype.push = async function (args, options) {
 // the test-only route the git client exposes. It must see "true" twice in a
 // row, a moment apart, so that a sync which was about to start is not missed.
 Client.prototype.waitForSync = async function (options) {
-  var timeout = (options && options.timeout) || SYNC_TIMEOUT;
-  var deadline = Date.now() + timeout;
-  var url =
+  const timeout = (options && options.timeout) || SYNC_TIMEOUT;
+  const deadline = Date.now() + timeout;
+  const url =
     "http://127.0.0.1:" +
     this.port +
     "/clients/git/syncs-finished/" +
     this.blogID;
-  var finished = 0;
+  let finished = 0;
 
   while (finished < 2) {
     if (Date.now() > deadline) {
@@ -416,8 +416,8 @@ Client.prototype.tree = function () {
 // folder on Blot's side has exactly the files of the clone's working tree
 // (the .git directories are not compared). Rejects with a description if not.
 Client.prototype.expectSynced = async function () {
-  var local = await this.head();
-  var remote = await this.remoteHead("master");
+  const local = await this.head();
+  const remote = await this.remoteHead("master");
 
   if (local !== remote) {
     throw new Error(
@@ -434,9 +434,9 @@ Client.prototype.expectSynced = async function () {
 // removes the last file in a folder is checked by the specs which care.
 // Rejects with a description of the differences.
 async function compareWithBlog(expected, blogID) {
-  var left = await readTree(expected);
-  var right = await require("./folder").tree(blogID);
-  var message = [];
+  const left = await readTree(expected);
+  const right = await require("./folder").tree(blogID);
+  const message = [];
 
   Object.keys(left).forEach(function (file) {
     if (!(file in right)) message.push("  " + file + " (only in the clone)");
@@ -469,21 +469,21 @@ async function compareWithBlog(expected, blogID) {
 //   proxy.requests.filter(...)
 //   await proxy.close();
 function startRecordingProxy(targetPort) {
-  var requests = [];
-  var sockets = new Set();
+  const requests = [];
+  const sockets = new Set();
 
-  var server = http.createServer(function (req, res) {
+  const server = http.createServer(function (req, res) {
     requests.push({
       method: req.method,
       url: req.url,
       headers: Object.assign({}, req.headers),
     });
 
-    var headers = Object.assign({}, req.headers);
+    const headers = Object.assign({}, req.headers);
     headers.host = "127.0.0.1:" + targetPort;
     delete headers.connection;
 
-    var upstream = http.request(
+    const upstream = http.request(
       {
         host: "127.0.0.1",
         port: targetPort,
@@ -515,14 +515,14 @@ function startRecordingProxy(targetPort) {
   return new Promise(function (resolve, reject) {
     server.on("error", reject);
     server.listen(0, "127.0.0.1", function () {
-      var port = server.address().port;
+      const port = server.address().port;
 
       resolve({
         port: port,
         requests: requests,
         // The same URL, pointing at the proxy
         rewrite: function (url) {
-          var rewritten = new URL(url);
+          const rewritten = new URL(url);
           rewritten.port = String(port);
           return rewritten.toString();
         },

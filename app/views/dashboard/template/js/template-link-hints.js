@@ -5,28 +5,28 @@
 // connection (about 500ms at a 200ms round trip). The delay keeps a sweep down
 // the list from warming every row it crosses.
 (function () {
-  var DWELL_MS = 65;
-  var warmed = {};
-  var timer = null;
+  const DWELL_MS = 65;
+  const warmed = {};
+  let timer = null;
 
   // Save-Data users asked not to spend bandwidth on guesses
   if (navigator.connection && navigator.connection.saveData) return;
 
   function linkFor(event) {
-    var target = event.target;
+    const target = event.target;
     return target && target.closest
       ? target.closest("a[data-preview-origin]")
       : null;
   }
 
   function warm(link) {
-    var origin = link.getAttribute("data-preview-origin");
+    const origin = link.getAttribute("data-preview-origin");
 
     if (!origin || warmed[origin]) return;
     warmed[origin] = true;
 
     ["dns-prefetch", "preconnect"].forEach(function (rel) {
-      var hint = document.createElement("link");
+      const hint = document.createElement("link");
       hint.rel = rel;
       hint.href = origin;
       document.head.appendChild(hint);
@@ -36,7 +36,7 @@
   document.addEventListener(
     "mouseover",
     function (event) {
-      var link = linkFor(event);
+      const link = linkFor(event);
       if (!link) return;
       clearTimeout(timer);
       timer = setTimeout(function () {
@@ -59,7 +59,7 @@
     document.addEventListener(
       type,
       function (event) {
-        var link = linkFor(event);
+        const link = linkFor(event);
         if (link) warm(link);
       },
       { passive: true }

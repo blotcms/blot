@@ -1,9 +1,9 @@
 describe("sync/fix/tag-ghosts", function () {
-  var Tags = require("models/tags");
-  var Entry = require("models/entry");
-  var client = require("models/client");
-  var entryKey = require("models/entry/key").entry;
-  var fixTagGhosts = require("../tag-ghosts");
+  const Tags = require("models/tags");
+  const Entry = require("models/entry");
+  const client = require("models/client");
+  const entryKey = require("models/entry/key").entry;
+  const fixTagGhosts = require("../tag-ghosts");
   // Resolves to { err, report } instead of rejecting, so a spec can
   // assert on either
   const settle_fixTagGhosts = (...args) =>
@@ -32,10 +32,10 @@ describe("sync/fix/tag-ghosts", function () {
     spyOn(client, "mGet").and.callFake(function (keys) {
       return Promise.resolve(
         keys.map(function (key) {
-          var id = Object.keys(entriesByID).find(function (candidateID) {
+          const id = Object.keys(entriesByID).find(function (candidateID) {
             return entryKey(blogID, candidateID) === key;
           });
-          var entry = id && entriesByID[id];
+          const entry = id && entriesByID[id];
           return entry ? JSON.stringify(entry) : null;
         })
       );
@@ -43,7 +43,7 @@ describe("sync/fix/tag-ghosts", function () {
   }
 
   it("propagates an error from Tags.list instead of silently reporting nothing", async function () {
-    var listError = new Error("tags.list exploded");
+    const listError = new Error("tags.list exploded");
 
     spyOn(Tags, "list").and.callFake(async function (_blogID) {
       throw listError;
@@ -82,7 +82,7 @@ describe("sync/fix/tag-ghosts", function () {
     });
     spyOn(client, "mGet");
 
-    var multi = fakeMulti();
+    const multi = fakeMulti();
     spyOn(client, "multi").and.returnValue(multi);
 
     const { err, report } = await settle_fixTagGhosts({ id: "blog-id" });
@@ -108,7 +108,7 @@ describe("sync/fix/tag-ghosts", function () {
     stubMGet("blog-id", {});
     spyOn(Entry, "get").and.callThrough();
 
-    var multi = fakeMulti();
+    const multi = fakeMulti();
     spyOn(client, "multi").and.returnValue(multi);
 
     const { err, report } = await settle_fixTagGhosts({ id: "blog-id" });
@@ -122,7 +122,7 @@ describe("sync/fix/tag-ghosts", function () {
   });
 
   it("re-reads a missing entry for each tag, so one restored mid-run is kept", async function () {
-    var stored = {};
+    const stored = {};
 
     spyOn(Tags, "list").and.callFake(async function (_blogID) {
       return [{ slug: "first" }, { slug: "second" }];
@@ -132,7 +132,7 @@ describe("sync/fix/tag-ghosts", function () {
     });
     stubMGet("blog-id", stored);
 
-    var multi = fakeMulti();
+    const multi = fakeMulti();
     // A concurrent sync restores the entry right after the first tag's prune.
     multi.execAsPipeline.and.callFake(async function () {
       stored["/restored"] = { id: "/restored" };
@@ -152,7 +152,7 @@ describe("sync/fix/tag-ghosts", function () {
   });
 
   it("re-keys an entry stored under a stale id within a tag", async function () {
-    var entry = { id: "/new-path", dateStamp: 1234 };
+    const entry = { id: "/new-path", dateStamp: 1234 };
 
     spyOn(Tags, "list").and.callFake(async function (_blogID) {
       return [{ slug: "chairs" }];
@@ -173,7 +173,7 @@ describe("sync/fix/tag-ghosts", function () {
       expect(updatedEntry).toBe(entry);
     });
 
-    var multi = fakeMulti();
+    const multi = fakeMulti();
     spyOn(client, "multi").and.returnValue(multi);
 
     const { err, report } = await settle_fixTagGhosts({ id: "blog-id" });
@@ -195,7 +195,7 @@ describe("sync/fix/tag-ghosts", function () {
   });
 
   it("propagates transaction rejections for empty-tag cleanup", async function () {
-    var execError = new Error("exec exploded");
+    const execError = new Error("exec exploded");
 
     spyOn(Tags, "list").and.callFake(async function (_blogID) {
       return [{ slug: "ghost-tag" }];
@@ -205,7 +205,7 @@ describe("sync/fix/tag-ghosts", function () {
     });
     spyOn(client, "mGet");
 
-    var multi = {
+    const multi = {
       sRem: jasmine.createSpy("sRem"),
       del: jasmine.createSpy("del"),
       execAsPipeline: jasmine
@@ -245,8 +245,8 @@ describe("sync/fix/tag-ghosts", function () {
   });
 
   it("rejects when called without a callback and Tags.list fails", async function () {
-    var listError = new Error("tags.list exploded");
-    var rejection;
+    const listError = new Error("tags.list exploded");
+    let rejection;
 
     spyOn(Tags, "list").and.callFake(async function () {
       throw listError;

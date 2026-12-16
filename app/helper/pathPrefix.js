@@ -1,15 +1,15 @@
 function normalizePathPrefix(prefix) {
   if (typeof prefix !== "string") return null;
 
-  var trimmed = prefix.trim();
+  const trimmed = prefix.trim();
   if (!trimmed) return null;
 
   return trimmed[0] === "/" ? trimmed : "/" + trimmed;
 }
 
 function filterEntryIDsByPathPrefix(entryIDs, pathPrefix) {
-  var normalizedPrefix = normalizePathPrefix(pathPrefix);
-  var ids = Array.isArray(entryIDs) ? entryIDs : [];
+  const normalizedPrefix = normalizePathPrefix(pathPrefix);
+  const ids = Array.isArray(entryIDs) ? entryIDs : [];
 
   if (!normalizedPrefix) return ids;
 

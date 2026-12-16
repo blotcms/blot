@@ -19,11 +19,11 @@ module.exports = async function get(blogID, tag, options = {}) {
   // in Redis via zRange start/stop.
   const rev = options.rev !== false;
 
-  var limit =
+  const limit =
     options.limit !== undefined
       ? Math.max(0, Math.floor(options.limit))
       : undefined;
-  var offset =
+  const offset =
     options.offset !== undefined ? Math.max(0, Math.floor(options.offset)) : 0;
 
   const tagKey = key.name(blogID, tag);
@@ -31,8 +31,8 @@ module.exports = async function get(blogID, tag, options = {}) {
 
   const pretty = (await client.get(tagKey)) || tag;
 
-  var start = offset;
-  var stop = limit === undefined ? -1 : offset + limit - 1;
+  const start = offset;
+  const stop = limit === undefined ? -1 : offset + limit - 1;
 
   const [totalResult, entryIDsResult] = await Promise.all([
     client.zCard(sortedTagKey),

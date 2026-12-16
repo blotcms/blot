@@ -1,7 +1,7 @@
-var ensure = require("helper/ensure");
-var redis = require("models/client");
-var get = require("./get");
-var urlKey = require("./key").url;
+const ensure = require("helper/ensure");
+const redis = require("models/client");
+const get = require("./get");
+const urlKey = require("./key").url;
 
 // async getByUrl(blogID, entryUrl)
 //
@@ -20,7 +20,7 @@ module.exports = async function getByUrl(blogID, entryUrl) {
     // leave as-is if decoding fails (malformed %)
   }
 
-  var entryID;
+  let entryID;
 
   try {
     entryID = await redis.get(urlKey(blogID, entryUrl));

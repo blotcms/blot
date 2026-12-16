@@ -1,5 +1,5 @@
-var debug = require("debug")("blot:clients:git:remove");
-var repo = require("./repo");
+const debug = require("debug")("blot:clients:git:remove");
+const repo = require("./repo");
 
 // This should probably copy the file to a
 // temporary location so the removal can be

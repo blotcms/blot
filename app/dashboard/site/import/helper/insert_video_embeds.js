@@ -7,12 +7,12 @@ module.exports = function (content) {
 };
 
 function youtube(str) {
-  var reg = /\[youtube ([^\s]+)\]/g;
-  var matches = reg.exec(str);
+  const reg = /\[youtube ([^\s]+)\]/g;
+  const matches = reg.exec(str);
 
   if (matches && matches.length) {
-    var repl = matches[0];
-    var video_url = matches[1];
+    const repl = matches[0];
+    let video_url = matches[1];
 
     video_url = video_url.slice(0, video_url.indexOf("&amp;"));
 
@@ -25,12 +25,12 @@ function youtube(str) {
 }
 
 function addOtherVimeo(str) {
-  var reg = /\[vimeo ([^\s]+) w=([^\s]+)\]/g;
-  var matches = reg.exec(str);
+  const reg = /\[vimeo ([^\s]+) w=([^\s]+)\]/g;
+  const matches = reg.exec(str);
 
   if (matches && matches.length) {
-    var repl = matches[0];
-    var video_url = matches[1];
+    const repl = matches[0];
+    const video_url = matches[1];
 
     str = str.split(repl).join("</p><p>" + video_url + "</p><p>");
 
@@ -41,12 +41,12 @@ function addOtherVimeo(str) {
 }
 
 function addVimeo(str) {
-  var reg = /\[vimeo ([0-9]+) w=([0-9]+) h=([0-9]+)\]/g;
-  var matches = reg.exec(str);
+  const reg = /\[vimeo ([0-9]+) w=([0-9]+) h=([0-9]+)\]/g;
+  const matches = reg.exec(str);
 
   if (matches && matches.length) {
-    var repl = matches[0];
-    var id = matches[1];
+    const repl = matches[0];
+    const id = matches[1];
 
     str = str
       .split(repl)

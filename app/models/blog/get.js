@@ -1,16 +1,16 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var key = require("./key");
-var serial = require("./serial");
-var applyImageExif = require("./util/imageExif").apply;
-var applyConverters = require("./util/converters").apply;
-var normalized = require("./util/normalized");
+const client = require("models/client");
+const ensure = require("helper/ensure");
+const key = require("./key");
+const serial = require("./serial");
+const applyImageExif = require("./util/imageExif").apply;
+const applyConverters = require("./util/converters").apply;
+const normalized = require("./util/normalized");
 
 // Resolves to the blog, or undefined when there is none
 module.exports = async function get(by) {
   ensure(by, "object");
 
-  var blogID;
+  let blogID;
 
   if (by.id) {
     ensure(by.id, "string");
@@ -28,7 +28,7 @@ module.exports = async function get(by) {
 
   if (!blogID) return;
 
-  var blog = await client.hGetAll(key.info(blogID));
+  let blog = await client.hGetAll(key.info(blogID));
 
   if (!blog || !Object.keys(blog).length) return;
 

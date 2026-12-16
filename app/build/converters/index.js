@@ -1,4 +1,4 @@
-let converters = [
+const converters = [
   require("./html"),
   require("./img"),
   require("./webloc"),

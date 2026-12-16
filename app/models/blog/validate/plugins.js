@@ -9,7 +9,7 @@ module.exports = async function validatePlugins(blogID, plugins) {
     plugins.disqus.options.shortname
   ) {
     let shortname = plugins.disqus.options.shortname;
-    let suffix = ".disqus.com";
+    const suffix = ".disqus.com";
 
     if (shortname.endsWith(suffix) && shortname.length > suffix.length)
       shortname = shortname.slice(0, -suffix.length);

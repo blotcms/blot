@@ -4,16 +4,16 @@
 // first on PATH (./setup/spyGit) which logs when each starts and when the
 // real git under it has exited.
 describe("git client limiter", function () {
-  var fs = require("fs-extra");
-  var path = require("path");
-  var childProcess = require("child_process");
-  var limiter = require("clients/git/limiter");
-  var createLimiter = limiter.createLimiter;
-  var tempDir = require("helper/tempDir");
-  var spyGit = require("./setup/spyGit");
+  const fs = require("fs-extra");
+  const path = require("path");
+  const childProcess = require("child_process");
+  const limiter = require("clients/git/limiter");
+  const createLimiter = limiter.createLimiter;
+  const tempDir = require("helper/tempDir");
+  const spyGit = require("./setup/spyGit");
 
   function deferred() {
-    var out = {};
+    const out = {};
     out.promise = new Promise(function (resolve) {
       out.resolve = resolve;
     });
@@ -29,17 +29,17 @@ describe("git client limiter", function () {
 
   describe("lanes", function () {
     it("runs at most each lane's cap at once, in the order asked", async function () {
-      var lanes = createLimiter({ interactive: 2, background: 3 });
-      var running = { interactive: 0, background: 0 };
-      var most = { interactive: 0, background: 0 };
-      var order = [];
-      var holds = [];
-      var done = [];
+      const lanes = createLimiter({ interactive: 2, background: 3 });
+      const running = { interactive: 0, background: 0 };
+      const most = { interactive: 0, background: 0 };
+      const order = [];
+      const holds = [];
+      const done = [];
 
       ["interactive", "background"].forEach(function (lane) {
-        for (var i = 0; i < 8; i++) {
+        for (let i = 0; i < 8; i++) {
           (function (i) {
-            var hold = deferred();
+            const hold = deferred();
             holds.push(hold);
             done.push(
               lanes.run(lane, function () {
@@ -61,7 +61,7 @@ describe("git client limiter", function () {
       expect(lanes.stats().background.waiting).toBe(5);
 
       // Released one at a time, each lets exactly one more in
-      for (var hold of holds) {
+      for (const hold of holds) {
         hold.resolve();
         await settle();
       }
@@ -76,11 +76,11 @@ describe("git client limiter", function () {
     });
 
     it("never makes interactive work wait for a full background lane", async function () {
-      var lanes = createLimiter({ interactive: 1, background: 1 });
-      var hold = deferred();
-      var background = [];
+      const lanes = createLimiter({ interactive: 1, background: 1 });
+      const hold = deferred();
+      const background = [];
 
-      for (var i = 0; i < 50; i++) {
+      for (let i = 0; i < 50; i++) {
         background.push(
           lanes.run("background", function () {
             return hold.promise;
@@ -88,7 +88,7 @@ describe("git client limiter", function () {
         );
       }
 
-      var interactive = await lanes.run("interactive", function () {
+      const interactive = await lanes.run("interactive", function () {
         return "served";
       });
 
@@ -100,7 +100,7 @@ describe("git client limiter", function () {
     });
 
     it("holds a place until the work has settled, however it ends", async function () {
-      var lanes = createLimiter({ interactive: 1, background: 1 });
+      const lanes = createLimiter({ interactive: 1, background: 1 });
 
       function failure(promise) {
         return promise.then(
@@ -129,13 +129,13 @@ describe("git client limiter", function () {
     });
 
     it("does not wait again for work started inside a place it holds, but does outside it", async function () {
-      var lanes = createLimiter({ interactive: 1, background: 1 });
-      var later = null;
+      const lanes = createLimiter({ interactive: 1, background: 1 });
+      let later = null;
 
-      var result = await lanes.run("background", async function () {
+      const result = await lanes.run("background", async function () {
         // Blot's commit: several commands in one place, one after another
-        var first = await lanes.run("background", () => "one");
-        var second = await lanes.run("background", () => "two");
+        const first = await lanes.run("background", () => "one");
+        const second = await lanes.run("background", () => "two");
 
         // A sync started from inside, which must wait its turn
         later = lanes.outside(function () {
@@ -156,7 +156,11 @@ describe("git client limiter", function () {
 
   describe("settings", function () {
     it("puts the memory settings in front of every command but config", function () {
-      var args = limiter.args(["upload-pack", "--stateless-rpc", "/repo.git"]);
+      const args = limiter.args([
+        "upload-pack",
+        "--stateless-rpc",
+        "/repo.git",
+      ]);
 
       expect(args.slice(-3)).toEqual([
         "upload-pack",
@@ -199,9 +203,9 @@ describe("git client limiter", function () {
     });
 
     it("lets the stuck-process sweep recognise git started with them", async function () {
-      var stuckProcesses = require("clients/git/stuckProcesses");
-      var line = "git " + limiter.args(["index-pack", "--stdin"]).join(" ");
-      var stuck = await stuckProcesses({
+      const stuckProcesses = require("clients/git/stuckProcesses");
+      const line = "git " + limiter.args(["index-pack", "--stdin"]).join(" ");
+      const stuck = await stuckProcesses({
         maxAgeSeconds: 60,
         ps: async () =>
           "   41  2:00:01   9000 " +
@@ -214,16 +218,16 @@ describe("git client limiter", function () {
   });
 
   describe("git processes", function () {
-    var spy = spyGit();
-    var caps;
+    const spy = spyGit();
+    let caps;
 
     beforeEach(async function () {
       caps = limiter.stats();
       this.root = await fs.mkdtemp(path.join(tempDir(), "limiter-spec-"));
       this.repositories = [];
 
-      for (var i = 0; i < 4; i++) {
-        var directory = path.join(this.root, "repo-" + i + ".git");
+      for (let i = 0; i < 4; i++) {
+        const directory = path.join(this.root, "repo-" + i + ".git");
         childProcess.execFileSync("git", [
           "init",
           "--quiet",
@@ -253,7 +257,7 @@ describe("git client limiter", function () {
     }
 
     it("never runs more background git processes than the cap, each counted until it has exited", async function () {
-      var Git = require("clients/git/git");
+      const Git = require("clients/git/git");
 
       limiter.reset({ background: 2 });
 
@@ -263,7 +267,7 @@ describe("git client limiter", function () {
       try {
         await Promise.all(
           this.repositories.map(function (directory) {
-            var git = Git(directory);
+            const git = Git(directory);
             return Promise.all(
               [0, 1, 2, 3, 4].map(() => git.raw(["for-each-ref"]))
             );
@@ -273,7 +277,7 @@ describe("git client limiter", function () {
         delete process.env.GIT_SPY_SLEEP;
       }
 
-      var commands = spy.commands(ours(this.root));
+      const commands = spy.commands(ours(this.root));
 
       expect(commands.length).toBe(4 * 5);
       expect(spy.mostAtOnce(ours(this.root))).toBe(2);
@@ -287,21 +291,21 @@ describe("git client limiter", function () {
     });
 
     it("serves interactive git while the background lane is full", async function () {
-      var Git = require("clients/git/git");
-      var directory = this.repositories[0];
-      var hold = deferred();
+      const Git = require("clients/git/git");
+      const directory = this.repositories[0];
+      const hold = deferred();
 
       limiter.reset({ background: 1 });
 
-      var holding = limiter.run("background", () => hold.promise);
-      var waiting = Git(directory).raw(["rev-parse", "--git-dir"]);
-      var waited = false;
+      const holding = limiter.run("background", () => hold.promise);
+      const waiting = Git(directory).raw(["rev-parse", "--git-dir"]);
+      let waited = false;
 
       waiting.then(function () {
         waited = true;
       });
 
-      var served = await Git(directory, { lane: "interactive" }).raw([
+      const served = await Git(directory, { lane: "interactive" }).raw([
         "for-each-ref",
       ]);
 
@@ -315,7 +319,7 @@ describe("git client limiter", function () {
     });
 
     it("sees the settings in git itself, and leaves config alone", async function () {
-      var Git = require("clients/git/git");
+      const Git = require("clients/git/git");
 
       await Git(this.repositories[0]).raw([
         "config",
@@ -332,8 +336,8 @@ describe("git client limiter", function () {
     });
 
     it("lets git see the settings", async function () {
-      var Git = require("clients/git/git");
-      var output = await Git(this.repositories[0]).raw(["var", "-l"]);
+      const Git = require("clients/git/git");
+      const output = await Git(this.repositories[0]).raw(["var", "-l"]);
 
       expect(output).toContain("core.packedgitlimit=64m");
       expect(output).toContain("core.bigfilethreshold=16m");
@@ -344,7 +348,7 @@ describe("git client limiter", function () {
   describe("a user's push and fetch", function () {
     require("./setup")({ clone: false, client: true });
 
-    var caps;
+    let caps;
 
     beforeEach(function () {
       caps = limiter.stats();
@@ -356,11 +360,11 @@ describe("git client limiter", function () {
     });
 
     it("are served while Blot's own git waits for room", async function () {
-      var hold = deferred();
+      const hold = deferred();
 
       limiter.reset({ background: 1 });
 
-      var holding = limiter.run("background", () => hold.promise);
+      const holding = limiter.run("background", () => hold.promise);
 
       await this.local.commitFiles({ "/pushed.txt": "Pushed" });
 

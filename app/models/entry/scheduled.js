@@ -1,7 +1,7 @@
-var ensure = require("helper/ensure");
-var alarm = require("helper/alarm");
-var clfdate = require("helper/clfdate");
-var model = require("./model");
+const ensure = require("helper/ensure");
+const alarm = require("helper/alarm");
+const clfdate = require("helper/clfdate");
+const model = require("./model");
 
 // Publishes future-dated entries. Each scheduled entry has an alarm in Redis
 // (see helper/alarm), so any process can publish it and nothing is lost when
@@ -17,34 +17,34 @@ function toID(blogID, path) {
 }
 
 function fromID(id) {
-  var i = id.indexOf(":");
+  const i = id.indexOf(":");
   return { blogID: id.slice(0, i), path: id.slice(i + 1) };
 }
 
 function getEntry(blogID, path) {
-  var get = require("./get");
+  const get = require("./get");
   // A read error rejects, so it is not mistaken for "no such entry"
   return get(blogID, path);
 }
 
 function setEntry(blogID, path) {
-  var set = require("./set");
+  const set = require("./set");
   // set returns a promise when it is not given a callback
   return set(blogID, path, {}).then(function () {});
 }
 
 function bumpCacheID(blogID) {
-  var Blog = require("models/blog");
+  const Blog = require("models/blog");
   return Blog.bumpCacheID(blogID);
 }
 
-var alarms = alarm(
+const alarms = alarm(
   "scheduled-entries",
   async function handler(id) {
-    var parsed = fromID(id);
-    var blogID = parsed.blogID;
-    var path = parsed.path;
-    var entry = await getEntry(blogID, path);
+    const parsed = fromID(id);
+    const blogID = parsed.blogID;
+    const path = parsed.path;
+    let entry = await getEntry(blogID, path);
 
     // Gone, deleted or drafted: nothing to publish. An entry that is already
     // unscheduled may be a publication that failed part way (the re-save ran
@@ -58,9 +58,9 @@ var alarms = alarm(
       // already have run, so our set would leave its older date behind. Re-read
       // and correct until stable: the saver's hook runs after its write, so
       // this converges on the newest state.
-      for (var attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         await alarms.set(id, entry.dateStamp);
-        var latest = await getEntry(blogID, path);
+        const latest = await getEntry(blogID, path);
 
         if (!latest || !latest.scheduled) {
           await alarms.cancel(id);
@@ -108,7 +108,7 @@ var alarms = alarm(
 async function addToSchedule(blogID, entry) {
   ensure(blogID, "string").and(entry, model);
 
-  var id = toID(blogID, entry.path);
+  const id = toID(blogID, entry.path);
 
   if (entry.scheduled) await alarms.set(id, entry.dateStamp);
   else if (entry.draft || entry.deleted) await alarms.cancel(id);
@@ -120,11 +120,11 @@ async function addToSchedule(blogID, entry) {
 // missing or different alarms. Resolves to counts; a blog that fails is
 // logged and counted, and the rest carry on.
 async function reconcile() {
-  var Blog = require("models/blog");
-  var Entries = require("models/entries");
-  var Entry = require("./index");
+  const Blog = require("models/blog");
+  const Entries = require("models/entries");
+  const Entry = require("./index");
 
-  var blogIDs = await Blog.getAllIDs();
+  const blogIDs = await Blog.getAllIDs();
 
   // Entries.get swallows failures into an empty list; getListIDs and Entry.get
   // report them, so a read failure is counted rather than mistaken for "none"
@@ -135,19 +135,19 @@ async function reconcile() {
     });
   }
 
-  var counts = { blogs: 0, set: 0, failed: 0 };
+  const counts = { blogs: 0, set: 0, failed: 0 };
 
-  for (var blogID of blogIDs) {
+  for (const blogID of blogIDs) {
     counts.blogs++;
 
     try {
-      var entries = await scheduledEntries(blogID);
+      const entries = await scheduledEntries(blogID);
 
-      for (var entry of entries) {
+      for (const entry of entries) {
         if (!entry.scheduled) continue;
 
-        var id = toID(blogID, entry.path);
-        var current = await alarms.when(id);
+        const id = toID(blogID, entry.path);
+        const current = await alarms.when(id);
 
         if (current === null || current !== entry.dateStamp) {
           await alarms.set(id, entry.dateStamp);

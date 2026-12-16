@@ -1,10 +1,10 @@
-var client = require("models/client");
-var ensure = require("helper/ensure");
-var caseSensitivePath = require("helper/caseSensitivePath");
-var key = require("./key");
-var { pack, parse } = require("./record");
-var flags = require("./flags");
-var SORTS = require("./sorts");
+const client = require("models/client");
+const ensure = require("helper/ensure");
+const caseSensitivePath = require("helper/caseSensitivePath");
+const key = require("./key");
+const { pack, parse } = require("./record");
+const flags = require("./flags");
+const SORTS = require("./sorts");
 
 // The metadata index of a blog's folder: a record for every file and every
 // directory (type, size, modified, SHA-1), so listing, walking, stat and case
@@ -18,15 +18,15 @@ var SORTS = require("./sorts");
 // so nothing can change the index between the read and the exec. No Lua and
 // no WATCH, by house rule.
 
-var normalize = key.normalize;
+const normalize = key.normalize;
 
 // The folder itself always exists
-var ROOT = { type: "dir", size: 0, modified: 0, sha1: "" };
+const ROOT = { type: "dir", size: 0, modified: 0, sha1: "" };
 
-var PAGE = 1000;
+const PAGE = 1000;
 
 function parentOf(path) {
-  var i = path.lastIndexOf("/");
+  const i = path.lastIndexOf("/");
   return i <= 0 ? "/" : path.slice(0, i);
 }
 
@@ -45,10 +45,10 @@ function child(dir, name) {
 
 // Every ancestor of a path, nearest the root first, without the root
 function ancestorsOf(path) {
-  var parts = path.split("/").slice(1, -1);
-  var result = [];
+  const parts = path.split("/").slice(1, -1);
+  const result = [];
 
-  for (var i = 1; i <= parts.length; i++)
+  for (let i = 1; i <= parts.length; i++)
     result.push("/" + parts.slice(0, i).join("/"));
 
   return result;
@@ -57,7 +57,7 @@ function ancestorsOf(path) {
 // Listings are in natural name order, the order of the "all" sorted set
 // (key.sortMember). A directory without one is sorted the same way here,
 // comparing members as bytes as Redis does.
-var ALL = "all";
+const ALL = "all";
 
 function bySorted(entries) {
   return entries
@@ -78,7 +78,7 @@ function isAfter(name, after) {
 }
 
 function failure(code, message) {
-  var err = new Error(message);
+  const err = new Error(message);
   err.code = code;
   return err;
 }
@@ -92,7 +92,7 @@ function check(blogID) {
 // The names of a directory's lowercased-name field, with name added or taken
 // away, as the value to store ("" when none are left)
 function updateNames(joined, name, add) {
-  var names = joined ? joined.split("/") : [];
+  let names = joined ? joined.split("/") : [];
 
   names = names.filter(function (existing) {
     return existing !== name;
@@ -123,14 +123,14 @@ function sortKeys(blogID, dir) {
 // callers only write to a set which already exists or is built whole here.
 function addSorted(multi, blogID, dir, children) {
   for (const order of SORTS) {
-    var list = children instanceof Map ? children.get(order.name) : children;
-    var members = list.filter(order.holds).map(function (entry) {
+    const list = children instanceof Map ? children.get(order.name) : children;
+    const members = list.filter(order.holds).map(function (entry) {
       return { score: 0, value: order.member(entry.name) };
     });
 
     if (order.sentinel) members.push({ score: 0, value: order.sentinel });
 
-    for (var i = 0; i < members.length; i += PAGE)
+    for (let i = 0; i < members.length; i += PAGE)
       multi.zAdd(key.sort(blogID, order.name, dir), members.slice(i, i + PAGE));
   }
 }
@@ -156,15 +156,15 @@ async function get(blogID, path) {
 
 // Every entry of a directory's hash, a HSCAN page at a time, unsorted
 async function scan(blogID, dir) {
-  var entries = [];
-  var cursor = "0";
+  const entries = [];
+  let cursor = "0";
 
   do {
-    var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+    const reply = await client.hScan(key.dir(blogID, dir), cursor, {
       COUNT: PAGE,
     });
 
-    for (var entry of reply.entries)
+    for (const entry of reply.entries)
       entries.push(Object.assign({ name: entry.field }, parse(entry.value)));
 
     cursor = String(reply.cursor);
@@ -188,8 +188,8 @@ async function list(blogID, dir, options) {
   options = options || {};
   dir = normalize(dir);
 
-  var limit = options.limit === undefined ? PAGE : options.limit;
-  var after =
+  const limit = options.limit === undefined ? PAGE : options.limit;
+  const after =
     options.after === undefined || options.after === null
       ? null
       : String(options.after);
@@ -197,10 +197,10 @@ async function list(blogID, dir, options) {
   if (!Number.isInteger(limit) || limit < 1)
     throw new Error("models/file: limit must be a positive integer");
 
-  var sortKey = key.sort(blogID, ALL, dir);
+  const sortKey = key.sort(blogID, ALL, dir);
 
   // Sent together, so one round trip
-  var [record, sorted, members] = await Promise.all([
+  const [record, sorted, members] = await Promise.all([
     get(blogID, dir),
     client.exists(sortKey),
     client.zRangeByLex(
@@ -216,7 +216,7 @@ async function list(blogID, dir, options) {
   if (!record || record.type !== "dir") return null;
 
   if (!sorted) {
-    var all = bySorted(await scan(blogID, dir)).filter(function (entry) {
+    const all = bySorted(await scan(blogID, dir)).filter(function (entry) {
       return after === null || isAfter(entry.name, after);
     });
 
@@ -226,11 +226,11 @@ async function list(blogID, dir, options) {
     };
   }
 
-  var names = members.slice(0, limit).map(key.nameOfSorted);
-  var packed = names.length
+  const names = members.slice(0, limit).map(key.nameOfSorted);
+  const packed = names.length
     ? await client.hmGet(key.dir(blogID, dir), names)
     : [];
-  var entries = [];
+  const entries = [];
 
   // A name with no record would mean the set and the hash disagree, which
   // the writes below never leave behind; it is skipped rather than invented
@@ -253,8 +253,8 @@ async function* pages(blogID, dir, options) {
   check(blogID);
   dir = normalize(dir);
 
-  var limit = (options && options.limit) || PAGE;
-  var [record, sorted] = await Promise.all([
+  const limit = (options && options.limit) || PAGE;
+  const [record, sorted] = await Promise.all([
     get(blogID, dir),
     client.exists(key.sort(blogID, ALL, dir)),
   ]);
@@ -263,17 +263,17 @@ async function* pages(blogID, dir, options) {
     throw failure("ENOENT", "Not a directory: " + dir);
 
   if (!sorted) {
-    var all = bySorted(await scan(blogID, dir));
+    const all = bySorted(await scan(blogID, dir));
 
-    for (var i = 0; i < all.length; i += limit) yield all.slice(i, i + limit);
+    for (let i = 0; i < all.length; i += limit) yield all.slice(i, i + limit);
 
     return;
   }
 
-  var after = null;
+  let after = null;
 
   do {
-    var page = await list(blogID, dir, { after: after, limit: limit });
+    const page = await list(blogID, dir, { after: after, limit: limit });
 
     if (!page) return;
 
@@ -285,10 +285,10 @@ async function* pages(blogID, dir, options) {
 // Every entry of a directory, in listing order, or null if it is not one. The
 // whole directory ends up in memory: use list or pages for a large one.
 async function listAll(blogID, dir) {
-  var entries = [];
+  const entries = [];
 
   try {
-    for await (var page of pages(blogID, dir)) entries.push(...page);
+    for await (const page of pages(blogID, dir)) entries.push(...page);
   } catch (err) {
     if (err.code === "ENOENT") return null;
     throw err;
@@ -313,10 +313,10 @@ async function range(blogID, dir, options) {
   options = options || {};
   dir = normalize(dir);
 
-  var offset = options.offset === undefined ? 0 : options.offset;
-  var limit = options.limit === undefined ? PAGE : options.limit;
-  var descending = options.order === "desc";
-  var folders = options.folders === undefined ? "mixed" : options.folders;
+  const offset = options.offset === undefined ? 0 : options.offset;
+  const limit = options.limit === undefined ? PAGE : options.limit;
+  const descending = options.order === "desc";
+  const folders = options.folders === undefined ? "mixed" : options.folders;
 
   if (!Number.isInteger(offset) || offset < 0)
     throw new Error("models/file: offset must be a non-negative integer");
@@ -328,9 +328,9 @@ async function range(blogID, dir, options) {
   if (folders !== "mixed")
     return rangeGrouped(blogID, dir, offset, limit, descending, folders);
 
-  var sortKey = key.sort(blogID, ALL, dir);
+  const sortKey = key.sort(blogID, ALL, dir);
 
-  var [record, sorted, total] = await Promise.all([
+  const [record, sorted, total] = await Promise.all([
     get(blogID, dir),
     client.exists(sortKey),
     client.zLexCount(sortKey, "[\u0001", "(\u0002"),
@@ -339,7 +339,7 @@ async function range(blogID, dir, options) {
   if (!record || record.type !== "dir") return null;
 
   if (!sorted) {
-    var visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
+    const visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
       return !key.hiddenEverywhere(entry.name);
     });
 
@@ -351,8 +351,8 @@ async function range(blogID, dir, options) {
     };
   }
 
-  var start = descending ? total - offset - limit : offset;
-  var stop = descending
+  let start = descending ? total - offset - limit : offset;
+  const stop = descending
     ? total - offset - 1
     : Math.min(offset + limit, total) - 1;
 
@@ -360,14 +360,16 @@ async function range(blogID, dir, options) {
 
   if (stop < start) return { entries: [], total: total };
 
-  var names = (await client.zRange(sortKey, start, stop)).map(key.nameOfSorted);
+  const names = (await client.zRange(sortKey, start, stop)).map(
+    key.nameOfSorted
+  );
 
   if (descending) names.reverse();
 
-  var packed = names.length
+  const packed = names.length
     ? await client.hmGet(key.dir(blogID, dir), names)
     : [];
-  var entries = [];
+  const entries = [];
 
   names.forEach(function (name, i) {
     if (packed[i] !== null && packed[i] !== undefined)
@@ -380,9 +382,9 @@ async function range(blogID, dir, options) {
 // How range places a directory's subfolders: "mixed" among the files in
 // name order, "first" or "last" as a group, "hidden" (files only) or "only"
 // (subfolders only)
-var FOLDERS = ["mixed", "first", "last", "hidden", "only"];
-var DIRS = "dirs";
-var VISIBLE = ["[\u0001", "(\u0002"];
+const FOLDERS = ["mixed", "first", "last", "hidden", "only"];
+const DIRS = "dirs";
+const VISIBLE = ["[\u0001", "(\u0002"];
 
 // A directory's visible subfolders and files as range's folders option
 // arranges them, from two lists already in order
@@ -403,10 +405,10 @@ function arrange(dirs, files, folders) {
 // from its hash, as range's fallback is, so either way the order and the
 // totals are exact.
 async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
-  var allKey = key.sort(blogID, ALL, dir);
-  var dirsKey = key.sort(blogID, DIRS, dir);
+  const allKey = key.sort(blogID, ALL, dir);
+  const dirsKey = key.sort(blogID, DIRS, dir);
 
-  var [record, hasAll, hasDirs, total, dirTotal] = await Promise.all([
+  const [record, hasAll, hasDirs, total, dirTotal] = await Promise.all([
     get(blogID, dir),
     client.exists(allKey),
     client.exists(dirsKey),
@@ -416,12 +418,12 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
 
   if (!record || record.type !== "dir") return null;
 
-  var names = null;
-  var grandTotal = 0;
+  let names = null;
+  let grandTotal = 0;
 
   if (hasAll && hasDirs) {
-    var fileTotal = total - dirTotal;
-    var parts = arrange(
+    const fileTotal = total - dirTotal;
+    const parts = arrange(
       [{ kind: "dirs", count: dirTotal }],
       [{ kind: "files", count: fileTotal }],
       folders
@@ -432,8 +434,8 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
       return sum + part.count;
     }, 0);
 
-    var start = offset;
-    var want = limit;
+    let start = offset;
+    let want = limit;
 
     for (const part of parts) {
       if (want <= 0) break;
@@ -442,8 +444,8 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
         continue;
       }
 
-      var count = Math.min(want, part.count - start);
-      var got =
+      const count = Math.min(want, part.count - start);
+      const got =
         part.kind === "dirs"
           ? await dirNames(dirsKey, part.count, start, count, descending)
           : await fileNames(
@@ -471,13 +473,13 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
   }
 
   if (names === null) {
-    var visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
+    const visible = bySorted(await scan(blogID, dir)).filter(function (entry) {
       return !key.hiddenEverywhere(entry.name);
     });
-    var dirs = visible.filter(function (entry) {
+    const dirs = visible.filter(function (entry) {
       return entry.type === "dir";
     });
-    var files = visible.filter(function (entry) {
+    const files = visible.filter(function (entry) {
       return entry.type !== "dir";
     });
 
@@ -486,15 +488,15 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
       files.reverse();
     }
 
-    var all = arrange(dirs, files, folders);
+    const all = arrange(dirs, files, folders);
 
     return { entries: all.slice(offset, offset + limit), total: all.length };
   }
 
-  var packed = names.length
+  const packed = names.length
     ? await client.hmGet(key.dir(blogID, dir), names)
     : [];
-  var entries = [];
+  const entries = [];
 
   names.forEach(function (name, i) {
     if (packed[i] !== null && packed[i] !== undefined)
@@ -506,8 +508,8 @@ async function rangeGrouped(blogID, dir, offset, limit, descending, folders) {
 
 // Names of count subfolders from position start, in order or reversed
 async function dirNames(dirsKey, dirTotal, start, count, descending) {
-  var first = descending ? dirTotal - start - count : start;
-  var members = await client.zRange(dirsKey, first, first + count - 1);
+  const first = descending ? dirTotal - start - count : start;
+  const members = await client.zRange(dirsKey, first, first + count - 1);
 
   if (descending) members.reverse();
 
@@ -527,17 +529,18 @@ async function fileNames(
   descending
 ) {
   // Positions among the files, counted from the first
-  var first = descending ? fileTotal - start - count : start;
+  const first = descending ? fileTotal - start - count : start;
 
   // j, the number of subfolders before the file at position first: the
   // smallest j whose subfolder has more than first files before it
-  var low = 0;
-  var high = dirTotal;
+  let low = 0;
+  let high = dirTotal;
 
   while (low < high) {
-    var middle = (low + high) >> 1;
-    var member = (await client.zRange(dirsKey, middle, middle))[0];
-    var rank = member === undefined ? null : await client.zRank(allKey, member);
+    const middle = (low + high) >> 1;
+    const member = (await client.zRange(dirsKey, middle, middle))[0];
+    const rank =
+      member === undefined ? null : await client.zRank(allKey, member);
 
     if (rank === null || rank === undefined) return null;
 
@@ -545,11 +548,11 @@ async function fileNames(
     else low = middle + 1;
   }
 
-  var names = [];
-  var next = first + low;
+  const names = [];
+  let next = first + low;
 
   while (names.length < count && next < total) {
-    var batch = await client.zRange(
+    const batch = await client.zRange(
       allKey,
       next,
       Math.min(next + (count - names.length) + 16, total) - 1
@@ -557,10 +560,10 @@ async function fileNames(
 
     if (!batch.length) break;
 
-    var scores = await client.zmScore(dirsKey, batch);
+    const scores = await client.zmScore(dirsKey, batch);
 
     batch.forEach(function (member, i) {
-      var isDir = scores[i] !== null && scores[i] !== undefined;
+      const isDir = scores[i] !== null && scores[i] !== undefined;
       if (!isDir && names.length < count) names.push(key.nameOfSorted(member));
     });
 
@@ -577,12 +580,12 @@ async function fileNames(
 // before what is in it, and siblings in byte order of their names. Yields
 // nothing for a missing directory, or a file.
 async function* descend(blogID, dir) {
-  var entries = (await scan(blogID, dir)).sort(function (a, b) {
+  const entries = (await scan(blogID, dir)).sort(function (a, b) {
     return key.compareSorted(a.name, b.name);
   });
 
-  for (var entry of entries) {
-    var path = child(dir, entry.name);
+  for (const entry of entries) {
+    const path = child(dir, entry.name);
 
     yield { path: path, type: entry.type };
 
@@ -597,7 +600,7 @@ async function* descend(blogID, dir) {
 async function* subtree(blogID, dir) {
   check(blogID);
 
-  for await (var found of descend(blogID, normalize(dir))) yield found.path;
+  for await (const found of descend(blogID, normalize(dir))) yield found.path;
 }
 
 // The path which path names ignoring case, spelled as stored, or null. If
@@ -610,12 +613,12 @@ async function resolveCaseInsensitive(blogID, path) {
 
   if (path === "/") return "/";
 
-  var current = "/";
+  let current = "/";
 
-  for (var segment of path.split("/").slice(1)) {
+  for (const segment of path.split("/").slice(1)) {
     // Only a directory has a lookup, so a path below a file finds nothing
-    var joined = await client.hGet(key.lower(blogID, current), fold(segment));
-    var match = joined
+    const joined = await client.hGet(key.lower(blogID, current), fold(segment));
+    const match = joined
       ? caseSensitivePath.pick(joined.split("/"), segment)
       : undefined;
 
@@ -631,7 +634,7 @@ async function resolveCaseInsensitive(blogID, path) {
 async function totals(blogID) {
   check(blogID);
 
-  var [bytes, files] = await client.hmGet(key.totals(blogID), [
+  const [bytes, files] = await client.hmGet(key.totals(blogID), [
     "bytes",
     "files",
   ]);
@@ -648,11 +651,11 @@ async function totals(blogID) {
 async function setMany(blogID, items) {
   check(blogID);
 
-  var now = Date.now();
-  var wanted = new Map();
+  const now = Date.now();
+  const wanted = new Map();
 
   for (const item of items) {
-    var path = normalize(item.path);
+    const path = normalize(item.path);
 
     if (path === "/")
       throw new Error("models/file: the folder itself has no record");
@@ -675,7 +678,7 @@ async function setMany(blogID, items) {
     wanted.set(path, item);
   }
 
-  var ancestors = new Set();
+  const ancestors = new Set();
 
   for (const path of wanted.keys()) {
     for (const ancestor of ancestorsOf(path)) {
@@ -686,8 +689,8 @@ async function setMany(blogID, items) {
     }
   }
 
-  var paths = [...wanted.keys(), ...ancestors];
-  var existing = new Map();
+  const paths = [...wanted.keys(), ...ancestors];
+  const existing = new Map();
 
   (
     await Promise.all(
@@ -699,7 +702,7 @@ async function setMany(blogID, items) {
     existing.set(paths[i], parse(packed));
   });
 
-  var writes = new Map();
+  const writes = new Map();
 
   for (const ancestor of ancestors) {
     const found = existing.get(ancestor);
@@ -725,14 +728,14 @@ async function setMany(blogID, items) {
   }
 
   // The lowercased lookups of every name which is new to its directory
-  var added = new Map();
+  const added = new Map();
 
   for (const path of writes.keys()) {
     if (existing.get(path)) continue;
 
-    var lowerKey = key.lower(blogID, parentOf(path));
-    var folded = fold(nameOf(path));
-    var id = lowerKey + "\n" + folded;
+    const lowerKey = key.lower(blogID, parentOf(path));
+    const folded = fold(nameOf(path));
+    const id = lowerKey + "\n" + folded;
 
     if (!added.has(id))
       added.set(id, { lowerKey: lowerKey, folded: folded, names: [] });
@@ -740,8 +743,8 @@ async function setMany(blogID, items) {
     added.get(id).names.push(nameOf(path));
   }
 
-  var lookups = [...added.values()];
-  var current = await Promise.all(
+  const lookups = [...added.values()];
+  const current = await Promise.all(
     lookups.map(function (lookup) {
       return client.hGet(lookup.lowerKey, lookup.folded);
     })
@@ -753,12 +756,12 @@ async function setMany(blogID, items) {
   // would leave it partial. Each order is checked on its own, since an order
   // added later (dirs) is missing from directories whose other sets exist
   // until the backfill reaches them.
-  var sorted = new Map();
+  const sorted = new Map();
 
   for (const [path, record] of writes) {
     if (existing.get(path)) continue;
 
-    var parent = parentOf(path);
+    const parent = parentOf(path);
 
     if (!sorted.has(parent)) sorted.set(parent, []);
 
@@ -766,53 +769,53 @@ async function setMany(blogID, items) {
   }
 
   // A directory new in this call has no hash to build from
-  var older = [...sorted.keys()].filter(function (dir) {
+  const older = [...sorted.keys()].filter(function (dir) {
     return dir === "/" || !!existing.get(dir);
   });
 
   // Per directory, each order's children: the new ones, plus the whole hash
   // for an order whose set is missing
-  var perOrder = new Map();
+  const perOrder = new Map();
 
   for (const [dir, children] of sorted) {
-    var lists = new Map();
+    const lists = new Map();
     for (const order of SORTS) lists.set(order.name, children.slice());
     perOrder.set(dir, lists);
   }
 
   await Promise.all(
     older.map(async function (dir) {
-      var keys = sortKeys(blogID, dir);
-      var present = await Promise.all(
+      const keys = sortKeys(blogID, dir);
+      const present = await Promise.all(
         keys.map(function (sortKey) {
           return client.exists(sortKey);
         })
       );
-      var missing = SORTS.filter(function (order, i) {
+      const missing = SORTS.filter(function (order, i) {
         return !present[i];
       });
 
       if (!missing.length) return;
 
-      var whole = await scan(blogID, dir);
+      const whole = await scan(blogID, dir);
 
       // One at a time: spreading a large directory into push's arguments
       // overflows the stack
       for (const order of missing) {
-        var list = perOrder.get(dir).get(order.name);
+        const list = perOrder.get(dir).get(order.name);
         for (const child of whole) list.push(child);
       }
     })
   );
 
-  var multi = client.multi();
+  const multi = client.multi();
 
   for (const [dir, lists] of perOrder) addSorted(multi, blogID, dir, lists);
-  var bytes = 0;
-  var files = 0;
+  let bytes = 0;
+  let files = 0;
 
   for (const [path, record] of writes) {
-    var previous = existing.get(path);
+    const previous = existing.get(path);
 
     multi.hSet(key.dir(blogID, parentOf(path)), nameOf(path), pack(record));
 
@@ -823,7 +826,7 @@ async function setMany(blogID, items) {
   }
 
   lookups.forEach(function (lookup, i) {
-    var joined = current[i];
+    let joined = current[i];
 
     for (const name of lookup.names) joined = updateNames(joined, name, true);
 
@@ -853,16 +856,16 @@ async function setFlags(blogID, path, source, list, options) {
 
   if (path === "/") return false;
 
-  var dirKey = key.dir(blogID, parentOf(path));
-  var found = parse(await client.hGet(dirKey, nameOf(path)));
+  const dirKey = key.dir(blogID, parentOf(path));
+  const found = parse(await client.hGet(dirKey, nameOf(path)));
 
   if (!found || found.type !== "file") return false;
 
-  var sha1 = options && options.sha1;
+  const sha1 = options && options.sha1;
 
   if (sha1 && found.sha1 && found.sha1 !== sha1) return false;
 
-  var next = flags.replace(found.flags, source, list);
+  const next = flags.replace(found.flags, source, list);
 
   if (JSON.stringify(next) === JSON.stringify(found.flags || [])) return true;
 
@@ -883,8 +886,8 @@ async function fillSha1(blogID, path, read, sha1) {
 
   if (path === "/" || !/^[0-9a-f]{40}$/.test(sha1 || "")) return false;
 
-  var dirKey = key.dir(blogID, parentOf(path));
-  var found = parse(await client.hGet(dirKey, nameOf(path)));
+  const dirKey = key.dir(blogID, parentOf(path));
+  const found = parse(await client.hGet(dirKey, nameOf(path)));
 
   if (
     !found ||
@@ -906,17 +909,17 @@ async function fillSha1(blogID, path, read, sha1) {
 async function* flagged(blogID, dir) {
   check(blogID);
 
-  var pending = [normalize(dir)];
+  const pending = [normalize(dir)];
 
   while (pending.length) {
-    var current = pending.shift();
+    const current = pending.shift();
 
-    for (var entry of await scan(blogID, current)) {
-      var path = child(current, entry.name);
+    for (const entry of await scan(blogID, current)) {
+      const path = child(current, entry.name);
 
       if (entry.type === "dir") pending.push(path);
       else if (entry.flags && entry.flags.length) {
-        var found = Object.assign({ path: path }, entry);
+        const found = Object.assign({ path: path }, entry);
         delete found.name;
         yield found;
       }
@@ -933,34 +936,34 @@ async function* flagged(blogID, dir) {
 // that a parent's lowercased lookup may name a child already gone, until the
 // parent itself goes; the reconcile repairs that.
 async function removeBelow(blogID, dir) {
-  var cursor = "0";
+  let cursor = "0";
 
   do {
-    var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+    const reply = await client.hScan(key.dir(blogID, dir), cursor, {
       COUNT: PAGE,
     });
-    var page = reply.entries.map(function (entry) {
+    const page = reply.entries.map(function (entry) {
       return Object.assign({ name: entry.field }, parse(entry.value));
     });
 
     cursor = String(reply.cursor);
 
-    for (var entry of page)
+    for (const entry of page)
       if (entry.type === "dir")
         await removeBelow(blogID, child(dir, entry.name));
 
     if (!page.length) continue;
 
-    var multi = client.multi();
-    var bytes = 0;
-    var files = 0;
+    const multi = client.multi();
+    let bytes = 0;
+    let files = 0;
 
-    for (var found of page) {
+    for (const found of page) {
       if (found.type === "file") {
         bytes += found.size;
         files += 1;
       } else {
-        var path = child(dir, found.name);
+        const path = child(dir, found.name);
 
         multi.del([
           key.dir(blogID, path),
@@ -990,18 +993,18 @@ async function remove(blogID, path) {
   if (path === "/")
     throw new Error("models/file: remove needs a path inside the folder");
 
-  var record = await get(blogID, path);
+  const record = await get(blogID, path);
 
   if (!record) return null;
 
   if (record.type === "dir") await removeBelow(blogID, path);
 
-  var parent = parentOf(path);
-  var name = nameOf(path);
-  var lowerKey = key.lower(blogID, parent);
-  var folded = fold(name);
-  var joined = await client.hGet(lowerKey, folded);
-  var multi = client.multi();
+  const parent = parentOf(path);
+  const name = nameOf(path);
+  const lowerKey = key.lower(blogID, parent);
+  const folded = fold(name);
+  const joined = await client.hGet(lowerKey, folded);
+  const multi = client.multi();
 
   multi.hDel(key.dir(blogID, parent), name);
   removeSorted(multi, blogID, parent, name);
@@ -1030,15 +1033,15 @@ async function remove(blogID, path) {
 async function removeAll(blogID) {
   check(blogID);
 
-  var dirs = ["/"];
+  const dirs = ["/"];
 
-  for await (var found of descend(blogID, "/"))
+  for await (const found of descend(blogID, "/"))
     if (found.type === "dir") dirs.push(found.path);
 
-  for (var i = 0; i < dirs.length; i += PAGE) {
-    var keys = [];
+  for (let i = 0; i < dirs.length; i += PAGE) {
+    const keys = [];
 
-    for (var path of dirs.slice(i, i + PAGE))
+    for (const path of dirs.slice(i, i + PAGE))
       keys.push(
         key.dir(blogID, path),
         key.lower(blogID, path),
@@ -1057,11 +1060,11 @@ async function removeAll(blogID) {
 // path set, removed its parent without it. Scans the whole keyspace, so it is
 // for rebuild only.
 async function sweepOrphans(blogID) {
-  for await (var found of client.scanIterator({
+  for await (const found of client.scanIterator({
     MATCH: "blog:" + blogID + ":file:*",
     COUNT: PAGE,
   })) {
-    var keys = Array.isArray(found) ? found : [found];
+    const keys = Array.isArray(found) ? found : [found];
 
     if (keys.length) await client.del(keys);
   }
@@ -1073,27 +1076,27 @@ async function sweepOrphans(blogID) {
 // card how many members it has, and bytes and longest the total and the
 // largest member's size in bytes.
 async function compareSorted(blogID, dir, order) {
-  var setKey = key.sort(blogID, order.name, dir);
-  var card = await client.zCard(setKey);
-  var found = { expected: 0, present: 0, card: card, bytes: 0, longest: 0 };
-  var children = 0;
-  var cursor = "0";
+  const setKey = key.sort(blogID, order.name, dir);
+  const card = await client.zCard(setKey);
+  const found = { expected: 0, present: 0, card: card, bytes: 0, longest: 0 };
+  let children = 0;
+  let cursor = "0";
 
   do {
-    var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+    const reply = await client.hScan(key.dir(blogID, dir), cursor, {
       COUNT: PAGE,
     });
-    var members = [];
+    const members = [];
 
     children += reply.entries.length;
 
-    for (var entry of reply.entries) {
-      var item = Object.assign({ name: entry.field }, parse(entry.value));
+    for (const entry of reply.entries) {
+      const item = Object.assign({ name: entry.field }, parse(entry.value));
 
       if (!order.holds(item)) continue;
 
-      var member = order.member(item.name);
-      var size = Buffer.byteLength(member);
+      const member = order.member(item.name);
+      const size = Buffer.byteLength(member);
 
       members.push(member);
       found.bytes += size;
@@ -1103,7 +1106,7 @@ async function compareSorted(blogID, dir, order) {
     found.expected += members.length;
 
     if (card && members.length) {
-      for (var score of await client.zmScore(setKey, members))
+      for (const score of await client.zmScore(setKey, members))
         if (score !== null && score !== undefined) found.present++;
     }
 
@@ -1115,7 +1118,7 @@ async function compareSorted(blogID, dir, order) {
   // a set left holding only the sentinel (its last child removed) is as good
   // as none.
   if (order.sentinel) {
-    var hasSentinel =
+    const hasSentinel =
       card > 0 && (await client.zScore(setKey, order.sentinel)) !== null;
 
     if (children) {
@@ -1135,24 +1138,24 @@ async function compareSorted(blogID, dir, order) {
 // the set in one exec, so a run stopped part way leaves the old set or the
 // new one, never a partial set. An empty directory just loses its set.
 async function rebuildSorted(blogID, dir, order) {
-  var setKey = key.sort(blogID, order.name, dir);
-  var buildKey = key.sortBuild(blogID, order.name, dir);
-  var built = 0;
-  var children = 0;
-  var cursor = "0";
+  const setKey = key.sort(blogID, order.name, dir);
+  const buildKey = key.sortBuild(blogID, order.name, dir);
+  let built = 0;
+  let children = 0;
+  let cursor = "0";
 
   await client.del(buildKey);
 
   do {
-    var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+    const reply = await client.hScan(key.dir(blogID, dir), cursor, {
       COUNT: PAGE,
     });
-    var members = [];
+    const members = [];
 
     children += reply.entries.length;
 
-    for (var entry of reply.entries) {
-      var item = Object.assign({ name: entry.field }, parse(entry.value));
+    for (const entry of reply.entries) {
+      const item = Object.assign({ name: entry.field }, parse(entry.value));
 
       if (order.holds(item))
         members.push({ score: 0, value: order.member(item.name) });
@@ -1169,7 +1172,7 @@ async function rebuildSorted(blogID, dir, order) {
     built += 1;
   }
 
-  var multi = client.multi();
+  const multi = client.multi();
 
   if (built) multi.rename(buildKey, setKey);
   else multi.del([buildKey, setKey]);
@@ -1193,26 +1196,26 @@ async function rebuildSorted(blogID, dir, order) {
 async function* checkSorts(blogID, options) {
   check(blogID);
 
-  var apply = !!(options && options.apply);
-  var orders = SORTS.filter(function (order) {
+  const apply = !!(options && options.apply);
+  const orders = SORTS.filter(function (order) {
     return !options || !options.order || order.name === options.order;
   });
 
   if (!orders.length)
     throw new Error("models/file: no such order: " + options.order);
 
-  var queue = ["/"];
+  const queue = ["/"];
 
   while (queue.length) {
-    var dir = queue.pop();
-    var cursor = "0";
+    const dir = queue.pop();
+    let cursor = "0";
 
     do {
-      var reply = await client.hScan(key.dir(blogID, dir), cursor, {
+      const reply = await client.hScan(key.dir(blogID, dir), cursor, {
         COUNT: PAGE,
       });
 
-      for (var entry of reply.entries)
+      for (const entry of reply.entries)
         if (parse(entry.value).type === "dir")
           queue.push(child(dir, entry.field));
 
@@ -1220,8 +1223,8 @@ async function* checkSorts(blogID, options) {
     } while (cursor !== "0");
 
     for (const order of orders) {
-      var found = await compareSorted(blogID, dir, order);
-      var state =
+      const found = await compareSorted(blogID, dir, order);
+      const state =
         found.card === 0 && found.expected > 0
           ? "missing"
           : found.card !== found.expected || found.present !== found.expected
@@ -1246,7 +1249,7 @@ async function* checkSorts(blogID, options) {
 // The errors setMany raises for a path which cannot exist beside what is
 // already recorded: below a file, a file over a directory, a directory over
 // a file
-var CONFLICTS = ["ENOTDIR", "EISDIR", "EEXIST"];
+const CONFLICTS = ["ENOTDIR", "EISDIR", "EEXIST"];
 
 // Replaces a blog's index with records from a full listing of its folder:
 // records is an iterable or async iterable of { path, type, size, modified,
@@ -1261,8 +1264,8 @@ var CONFLICTS = ["ENOTDIR", "EISDIR", "EEXIST"];
 async function rebuild(blogID, records) {
   check(blogID);
 
-  var counts = { files: 0, dirs: 0, bytes: 0, skipped: [] };
-  var batch = [];
+  const counts = { files: 0, dirs: 0, bytes: 0, skipped: [] };
+  let batch = [];
 
   async function flush() {
     try {
@@ -1272,7 +1275,7 @@ async function rebuild(blogID, records) {
 
       // Nothing of the batch was written: setMany checks before its exec. One
       // at a time finds which records conflict.
-      for (var record of batch) {
+      for (const record of batch) {
         try {
           await setMany(blogID, [record]);
         } catch (err) {
@@ -1292,16 +1295,16 @@ async function rebuild(blogID, records) {
   // A listing knows nothing of flags, so the flags of a file whose bytes are
   // unchanged (the same size, and the same SHA-1 where both are known) are
   // carried over to its new record
-  var kept = new Map();
+  const kept = new Map();
 
-  for await (var previous of flagged(blogID, "/"))
+  for await (const previous of flagged(blogID, "/"))
     kept.set(previous.path, previous);
 
   await removeAll(blogID);
   await sweepOrphans(blogID);
 
-  for await (var record of records) {
-    var before = kept.get(normalize(record.path));
+  for await (let record of records) {
+    const before = kept.get(normalize(record.path));
 
     if (
       before &&
@@ -1320,12 +1323,12 @@ async function rebuild(blogID, records) {
 
   if (batch.length) await flush();
 
-  var sum = await totals(blogID);
+  const sum = await totals(blogID);
 
   counts.files = sum.files;
   counts.bytes = sum.bytes;
 
-  for await (var found of descend(blogID, "/"))
+  for await (const found of descend(blogID, "/"))
     if (found.type === "dir") counts.dirs += 1;
 
   return counts;

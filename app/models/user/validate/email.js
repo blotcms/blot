@@ -1,6 +1,6 @@
-var ensure = require("helper/ensure");
-var getByEmail = require("../getByEmail");
-var { emailIsTooLong } = require("../auth-limits");
+const ensure = require("helper/ensure");
+const getByEmail = require("../getByEmail");
+const { emailIsTooLong } = require("../auth-limits");
 
 module.exports = async function validateEmail(user, email) {
   ensure(user, "object").and(email, "string");
@@ -12,14 +12,14 @@ module.exports = async function validateEmail(user, email) {
 
   if (emailIsTooLong(email)) throw new Error("Email address is too long");
 
-  var emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+  const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
   if (!emailRegex.test(email)) throw new Error("Please enter a valid email");
 
-  var otheruser = await getByEmail(email);
+  const otheruser = await getByEmail(email);
 
   if (otheruser && otheruser.uid !== user.uid) {
-    var err = new Error("This email is in use.");
+    const err = new Error("This email is in use.");
     err.code = "EEXISTS";
     throw err;
   }

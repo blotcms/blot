@@ -1,15 +1,15 @@
-var User = require("models/user");
-var Email = require("helper/email");
-var format = require("url").format;
-var NOTOKEN = "Could not generate a token";
-var config = require("config");
-var generateAccessToken = User.generateAccessToken;
+const User = require("models/user");
+const Email = require("helper/email");
+const format = require("url").format;
+const NOTOKEN = "Could not generate a token";
+const config = require("config");
+const generateAccessToken = User.generateAccessToken;
 
 module.exports = async function checkReset(req, res, next) {
   try {
-    var user = req.user;
-    var hasPassword = user.passwordHash !== "";
-    var reset = req.body && req.body.reset !== undefined;
+    const user = req.user;
+    const hasPassword = user.passwordHash !== "";
+    const reset = req.body && req.body.reset !== undefined;
 
     // Some users have not yet set up a password
     // so we might need to send them a link even
@@ -27,14 +27,12 @@ module.exports = async function checkReset(req, res, next) {
 };
 
 async function sendPasswordResetEmail(uid) {
-  var url;
-
   const token = await generateAccessToken({ uid });
 
   if (!token) throw new Error(NOTOKEN);
 
   // The full one-time log-in link to be sent to the user
-  url = format({
+  const url = format({
     protocol: "https",
     host: config.host,
     pathname: "/sites/log-in",

@@ -1,14 +1,14 @@
 describe("Blog.transferInvite", function () {
-  var transferInvite = require("../transferInvite");
-  var blogID = "blog_transferinvitespec";
+  const transferInvite = require("../transferInvite");
+  const blogID = "blog_transferinvitespec";
 
   afterEach(async function () {
     await transferInvite.cancel(blogID);
   });
 
   it("finds an offer by its token and by its site", async function () {
-    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
-    var offer = await transferInvite.get(token);
+    const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const offer = await transferInvite.get(token);
 
     expect(offer).toEqual(
       jasmine.objectContaining({
@@ -22,15 +22,19 @@ describe("Blog.transferInvite", function () {
   });
 
   it("replaces an earlier offer for the same site", async function () {
-    var first = await transferInvite.create(blogID, "uid_a", "b@example.com");
-    var second = await transferInvite.create(blogID, "uid_a", "c@example.com");
+    const first = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const second = await transferInvite.create(
+      blogID,
+      "uid_a",
+      "c@example.com"
+    );
 
     expect(await transferInvite.get(first)).toBeNull();
     expect((await transferInvite.get(second)).email).toBe("c@example.com");
   });
 
   it("can be cancelled", async function () {
-    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
 
     await transferInvite.cancel(blogID);
 
@@ -39,10 +43,10 @@ describe("Blog.transferInvite", function () {
   });
 
   it("is claimed once", async function () {
-    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
-    var offer = await transferInvite.get(token);
+    const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const offer = await transferInvite.get(token);
 
-    var results = await Promise.all([
+    const results = await Promise.all([
       transferInvite.claim(offer),
       transferInvite.claim(offer),
     ]);
@@ -53,8 +57,8 @@ describe("Blog.transferInvite", function () {
   });
 
   it("is held by one account while it pays", async function () {
-    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
-    var offer = await transferInvite.get(token);
+    const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const offer = await transferInvite.get(token);
 
     expect(await transferInvite.beingAccepted(blogID)).toBe(false);
     expect(await transferInvite.reserve(offer, "uid_b")).toBe(true);
@@ -68,9 +72,9 @@ describe("Blog.transferInvite", function () {
   });
 
   it("can't be claimed once its site's pointer is gone", async function () {
-    var client = require("models/client");
-    var token = await transferInvite.create(blogID, "uid_a", "b@example.com");
-    var offer = await transferInvite.get(token);
+    const client = require("models/client");
+    const token = await transferInvite.create(blogID, "uid_a", "b@example.com");
+    const offer = await transferInvite.get(token);
 
     // As Blog.remove deletes blog:<id>:*
     await client.del("blog:" + blogID + ":transfer");

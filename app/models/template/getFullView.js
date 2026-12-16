@@ -1,14 +1,14 @@
-var getView = require("./getView");
-var ensure = require("helper/ensure");
-var getPartials = require("./getPartials");
-var parseTemplate = require("./parseTemplate");
-var mergeRetrieve = require("./util/mergeRetrieve");
-var hardenProjectedRetrieve = require("./util/hardenProjectedRetrieve");
-var referencedIdentifiers = require("./util/referencedIdentifiers");
-var { wrapFolderLinks } = require("./util/resolveFolderLinks");
-var blogHosts = require("blog/lib/blogHosts");
-var mime = require("mime-types");
-var isReadme = require("./util/isReadme");
+const getView = require("./getView");
+const ensure = require("helper/ensure");
+const getPartials = require("./getPartials");
+const parseTemplate = require("./parseTemplate");
+const mergeRetrieve = require("./util/mergeRetrieve");
+const hardenProjectedRetrieve = require("./util/hardenProjectedRetrieve");
+const referencedIdentifiers = require("./util/referencedIdentifiers");
+const { wrapFolderLinks } = require("./util/resolveFolderLinks");
+const blogHosts = require("blog/lib/blogHosts");
+const mime = require("mime-types");
+const isReadme = require("./util/isReadme");
 
 // This method is used to retrieve the locals,
 // partials and missing locals for a given view, and whether it uses backlinks.
@@ -119,9 +119,9 @@ async function folderLinkOptions(blogID, templateID) {
   if (templateID.indexOf(blogID + ":") !== 0) return null;
 
   // Required here to avoid a dependency loop
-  var Blog = require("models/blog");
+  const Blog = require("models/blog");
 
-  var blog = await Blog.get({ id: blogID });
+  const blog = await Blog.get({ id: blogID });
 
   if (!blog || !blog.handle) return null;
 

@@ -2,12 +2,12 @@
 // the data-folder attribute in its generated HTML. Returns null when the
 // entry is not a folder post.
 module.exports = function folderPostSourceFolder(entry) {
-  var html = entry && entry.html;
+  const html = entry && entry.html;
 
   if (typeof html !== "string") return null;
   if (html.indexOf('class="multi-file-post"') === -1) return null;
 
-  var match = html.match(
+  const match = html.match(
     /<section class="multi-file-post"[^>]*\sdata-folder="([^"]*)"/
   );
 

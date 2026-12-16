@@ -139,15 +139,15 @@ async function summarise(blog) {
 }
 
 function calculateSubscriptionChange(req, res, next) {
-  var subscription = req.user.subscription;
+  const subscription = req.user.subscription;
 
   // The user does not have an active subscription
   // so proceed to the next middleware
   if (!subscription || !subscription.status || subscription.status !== "active")
     return next();
 
-  var currentQuantity = req.user.subscription.quantity;
-  var newQuantity = req.user.blogs.length - 1;
+  const currentQuantity = req.user.subscription.quantity;
+  let newQuantity = req.user.blogs.length - 1;
 
   // Quantity cannot go below 1
   // You must pay for at least one blog to keep an account open
@@ -161,7 +161,7 @@ function calculateSubscriptionChange(req, res, next) {
   if (newQuantity >= currentQuantity) return next();
 
   // In the subscription's own currency, from the price list or the Price
-  var plan = plans.fromSubscription(req.user.subscription);
+  const plan = plans.fromSubscription(req.user.subscription);
 
   if (plan)
     res.locals.reduction = pretty(

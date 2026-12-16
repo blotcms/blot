@@ -1,5 +1,5 @@
 describe("is_url", function () {
-  var is_url = require("../is_url");
+  const is_url = require("../is_url");
 
   function should_be_url(string) {
     it("detects a URL in " + string, function () {

@@ -3,18 +3,18 @@
 // and the server reads the intent's status from Stripe. In both the
 // dashboard and documentation bundles, since sign-up renders the page in
 // the documentation layout.
-var form = document.getElementById("confirm-payment");
+const form = document.getElementById("confirm-payment");
 
 if (form && window.Stripe && form.dataset.stripeKey) {
-  var stripe = window.Stripe(form.dataset.stripeKey);
-  var secret = form.dataset.clientSecret;
+  const stripe = window.Stripe(form.dataset.stripeKey);
+  const secret = form.dataset.clientSecret;
 
-  var confirmation =
+  const confirmation =
     form.dataset.intentType === "setup"
       ? stripe.confirmCardSetup(secret)
       : stripe.confirmCardPayment(secret);
 
-  var submit = function () {
+  const submit = function () {
     form.submit();
   };
 

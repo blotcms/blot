@@ -1,21 +1,21 @@
-var firstSentence = require("helper/firstSentence");
-var titlify = require("./titlify");
-var titlecase = require("helper/titlecase");
+const firstSentence = require("helper/firstSentence");
+const titlify = require("./titlify");
+const titlecase = require("helper/titlecase");
 
 function tidy(str) {
   return str.split("  ").join(" ").trim();
 }
 
 // Preferred order of title nodes
-var order = ["h4", "h3", "h2", "h1"];
+const order = ["h4", "h3", "h2", "h1"];
 
 // Don't look down more than three nodes
-var MAX_DEPTH = 3;
+const MAX_DEPTH = 3;
 
 function extractTitle($, path, options = {}) {
-  var titleNode;
-  var tag = "";
-  var title;
+  let titleNode;
+  let tag = "";
+  let title;
 
   $.root().children().each(find);
 
@@ -57,7 +57,7 @@ function extractTitle($, path, options = {}) {
     title = "Untitled";
   }
 
-  var body = $.html();
+  const body = $.html();
 
   if (options.titlecase) {
     title = titlecase(title);

@@ -1,16 +1,21 @@
 // Type for each LINK
-var LINK = { id: "string", metadata: "object", label: "string", url: "string" };
+const LINK = {
+  id: "string",
+  metadata: "object",
+  label: "string",
+  url: "string",
+};
 
-var PERMALINK = { format: "string", custom: "string", isCustom: "boolean" };
+const PERMALINK = { format: "string", custom: "string", isCustom: "boolean" };
 
-var STATUS = { syncID: "string", message: "string", datestamp: "number" };
+const STATUS = { syncID: "string", message: "string", datestamp: "number" };
 
-var FLAGS = {
+const FLAGS = {
   google_drive_beta: "boolean",
 };
 
 // KEY, TYPE, WRITE?, PUBLIC?
-var DECLARATION = {
+const DECLARATION = {
   id: ["string", false, false],
   owner: ["string", false, false],
   handle: ["string", true, true],
@@ -42,7 +47,7 @@ var DECLARATION = {
   converters: ["object", true, true],
 };
 
-var MODEL = { TYPE: {}, PUBLIC: [], WRITEABLE: [] };
+const MODEL = { TYPE: {}, PUBLIC: [], WRITEABLE: [] };
 
 for (const i in DECLARATION) MODEL.TYPE[i] = DECLARATION[i][0];
 

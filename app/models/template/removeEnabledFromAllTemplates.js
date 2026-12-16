@@ -1,20 +1,20 @@
-var joinpath = require("path").join;
-var folder = require("storage/folder");
-var blogFolder = require("clients/folder");
-var determineTemplateFolder = require("./determineTemplateFolder");
-var shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-var getMetadata = require("./getMetadata");
-var makeID = require("./util/makeID");
-var writeToFolder = require("./writeToFolder");
+const joinpath = require("path").join;
+const folder = require("storage/folder");
+const blogFolder = require("clients/folder");
+const determineTemplateFolder = require("./determineTemplateFolder");
+const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const getMetadata = require("./getMetadata");
+const makeID = require("./util/makeID");
+const writeToFolder = require("./writeToFolder");
 
-var PACKAGE = "package.json";
+const PACKAGE = "package.json";
 
 // Resolves with modifiedSlugs. When some packages couldn't be updated it
 // rejects with an aggregate error (err.errors), whose err.modifiedSlugs
 // still lists the ones that were.
 async function removeEnabledFromAllTemplates(blogID) {
-  var folderName = await determineTemplateFolder(blogID);
-  var listing;
+  const folderName = await determineTemplateFolder(blogID);
+  let listing;
 
   try {
     listing = await folder.listNames(blogID, folderName);
@@ -23,11 +23,11 @@ async function removeEnabledFromAllTemplates(blogID) {
     throw err;
   }
 
-  var errors = [];
-  var modifiedSlugs = [];
+  const errors = [];
+  const modifiedSlugs = [];
 
   // Only directories hold templates (listings leave out symbolic links)
-  var entries = listing
+  const entries = listing
     .filter(function (entry) {
       return entry.isDirectory;
     })
@@ -35,11 +35,11 @@ async function removeEnabledFromAllTemplates(blogID) {
       return entry.name;
     });
 
-  for (var entry of entries) {
+  for (const entry of entries) {
     if (!entry || entry[0] === "." || shouldIgnoreFile(entry)) continue;
 
-    var packagePath = joinpath(folderName, entry, PACKAGE);
-    var buffer;
+    const packagePath = joinpath(folderName, entry, PACKAGE);
+    let buffer;
 
     try {
       buffer = await folder.read(blogID, packagePath);
@@ -48,7 +48,7 @@ async function removeEnabledFromAllTemplates(blogID) {
       continue;
     }
 
-    var data;
+    let data;
 
     try {
       data = JSON.parse(buffer.toString("utf-8"));
@@ -60,7 +60,7 @@ async function removeEnabledFromAllTemplates(blogID) {
     if (!data || data.enabled !== true) continue;
 
     data.enabled = false;
-    var updated = JSON.stringify(data, null, 2);
+    const updated = JSON.stringify(data, null, 2);
 
     // Through the client, so the provider gets the change too
     try {
@@ -73,8 +73,8 @@ async function removeEnabledFromAllTemplates(blogID) {
     modifiedSlugs.push(entry);
 
     // Check if this template is locally-edited and write it back to the folder
-    var templateID = makeID(blogID, entry);
-    var metadata = await getMetadata(templateID).catch(function () {});
+    const templateID = makeID(blogID, entry);
+    const metadata = await getMetadata(templateID).catch(function () {});
 
     if (!metadata || !metadata.localEditing) continue;
 
@@ -91,7 +91,7 @@ async function removeEnabledFromAllTemplates(blogID) {
   }
 
   if (errors.length) {
-    var aggregate = new Error(
+    const aggregate = new Error(
       "Failed to update one or more template packages."
     );
     aggregate.errors = errors;

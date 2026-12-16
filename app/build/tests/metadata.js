@@ -1,5 +1,5 @@
 describe("metadata parser", function () {
-  var Metadata = require("../metadata");
+  const Metadata = require("../metadata");
 
   it("parses metadata", function () {
     expect(

@@ -1,5 +1,5 @@
 module.exports = function slugify(str) {
-  var slug;
+  let slug;
 
   slug = str.trim();
   slug = slug.split("  ").join(" ").split(" ").join("-");

@@ -18,7 +18,7 @@ function extractId(rawInput) {
     return trimmed;
   }
 
-  let candidate = trimmed;
+  const candidate = trimmed;
   let parsedUrl = null;
 
   const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate);

@@ -1,8 +1,8 @@
-var Url = require("url");
-var debug = require("debug")("blot:build:dependencies:is_url");
+const Url = require("url");
+const debug = require("debug")("blot:build:dependencies:is_url");
 
 function is_url(string) {
-  var url;
+  let url;
 
   if (!string) {
     debug(string, "is falsy");
@@ -35,7 +35,7 @@ function is_url(string) {
   }
 
   // Accept protocols which do not require a host (e.g. mailto, tel, sms, data)
-  var noHostProtocols = {
+  const noHostProtocols = {
     "mailto:": true,
     "tel:": true,
     "sms:": true,

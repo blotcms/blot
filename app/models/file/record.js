@@ -8,24 +8,24 @@
 // value of the child's field in its parent directory's hash. The packing
 // stays behind this module, so it can change without callers noticing.
 
-var TYPES = { file: "f", dir: "d" };
+const TYPES = { file: "f", dir: "d" };
 
 function pack(record) {
-  var type = TYPES[record.type];
+  const type = TYPES[record.type];
 
   if (!type) throw new Error("models/file: record type must be file or dir");
 
-  var isFile = type === "f";
-  var size = isFile ? Number(record.size) || 0 : 0;
-  var modified = Math.round(Number(record.modified) || 0);
-  var sha1 = isFile ? record.sha1 || "" : "";
-  var flags = Array.isArray(record.flags) ? record.flags : [];
+  const isFile = type === "f";
+  const size = isFile ? Number(record.size) || 0 : 0;
+  const modified = Math.round(Number(record.modified) || 0);
+  const sha1 = isFile ? record.sha1 || "" : "";
+  const flags = Array.isArray(record.flags) ? record.flags : [];
 
   if (sha1 && !/^[0-9a-f]{40}$/.test(sha1)) {
     throw new Error("models/file: sha1 must be 40 hex characters");
   }
 
-  var packed = [type, size, modified, sha1].join("|");
+  const packed = [type, size, modified, sha1].join("|");
 
   return flags.length ? packed + "|" + JSON.stringify(flags) : packed;
 }
@@ -38,7 +38,7 @@ function parseFlags(parts) {
   if (parts.length < 5) return [];
 
   try {
-    var flags = JSON.parse(parts.slice(4).join("|"));
+    const flags = JSON.parse(parts.slice(4).join("|"));
     return Array.isArray(flags) ? flags : [];
   } catch (err) {
     return [];
@@ -48,9 +48,9 @@ function parseFlags(parts) {
 function parse(packed) {
   if (packed === null || packed === undefined) return null;
 
-  var parts = String(packed).split("|");
-  var flags = parseFlags(parts);
-  var record = {
+  const parts = String(packed).split("|");
+  const flags = parseFlags(parts);
+  const record = {
     type: parts[0] === "d" ? "dir" : "file",
     size: parseInt(parts[1], 10) || 0,
     modified: parseInt(parts[2], 10) || 0,

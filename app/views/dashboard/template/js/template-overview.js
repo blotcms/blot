@@ -1,23 +1,23 @@
 // The template list's filter pills and search: they hide the cards that
 // don't match, all of which the server rendered
-var browser = document.querySelector("[data-template-browser]");
+const browser = document.querySelector("[data-template-browser]");
 
 if (browser) {
-  var search = browser.querySelector("[data-template-search]");
-  var noResults = browser.querySelector("[data-template-no-results]");
-  var filters = browser.querySelectorAll("[data-template-filter]");
-  var cards = browser.querySelectorAll("[data-template-type]");
-  var templateFilter = "all";
+  const search = browser.querySelector("[data-template-search]");
+  const noResults = browser.querySelector("[data-template-no-results]");
+  const filters = browser.querySelectorAll("[data-template-filter]");
+  const cards = browser.querySelectorAll("[data-template-type]");
+  let templateFilter = "all";
 
   function filterCards() {
-    var query = search.value.trim().toLocaleLowerCase();
-    var visibleCount = 0;
+    const query = search.value.trim().toLocaleLowerCase();
+    let visibleCount = 0;
 
     cards.forEach(function (card) {
-      var name = card
+      const name = card
         .querySelector("[data-template-name]")
         .textContent.toLocaleLowerCase();
-      var matches =
+      const matches =
         (!query || name.indexOf(query) !== -1) &&
         (templateFilter === "all" ||
           card.dataset.templateType === templateFilter);
@@ -44,7 +44,7 @@ if (browser) {
     button.addEventListener("click", function () {
       templateFilter = button.dataset.templateFilter;
       filters.forEach(function (other) {
-        var pressed = other === button;
+        const pressed = other === button;
         other.setAttribute("aria-pressed", pressed ? "true" : "false");
         other.classList.toggle("is-active", pressed);
       });

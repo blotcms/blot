@@ -1,21 +1,21 @@
-var folder = require("storage/folder");
-var Blog = require("models/blog");
-var User = require("models/user");
-var database = require("./database");
-var repo = require("./repo");
+const folder = require("storage/folder");
+const Blog = require("models/blog");
+const User = require("models/user");
+const database = require("./database");
+const repo = require("./repo");
 
 // The git token is account-wide: every site the owner has connected to
 // git shares it, so it can only be flushed with the owner's last git site.
 // exceptBlogID, the site being disconnected, doesn't count.
 async function flushTokenIfUnused(uid, exceptBlogID) {
-  var user = await User.getById(uid);
+  const user = await User.getById(uid);
 
-  var otherBlogIDs = ((user && user.blogs) || []).filter(function (id) {
+  const otherBlogIDs = ((user && user.blogs) || []).filter(function (id) {
     return id !== exceptBlogID;
   });
 
-  for (var id of otherBlogIDs) {
-    var otherBlog = await Blog.get({ id: id });
+  for (const id of otherBlogIDs) {
+    const otherBlog = await Blog.get({ id: id });
     if (otherBlog && otherBlog.client === "git") return;
   }
 
@@ -39,7 +39,7 @@ async function disconnect(blogID) {
 async function disconnectLocked(blogID) {
   // TODO, this shit should be handled at the next layer up
   // we shouldn't worry about setting blog.client to ""
-  var blog = await Blog.get({ id: blogID });
+  const blog = await Blog.get({ id: blogID });
 
   if (!blog) throw new Error("No blog");
 

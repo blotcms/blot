@@ -1,11 +1,11 @@
-var Express = require("express");
-var notes = new Express.Router();
+const Express = require("express");
+const notes = new Express.Router();
 const { marked } = require("marked");
 const fs = require("fs-extra");
 const rootDir = require("helper/rootDir");
 
 const NOTES_DIRECTORY = rootDir + "/app/views/about/notes";
-let buildTOC = require("./tools/toc");
+const buildTOC = require("./tools/toc");
 const aboutWork = require("./tools/about-work");
 const typeset = require("./tools/typeset");
 const cheerio = require("cheerio");
@@ -162,7 +162,7 @@ notes.get("/:section/:article", function (req, res, next) {
   });
 
   try {
-    let article = SORTING_MAP[req.params.article] || req.params.article;
+    const article = SORTING_MAP[req.params.article] || req.params.article;
     res.locals.body = marked.parse(
       fs.readFileSync(
         NOTES_DIRECTORY + "/" + req.params.section + "/" + article + ".txt",

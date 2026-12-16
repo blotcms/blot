@@ -1,6 +1,6 @@
 describe("isHidden", function () {
-  var assert = require("assert");
-  var isHidden = require("../isHidden");
+  const assert = require("assert");
+  const isHidden = require("../isHidden");
 
   it("works", function () {
     expect(function () {

@@ -1,5 +1,5 @@
-var fs = require("fs-extra");
-var tempDir = require("config").tmp_directory + "/";
+const fs = require("fs-extra");
+const tempDir = require("config").tmp_directory + "/";
 
 // Ensure tmp dir exists
 fs.ensureDirSync(tempDir);
@@ -12,7 +12,7 @@ function getTempDir() {
 // Resolves with whether the path (once symlinks are resolved) is inside the
 // temporary directory. Throws if the path does not exist.
 getTempDir.isInside = async function isInside(checkPath) {
-  var resolvedPath;
+  let resolvedPath;
 
   try {
     resolvedPath = await fs.realpath(checkPath);

@@ -1,8 +1,8 @@
-var client = require("models/client");
-var folder = require("storage/folder");
-var hash = require("helper/hash");
-var clfdate = require("helper/clfdate");
-var hold = require("sync/hold");
+const client = require("models/client");
+const folder = require("storage/folder");
+const hash = require("helper/hash");
+const clfdate = require("helper/clfdate");
+const hold = require("sync/hold");
 
 // Stops a file whose build blocks the event loop from crashing the process
 // over and over (26 Nov 2026). A build that blocks the event loop past the
@@ -34,28 +34,28 @@ var hold = require("sync/hold");
 // attempts() before the build, and gives a file with any a build to itself,
 // so a repeat is blamed on that file only.
 
-var MAX_ATTEMPTS = 2;
-var ATTEMPT_TTL_SECONDS = 60 * 60;
-var ALERT_TTL_SECONDS = 60 * 60;
+const MAX_ATTEMPTS = 2;
+const ATTEMPT_TTL_SECONDS = 60 * 60;
+const ALERT_TTL_SECONDS = 60 * 60;
 
-var TICK_MS = 1000;
+const TICK_MS = 1000;
 
 // A stall this long risks the lock: its lease is renewed every heartbeat
 // and lasts LEASE_MS, so the lease can run out after LEASE_MS - HEARTBEAT_MS.
 // A stall is measured as late as the timer is, up to TICK_MS less than it
 // lasted, so less that too (specs lower it).
-var options = { stallMs: hold.LEASE_MS - hold.HEARTBEAT_MS - TICK_MS };
+const options = { stallMs: hold.LEASE_MS - hold.HEARTBEAT_MS - TICK_MS };
 
 // Event loop stalls, measured by a timer which should fire every TICK_MS.
 // A stall is recorded by the first tick after it, numbered.
-var lastTickAt = Date.now();
-var ticks = 0;
-var stalls = []; // { tick, endedAt, ms }, the last few minutes'
-var ticker = null;
+let lastTickAt = Date.now();
+let ticks = 0;
+const stalls = []; // { tick, endedAt, ms }, the last few minutes'
+let ticker = null;
 
 function tick() {
-  var now = Date.now();
-  var ms = now - lastTickAt - TICK_MS;
+  const now = Date.now();
+  const ms = now - lastTickAt - TICK_MS;
   lastTickAt = now;
   ticks += 1;
   if (ms >= options.stallMs) stalls.push({ tick: ticks, endedAt: now, ms: ms });
@@ -86,8 +86,8 @@ function stallsFrom() {
 
 // The longest stall while a build which began counting at from was running
 function stalledSince(from) {
-  var longest = ticks >= from ? overdue() : 0;
-  for (var stall of stalls)
+  let longest = ticks >= from ? overdue() : 0;
+  for (const stall of stalls)
     if (stall.tick > from) longest = Math.max(longest, stall.ms);
   return longest;
 }
@@ -104,7 +104,7 @@ function alertKey(blogID) {
 // or "" if it can't be read (a folder post's folder has none of them)
 async function versionOf(blogID, path) {
   try {
-    var stat = await folder.stat(blogID, path, { sha1: true });
+    const stat = await folder.stat(blogID, path, { sha1: true });
     if (!stat || stat.isDirectory) return "";
     return stat.sha1 || stat.size + ":" + stat.modified;
   } catch (err) {
@@ -113,7 +113,7 @@ async function versionOf(blogID, path) {
 }
 
 function stalledError(blogID, path, attempts) {
-  var err = new Error(
+  const err = new Error(
     "Not building " +
       path +
       ": its last " +
@@ -129,12 +129,12 @@ function stalledError(blogID, path, attempts) {
 // Emails the maintainer, at most once an hour per blog. Never rejects.
 async function alert(blog, path, attempts) {
   try {
-    var first = await client.set(alertKey(blog.id), path, {
+    const first = await client.set(alertKey(blog.id), path, {
       NX: true,
       EX: ALERT_TTL_SECONDS,
     });
     if (!first) return;
-    var email = require("helper/email");
+    const email = require("helper/email");
     await email.BUILD_STALLED(null, {
       blogID: blog.id,
       handle: blog.handle,
@@ -150,7 +150,7 @@ async function alert(blog, path, attempts) {
 // builds crashed or blocked the event loop. 0 when it can't be read.
 async function attempts(blog, path) {
   try {
-    var key = attemptsKey(blog.id, path, await versionOf(blog.id, path));
+    const key = attemptsKey(blog.id, path, await versionOf(blog.id, path));
     return Number(await client.get(key)) || 0;
   } catch (err) {
     return 0;
@@ -164,11 +164,11 @@ async function attempts(blog, path) {
 async function run(blog, path, fn) {
   startTicker();
 
-  var key = attemptsKey(blog.id, path, await versionOf(blog.id, path));
-  var recorded = false;
+  const key = attemptsKey(blog.id, path, await versionOf(blog.id, path));
+  let recorded = false;
 
   try {
-    var attempts = Number(await client.get(key)) || 0;
+    const attempts = Number(await client.get(key)) || 0;
     if (attempts >= MAX_ATTEMPTS) {
       console.log(
         clfdate(),
@@ -188,12 +188,12 @@ async function run(blog, path, fn) {
     if (err.code === "BUILD_STALLED") throw err;
   }
 
-  var from = stallsFrom();
+  const from = stallsFrom();
 
   try {
     return await fn();
   } finally {
-    var stalledMs = stalledSince(from);
+    const stalledMs = stalledSince(from);
     if (stalledMs >= options.stallMs) {
       // Left behind, as it is when the process crashes
       console.log(

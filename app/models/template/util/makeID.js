@@ -1,4 +1,4 @@
-var makeSlug = require("helper/makeSlug");
+const makeSlug = require("helper/makeSlug");
 
 // makeSlug is called twice for unknown reasons
 // but it could break something if we don't?

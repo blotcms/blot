@@ -1,14 +1,14 @@
-var Express = require("express");
-var PaymentMethod = new Express.Router();
-var User = require("models/user");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
-var stripeClients = require("helper/stripe");
-var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
-var config = require("config");
-var email = require("helper/email");
-var cardPayment = require("./util/cardPayment");
+const Express = require("express");
+const PaymentMethod = new Express.Router();
+const User = require("models/user");
+const syncPaymentMethods = require("models/user/syncPaymentMethods");
+const stripeClients = require("helper/stripe");
+const markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
+const config = require("config");
+const email = require("helper/email");
+const cardPayment = require("./util/cardPayment");
 
-var BRAND_NAMES = {
+const BRAND_NAMES = {
   visa: "Visa",
   mastercard: "Mastercard",
   amex: "American Express",
@@ -33,7 +33,7 @@ function presentPaymentMethods(req, paymentMethods) {
 // Shared with models/user/syncPaymentMethods so both this route and the
 // cache-refresh helper always talk to the same (or, in tests, the same
 // mocked) Stripe client.
-var getStripeClient = syncPaymentMethods.getClient;
+const getStripeClient = syncPaymentMethods.getClient;
 
 // This router is mounted at "/payment-method" under the subscription
 // router; req.baseUrl inside it is therefore this page's own URL, not the
@@ -89,9 +89,9 @@ PaymentMethod.route("/")
       });
     }
 
-    var stored = req.user.paymentMethods;
+    const stored = req.user.paymentMethods;
 
-    var syncedAt = req.user.paymentMethodsSyncedAt;
+    const syncedAt = req.user.paymentMethodsSyncedAt;
 
     if (stored && syncedAt) {
       render(stored);
@@ -121,10 +121,10 @@ PaymentMethod.route("/")
   // future renewals, with 3D Secure when the bank wants it: then
   // confirm-payment.html runs the check and posts the SetupIntent back here.
   .post(async function (req, res, next) {
-    var customer = req.user.subscription.customer;
+    const customer = req.user.subscription.customer;
 
     try {
-      var returned = cardPayment.returnedIntent(req.body, "seti_");
+      const returned = cardPayment.returnedIntent(req.body, "seti_");
 
       if (returned) {
         req.newPaymentMethodId = await cardPayment.returnedSetupIntent(
@@ -138,7 +138,7 @@ PaymentMethod.route("/")
       // no longer exists, the recovery middleware below still needs it
       req.newPaymentMethodId = cardPayment.paymentMethodFrom(req.body);
 
-      var intent = await cardPayment.setupCard(
+      const intent = await cardPayment.setupCard(
         customer,
         req.newPaymentMethodId
       );
@@ -166,10 +166,10 @@ PaymentMethod.route("/")
       return next(err);
     if (!req.newPaymentMethodId) return next(err);
 
-    var stripe = getStripeClient();
+    const stripe = getStripeClient();
 
     try {
-      var customer = await stripe.customers.create({
+      const customer = await stripe.customers.create({
         payment_method: req.newPaymentMethodId,
         invoice_settings: { default_payment_method: req.newPaymentMethodId },
         email: req.user.email,
@@ -181,8 +181,8 @@ PaymentMethod.route("/")
       // every subscription Blot has made so far (see cardPayment).
       // The same price, in the same currency: on a multi-currency Price,
       // Stripe charges USD unless told otherwise
-      var previousItem = stripeClients.item(req.user.subscription);
-      var params = {
+      const previousItem = stripeClients.item(req.user.subscription);
+      const params = {
         customer: customer.id,
         items: [
           {
@@ -199,9 +199,9 @@ PaymentMethod.route("/")
       if (req.user.subscription.currency)
         params.currency = req.user.subscription.currency;
 
-      var subscription = await stripe.subscriptions.create(params);
+      const subscription = await stripe.subscriptions.create(params);
 
-      var updatedSubscription = await stripe.subscriptions.update(
+      const updatedSubscription = await stripe.subscriptions.update(
         subscription.id,
         {
           ...stripeClients.itemChange(subscription, {
@@ -224,12 +224,12 @@ PaymentMethod.route("/")
   // If this is the customer's only payment method, make it the default so
   // it actually gets used to charge the subscription.
   .post(async function (req, res, next) {
-    var stripe = getStripeClient();
+    const stripe = getStripeClient();
 
     try {
-      var paymentMethods = await syncPaymentMethods(req.user);
+      const paymentMethods = await syncPaymentMethods(req.user);
 
-      var alreadyHasDefault = paymentMethods.some(function (pm) {
+      const alreadyHasDefault = paymentMethods.some(function (pm) {
         return pm.isDefault && pm.id !== req.newPaymentMethodId;
       });
 
@@ -258,11 +258,11 @@ PaymentMethod.route("/add").get(function (req, res) {
 });
 
 PaymentMethod.route("/:id/default").post(async function (req, res, next) {
-  var stripe = getStripeClient();
+  const stripe = getStripeClient();
   if (!stripe) return next(new Error("Stripe is not configured"));
 
   try {
-    var { paymentMethod } = await findOwnedPaymentMethod(
+    const { paymentMethod } = await findOwnedPaymentMethod(
       req.user,
       req.params.id
     );
@@ -285,11 +285,11 @@ PaymentMethod.route("/:id/default").post(async function (req, res, next) {
 });
 
 PaymentMethod.route("/:id/remove").post(async function (req, res, next) {
-  var stripe = getStripeClient();
+  const stripe = getStripeClient();
   if (!stripe) return next(new Error("Stripe is not configured"));
 
   try {
-    var { paymentMethod, paymentMethods } = await findOwnedPaymentMethod(
+    const { paymentMethod, paymentMethods } = await findOwnedPaymentMethod(
       req.user,
       req.params.id
     );
@@ -332,8 +332,8 @@ PaymentMethod.route("/:id/remove").post(async function (req, res, next) {
 // user's payment method by guessing an id in the URL. Resolves to
 // { paymentMethod, paymentMethods }, paymentMethod null when it isn't theirs.
 async function findOwnedPaymentMethod(user, id) {
-  var paymentMethods = await syncPaymentMethods(user);
-  var match = paymentMethods.find(function (pm) {
+  const paymentMethods = await syncPaymentMethods(user);
+  const match = paymentMethods.find(function (pm) {
     return pm.id === id;
   });
 
@@ -385,7 +385,7 @@ async function makeDefault(stripe, user, paymentMethod) {
 PaymentMethod.use(function (err, req, res, next) {
   if (req.method === "GET") return next(err);
   // A card that couldn't be added goes back to the form
-  var page = req.path === "/" ? req.baseUrl + "/add" : req.baseUrl;
+  const page = req.path === "/" ? req.baseUrl + "/add" : req.baseUrl;
   res.message(page, err);
 });
 

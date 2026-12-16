@@ -1,12 +1,12 @@
-var basename = require("path").basename;
-var extname = require("path").extname;
-var parse = require("url").parse;
-var htmlAssets = require("./html_assets");
-var fs = require("fs-extra");
-var mime = require("mime-types");
-var assetDirectory = require("./asset_directory");
-var boundedDownload = require("./download");
-var lifecycle = require("../lifecycle");
+const basename = require("path").basename;
+const extname = require("path").extname;
+const parse = require("url").parse;
+const htmlAssets = require("./html_assets");
+const fs = require("fs-extra");
+const mime = require("mime-types");
+const assetDirectory = require("./asset_directory");
+const boundedDownload = require("./download");
+const lifecycle = require("../lifecycle");
 
 // The jail re-encodes each image (app/sandbox/jobs/fetch.js), so what is
 // written is what libvips made of it and its format is known. One that isn't a
@@ -30,11 +30,11 @@ async function download(url, prefetched) {
 async function download_thumbnail(post, prefetched) {
   if (!post || !post.metadata || !post.metadata.thumbnail) return;
 
-  var thumbnail = post.metadata.thumbnail;
+  const thumbnail = post.metadata.thumbnail;
 
   if (!thumbnail) return;
 
-  var result;
+  let result;
 
   try {
     result = await download(thumbnail, prefetched);
@@ -45,8 +45,8 @@ async function download_thumbnail(post, prefetched) {
 
   if (!result.data) return null;
 
-  var name = nameFrom(thumbnail, result.headers, result.format);
-  var directory = await assetDirectory(post);
+  const name = nameFrom(thumbnail, result.headers, result.format);
+  const directory = await assetDirectory(post);
 
   await fs.outputFile(directory + "/" + name, result.data);
 
@@ -59,7 +59,7 @@ async function download_images(post) {
   const scanned = await htmlAssets.scan("images", post.html);
 
   // The post's images in one jail, where there are several
-  var urls = [post.metadata && post.metadata.thumbnail].concat(scanned.urls);
+  const urls = [post.metadata && post.metadata.thumbnail].concat(scanned.urls);
 
   const prefetched = await boundedDownload.prefetch(urls.filter(Boolean), {
     kind: "image",
@@ -69,15 +69,15 @@ async function download_images(post) {
 }
 
 async function downloadAll(post, scanned, prefetched) {
-  var replacements = [];
+  const replacements = [];
 
   // The directory is created lazily only if a download succeeds.
-  var thumbnail = await download_thumbnail(post, prefetched);
+  const thumbnail = await download_thumbnail(post, prefetched);
 
   if (thumbnail) post.metadata.thumbnail = thumbnail;
 
   for (const src of scanned.urls) {
-    var result;
+    let result;
 
     try {
       result = await download(src, prefetched);
@@ -88,10 +88,10 @@ async function downloadAll(post, scanned, prefetched) {
 
     if (!result.data) continue;
 
-    var name = nameFrom(src, result.headers, result.format);
+    const name = nameFrom(src, result.headers, result.format);
 
     try {
-      var directory = await assetDirectory(post);
+      const directory = await assetDirectory(post);
       await fs.outputFile(directory + "/" + name, result.data);
     } catch (e) {
       continue;
@@ -116,7 +116,7 @@ async function downloadAll(post, scanned, prefetched) {
 module.exports = download_images;
 
 function nameFrom(src, headers, format) {
-  var name =
+  let name =
     filenameFromContentDisposition(headers && headers.contentDisposition) ||
     basename(parse(src).pathname) ||
     "image";
@@ -138,7 +138,7 @@ function filenameFromContentDisposition(header) {
   if (!header) return;
 
   // filename*=UTF-8''encoded-name.jpg
-  var star = /filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i.exec(header);
+  const star = /filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i.exec(header);
   if (star) {
     try {
       return decodeURIComponent(star[1].trim().replace(/^["']|["']$/g, ""));
@@ -150,10 +150,10 @@ function filenameFromContentDisposition(header) {
   // filename="Koa Etymology Pie Chart.jpg"
   // [^"\\] keeps the two branches apart: matching a backslash both ways
   // backtracks exponentially on a long run of them with no closing quote
-  var quoted = /filename\s*=\s*"((?:\\.|[^"\\])*)"/i.exec(header);
+  const quoted = /filename\s*=\s*"((?:\\.|[^"\\])*)"/i.exec(header);
   if (quoted) return quoted[1].replace(/\\(.)/g, "$1");
 
-  var unquoted = /filename\s*=\s*([^;]+)/i.exec(header);
+  const unquoted = /filename\s*=\s*([^;]+)/i.exec(header);
   if (unquoted) return unquoted[1].trim().replace(/^['"]|['"]$/g, "");
 }
 
@@ -168,7 +168,7 @@ function sanitizeFilename(name) {
 function ensureExtension(name, headers, format) {
   if (extname(name)) return name;
 
-  var ext =
+  const ext =
     extensionFromContentType(headers && headers.contentType) ||
     normalizeFormat(format);
 
@@ -180,8 +180,8 @@ function ensureExtension(name, headers, format) {
 function extensionFromContentType(contentType) {
   if (!contentType) return;
 
-  var type = String(contentType).split(";")[0].trim().toLowerCase();
-  var ext = mime.extension(type);
+  const type = String(contentType).split(";")[0].trim().toLowerCase();
+  const ext = mime.extension(type);
 
   return ext || undefined;
 }

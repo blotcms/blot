@@ -1,13 +1,13 @@
-var _ = require("lodash");
-var mustache = require("mustache");
-var type = require("helper/type");
-var projectableEntryFields = require("./util/projectableEntryFields");
+const _ = require("lodash");
+const mustache = require("mustache");
+const type = require("helper/type");
+const projectableEntryFields = require("./util/projectableEntryFields");
 
 // Heavy entry fields keyed for O(1) lookup. Referenced anywhere inside an
 // entry-list context - including through ordinary predicate sections like
 // {{#first}} where Mustache still resolves them from the parent entry - they
 // must be recorded so retrieve-time projection never drops them.
-var heavyEntryFieldSet = {};
+const heavyEntryFieldSet = {};
 projectableEntryFields.forEach(function (name) {
   heavyEntryFieldSet[name] = true;
 });
@@ -19,14 +19,14 @@ projectableEntryFields.forEach(function (name) {
 // and store the relevant method and arguments
 // neccessary to retrieve those at run time...
 
-var modules = require("fs").readdirSync(
+const modules = require("fs").readdirSync(
   __dirname + "/../../blog/render/retrieve"
 );
 
 // Build a list of locals which blot will fetch
 // returns a list like this:
 // ['allEntries', 'recentEntries', 'allTags', 'archives', 'updated', 'appCSS', 'appJS', 'public']
-var retrieveThese = _.filter(modules, function (name) {
+const retrieveThese = _.filter(modules, function (name) {
   return name.charAt(0) !== "." && name !== "index.js";
 })
   .map(function (name) {
@@ -34,7 +34,7 @@ var retrieveThese = _.filter(modules, function (name) {
   })
   .sort();
 
-var projectedEntryLocals = {
+const projectedEntryLocals = {
   allEntries: [""],
   all_entries: [""],
   recentEntries: [""],
@@ -52,7 +52,7 @@ var projectedEntryLocals = {
 // list still references the entry's `body`, so field projection has to see
 // through them. Without this, feeds that wrap {{{body}}}/{{{html}}} in an
 // encoder would have those fields projected away at retrieve time.
-var transparentSectionHelpers = {
+const transparentSectionHelpers = {
   encode_xml: true,
   encodeXML: true,
   encode_json: true,
@@ -70,7 +70,7 @@ var transparentSectionHelpers = {
 // that are not derivable from its filename (appCSS for app_css.js, encodeXML
 // for encode_xml.js, ...). These have no file of their own, so list them here.
 // tests/systemRetrieveLocals.js asserts this stays in sync with the dictionary.
-var retrieveAliases = {
+const retrieveAliases = {
   absoluteURLs: true,
   allTags: true,
   appCSS: true,
@@ -98,9 +98,9 @@ function isSystemRetrieveLocal(name) {
 }
 
 function parseTemplate(template) {
-  var retrieve = {};
-  var partials = {};
-  var parsed;
+  const retrieve = {};
+  const partials = {};
+  let parsed;
 
   try {
     parsed = mustache.parse(template);
@@ -108,14 +108,14 @@ function parseTemplate(template) {
     return { partials: partials, retrieve: retrieve };
   }
 
-  var projectedFieldContexts = {};
+  const projectedFieldContexts = {};
 
   // Context paths discovered at parse time whose direct leaf variables are
   // entry fields of the named projected-entry local - currently only the
   // synthetic contexts created when we descend through a transparent section
   // helper such as {{#encode_xml}}. Static entry-list contexts are matched
   // structurally by entryRootForContext() instead.
-  var entryFieldContexts = {};
+  const entryFieldContexts = {};
 
   // Flat context path -> array of the section-token names that produced it.
   // A single dotted section ({{#author.posts}}) is one segment "author.posts";
@@ -123,7 +123,7 @@ function parseTemplate(template) {
   // entryRootForContext() uses this so its tail match only fires on whole
   // section boundaries - {{#author.posts}} must NOT be read as the root
   // `posts` entry list.
-  var contextSegments = { "": [] };
+  const contextSegments = { "": [] };
 
   process("", parsed);
 
@@ -137,12 +137,12 @@ function parseTemplate(template) {
 
     if (entryFieldContexts[contextPath]) return entryFieldContexts[contextPath];
 
-    var segments = contextSegments[contextPath];
+    const segments = contextSegments[contextPath];
 
-    for (var root in projectedEntryLocals) {
-      var prefixes = projectedEntryLocals[root] || [];
-      for (var i = 0; i < prefixes.length; i++) {
-        var pattern = prefixes[i] ? root + "." + prefixes[i] : root;
+    for (const root in projectedEntryLocals) {
+      const prefixes = projectedEntryLocals[root] || [];
+      for (let i = 0; i < prefixes.length; i++) {
+        const pattern = prefixes[i] ? root + "." + prefixes[i] : root;
 
         if (contextPath === pattern) return root;
 
@@ -150,7 +150,7 @@ function parseTemplate(template) {
           // Only match when `pattern` lines up with whole section-token
           // boundaries, so {{#author.posts}} (one segment) is not mistaken
           // for the root `posts` list while {{#show}}{{#posts}} still is.
-          for (var s = 1; s < segments.length; s++) {
+          for (let s = 1; s < segments.length; s++) {
             if (segments.slice(s).join(".") === pattern) return root;
           }
         } else if (contextPath.slice(-(pattern.length + 1)) === "." + pattern) {
@@ -184,11 +184,11 @@ function parseTemplate(template) {
       retrieve[root] = {};
     }
 
-    var parts = propertyPath.split(".");
-    var current = retrieve[root];
+    const parts = propertyPath.split(".");
+    let current = retrieve[root];
 
-    for (var i = 0; i < parts.length - 1; i++) {
-      var part = parts[i];
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
       if (!current[part] || current[part] === true) {
         current[part] = {};
       }
@@ -209,14 +209,14 @@ function parseTemplate(template) {
   function projectedFieldFromContext(contextPath, variableName) {
     if (!contextPath || !variableName) return null;
 
-    var fieldName =
+    const fieldName =
       variableName.indexOf(".") > -1
         ? variableName.slice(0, variableName.indexOf("."))
         : variableName;
 
     if (!fieldName) return null;
 
-    var root = entryRootForContext(contextPath);
+    const root = entryRootForContext(contextPath);
     if (root) return { root: root, field: fieldName };
 
     return null;
@@ -227,12 +227,12 @@ function parseTemplate(template) {
   // buried under ordinary predicate sections (e.g. posts > first > html) still
   // be attributed to the entry.
   function nearestEntryFieldRoot(contextPath) {
-    var current = contextPath;
+    let current = contextPath;
 
     while (current) {
-      var root = entryRootForContext(current);
+      const root = entryRootForContext(current);
       if (root) return root;
-      var lastDot = current.lastIndexOf(".");
+      const lastDot = current.lastIndexOf(".");
       current = lastDot > -1 ? current.slice(0, lastDot) : "";
     }
 
@@ -243,15 +243,15 @@ function parseTemplate(template) {
     if (!contextPath || !variableName || variableName.indexOf(".") > -1)
       return false;
 
-    for (var root in projectedEntryLocals) {
-      var prefixes = projectedEntryLocals[root] || [];
-      for (var i = 0; i < prefixes.length; i++) {
-        var prefix = prefixes[i];
+    for (const root in projectedEntryLocals) {
+      const prefixes = projectedEntryLocals[root] || [];
+      for (let i = 0; i < prefixes.length; i++) {
+        const prefix = prefixes[i];
         if (!prefix) continue;
 
-        var parts = prefix.split(".");
-        for (var depth = 0; depth < parts.length; depth++) {
-          var currentPath =
+        const parts = prefix.split(".");
+        for (let depth = 0; depth < parts.length; depth++) {
+          const currentPath =
             depth === 0 ? root : root + "." + parts.slice(0, depth).join(".");
           if (contextPath === currentPath && variableName === parts[depth]) {
             return true;
@@ -266,9 +266,9 @@ function parseTemplate(template) {
   function isProjectedEntryPath(root, propertyPath) {
     if (!projectedEntryLocals[root] || !propertyPath) return false;
 
-    var prefixes = projectedEntryLocals[root] || [];
+    const prefixes = projectedEntryLocals[root] || [];
 
-    for (var i = 0; i < prefixes.length; i++) {
+    for (let i = 0; i < prefixes.length; i++) {
       if (prefixes[i] === propertyPath) return true;
     }
 
@@ -278,10 +278,10 @@ function parseTemplate(template) {
   function projectedFieldFromPropertyAccess(root, propertyPath) {
     if (!projectedEntryLocals[root] || !propertyPath) return null;
 
-    var prefixes = projectedEntryLocals[root] || [];
+    const prefixes = projectedEntryLocals[root] || [];
 
-    for (var i = 0; i < prefixes.length; i++) {
-      var prefix = prefixes[i];
+    for (let i = 0; i < prefixes.length; i++) {
+      const prefix = prefixes[i];
 
       if (!prefix) {
         if (isProjectableEntryFieldName(propertyPath)) return propertyPath;
@@ -290,7 +290,7 @@ function parseTemplate(template) {
 
       if (propertyPath.indexOf(prefix + ".") !== 0) continue;
 
-      var fieldName = propertyPath.slice((prefix + ".").length);
+      const fieldName = propertyPath.slice((prefix + ".").length);
       if (isProjectableEntryFieldName(fieldName)) return fieldName;
     }
 
@@ -304,8 +304,8 @@ function parseTemplate(template) {
   function process(context, list) {
     if (context) context = context + ".";
 
-    for (var i in list) {
-      var token = list[i];
+    for (const i in list) {
+      const token = list[i];
 
       if (token[0] === "#" && token[1] === "cdn") {
         // Initialize retrieve.cdn as array if it doesn't exist
@@ -332,28 +332,28 @@ function parseTemplate(template) {
         token[0] === "&"
       ) {
         // e.g. all_entries.length
-        var variable = token[1];
+        const variable = token[1];
         // e.g. all_entries
-        var variableRoot =
+        const variableRoot =
           variable.indexOf(".") > -1 &&
           variable.slice(0, variable.indexOf("."));
         // e.g. length (or subfolder.property for deeper nesting)
-        var propertyPath =
+        const propertyPath =
           variable.indexOf(".") > -1 &&
           variable.slice(variable.indexOf(".") + 1);
-        var contextPath = context ? context.slice(0, -1) : "";
-        var projectedFieldContext = projectedFieldFromContext(
+        const contextPath = context ? context.slice(0, -1) : "";
+        const projectedFieldContext = projectedFieldFromContext(
           contextPath,
           variable
         );
-        var inProjectedFieldContext =
+        const inProjectedFieldContext =
           hasProjectedFieldContextAncestor(contextPath);
-        var suppressAsProjectedFieldReference;
-        var isProjectedFieldInContext = false;
+        let suppressAsProjectedFieldReference;
+        let isProjectedFieldInContext = false;
 
         // {{#encode_xml}} & friends: descend without recording the helper name
         // as an entry field, but keep the entry context for inner variables.
-        var transparentHelperEntryRoot =
+        const transparentHelperEntryRoot =
           (token[0] === "#" || token[0] === "^") &&
           transparentSectionHelpers[variable]
             ? entryRootForContext(contextPath)
@@ -377,13 +377,13 @@ function parseTemplate(template) {
         // {{#posts}}{{#first}}{{{html}}}{{/first}}{{/posts}}) still resolves
         // from the parent entry at render time. Attribute it to that entry so
         // projection keeps it, even though `first` is not a real sub-object.
-        var heavyFieldName = variableRoot || variable;
+        const heavyFieldName = variableRoot || variable;
         if (
           !projectedFieldContext &&
           inProjectedFieldContext &&
           heavyEntryFieldSet[heavyFieldName]
         ) {
-          var heavyFieldRoot = nearestEntryFieldRoot(contextPath);
+          const heavyFieldRoot = nearestEntryFieldRoot(contextPath);
           if (heavyFieldRoot) {
             setProjectedEntryField(heavyFieldRoot, heavyFieldName);
           }
@@ -424,7 +424,7 @@ function parseTemplate(template) {
               retrieve.cdn = [];
             }
           } else {
-            var projectedField = projectedFieldFromPropertyAccess(
+            const projectedField = projectedFieldFromPropertyAccess(
               variableRoot,
               propertyPath
             );
@@ -506,21 +506,21 @@ function parseTemplate(template) {
 
         // console.log(context + variable);
 
-        for (var x = 0; x < retrieveThese.length; x++) {
-          var approved = retrieveThese[x];
+        for (let x = 0; x < retrieveThese.length; x++) {
+          const approved = retrieveThese[x];
 
           if (approved.indexOf(".") === -1) continue;
 
           // console.log('--', approved);
 
           if ((context + variable).indexOf(approved) > -1) {
-            var fix = (context + variable).slice(
+            const fix = (context + variable).slice(
               (context + variable).indexOf(approved)
             );
             // For approved variables with dots, build nested structure
-            var fixRoot =
+            const fixRoot =
               fix.indexOf(".") > -1 && fix.slice(0, fix.indexOf("."));
-            var fixProperty =
+            const fixProperty =
               fix.indexOf(".") > -1 && fix.slice(fix.indexOf(".") + 1);
 
             if (fixRoot && fixProperty && retrieveThese.indexOf(fixRoot) > -1) {
@@ -543,7 +543,7 @@ function parseTemplate(template) {
         }
 
         if (type(token[4], "array")) {
-          var childContext = context + variable;
+          const childContext = context + variable;
           if (
             (token[0] === "#" || token[0] === "^") &&
             !contextSegments[childContext]
@@ -583,10 +583,10 @@ function parseTemplate(template) {
   function hasProjectedFieldContextAncestor(contextPath) {
     if (!contextPath) return false;
 
-    var current = contextPath;
+    let current = contextPath;
     while (current) {
       if (projectedFieldContexts[current]) return true;
-      var lastDot = current.lastIndexOf(".");
+      const lastDot = current.lastIndexOf(".");
       current = lastDot > -1 ? current.slice(0, lastDot) : "";
     }
 
@@ -607,11 +607,11 @@ function parseTemplate(template) {
   function collectCdnTargets(tokens) {
     if (!type(tokens, "array")) return;
 
-    var buffer = "";
-    var hasDynamicTokens = false;
+    let buffer = "";
+    let hasDynamicTokens = false;
 
-    for (var j = 0; j < tokens.length; j++) {
-      var child = tokens[j];
+    for (let j = 0; j < tokens.length; j++) {
+      const child = tokens[j];
       if (child[0] === "text") {
         buffer += child[1];
         continue;
@@ -624,7 +624,7 @@ function parseTemplate(template) {
 
     if (hasDynamicTokens) return;
 
-    var target = buffer.trim();
+    let target = buffer.trim();
 
     if (!target) return;
     if (target.indexOf("//") > -1) return;
@@ -653,11 +653,11 @@ function parseTemplate(template) {
 // a ".", so a single dotted section ({{#author.posts}}) stays one segment and
 // consumers (getPartials.wrapInContext) don't re-split it into {{#author}}
 // {{#posts}}. parseTemplate.CONTEXT_SEPARATOR is exported for those consumers.
-var CONTEXT_SEPARATOR = " ";
+const CONTEXT_SEPARATOR = " ";
 
 function getPartialContexts(template, parentContextPath) {
-  var partialContexts = {};
-  var parsed;
+  const partialContexts = {};
+  let parsed;
 
   try {
     parsed = mustache.parse(template || "");
@@ -679,17 +679,17 @@ function getPartialContexts(template, parentContextPath) {
   function collect(contextPath, tokens) {
     if (!type(tokens, "array")) return;
 
-    for (var i = 0; i < tokens.length; i++) {
-      var token = tokens[i];
-      var tokenType = token[0];
-      var tokenValue = token[1];
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const tokenType = token[0];
+      const tokenValue = token[1];
 
       if (tokenType === ">") {
         addContext(tokenValue, contextPath);
       }
 
       if ((tokenType === "#" || tokenType === "^") && type(token[4], "array")) {
-        var nextContext = contextPath
+        const nextContext = contextPath
           ? contextPath + CONTEXT_SEPARATOR + tokenValue
           : tokenValue;
         collect(nextContext, token[4]);

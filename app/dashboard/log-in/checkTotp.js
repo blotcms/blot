@@ -1,25 +1,25 @@
-var User = require("models/user");
-var LogInError = require("./logInError");
-var completeLogin = require("./completeLogin");
-var pendingTotp = require("./pendingTotp");
+const User = require("models/user");
+const LogInError = require("./logInError");
+const completeLogin = require("./completeLogin");
+const pendingTotp = require("./pendingTotp");
 
 // The second step of logging in to an account with two-factor
 // authentication: a code from the authenticator app, or a backup code
 module.exports = async function checkTotp(req, res, next) {
   try {
-    var pending = pendingTotp.get(req);
-    var code = req.body && req.body.code;
+    const pending = pendingTotp.get(req);
+    const code = req.body && req.body.code;
 
     if (!pending) return res.redirect("/sites/log-in");
 
     if (!code || typeof code !== "string")
       return next(new LogInError("NOTOTPCODE"));
 
-    var method = await User.totp.check(pending.uid, code);
+    const method = await User.totp.check(pending.uid, code);
 
     if (!method) return next(new LogInError("BADTOTPCODE"));
 
-    var user = await User.getById(pending.uid);
+    const user = await User.getById(pending.uid);
 
     if (!user) return next(new LogInError("NOUSER"));
 

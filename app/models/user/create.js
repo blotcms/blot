@@ -1,8 +1,8 @@
-var ensure = require("helper/ensure");
-var key = require("./key");
-var client = require("models/client");
-var validate = require("./validate");
-var generateId = require("./generateId");
+const ensure = require("helper/ensure");
+const key = require("./key");
+const client = require("models/client");
+const validate = require("./validate");
+const generateId = require("./generateId");
 
 module.exports = async function create(
   email,
@@ -18,9 +18,9 @@ module.exports = async function create(
   try {
     // Retry with a new ID if the generated one was in use
     while (true) {
-      var uid = generateId();
+      const uid = generateId();
 
-      var user = {
+      let user = {
         uid: uid,
         isDisabled: false,
         blogs: [],
@@ -37,17 +37,17 @@ module.exports = async function create(
 
       user = (await validate({ uid: uid }, user)).user;
 
-      var userString = JSON.stringify(user);
+      const userString = JSON.stringify(user);
 
       // Claim the ID before writing anything else: a transaction can't stop
       // part way, so a collision checked inside one still overwrote the
       // existing user and its email index
-      var claimed = await client.setNX(key.user(uid), userString);
+      const claimed = await client.setNX(key.user(uid), userString);
       if (!claimed) continue;
 
       // If I add or remove an index key here (email/customer/paypal),
       // also update the indexes() helper in set.js.
-      var multi = client.multi();
+      const multi = client.multi();
       multi.sAdd(key.uids, uid);
       multi.set(key.email(user.email), uid);
 

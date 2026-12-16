@@ -17,18 +17,19 @@
 function initRowMenu(options) {
   options = options || {};
 
-  var container = options.container;
-  var menuElement = options.menuElement;
-  var rowSelector = options.rowSelector || ".template-row";
-  var triggerSelector = options.triggerSelector || ".row-action-menu__trigger";
-  var linkMap = options.linkMap || {};
-  var initialFocusKey = options.initialFocusKey;
+  const container = options.container;
+  const menuElement = options.menuElement;
+  const rowSelector = options.rowSelector || ".template-row";
+  const triggerSelector =
+    options.triggerSelector || ".row-action-menu__trigger";
+  const linkMap = options.linkMap || {};
+  const initialFocusKey = options.initialFocusKey;
 
   if (!container || !menuElement) return;
 
-  var linkEntries = Object.keys(linkMap)
+  const linkEntries = Object.keys(linkMap)
     .map(function (key) {
-      var link = menuElement.querySelector('[data-menu-link="' + key + '"]');
+      const link = menuElement.querySelector('[data-menu-link="' + key + '"]');
       if (!link) return null;
       return { key: key, element: link };
     })
@@ -38,8 +39,8 @@ function initRowMenu(options) {
 
   if (!linkEntries.length) return;
 
-  var activeRow = null;
-  var activeTrigger = null;
+  let activeRow = null;
+  let activeTrigger = null;
 
   function isMenuOpen() {
     return menuElement.classList.contains("is-open");
@@ -67,10 +68,10 @@ function initRowMenu(options) {
   // no room below), in the coordinates of the menu's positioned parent
   function positionMenu(trigger) {
     if (!trigger) return;
-    var parent = menuElement.offsetParent || document.body;
-    var parentRect;
-    var scrollLeft = 0;
-    var scrollTop = 0;
+    const parent = menuElement.offsetParent || document.body;
+    let parentRect;
+    let scrollLeft = 0;
+    let scrollTop = 0;
 
     if (
       parent === document.body &&
@@ -78,7 +79,7 @@ function initRowMenu(options) {
     ) {
       parentRect = { left: -window.pageXOffset, top: -window.pageYOffset };
     } else {
-      var rect = parent.getBoundingClientRect();
+      const rect = parent.getBoundingClientRect();
       parentRect = {
         left: rect.left + parent.clientLeft,
         top: rect.top + parent.clientTop,
@@ -87,12 +88,12 @@ function initRowMenu(options) {
       scrollTop = parent.scrollTop;
     }
 
-    var triggerRect = trigger.getBoundingClientRect();
-    var width = menuElement.offsetWidth;
-    var height = menuElement.offsetHeight;
-    var gap = 4;
+    const triggerRect = trigger.getBoundingClientRect();
+    const width = menuElement.offsetWidth;
+    const height = menuElement.offsetHeight;
+    const gap = 4;
 
-    var top = triggerRect.bottom + gap;
+    let top = triggerRect.bottom + gap;
     if (
       top + height > window.innerHeight - gap &&
       triggerRect.top - gap - height > gap
@@ -100,7 +101,7 @@ function initRowMenu(options) {
       top = triggerRect.top - gap - height;
     }
 
-    var left = triggerRect.right - width;
+    let left = triggerRect.right - width;
     left = Math.min(left, window.innerWidth - width - gap);
     left = Math.max(left, gap);
 
@@ -109,14 +110,14 @@ function initRowMenu(options) {
   }
 
   function isUnavailable(link) {
-    var menuItem = link.closest("li");
+    const menuItem = link.closest("li");
     return (
       link.classList.contains("is-disabled") || !!(menuItem && menuItem.hidden)
     );
   }
 
   function applyLinkState(link, href, disabled, hidden) {
-    var menuItem = link.closest("li");
+    const menuItem = link.closest("li");
     if (menuItem) menuItem.hidden = hidden;
 
     if (disabled || !href) {
@@ -134,19 +135,19 @@ function initRowMenu(options) {
 
   function updateMenu(trigger, row) {
     if (!trigger) return;
-    var dataset = Object.assign(
+    const dataset = Object.assign(
       {},
       (row && row.dataset) || {},
       trigger.dataset || {}
     );
 
     linkEntries.forEach(function (entry) {
-      var resolver = linkMap[entry.key];
-      var value =
+      const resolver = linkMap[entry.key];
+      const value =
         typeof resolver === "function" ? resolver(dataset, trigger) : resolver;
-      var href;
-      var disabled = false;
-      var hidden = false;
+      let href;
+      let disabled = false;
+      let hidden = false;
 
       if (value && typeof value === "object") {
         href = value.href;
@@ -165,10 +166,10 @@ function initRowMenu(options) {
   }
 
   function focusInitialLink() {
-    var target = null;
+    let target = null;
 
     if (initialFocusKey) {
-      for (var i = 0; i < linkEntries.length; i += 1) {
+      for (let i = 0; i < linkEntries.length; i += 1) {
         if (linkEntries[i].key === initialFocusKey) {
           if (!isUnavailable(linkEntries[i].element)) {
             target = linkEntries[i].element;
@@ -179,7 +180,7 @@ function initRowMenu(options) {
     }
 
     if (!target) {
-      for (var j = 0; j < linkEntries.length; j += 1) {
+      for (let j = 0; j < linkEntries.length; j += 1) {
         if (!isUnavailable(linkEntries[j].element)) {
           target = linkEntries[j].element;
           break;
@@ -221,13 +222,13 @@ function initRowMenu(options) {
   }
 
   container.addEventListener("click", function (event) {
-    var trigger = event.target.closest(triggerSelector);
+    const trigger = event.target.closest(triggerSelector);
     if (!trigger) return;
 
     event.preventDefault();
     event.stopPropagation();
 
-    var row = trigger.closest(rowSelector);
+    const row = trigger.closest(rowSelector);
     if (!row) return;
 
     if (row === activeRow && isMenuOpen()) {
@@ -257,7 +258,7 @@ function initRowMenu(options) {
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || !isMenuOpen()) return;
 
-    var triggerToFocus = activeTrigger;
+    const triggerToFocus = activeTrigger;
     closeMenu();
     if (triggerToFocus) {
       window.requestAnimationFrame(function () {
@@ -279,7 +280,7 @@ function initRowMenu(options) {
   // Arrow keys, Home and End move between the links; ArrowDown on a closed
   // menu's trigger opens it
   document.addEventListener("keydown", function (event) {
-    var key = event.key;
+    const key = event.key;
     if (
       key !== "ArrowDown" &&
       key !== "ArrowUp" &&
@@ -290,9 +291,9 @@ function initRowMenu(options) {
     }
 
     if (!isMenuOpen()) {
-      var trigger =
+      const trigger =
         event.target.closest && event.target.closest(triggerSelector);
-      var row =
+      const row =
         trigger && container.contains(trigger) && trigger.closest(rowSelector);
       if (key === "ArrowDown" && row) {
         event.preventDefault();
@@ -303,11 +304,11 @@ function initRowMenu(options) {
 
     if (!menuElement.contains(document.activeElement)) return;
 
-    var links = availableLinks();
+    const links = availableLinks();
     if (!links.length) return;
 
-    var index = links.indexOf(document.activeElement);
-    var next;
+    const index = links.indexOf(document.activeElement);
+    let next;
     if (key === "Home") next = 0;
     else if (key === "End") next = links.length - 1;
     else if (key === "ArrowDown") next = (index + 1) % links.length;
@@ -319,7 +320,7 @@ function initRowMenu(options) {
 
   menuElement.addEventListener("click", function (event) {
     event.stopPropagation();
-    var link = event.target.closest("a");
+    const link = event.target.closest("a");
     if (!link) return;
 
     if (link.classList.contains("is-disabled")) {

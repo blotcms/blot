@@ -1,9 +1,9 @@
 describe("Blog.set", function () {
-  var set = require("../set");
-  var get = require("../get");
-  var key = require("../key");
-  var client = require("models/client");
-  var config = require("config");
+  const set = require("../set");
+  const get = require("../get");
+  const key = require("../key");
+  const client = require("models/client");
+  const config = require("config");
 
   global.test.blog();
 
@@ -37,7 +37,7 @@ describe("Blog.set", function () {
   });
 
   it("will set the domain", async function () {
-    var domain = "example.com";
+    const domain = "example.com";
 
     await set(this.blog.id, { domain: domain });
   });
@@ -76,13 +76,13 @@ describe("Blog.set", function () {
   });
 
   it("updates the handle host without touching custom domains", async function () {
-    var originalHandle = this.blog.handle;
-    var newHandle = originalHandle + "new";
-    var oldHostKey = key.domain(originalHandle + "." + config.host);
-    var newHostKey = key.domain(newHandle + "." + config.host);
-    var preservedKey = key.domain("keep." + config.host);
-    var customDomain = "custom-domain.test";
-    var customDomainKey = key.domain(customDomain);
+    const originalHandle = this.blog.handle;
+    const newHandle = originalHandle + "new";
+    const oldHostKey = key.domain(originalHandle + "." + config.host);
+    const newHostKey = key.domain(newHandle + "." + config.host);
+    const preservedKey = key.domain("keep." + config.host);
+    const customDomain = "custom-domain.test";
+    const customDomainKey = key.domain(customDomain);
 
     await client.set(preservedKey, "keep");
 
@@ -109,7 +109,7 @@ describe("Blog.set", function () {
   it("updates the cacheID when the menu changes", async function () {
     const before = await get({ id: this.blog.id });
 
-    var updatedMenu = before.menu.map(function (item, index) {
+    const updatedMenu = before.menu.map(function (item, index) {
       if (index === 0) {
         return Object.assign({}, item, {
           label: item.label + " Updated",
@@ -119,7 +119,7 @@ describe("Blog.set", function () {
       return item;
     });
 
-    var originalCacheID = before.cacheID;
+    const originalCacheID = before.cacheID;
 
     await set(this.blog.id, { menu: updatedMenu });
 
@@ -130,14 +130,14 @@ describe("Blog.set", function () {
   });
 
   it("increments cacheID monotonically when Date.now() would not advance", async function () {
-    var frozenNow = 1000000000000;
+    const frozenNow = 1000000000000;
 
     const before = await get({ id: this.blog.id });
 
-    var originalCacheID = Number(before.cacheID) || 0;
-    var dateNow = Date.now;
+    const originalCacheID = Number(before.cacheID) || 0;
+    const dateNow = Date.now;
 
-    var menuWithChange = before.menu.map(function (item, index) {
+    const menuWithChange = before.menu.map(function (item, index) {
       return index === 0
         ? Object.assign({}, item, { label: item.label + " X" })
         : item;

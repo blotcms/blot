@@ -1,6 +1,6 @@
-var type = require("helper/type");
-var ensure = require("helper/ensure");
-var _ = require("lodash");
+const type = require("helper/type");
+const ensure = require("helper/ensure");
+const _ = require("lodash");
 
 // This is used to turn a file path into
 // an array of tags for an entry
@@ -9,16 +9,16 @@ function extractTags(filePath, initial) {
     initial = [];
   }
 
-  var opener = "[";
-  var closer = "]";
+  const opener = "[";
+  const closer = "]";
 
   ensure(filePath, "string").and(opener, "string").and(closer, "string");
 
-  var tags = initial || [];
+  const tags = initial || [];
 
   filePath.split("/").forEach(function fromDir(dir) {
-    var openerIndex = dir.indexOf(opener);
-    var closerIndex = dir.indexOf(closer);
+    const openerIndex = dir.indexOf(opener);
+    let closerIndex = dir.indexOf(closer);
 
     // Happens when the opener and closer are the same
     if (closerIndex === openerIndex && opener === closer && openerIndex !== -1)
@@ -31,7 +31,7 @@ function extractTags(filePath, initial) {
 
     if (closerIndex < openerIndex) return;
 
-    var tag = dir.slice(openerIndex + opener.length, closerIndex);
+    const tag = dir.slice(openerIndex + opener.length, closerIndex);
 
     tags.push(tag);
 
@@ -44,7 +44,7 @@ function extractTags(filePath, initial) {
 }
 
 (function tests() {
-  var assert = require("assert");
+  const assert = require("assert");
 
   function is(filePath, expected, opener, closer) {
     try {

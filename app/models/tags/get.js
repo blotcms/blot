@@ -1,5 +1,5 @@
-var normalize = require("./normalize");
-var get = require("./_get");
+const normalize = require("./normalize");
+const get = require("./_get");
 
 // This is the method exposed publicly
 // It checks a few variants of the tag

@@ -1,13 +1,13 @@
-var User = require("models/user");
-var dailyUpdate = require("./daily");
-var email = require("helper/email");
-var clfdate = require("helper/clfdate");
+const User = require("models/user");
+const dailyUpdate = require("./daily");
+const email = require("helper/email");
+const clfdate = require("helper/clfdate");
 const scheduler = require("node-schedule");
 const lock = require("helper/lock");
 const client = require("models/client");
-var checkFeaturedSites = require("../documentation/featured/check");
-var config = require("config");
-var { isRedisUnavailableError } = require("helper/redisUnavailable");
+const checkFeaturedSites = require("../documentation/featured/check");
+const config = require("config");
+const { isRedisUnavailableError } = require("helper/redisUnavailable");
 const freeDiskSpace = require("./free-disk-space");
 const os = require("os");
 const fs = require("fs-extra");
@@ -159,7 +159,7 @@ async function logMemoryStats() {
   if (!contents) return;
 
   try {
-    let stats = {};
+    const stats = {};
 
     contents
       .trim()
@@ -168,11 +168,11 @@ async function logMemoryStats() {
         stats[line.split(":")[0].trim()] = parseInt(line.split(":")[1].trim());
       });
 
-    let loadavg = os.loadavg()[0];
-    let totalCPUs = os.cpus().length;
-    let totalmem = stats.MemTotal;
-    let freemem = stats.MemAvailable;
-    let pretty = (num) => (100 * num).toFixed(3) + "%";
+    const loadavg = os.loadavg()[0];
+    const totalCPUs = os.cpus().length;
+    const totalmem = stats.MemTotal;
+    const freemem = stats.MemAvailable;
+    const pretty = (num) => (100 * num).toFixed(3) + "%";
 
     console.log(
       clfdate(),
@@ -268,9 +268,9 @@ module.exports = function () {
       return;
     }
 
-    var disk = (stdout.split("\n")[1] || "").replace(/\s+/g, " ").split(" ");
-    var usage = disk[4];
-    var available = disk[3];
+    const disk = (stdout.split("\n")[1] || "").replace(/\s+/g, " ").split(" ");
+    const usage = disk[4];
+    const available = disk[3];
 
     if (parseInt(usage) < 90) {
       console.log(

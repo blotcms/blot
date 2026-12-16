@@ -1,7 +1,7 @@
-var folder = require("storage/folder");
+const folder = require("storage/folder");
 
 module.exports = async function determineTemplateFolder(blogID) {
-  var listing;
+  let listing;
 
   try {
     listing = await folder.listNames(blogID, "/");
@@ -13,14 +13,14 @@ module.exports = async function determineTemplateFolder(blogID) {
     return "Templates";
   }
 
-  var entries = listing.map(function (entry) {
+  const entries = listing.map(function (entry) {
     return entry.name;
   });
 
   if (entries.indexOf("Templates") > -1) return "Templates";
   if (entries.indexOf("templates") > -1) return "templates";
 
-  var visible = entries.filter(function (name) {
+  const visible = entries.filter(function (name) {
     return name && name[0] !== ".";
   });
 

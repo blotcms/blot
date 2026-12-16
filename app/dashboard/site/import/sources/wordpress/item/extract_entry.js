@@ -1,8 +1,8 @@
-var url = require("url");
-var moment = require("moment");
+const url = require("url");
+const moment = require("moment");
 
 module.exports = function (item) {
-  var entry = {};
+  const entry = {};
 
   entry.draft =
     item["wp:status"][0] === "draft" ||

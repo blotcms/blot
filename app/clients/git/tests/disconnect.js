@@ -7,18 +7,18 @@ describe("git client disconnect", function () {
     clone: false,
   });
 
-  var Blog = require("models/blog");
-  var database = require("clients/git/database");
-  var repo = require("clients/git/repo");
-  var folder = require("./setup/folder");
-  var disconnect = require("clients/git/disconnect");
-  var randomString = require("../../../../scripts/tests/util/randomString");
+  const Blog = require("models/blog");
+  const database = require("clients/git/database");
+  const repo = require("clients/git/repo");
+  const folder = require("./setup/folder");
+  const disconnect = require("clients/git/disconnect");
+  const randomString = require("../../../../scripts/tests/util/randomString");
 
-  var getToken = database.getToken;
-  var disconnectBlog = disconnect;
-  var inStore = repo.exists;
+  const getToken = database.getToken;
+  const disconnectBlog = disconnect;
+  const inStore = repo.exists;
 
-  var otherBlog;
+  let otherBlog;
 
   afterEach(async function () {
     if (!otherBlog) return;
@@ -70,7 +70,7 @@ describe("git client disconnect", function () {
   it("keeps the token when the owner has another site using git", async function () {
     await connectSecondBlog(this);
 
-    var token = await getToken(this.blog.owner);
+    const token = await getToken(this.blog.owner);
     expect(token).toEqual(jasmine.any(String));
 
     await disconnectBlog(this.blog.id);
@@ -81,7 +81,7 @@ describe("git client disconnect", function () {
   it("flushes the token when the last site using git disconnects", async function () {
     await connectSecondBlog(this);
 
-    var token = await getToken(this.blog.owner);
+    const token = await getToken(this.blog.owner);
     expect(token).toEqual(jasmine.any(String));
 
     await disconnectBlog(this.blog.id);
@@ -93,8 +93,8 @@ describe("git client disconnect", function () {
   });
 
   describe("when the blog is deleted", function () {
-    var createRepo = require("clients/git/create");
-    var getBlog = (by) => Blog.get(by);
+    const createRepo = require("clients/git/create");
+    const getBlog = (by) => Blog.get(by);
 
     async function connectedBlog(context) {
       otherBlog = await Blog.create(context.user.uid, {
@@ -110,7 +110,7 @@ describe("git client disconnect", function () {
     }
 
     it("removes its repository", async function () {
-      var blog = await connectedBlog(this);
+      const blog = await connectedBlog(this);
 
       otherBlog = null;
       await Blog.remove(blog.id);
@@ -119,7 +119,7 @@ describe("git client disconnect", function () {
     });
 
     it("removes its repository even if its folder is already gone", async function () {
-      var blog = await connectedBlog(this);
+      const blog = await connectedBlog(this);
 
       await require("storage/folder").removeAll(blog.id);
 

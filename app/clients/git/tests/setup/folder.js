@@ -11,7 +11,7 @@
 //   await folder.directories(blogID);               // ["a", "a/b"]
 //
 // tree and directories leave out anything inside a .git directory.
-var storage = require("storage/folder");
+const storage = require("storage/folder");
 
 function insideGit(path) {
   return path.split("/").indexOf(".git") !== -1;
@@ -43,7 +43,7 @@ exports.has = async function (blogID, path) {
 };
 
 exports.isDirectory = async function (blogID, path) {
-  var found = await stat(blogID, path);
+  const found = await stat(blogID, path);
   return found ? found.isDirectory : null;
 };
 
@@ -54,9 +54,9 @@ exports.names = async function (blogID, path) {
 };
 
 exports.tree = async function (blogID) {
-  var result = {};
+  const result = {};
 
-  for await (var file of storage.walk(blogID, "/")) {
+  for await (const file of storage.walk(blogID, "/")) {
     if (insideGit(file)) continue;
     result[file.slice(1)] = await storage.read(blogID, file);
   }
@@ -65,11 +65,11 @@ exports.tree = async function (blogID) {
 };
 
 exports.directories = async function (blogID) {
-  var result = [];
+  const result = [];
 
-  for await (var path of storage.walk(blogID, "/", { directories: true })) {
+  for await (const path of storage.walk(blogID, "/", { directories: true })) {
     if (insideGit(path)) continue;
-    var found = await stat(blogID, path);
+    const found = await stat(blogID, path);
     if (found && found.isDirectory)
       result.push(path.slice(1).replace(/\/$/, ""));
   }

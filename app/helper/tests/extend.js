@@ -1,8 +1,8 @@
 describe("extend ", function () {
-  var extend = require("../extend");
+  const extend = require("../extend");
 
   it("merges two objects", function () {
-    var a1 = {
+    const a1 = {
         name: "Foo",
         this: "Bar",
         count: {
@@ -39,7 +39,7 @@ describe("extend ", function () {
   });
 
   it("merges two other objects", function () {
-    var a2 = {
+    const a2 = {
       name: "Default",
       description:
         "The default template. Designed to work well with text, image and video posts. Set in Georgia & Helvetica.",
@@ -47,7 +47,7 @@ describe("extend ", function () {
         "https://d1u95qvrdsh2gl.cloudfront.net/avatars/1425441405690_u054WwMUSeU8f9PmbymEhtDQ.png",
     };
 
-    var b2 = {
+    const b2 = {
       views: {
         archives: { url: "/archives", locals: [Object] },
         sitemap: { url: "/sitemap.xml" },
@@ -56,7 +56,7 @@ describe("extend ", function () {
       },
     };
 
-    var r2 = {
+    const r2 = {
       name: "Default",
       description:
         "The default template. Designed to work well with text, image and video posts. Set in Georgia & Helvetica.",
@@ -75,8 +75,8 @@ describe("extend ", function () {
   });
 
   it("merges arrays when both exist", function () {
-    var a = { items: [1, 2], tags: ["foo"] };
-    var b = { items: [3, 4], tags: ["bar", "foo"], other: [5, 6] };
+    const a = { items: [1, 2], tags: ["foo"] };
+    const b = { items: [3, 4], tags: ["bar", "foo"], other: [5, 6] };
     extend(a).and(b);
     expect(a.items).toEqual([1, 2, 3, 4]);
     expect(a.tags).toEqual(["foo", "bar"]); // deduplicated and sorted
@@ -84,15 +84,15 @@ describe("extend ", function () {
   });
 
   it("sets array if undefined in target", function () {
-    var a = { name: "Test" };
-    var b = { items: [1, 2, 3] };
+    const a = { name: "Test" };
+    const b = { items: [1, 2, 3] };
     extend(a).and(b);
     expect(a.items).toEqual([1, 2, 3]);
   });
 
   it("preserves array if undefined in source", function () {
-    var a = { items: [1, 2, 3] };
-    var b = { name: "Test" };
+    const a = { items: [1, 2, 3] };
+    const b = { name: "Test" };
     extend(a).and(b);
     expect(a.items).toEqual([1, 2, 3]);
   });

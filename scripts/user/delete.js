@@ -1,11 +1,11 @@
-var config = require("config");
-var Delete = require("dashboard/account/delete");
-var get = require("../get/user");
-var getConfirmation = require("../util/getConfirmation");
-var colors = require("colors");
-var Blog = require("models/blog");
-var each = require("../each/user");
-var moment = require("moment");
+const config = require("config");
+const Delete = require("dashboard/account/delete");
+const get = require("../get/user");
+const getConfirmation = require("../util/getConfirmation");
+const colors = require("colors");
+const Blog = require("models/blog");
+const each = require("../each/user");
+const moment = require("moment");
 
 async function getUser(identifier) {
   const { user } = await get(identifier);
@@ -24,13 +24,13 @@ async function reflectStep(step, req) {
 }
 
 async function main(user) {
-  var blogs = await Promise.all(
+  const blogs = await Promise.all(
     (user.blogs || []).map(function (blogID) {
       return Blog.get({ id: blogID });
     })
   );
 
-  var message = [
+  const message = [
     "Do you want to delete account " + colors.red(user.email) + "?",
   ];
 
@@ -71,16 +71,16 @@ async function main(user) {
     message.push("- No blogs to delete");
   }
 
-  var yes = await getConfirmation(message.join("\n"));
+  const yes = await getConfirmation(message.join("\n"));
 
   if (!yes) {
     console.log("\nDid not delete " + user.email);
     return;
   }
 
-  var req = { user: user, blogs: blogs };
+  const req = { user: user, blogs: blogs };
 
-  var results = [];
+  const results = [];
 
   for (const step of [
     Delete.exports.subscription,
@@ -132,7 +132,7 @@ async function run() {
     console.log("Search complete!");
     process.exit();
   } else {
-    var user = await getUser(process.argv[2]);
+    const user = await getUser(process.argv[2]);
     await main(user);
     process.exit();
   }

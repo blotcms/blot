@@ -1,7 +1,7 @@
 // Don't zoom images smaller than this
-var MIN_WIDTH = 320;
-var Url = require("url");
-var fs = require("fs");
+const MIN_WIDTH = 320;
+const Url = require("url");
+const fs = require("fs");
 
 // Marks the images Zoomer can enlarge. This runs for every blog, whatever its
 // settings: the mark does nothing on its own, and whether a page loads the
@@ -20,8 +20,8 @@ function zoomable($, img) {
     // Ignore img inside links
     if ($(img).parents("a").length) return false;
 
-    var src = $(img).attr("src");
-    var width;
+    const src = $(img).attr("src");
+    let width;
 
     width = $(img).attr("width") || $(img).attr("data-width");
     width = parseFloat(width);
@@ -34,11 +34,9 @@ function zoomable($, img) {
 }
 
 function lacksZoomQuery(src) {
-  var parsed;
-
   if (src.indexOf("?") === -1) return true;
 
-  parsed = Url.parse(src);
+  const parsed = Url.parse(src);
 
   if (parsed && parsed.query && parsed.query.indexOf("zoom=false") > -1)
     return false;
@@ -52,7 +50,7 @@ function lacksZoomQuery(src) {
 // ready in case a template loads plugin JS in <head>. The sourceMappingURL
 // comment is dropped since the map isn't served.
 function publicJS() {
-  var source = fs
+  const source = fs
     .readFileSync(require.resolve("zoom-vanilla.js"), "utf8")
     .replace(/^\/\/# sourceMappingURL=.*$/m, "");
 

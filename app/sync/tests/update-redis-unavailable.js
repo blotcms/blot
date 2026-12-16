@@ -1,10 +1,10 @@
 describe("update when Redis is unavailable", function () {
-  var sync = require("../index");
-  var folder = require("storage/folder");
-  var Entry = require("models/entry");
-  var redis = require("models/client");
-  var { SimpleError } = require("redis");
-  var { isRedisUnavailableError } = require("helper/redisUnavailable");
+  const sync = require("../index");
+  const folder = require("storage/folder");
+  const Entry = require("models/entry");
+  const redis = require("models/client");
+  const { SimpleError } = require("redis");
+  const { isRedisUnavailableError } = require("helper/redisUnavailable");
 
   global.test.timeout(15 * 1000);
 
@@ -47,10 +47,10 @@ describe("update when Redis is unavailable", function () {
   }
 
   it("passes the error on, and the next update applies the change", async function () {
-    var path = this.fake.path(".txt");
-    var content = this.fake.file();
-    var check = this.checkEntry;
-    var blogID = this.blog.id;
+    const path = this.fake.path(".txt");
+    const content = this.fake.file();
+    const check = this.checkEntry;
+    const blogID = this.blog.id;
 
     spyOn(Entry, "set").and.callFake(async function () {
       throw writeFreeze();
@@ -73,10 +73,10 @@ describe("update when Redis is unavailable", function () {
   });
 
   it("passes on a failed drop, and the next update removes the entry", async function () {
-    var path = this.fake.path(".txt");
-    var content = this.fake.file();
-    var check = this.checkEntry;
-    var blogID = this.blog.id;
+    const path = this.fake.path(".txt");
+    const content = this.fake.file();
+    const check = this.checkEntry;
+    const blogID = this.blog.id;
 
     await withSync(blogID, async function (syncFolder) {
       await folder.write(blogID, path, content);
@@ -100,10 +100,10 @@ describe("update when Redis is unavailable", function () {
   });
 
   it("does not treat a failed read as a missing entry when dropping", async function () {
-    var path = this.fake.path(".txt");
-    var content = this.fake.file();
-    var check = this.checkEntry;
-    var blogID = this.blog.id;
+    const path = this.fake.path(".txt");
+    const content = this.fake.file();
+    const check = this.checkEntry;
+    const blogID = this.blog.id;
 
     await withSync(blogID, async function (syncFolder) {
       await folder.write(blogID, path, content);
@@ -126,12 +126,12 @@ describe("update when Redis is unavailable", function () {
   });
 
   it("still swallows other errors so one bad file does not stop the sync", async function () {
-    var badPath = this.fake.path(".txt");
-    var goodPath = this.fake.path(".txt");
-    var check = this.checkEntry;
-    var blogID = this.blog.id;
-    var realSet = Entry.set;
-    var fake = this.fake;
+    const badPath = this.fake.path(".txt");
+    const goodPath = this.fake.path(".txt");
+    const check = this.checkEntry;
+    const blogID = this.blog.id;
+    const realSet = Entry.set;
+    const fake = this.fake;
 
     spyOn(console, "error");
 

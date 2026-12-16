@@ -1,5 +1,5 @@
 // typeset(html, options), parsing the document once: see ./walk
-var typeset = require("./walk");
+const typeset = require("./walk");
 
 function normalizeBooleanOption(value) {
   if (value === null || value === undefined || value === false || value === 0)
@@ -8,7 +8,7 @@ function normalizeBooleanOption(value) {
   if (value === true || value === 1) return true;
 
   if (typeof value === "string") {
-    var normalized = value.trim().toLowerCase();
+    const normalized = value.trim().toLowerCase();
 
     if (
       normalized === "" ||
@@ -33,11 +33,11 @@ async function prerender(html, options) {
 
   // Pandoc does a lot of this shit too
 
-  var disable = ["ligatures", "hyphenate"];
+  const disable = ["ligatures", "hyphenate"];
 
   options.spaces = options.quotes = options.punctuation;
 
-  for (var i in options)
+  for (const i in options)
     if (!normalizeBooleanOption(options[i])) disable.push(i);
 
   try {

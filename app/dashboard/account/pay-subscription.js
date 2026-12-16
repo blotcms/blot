@@ -1,13 +1,13 @@
-var config = require("config");
-var stripe = require("helper/stripe");
-var User = require("models/user");
-var prettyPrice = require("helper/prettyPrice");
-var emailRecovered = require("models/user/emailRecovered");
-var cardPayment = require("./util/cardPayment");
-var syncPaymentMethods = require("models/user/syncPaymentMethods");
-var markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
-var Express = require("express");
-var PaySubscription = new Express.Router();
+const config = require("config");
+const stripe = require("helper/stripe");
+const User = require("models/user");
+const prettyPrice = require("helper/prettyPrice");
+const emailRecovered = require("models/user/emailRecovered");
+const cardPayment = require("./util/cardPayment");
+const syncPaymentMethods = require("models/user/syncPaymentMethods");
+const markPaymentMethodExpiry = require("models/user/paymentMethodExpiry");
+const Express = require("express");
+const PaySubscription = new Express.Router();
 
 // A PayPal customer behind on payments pays through PayPal instead
 PaySubscription.use(require("./pay-subscription-paypal"));
@@ -94,7 +94,7 @@ async function listUnpaidInvoices(req, res, next) {
 // A renewal waiting on 3D Secure is paid with it in one click: the card
 // itself is fine, the bank only wants the customer to confirm.
 async function loadSavedCard(req, res, next) {
-  var cards = req.user.paymentMethods;
+  let cards = req.user.paymentMethods;
 
   try {
     if (!cards || !req.user.paymentMethodsSyncedAt)
@@ -107,7 +107,7 @@ async function loadSavedCard(req, res, next) {
 
   markPaymentMethodExpiry(cards || []);
 
-  var card = (cards || []).find(function (paymentMethod) {
+  const card = (cards || []).find(function (paymentMethod) {
     return paymentMethod.isDefault && !paymentMethod.isExpired;
   });
 
@@ -119,13 +119,13 @@ async function loadSavedCard(req, res, next) {
 function formatStripeError(err, fallbackMessage) {
   if (!err) return err;
 
-  var message =
+  let message =
     (err.raw && err.raw.message) ||
     err.message ||
     fallbackMessage ||
     "Stripe error";
 
-  var declineCode =
+  const declineCode =
     (err.raw && err.raw.decline_code) || err.decline_code || err.code;
 
   if (
@@ -136,7 +136,7 @@ function formatStripeError(err, fallbackMessage) {
     message = "Stripe declined your payment method: " + message;
   }
 
-  var formattedError = new Error(message);
+  const formattedError = new Error(message);
   formattedError.cause = err;
 
   return formattedError;
@@ -147,10 +147,10 @@ function formatStripeError(err, fallbackMessage) {
 // the intent back. All three post to this page's own URL: load-user only
 // lets an overdue account reach this exact path.
 async function pay(req, res, next) {
-  var intent;
+  let intent;
 
   try {
-    var returned = cardPayment.returnedIntent(req.body, "pi_");
+    const returned = cardPayment.returnedIntent(req.body, "pi_");
 
     if (returned) {
       await cardPayment.returnedPaymentIntent(returned, req.customer);
@@ -159,7 +159,7 @@ async function pay(req, res, next) {
       // With no card given, Stripe charges the subscription's default
       intent = await cardPayment.payUnpaidInvoices(req.customer);
     } else {
-      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      const paymentMethod = cardPayment.paymentMethodFrom(req.body);
 
       await cardPayment.attachAsDefault(
         req.customer,
@@ -189,8 +189,8 @@ async function updateSubscription(req, res, next) {
     if (!subscription) return next(new Error("No subscription"));
 
     // Store previous subscription status before updating
-    var previousSubscription = req.user.subscription || {};
-    var previousStatus = previousSubscription.status;
+    const previousSubscription = req.user.subscription || {};
+    const previousStatus = previousSubscription.status;
 
     await User.set(req.user.uid, { subscription: subscription });
 

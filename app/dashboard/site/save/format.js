@@ -1,12 +1,12 @@
-var Blog = require("models/blog");
-var formJSON = require("helper/formJSON");
-var extend = require("helper/extend");
-var normalizeImageExif = require("models/blog/util/imageExif").normalize;
-var normalizeConverters = require("models/blog/util/converters").normalize;
+const Blog = require("models/blog");
+const formJSON = require("helper/formJSON");
+const extend = require("helper/extend");
+const normalizeImageExif = require("models/blog/util/imageExif").normalize;
+const normalizeConverters = require("models/blog/util/converters").normalize;
 
-var WRITEABLE_SCHEME = {};
+const WRITEABLE_SCHEME = {};
 
-for (var i of Blog.scheme.WRITEABLE) {
+for (const i of Blog.scheme.WRITEABLE) {
   WRITEABLE_SCHEME[i] = Blog.scheme.TYPE[i];
 }
 
@@ -17,7 +17,7 @@ function normalizeBooleanOption(value) {
   if (value === true || value === 1) return true;
 
   if (typeof value === "string") {
-    var normalized = value.trim().toLowerCase();
+    const normalized = value.trim().toLowerCase();
 
     if (
       normalized === "" ||
@@ -44,14 +44,14 @@ module.exports = function (req, res, next) {
   if (req.body.hasMenu) {
     req.updates.menu = req.updates.menu || [];
 
-    for (var i in req.updates.menu) {
-      for (var x in req.blog.menu) {
+    for (const i in req.updates.menu) {
+      for (const x in req.blog.menu) {
         if (req.blog.menu[x].id === req.updates.menu[i].id) {
           extend(req.updates.menu[i]).and(req.blog.menu[x]);
         }
       }
 
-      let linkURL = req.updates.menu[i].url;
+      const linkURL = req.updates.menu[i].url;
 
       // Turns 'wikipedia.org/david' into 'https://wikipedia.org/david'
       if (
@@ -73,7 +73,7 @@ module.exports = function (req, res, next) {
   }
 
   if (Object.prototype.hasOwnProperty.call(req.updates, "converters")) {
-    var converterUpdates = req.updates.converters;
+    const converterUpdates = req.updates.converters;
 
     if (
       converterUpdates &&
@@ -117,7 +117,7 @@ module.exports = function (req, res, next) {
       req.updates.plugins.analytics &&
       req.updates.plugins.analytics.options.provider
     ) {
-      var provider = {};
+      const provider = {};
       provider[req.updates.plugins.analytics.options.provider] = "selected";
       req.updates.plugins.analytics.options.provider = provider;
     }

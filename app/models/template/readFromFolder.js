@@ -1,19 +1,19 @@
-var folder = require("storage/folder");
-var basename = require("path").basename;
-var getMetadata = require("./getMetadata");
-var setMetadata = require("./setMetadata");
-var getView = require("./getView");
-var makeID = require("./util/makeID");
-var setView = require("./setView");
-var updateCdnManifest = require("./util/updateCdnManifest");
+const folder = require("storage/folder");
+const basename = require("path").basename;
+const getMetadata = require("./getMetadata");
+const setMetadata = require("./setMetadata");
+const getView = require("./getView");
+const makeID = require("./util/makeID");
+const setView = require("./setView");
+const updateCdnManifest = require("./util/updateCdnManifest");
 const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
-var MAX_SIZE = 2.5 * 1000 * 1000; // 2.5mb
-var PACKAGE = "package.json";
-var savePackage = require("./package").save;
-var client = require("models/client");
-var hash = require("helper/hash");
-var key = require("./key");
-var dropView = require("./dropView");
+const MAX_SIZE = 2.5 * 1000 * 1000; // 2.5mb
+const PACKAGE = "package.json";
+const savePackage = require("./package").save;
+const client = require("models/client");
+const hash = require("helper/hash");
+const key = require("./key");
+const dropView = require("./dropView");
 const Blog = require("models/blog");
 const create = require("./create");
 const improveJSONErrorMessage = require("./util/improveJSONErrorMessage");
@@ -22,16 +22,16 @@ const improveMustacheErrorMessage = require("./util/improveMustacheErrorMessage"
 // dir is the template's directory in the blog's folder, e.g. "/Templates/blog"
 module.exports = async function readFromFolder(blogID, dir) {
   // check the directory exists
-  var entries = await folder.listNames(blogID, dir);
+  const entries = await folder.listNames(blogID, dir);
 
-  var contents = entries.map(function (entry) {
+  const contents = entries.map(function (entry) {
     return entry.name;
   });
 
   if (!contents.length) throw new Error("No files found in " + dir);
 
-  var id = makeID(blogID, basename(dir));
-  var template;
+  const id = makeID(blogID, basename(dir));
+  let template;
 
   try {
     template = await getMetadata(id);
@@ -47,9 +47,9 @@ module.exports = async function readFromFolder(blogID, dir) {
   }
 
   const errors = {};
-  var pkg = await loadPackage(blogID, id, dir);
-  var views = pkg.views;
-  var enabled = pkg.enabled;
+  const pkg = await loadPackage(blogID, id, dir);
+  const views = pkg.views;
+  const enabled = pkg.enabled;
 
   if (pkg.error) {
     errors["package.json"] = pkg.error.message;
@@ -64,11 +64,11 @@ module.exports = async function readFromFolder(blogID, dir) {
   // What each view was last read from, and the views that exist now: a view
   // whose file and package.json settings are as they were when it was last
   // saved from the folder is left as it is, without reading the file
-  var sources = {};
-  var existing = new Set();
+  let sources = {};
+  let existing = new Set();
 
   try {
-    var [storedSources, viewNames] = await Promise.all([
+    const [storedSources, viewNames] = await Promise.all([
       client.hGetAll(key.viewSources(id)),
       client.sMembers(key.allViews(id)),
     ]);
@@ -78,12 +78,12 @@ module.exports = async function readFromFolder(blogID, dir) {
     // read every file
   }
 
-  for (var name of contents) {
+  for (const name of contents) {
     // Skip ignored files or Package.json or dotfiles
     if (name === PACKAGE || shouldIgnoreFile(name) || name.startsWith("."))
       continue;
 
-    var stat;
+    let stat;
 
     try {
       stat = await folder.stat(blogID, dir + "/" + name, { sha1: true });
@@ -94,11 +94,11 @@ module.exports = async function readFromFolder(blogID, dir) {
     // Skip folders, or files which are too large
     if (!stat || stat.size > MAX_SIZE || stat.isDirectory) continue;
 
-    var source = fingerprint(stat, views && views[name]);
+    const source = fingerprint(stat, views && views[name]);
 
     if (source && sources[name] === source && existing.has(name)) continue;
 
-    var buffer;
+    let buffer;
 
     try {
       buffer = await folder.read(blogID, dir + "/" + name);
@@ -106,8 +106,8 @@ module.exports = async function readFromFolder(blogID, dir) {
       continue;
     }
 
-    var content = buffer.toString("utf-8");
-    var view;
+    const content = buffer.toString("utf-8");
+    let view;
 
     // We look up this view file to merge any existing properties
     // Should this really be handled by setView? It looks like
@@ -127,7 +127,7 @@ module.exports = async function readFromFolder(blogID, dir) {
     // Views might not exist if there's an error
     // with the template's package.json file
     if (views && views[name])
-      for (var i in views[name]) view[i] = views[name][i];
+      for (const i in views[name]) view[i] = views[name][i];
 
     view.content = content;
     if (Array.isArray(view.urlPatterns) && view.urlPatterns.length) {
@@ -159,8 +159,8 @@ module.exports = async function readFromFolder(blogID, dir) {
   // setMetadata give the template a new cacheID whenever they change it. An
   // update that fails leaves its key behind, so the next build updates the
   // manifest again even when nothing else has changed by then.
-  var after = await getMetadata(id);
-  var pendingKey = key.manifestPending(id);
+  let after = await getMetadata(id);
+  const pendingKey = key.manifestPending(id);
 
   if (
     !template ||
@@ -189,7 +189,7 @@ function fingerprint(stat, settings) {
 // enabled are set whenever the package.json could be read, even if saving
 // it failed
 async function loadPackage(blogID, id, dir) {
-  var buffer;
+  let buffer;
 
   try {
     buffer = await folder.read(blogID, dir + "/" + PACKAGE);
@@ -200,9 +200,9 @@ async function loadPackage(blogID, id, dir) {
     return { error: new Error("Invalid package.json file: " + err.code) };
   }
 
-  var contents = buffer.toString("utf-8");
+  const contents = buffer.toString("utf-8");
 
-  var metadata;
+  let metadata;
 
   try {
     metadata = JSON.parse(contents);
@@ -212,7 +212,7 @@ async function loadPackage(blogID, id, dir) {
   }
 
   try {
-    var views = await savePackage(id, metadata, { skipManifest: true });
+    const views = await savePackage(id, metadata, { skipManifest: true });
     return { views: views, enabled: metadata.enabled };
   } catch (err) {
     return { error: err, views: err.views, enabled: metadata.enabled };
@@ -224,7 +224,7 @@ async function removeDeletedViews(templateID, contents) {
   const viewNames = await client.sMembers(key.allViews(templateID));
 
   for (const viewName of viewNames) {
-    let found = contents.find((fileName) => fileName.startsWith(viewName));
+    const found = contents.find((fileName) => fileName.startsWith(viewName));
     if (!found) viewsToRemove.push(viewName);
   }
 

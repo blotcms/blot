@@ -1,12 +1,12 @@
-var customerID = process.argv[2];
-var User = require("models/user");
+const customerID = process.argv[2];
+const User = require("models/user");
 
 async function main() {
-  var uids = await User.getAllIds();
+  const uids = await User.getAllIds();
 
   await Promise.all(
     uids.map(async function (uid) {
-      var user;
+      let user;
 
       try {
         user = await User.getById(uid);

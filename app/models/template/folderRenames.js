@@ -12,21 +12,21 @@
 // Templates which aren't installed are simply dropped and re-created: nothing
 // depends on them and everything they contain is in the folder.
 
-var crypto = require("crypto");
-var client = require("models/client");
-var getAllViews = require("./getAllViews");
-var key = require("./key");
+const crypto = require("crypto");
+const client = require("models/client");
+const getAllViews = require("./getAllViews");
+const key = require("./key");
 
-var RENAME_WINDOW = 2 * 60 * 1000; // 2 minutes
-var MIN_SIMILARITY = 0.5;
+const RENAME_WINDOW = 2 * 60 * 1000; // 2 minutes
+const MIN_SIMILARITY = 0.5;
 
 // Fresh records only matter within the window, but a pending record has to
 // survive until the next sync after the window, which on a quiet site could be
 // weeks away (clients sync when files change, not on a timer). If it expired
 // first, the still-missing template would look like a new orphan and its
 // window would start over. RENAME_WINDOW is enforced by the timestamps.
-var FRESH_TTL = Math.ceil((RENAME_WINDOW * 2) / 1000);
-var PENDING_TTL = 60 * 60 * 24 * 90; // 90 days
+const FRESH_TTL = Math.ceil((RENAME_WINDOW * 2) / 1000);
+const PENDING_TTL = 60 * 60 * 24 * 90; // 90 days
 
 function pendingKey(blogID) {
   return key.folderPendingRemoval(blogID);
@@ -38,9 +38,9 @@ function freshKey(blogID) {
 
 // Maps each view name to a hash of its content
 async function viewHashes(templateID) {
-  var result = await getAllViews(templateID);
-  var views = result.views;
-  var hashes = {};
+  const result = await getAllViews(templateID);
+  const views = result.views;
+  const hashes = {};
 
   Object.keys(views || {}).forEach(function (name) {
     hashes[name] = crypto
@@ -58,12 +58,12 @@ async function viewHashes(templateID) {
 // also edited still scores high, while an unrelated theme that merely shares
 // common view names (entries.html, style.css...) scores low.
 function similarity(a, b) {
-  var names = Object.keys(a);
-  var union = new Set(names.concat(Object.keys(b)));
+  const names = Object.keys(a);
+  const union = new Set(names.concat(Object.keys(b)));
 
   if (!union.size) return 0;
 
-  var score = 0;
+  let score = 0;
 
   names.forEach(function (name) {
     if (!Object.prototype.hasOwnProperty.call(b, name)) return;
@@ -74,8 +74,8 @@ function similarity(a, b) {
 }
 
 async function readAll(hashKey) {
-  var raw = (await client.hGetAll(hashKey)) || {};
-  var result = {};
+  const raw = (await client.hGetAll(hashKey)) || {};
+  const result = {};
 
   Object.keys(raw).forEach(function (field) {
     try {

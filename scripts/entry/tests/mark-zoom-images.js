@@ -1,9 +1,9 @@
 describe("scripts/entry/mark-zoom-images", function () {
-  var client = require("models/client");
-  var codec = require("models/entry/codec");
-  var entryKey = require("models/entry/key").entry;
-  var markZoomImages = require("../mark-zoom-images");
-  var markImages = markZoomImages.markImages;
+  const client = require("models/client");
+  const codec = require("models/entry/codec");
+  const entryKey = require("models/entry/key").entry;
+  const markZoomImages = require("../mark-zoom-images");
+  const markImages = markZoomImages.markImages;
 
   global.test.blog();
 
@@ -11,11 +11,11 @@ describe("scripts/entry/mark-zoom-images", function () {
     spyOn(console, "log");
   });
 
-  var wide = '<img src="https://example.com/a.jpg" width="900">';
-  var narrow = '<img src="https://example.com/b.jpg" width="100">';
-  var linked =
+  const wide = '<img src="https://example.com/a.jpg" width="900">';
+  const narrow = '<img src="https://example.com/b.jpg" width="100">';
+  const linked =
     '<a href="/x"><img src="https://example.com/c.jpg" width="900"></a>';
-  var words = "<p>" + "Some words in a post. ".repeat(10) + "</p>";
+  const words = "<p>" + "Some words in a post. ".repeat(10) + "</p>";
 
   function stored(path, html, fields) {
     return codec.encode(
@@ -44,7 +44,7 @@ describe("scripts/entry/mark-zoom-images", function () {
   }
 
   it("inserts the mark into each image the build would mark, and nothing else", function () {
-    var html = "<p>" + wide + narrow + "</p>" + linked;
+    const html = "<p>" + wide + narrow + "</p>" + linked;
 
     expect(markImages(html)).toEqual(
       "<p>" +
@@ -58,7 +58,7 @@ describe("scripts/entry/mark-zoom-images", function () {
   it("leaves HTML without zoomable images exactly as it is", function () {
     expect(markImages(words)).toBe(words);
     expect(markImages(words + narrow)).toBe(words + narrow);
-    var marked = wide.replace("<img", '<img data-action="zoom"');
+    const marked = wide.replace("<img", '<img data-action="zoom"');
     expect(markImages(marked)).toBe(marked);
   });
 
@@ -67,8 +67,8 @@ describe("scripts/entry/mark-zoom-images", function () {
   });
 
   it("marks stored entries, skips deleted ones, and is safe to run again", async function () {
-    var blogID = this.blog.id;
-    var html = words + "<p>" + wide + "</p>" + words;
+    const blogID = this.blog.id;
+    const html = words + "<p>" + wide + "</p>" + words;
 
     await store(blogID, "/post.txt", stored("/post.txt", html));
     await store(blogID, "/plain.txt", stored("/plain.txt", words));
@@ -79,19 +79,19 @@ describe("scripts/entry/mark-zoom-images", function () {
       1000
     );
 
-    var dryRun = await markZoomImages({ identifier: blogID });
+    const dryRun = await markZoomImages({ identifier: blogID });
 
     expect(dryRun.marked).toEqual(1);
     expect(dryRun.written).toEqual(0);
     expect((await read(blogID, "/post.txt")).html).not.toContain("data-action");
 
-    var applied = await markZoomImages({ identifier: blogID, apply: true });
+    const applied = await markZoomImages({ identifier: blogID, apply: true });
 
     expect(applied.written).toEqual(1);
 
-    var post = await read(blogID, "/post.txt");
+    const post = await read(blogID, "/post.txt");
 
-    for (var field of ["html", "body", "teaser", "teaserBody"]) {
+    for (const field of ["html", "body", "teaser", "teaserBody"]) {
       expect(post[field].match(/data-action="zoom"/g).length).toEqual(1);
     }
 
@@ -103,7 +103,7 @@ describe("scripts/entry/mark-zoom-images", function () {
       "data-action"
     );
 
-    var again = await markZoomImages({ identifier: blogID, apply: true });
+    const again = await markZoomImages({ identifier: blogID, apply: true });
 
     expect(again.marked).toEqual(0);
   });

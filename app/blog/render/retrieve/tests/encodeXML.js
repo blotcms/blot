@@ -1,6 +1,6 @@
 describe("encode_xml", function () {
-  var encode_xml = require("blog/render/retrieve/encode_xml");
-  var mustache = require("mustache");
+  const encode_xml = require("blog/render/retrieve/encode_xml");
+  const mustache = require("mustache");
 
   global.test.blog();
 
@@ -14,32 +14,29 @@ describe("encode_xml", function () {
   });
 
   it("replaces relative links with absolute URLs", async function () {
-    var result;
-    var html = '<a href="/foo"></a>';
-    var template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
+    const html = '<a href="/foo"></a>';
+    const template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
 
     const lambda = await encode_xml(this.request, {});
-    result = mustache.render(template, { encode_xml: lambda });
+    const result = mustache.render(template, { encode_xml: lambda });
     expect(result).toEqual('<a href="http://example.com/foo"></a>');
   });
 
   it("removes invalid characters", async function () {
-    var result;
-    var html = "& foo &#xFF08;&#x4FBF;&#x5229;";
-    var template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
+    const html = "& foo &#xFF08;&#x4FBF;&#x5229;";
+    const template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
 
     const lambda = await encode_xml(this.request, {});
-    result = mustache.render(template, { encode_xml: lambda });
+    const result = mustache.render(template, { encode_xml: lambda });
     expect(result).toEqual("&amp; foo （便利");
   });
 
   it("removes script tags", async function () {
-    var result;
-    var html = "<script>alert('foo');</script><p>Hey</p>";
-    var template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
+    const html = "<script>alert('foo');</script><p>Hey</p>";
+    const template = "{{#encode_xml}}" + html + "{{/encode_xml}}";
 
     const lambda = await encode_xml(this.request, {});
-    result = mustache.render(template, { encode_xml: lambda });
+    const result = mustache.render(template, { encode_xml: lambda });
     expect(result).toEqual("<p>Hey</p>");
   });
 });

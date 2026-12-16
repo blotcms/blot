@@ -1,13 +1,13 @@
 describe("storage/assets serve", function () {
   global.test.blog();
 
-  var assets = require("storage/assets");
-  var s3 = require("storage/s3");
-  var config = require("config");
-  var express = require("express");
-  var fetch = require("node-fetch");
-  var { PutObjectCommand } = require("@aws-sdk/client-s3");
-  var useBucket = require("./minio");
+  const assets = require("storage/assets");
+  const s3 = require("storage/s3");
+  const config = require("config");
+  const express = require("express");
+  const fetch = require("node-fetch");
+  const { PutObjectCommand } = require("@aws-sdk/client-s3");
+  const useBucket = require("./minio");
 
   useBucket();
 
@@ -23,11 +23,11 @@ describe("storage/assets serve", function () {
   }
 
   describe("over HTTP", function () {
-    var server, origin;
+    let server, origin;
 
     beforeEach(function (done) {
-      var test = this;
-      var app = express();
+      const test = this;
+      const app = express();
 
       app.use("/serve", function (req, res, next) {
         assets
@@ -58,7 +58,7 @@ describe("storage/assets serve", function () {
     it("serves an object with its headers", async function () {
       await putS3(this.blog.id, "_avatars/a.png", "png-bytes");
 
-      var res = await fetch(origin + "/_avatars/a.png?immutable=1");
+      const res = await fetch(origin + "/_avatars/a.png?immutable=1");
 
       expect(res.status).toEqual(200);
       expect(await res.text()).toEqual("png-bytes");
@@ -74,7 +74,7 @@ describe("storage/assets serve", function () {
     it("only adds immutable when asked", async function () {
       await putS3(this.blog.id, "_avatars/a.png", "png-bytes");
 
-      var res = await fetch(origin + "/_avatars/a.png");
+      const res = await fetch(origin + "/_avatars/a.png");
 
       expect(res.headers.get("cache-control")).toEqual(
         "public, max-age=31536000"
@@ -84,7 +84,7 @@ describe("storage/assets serve", function () {
     it("uses the content type the caller gives, else the object's", async function () {
       await assets.write(this.blog.id, "_avatars/b.png", "png-bytes");
 
-      var res = await fetch(origin + "/_avatars/b.png?type=image/x-test");
+      let res = await fetch(origin + "/_avatars/b.png?type=image/x-test");
       expect(res.headers.get("content-type")).toEqual("image/x-test");
 
       // a committed file has the type its name implies
@@ -95,7 +95,7 @@ describe("storage/assets serve", function () {
     it("serves a range", async function () {
       await putS3(this.blog.id, "_assets/a.txt", "0123456789");
 
-      var res = await fetch(origin + "/_assets/a.txt", {
+      const res = await fetch(origin + "/_assets/a.txt", {
         headers: { Range: "bytes=2-4" },
       });
 
@@ -108,7 +108,7 @@ describe("storage/assets serve", function () {
     it("sends the whole object for a multi-range request, which S3 can't serve", async function () {
       await putS3(this.blog.id, "_assets/a.txt", "0123456789");
 
-      var res = await fetch(origin + "/_assets/a.txt", {
+      const res = await fetch(origin + "/_assets/a.txt", {
         headers: { Range: "bytes=0-1,4-5" },
       });
 
@@ -118,7 +118,7 @@ describe("storage/assets serve", function () {
     it("rejects a range which can't be satisfied", async function () {
       await putS3(this.blog.id, "_assets/a.txt", "0123456789");
 
-      var res = await fetch(origin + "/_assets/a.txt", {
+      const res = await fetch(origin + "/_assets/a.txt", {
         headers: { Range: "bytes=50-60" },
       });
 
@@ -129,16 +129,16 @@ describe("storage/assets serve", function () {
     it("answers a conditional request with 304", async function () {
       await putS3(this.blog.id, "_assets/a.txt", "0123456789");
 
-      var first = await fetch(origin + "/_assets/a.txt");
-      var etag = first.headers.get("etag");
-      var modified = first.headers.get("last-modified");
-      var byEtag = await fetch(origin + "/_assets/a.txt", {
+      const first = await fetch(origin + "/_assets/a.txt");
+      const etag = first.headers.get("etag");
+      const modified = first.headers.get("last-modified");
+      const byEtag = await fetch(origin + "/_assets/a.txt", {
         headers: { "If-None-Match": etag },
       });
-      var bySince = await fetch(origin + "/_assets/a.txt", {
+      const bySince = await fetch(origin + "/_assets/a.txt", {
         headers: { "If-Modified-Since": modified },
       });
-      var changed = await fetch(origin + "/_assets/a.txt", {
+      const changed = await fetch(origin + "/_assets/a.txt", {
         headers: { "If-None-Match": '"other"' },
       });
 
@@ -152,7 +152,7 @@ describe("storage/assets serve", function () {
     it("answers HEAD with headers and no body", async function () {
       await putS3(this.blog.id, "_assets/a.txt", "0123456789");
 
-      var res = await fetch(origin + "/_assets/a.txt", { method: "HEAD" });
+      const res = await fetch(origin + "/_assets/a.txt", { method: "HEAD" });
 
       expect(res.status).toEqual(200);
       expect(res.headers.get("content-length")).toEqual("10");
@@ -177,8 +177,8 @@ describe("storage/assets serve", function () {
       await putS3(this.blog.id, "folder/a.txt", "folder content");
       await putS3(this.blog.id, "top.txt", "top level");
 
-      for (var path of ["/folder/a.txt", "/top.txt", "/folder"]) {
-        var res = await fetch(origin + path);
+      for (const path of ["/folder/a.txt", "/top.txt", "/folder"]) {
+        const res = await fetch(origin + path);
 
         expect(res.status).toEqual(404);
         expect(await res.text()).not.toContain("folder content");
@@ -198,8 +198,8 @@ describe("storage/assets serve", function () {
     });
 
     it("refuses a relPath which escapes the blog's directory", async function () {
-      var test = this;
-      var failed = false;
+      const test = this;
+      let failed = false;
 
       try {
         await assets.serve({}, {}, test.blog.id, "/../x", {});

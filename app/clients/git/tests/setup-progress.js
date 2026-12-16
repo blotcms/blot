@@ -3,12 +3,12 @@
 describe("git client setup progress", function () {
   require("./setup")({ clone: false, client: true });
 
-  var database = require("clients/git/database");
-  var disconnect = require("clients/git/disconnect");
+  const database = require("clients/git/database");
+  const disconnect = require("clients/git/disconnect");
 
   // Clones are recorded without holding up the fetch
   async function eventually(check) {
-    for (var i = 0; i < 50; i++) {
+    for (let i = 0; i < 50; i++) {
       if (await check()) return true;
       await new Promise(function (resolve) {
         setTimeout(resolve, 20);
@@ -18,7 +18,7 @@ describe("git client setup progress", function () {
   }
 
   it("records the clone, then the push", async function () {
-    var blogID = this.blog.id;
+    const blogID = this.blog.id;
 
     expect(
       await eventually(async function () {
@@ -36,8 +36,8 @@ describe("git client setup progress", function () {
   });
 
   it("doesn't count a clone the store refused", async function () {
-    var blogID = this.blog.id;
-    var local = this.local;
+    const blogID = this.blog.id;
+    const local = this.local;
 
     // The clone made by the set-up may still be recording itself
     await eventually(async function () {

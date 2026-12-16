@@ -7,16 +7,16 @@ describe("git client authenticate", function () {
     clone: false, // dont clone repo into tmp dir
   });
 
-  var fs = require("fs-extra");
-  var Git = require("./setup/git");
-  var http = require("http");
-  var url = require("url");
-  var Blog = require("models/blog");
-  var User = require("models/user");
-  var createRepository = require("clients/git/create");
+  const fs = require("fs-extra");
+  const Git = require("./setup/git");
+  const http = require("http");
+  const url = require("url");
+  const Blog = require("models/blog");
+  const User = require("models/user");
+  const createRepository = require("clients/git/create");
 
-  var otherBlog;
-  var otherUser;
+  let otherBlog;
+  let otherUser;
 
   afterEach(async function () {
     try {
@@ -29,9 +29,9 @@ describe("git client authenticate", function () {
   });
 
   function requestGitEndpoint(context, options, done) {
-    var repo = require("clients/git/repo");
-    var handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
-    var requestOptions = {
+    const repo = require("clients/git/repo");
+    const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
+    const requestOptions = {
       hostname: "127.0.0.1",
       port: context.server.port,
       path: options.path,
@@ -42,7 +42,7 @@ describe("git client authenticate", function () {
       requestOptions.auth = url.parse(context.repoUrl).auth;
     }
 
-    var req = http.request(requestOptions, function (res) {
+    const req = http.request(requestOptions, function (res) {
       res.resume();
       res.on("end", function () {
         expect(res.statusCode).toBe(options.status, options.path);
@@ -60,22 +60,22 @@ describe("git client authenticate", function () {
   }
 
   it("rejects unauthenticated canonical Git endpoints before Pushover", function (done) {
-    var repo = require("clients/git/repo");
-    var handle = this.blog.handle;
-    var handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
-    var paths = [
+    const repo = require("clients/git/repo");
+    const handle = this.blog.handle;
+    const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
+    const paths = [
       "/clients/git/end/" + handle + ".git/info/refs?service=git-upload-pack",
       "/clients/git/end/" + handle + ".git/git-receive-pack",
     ];
 
     function next() {
-      var path = paths.shift();
+      const path = paths.shift();
       if (!path) {
         expect(handleSpy).not.toHaveBeenCalled();
         return done();
       }
 
-      var req = http.request(
+      const req = http.request(
         {
           hostname: "127.0.0.1",
           port: this.server.port,
@@ -120,8 +120,8 @@ describe("git client authenticate", function () {
   });
 
   it("allows a user with good credentials to clone a repo", async function () {
-    var tmp = this.tmp;
-    var handle = this.blog.handle;
+    const tmp = this.tmp;
+    const handle = this.blog.handle;
 
     await Git(tmp).silent(true).clone(this.repoUrl);
 
@@ -131,10 +131,10 @@ describe("git client authenticate", function () {
   });
 
   it("prevents a user with good credentials from accessing someone else's repo", async function () {
-    var repoUrl = this.repoUrl;
-    var tmp = this.tmp;
+    let repoUrl = this.repoUrl;
+    const tmp = this.tmp;
 
-    var passwordHash = await User.hashPassword("other-users-password");
+    const passwordHash = await User.hashPassword("other-users-password");
     otherUser = await User.create(
       "other-git-user@example.com",
       passwordHash,
@@ -150,7 +150,7 @@ describe("git client authenticate", function () {
       .join(otherBlog.handle);
     repoUrl = url.format(repoUrl);
 
-    var err = await Git(tmp)
+    const err = await Git(tmp)
       .silent(true)
       .clone(repoUrl)
       .then(
@@ -164,14 +164,14 @@ describe("git client authenticate", function () {
   });
 
   it("prevents a user with invalid credentials from accessing someone else's repo", async function () {
-    var tmp = this.tmp;
-    var repoUrl = this.repoUrl;
+    const tmp = this.tmp;
+    let repoUrl = this.repoUrl;
 
     repoUrl = url.parse(repoUrl);
     repoUrl.auth = "not_you:not_your_password";
     repoUrl = url.format(repoUrl);
 
-    var err = await Git(tmp)
+    const err = await Git(tmp)
       .silent(true)
       .clone(repoUrl)
       .then(
@@ -184,13 +184,13 @@ describe("git client authenticate", function () {
   });
 
   it("prevents a user with an expired token from accessing their repo", async function () {
-    var tmp = this.tmp;
-    var repoUrl = this.repoUrl;
+    const tmp = this.tmp;
+    const repoUrl = this.repoUrl;
 
     // Now the repoUrl, which contains the token, should be invalid
     await require("clients/git/database").refreshToken(this.blog.owner);
 
-    var err = await Git(tmp)
+    const err = await Git(tmp)
       .silent(true)
       .clone(repoUrl)
       .then(

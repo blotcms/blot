@@ -24,7 +24,7 @@ You can learn more about oEmbed at https://oembed.com. Bluesky is a registered p
 const eachConcurrent = require("../eachElConcurrent");
 const Url = require("url");
 const fetch = require("../fetchWithTimeout");
-var { report } = require("build/flags");
+const { report } = require("build/flags");
 
 // The link stays in the post, so it still works; the flag says it wasn't
 // embedded
@@ -36,7 +36,7 @@ async function render($) {
   await eachConcurrent($, "a", lookup, apply);
 
   async function lookup(el) {
-    var href, host, text;
+    let href, host, text;
 
     try {
       href = $(el).attr("href");
@@ -55,13 +55,13 @@ async function render($) {
     // which point to a post on bluesky
     if (host !== "bsky.app") return;
 
-    var params = {
+    const params = {
       url: href,
       format: "json",
       maxwidth: 600,
     };
 
-    var oembedUrl =
+    const oembedUrl =
       "https://embed.bsky.app/oembed?" + new URLSearchParams(params).toString();
 
     // A failed request or response is skipped, leaving the link as it was

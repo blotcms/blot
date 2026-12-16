@@ -1,9 +1,9 @@
-var client = require("models/client");
+const client = require("models/client");
 
 async function main(string) {
-  var types = {};
-  var result = [];
-  var allKeys = [];
+  const types = {};
+  const result = [];
+  const allKeys = [];
 
   await redisKeys("*", async function (keys) {
     for (const key of keys) {
@@ -81,7 +81,7 @@ async function hashSearch(string, keys, result) {
     const res = await client.hGetAll(key);
     if (!res) continue;
 
-    for (var property in res)
+    for (const property in res)
       if (res[property].indexOf(string) > -1 || property.indexOf(string) > -1)
         result.push({
           key: key,
@@ -116,8 +116,8 @@ async function sortedSetSearch(string, keys, result) {
 }
 
 async function redisKeys(pattern, fn) {
-  var complete;
-  var cursor = "0";
+  let complete;
+  let cursor = "0";
 
   while (!complete) {
     const scanReply = await client.scan(cursor, {

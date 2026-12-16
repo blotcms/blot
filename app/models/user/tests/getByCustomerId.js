@@ -1,11 +1,11 @@
-var client = require("models/client");
-var key = require("../key");
-var getByCustomerId = require("../getByCustomerId");
+const client = require("models/client");
+const key = require("../key");
+const getByCustomerId = require("../getByCustomerId");
 
 describe("user getByCustomerId", function () {
-  var uid = "user_custid_test";
-  var customerId = "cus_test123";
-  var validUser = {
+  const uid = "user_custid_test";
+  const customerId = "cus_test123";
+  const validUser = {
     uid: uid,
     email: "customer@example.com",
     blogs: [],
@@ -28,19 +28,19 @@ describe("user getByCustomerId", function () {
   });
 
   it("returns null for non-existent customer ID", async function () {
-    var result = await getByCustomerId("cus_nonexistent");
+    const result = await getByCustomerId("cus_nonexistent");
     expect(result).toBeNull();
   });
 
   it("retrieves a user by Stripe customer ID", async function () {
-    var result = await getByCustomerId(customerId);
+    const result = await getByCustomerId(customerId);
     expect(result.uid).toEqual(uid);
     expect(result.subscription.customer).toEqual(customerId);
   });
 
   it("returns null when customer index exists but user does not", async function () {
     await client.del(key.user(uid));
-    var result = await getByCustomerId(customerId);
+    const result = await getByCustomerId(customerId);
     expect(result).toBeNull();
   });
 });

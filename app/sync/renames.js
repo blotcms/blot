@@ -1,8 +1,8 @@
-var Entries = require("models/entries");
-var Entry = require("models/entry");
-var Blog = require("models/blog");
-var clfdate = require("helper/clfdate");
-var DateStamp = require("build/prepare/dateStamp");
+const Entries = require("models/entries");
+const Entry = require("models/entry");
+const Blog = require("models/blog");
+const clfdate = require("helper/clfdate");
+const DateStamp = require("build/prepare/dateStamp");
 
 const { isDraft } = require("sync/update/drafts");
 
@@ -14,51 +14,51 @@ const RENAME_PERIOD = 1000 * 30; // 30 seconds
 // among the deletions of the last 30 seconds, is matched against every
 // deletion since 30 seconds before the sync began, but strictly.
 module.exports = async function renames(blogID, options) {
-  var now = Date.now();
-  var recentAfter = now - RENAME_PERIOD;
-  var wideAfter = recentAfter;
+  const now = Date.now();
+  const recentAfter = now - RENAME_PERIOD;
+  let wideAfter = recentAfter;
 
   if (options && typeof options.startedAt === "number")
     wideAfter = Math.min(recentAfter, options.startedAt - RENAME_PERIOD);
 
-  var renames = {};
+  const renames = {};
 
-  var createdEntries = await Entries.getCreated(blogID, wideAfter);
+  const createdEntries = await Entries.getCreated(blogID, wideAfter);
 
   // filter out deleted entries without guids
-  var hasGuid = function (entry) {
+  const hasGuid = function (entry) {
     return entry.guid;
   };
 
-  var wideDeleted = (await Entries.getDeleted(blogID, wideAfter)).filter(
+  const wideDeleted = (await Entries.getDeleted(blogID, wideAfter)).filter(
     hasGuid
   );
-  var recentDeleted =
+  const recentDeleted =
     wideAfter === recentAfter
       ? wideDeleted
       : (await Entries.getDeleted(blogID, recentAfter)).filter(hasGuid);
 
-  var used = new Set();
-  var baseName = function (path) {
+  const used = new Set();
+  const baseName = function (path) {
     return String(path).split("/").pop().toLowerCase();
   };
 
   createdEntries.forEach(function (createdEntry) {
-    var deletedEntry;
-    var isRecent = createdEntry.created >= recentAfter;
+    let deletedEntry;
+    const isRecent = createdEntry.created >= recentAfter;
 
     if (isRecent) {
-      var unused = recentDeleted.filter(function (entry) {
+      const unused = recentDeleted.filter(function (entry) {
         return !used.has(entry.path);
       });
 
       // ensure we only detect entries of the same size
       // if the size is defined and non-zero
-      var sameSize = unused.filter(function (entry) {
+      const sameSize = unused.filter(function (entry) {
         return entry.size && entry.size === createdEntry.size;
       });
 
-      var sameTitle = unused.filter(function (entry) {
+      const sameTitle = unused.filter(function (entry) {
         return entry.title === createdEntry.title;
       });
 
@@ -67,7 +67,7 @@ module.exports = async function renames(blogID, options) {
     }
 
     if (!deletedEntry) {
-      var candidates = wideDeleted.filter(function (entry) {
+      const candidates = wideDeleted.filter(function (entry) {
         return (
           !used.has(entry.path) &&
           entry.size &&
@@ -100,16 +100,16 @@ module.exports = async function renames(blogID, options) {
   // rebuild would. Loading the blog here is best-effort: if it fails,
   // we simply skip that recomputation and fall through to prior
   // behaviour.
-  var blog;
+  let blog;
 
   try {
     blog = await Blog.get({ id: blogID });
   } catch (err) {}
 
-  for (var rename of Object.values(renames)) {
-    var createdEntry = rename.createdEntry;
-    var deletedEntry = rename.deletedEntry;
-    var updates = {
+  for (const rename of Object.values(renames)) {
+    const createdEntry = rename.createdEntry;
+    const deletedEntry = rename.deletedEntry;
+    const updates = {
       url: deletedEntry.url,
       guid: deletedEntry.guid,
     };
@@ -129,7 +129,7 @@ module.exports = async function renames(blogID, options) {
       updates.dateStamp = deletedEntry.dateStamp;
     }
 
-    var draft;
+    let draft;
 
     try {
       draft = await isDraft(blogID, deletedEntry.path);
@@ -146,7 +146,7 @@ module.exports = async function renames(blogID, options) {
       // date is known, unless the legacy check above already
       // decided it.
       if (updates.dateStamp === undefined && blog) {
-        var recomputed = DateStamp(
+        const recomputed = DateStamp(
           blog,
           createdEntry.path,
           createdEntry.metadata,

@@ -9,8 +9,8 @@ describe("template", function () {
   require("./setup")({ createTemplate: true });
 
   it("removes a template from a folder", async function () {
-    var test = this;
-    var view = {
+    const test = this;
+    const view = {
       name: "index.html",
       content: "<h1>Title</h1>",
     };

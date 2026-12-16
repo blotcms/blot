@@ -1,8 +1,8 @@
-var download_images = require("../download_images");
+const download_images = require("../download_images");
 
 describe("download_images naming", function () {
-  var nameFrom = download_images._nameFrom;
-  var filenameFromContentDisposition =
+  const nameFrom = download_images._nameFrom;
+  const filenameFromContentDisposition =
     download_images._filenameFromContentDisposition;
 
   it("reads a quoted Content-Disposition filename", function () {
@@ -22,7 +22,7 @@ describe("download_images naming", function () {
   });
 
   it("prefers Content-Disposition over an extension-less URL basename", function () {
-    var url =
+    const url =
       "https://blogger.googleusercontent.com/img/a/AVvXsEgFVMWOiw9WlUf_pZvWu1U3iko0IikKVMN_yg79hHGSISG9NmEpmKXUHSF1cgb3HnaUGwLSamO0Lrfk93DWBjrjofgY-eO_fSUpL_xRnoByt0VBxPByLREtqG_4LFaItKLclPTyAloonludCg5_aIJ3nGBO9BWK2RHg5GQVN2hmUkwitGVjNFNdmzTRjCI";
 
     expect(
@@ -47,7 +47,7 @@ describe("download_images naming", function () {
   });
 
   it("uses Content-Type when the URL and disposition lack an extension", function () {
-    var url = "https://example.com/img/a/opaque-id-without-extension";
+    const url = "https://example.com/img/a/opaque-id-without-extension";
 
     expect(
       nameFrom(url, {
@@ -57,7 +57,7 @@ describe("download_images naming", function () {
   });
 
   it("falls back to sharp format for extension-less URLs", function () {
-    var url = "https://example.com/img/a/opaque-id-without-extension";
+    const url = "https://example.com/img/a/opaque-id-without-extension";
 
     expect(nameFrom(url, {}, "jpeg")).toEqual(
       "_opaque-id-without-extension.jpg"

@@ -1,15 +1,15 @@
-var indentation = require("./indentation");
-var footnotes = require("./footnotes");
-var loosenDisplayMath = require("build/math/loosenDisplayMath");
-var time = require("helper/time");
-var pandoc = require("build/converters/pandoc");
-var debug = require("debug")("blot:converters:markdown");
+const indentation = require("./indentation");
+const footnotes = require("./footnotes");
+const loosenDisplayMath = require("build/math/loosenDisplayMath");
+const time = require("helper/time");
+const pandoc = require("build/converters/pandoc");
+const debug = require("debug")("blot:converters:markdown");
 
 // insert a <br /> for each carriage return
 // '+hard_line_breaks' +
 
 async function convert(blog, text, options) {
-  var katexEnabled = Boolean(
+  const katexEnabled = Boolean(
     blog.plugins && blog.plugins.katex && blog.plugins.katex.enabled
   );
 
@@ -46,7 +46,7 @@ async function convert(blog, text, options) {
 
   debug("Pre-pandoc", text);
   time("pandoc");
-  var output;
+  let output;
 
   try {
     output = await pandoc(
@@ -66,7 +66,7 @@ async function convert(blog, text, options) {
     time.end("pandoc");
   }
 
-  var result = output.html;
+  let result = output.html;
 
   debug("Pre-footnotes", result);
   time("footnotes");

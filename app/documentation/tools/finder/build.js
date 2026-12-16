@@ -1,7 +1,7 @@
-var fs = require("fs-extra");
-var path = require("path");
-var CleanCSS = require("clean-css");
-var sharp = require("sharp");
+const fs = require("fs-extra");
+const path = require("path");
+const CleanCSS = require("clean-css");
+const sharp = require("sharp");
 
 const MIME_TYPES = {
   ".png": "image/png",
@@ -15,9 +15,9 @@ const MIME_TYPES = {
 // ["fonts.css"]): the docs bundle takes the fonts, which every page's
 // <code> uses, and the windows' stylesheet the rest (build/css.js)
 module.exports = async function (only) {
-  var images = await fs.readdir(__dirname + "/images");
-  var styles = await fs.readdir(__dirname + "/css");
-  var css = "";
+  const images = await fs.readdir(__dirname + "/images");
+  const styles = await fs.readdir(__dirname + "/css");
+  let css = "";
 
   for (const name of styles) {
     if (name.indexOf(".css") === -1) continue;

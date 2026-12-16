@@ -6,7 +6,7 @@ const createRedisClient = require("models/redis");
 // a native redis client, not the shared application singleton from models/client.
 const client = createRedisClient.createLibraryClient("Rate limit");
 
-var limiter = rateLimit({
+const limiter = rateLimit({
   store: new RedisStore({
     prefix: "rate-limit:log-in:",
     // Redis store configuration

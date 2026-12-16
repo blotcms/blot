@@ -61,10 +61,10 @@ CodeMirror.defineSimpleMode("handlebars-tags", {
 });
 
 CodeMirror.defineMode("handlebars", function (config, parserConfig) {
-  var inner = CodeMirror.getMode(config, "handlebars-tags");
+  const inner = CodeMirror.getMode(config, "handlebars-tags");
   if (!parserConfig || !parserConfig.base) return inner;
 
-  var base = CodeMirror.getMode(config, parserConfig.base);
+  const base = CodeMirror.getMode(config, parserConfig.base);
   return CodeMirror.multiplexingMode(
     base,
     { open: "{{{", close: "}}}", mode: inner, parseDelimiters: true }, // triple first

@@ -20,9 +20,9 @@
     queued:
       uploadModal && uploadModal.querySelector('[data-upload-list="queued"]'),
   };
-  var removeTargetPath = null;
-  var removeTargetFile = null;
-  var downloadTargetFile = null;
+  let removeTargetPath = null;
+  let removeTargetFile = null;
+  let downloadTargetFile = null;
   const csrfToken = folderBox.getAttribute("data-csrf-token") || "";
   const folderBase = folderBox.getAttribute("data-folder-base") || "";
   const currentFolderPrefix = normalizeCurrentFolderPrefix(
@@ -32,7 +32,7 @@
   if (folderBox) {
     Array.from(folderBox.querySelectorAll(".row-action-menu__trigger")).forEach(
       function (trigger) {
-        var rowUrl = trigger.getAttribute("data-url") || "";
+        const rowUrl = trigger.getAttribute("data-url") || "";
         trigger.setAttribute("data-encoded-url", encodeURIComponent(rowUrl));
       }
     );
@@ -46,7 +46,7 @@
       triggerSelector: ".row-action-menu__trigger",
       linkMap: {
         view: function (dataset) {
-          var viewLink = folderFileActionMenu.querySelector(
+          const viewLink = folderFileActionMenu.querySelector(
             '[data-menu-link="view"]'
           );
           if (viewLink) {
@@ -58,7 +58,7 @@
           return dataset && dataset.viewUrl ? dataset.viewUrl : null;
         },
         download: function (dataset) {
-          var downloadLink =
+          const downloadLink =
             folderFileActionMenu &&
             folderFileActionMenu.querySelector('[data-menu-link="download"]');
           if (downloadLink) {
@@ -81,7 +81,7 @@
           };
         },
         remove: function (dataset) {
-          var removeLink =
+          const removeLink =
             folderFileActionMenu &&
             folderFileActionMenu.querySelector('[data-menu-link="remove"]');
           if (removeLink) {
@@ -141,7 +141,7 @@
   // Keyboard handling shared by the remove, download and upload dialogs:
   // move focus in on open, keep Tab inside, close on Escape (by pressing the
   // dialog's Cancel button) and give focus back on close.
-  var openDialog = null;
+  let openDialog = null;
 
   function dialogButtons(modal) {
     return Array.from(modal.querySelectorAll("button")).filter(function (b) {
@@ -150,15 +150,15 @@
   }
 
   function findRowTrigger(path) {
-    var wanted = String(path || "").replace(/^\/+/, "");
-    var open = document.querySelector(
+    const wanted = String(path || "").replace(/^\/+/, "");
+    const open = document.querySelector(
       '.row-action-menu__trigger[aria-expanded="true"]'
     );
     if (open) return open;
-    var found = null;
+    let found = null;
     Array.from(document.querySelectorAll(".row-action-menu__trigger")).forEach(
       function (t) {
-        var url = (t.getAttribute("data-url") || "").replace(/^\/+/, "");
+        const url = (t.getAttribute("data-url") || "").replace(/^\/+/, "");
         if (url === wanted) found = t;
       }
     );
@@ -170,7 +170,7 @@
       returnEl = document.activeElement;
     }
     openDialog = { modal: modal, returnEl: returnEl || null };
-    var first =
+    const first =
       (focusSelector && modal.querySelector(focusSelector)) ||
       dialogButtons(modal)[0];
     if (first) first.focus();
@@ -178,16 +178,16 @@
 
   function releaseDialog(modal, skipFocus) {
     if (!openDialog || openDialog.modal !== modal) return;
-    var el = openDialog.returnEl;
+    const el = openDialog.returnEl;
     openDialog = null;
     if (!skipFocus && el && el.isConnected) el.focus();
   }
 
   document.addEventListener("keydown", function (event) {
     if (!openDialog) return;
-    var modal = openDialog.modal;
+    const modal = openDialog.modal;
     if (event.key === "Escape") {
-      var cancel = modal.querySelector(
+      const cancel = modal.querySelector(
         '[data-upload-action="cancel"], [data-remove-action="cancel"], [data-download-action="cancel"]'
       );
       if (cancel && !cancel.disabled) {
@@ -197,14 +197,14 @@
       return;
     }
     if (event.key !== "Tab") return;
-    var buttons = dialogButtons(modal);
+    const buttons = dialogButtons(modal);
     if (!buttons.length) {
       event.preventDefault();
       return;
     }
-    var first = buttons[0];
-    var last = buttons[buttons.length - 1];
-    var active = document.activeElement;
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    const active = document.activeElement;
     if (!modal.contains(active)) {
       event.preventDefault();
       first.focus();
@@ -220,14 +220,14 @@
   // After a removal the row is gone: focus the next row's link, else the
   // previous one, else the table.
   function focusNeighbourRow(neighbourUrls) {
-    for (var i = 0; i < neighbourUrls.length; i++) {
-      var found = null;
+    for (let i = 0; i < neighbourUrls.length; i++) {
+      let found = null;
       Array.from(
         document.querySelectorAll(".row-action-menu__trigger")
       ).forEach(function (t) {
         if (t.getAttribute("data-url") === neighbourUrls[i]) found = t;
       });
-      var link =
+      const link =
         found && found.closest("tr").querySelector("a.directory-row__link");
       if (link) {
         link.focus();
@@ -241,18 +241,20 @@
   }
 
   function neighbourRowUrls(path) {
-    var wanted = String(path || "").replace(/^\/+/, "");
-    var rows = Array.from(document.querySelectorAll("tr[data-directory-row]"));
-    var urls = [];
+    const wanted = String(path || "").replace(/^\/+/, "");
+    const rows = Array.from(
+      document.querySelectorAll("tr[data-directory-row]")
+    );
+    const urls = [];
     rows.forEach(function (row, i) {
-      var t = row.querySelector(".row-action-menu__trigger");
+      const t = row.querySelector(".row-action-menu__trigger");
       if (
         !t ||
         (t.getAttribute("data-url") || "").replace(/^\/+/, "") !== wanted
       )
         return;
       [rows[i + 1], rows[i - 1]].forEach(function (r) {
-        var nt = r && r.querySelector(".row-action-menu__trigger");
+        const nt = r && r.querySelector(".row-action-menu__trigger");
         if (nt) urls.push(nt.getAttribute("data-url"));
       });
     });
@@ -263,7 +265,7 @@
     if (!removeModal || !targetFile || !targetFile.path) return;
     removeTargetFile = targetFile;
     removeTargetPath = targetFile.path;
-    var label = removeModal.querySelector("[data-remove-path-label]");
+    const label = removeModal.querySelector("[data-remove-path-label]");
     if (label) {
       label.textContent = targetFile.name || targetFile.path;
     }
@@ -282,13 +284,13 @@
     releaseDialog(removeModal, skipFocus === true);
     removeTargetPath = null;
     removeTargetFile = null;
-    var label = removeModal.querySelector("[data-remove-path-label]");
+    const label = removeModal.querySelector("[data-remove-path-label]");
     if (label) label.textContent = "";
     resetRemoveModalButtonState();
   }
 
   function removeFile(relativeUrl) {
-    var encodedPath = encodePathSegments(relativeUrl);
+    const encodedPath = encodePathSegments(relativeUrl);
     return fetch(folderBase + "/folder/remove/" + encodedPath, {
       method: "POST",
       headers: {
@@ -314,7 +316,7 @@
             );
           }
 
-          var neighbours = neighbourRowUrls(relativeUrl);
+          const neighbours = neighbourRowUrls(relativeUrl);
           closeRemoveModal(true);
 
           // A filter page (Posts, Drafts...) lists entries, not this folder:
@@ -334,16 +336,16 @@
 
   // The row whose menu trigger names this file
   function removeRowFor(relativeUrl) {
-    var wanted = String(relativeUrl || "").replace(/^\/+/, "");
+    const wanted = String(relativeUrl || "").replace(/^\/+/, "");
     folderBox
       .querySelectorAll(".row-action-menu__trigger")
       .forEach(function (t) {
-        var url = (t.getAttribute("data-url") || "").replace(/^\/+/, "");
+        const url = (t.getAttribute("data-url") || "").replace(/^\/+/, "");
         if (
           url === wanted ||
           decodePathSegments(url) === decodePathSegments(wanted)
         ) {
-          var row = t.closest("tr");
+          const row = t.closest("tr");
           if (row) row.parentNode.removeChild(row);
         }
       });
@@ -363,11 +365,11 @@
 
   function resolveMenuRemovePath(link) {
     if (!link) return null;
-    var href = (link.getAttribute("href") || "").trim();
-    var prefix = "action:remove-file:";
+    const href = (link.getAttribute("href") || "").trim();
+    const prefix = "action:remove-file:";
     if (href.indexOf(prefix) !== 0) return null;
 
-    var encodedPath = href.slice(prefix.length);
+    const encodedPath = href.slice(prefix.length);
     if (!encodedPath) return null;
 
     try {
@@ -379,11 +381,11 @@
 
   function resolveMenuDownloadPath(link) {
     if (!link) return null;
-    var href = (link.getAttribute("href") || "").trim();
-    var prefix = "action:download-file:";
+    const href = (link.getAttribute("href") || "").trim();
+    const prefix = "action:download-file:";
     if (href.indexOf(prefix) !== 0) return null;
 
-    var encodedPath = href.slice(prefix.length);
+    const encodedPath = href.slice(prefix.length);
     if (!encodedPath) return null;
 
     try {
@@ -407,7 +409,7 @@
   function openDownloadModal(targetFile) {
     if (!downloadModal || !targetFile || !targetFile.path) return;
     downloadTargetFile = targetFile;
-    var label = downloadModal.querySelector("[data-download-path-label]");
+    const label = downloadModal.querySelector("[data-download-path-label]");
     if (label) {
       label.textContent =
         "Download " + (targetFile.name || targetFile.path) + "?";
@@ -422,16 +424,16 @@
     downloadModal.hidden = true;
     releaseDialog(downloadModal);
     downloadTargetFile = null;
-    var label = downloadModal.querySelector("[data-download-path-label]");
+    const label = downloadModal.querySelector("[data-download-path-label]");
     if (label) label.textContent = "";
     resetDownloadModalButtonState();
   }
 
   function triggerDownload(relativeUrl) {
-    var encodedPath = encodePathSegments(relativeUrl);
+    const encodedPath = encodePathSegments(relativeUrl);
     if (!encodedPath) return;
     // Only ever a download from this site
-    var url = new URL(
+    const url = new URL(
       folderBase + "/folder-download/" + encodedPath,
       window.location.href
     );
@@ -440,10 +442,10 @@
   }
 
   function handleRemoveMenuClick(event) {
-    var link = event.target.closest('[data-menu-link="remove"]');
+    const link = event.target.closest('[data-menu-link="remove"]');
     if (!link) return;
 
-    var targetPath = resolveMenuRemovePath(link);
+    const targetPath = resolveMenuRemovePath(link);
     if (!targetPath) return;
 
     event.preventDefault();
@@ -462,10 +464,10 @@
   }
 
   function handleDownloadMenuClick(event) {
-    var link = event.target.closest('[data-menu-link="download"]');
+    const link = event.target.closest('[data-menu-link="download"]');
     if (!link) return;
 
-    var targetPath = resolveMenuDownloadPath(link);
+    const targetPath = resolveMenuDownloadPath(link);
     if (!targetPath) return;
 
     event.preventDefault();
@@ -483,16 +485,16 @@
   }
 
   function handleRemoveModalClick(event) {
-    var close = event.target.closest("[data-remove-modal-close]");
+    const close = event.target.closest("[data-remove-modal-close]");
     if (close) {
       closeRemoveModal();
       return;
     }
 
-    var button = event.target.closest("[data-remove-action]");
+    const button = event.target.closest("[data-remove-action]");
     if (!button || button.disabled) return;
 
-    var action = button.getAttribute("data-remove-action");
+    const action = button.getAttribute("data-remove-action");
     if (action === "cancel") {
       closeRemoveModal();
       return;
@@ -500,9 +502,9 @@
 
     if (action !== "remove" || !removeTargetPath) return;
 
-    var pendingPath =
+    const pendingPath =
       (removeTargetFile && removeTargetFile.path) || removeTargetPath;
-    var displayName =
+    const displayName =
       (removeTargetFile && removeTargetFile.name) ||
       pendingPath.split("/").pop() ||
       pendingPath;
@@ -519,16 +521,16 @@
   }
 
   function handleDownloadModalClick(event) {
-    var close = event.target.closest("[data-download-modal-close]");
+    const close = event.target.closest("[data-download-modal-close]");
     if (close) {
       closeDownloadModal();
       return;
     }
 
-    var button = event.target.closest("[data-download-action]");
+    const button = event.target.closest("[data-download-action]");
     if (!button || button.disabled) return;
 
-    var action = button.getAttribute("data-download-action");
+    const action = button.getAttribute("data-download-action");
     if (action === "cancel") {
       closeDownloadModal();
       return;
@@ -541,8 +543,8 @@
     )
       return;
 
-    var pendingPath = downloadTargetFile.path;
-    var fileName =
+    const pendingPath = downloadTargetFile.path;
+    const fileName =
       downloadTargetFile.name || pendingPath.split("/").pop() || pendingPath;
     closeDownloadModal();
     triggerDownload(pendingPath);
@@ -576,11 +578,12 @@
   // page as they scroll. The plain Previous/Next <nav> stays as the
   // no-JS fallback and is hidden once this runs.
   // ---------------------------------------------------------------
-  var scrollBox = folderBox && folderBox.querySelector(".directory-scroll");
-  var expandButton = folderBox && folderBox.querySelector(".directory-expand");
+  const scrollBox = folderBox && folderBox.querySelector(".directory-scroll");
+  const expandButton =
+    folderBox && folderBox.querySelector(".directory-expand");
 
   function readPaginationMeta(root) {
-    var el = (root || document).querySelector("#folder-pagination-data");
+    const el = (root || document).querySelector("#folder-pagination-data");
     if (!el) return {};
     try {
       return JSON.parse(el.textContent) || {};
@@ -589,8 +592,8 @@
     }
   }
 
-  var meta = readPaginationMeta();
-  var listState = {
+  const meta = readPaginationMeta();
+  const listState = {
     page: meta.page || 1,
     pageSize: meta.pageSize || null,
     sort: meta.sort || "name",
@@ -606,7 +609,7 @@
 
   function updateEmptyState() {
     if (!table) return;
-    var rows = table.querySelectorAll("tbody tr.directory-row");
+    const rows = table.querySelectorAll("tbody tr.directory-row");
     table.classList.toggle("empty", rows.length === 0);
   }
 
@@ -632,14 +635,14 @@
     if (!folderBox) return;
     Array.from(folderBox.querySelectorAll(".row-action-menu__trigger")).forEach(
       function (trigger) {
-        var rowUrl = trigger.getAttribute("data-url") || "";
+        const rowUrl = trigger.getAttribute("data-url") || "";
         trigger.setAttribute("data-encoded-url", encodeURIComponent(rowUrl));
       }
     );
   }
 
   function buildPageUrl(page) {
-    var url = new URL(window.location.href);
+    const url = new URL(window.location.href);
     url.searchParams.set("page", page);
     if (listState.sort && listState.sort !== "name") {
       url.searchParams.set("sort", listState.sort);
@@ -666,7 +669,7 @@
         return res.text();
       })
       .then(function (html) {
-        var doc = new DOMParser().parseFromString(html, "text/html");
+        const doc = new DOMParser().parseFromString(html, "text/html");
         return {
           rows: doc.querySelector(".live-updates"),
           meta: readPaginationMeta(doc),
@@ -681,7 +684,7 @@
 
     return fetchPage(page)
       .then(function (result) {
-        var tbody = table && table.querySelector("tbody");
+        const tbody = table && table.querySelector("tbody");
         if (tbody && result.rows) {
           if (append) {
             Array.from(result.rows.children).forEach(function (row) {
@@ -746,14 +749,14 @@
 
   function nearViewportBottom() {
     if (!scrollBox) return false;
-    var rect = scrollBox.getBoundingClientRect();
+    const rect = scrollBox.getBoundingClientRect();
     return rect.bottom - window.innerHeight < 500;
   }
 
   function maybeLoadMore() {
     if (!listState.expanded || listState.loading || !listState.hasNext) return;
     if (!nearViewportBottom()) return;
-    var pageBefore = listState.page;
+    const pageBefore = listState.page;
     loadPage(listState.page + 1, true).then(function () {
       // Keep filling until the viewport is covered or the folder
       // ends — but stop if the server didn't advance us a page (a
@@ -798,7 +801,7 @@
 
   function readAllDirectoryEntries(directoryReader) {
     return new Promise(function (resolve, reject) {
-      var entries = [];
+      let entries = [];
 
       function readBatch() {
         directoryReader.readEntries(function (batch) {
@@ -813,7 +816,7 @@
   }
 
   function collectDroppedFilesFromEntry(entry, parentPath) {
-    var basePath = parentPath || "";
+    const basePath = parentPath || "";
 
     if (entry.isFile) {
       return new Promise(function (resolve, reject) {
@@ -829,8 +832,8 @@
     }
 
     if (entry.isDirectory) {
-      var nextParent = (basePath + entry.name + "/").replace(/^\//, "");
-      var reader = entry.createReader();
+      const nextParent = (basePath + entry.name + "/").replace(/^\//, "");
+      const reader = entry.createReader();
 
       return readAllDirectoryEntries(reader).then(function (entries) {
         return Promise.all(
@@ -849,8 +852,8 @@
   }
 
   function collectDroppedFiles(dataTransfer) {
-    var items = Array.from((dataTransfer && dataTransfer.items) || []);
-    var files = Array.from((dataTransfer && dataTransfer.files) || []);
+    const items = Array.from((dataTransfer && dataTransfer.items) || []);
+    const files = Array.from((dataTransfer && dataTransfer.files) || []);
 
     if (!items.length) {
       return Promise.resolve(
@@ -860,7 +863,7 @@
       );
     }
 
-    var hasEntrySupport = items.some(function (item) {
+    const hasEntrySupport = items.some(function (item) {
       return (
         item.kind === "file" &&
         typeof item.webkitGetAsEntry === "function" &&
@@ -879,12 +882,12 @@
       );
     }
 
-    var tasks = items.map(function (item) {
+    const tasks = items.map(function (item) {
       if (item.kind !== "file" || typeof item.webkitGetAsEntry !== "function") {
         return Promise.resolve([]);
       }
 
-      var entry = item.webkitGetAsEntry();
+      const entry = item.webkitGetAsEntry();
       if (!entry) return Promise.resolve([]);
       return collectDroppedFilesFromEntry(entry, "");
     });
@@ -899,7 +902,7 @@
   function hasFileDragPayload(dataTransfer) {
     if (!dataTransfer) return false;
 
-    var items = Array.from(dataTransfer.items || []);
+    const items = Array.from(dataTransfer.items || []);
     if (
       items.some(function (item) {
         return item.kind === "file";
@@ -908,7 +911,7 @@
       return true;
     }
 
-    var types = Array.from(dataTransfer.types || []);
+    const types = Array.from(dataTransfer.types || []);
     if (
       types.some(function (type) {
         return String(type).toLowerCase() === "files";
@@ -937,10 +940,10 @@
   }
 
   function normalizeCurrentFolderPrefix(pathname) {
-    var path = typeof pathname === "string" ? pathname : "";
-    var marker = "/folder/";
-    var folderIndex = path.indexOf(marker);
-    var folderPath = "";
+    const path = typeof pathname === "string" ? pathname : "";
+    const marker = "/folder/";
+    const folderIndex = path.indexOf(marker);
+    let folderPath = "";
 
     if (folderIndex !== -1) {
       folderPath = path.slice(folderIndex + marker.length);
@@ -957,7 +960,7 @@
   }
 
   function applyCurrentFolderPrefix(relativePath) {
-    var normalizedRelativePath = String(relativePath || "")
+    const normalizedRelativePath = String(relativePath || "")
       .replace(/\\/g, "/")
       .replace(/^\/+/, "");
 
@@ -965,13 +968,13 @@
   }
 
   function buildUploadFormData(collectedFiles, options) {
-    var formData = new FormData();
-    var relativePaths = [];
-    var dryRun = !!(options && options.dryRun);
+    const formData = new FormData();
+    const relativePaths = [];
+    const dryRun = !!(options && options.dryRun);
 
     collectedFiles.forEach(function (entry, index) {
-      var field = "upload-" + index;
-      var relativePath = applyCurrentFolderPrefix(entry.relativePath);
+      const field = "upload-" + index;
+      const relativePath = applyCurrentFolderPrefix(entry.relativePath);
 
       formData.append(field, entry.file, entry.file.name);
       relativePaths.push({
@@ -998,13 +1001,13 @@
     if (!list || !items || !items.length) return;
 
     items.forEach(function (item) {
-      var li = document.createElement("li");
+      const li = document.createElement("li");
 
       if (mapFn) {
-        var mapped = mapFn(item, li);
+        const mapped = mapFn(item, li);
         if (typeof mapped === "string") li.textContent = mapped;
       } else {
-        var icon = document.createElement("span");
+        const icon = document.createElement("span");
         icon.className = "icon-file-check";
         li.appendChild(icon);
         li.appendChild(document.createTextNode(" " + item));
@@ -1015,14 +1018,14 @@
   }
 
   function renderUploadPreview(collectedFiles, preview) {
-    var overwritePaths = (preview && preview.overwrite) || [];
-    var overwriteSet = new Set(overwritePaths);
+    const overwritePaths = (preview && preview.overwrite) || [];
+    const overwriteSet = new Set(overwritePaths);
 
     renderList(uploadModalLists.queued, collectedFiles, function (entry, li) {
       li.textContent = entry.relativePath;
 
       if (overwriteSet.has(entry.relativePath)) {
-        var marker = document.createElement("span");
+        const marker = document.createElement("span");
         marker.className = "upload-preview-overwrite-marker";
         marker.textContent = "Will overwrite existing file";
         li.appendChild(document.createTextNode(" "));
@@ -1063,7 +1066,7 @@
   }
 
   function collectFailures(result) {
-    var failures = [];
+    const failures = [];
 
     ((result && result.results) || []).forEach(function (entry) {
       if (entry.skipped) {
@@ -1084,7 +1087,7 @@
     });
 
     ((result && result.rejected) || []).forEach(function (entry) {
-      var label = entry.relativePath || entry.filename || "(unknown file)";
+      const label = entry.relativePath || entry.filename || "(unknown file)";
       failures.push(label + " — rejected: " + (entry.reason || "unknown"));
     });
 
@@ -1105,7 +1108,7 @@
         closeUploadModal();
         refreshFolderContents();
         if (typeof window.showFolderToast === "function") {
-          var msg =
+          const msg =
             collectedFiles.length === 1
               ? collectedFiles[0].relativePath + " uploaded"
               : collectedFiles.length + " files uploaded";
@@ -1117,7 +1120,7 @@
   function uploadDroppedFiles(collectedFiles) {
     if (!collectedFiles.length) return Promise.resolve();
 
-    var normalizedEntries = collectedFiles.map(function (entry) {
+    const normalizedEntries = collectedFiles.map(function (entry) {
       return {
         file: entry.file,
         relativePath: entry.relativePath,
@@ -1133,7 +1136,7 @@
         return response.json();
       })
       .then(function (preview) {
-        var previewEntries = normalizedEntries.map(function (entry) {
+        const previewEntries = normalizedEntries.map(function (entry) {
           return {
             file: entry.file,
             relativePath: applyCurrentFolderPrefix(entry.relativePath),
@@ -1144,8 +1147,8 @@
         openUploadModal();
 
         return new Promise(function (resolve, reject) {
-          var finished = false;
-          var isSubmitting = false;
+          let finished = false;
+          let isSubmitting = false;
 
           function setModalActionButtonsDisabled(disabled) {
             if (
@@ -1175,17 +1178,17 @@
           function onClick(event) {
             if (isSubmitting) return;
 
-            var close = event.target.closest("[data-upload-modal-close]");
+            const close = event.target.closest("[data-upload-modal-close]");
             if (close) {
               closeUploadModal();
               finish(resolve);
               return;
             }
 
-            var button = event.target.closest("[data-upload-action]");
+            const button = event.target.closest("[data-upload-action]");
             if (!button) return;
 
-            var action = button.getAttribute("data-upload-action");
+            const action = button.getAttribute("data-upload-action");
             if (action === "cancel") {
               closeUploadModal();
               finish(resolve);
@@ -1219,7 +1222,7 @@
       });
   }
 
-  var dragDepth = 0;
+  let dragDepth = 0;
 
   function resetDropState() {
     dragDepth = 0;

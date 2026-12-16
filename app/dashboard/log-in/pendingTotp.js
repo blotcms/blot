@@ -1,10 +1,10 @@
 // Someone has given the right password (or used a one-time link) for an
 // account with two-factor authentication, but not yet a code. The session
 // remembers who, and where to go afterwards, for ten minutes.
-var TTL_MS = 10 * 60 * 1000;
+const TTL_MS = 10 * 60 * 1000;
 
-var regenerateSession = require("dashboard/util/regenerate-session");
-var KEEP = require("./authenticate").KEEP;
+const regenerateSession = require("dashboard/util/regenerate-session");
+const KEEP = require("./authenticate").KEEP;
 
 module.exports = {
   set: async function (req, uid, then) {
@@ -17,7 +17,7 @@ module.exports = {
   },
 
   get: function (req) {
-    var pending = req.session && req.session.pendingTotp;
+    const pending = req.session && req.session.pendingTotp;
 
     if (!pending) return null;
 

@@ -1,21 +1,21 @@
-var from = process.argv[2];
-var to = process.argv[3];
+const from = process.argv[2];
+const to = process.argv[3];
 
-var get = require("../get/user");
+const get = require("../get/user");
 
-var User = require("models/user");
+const User = require("models/user");
 
 console.log(from);
 console.log(to);
 
 async function main() {
-  var { user: oldUser } = await get(from);
-  var { user: newUser } = await get(to);
+  const { user: oldUser } = await get(from);
+  const { user: newUser } = await get(to);
 
-  var customerID = oldUser.subscription.customer;
+  const customerID = oldUser.subscription.customer;
 
-  var newSubscription = { subscription: oldUser.subscription };
-  var oldSubscription = {
+  const newSubscription = { subscription: oldUser.subscription };
+  const oldSubscription = {
     subscription: newUser.subscription,
   };
 

@@ -1,11 +1,11 @@
 describe("update", function () {
-  var { promisify } = require("util");
-  var sync = require("../index");
-  var storage = require("storage/folder");
+  const { promisify } = require("util");
+  const sync = require("../index");
+  const storage = require("storage/folder");
 
-  var redis = require("models/client");
-  var entryKey = require("models/entry/key").entry;
-  var titlify = require("build/prepare/titlify");
+  const redis = require("models/client");
+  const entryKey = require("models/entry/key").entry;
+  const titlify = require("build/prepare/titlify");
 
   // Each spec runs two to four syncs, about a quarter of a second in all, and
   // "detects a large number of renamed files" builds 20 entries in 2 seconds.
@@ -17,11 +17,11 @@ describe("update", function () {
   global.test.timeout(30 * 1000);
 
   it("detects a renamed file across multiple syncs", function (done) {
-    var path = this.fake.path(".txt");
-    var newPath = this.fake.path(".txt");
-    var content = this.fake.file();
+    const path = this.fake.path(".txt");
+    const newPath = this.fake.path(".txt");
+    const content = this.fake.file();
 
-    var ctx = this;
+    const ctx = this;
 
     ctx.writeAndSync(path, content, function (err) {
       if (err) return done.fail(err);
@@ -36,16 +36,16 @@ describe("update", function () {
   });
 
   it("ignores a renamed file if it is empty", function (done) {
-    var path = this.fake.path(".txt");
-    var newPath = this.fake.path(".txt");
-    var content = "";
+    const path = this.fake.path(".txt");
+    let newPath = this.fake.path(".txt");
+    const content = "";
 
     // An empty file is paired with a deleted one by title, which comes
     // from its name: a file moved to another folder under the same name
     // is a rename. Two fake paths share a name about once in 500 runs.
     while (titlify(newPath) === titlify(path)) newPath = this.fake.path(".txt");
 
-    var ctx = this;
+    const ctx = this;
 
     ctx.writeAndSync(path, content, function (err) {
       if (err) return done.fail(err);
@@ -72,11 +72,11 @@ describe("update", function () {
   });
 
   it("does not reset the created date for published drafts", function (done) {
-    var path = "/Drafts/Example.txt";
-    var newPath = "/Example.txt";
-    var content = "Hello, world";
+    const path = "/Drafts/Example.txt";
+    const newPath = "/Example.txt";
+    const content = "Hello, world";
 
-    var ctx = this;
+    const ctx = this;
 
     ctx.writeAndSync(path, content, function (err) {
       if (err) return done.fail(err);
@@ -103,13 +103,13 @@ describe("update", function () {
   });
 
   it("detects a large number of renamed files", async function () {
-    var items = [];
-    var ctx = this;
-    var usedPaths = new Set();
-    var checkRename = promisify(ctx.checkRename);
+    const items = [];
+    const ctx = this;
+    const usedPaths = new Set();
+    const checkRename = promisify(ctx.checkRename);
 
     function uniquePath(ext) {
-      var path;
+      let path;
 
       do {
         path = ctx.fake.path(ext);
@@ -121,7 +121,7 @@ describe("update", function () {
     }
 
     // Create 100 fake files
-    for (var i = 0; i < 10; i++)
+    for (let i = 0; i < 10; i++)
       items.push({
         oldPath: uniquePath(".txt"),
         newPath: uniquePath(".txt"),
@@ -152,22 +152,22 @@ describe("update", function () {
   });
 
   it("skips missing deleted-entry records while detecting renames", async function () {
-    var ctx = this;
-    var blogID = ctx.blog.id;
-    var writeAndSync = promisify(ctx.writeAndSync);
-    var checkEntry = promisify(ctx.checkEntry);
-    var checkRename = promisify(ctx.checkRename);
+    const ctx = this;
+    const blogID = ctx.blog.id;
+    const writeAndSync = promisify(ctx.writeAndSync);
+    const checkEntry = promisify(ctx.checkEntry);
+    const checkRename = promisify(ctx.checkRename);
 
-    var path = ctx.fake.path(".txt");
-    var newPath = ctx.fake.path(".txt");
-    var ghostPath = ctx.fake.path(".txt");
-    var ghostNewPath = ctx.fake.path(".txt");
+    const path = ctx.fake.path(".txt");
+    const newPath = ctx.fake.path(".txt");
+    const ghostPath = ctx.fake.path(".txt");
+    const ghostNewPath = ctx.fake.path(".txt");
 
     // Unique titles avoid a permalink collision between these two entries,
     // which would otherwise get a "-2" suffix and break checkRename's
     // exact permalink-reuse assertion.
-    var content = ctx.fake.file({ title: ctx.fake.random.uuid() });
-    var ghostContent = ctx.fake.file({ title: ctx.fake.random.uuid() });
+    const content = ctx.fake.file({ title: ctx.fake.random.uuid() });
+    const ghostContent = ctx.fake.file({ title: ctx.fake.random.uuid() });
 
     await writeAndSync(path, content);
     await writeAndSync(newPath, content);
@@ -181,36 +181,36 @@ describe("update", function () {
       await storage.remove(blogID, ghostPath);
       await folder.update(ghostPath);
 
-      var ghostEntry = await checkEntry({ path: ghostPath, deleted: true });
+      const ghostEntry = await checkEntry({ path: ghostPath, deleted: true });
 
       await redis.del(entryKey(blogID, ghostPath));
 
-      var deletedListKey = "blog:" + blogID + ":deleted";
-      var score = await redis.zScore(deletedListKey, ghostEntry.id);
+      const deletedListKey = "blog:" + blogID + ":deleted";
+      const score = await redis.zScore(deletedListKey, ghostEntry.id);
       expect(score).not.toBeNull();
     });
 
     await checkRename(path, newPath);
 
-    var ignored = await checkEntry({ path: ghostPath, ignored: true });
+    const ignored = await checkEntry({ path: ghostPath, ignored: true });
     expect(ignored).toBeFalsy();
 
     await checkEntry({ path: ghostNewPath, deleted: false });
   });
 
   it("carries the same-day creation time through a rename when metadata specifies a date-only value", function (testDone) {
-    var moment = require("moment");
-    var path = this.fake.path(".txt");
-    var newPath = this.fake.path(".txt");
+    const moment = require("moment");
+    const path = this.fake.path(".txt");
+    const newPath = this.fake.path(".txt");
     // Date-only metadata matching today has no time-of-day. The file is
     // about to be created and immediately renamed, both within today, so
     // once the rename is detected the resulting entry's dateStamp should
     // pick up the entry's real creation time rather than staying at
     // midnight (see build/prepare/dateStamp and sync/renames.js).
-    var dateOnly = moment.utc().format("M/D/YYYY");
-    var content = "Date: " + dateOnly + "\n\n" + this.fake.file();
-    var ctx = this;
-    var blogID = this.blog.id;
+    const dateOnly = moment.utc().format("M/D/YYYY");
+    const content = "Date: " + dateOnly + "\n\n" + this.fake.file();
+    const ctx = this;
+    const blogID = this.blog.id;
 
     sync(blogID, async function (folder) {
       await storage.write(blogID, path, content);
@@ -232,11 +232,11 @@ describe("update", function () {
   });
 
   it("detects a renamed file", function (testDone) {
-    var path = this.fake.path(".txt");
-    var newPath = this.fake.path(".txt");
-    var content = this.fake.file();
-    var checkRename = this.checkRename;
-    var blogID = this.blog.id;
+    const path = this.fake.path(".txt");
+    const newPath = this.fake.path(".txt");
+    const content = this.fake.file();
+    const checkRename = this.checkRename;
+    const blogID = this.blog.id;
 
     sync(blogID, async function (folder) {
       await storage.write(blogID, path, content);
@@ -250,18 +250,18 @@ describe("update", function () {
   });
 
   describe("in a long sync", function () {
-    var renames = require("../renames");
-    var Entry = require("models/entry");
-    var MINUTE = 60 * 1000;
+    const renames = require("../renames");
+    const Entry = require("models/entry");
+    const MINUTE = 60 * 1000;
 
     // Writes entries as a sync that began minutes ago would have left them:
     // each old path deleted and each new path created, all older than the
     // 30 second window
     async function leave(blogID, moves) {
-      var then = Date.now() - 5 * MINUTE;
+      const then = Date.now() - 5 * MINUTE;
 
-      for (var move of moves) {
-        var base = {
+      for (const move of moves) {
+        const base = {
           url: "",
           permalink: "",
           title: move.title,
@@ -321,8 +321,8 @@ describe("update", function () {
     }
 
     it("pairs moves made long before the sync ended", async function () {
-      var blogID = this.blog.id;
-      var moves = [1, 2, 3].map(function (n) {
+      const blogID = this.blog.id;
+      const moves = [1, 2, 3].map(function (n) {
         return {
           oldPath: "/old-" + n + ".txt",
           newPath: "/new-" + n + ".txt",
@@ -334,14 +334,14 @@ describe("update", function () {
       await leave(blogID, moves);
       await renames(blogID, { startedAt: Date.now() - 10 * MINUTE });
 
-      for (var move of moves) {
-        var entry = await Entry.get(blogID, move.newPath);
+      for (const move of moves) {
+        const entry = await Entry.get(blogID, move.newPath);
         expect(entry.guid).toBe("guid-" + move.oldPath);
       }
     });
 
     it("does not pair an unrelated file of the same size", async function () {
-      var blogID = this.blog.id;
+      const blogID = this.blog.id;
 
       await leave(blogID, [
         {
@@ -354,7 +354,7 @@ describe("update", function () {
       await Entry.set(blogID, "/different.txt", { title: "Another title" });
       await renames(blogID, { startedAt: Date.now() - 10 * MINUTE });
 
-      var entry = await Entry.get(blogID, "/different.txt");
+      const entry = await Entry.get(blogID, "/different.txt");
       expect(entry.guid).toBe("guid-/different.txt");
     });
   });
@@ -369,8 +369,8 @@ describe("update", function () {
 
   // helper functions
   beforeEach(function () {
-    var blog = this.blog;
-    var checkEntry = global.test.CheckEntry(blog.id);
+    const blog = this.blog;
+    const checkEntry = global.test.CheckEntry(blog.id);
     this.checkEntry = checkEntry;
 
     this.checkRename = function (oldPath, newPath, callback) {

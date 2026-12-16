@@ -1,19 +1,19 @@
-var crypto = require("crypto");
-var hashFile = require("helper/transformer/hash");
-var THUMBNAILS = require("./config").THUMBNAILS;
-var Transform = require("./transform");
-var TransformGIF = require("./transform-gif");
-var join = require("path").join;
-var assets = require("storage/assets");
-var extname = require("path").extname;
+const crypto = require("crypto");
+const hashFile = require("helper/transformer/hash");
+const THUMBNAILS = require("./config").THUMBNAILS;
+const Transform = require("./transform");
+const TransformGIF = require("./transform-gif");
+const join = require("path").join;
+const assets = require("storage/assets");
+const extname = require("path").extname;
 // The thumbnail job's jail has the same limit (proxy/unit/sandbox/jail.js)
-var TIMEOUT = 20 * 1000; // 20s
-var debug = require("debug")("blot:entry:build:thumbnail:create");
+const TIMEOUT = 20 * 1000; // 20s
+const debug = require("debug")("blot:entry:build:thumbnail:create");
 
 // Bump to give every thumbnail a new directory, and so a new URL, after a
 // change to how they're made that the sizes below don't show (quality, a
 // sharp upgrade): the CDN and browsers keep these files for a year.
-var VERSION = "1";
+const VERSION = "1";
 
 // An image's thumbnails live in a directory named for its bytes and how
 // they're made, so a build that makes them again (a second build of the same
@@ -21,7 +21,7 @@ var VERSION = "1";
 // writes the same files to the same place, rather than leaving another
 // directory behind.
 function directoryForHash(hash) {
-  var name = crypto
+  const name = crypto
     .createHash("sha256")
     .update(VERSION + "\n" + JSON.stringify(THUMBNAILS) + "\n")
     .update(hash)
@@ -38,7 +38,7 @@ async function directoryFor(path) {
 // Gives the thumbnails Transform wrote to outputDirectory their paths and
 // URLs, and commits the directory, once they are all in place
 async function publish(blogID, outputDirectory, thumbnails) {
-  for (var i in thumbnails) {
+  for (const i in thumbnails) {
     thumbnails[i].path = outputDirectory + "/" + thumbnails[i].name;
     thumbnails[i].url = assets.url(blogID, thumbnails[i].path);
   }
@@ -50,29 +50,29 @@ async function publish(blogID, outputDirectory, thumbnails) {
 
 // Thumbnails being made in this process, by blog and directory: a second build of the
 // same image waits for the first rather than writing the same files under it
-var making = new Map();
+const making = new Map();
 
 async function create(blogID, path) {
-  var timeout;
+  let timeout;
 
   // Rejects once TIMEOUT has passed. The work below isn't stopped, as before:
   // it carries on and its result is dropped.
-  var timedOut = new Promise(function (resolve, reject) {
+  const timedOut = new Promise(function (resolve, reject) {
     timeout = setTimeout(function () {
       debug(blogID, "Timeout reached");
-      var err = new Error("Timeout");
+      const err = new Error("Timeout");
       err.timedOut = true;
       reject(err);
     }, TIMEOUT);
   });
 
-  var work = (async function () {
-    var outputDirectory = await directoryFor(path);
-    var key = blogID + outputDirectory;
+  const work = (async function () {
+    const outputDirectory = await directoryFor(path);
+    const key = blogID + outputDirectory;
 
     if (making.has(key)) return making.get(key);
 
-    var made = make(outputDirectory);
+    const made = make(outputDirectory);
     making.set(key, made);
 
     try {
@@ -93,11 +93,11 @@ async function create(blogID, path) {
   }
 
   async function make(outputDirectory) {
-    var fullPathToOutputDirectory = assets.path(blogID, outputDirectory);
-    var extension = extname(path).toLowerCase();
+    const fullPathToOutputDirectory = assets.path(blogID, outputDirectory);
+    const extension = extname(path).toLowerCase();
 
-    var transform = extension === ".gif" ? TransformGIF : Transform;
-    var thumbnails;
+    const transform = extension === ".gif" ? TransformGIF : Transform;
+    let thumbnails;
 
     // The thumbnail job checks the image can be a thumbnail before it makes any
     debug(blogID, "Transforming", path);

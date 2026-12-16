@@ -1,6 +1,6 @@
-var fs = require("fs-extra");
-var os = require("os");
-var path = require("path");
+const fs = require("fs-extra");
+const os = require("os");
+const path = require("path");
 
 // Assets are staged outside the output tree. This keeps their directories from
 // influencing final path allocation before the entry itself is written. The

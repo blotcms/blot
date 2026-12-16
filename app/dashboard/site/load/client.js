@@ -1,4 +1,4 @@
-var clients = require("clients");
+const clients = require("clients");
 const config = require("config");
 
 module.exports = function (req, res, next) {

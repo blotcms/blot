@@ -72,7 +72,7 @@ async function render($, { blogID, path }) {
   });
 
   const wikilinks = $(".wikilink[data-wikilink-marker='1']");
-  let dependencies = [];
+  const dependencies = [];
   const titles = byTitle.titleIndex(blogID);
 
   // The links are resolved at once, as they always were, not one after another

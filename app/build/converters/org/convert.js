@@ -28,7 +28,7 @@ async function convert(blog, text) {
     time.end("pandoc");
   }
 
-  var result = output.html;
+  const result = output.html;
 
   const $ = cheerio.load(
     result,
@@ -54,7 +54,7 @@ async function convert(blog, text) {
     firstChild.remove();
   }
 
-  let combined =
+  const combined =
     (yaml ? ["---", yaml.trim(), "---"].join("\n") : "") + $.html();
 
   const parsed = extractMetadata(combined);

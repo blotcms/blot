@@ -403,7 +403,7 @@ client_routes.get("/:client/disconnect", async (req, res, next) => {
   next();
 });
 
-for (let client_name in clients) {
+for (const client_name in clients) {
   const client = clients[client_name];
 
   if (!client.dashboard_routes) continue;

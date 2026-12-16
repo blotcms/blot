@@ -119,7 +119,6 @@ describe("icloud macserver disconnect handling", function () {
     it("drops waiting jobs, lets the running job finish and rejects the dropped ones", async function () {
       const blogID = newBlogID();
       const limiter = limiters.getLimiterForBlogID(blogID);
-      let release;
       const ran = [];
 
       // fill every slot, so the next two wait
@@ -129,7 +128,7 @@ describe("icloud macserver disconnect handling", function () {
           () => new Promise((resolve) => releases.push(() => resolve("done")))
         )
       );
-      release = () => releases.forEach((fn) => fn());
+      const release = () => releases.forEach((fn) => fn());
       const waiting = [1, 2].map((n) =>
         limiter.schedule(async () => ran.push(n)).catch((error) => error)
       );

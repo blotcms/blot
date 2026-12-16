@@ -2,10 +2,10 @@
 // written with. Each one is just the git command line of the same name, run
 // with the client's own git wrapper (../../git.js), and returns a promise of
 // git's output. Any other command goes through raw(args).
-var Git = require("clients/git/git");
+const Git = require("clients/git/git");
 
 module.exports = function (directory) {
-  var git = Git(directory);
+  const git = Git(directory);
 
   // command is the start of the git command line; args are the arguments the
   // spec passed
@@ -13,7 +13,7 @@ module.exports = function (directory) {
     return git.raw(command.concat([].slice.call(args)));
   }
 
-  var commands = {
+  const commands = {
     // Specs were written to call this, so it stays; there is nothing to silence
     silent: function () {
       return commands;

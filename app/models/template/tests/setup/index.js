@@ -1,11 +1,11 @@
-var create = require("models/template/index").create;
-var getTemplateList = require("models/template/index").getTemplateList;
-var setView = require("models/template/index").setView;
-var dropView = require("models/template/index").dropView;
-var getViewByURL = require("models/template/index").getViewByURL;
-var build = require("build");
-var Entry = require("models/entry");
-var folder = require("storage/folder");
+const create = require("models/template/index").create;
+const getTemplateList = require("models/template/index").getTemplateList;
+const setView = require("models/template/index").setView;
+const dropView = require("models/template/index").dropView;
+const getViewByURL = require("models/template/index").getViewByURL;
+const build = require("build");
+const Entry = require("models/entry");
+const folder = require("storage/folder");
 
 module.exports = function setup(options) {
   options = options || {};
@@ -34,10 +34,10 @@ module.exports = function setup(options) {
   // Create a test template
   if (options.createTemplate) {
     beforeEach(async function () {
-      var test = this;
-      var name = "template";
+      const test = this;
+      const name = "template";
       await create(test.blog.id, name, {});
-      var templates = await getTemplateList(test.blog.id);
+      const templates = await getTemplateList(test.blog.id);
       test.template = templates.filter(function (template) {
         return template.name === name && template.owner === test.blog.id;
       })[0];
@@ -55,8 +55,8 @@ module.exports = function setup(options) {
   // Create a test view
   if (options.createView) {
     beforeEach(async function () {
-      var test = this;
-      var view = {
+      const test = this;
+      const view = {
         name: "index.html",
         url: "/index",
         content: "<h1>Index page</h1>",

@@ -1,8 +1,8 @@
 describe("sync while the data directory is read-only", function () {
-  var sync = require("../index");
-  var establishSyncLock = require("../establishSyncLock");
-  var lock = require("../lock");
-  var readOnly = require("helper/readOnly");
+  const sync = require("../index");
+  const establishSyncLock = require("../establishSyncLock");
+  const lock = require("../lock");
+  const readOnly = require("helper/readOnly");
 
   global.test.timeout(30 * 1000);
 
@@ -24,14 +24,14 @@ describe("sync while the data directory is read-only", function () {
   }
 
   it("waits without taking the folder lock, then completes once the freeze lifts", async function () {
-    var blog = this.blog;
-    var called = false;
-    var finishSync;
+    const blog = this.blog;
+    let called = false;
+    let finishSync;
 
     await readOnly.enable({ reason: "test", ttl: 100 });
 
-    var started = new Promise(function (resolve) {
-      var finished = sync(blog.id, function (folder) {
+    const started = new Promise(function (resolve) {
+      const finished = sync(blog.id, function (folder) {
         called = true;
         resolve({ folder: folder, finished: finished });
         return new Promise(function (resolve) {
@@ -47,7 +47,7 @@ describe("sync while the data directory is read-only", function () {
     expect((await lock.inspect(blog.id)).held).toBe(false);
 
     await readOnly.disable();
-    var result = await started;
+    const result = await started;
 
     expect(result.folder.update).toEqual(jasmine.any(Function));
     expect((await lock.inspect(blog.id)).held).toBe(true);
@@ -65,9 +65,9 @@ describe("sync while the data directory is read-only", function () {
   });
 
   it("lets a sync that already holds the lock finish while the freeze is on", async function () {
-    var blog = this.blog;
+    const blog = this.blog;
 
-    var held = await establishSyncLock(blog.id);
+    const held = await establishSyncLock(blog.id);
 
     await readOnly.enable({ reason: "test", ttl: 100 });
 

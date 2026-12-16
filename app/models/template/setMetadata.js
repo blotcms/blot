@@ -1,14 +1,14 @@
-var _ = require("lodash");
-var key = require("./key");
-var client = require("models/client");
-var getMetadata = require("./getMetadata");
-var serialize = require("./util/serialize");
-var metadataModel = require("./metadataModel");
-var ensure = require("helper/ensure");
-var injectLocals = require("./injectLocals");
-var updateCdnManifest = require("./util/updateCdnManifest");
-var cacheID = require("./util/cacheID");
-var serializeRedisHashValues = require("models/redisHashSerializer");
+const _ = require("lodash");
+const key = require("./key");
+const client = require("models/client");
+const getMetadata = require("./getMetadata");
+const serialize = require("./util/serialize");
+const metadataModel = require("./metadataModel");
+const ensure = require("helper/ensure");
+const injectLocals = require("./injectLocals");
+const updateCdnManifest = require("./util/updateCdnManifest");
+const cacheID = require("./util/cacheID");
+const serializeRedisHashValues = require("models/redisHashSerializer");
 
 // Resolves to whether anything changed. The template's CDN manifest is
 // updated afterwards, changed or not, unless options.skipManifest (for a
@@ -16,7 +16,7 @@ var serializeRedisHashValues = require("models/redisHashSerializer");
 module.exports = async function setMetadata(id, updates, options = {}) {
   ensure(id, "string").and(updates, "object");
 
-  var metadata;
+  let metadata;
 
   try {
     metadata = await getMetadata(id);
@@ -24,12 +24,12 @@ module.exports = async function setMetadata(id, updates, options = {}) {
     if (err.code !== "ENOENT") throw err;
   }
 
-  var changes;
+  let changes;
   metadata = metadata || {};
 
   // By value: readFromFolder passes a fresh errors object on every sync,
   // which by identity would always count as a change and purge the blog
-  for (var i in updates) {
+  for (const i in updates) {
     if (!_.isEqual(metadata[i], updates[i])) changes = true;
     metadata[i] = updates[i];
   }
@@ -45,7 +45,7 @@ module.exports = async function setMetadata(id, updates, options = {}) {
     console.log("error injecting locals:", e);
   }
 
-  var owner = metadata.owner;
+  const owner = metadata.owner;
 
   // Never write back the cacheID read above: a setView between that read
   // and this write may have replaced it, and restoring the old one would

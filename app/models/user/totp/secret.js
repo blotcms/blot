@@ -1,5 +1,5 @@
-var crypto = require("crypto");
-var config = require("config");
+const crypto = require("crypto");
+const config = require("config");
 
 // The authenticator secret is stored encrypted (AES-256-GCM) and backup
 // codes as HMACs, both with a key derived from BLOT_TOTP_ENCRYPTION_SECRET.
@@ -7,14 +7,14 @@ var config = require("config");
 //
 // Each ciphertext starts with a version byte, so a future change of key can
 // read old secrets with the old key and rewrite them.
-var VERSION = 1;
+const VERSION = 1;
 
-var key;
+let key;
 
 function getKey() {
   if (key) return key;
 
-  var base = config.security.totp_secret;
+  let base = config.security.totp_secret;
 
   if (!base) {
     // A key that changed between processes or restarts would stop every
@@ -31,9 +31,9 @@ function getKey() {
 }
 
 function encrypt(plaintext) {
-  var iv = crypto.randomBytes(12);
-  var cipher = crypto.createCipheriv("aes-256-gcm", getKey(), iv);
-  var encrypted = Buffer.concat([
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getKey(), iv);
+  const encrypted = Buffer.concat([
     cipher.update(plaintext, "utf8"),
     cipher.final(),
   ]);
@@ -47,12 +47,12 @@ function encrypt(plaintext) {
 }
 
 function decrypt(ciphertext) {
-  var buffer = Buffer.from(ciphertext, "base64");
+  const buffer = Buffer.from(ciphertext, "base64");
 
   if (buffer[0] !== VERSION)
     throw new Error("Unknown two-factor secret version: " + buffer[0]);
 
-  var decipher = crypto.createDecipheriv(
+  const decipher = crypto.createDecipheriv(
     "aes-256-gcm",
     getKey(),
     buffer.subarray(1, 13)

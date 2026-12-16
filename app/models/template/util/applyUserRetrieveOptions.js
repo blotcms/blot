@@ -1,6 +1,6 @@
-var extend = require("helper/extend");
-var type = require("helper/type");
-var parseTemplate = require("../parseTemplate");
+const extend = require("helper/extend");
+const type = require("helper/type");
+const parseTemplate = require("../parseTemplate");
 
 // The parser is the source of truth for retrieve locals it can see in a view's
 // content. This folds back the two things the parser can't derive from content
@@ -16,14 +16,14 @@ var parseTemplate = require("../parseTemplate");
 // compare a view's stored retrieve against a fresh run of this to decide
 // whether a rewrite is needed.
 
-var USER_RETRIEVE_KEYS = ["includeDraft", "filters"];
+const USER_RETRIEVE_KEYS = ["includeDraft", "filters"];
 
 module.exports = function applyUserRetrieveOptions(
   parsedRetrieve,
   requestedRetrieve,
   existingRetrieve
 ) {
-  var result = {};
+  const result = {};
 
   extend(result).and(parsedRetrieve || {});
 
@@ -32,7 +32,7 @@ module.exports = function applyUserRetrieveOptions(
     Object.keys(source).forEach(function (key) {
       if (!parseTemplate.isSystemRetrieveLocal(key)) return;
 
-      var sourceVal = source[key];
+      const sourceVal = source[key];
 
       if (result[key] === undefined) {
         result[key] = sourceVal;
@@ -69,7 +69,7 @@ module.exports = function applyUserRetrieveOptions(
   }
 
   USER_RETRIEVE_KEYS.forEach(function (key) {
-    var value;
+    let value;
 
     if (requestedRetrieve && requestedRetrieve[key] !== undefined) {
       value = requestedRetrieve[key];

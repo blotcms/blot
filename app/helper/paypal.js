@@ -1,19 +1,19 @@
-var config = require("config");
+const config = require("config");
 
-var TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 15000;
 
 // Calls PayPal's REST API with the app's credentials. Resolves to
 // { status, body } with body parsed when PayPal sent JSON; rejects only when
 // PayPal can't be reached, so callers decide what each status means. headers
 // adds to the usual ones, as PayPal-Request-Id for an idempotent call.
 async function request(method, path, body, headers) {
-  var controller = new AbortController();
-  var timer = setTimeout(function () {
+  const controller = new AbortController();
+  const timer = setTimeout(function () {
     controller.abort();
   }, TIMEOUT_MS);
 
   try {
-    var response = await fetch(config.paypal.api_base + path, {
+    const response = await fetch(config.paypal.api_base + path, {
       method: method,
       signal: controller.signal,
       headers: Object.assign(
@@ -31,8 +31,8 @@ async function request(method, path, body, headers) {
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    var text = await response.text();
-    var parsed = null;
+    const text = await response.text();
+    let parsed = null;
 
     try {
       parsed = text ? JSON.parse(text) : null;
@@ -48,7 +48,7 @@ async function request(method, path, body, headers) {
 
 // PayPal leaves last_failed_payment out of a subscription unless asked, and
 // the overdue rules need it (models/user/subscriptionLifecycle)
-var LOOKUP_QUERY = "?fields=last_failed_payment";
+const LOOKUP_QUERY = "?fields=last_failed_payment";
 
 // A subscription's path, or with action one of its endpoints. The
 // subscription itself is looked up with LOOKUP_QUERY.

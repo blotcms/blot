@@ -1,19 +1,19 @@
-var debug = require("debug")("blot:build:multiple");
-var path = require("path");
-var folder = require("storage/folder");
-var ensure = require("helper/ensure");
-var pathNormalizer = require("helper/pathNormalizer");
-var Single = require("./single");
-var enabledConverters = require("./converters/enabled");
-var titlecase = require("helper/titlecase");
-var cheerio = require("cheerio");
+const debug = require("debug")("blot:build:multiple");
+const path = require("path");
+const folder = require("storage/folder");
+const ensure = require("helper/ensure");
+const pathNormalizer = require("helper/pathNormalizer");
+const Single = require("./single");
+const enabledConverters = require("./converters/enabled");
+const titlecase = require("helper/titlecase");
+const cheerio = require("cheerio");
 
 // Mirrors the traversal in prepare/title.js exactly: preferred tag order and
 // the "first three nodes at each nesting level" limit.
-var TITLE_TAG_ORDER = ["h4", "h3", "h2", "h1"];
-var TITLE_MAX_DEPTH = 3;
+const TITLE_TAG_ORDER = ["h4", "h3", "h2", "h1"];
+const TITLE_MAX_DEPTH = 3;
 
-var MAX_MULTI_FILES = 50;
+const MAX_MULTI_FILES = 50;
 
 // Resolves to [html, metadata, stat, dependencies, extras].
 async function buildMultiple(blog, info) {
@@ -30,14 +30,14 @@ async function buildMultiple(blog, info) {
   // A folder like "/article.md+" strips to "/article.md", which can also be a
   // real sibling file with its own entry. Refuse to aggregate in that case so
   // the two identities don't overwrite each other depending on sync order.
-  var entryStat;
+  let entryStat;
 
   try {
     entryStat = await folder.stat(blog.id, entryPath);
   } catch (statErr) {}
 
   if (entryStat && !entryStat.isDirectory) {
-    var collisionError = new Error(
+    const collisionError = new Error(
       "Folder post path collides with a file: " + entryPath
     );
     collisionError.code = "PLUS_PATH_COLLISION";
@@ -47,7 +47,7 @@ async function buildMultiple(blog, info) {
   const files = await collectConvertibleFiles(blog, folderPath);
 
   if (!files.length) {
-    var emptyError = new Error(
+    const emptyError = new Error(
       "No convertible files inside multi folder: " + folderPath
     );
     emptyError.code = "EMPTY";
@@ -82,10 +82,10 @@ async function buildMultiple(blog, info) {
     });
   }
 
-  var combinedMetadata = {};
-  var combinedDependencies = [];
-  var combinedExtras = {};
-  var combinedStat = {
+  let combinedMetadata = {};
+  let combinedDependencies = [];
+  let combinedExtras = {};
+  const combinedStat = {
     size: 0,
     mtime: 0,
   };
@@ -109,7 +109,7 @@ async function buildMultiple(blog, info) {
 
   combinedDependencies = Array.from(new Set(combinedDependencies));
 
-  var stat = {
+  const stat = {
     size: combinedStat.size,
   };
 
@@ -117,11 +117,11 @@ async function buildMultiple(blog, info) {
 
   if (!stat.mtime) stat.mtime = new Date();
 
-  var metadata = Object.assign({}, combinedMetadata, {
+  const metadata = Object.assign({}, combinedMetadata, {
     _sourcePaths: files,
   });
 
-  var html = renderHtmlSections(results, folderPath, combinedMetadata);
+  const html = renderHtmlSections(results, folderPath, combinedMetadata);
 
   debug(
     "Blog:",
@@ -192,7 +192,7 @@ async function collectConvertibleFiles(blog, folderPath) {
 }
 
 function createTooManyFilesError(folderPath) {
-  var err = new Error(
+  const err = new Error(
     "Multi-folder contains more than " + MAX_MULTI_FILES + " convertible files"
   );
   err.code = "TOO_MANY_FILES";
@@ -202,14 +202,14 @@ function createTooManyFilesError(folderPath) {
 }
 
 function renderHtmlSections(results, folderPath, metadata) {
-  var sections = results.map(function (result, index) {
-    var attributes = [
+  const sections = results.map(function (result, index) {
+    const attributes = [
       'class="multi-file-entry"',
       'data-file="' + escapeAttribute(result.path) + '"',
       'data-index="' + index + '"',
     ];
 
-    var extension = path.extname(result.path).slice(1);
+    const extension = path.extname(result.path).slice(1);
 
     if (extension) {
       attributes.push(
@@ -217,7 +217,7 @@ function renderHtmlSections(results, folderPath, metadata) {
       );
     }
 
-    var innerHtml = result.html || "";
+    const innerHtml = result.html || "";
 
     return (
       "\n  <section " +
@@ -228,8 +228,8 @@ function renderHtmlSections(results, folderPath, metadata) {
     );
   });
 
-  var combinedHtml = sections.join("");
-  var headerHtml = deriveHeading(
+  const combinedHtml = sections.join("");
+  const headerHtml = deriveHeading(
     folderPath,
     combinedHtml,
     metadataTitle(metadata)
@@ -256,7 +256,7 @@ function deriveHeading(folderPath, combinedHtml, explicitTitle) {
 
   // Prefer an explicit `Title:` from the merged metadata so the injected
   // heading matches entry.title; fall back to the folder name.
-  var title = explicitTitle || deriveTitleFromFolder(folderPath);
+  const title = explicitTitle || deriveTitleFromFolder(folderPath);
 
   if (!title) return "";
 
@@ -270,13 +270,13 @@ function deriveHeading(folderPath, combinedHtml, explicitTitle) {
 // three nodes within an early one - is not "reachable" and must not suppress
 // the generated heading.
 function hasReachableH1(combinedHtml) {
-  var $ = cheerio.load(
+  const $ = cheerio.load(
     String(combinedHtml || ""),
     { decodeEntities: false, withDomLvl1: false },
     false
   );
 
-  var titleNode = null;
+  let titleNode = null;
 
   function bestTag(first, second) {
     if (!first || !first.name) return second;
@@ -306,13 +306,13 @@ function hasReachableH1(combinedHtml) {
 function metadataTitle(metadata) {
   if (!metadata) return "";
 
-  var key = Object.keys(metadata).filter(function (candidate) {
+  const key = Object.keys(metadata).filter(function (candidate) {
     return String(candidate).toLowerCase() === "title";
   })[0];
 
   if (!key) return "";
 
-  var value = metadata[key];
+  const value = metadata[key];
 
   return typeof value === "string" ? value.trim() : "";
 }
@@ -320,21 +320,21 @@ function metadataTitle(metadata) {
 function deriveTitleFromFolder(folderPath) {
   if (!folderPath) return "";
 
-  var base = path.basename(folderPath);
+  const base = path.basename(folderPath);
 
   if (!base) return "";
 
-  var withoutSuffix = base.replace(/\+$/, "");
+  const withoutSuffix = base.replace(/\+$/, "");
 
   if (!withoutSuffix) return "";
 
-  var decoded = withoutSuffix;
+  let decoded = withoutSuffix;
 
   try {
     decoded = decodeURIComponent(withoutSuffix);
   } catch (error) {}
 
-  var spaced = decoded.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  const spaced = decoded.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
 
   if (!spaced) return "";
 
@@ -373,21 +373,21 @@ function mergeMetadata(target, source) {
   target = target || {};
   source = source || {};
 
-  var result = {};
+  const result = {};
 
   Object.keys(target).forEach(function (key) {
     result[key] = cloneValue(target[key]);
   });
 
   Object.keys(source).forEach(function (rawKey) {
-    var incoming = source[rawKey];
+    const incoming = source[rawKey];
 
     // Resolve every repeated key case-insensitively ("Title" vs "title",
     // "Tags" vs "tags") so both spellings merge into one key instead of
     // surviving as two - otherwise a later file's `title` cannot override an
     // earlier file's `Title` the way the documented merge order promises.
-    var key = rawKey;
-    var existingKey = Object.keys(result).filter(function (candidate) {
+    let key = rawKey;
+    const existingKey = Object.keys(result).filter(function (candidate) {
       return candidate.toLowerCase() === String(rawKey).toLowerCase();
     })[0];
     if (existingKey) key = existingKey;
@@ -442,15 +442,15 @@ function isTagValue(value) {
 }
 
 function mergeTagValues(existing, incoming) {
-  var seen = new Set();
-  var merged = [];
+  const seen = new Set();
+  const merged = [];
 
   toTagList(existing)
     .concat(toTagList(incoming))
     .forEach(function (tag) {
-      var trimmed = String(tag).trim();
+      const trimmed = String(tag).trim();
       if (!trimmed) return;
-      var dedupeKey = trimmed.toLowerCase();
+      const dedupeKey = trimmed.toLowerCase();
       if (seen.has(dedupeKey)) return;
       seen.add(dedupeKey);
       merged.push(trimmed);
@@ -483,7 +483,7 @@ function escapeHtml(value) {
 function cloneValue(value) {
   if (Array.isArray(value)) return value.slice();
   if (isPlainObject(value)) {
-    var cloned = {};
+    const cloned = {};
     Object.keys(value).forEach(function (key) {
       cloned[key] = cloneValue(value[key]);
     });

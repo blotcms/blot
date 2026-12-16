@@ -1,10 +1,10 @@
-var Express = require("express");
-var prettyDate = require("helper/prettyDate");
-var prettyPrice = require("helper/prettyPrice");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var deletionDates = require("models/user/deletionDates");
-var paypalCapture = require("models/user/paypalCapture");
-var paypalOverdue = require("models/user/paypalOverdue");
+const Express = require("express");
+const prettyDate = require("helper/prettyDate");
+const prettyPrice = require("helper/prettyPrice");
+const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const deletionDates = require("models/user/deletionDates");
+const paypalCapture = require("models/user/paypalCapture");
+const paypalOverdue = require("models/user/paypalOverdue");
 
 // The overdue payment page for a PayPal customer behind on payments. Blot
 // can only take the payment PayPal owes it through PayPal's capture API,
@@ -13,9 +13,9 @@ var paypalOverdue = require("models/user/paypalOverdue");
 // the customer's PayPal account, and the subscription reactivated
 // (models/user/paypalCapture). Once PayPal shows the balance paid,
 // updateSubscription reopens the account (dashboard/webhooks/paypal_webhook).
-var PayPal = new Express.Router();
+const PayPal = new Express.Router();
 
-var PAGE = "/sites/account/pay-subscription";
+const PAGE = "/sites/account/pay-subscription";
 
 function webhook() {
   // Required here: the webhook module loads models this router's parent
@@ -34,20 +34,20 @@ function applies(req) {
 function present(money) {
   if (!money || !money.currency_code) return null;
 
-  var value = parseFloat(money.value);
+  const value = parseFloat(money.value);
   if (!(value > 0)) return null;
 
-  var currency = money.currency_code.toLowerCase();
-  var places = currency === "jpy" ? 0 : 2;
+  const currency = money.currency_code.toLowerCase();
+  const places = currency === "jpy" ? 0 : 2;
 
   return prettyPrice(Math.round(value * Math.pow(10, places)), currency);
 }
 
-var GOOD_STANDING = "Thank you, your account is in good standing!";
+const GOOD_STANDING = "Thank you, your account is in good standing!";
 
 // What the customer is told after each outcome of paypalCapture.pay, as
 // [page, message, isError]
-var OUTCOMES = {
+const OUTCOMES = {
   current: ["/sites", GOOD_STANDING, false],
   "no-balance": [
     PAGE,
@@ -84,8 +84,8 @@ var OUTCOMES = {
 PayPal.get("/", async function (req, res, next) {
   if (!applies(req)) return next();
 
-  var id = req.user.paypal.id;
-  var paypal;
+  const id = req.user.paypal.id;
+  let paypal;
 
   try {
     // Saves PayPal's latest view, reopening the account if it is paid
@@ -95,7 +95,7 @@ PayPal.get("/", async function (req, res, next) {
     paypal = req.user.paypal;
   }
 
-  var startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
+  let startedAt = subscriptionLifecycle.paypalOverdueStartedAtMs(paypal);
 
   if (!startedAt) return res.message("/sites", GOOD_STANDING);
 
@@ -114,11 +114,11 @@ PayPal.get("/", async function (req, res, next) {
     return next(err);
   }
 
-  var billing = paypal.billing_info || {};
-  var failed = billing.last_failed_payment || {};
-  var status = String(paypal.status).toUpperCase();
+  const billing = paypal.billing_info || {};
+  const failed = billing.last_failed_payment || {};
+  const status = String(paypal.status).toUpperCase();
 
-  var dates;
+  let dates;
 
   try {
     // The date a deletion warning gave, once the customer has had one
@@ -145,8 +145,8 @@ PayPal.get("/", async function (req, res, next) {
 PayPal.post("/", async function (req, res, next) {
   if (!applies(req)) return next();
 
-  var id = req.user.paypal.id;
-  var result;
+  const id = req.user.paypal.id;
+  let result;
 
   try {
     result = await paypalCapture.pay(req.user);
@@ -154,7 +154,7 @@ PayPal.post("/", async function (req, res, next) {
     return next(err);
   }
 
-  var paypal = null;
+  let paypal = null;
 
   if (result.outcome !== "busy") {
     try {
@@ -174,7 +174,7 @@ PayPal.post("/", async function (req, res, next) {
     );
   }
 
-  var shown = OUTCOMES[result.outcome];
+  const shown = OUTCOMES[result.outcome];
 
   if (!shown) return next(new Error("Unknown outcome " + result.outcome));
 

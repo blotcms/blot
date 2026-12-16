@@ -7,21 +7,21 @@ function initCodeCopyButtons(root) {
   if (!root) root = document;
 
   root.querySelectorAll("pre > code.hljs").forEach(function (code) {
-    var pre = code.parentElement;
+    const pre = code.parentElement;
     if (!pre) return;
 
     // Skip if this pre is already inside a unified code block
     if (pre.closest(".code-block")) return;
 
-    var container = document.createElement("div");
+    const container = document.createElement("div");
     container.className = "code-block";
 
-    var toolbar = document.createElement("div");
+    const toolbar = document.createElement("div");
     toolbar.className = "code-block-toolbar";
 
-    var file = pre.getAttribute("data-file");
+    const file = pre.getAttribute("data-file");
     if (file) {
-      var label = document.createElement("span");
+      const label = document.createElement("span");
       label.className = "code-block-label";
       label.innerHTML = '<span class="icon-file"></span> ' + file;
       toolbar.appendChild(label);
@@ -29,13 +29,13 @@ function initCodeCopyButtons(root) {
       toolbar.classList.add("code-block-toolbar--single");
     }
 
-    var copy = document.createElement("button");
+    const copy = document.createElement("button");
     copy.type = "button";
     copy.innerHTML = '<span class="icon-copy"></span> Copy';
     copy.classList.add("copy");
     copy.setAttribute("data-copy", code.textContent);
 
-    var pane = document.createElement("div");
+    const pane = document.createElement("div");
     pane.className = "code-block-wrapper active";
 
     toolbar.appendChild(copy);

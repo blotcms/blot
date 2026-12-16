@@ -33,7 +33,7 @@ function isAcronym(word) {
 
 // typeset rebuilds this list, encoding each item, for every word
 const IGNORE = (function () {
-  let ignore = "{}()-‘’[]!#$*&;:,.“”″′‘’\"'"
+  const ignore = "{}()-‘’[]!#$*&;:,.“”″′‘’\"'"
     .split("")
     .concat(["&quot;", "'s", "’s", "&#39;s"]);
   const encodedIgnore = ignore.slice(0);

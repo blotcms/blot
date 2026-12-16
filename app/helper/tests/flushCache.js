@@ -430,9 +430,8 @@ describe("flushCache", function () {
     it("records hosts as pending before purging them", async function () {
       const pending = memoryPending();
       const seen = [];
-      let proxy;
 
-      proxy = startProxy((req, res) => {
+      const proxy = startProxy((req, res) => {
         seen.push(Object.keys(pending.store[proxy.url] || {}));
         res.send("ok");
       });
@@ -579,14 +578,13 @@ describe("flushCache", function () {
 
     it("records a failed purge again even if its record was removed", async function () {
       const pending = memoryPending();
-      let proxyURL;
 
       const proxy = startProxy((req, res) => {
         // another purge's success clears the record while this one fails
         delete pending.store[proxyURL]["a.example"];
         res.status(500).send("error");
       });
-      proxyURL = proxy.url;
+      const proxyURL = proxy.url;
 
       const flush = flushCache({
         reverse_proxies: [proxyURL],
@@ -604,13 +602,12 @@ describe("flushCache", function () {
 
     it("does not drop a purge which failed again while a retry was running", async function () {
       const pending = memoryPending();
-      let proxyURL;
 
       const proxy = startProxy((req, res) => {
         // while the retry is in flight, the same host fails to purge again
         pending.add(proxyURL, ["a.example"]).then(() => res.send("ok"));
       });
-      proxyURL = proxy.url;
+      const proxyURL = proxy.url;
 
       await pending.add(proxyURL, ["a.example"]);
 

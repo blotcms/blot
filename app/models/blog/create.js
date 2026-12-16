@@ -1,26 +1,23 @@
-var ensure = require("helper/ensure");
-var extend = require("helper/extend");
-var defaults = require("./defaults");
-var client = require("models/client");
-var key = require("./key");
-var set = require("./set");
-var folder = require("storage/folder");
-var User = require("../user");
-var validate = require("./validate");
-var generateID = require("./generateID");
-var _ = require("lodash");
+const ensure = require("helper/ensure");
+const extend = require("helper/extend");
+const defaults = require("./defaults");
+const client = require("models/client");
+const key = require("./key");
+const set = require("./set");
+const folder = require("storage/folder");
+const User = require("../user");
+const validate = require("./validate");
+const generateID = require("./generateID");
+const _ = require("lodash");
 
-var UID_PLACEHOLDER = "";
+const UID_PLACEHOLDER = "";
 
 // Resolves to the new blog. Rejects with validate's errors object (fields
 // mapped to errors) or the error that stopped the creation.
 module.exports = async function create(uid, info) {
   ensure(uid, "string").and(info, "object");
 
-  var blogs;
-  var blog;
-  var title;
-  var blogID;
+  let title;
 
   // Determine a title for the new blog. Falls
   // back to the handle then a placeholder
@@ -32,9 +29,9 @@ module.exports = async function create(uid, info) {
     title = "Untitled blog";
   }
 
-  blogID = generateID();
+  const blogID = generateID();
 
-  blog = {
+  const blog = {
     owner: uid,
     id: blogID,
     title: title,
@@ -43,16 +40,16 @@ module.exports = async function create(uid, info) {
     dateFormat: info.dateFormat || "M/D/YYYY",
   };
 
-  var blogDefaults = _.cloneDeep(defaults);
+  const blogDefaults = _.cloneDeep(defaults);
 
   extend(blog).and(info).and(blogDefaults);
 
   await validate(UID_PLACEHOLDER, blog);
 
-  var user = await User.getById(uid);
+  const user = await User.getById(uid);
   if (!user) throw new Error("No user");
 
-  blogs = user.blogs || [];
+  const blogs = user.blogs || [];
   blogs.push(blogID);
 
   await User.set(uid, { blogs: blogs, lastSession: blogID });

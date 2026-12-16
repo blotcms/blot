@@ -1,20 +1,20 @@
-var clfdate = require("helper/clfdate");
-var config = require("config");
-var User = require("models/user");
-var eachUser = require("../../scripts/each/user");
-var email = require("helper/email");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var removal = require("models/user/removal");
-var deletionDates = require("models/user/deletionDates");
-var deletionWarning = require("models/user/deletionWarning");
-var overdueReminder = require("models/user/overdueReminder");
-var paypalCapture = require("models/user/paypalCapture");
+const clfdate = require("helper/clfdate");
+const config = require("config");
+const User = require("models/user");
+const eachUser = require("../../scripts/each/user");
+const email = require("helper/email");
+const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const removal = require("models/user/removal");
+const deletionDates = require("models/user/deletionDates");
+const deletionWarning = require("models/user/deletionWarning");
+const overdueReminder = require("models/user/overdueReminder");
+const paypalCapture = require("models/user/paypalCapture");
 
 // A run that finds more accounts than this to remove deletes none of them and
 // emails the list instead, in case a bug (or a Stripe outage that makes
 // everyone look overdue) has picked accounts that should stay. Removals then
 // need scripts/user/delete-users-to-remove.js.
-var MAX_REMOVALS_PER_RUN = 25;
+const MAX_REMOVALS_PER_RUN = 25;
 
 // Required when used: the webhook module loads the dashboard's helpers
 function paypalWebhook() {
@@ -22,7 +22,7 @@ function paypalWebhook() {
 }
 
 // How long after a renewal was due PayPal has had to take it or report it
-var RENEWAL_SETTLED_MS = 24 * 60 * 60 * 1000;
+const RENEWAL_SETTLED_MS = 24 * 60 * 60 * 1000;
 
 // Whether this run is about to act on a PayPal account from its stored
 // record: one overdue on PayPal (to close it, email it or queue its
@@ -36,8 +36,8 @@ function paypalNeedsRefresh(user, overdue) {
 
   if (overdue.overdue) return overdue.provider === "paypal";
 
-  var billing = user.paypal.billing_info || {};
-  var renewal = Date.parse(billing.next_billing_time);
+  const billing = user.paypal.billing_info || {};
+  const renewal = Date.parse(billing.next_billing_time);
 
   if (
     String(user.paypal.status).toUpperCase() === "ACTIVE" &&
@@ -48,15 +48,15 @@ function paypalNeedsRefresh(user, overdue) {
 
   if (user.isDisabled) return false;
 
-  var details = subscriptionLifecycle.cancellationDetails(user);
+  const details = subscriptionLifecycle.cancellationDetails(user);
   return Boolean(
     details.cancelled && details.periodEnded && details.provider === "paypal"
   );
 }
 
 module.exports = async function processSubscriptionLifecycle() {
-  var disabled = 0;
-  var candidates = [];
+  let disabled = 0;
+  const candidates = [];
 
   // Records the user as due for removal if they've passed their grace period.
   // The decision lives in models/user/removal so it matches
@@ -68,11 +68,11 @@ module.exports = async function processSubscriptionLifecycle() {
   // warning gave has come (models/user/deletionWarning); confirmRemoval
   // checks again before anything is deleted.
   async function queueRemoval(user, overdue, wasDisabled) {
-    var candidate = removal.removalCandidate(user, overdue);
+    const candidate = removal.removalCandidate(user, overdue);
 
     if (!candidate || !wasDisabled) return;
 
-    var dueAt = removal.deletionDueAt(user, overdue);
+    const dueAt = removal.deletionDueAt(user, overdue);
 
     if (!(await deletionWarning.allowsDeletion(user.uid, dueAt))) return;
 
@@ -86,7 +86,7 @@ module.exports = async function processSubscriptionLifecycle() {
   // Resolves to true when it closed the account this run
   async function processUser(user, overdue) {
     if (overdue.overdue) {
-      var overdueStartedAtISO = overdue.startedAt
+      const overdueStartedAtISO = overdue.startedAt
         ? new Date(overdue.startedAt).toISOString()
         : "unknown";
 
@@ -135,7 +135,7 @@ module.exports = async function processSubscriptionLifecycle() {
         "startedAt=" + overdueStartedAtISO
       );
 
-      var wasDisabled = Boolean(user.isDisabled);
+      const wasDisabled = Boolean(user.isDisabled);
 
       if (!wasDisabled) {
         if (!(await noticeGiven(user, overdue))) return;
@@ -155,7 +155,7 @@ module.exports = async function processSubscriptionLifecycle() {
       return !wasDisabled;
     }
 
-    var details = subscriptionLifecycle.cancellationDetails(user);
+    const details = subscriptionLifecycle.cancellationDetails(user);
 
     if (!details.cancelled || !details.periodEnded) return;
 
@@ -175,7 +175,7 @@ module.exports = async function processSubscriptionLifecycle() {
       return;
     }
 
-    var closedBefore = Boolean(user.isDisabled);
+    const closedBefore = Boolean(user.isDisabled);
 
     if (!closedBefore) {
       await User.disable(user);
@@ -213,7 +213,7 @@ module.exports = async function processSubscriptionLifecycle() {
   // Never rejects, so the iteration over users carries on whatever happens
   // to one of them
   async function handleUser(user) {
-    var overdue;
+    let overdue;
 
     try {
       overdue = await removal.overdueFor(user);
@@ -226,7 +226,7 @@ module.exports = async function processSubscriptionLifecycle() {
       if (paypalNeedsRefresh(user, overdue)) {
         await paypalWebhook().updateSubscription(user.paypal.id);
 
-        var refreshed = await User.getById(user.uid);
+        const refreshed = await User.getById(user.uid);
         if (!refreshed) return;
 
         user = refreshed;
@@ -246,7 +246,7 @@ module.exports = async function processSubscriptionLifecycle() {
 
     // Likewise for a failed disable or removal: log it and move on so
     // the rest of the users (and the removal email) still get processed.
-    var closedNow = false;
+    let closedNow = false;
 
     try {
       closedNow = Boolean(await processUser(user, overdue));
@@ -267,7 +267,7 @@ module.exports = async function processSubscriptionLifecycle() {
     // Stripe and PayPal are asked first, so an account they would keep
     // isn't warned (removal.warnOfDeletion).
     try {
-      var warned = await removal.warnOfDeletion(user, overdue);
+      const warned = await removal.warnOfDeletion(user, overdue);
 
       if (warned && warned.sent) {
         console.log(
@@ -329,7 +329,7 @@ module.exports = async function processSubscriptionLifecycle() {
   // Removals a kill or an error cut short on an earlier run are finished
   // first. confirmRemoval decides what happens to each.
   try {
-    var seen = new Set(candidates.map((candidate) => candidate.uid));
+    const seen = new Set(candidates.map((candidate) => candidate.uid));
     for (const uid of await removal.unfinished()) {
       if (seen.has(uid)) continue;
       candidates.unshift({
@@ -346,14 +346,14 @@ module.exports = async function processSubscriptionLifecycle() {
     );
   }
 
-  var removed = [];
-  var failed = [];
-  var kept = [];
+  const removed = [];
+  const failed = [];
+  const kept = [];
 
   // Why this run removes nothing, if it doesn't. Only production removes
   // accounts: a development stack runs this job too, against its own Redis
   // and whatever Stripe and PayPal keys its .env holds.
-  var held = null;
+  let held = null;
 
   if (config.environment !== "production") {
     held = "Only production removes accounts, so this run removed none.";
@@ -377,7 +377,7 @@ module.exports = async function processSubscriptionLifecycle() {
     // list eachUser is walking
     for (const candidate of candidates) {
       try {
-        var fresh = await removal.confirmRemoval(candidate.uid);
+        const fresh = await removal.confirmRemoval(candidate.uid);
 
         if (fresh.keep) {
           console.log(

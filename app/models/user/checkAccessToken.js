@@ -1,5 +1,5 @@
-var client = require("models/client");
-var key = require("./key");
+const client = require("models/client");
+const key = require("./key");
 
 // You cannot check an access token multiple times
 // Once checked, it is no longer valid. The value
@@ -9,7 +9,7 @@ var key = require("./key");
 // password flow.
 module.exports = async function checkAccessToken(token) {
   // GETDEL is atomic, so only one concurrent caller can consume the token.
-  var value = await client.getDel(key.accessToken(token));
+  const value = await client.getDel(key.accessToken(token));
 
   if (!value) throw new Error("Invalid access token");
 

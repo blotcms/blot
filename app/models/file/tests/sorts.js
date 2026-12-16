@@ -2,14 +2,14 @@
 // key.sortMember): the order itself, how every writer keeps them complete,
 // and checkSorts, which finds and rebuilds the ones that are not
 describe("models/file sorted sets", function () {
-  var File = require("models/file");
-  var key = require("models/file/key");
-  var client = require("models/client");
-  var alphanum = require("helper/alphanum");
+  const File = require("models/file");
+  const key = require("models/file/key");
+  const client = require("models/client");
+  const alphanum = require("helper/alphanum");
 
   global.test.blog();
 
-  var MODIFIED = 1700000000000;
+  const MODIFIED = 1700000000000;
 
   function file() {
     return { type: "file", size: 1, modified: MODIFIED, sha1: "" };
@@ -28,19 +28,19 @@ describe("models/file sorted sets", function () {
 
   // The names in a directory's "all" set, in Redis's order
   async function stored(blogID, path) {
-    var members = await client.zRange(key.sort(blogID, "all", path), 0, -1);
+    const members = await client.zRange(key.sort(blogID, "all", path), 0, -1);
     return members.map(key.nameOfSorted);
   }
 
   async function collect(iterator) {
-    var found = [];
-    for await (var item of iterator) found.push(item);
+    const found = [];
+    for await (const item of iterator) found.push(item);
     return found;
   }
 
   // Each directory's state for one order, "all" unless named
   function states(found, order) {
-    var result = {};
+    const result = {};
     found.forEach(function (item) {
       if (item.order === (order || "all")) result[item.dir] = item.state;
     });
@@ -50,7 +50,7 @@ describe("models/file sorted sets", function () {
   // The names in a directory's "dirs" set, in Redis's order, and whether it
   // holds the sentinel
   async function storedDirs(blogID, path) {
-    var members = await client.zRange(key.sort(blogID, "dirs", path), 0, -1);
+    const members = await client.zRange(key.sort(blogID, "dirs", path), 0, -1);
     return {
       names: members.filter((m) => m !== "\u0003").map(key.nameOfSorted),
       sentinel: members.includes("\u0003"),
@@ -113,7 +113,7 @@ describe("models/file sorted sets", function () {
     });
 
     it("agrees with the dashboard's order for names without spaces or accents", function () {
-      var alphabet = [
+      const alphabet = [
         "0",
         "00",
         "1",
@@ -129,8 +129,8 @@ describe("models/file sorted sets", function () {
         "~",
         ".",
       ];
-      var disagreements = [];
-      var seed = 7;
+      const disagreements = [];
+      let seed = 7;
 
       function random(n) {
         seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -138,20 +138,20 @@ describe("models/file sorted sets", function () {
       }
 
       function name() {
-        var result = "";
-        for (var i = 0, n = 1 + random(6); i < n; i++)
+        let result = "";
+        for (let i = 0, n = 1 + random(6); i < n; i++)
           result += alphabet[random(alphabet.length)];
         // A leading dot is hidden everywhere, which the dashboard filters out
         return result.replace(/^\.+/, "") || "a";
       }
 
-      for (var i = 0; i < 20000; i++) {
-        var a = name();
-        var b = name();
-        var dashboard = Math.sign(
+      for (let i = 0; i < 20000; i++) {
+        const a = name();
+        const b = name();
+        const dashboard = Math.sign(
           alphanum.compare(a, b, { insensitive: true })
         );
-        var ours = Math.sign(
+        const ours = Math.sign(
           key.compareSorted(key.sortMember(a), key.sortMember(b))
         );
 
@@ -190,7 +190,7 @@ describe("models/file sorted sets", function () {
     });
 
     it("sorts in Redis exactly as compareSorted does", async function () {
-      var names = [
+      const names = [
         "IMG_10",
         "img_2",
         "Ä",
@@ -204,7 +204,7 @@ describe("models/file sorted sets", function () {
         ".x",
         "x.preview.html",
       ];
-      var setKey = key.sort(this.blog.id, "spec", "/");
+      const setKey = key.sort(this.blog.id, "spec", "/");
 
       await client.zAdd(
         setKey,
@@ -213,7 +213,7 @@ describe("models/file sorted sets", function () {
         })
       );
 
-      var fromRedis = (await client.zRange(setKey, 0, -1)).map(
+      const fromRedis = (await client.zRange(setKey, 0, -1)).map(
         key.nameOfSorted
       );
 
@@ -252,7 +252,7 @@ describe("models/file sorted sets", function () {
     });
 
     it("refuses a name holding NUL", async function () {
-      var err;
+      let err;
 
       try {
         await File.set(this.blog.id, "/a\u0000b", file());
@@ -414,8 +414,8 @@ describe("models/file sorted sets", function () {
     });
 
     it("rebuilds a directory larger than a page", async function () {
-      var items = [];
-      for (var i = 0; i < 2500; i++)
+      const items = [];
+      for (let i = 0; i < 2500; i++)
         items.push(Object.assign({ path: "/big/f" + i }, file()));
 
       await File.setMany(this.blog.id, items);
@@ -423,7 +423,7 @@ describe("models/file sorted sets", function () {
 
       await collect(File.checkSorts(this.blog.id, { apply: true }));
 
-      var names = await stored(this.blog.id, "/big");
+      const names = await stored(this.blog.id, "/big");
 
       expect(names.length).toBe(2500);
       expect(names.slice(0, 3)).toEqual(["f0", "f1", "f2"]);
@@ -431,8 +431,8 @@ describe("models/file sorted sets", function () {
     });
 
     it("reports sizes for the memory estimate", async function () {
-      var found = await collect(File.checkSorts(this.blog.id));
-      var d = found.find(function (item) {
+      const found = await collect(File.checkSorts(this.blog.id));
+      const d = found.find(function (item) {
         return item.dir === "/d";
       });
 
@@ -443,7 +443,7 @@ describe("models/file sorted sets", function () {
     });
 
     it("refuses an order it doesn't know", async function () {
-      var err;
+      let err;
 
       try {
         await collect(File.checkSorts(this.blog.id, { order: "nope" }));
@@ -509,7 +509,7 @@ describe("models/file sorted sets", function () {
       await client.del(key.sort(this.blog.id, "dirs", "/d"));
       await client.del(key.sort(this.blog.id, "dirs", "/files"));
 
-      var found = await collect(
+      const found = await collect(
         File.checkSorts(this.blog.id, { order: "dirs" })
       );
 
@@ -555,14 +555,14 @@ describe("models/file sorted sets", function () {
   });
 
   describe("range with folders", function () {
-    var NAMES = {
+    const NAMES = {
       dirs: ["B", "a10", "a2", "_drafts", "zz"],
       files: ["c.txt", "A1.txt", "z.txt", "b.txt", "a3.txt", "_x.txt", "m"],
       hidden: [".DS_Store", "x.preview.html"],
     };
 
     beforeEach(async function () {
-      var records = [];
+      const records = [];
 
       NAMES.dirs.forEach((name) =>
         records.push(Object.assign({ path: "/d/" + name }, dir()))
@@ -581,17 +581,17 @@ describe("models/file sorted sets", function () {
     }
 
     it("puts the folders first, last, alone or nowhere", async function () {
-      var dirs = natural(NAMES.dirs);
-      var files = natural(NAMES.files);
-      var expected = {
+      const dirs = natural(NAMES.dirs);
+      const files = natural(NAMES.files);
+      const expected = {
         first: dirs.concat(files),
         last: files.concat(dirs),
         hidden: files,
         only: dirs,
       };
 
-      for (var folders of Object.keys(expected)) {
-        var page = await File.range(this.blog.id, "/d", {
+      for (const folders of Object.keys(expected)) {
+        const page = await File.range(this.blog.id, "/d", {
           folders: folders,
           limit: 100,
         });
@@ -602,18 +602,17 @@ describe("models/file sorted sets", function () {
     });
 
     it("pages exactly as a directory without the dirs set does", async function () {
-      var blogID = this.blog.id;
-      var modes = ["first", "last", "hidden", "only"];
-      var orders = ["asc", "desc"];
-      var withSets;
+      const blogID = this.blog.id;
+      const modes = ["first", "last", "hidden", "only"];
+      const orders = ["asc", "desc"];
 
       async function every() {
-        var pages = [];
-        for (var folders of modes)
-          for (var order of orders)
-            for (var limit = 1; limit <= 4; limit++)
-              for (var offset = 0; offset <= 13; offset++) {
-                var page = await File.range(blogID, "/d", {
+        const pages = [];
+        for (const folders of modes)
+          for (const order of orders)
+            for (let limit = 1; limit <= 4; limit++)
+              for (let offset = 0; offset <= 13; offset++) {
+                const page = await File.range(blogID, "/d", {
                   folders,
                   order,
                   limit,
@@ -631,7 +630,7 @@ describe("models/file sorted sets", function () {
         return pages;
       }
 
-      withSets = await every();
+      const withSets = await every();
 
       // The fallback reads the hash whole
       await client.del(key.sort(blogID, "dirs", "/d"));
@@ -639,17 +638,17 @@ describe("models/file sorted sets", function () {
       expect(await every()).toEqual(withSets);
 
       // And the descending order is the ascending one reversed
-      var asc = await File.range(blogID, "/d", {
+      const asc = await File.range(blogID, "/d", {
         folders: "first",
         limit: 100,
       });
-      var desc = await File.range(blogID, "/d", {
+      const desc = await File.range(blogID, "/d", {
         folders: "first",
         order: "desc",
         limit: 100,
       });
-      var dirs = natural(NAMES.dirs);
-      var files = natural(NAMES.files);
+      const dirs = natural(NAMES.dirs);
+      const files = natural(NAMES.files);
 
       expect(names(asc)).toEqual(dirs.concat(files));
       expect(names(desc)).toEqual(
@@ -658,15 +657,15 @@ describe("models/file sorted sets", function () {
     });
 
     it("pages a large directory of folders and files", async function () {
-      var records = [];
-      for (var i = 0; i < 300; i++) {
+      const records = [];
+      for (let i = 0; i < 300; i++) {
         records.push(Object.assign({ path: "/big/f" + i }, file()));
         if (i % 3 === 0)
           records.push(Object.assign({ path: "/big/d" + i }, dir()));
       }
       await File.setMany(this.blog.id, records);
 
-      var page = await File.range(this.blog.id, "/big", {
+      const page = await File.range(this.blog.id, "/big", {
         folders: "first",
         offset: 95,
         limit: 10,
@@ -687,7 +686,7 @@ describe("models/file sorted sets", function () {
         "f4",
       ]);
 
-      var later = await File.range(this.blog.id, "/big", {
+      const later = await File.range(this.blog.id, "/big", {
         folders: "first",
         offset: 300,
         limit: 3,
@@ -697,7 +696,7 @@ describe("models/file sorted sets", function () {
     });
 
     it("refuses a folders option it doesn't know", async function () {
-      var err;
+      let err;
 
       try {
         await File.range(this.blog.id, "/d", { folders: "sideways" });

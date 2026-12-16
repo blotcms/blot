@@ -1,9 +1,9 @@
-var cheerio = require("cheerio");
-var url = require("url");
+const cheerio = require("cheerio");
+const url = require("url");
 
 module.exports = function resolve_url(blog_url, html) {
-  var $ = cheerio.load(html, { decodeEntities: false });
-  var href, src;
+  const $ = cheerio.load(html, { decodeEntities: false });
+  let href, src;
 
   // This matches css
   $("[href]").each(function () {

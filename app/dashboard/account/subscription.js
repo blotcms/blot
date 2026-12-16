@@ -1,15 +1,15 @@
-var Express = require("express");
+const Express = require("express");
 const { LRUCache } = require("lru-cache");
-var Subscription = new Express.Router();
-var User = require("models/user");
-var config = require("config");
-var stripe = require("helper/stripe");
-var email = require("helper/email");
-var subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-var prettyPrice = require("helper/prettyPrice");
-var prettyDate = require("helper/prettyDate");
-var checkStripeSubscription = require("./util/stripeSubscription");
-var cardPayment = require("./util/cardPayment");
+const Subscription = new Express.Router();
+const User = require("models/user");
+const config = require("config");
+const stripe = require("helper/stripe");
+const email = require("helper/email");
+const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
+const prettyPrice = require("helper/prettyPrice");
+const prettyDate = require("helper/prettyDate");
+const checkStripeSubscription = require("./util/stripeSubscription");
+const cardPayment = require("./util/cardPayment");
 const plans = require("models/plans");
 const restartPaypal = require("./restart-paypal");
 
@@ -29,10 +29,10 @@ Subscription.route("/cancel")
     // The account closes when the paid period ends and is deleted a month
     // later (subscriptionLifecycle.deletionDue). With the renewal unpaid
     // nothing is paid for, so it closes at once (cancelStripeSubscription).
-    var unpaid = false;
+    let unpaid = false;
 
     if (!req.user.usesPaypal) {
-      var open = [];
+      let open = [];
 
       // The page still loads without Stripe, going by the status alone
       try {
@@ -44,7 +44,7 @@ Subscription.route("/cancel")
       unpaid = unpaidRenewal(req.user.subscription, open);
     }
 
-    var periodEnd = unpaid
+    let periodEnd = unpaid
       ? null
       : req.user.usesPaypal
         ? subscriptionLifecycle.paypalPeriodEndAtMs(req.user.paypal)
@@ -91,22 +91,22 @@ Subscription.route("/billing-interval")
   .get(function (req, res) {
     let credit;
     let proration;
-    let now = Date.now() / 1000;
-    let monthly =
+    const now = Date.now() / 1000;
+    const monthly =
       req.user.subscription &&
       req.user.subscription.plan &&
       req.user.subscription.plan.interval === "month";
 
     // Both amounts in the subscription's own currency, from the price list
     // or the Price, never the Price's USD amount
-    let currency = req.current_plan.currency;
-    let current_amount = req.current_plan.amount;
-    let new_plan_amount_integer = req.new_plan.amount;
-    let new_amount = prettyPrice(
+    const currency = req.current_plan.currency;
+    const current_amount = req.current_plan.amount;
+    const new_plan_amount_integer = req.new_plan.amount;
+    const new_amount = prettyPrice(
       new_plan_amount_integer * req.user.subscription.quantity,
       currency
     );
-    let percentage =
+    const percentage =
       (req.user.subscription.current_period_end - now) /
       (req.user.subscription.current_period_end -
         req.user.subscription.current_period_start);
@@ -512,11 +512,11 @@ async function cancelStripeSubscription(req, res, next) {
 // 3D Secure for the first payment, confirm-payment.html
 // posts the PaymentIntent back to this same URL.
 async function recreateStripeSubscription(req, res, next) {
-  var customer = req.user.subscription.customer;
-  var subscription;
+  const customer = req.user.subscription.customer;
+  let subscription;
 
   try {
-    var returned = cardPayment.returnedIntent(req.body, "pi_");
+    const returned = cardPayment.returnedIntent(req.body, "pi_");
 
     if (returned) {
       subscription = await cardPayment.finishSubscription(
@@ -525,14 +525,14 @@ async function recreateStripeSubscription(req, res, next) {
         returned
       );
     } else {
-      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      const paymentMethod = cardPayment.paymentMethodFrom(req.body);
 
       await cardPayment.attachAsDefault(customer, paymentMethod);
 
       // The same price as before, in the same currency: a subscription
       // keeps the currency it started in (#3096)
-      var item = stripe.item(req.user.subscription);
-      var previousPrice =
+      const item = stripe.item(req.user.subscription);
+      const previousPrice =
         (item && item.price && item.price.id) || req.user.subscription.plan.id;
 
       subscription = await cardPayment.startSubscription(req, res, {
@@ -560,10 +560,10 @@ async function recreateStripeSubscription(req, res, next) {
 // not have a stripe subscription. In order to create new
 // blogs they will need one.
 async function createStripeSubscription(req, res, next) {
-  var subscription;
+  let subscription;
 
   try {
-    var returned = cardPayment.returnedIntent(req.body, "pi_");
+    const returned = cardPayment.returnedIntent(req.body, "pi_");
 
     if (returned) {
       subscription = await cardPayment.finishSubscription(
@@ -572,12 +572,12 @@ async function createStripeSubscription(req, res, next) {
         returned
       );
     } else {
-      var paymentMethod = cardPayment.paymentMethodFrom(req.body);
+      const paymentMethod = cardPayment.paymentMethodFrom(req.body);
       // Priced in USD, as the page shows: these accounts were set up by
       // hand, and the currency menu is only on the sign-up page
-      var plan = plans.current("month");
-      var price = await stripe.priceFor(plan);
-      var customer = await cardPayment.createCustomer(
+      const plan = plans.current("month");
+      const price = await stripe.priceFor(plan);
+      const customer = await cardPayment.createCustomer(
         req.user.email,
         paymentMethod
       );

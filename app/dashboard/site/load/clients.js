@@ -1,8 +1,8 @@
-var clients = require("clients");
-var list = [];
+const clients = require("clients");
+const list = [];
 
 // Build the list of clients for the dashboard
-for (var i in clients) {
+for (const i in clients) {
   list.push({
     name: i,
     display_name: clients[i].display_name,
@@ -11,8 +11,8 @@ for (var i in clients) {
 }
 
 list.sort(function (a, b) {
-  var textA = a.name.toUpperCase();
-  var textB = b.name.toUpperCase();
+  const textA = a.name.toUpperCase();
+  const textB = b.name.toUpperCase();
   return textA < textB ? -1 : textA > textB ? 1 : 0;
 });
 

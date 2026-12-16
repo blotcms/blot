@@ -89,10 +89,10 @@ async function generateStyle(directory) {
 
     // For each file name we generate the fontface rule
     .map((file) => {
-      let fontVariant = family[file].fontVariant;
-      let style = family[file].style;
-      let weight = family[file].weight;
-      let extensions = family[file].extensions;
+      const fontVariant = family[file].fontVariant;
+      const style = family[file].style;
+      const weight = family[file].weight;
+      const extensions = family[file].extensions;
 
       const src = generateSRC(extensions, directory, file);
 
@@ -100,35 +100,35 @@ async function generateStyle(directory) {
     })
     .join("\n");
 
-  let RegularFontName = Object.keys(family).filter((name) => {
+  const RegularFontName = Object.keys(family).filter((name) => {
     return family[name].weight === 400 && family[name].style === "normal";
   })[0];
 
   // fontkit (used by generateTypeset) reads .woff but not .woff2, so
   // point it at the .woff face; every family keeps one.
   const regularExtensions = family[RegularFontName].extensions;
-  let pathToRegularFont =
+  const pathToRegularFont =
     directory +
     "/" +
     RegularFontName +
     (regularExtensions.indexOf(".woff") > -1 ? ".woff" : regularExtensions[0]);
 
-  let typeset = generateTypeset(pathToRegularFont, name);
+  const typeset = generateTypeset(pathToRegularFont, name);
 
   result += typeset;
 
   for (let w = 100; w <= 900; w += 100) {
-    let hasSmallCaps =
+    const hasSmallCaps =
       Object.keys(family).filter((name) => {
         return (
           family[name].weight === w && family[name].fontVariant === "small-caps"
         );
       }).length > 0;
-    let hasWRegular =
+    const hasWRegular =
       Object.keys(family).filter((name) => {
         return family[name].weight === w && family[name].style === "normal";
       }).length > 0;
-    let hasWItalic =
+    const hasWItalic =
       Object.keys(family).filter((name) => {
         return family[name].weight === w && family[name].style === "italic";
       }).length > 0;
@@ -238,24 +238,24 @@ function parseFamily(directory) {
     .readdirSync(directory)
     .filter((i) => EXTENSIONS.indexOf(extname(i)) > -1);
 
-  let family = {};
+  const family = {};
 
   fontFiles.forEach((file) => {
-    let extension = extname(file);
-    let nameWithoutExtension = file.slice(0, -extension.length);
+    const extension = extname(file);
+    const nameWithoutExtension = file.slice(0, -extension.length);
 
     if (family[nameWithoutExtension]) {
       family[nameWithoutExtension].extensions.push(extname(file));
       return;
     }
 
-    let style =
+    const style =
       nameWithoutExtension.indexOf("italic") > -1 ||
       nameWithoutExtension.indexOf("oblique") > -1
         ? "italic"
         : "normal";
 
-    let fontVariant =
+    const fontVariant =
       nameWithoutExtension.indexOf("small-caps") > -1 ? "small-caps" : "normal";
 
     let weight;
@@ -353,7 +353,7 @@ function convert(directory) {
 
 function generateSRC(extensions, directory, file) {
   const base = "/fonts/" + basename(directory);
-  let contentHashes = {};
+  const contentHashes = {};
 
   extensions.forEach((extension) => {
     contentHashes[extension] = hash(
@@ -395,7 +395,7 @@ function byWeight(family) {
 }
 
 async function main() {
-  let directories = fs
+  const directories = fs
     .readdirSync(__dirname)
 
     // Ignore dot folders and folders whose name

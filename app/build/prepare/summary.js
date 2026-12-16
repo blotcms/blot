@@ -1,8 +1,8 @@
-var debug = require("debug")("blot:build:prepare:summary");
+const debug = require("debug")("blot:build:prepare:summary");
 
-var puncs = "?.!:,".split("");
-var MAX_LENGTH = 150;
-var he = require("he");
+const puncs = "?.!:,".split("");
+const MAX_LENGTH = 150;
+const he = require("he");
 
 // since the summary is often used
 // {{}} which is encoded by mustache
@@ -14,7 +14,7 @@ function normalize(str) {
 }
 
 function summary($, title) {
-  var summary;
+  let summary;
 
   // Serializing the document costs as much as parsing it: only when logging
   if (debug.enabled) debug($.html());

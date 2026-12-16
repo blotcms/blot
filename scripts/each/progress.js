@@ -25,44 +25,44 @@
 // the output stays greppable. Set PROGRESS=0 / NO_PROGRESS=1 to silence it;
 // it is silent under NODE_ENV=test regardless.
 
-var CLEAR_LINE = "\x1b[2K";
-var REDRAW_THROTTLE_MS = 80;
-var FALLBACK_THROTTLE_MS = 3000;
+const CLEAR_LINE = "\x1b[2K";
+const REDRAW_THROTTLE_MS = 80;
+const FALLBACK_THROTTLE_MS = 3000;
 
-var frames = [];
+const frames = [];
 
-var disabled =
+const disabled =
   process.env.PROGRESS === "0" ||
   process.env.NO_PROGRESS === "1" ||
   process.env.NODE_ENV === "test";
-var sticky = !disabled && !!process.stdout.isTTY;
-var fallback = !disabled && !process.stdout.isTTY;
+const sticky = !disabled && !!process.stdout.isTTY;
+const fallback = !disabled && !process.stdout.isTTY;
 
-var realStdoutWrite = null;
-var realStderrWrite = null;
-var realLog = console.log.bind(console);
+let realStdoutWrite = null;
+let realStderrWrite = null;
+const realLog = console.log.bind(console);
 
-var patched = false;
-var exitHooked = false;
-var lineOnScreen = false;
+let patched = false;
+let exitHooked = false;
+let lineOnScreen = false;
 // True when real output is sitting mid-line (last chunk had no trailing
 // newline), so the status line must break to its own line first.
-var pendingNewline = false;
-var redrawTimer = null;
-var lastFallback = 0;
+let pendingNewline = false;
+let redrawTimer = null;
+let lastFallback = 0;
 
 function format() {
-  var percentageFrame = frames.filter(function (f) {
+  const percentageFrame = frames.filter(function (f) {
     return f.percentage;
   })[0];
-  var prefix = "";
+  let prefix = "";
 
   if (percentageFrame) {
-    var percentageIndex =
+    const percentageIndex =
       percentageFrame.context.index == null
         ? percentageFrame.index
         : percentageFrame.context.index;
-    var percentage = percentageFrame.total
+    const percentage = percentageFrame.total
       ? Math.round((percentageIndex / percentageFrame.total) * 100)
       : 0;
     prefix = percentage + "%  ";
@@ -72,8 +72,9 @@ function format() {
     prefix +
     frames
       .map(function (f) {
-        var displayIndex = f.context.index == null ? f.index : f.context.index;
-        var detail = f.context.detail ? " " + f.context.detail : "";
+        const displayIndex =
+          f.context.index == null ? f.index : f.context.index;
+        const detail = f.context.detail ? " " + f.context.detail : "";
         return (
           f.label +
           detail +
@@ -122,8 +123,8 @@ function scheduleRedraw() {
 function makePatchedWrite(stream, real) {
   return function (chunk) {
     eraseLine();
-    var ret = real.apply(stream, arguments);
-    var str = typeof chunk === "string" ? chunk : String(chunk);
+    const ret = real.apply(stream, arguments);
+    const str = typeof chunk === "string" ? chunk : String(chunk);
     if (str.length) pendingNewline = str.charAt(str.length - 1) !== "\n";
     drawLine();
     return ret;
@@ -153,7 +154,7 @@ function teardown() {
 
 function maybeFallbackLog(force) {
   if (!fallback || !frames.length) return;
-  var now = Date.now();
+  const now = Date.now();
   if (!force && now - lastFallback < FALLBACK_THROTTLE_MS) return;
   lastFallback = now;
   realLog("progress: " + format());
@@ -171,7 +172,7 @@ function onChange(force) {
 // changing the completed-item count advanced by tick().
 function push(label, total, options) {
   options = options || {};
-  var frame = {
+  const frame = {
     label: label,
     index: 0,
     total: total == null ? null : total,
@@ -184,7 +185,7 @@ function push(label, total, options) {
   // renders an indicator before it calls tick().
   onChange(false);
 
-  var handle = {
+  const handle = {
     tick: function (n) {
       frame.index += n || 1;
       onChange(false);
@@ -206,15 +207,15 @@ function push(label, total, options) {
       return handle;
     },
     pop: function () {
-      var i = frames.indexOf(frame);
+      const i = frames.indexOf(frame);
       if (i === -1) return handle;
 
       // When the outermost frame finishes, emit one final line so a
       // completed run's last record reads N/N - even when the whole run
       // fit inside the fallback throttle window. Inner frames stay
       // throttled: a long run pops one frame per view.
-      var outermost = frames.length === 1;
-      var finalLine = outermost ? format() : null;
+      const outermost = frames.length === 1;
+      const finalLine = outermost ? format() : null;
 
       frames.splice(i, 1);
 

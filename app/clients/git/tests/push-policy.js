@@ -5,7 +5,7 @@
 describe("git client push policy", function () {
   require("./setup")({ clone: false, client: true });
 
-  var helpers = require("./setup/helpers");
+  const helpers = require("./setup/helpers");
 
   afterEach(async function () {
     // Nothing a refused push sent reached the blog
@@ -13,13 +13,13 @@ describe("git client push policy", function () {
   });
 
   it("rejects a push to a branch other than master", async function () {
-    var local = this.local;
-    var path = "/on-a-branch.txt";
+    const local = this.local;
+    const path = "/on-a-branch.txt";
 
     await local.git(["checkout", "--quiet", "-b", "feature/branch-check"]);
     await local.commitFiles({ [path]: "Committed on a branch" });
 
-    var refused = await local.tryPush(["origin", "feature/branch-check"]);
+    const refused = await local.tryPush(["origin", "feature/branch-check"]);
 
     expect(refused.code).not.toBe(0);
     // Git shows the server's HTTP status or its message, depending on how the
@@ -34,14 +34,14 @@ describe("git client push policy", function () {
   });
 
   it("rejects deleting master", async function () {
-    var local = this.local;
+    const local = this.local;
 
     await local.writeAndPush(
       "/stays.txt",
       "Still here after the refused deletion"
     );
 
-    var refused = await local.tryPush(["origin", ":master"]);
+    const refused = await local.tryPush(["origin", ":master"]);
 
     expect(refused.code).not.toBe(0);
     expect(refused.stderr).toContain("master");
@@ -55,7 +55,7 @@ describe("git client push policy", function () {
   });
 
   it("accepts a push to master after a refused one", async function () {
-    var local = this.local;
+    const local = this.local;
 
     await local.git(["checkout", "--quiet", "-b", "other"]);
     await local.commitFiles({ "/refused.txt": "Refused" });

@@ -5,17 +5,17 @@ describe("git client remove", function () {
   // cleans everything up when each test has finished.
   require("./setup")();
 
-  var remove = require("clients/git/remove");
-  var write = require("clients/git/write");
-  var context = require("clients/git/served/context");
-  var removeRepo = require("clients/git/store/remove");
-  var Git = require("./setup/git");
-  var fs = require("fs-extra");
+  const remove = require("clients/git/remove");
+  const write = require("clients/git/write");
+  const context = require("clients/git/served/context");
+  const removeRepo = require("clients/git/store/remove");
+  const Git = require("./setup/git");
+  const fs = require("fs-extra");
 
   it("should return an error if the store has no repository", async function () {
     await removeRepo({ store: context.objectStoreFor(this.blog.id) });
 
-    var err = null;
+    let err = null;
 
     try {
       await remove(this.blog.id, "/path");
@@ -31,11 +31,11 @@ describe("git client remove", function () {
   });
 
   it("removes a file", async function () {
-    var repoDirectory = this.repoDirectory;
-    var git = Git(repoDirectory).silent(true);
-    var path = "/How/about That name.txt";
-    var content = "Hello, world!";
-    var blogID = this.blog.id;
+    const repoDirectory = this.repoDirectory;
+    const git = Git(repoDirectory).silent(true);
+    const path = "/How/about That name.txt";
+    const content = "Hello, world!";
+    const blogID = this.blog.id;
 
     await write(blogID, path, content);
     await git.pull();

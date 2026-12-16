@@ -1,16 +1,16 @@
 describe("scripts/storage/redis-vestiges", function () {
-  var client = require("models/client");
-  var config = require("config");
-  var entryKey = require("models/entry/key");
-  var templateKey = require("models/template/key");
-  var vestiges = require("../redis-vestiges");
-  var {
+  const client = require("models/client");
+  const config = require("config");
+  const entryKey = require("models/entry/key");
+  const templateKey = require("models/template/key");
+  const vestiges = require("../redis-vestiges");
+  const {
     DELETED_ENTRY_TTL_SECONDS,
   } = require("models/entries/sweepExpiredDeleted");
 
   global.test.blog();
 
-  var created = [];
+  let created = [];
 
   function remember(key) {
     created.push(key);
@@ -31,11 +31,11 @@ describe("scripts/storage/redis-vestiges", function () {
   }
 
   it("deleted-entries gives only deleted entries with no TTL a TTL", async function () {
-    var blogID = this.blog.id;
-    var deletedKey = remember(entryKey.entry(blogID, "/old.txt"));
-    var liveKey = remember(entryKey.entry(blogID, "/live.txt"));
-    var expiringKey = remember(entryKey.entry(blogID, "/expiring.txt"));
-    var list = remember("blog:" + blogID + ":deleted");
+    const blogID = this.blog.id;
+    const deletedKey = remember(entryKey.entry(blogID, "/old.txt"));
+    const liveKey = remember(entryKey.entry(blogID, "/live.txt"));
+    const expiringKey = remember(entryKey.entry(blogID, "/expiring.txt"));
+    const list = remember("blog:" + blogID + ":deleted");
 
     await client.set(deletedKey, entry("/old.txt", { deleted: true }));
     await client.set(liveKey, entry("/live.txt", { deleted: false }));
@@ -53,13 +53,16 @@ describe("scripts/storage/redis-vestiges", function () {
       { score: 1, value: "/expiring.txt" },
     ]);
 
-    var report = await vestiges.deletedEntries({ only: blogID });
+    const report = await vestiges.deletedEntries({ only: blogID });
 
     expect(report.found).toBe(1);
     expect(await client.ttl(deletedKey)).toBe(-1);
     expect(await client.zScore(list, "/old.txt")).toBe(1);
 
-    var applied = await vestiges.deletedEntries({ only: blogID, apply: true });
+    const applied = await vestiges.deletedEntries({
+      only: blogID,
+      apply: true,
+    });
 
     expect(applied.fixed).toBe(1);
     expect(await client.ttl(deletedKey)).toBeGreaterThan(
@@ -75,41 +78,44 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("deleted-entries fixes every entry of a list longer than a page", async function () {
-    var blogID = this.blog.id;
-    var list = remember("blog:" + blogID + ":deleted");
-    var keys = [];
+    const blogID = this.blog.id;
+    const list = remember("blog:" + blogID + ":deleted");
+    const keys = [];
 
     // Re-scoring moves a fixed entry to the end of the list: all must still
     // be fixed in one run
-    for (var i = 0; i < 250; i++) {
-      var id = "/old-" + i + ".txt";
-      var key = remember(entryKey.entry(blogID, id));
+    for (let i = 0; i < 250; i++) {
+      const id = "/old-" + i + ".txt";
+      const key = remember(entryKey.entry(blogID, id));
       keys.push(key);
       await client.set(key, entry(id, { deleted: true }));
       await client.zAdd(list, { score: i, value: id });
     }
 
-    var applied = await vestiges.deletedEntries({ only: blogID, apply: true });
+    const applied = await vestiges.deletedEntries({
+      only: blogID,
+      apply: true,
+    });
 
     expect(applied.fixed).toBe(250);
-    for (var k of keys) expect(await client.ttl(k)).toBeGreaterThan(0);
+    for (const k of keys) expect(await client.ttl(k)).toBeGreaterThan(0);
   });
 
   it("deleted-blogs deletes the keys of a blog which is gone, not of one which exists", async function () {
-    var gone = "blog_" + "a1b2c3d4".repeat(4);
-    var keys = [
+    const gone = "blog_" + "a1b2c3d4".repeat(4);
+    const keys = [
       "blog:" + gone + ":entry:/a.txt",
       "blog:" + gone + ":all",
       "template:" + gone + ":main:info",
       "template:owned_by:" + gone,
     ];
 
-    for (var key of keys) await client.set(remember(key), "x");
+    for (const key of keys) await client.set(remember(key), "x");
 
-    var live = remember("blog:" + this.blog.id + ":vestiges-test");
+    const live = remember("blog:" + this.blog.id + ":vestiges-test");
     await client.set(live, "x");
 
-    var report = await vestiges.deletedBlogs({ only: gone });
+    const report = await vestiges.deletedBlogs({ only: gone });
 
     expect(report.blogs).toEqual([gone]);
     expect(report.keys).toBe(4);
@@ -129,10 +135,10 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-members removes the blogs no webhook would sync from a set", async function () {
-    var Blog = require("models/blog");
-    var set = remember("clients:dropbox:vestiges-test");
-    var account = remember("blog:" + this.blog.id + ":dropbox:account");
-    var gone = "blog_" + "e5f6a7b8".repeat(4);
+    const Blog = require("models/blog");
+    const set = remember("clients:dropbox:vestiges-test");
+    const account = remember("blog:" + this.blog.id + ":dropbox:account");
+    const gone = "blog_" + "e5f6a7b8".repeat(4);
 
     await Blog.set(this.blog.id, { client: "dropbox" });
     await client.hSet(account, { account_id: "vestiges-test" });
@@ -154,8 +160,8 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-members empties a set whose account matches no blog's", async function () {
-    var Blog = require("models/blog");
-    var set = remember("clients:dropbox:vestiges-undefined");
+    const Blog = require("models/blog");
+    const set = remember("clients:dropbox:vestiges-undefined");
 
     await Blog.set(this.blog.id, { client: "dropbox" });
     await client.sAdd(set, this.blog.id);
@@ -167,11 +173,11 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-accounts deletes the account of a blog on another client", async function () {
-    var Blog = require("models/blog");
-    var blogID = this.blog.id;
-    var account = remember("blog:" + blogID + ":dropbox:account");
-    var token = remember("blog:" + blogID + ":dropbox:access-token");
-    var set = remember("clients:dropbox:vestiges-left");
+    const Blog = require("models/blog");
+    const blogID = this.blog.id;
+    const account = remember("blog:" + blogID + ":dropbox:account");
+    const token = remember("blog:" + blogID + ":dropbox:access-token");
+    const set = remember("clients:dropbox:vestiges-left");
 
     await client.hSet(account, { account_id: "vestiges-left" });
     await client.set(token, "{}");
@@ -196,8 +202,8 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("dropbox-legacy deletes the old client's dropbox:<user id> sets only", async function () {
-    var legacy = remember("dropbox:990011");
-    var other = remember("dropbox:990011x");
+    const legacy = remember("dropbox:990011");
+    const other = remember("dropbox:990011x");
 
     await client.sAdd(legacy, "blog_x");
     await client.sAdd(other, "blog_x");
@@ -209,9 +215,9 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("template-shares deletes a share whose template is gone, not one whose template exists", async function () {
-    var liveTemplate = this.blog.id + ":vestiges-live";
-    var share = remember(templateKey.share("vestiges-gone"));
-    var liveShare = remember(templateKey.share("vestiges-live"));
+    const liveTemplate = this.blog.id + ":vestiges-live";
+    const share = remember(templateKey.share("vestiges-gone"));
+    const liveShare = remember(templateKey.share("vestiges-live"));
 
     await client.hSet(
       remember(templateKey.metadata(liveTemplate)),
@@ -233,12 +239,12 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("permalinks deletes keys whose entry is gone, and keeps redirects", async function () {
-    var blogID = this.blog.id;
-    var url = (u) => remember("blog:" + blogID + ":url:" + u);
-    var gone = url("/gone");
-    var current = url("/current");
-    var redirect = url("/old-url");
-    var deleted = url("/deleted");
+    const blogID = this.blog.id;
+    const url = (u) => remember("blog:" + blogID + ":url:" + u);
+    const gone = url("/gone");
+    const current = url("/current");
+    const redirect = url("/old-url");
+    const deleted = url("/deleted");
 
     await client.set(
       remember(entryKey.entry(blogID, "/a.txt")),
@@ -253,7 +259,7 @@ describe("scripts/storage/redis-vestiges", function () {
     await client.set(deleted, "/b.txt");
     await client.set(gone, "/missing.txt");
 
-    var report = await vestiges.permalinks({ only: blogID });
+    const report = await vestiges.permalinks({ only: blogID });
 
     expect(report.stale).toBe(1);
     expect(await client.exists(gone)).toBe(1);
@@ -265,9 +271,9 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("rendered deletes an output no template references, not one it does", async function () {
-    var templateID = this.blog.id + ":vestiges-rendered";
-    var referenced = remember(templateKey.renderedOutput("vestiges-ref"));
-    var orphan = remember(templateKey.renderedOutput("vestiges-orphan"));
+    const templateID = this.blog.id + ":vestiges-rendered";
+    const referenced = remember(templateKey.renderedOutput("vestiges-ref"));
+    const orphan = remember(templateKey.renderedOutput("vestiges-orphan"));
 
     await client.set(referenced, "a{}");
     await client.set(orphan, "b{}");
@@ -279,7 +285,7 @@ describe("scripts/storage/redis-vestiges", function () {
       }),
     });
 
-    var report = await vestiges.rendered({ only: "vestiges-*" });
+    const report = await vestiges.rendered({ only: "vestiges-*" });
 
     expect(report.unreferenced).toBe(1);
     expect(await client.exists(orphan)).toBe(1);
@@ -291,8 +297,8 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("ssl deletes expired certificates without a domain key, and wildcard-covered ones, not the rest", async function () {
-    var now = Date.now();
-    var cert = (domain, days) =>
+    const now = Date.now();
+    const cert = (domain, days) =>
       client.set(
         remember("ssl:" + domain + ":latest"),
         JSON.stringify({ expiry: Math.floor((now + days * 864e5) / 1000) })
@@ -322,15 +328,15 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("deleted-blogs treats an info hash with no handle or owner as a ghost", async function () {
-    var ghost = "blog_" + "1a2b3c4d".repeat(4);
-    var owned = "blog_" + "2a2b3c4d".repeat(4);
-    var listed = "blog_" + "3a2b3c4d".repeat(4);
-    var ghostKeys = [
+    const ghost = "blog_" + "1a2b3c4d".repeat(4);
+    const owned = "blog_" + "2a2b3c4d".repeat(4);
+    const listed = "blog_" + "3a2b3c4d".repeat(4);
+    const ghostKeys = [
       remember("blog:" + ghost + ":info"),
       remember("blog:" + ghost + ":all"),
     ];
-    var ownedInfo = remember("blog:" + owned + ":info");
-    var listedInfo = remember("blog:" + listed + ":info");
+    const ownedInfo = remember("blog:" + owned + ":info");
+    const listedInfo = remember("blog:" + listed + ":info");
 
     await client.hSet(ghostKeys[0], { status: "{}", cacheID: "1" });
     await client.set(ghostKeys[1], "x");
@@ -339,7 +345,7 @@ describe("scripts/storage/redis-vestiges", function () {
     await client.sAdd("blogs", listed);
 
     try {
-      var report = await vestiges.deletedBlogs({ only: "blog_*" });
+      const report = await vestiges.deletedBlogs({ only: "blog_*" });
 
       expect(report.blogs).toContain(ghost);
       expect(report.blogs).not.toContain(owned);
@@ -356,8 +362,8 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("ssl-history deletes certificate versions with a 13 digit time only", async function () {
-    var old = remember("ssl:vestiges-h.example:1500000000000");
-    var keep = [
+    const old = remember("ssl:vestiges-h.example:1500000000000");
+    const keep = [
       remember("ssl:vestiges-h.example:latest"),
       remember("ssl:vestiges-h.example:challenge:abc"),
       remember("ssl:vestiges-h.example:issue_cert_lock"),
@@ -365,7 +371,7 @@ describe("scripts/storage/redis-vestiges", function () {
     ];
 
     await client.set(old, "x");
-    for (var key of keep) await client.set(key, "x");
+    for (const key of keep) await client.set(key, "x");
 
     expect((await vestiges.sslHistory({ only: "vestiges-h*" })).found).toBe(1);
     expect(await client.exists(old)).toBe(1);
@@ -377,23 +383,23 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("ssl-challenges deletes tokens with no TTL still without one after the wait", async function () {
-    var stuck = remember("ssl:vestiges-c.example:challenge:stuck");
-    var live = remember("ssl:vestiges-c.example:challenge:live");
-    var renewed = remember("ssl:vestiges-c.example:challenge:renewed");
-    var latest = remember("ssl:vestiges-c.example:latest");
+    const stuck = remember("ssl:vestiges-c.example:challenge:stuck");
+    const live = remember("ssl:vestiges-c.example:challenge:live");
+    const renewed = remember("ssl:vestiges-c.example:challenge:renewed");
+    const latest = remember("ssl:vestiges-c.example:latest");
 
     await client.set(stuck, "x");
     await client.set(live, "x", { EX: 600 });
     await client.set(renewed, "x");
     await client.set(latest, "x");
 
-    var report = await vestiges.sslChallenges({ only: "vestiges-c*" });
+    const report = await vestiges.sslChallenges({ only: "vestiges-c*" });
 
     expect(report.found).toBe(2);
     expect(await client.exists([stuck, renewed])).toBe(2);
 
     // One gets a TTL during the wait, as an issuance in progress would
-    var run = vestiges.sslChallenges({
+    const run = vestiges.sslChallenges({
       only: "vestiges-c*",
       apply: true,
       wait: 200,
@@ -401,7 +407,7 @@ describe("scripts/storage/redis-vestiges", function () {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await client.expire(renewed, 600);
 
-    var applied = await run;
+    const applied = await run;
 
     expect(applied.deleted).toBe(1);
     expect(await client.exists(stuck)).toBe(0);
@@ -409,12 +415,12 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("lookups deletes keys which name a blog or user that is gone, not the rest", async function () {
-    var Blog = require("models/blog");
-    var userKey = require("models/user/key");
-    var goneBlog = "blog_" + "4a2b3c4d".repeat(4);
-    var goneUser = "user_VESTIGESGONE";
-    var liveUser = "user_VESTIGESLIVE";
-    var dead = [
+    const Blog = require("models/blog");
+    const userKey = require("models/user/key");
+    const goneBlog = "blog_" + "4a2b3c4d".repeat(4);
+    const goneUser = "user_VESTIGESGONE";
+    const liveUser = "user_VESTIGESLIVE";
+    const dead = [
       remember("handle:vestiges-gone"),
       remember("domain:vestiges-gone.example"),
       remember("handle:vestiges-numeric"),
@@ -423,7 +429,7 @@ describe("scripts/storage/redis-vestiges", function () {
       remember("paypal:vestiges-gone"),
       remember("email:vestiges-numeric@example.com"),
     ];
-    var kept = [
+    const kept = [
       remember("handle:vestiges-live"),
       remember("domain:vestiges-live.example"),
       remember("handle:vestiges-odd"),
@@ -449,13 +455,13 @@ describe("scripts/storage/redis-vestiges", function () {
     await client.sAdd(Blog.key.ids, "4242");
 
     try {
-      var report = await vestiges.lookups({ only: "vestiges-*" });
+      const report = await vestiges.lookups({ only: "vestiges-*" });
 
       expect(report.dangling).toBe(7);
       expect(report.unrecognised).toBe(1);
       expect(await client.exists(dead)).toBe(7);
 
-      var applied = await vestiges.lookups({
+      const applied = await vestiges.lookups({
         only: "vestiges-*",
         apply: true,
         wait: 0,
@@ -471,12 +477,16 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("lookups leaves a key whose value changes during the wait", async function () {
-    var key = remember("handle:vestiges-changing");
-    var gone = "blog_" + "5a2b3c4d".repeat(4);
+    const key = remember("handle:vestiges-changing");
+    const gone = "blog_" + "5a2b3c4d".repeat(4);
 
     await client.set(key, gone);
 
-    var run = vestiges.lookups({ only: "vestiges-*", apply: true, wait: 200 });
+    const run = vestiges.lookups({
+      only: "vestiges-*",
+      apply: true,
+      wait: 200,
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     await client.set(key, this.blog.id);
 
@@ -485,27 +495,27 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("removed-users deletes the keys of a removed account, and only reports one with a record", async function () {
-    var userKey = require("models/user/key");
-    var removed = "user_VESTIGESRMD";
-    var orphan = "user_VESTIGESORP";
-    var live = "user_VESTIGESLV";
-    var dead = [
+    const userKey = require("models/user/key");
+    const removed = "user_VESTIGESRMD";
+    const orphan = "user_VESTIGESORP";
+    const live = "user_VESTIGESLV";
+    const dead = [
       remember("user:" + removed + ":git:token"),
       remember("user:" + removed + ":git:status"),
       remember("user:" + removed + ":paypal_cancel_email:I-1"),
     ];
-    var kept = [
+    const kept = [
       remember("user:" + orphan + ":git:token"),
       remember(userKey.user(orphan)),
       remember("user:" + live + ":git:token"),
       remember(userKey.user(live)),
     ];
 
-    for (var key of dead.concat(kept)) await client.set(key, "x");
+    for (const key of dead.concat(kept)) await client.set(key, "x");
     await client.sAdd(userKey.uids, live);
 
     try {
-      var report = await vestiges.removedUsers({ only: "user_VESTIGES*" });
+      const report = await vestiges.removedUsers({ only: "user_VESTIGES*" });
 
       expect(report.users).toEqual([removed]);
       expect(report.review).toEqual([orphan]);
@@ -526,7 +536,7 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("legacy deletes keys of removed code, not those of current blogs", async function () {
-    var dead = [
+    const dead = [
       remember("image:dimensions:vestiges-1"),
       remember("switch-blog-id-format:vestiges-1"),
       remember("sync:again:vestiges-1"),
@@ -535,21 +545,21 @@ describe("scripts/storage/redis-vestiges", function () {
       remember("blog:99001122:upload:file:x"),
       remember("blot:stats"),
     ];
-    var kept = [
+    const kept = [
       remember("blog:" + this.blog.id + ":vestiges-legacy"),
       remember("blog:SITE:vestiges-legacy"),
       remember("blog:99001122x:info"),
     ];
 
     await client.hSet(dead[4], { handle: "x" });
-    for (var key of dead.slice(0, 4).concat(dead.slice(5), kept))
+    for (const key of dead.slice(0, 4).concat(dead.slice(5), kept))
       await client.set(key, "x");
 
     // The exact keys are only looked for when the run is over everything,
     // or the keys are given
-    var exact = ["blot:stats"];
+    const exact = ["blot:stats"];
 
-    var scoped = await vestiges.legacy({ only: "vestiges-1" });
+    const scoped = await vestiges.legacy({ only: "vestiges-1" });
 
     expect(scoped.found).toBe(4);
     expect(await client.exists(dead)).toBe(7);
@@ -562,14 +572,14 @@ describe("scripts/storage/redis-vestiges", function () {
   });
 
   it("legacy leaves a numeric blog ID which the blogs set still lists", async function () {
-    var Blog = require("models/blog");
-    var info = remember("blog:99001123:info");
+    const Blog = require("models/blog");
+    const info = remember("blog:99001123:info");
 
     await client.hSet(info, { handle: "x" });
     await client.sAdd(Blog.key.ids, "99001123");
 
     try {
-      var applied = await vestiges.legacy({
+      const applied = await vestiges.legacy({
         only: "99001123",
         apply: true,
         exact: [],

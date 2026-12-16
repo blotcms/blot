@@ -9,7 +9,7 @@ function getIgnoreCase(obj, key) {
 }
 
 async function extractBibAndCSL(blog, path, metadata) {
-  let paths = {
+  const paths = {
     bib: getIgnoreCase(metadata, "bibliography"),
     csl: getIgnoreCase(metadata, "csl"),
   };

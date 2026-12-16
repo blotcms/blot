@@ -1,10 +1,10 @@
 module.exports = function setup(options) {
   options = options || {};
-  var database = require("clients/dropbox/database");
-  var Blog = require("models/blog");
-  var server = require("./server");
-  var createFolder = require("./createFolder");
-  var createClient = require("clients/dropbox/util/createClient");
+  const database = require("clients/dropbox/database");
+  const Blog = require("models/blog");
+  const server = require("./server");
+  const createFolder = require("./createFolder");
+  const createClient = require("clients/dropbox/util/createClient");
 
   // Increase individual spec timeout to 60 seconds
   global.test.timeout(60 * 1000);
@@ -20,12 +20,12 @@ module.exports = function setup(options) {
 
   // Allows us to check if a blog has finished syncing...
   beforeEach(function () {
-    var port = this.server.port;
-    var blogID = this.blog.id;
+    const port = this.server.port;
+    const blogID = this.blog.id;
 
     this.afterSync = function (callback) {
-      var http = require("http");
-      var url = require("url").format({
+      const http = require("http");
+      const url = require("url").format({
         protocol: "http",
         hostname: "localhost",
         port: port,
@@ -33,7 +33,7 @@ module.exports = function setup(options) {
       });
 
       http.get(url, function check(res) {
-        var response = "";
+        let response = "";
         res.setEncoding("utf8");
         res.on("data", function (chunk) {
           response += chunk;
@@ -56,9 +56,9 @@ module.exports = function setup(options) {
 
   // Create fake dropbox account
   beforeEach(async function () {
-    var email = this.fake.internet.email();
-    var blogID = this.blog.id;
-    var account = {
+    const email = this.fake.internet.email();
+    const blogID = this.blog.id;
+    const account = {
       account_id: process.env.BLOT_DROPBOX_TEST_ACCOUNT_ID,
       access_token: process.env.BLOT_DROPBOX_TEST_ACCOUNT_APP_TOKEN,
       refresh_token: "",
@@ -104,9 +104,9 @@ module.exports = function setup(options) {
   });
 
   beforeEach(function () {
-    var Webhook = require("./webhook");
-    var accountID = process.env.BLOT_DROPBOX_TEST_ACCOUNT_ID;
-    var webhook = new Webhook(
+    const Webhook = require("./webhook");
+    const accountID = process.env.BLOT_DROPBOX_TEST_ACCOUNT_ID;
+    const webhook = new Webhook(
       process.env.BLOT_DROPBOX_APP_SECRET,
       this.server.baseUrl + "/webhook"
     );
