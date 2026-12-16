@@ -4,7 +4,7 @@ const folder = require("storage/folder");
 describe("typeset plugin", function () {
   require("./util/setup")();
 
-  it("leaves a bare link's text and href alone, and still typesets prose", async function () {
+  it("leaves a bare link's dashes alone, and still typesets prose", async function () {
     const path = "/typeset-bare-link.txt";
     const url = "https://www.youtube.com/watch?v=-2--8j4JRcI";
 
@@ -17,9 +17,10 @@ describe("typeset plugin", function () {
 
     const entry = await build(this.blog, path);
 
-    expect(entry.html).toContain(`href="${url}"`);
-    expect(entry.html).toContain(`>${url}</a>`);
-    expect(entry.html).not.toContain(`${url.replace("--", "–")}`);
+    // the link's text still matches its href, so the video plugin embeds it
+    // with the right ID instead of skipping it
+    expect(entry.html).toContain("embed/-2--8j4JRcI");
+    expect(entry.html).not.toContain("–8j4JRcI");
     // prose still gets its dash
     expect(entry.html).not.toContain("a -- b");
   });
