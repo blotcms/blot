@@ -1,5 +1,4 @@
-// Runs inside the Blot app container (which sets NODE_PATH so "models/blog"
-// resolves), like seed-blog.js. Usage:
+// Runs inside the Blot app container, like seed-blog.js. Usage:
 //
 //   node seed-git.js <owner-email> [handle]
 //   node seed-git.js rename <blogID> <new-handle>
@@ -18,15 +17,18 @@
 // (models/blog/set; the repository is keyed by blog ID, so nothing moves), for the handle-rename
 // check in git-checks.js.
 //
-// Only core modules and NODE_PATH-resolved app modules - the script is copied
-// to /tmp inside the container, so it cannot see the app's node_modules.
+// Only core modules and app modules - the script is copied to /tmp inside the
+// container, so it cannot see the app's node_modules.
+// The app's directory in the image. The script is copied to /tmp on its own,
+// so app modules are required by absolute path
+const APP = "/usr/src/app/app/";
 
-const User = require("models/user");
-const Blog = require("models/blog");
-const setBlog = require("models/blog/set");
-const folder = require("storage/folder");
-const config = require("config");
-const gitDatabase = require("clients/git/database");
+const User = require(APP + "models/user");
+const Blog = require(APP + "models/blog");
+const setBlog = require(APP + "models/blog/set");
+const folder = require(APP + "storage/folder");
+const config = require(APP + "config");
+const gitDatabase = require(APP + "clients/git/database");
 
 const POST_TITLE = "Seeded git post";
 
@@ -66,7 +68,7 @@ async function seed(email, handle) {
 
   // Resolves when the repository is complete (once the sync lock's done has
   // called back)
-  await require("clients/git/create")(blog);
+  await require(APP + "clients/git/create")(blog);
 
   const token = await gitDatabase.getToken(blog.owner);
   if (!token) throw new Error("no git token after create");

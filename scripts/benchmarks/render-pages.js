@@ -7,8 +7,7 @@
 // a render reading something it does not need shows up as fewer bytes even
 // when timing is noisy.
 //
-// Run with NODE_PATH=app against a throwaway Redis (it writes the blog and
-// flushes nothing):
+// Run against a throwaway Redis (it writes the blog and flushes nothing):
 //
 //   node scripts/benchmarks/render-pages.js [--shape typical|heavy]
 //     [--entries N] [--rounds R] [--phase entries|index|notfound|all]

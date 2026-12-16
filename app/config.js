@@ -1,2 +1,2 @@
-// a shortcut outside the NODE_PATH
+// app/config.js, so app modules can require config by relative path
 module.exports = require("../config");

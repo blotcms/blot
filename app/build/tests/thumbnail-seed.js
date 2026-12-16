@@ -128,7 +128,7 @@ describe("build: thumbnails made with the image", function () {
 
   it("falls back to the thumbnail job if the resize job makes none", async function () {
     const run = sandbox.run.and.callFake(async function (job, args, input) {
-      const reply = await require("sandbox/jobs/" + job).run(
+      const reply = await require("../../sandbox/jobs/" + job).run(
         args,
         Buffer.isBuffer(input) ? input : fs.readFileSync(input.path)
       );

@@ -188,9 +188,12 @@ function stepped(label, fn, measure) {
 // Replaces a module's export (or one of its properties) with a stepped
 // version. Done before the app is required, so modules that capture the
 // function at load time (wikilinks' lookups) get the wrapped one.
+// moduleName is a path inside app/, such as "models/entries".
 function wrapModule(moduleName, key, label, measure) {
-  const resolved = require.resolve(moduleName);
-  const exported = require(moduleName);
+  const resolved = require.resolve(
+    path.join(__dirname, "../../app", moduleName)
+  );
+  const exported = require(resolved);
   if (key) {
     exported[key] = stepped(label, exported[key], measure);
   } else {

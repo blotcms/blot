@@ -550,7 +550,8 @@ time: the file's build flag tells them.
   run `/usr/local/bin/node file.js` and `/usr/bin/perl /usr/bin/exiftool`
   directly; `#!/usr/bin/env` scripts won't start. pandoc is a static binary,
   bound on its own: never `/usr/local/bin`.
-- **The environment is empty** except `NODE_PATH`, so `require("sharp")` resolves.
+- **The environment is empty** except `NODE_PATH=/usr/src/app/node_modules`,
+  so `require("sharp")` resolves.
 - **Job cgroups are inside the unit's slice.** The host makes
   `sandbox/` and `browser/` in `system-blot-<unit>.slice`
   (`config/host/scripts/unit-cgroups`), beside the unit's container, and the

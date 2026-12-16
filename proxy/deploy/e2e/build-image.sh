@@ -25,7 +25,7 @@ shift 2
 : "${GENDEPS_MODULES:?the node_modules directory holding mustache and fs-extra}"
 
 cd "$SRC"
-NODE_PATH="$GENDEPS_MODULES:$SRC/app" LOG_TO_STDOUT=false FETCH_CDN_IPS=false BLOT_HOST="${BLOT_HOST:-blot.im}" \
+NODE_PATH="$GENDEPS_MODULES" LOG_TO_STDOUT=false FETCH_CDN_IPS=false BLOT_HOST="${BLOT_HOST:-blot.im}" \
   bash proxy/build/build.sh
 # (halves: http.conf's `default 0` is already the entry for 0.0.0.0/0)
 printf '0.0.0.0/1 1;\n128.0.0.0/1 1;\n::/1 1;\n8000::/1 1;\n' >> proxy/build/data/latest/cdn-ips.conf

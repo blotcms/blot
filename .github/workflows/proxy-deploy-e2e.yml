@@ -137,7 +137,7 @@ jobs:
           cd "$RUNNER_TEMP/gendeps"
           npm init -y >/dev/null
           npm install --no-audit --no-fund mustache@4.2.0 fs-extra@11.1.0
-          echo "NODE_PATH=$RUNNER_TEMP/gendeps/node_modules:${{ github.workspace }}/app" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/gendeps/node_modules" >> "$GITHUB_ENV"
 
       # The image the stand-in units are built on.
       - name: Generate proxy config

@@ -4,8 +4,7 @@
 // paths that hurt in production. Writes one JSON result (see metrics below).
 // The workflow runs it alternately against the base and head checkouts and
 // compare.js turns the results into the PR comment. Run inside the dev image
-// with NODE_PATH=app, against a throwaway Redis (it writes the sites and
-// flushes nothing):
+// against a throwaway Redis (it writes the sites and flushes nothing):
 //
 //   node --expose-gc scripts/benchmarks/mega/run.js --output result.json
 //
@@ -36,6 +35,7 @@ const setBlog = (...args) => Blog.set(...args);
 const createTemplate = Template.create;
 const setView = Template.setView;
 
+// Paths inside app/
 const CACHE_STATS = [
   "blog/render/main",
   "blog/render/full-view-cache",
@@ -422,7 +422,7 @@ function cacheCounters() {
   for (const name of CACHE_STATS) {
     let stats;
     try {
-      stats = require(name)._stats;
+      stats = require(path.join(__dirname, "../../../app", name))._stats;
     } catch (e) {
       continue;
     }

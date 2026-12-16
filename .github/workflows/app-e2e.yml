@@ -68,7 +68,7 @@ jobs:
         if: ${{ env.E2E_UNIT != 'true' }}
         run: bash proxy/build/build.sh
         env:
-          NODE_PATH: ${{ runner.temp }}/gendeps/node_modules:${{ github.workspace }}/app
+          NODE_PATH: ${{ runner.temp }}/gendeps/node_modules
 
       - name: Build proxy image
         if: ${{ env.E2E_UNIT != 'true' }}

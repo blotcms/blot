@@ -2,7 +2,7 @@
 "use strict";
 
 // Focused render-cache microbenchmark. Run with:
-//   NODE_PATH=app node scripts/benchmarks/cache-value-preparation.js
+//   node scripts/benchmarks/cache-value-preparation.js
 // It intentionally includes EntryInstance values so structuredClone's lost
 // prototype is visible rather than accidentally treating it as a candidate.
 const { performance } = require("perf_hooks");

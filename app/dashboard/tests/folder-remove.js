@@ -1,26 +1,7 @@
-const path = require("path");
-const Module = require("module");
-
-process.env.NODE_PATH = [
-  path.join(__dirname, "../../"),
-  process.env.NODE_PATH || "",
-]
-  .filter(Boolean)
-  .join(path.delimiter);
-Module._initPaths();
-
 const removeRoutePath = require.resolve("../site/folder/remove");
 
-const resolveModulePath = (moduleName) => {
-  try {
-    return require.resolve(moduleName);
-  } catch (err) {
-    return require.resolve(path.join(__dirname, "../../", moduleName));
-  }
-};
-
 const setModuleMock = (moduleName, exportsValue, touched) => {
-  const resolved = resolveModulePath(moduleName);
+  const resolved = require.resolve(moduleName);
   touched.push({ resolved, previous: require.cache[resolved] });
   require.cache[resolved] = {
     id: resolved,
@@ -103,9 +84,9 @@ describe("dashboard folder remove route", function () {
       invalidateCache: jasmine.createSpy("invalidateCache"),
     };
 
-    setModuleMock("storage/folder", storage, touched);
-    setModuleMock("clients", {}, touched);
-    setModuleMock("sync/establishSyncLock", establishSyncLock, touched);
+    setModuleMock("../../storage/folder", storage, touched);
+    setModuleMock("../../clients", {}, touched);
+    setModuleMock("../../sync/establishSyncLock", establishSyncLock, touched);
     setResolvedModuleMock(
       require.resolve("../site/folder/index"),
       folderIndexMock,
@@ -209,7 +190,7 @@ describe("dashboard folder remove route", function () {
       },
     };
 
-    setModuleMock("clients", clients, touched);
+    setModuleMock("../../clients", clients, touched);
     delete require.cache[removeRoutePath];
     let handler = require("../site/folder/remove");
 

@@ -62,10 +62,8 @@ describe("Drive download completion", function () {
           "the published file is checked by its SHA-1, not read again"
         );
       },
-      config: {},
       "../../../helper/hash": () => {},
       cheerio: {},
-      yauzl: {},
       "../serviceAccount/hotDocPoller": {},
       "../database": {},
     });
@@ -172,10 +170,8 @@ describe("Drive download checksum optimization", function () {
         checksum: "same",
         sha1: "sha",
       }),
-      config: {},
       "../../../helper/hash": () => {},
       cheerio: {},
-      yauzl: {},
       "../serviceAccount/hotDocPoller": {},
       "../database": {},
     });
@@ -259,7 +255,6 @@ describe("Drive download of a prefetched file", function () {
       "../../../helper/tempDir": () => "/test-temp",
       "../../../helper/guid": () => "download",
       "./verifyContent": async () => null,
-      config: {},
       "../../../helper/hash": () => {},
       cheerio: {},
       "../serviceAccount/hotDocPoller": {},
@@ -338,7 +333,6 @@ describe("Drive download of a file that changes while downloading", function () 
         onDisk === expected
           ? { checksum: expected, sha1: "sha-" + onDisk }
           : null,
-      config: {},
       "../../../helper/hash": () => {},
       cheerio: {},
       "../serviceAccount/hotDocPoller": {},

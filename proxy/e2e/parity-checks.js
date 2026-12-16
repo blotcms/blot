@@ -153,7 +153,7 @@ function buildImage(tree, tag) {
       ...process.env,
       BLOT_HOST: "localhost",
       FETCH_CDN_IPS: "false",
-      NODE_PATH: path.join(gen, "node_modules") + ":" + path.join(tree, "app"),
+      NODE_PATH: path.join(gen, "node_modules"),
     },
   });
   execFileSync("bash", [path.join(REPO, "proxy/build/image.sh"), tag], {

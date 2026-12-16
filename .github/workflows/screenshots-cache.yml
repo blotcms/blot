@@ -65,7 +65,6 @@ jobs:
           BLOT_HOST: blot.development
         run: |
           export BLOT_DIRECTORY=$(pwd)
-          export NODE_PATH=$(pwd)/app
 
           echo "Creating the storage bucket"
           node -e 'require("./scripts/tests/util/bucket")().then(() => process.exit(0), (err) => { console.error(err); process.exit(1); })'

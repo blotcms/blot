@@ -17,7 +17,6 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
   // The real follow-up queue module, over a stubbed followUpSync, and the real
   // syncOrThrow, over the stubbed sync
   const followUps = loadWithStubs(require.resolve("../sync/followUps"), {
-    "clients/google-drive/sync": sync,
     "./syncOrThrow": loadWithStubs(require.resolve("../sync/syncOrThrow"), {
       ".": sync,
     }),
@@ -28,7 +27,6 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
   });
 
   loadWithStubs(require.resolve("../routes/site"), {
-    config: {},
     "../../../helper/clfdate": () => "[date]",
     express: {
       Router: function () {

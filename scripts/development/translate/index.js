@@ -1,5 +1,5 @@
 // Provision (or reuse) a development site and scaffold a locally-edited template
-// for it. Runs INSIDE the container — model resolution needs NODE_PATH=app.
+// for it. Runs INSIDE the container, which has the app's node_modules and Redis.
 //
 //   docker exec blot-node-app-1 node scripts/development/translate <url> <handle>
 //

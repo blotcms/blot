@@ -22,7 +22,6 @@ ARG TARGETPLATFORM
 EXPOSE 8080
 
 ENV NODE_ENV=production
-ENV NODE_PATH=/usr/src/app/app
 
 # Set the working directory in the Docker container
 WORKDIR /usr/src/app

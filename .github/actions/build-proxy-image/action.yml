@@ -21,7 +21,7 @@ runs:
     - shell: bash
       run: bash proxy/build/build.sh
       env:
-        NODE_PATH: ${{ runner.temp }}/gendeps/node_modules:${{ github.workspace }}/app
+        NODE_PATH: ${{ runner.temp }}/gendeps/node_modules
     - shell: bash
       run: bash proxy/build/image.sh "$TAG"
       env:
