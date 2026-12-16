@@ -1,3 +1,11 @@
+Check how fast OneDrive changes reach a site
+- From #3361 (closed 16 Dec 2026). The speed table on /how/sync (`app/views/how/sync/index.html`) says "Within about 15 seconds" for OneDrive, and its caption says OneDrive hasn't been measured. A first test on the production test site, onedrivetest, on 16 Dec took 5 seconds for a new post and 11 seconds for an edit and for a delete, OneDrive's own upload included.
+- Measure the median from a file being saved to it appearing on the site, the way the other methods were measured in November 2026, then put the figure in the table and update the caption.
+
+Check the OneDrive poller's speed and throttling
+- From #3372 (deployed 16 Dec 2026). The poller (`app/clients/onedrive/poll.js`) started at 15 seconds between rounds and takes a second off every ten minutes without throttling, down to 5 seconds. It was at 11 seconds an hour after the deploy.
+- On or after 23 Dec, read the `OneDrive poll:` lines in the app log (`scripts/prod/read.sh app-log`) and the `clients:onedrive:poll` hash in Redis. Check whether Microsoft throttled it ("Throttled by Microsoft"), what gap it settled at, how long a round takes as more sites connect, and whether any site logged "Sync left changes behind".
+
 Email customers interested in password protection for their sites
 
 Monthly rehearsal of offsite backup restore for January
