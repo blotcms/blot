@@ -172,6 +172,9 @@ Fix sitemap addresses in the bundled templates
 Stop binary files in a template folder being corrupted
 - Seen on a hand import (7 Dec 2026): a template kept in the blog's folder (`Templates/<name>/`) is read as UTF-8 text, so a `.png` or `.woff2` in it is served with its bytes mangled (a 15 KB PNG came back as 27 KB starting `efbfbd`). Images and fonts work as ordinary folder files. Either keep binary files out of template views and serve them as files, or say in the template docs that they can't go there.
 
+Keep draft previews when a site's files are copied to GitHub
+- 16 Dec 2026, found testing the GitHub client in production: "Use the files on Blot" at setup leaves draft previews out of its commit on purpose (`blotFiles` in `app/clients/github/setup/files.js`, "Blot makes those, and makes them again"), but the follow-up sync then deletes Blot's copies too, since GitHub has none, and nothing builds them again until the draft is edited. Either rebuild drafts after the transfer or include their previews in the commit.
+
 Explain what to do when a sign-in to Microsoft or Dropbox takes too long
 - Found 15 Dec 2026 while testing OneDrive (#3366). The cookie naming the site to connect lasts 15 minutes, so someone who takes longer on Microsoft's or Dropbox's sign-in page comes back to a bare 500 "No blog to authenticate" (`routes/site.js` in both clients). Send them to their sites with a note to start the connection again instead.
 ---
