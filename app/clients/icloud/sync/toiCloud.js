@@ -1,19 +1,19 @@
 const { join } = require("path");
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const CheckWeCanContinue = require("./util/checkWeCanContinue");
 const remoteUpload = require("./util/remoteUpload");
 const remoteMkdir = require("./util/remoteMkdir");
 const remoteDelete = require("./util/remoteDelete");
 const localReaddir = require("./util/localReaddir");
 const remoteReaddir = require("./util/remoteReaddir");
-const statusPath = require("clients/util/statusPath");
-const folder = require("storage/folder");
+const statusPath = require("../../util/statusPath");
+const folder = require("../../../storage/folder");
 const {
   countLocalFiles,
   createProgress,
-} = require("clients/util/resyncProgress");
+} = require("../../util/resyncProgress");
 
-const config = require("config");
+const config = require("../../../config");
 
 const maxFileSize = config.icloud.maxFileSize; // Maximum file size for iCloud uploads in bytes
 

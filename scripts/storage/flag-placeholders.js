@@ -19,9 +19,9 @@
 // A blog which is locked (a sync is running) is skipped and listed, to retry
 // with --blog.
 
-const Blog = require("models/blog");
-const File = require("models/file");
-const establishSyncLock = require("sync/establishSyncLock");
+const Blog = require("../../app/models/blog");
+const File = require("../../app/models/file");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
 
 const CLIENTS = ["dropbox", "google-drive", "icloud"];
 
@@ -73,7 +73,7 @@ async function unflaggedEmpty(blogID) {
 // Runs the blog's client's resync, which flags its placeholders
 async function resync(blog, publish, update) {
   if (blog.client === "dropbox") {
-    return require("clients/dropbox/sync/reset-to-blot")(
+    return require("../../app/clients/dropbox/sync/reset-to-blot")(
       blog.id,
       publish,
       update
@@ -81,7 +81,7 @@ async function resync(blog, publish, update) {
   }
 
   if (blog.client === "google-drive") {
-    return require("clients/google-drive/sync/resetFromDrive")(
+    return require("../../app/clients/google-drive/sync/resetFromDrive")(
       blog.id,
       publish,
       update
@@ -89,11 +89,17 @@ async function resync(blog, publish, update) {
   }
 
   if (blog.client === "icloud") {
-    const account = await require("clients/icloud/database").get(blog.id);
+    const account = await require("../../app/clients/icloud/database").get(
+      blog.id
+    );
 
     if (!account || account.setupComplete !== true) return SKIPPED;
 
-    return require("clients/icloud/sync/fromiCloud")(blog.id, publish, update);
+    return require("../../app/clients/icloud/sync/fromiCloud")(
+      blog.id,
+      publish,
+      update
+    );
   }
 }
 

@@ -30,11 +30,14 @@
 // Resumable: it prints the last blog it finished, and --from starts at a blog
 // (inclusive). Rerunning is safe.
 
-const Blog = require("models/blog");
-const hash = require("helper/hash");
-const s3 = require("storage/s3");
-const { inUse, ASSET_REFERENCE } = require("storage/sweep/references");
-const { removePointingAt } = require("storage/sweep/assetsCache");
+const Blog = require("../../app/models/blog");
+const hash = require("../../app/helper/hash");
+const s3 = require("../../app/storage/s3");
+const {
+  inUse,
+  ASSET_REFERENCE,
+} = require("../../app/storage/sweep/references");
+const { removePointingAt } = require("../../app/storage/sweep/assetsCache");
 
 const DAY = 24 * 60 * 60 * 1000;
 const HASH = /^[a-f0-9]{32}$/;

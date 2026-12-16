@@ -1,21 +1,21 @@
 const express = require("express");
 const dashboard = express.Router();
-const disconnect = require("clients/dropbox/disconnect");
+const disconnect = require("../disconnect");
 const setup = require("./setup");
-const config = require("config");
+const config = require("../../../config");
 const fetch = require("node-fetch");
-const Database = require("clients/dropbox/database");
-const health = require("clients/health");
+const Database = require("../database");
+const health = require("../../health");
 const join = require("path").join;
 const moment = require("moment");
 const { Dropbox } = require("dropbox");
 const views = __dirname + "/../views/";
 // The setup checklist, on the setup page and the settings page while it runs
 const partials = { "dropbox-steps": views + "steps.html" };
-const client = require("models/client");
-const setClient = require("clients/util/setClient");
-const setupState = require("clients/dropbox/util/setupState");
-const folderLock = require("sync/lock");
+const client = require("../../../models/client");
+const setClient = require("../../util/setClient");
+const setupState = require("../util/setupState");
+const folderLock = require("../../../sync/lock");
 
 dashboard.use(async function loadDropboxAccount(req, res, next) {
   try {

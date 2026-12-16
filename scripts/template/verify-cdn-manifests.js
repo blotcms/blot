@@ -1,8 +1,8 @@
 const eachTemplate = require("../each/template");
-const flushCache = require("models/blog/set");
+const flushCache = require("../../app/models/blog/set");
 
-const updateCdnManifest = require("models/template/util/updateCdnManifest");
-const config = require("config");
+const updateCdnManifest = require("../../app/models/template/util/updateCdnManifest");
+const config = require("../../app/config");
 
 let processedCount = 0;
 let changedCount = 0;

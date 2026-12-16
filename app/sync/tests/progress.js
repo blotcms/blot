@@ -4,8 +4,8 @@
 describe("sync progress", function () {
   const progress = require("../progress");
   const buildQueue = require("../buildQueue");
-  const client = require("models/client");
-  const redisSubscriber = require("helper/redisSubscriber");
+  const client = require("../../models/client");
+  const redisSubscriber = require("../../helper/redisSubscriber");
 
   global.test.timeout(60 * 1000);
   global.test.blog();

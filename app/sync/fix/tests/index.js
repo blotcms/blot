@@ -1,5 +1,5 @@
 describe("sync/fix", function () {
-  const Blog = require("models/blog");
+  const Blog = require("../../../models/blog");
 
   const checkNames = [
     "entry-ghosts",
@@ -122,7 +122,7 @@ describe("sync/fix", function () {
   });
 
   it("does not email the admin about what it repaired - callers report the returned report", async function () {
-    const email = require("helper/email");
+    const email = require("../../../helper/email");
     const reported = async function (blog) {
       return ["fixed something"];
     };

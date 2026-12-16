@@ -1,6 +1,6 @@
-const storage = require("storage/folder");
-const drafts = require("sync/update/drafts");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const storage = require("../../../storage/folder");
+const drafts = require("../../../sync/update/drafts");
+const shouldIgnoreFile = require("../../util/shouldIgnoreFile");
 const api = require("../api");
 
 // What each side of a new connection has, for deciding what to copy

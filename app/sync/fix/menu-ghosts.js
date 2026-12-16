@@ -1,5 +1,5 @@
-const Entry = require("models/entry");
-const Blog = require("models/blog");
+const Entry = require("../../models/entry");
+const Blog = require("../../models/blog");
 const _ = require("lodash");
 
 async function main(blog) {

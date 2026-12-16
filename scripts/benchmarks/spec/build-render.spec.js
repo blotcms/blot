@@ -1,8 +1,8 @@
 const path = require("path");
-const folder = require("storage/folder");
+const folder = require("../../../app/storage/folder");
 const seedrandom = require("seedrandom");
 const { performance } = require("perf_hooks");
-const config = require("config");
+const config = require("../../../app/config");
 const { ensureMediaPool } = require("../lib/generate-media");
 const { PhaseMonitor, summarizeDurations } = require("./util/metrics");
 const { buildWorkload } = require("./util/workload");

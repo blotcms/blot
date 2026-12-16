@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
-const readZip = require("dashboard/site/import/helper/read_zip");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const htmlAssets = require("dashboard/site/import/helper/html_assets");
+const readZip = require("../../helper/read_zip");
+const importEntries = require("../../helper/import_entries");
+const htmlAssets = require("../../helper/html_assets");
 const { POSTS_CSV, rows, entry } = require("./parse");
 
 async function main(sourceFile, outputDirectory, status) {

@@ -1,6 +1,6 @@
 const extname = require("path").extname;
 const fs = require("fs-extra");
-const sandbox = require("sandbox");
+const sandbox = require("../../sandbox");
 const validate = require("./validate");
 
 const thumbnails = require("./config").THUMBNAILS;

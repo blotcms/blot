@@ -15,9 +15,9 @@
 // issuing fails.
 //
 // Force a run (renews regardless of expiry), from an app container:
-//   NODE_PATH=app node app/scheduler/renew-wildcard-ssl.js --force
+//   node app/scheduler/renew-wildcard-ssl.js --force
 const crypto = require("crypto");
-const config = require("config");
+const config = require("../config");
 
 const DAY = 24 * 60 * 60 * 1000;
 const RENEW_DAYS = 30;
@@ -226,7 +226,7 @@ const withNewline = (text) => (text.endsWith("\n") ? text : text + "\n");
 // renewal fails.
 async function renew(deps = {}) {
   const {
-    client = require("models/client"),
+    client = require("../models/client"),
     host = config.host,
     now = Date.now(),
     force = false,

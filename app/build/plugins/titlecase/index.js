@@ -1,4 +1,4 @@
-const titlecase = require("helper/titlecase");
+const titlecase = require("../../../helper/titlecase");
 
 async function render($) {
   try {

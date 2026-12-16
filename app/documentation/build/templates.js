@@ -1,11 +1,11 @@
 const fs = require("fs-extra");
 const path = require("path");
-const config = require("config");
+const config = require("../../config");
 const mustache = require("mustache");
 const { marked } = require("marked");
 const { execFileSync } = require("child_process");
 const html = require("./html");
-const pane = require("helper/pane");
+const pane = require("../../helper/pane");
 const { url: cdnURL } = require("../tools/cdn-url-helper");
 const {
   colorInputs,

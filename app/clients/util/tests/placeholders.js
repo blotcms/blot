@@ -1,5 +1,5 @@
 describe("clients/util/placeholders", function () {
-  const storage = require("storage/folder");
+  const storage = require("../../../storage/folder");
   const placeholders = require("../placeholders");
 
   global.test.blog();

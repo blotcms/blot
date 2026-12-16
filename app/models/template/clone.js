@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const extend = require("helper/extend");
+const ensure = require("../../helper/ensure");
+const extend = require("../../helper/extend");
 const getAllViews = require("./getAllViews");
 const setMultipleViews = require("./setMultipleViews");
 const getMetadata = require("./getMetadata");

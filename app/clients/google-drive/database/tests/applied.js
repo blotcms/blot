@@ -1,5 +1,5 @@
 const folderModule = require("../folder");
-const client = require("models/client");
+const client = require("../../../../models/client");
 const prefix = require("../prefix");
 
 describe("Drive applied records", function () {

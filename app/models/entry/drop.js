@@ -1,9 +1,9 @@
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 
 const set = require("./set");
 const get = require("./get");
 const isRedisUnavailableError =
-  require("helper/redisUnavailable").isRedisUnavailableError;
+  require("../../helper/redisUnavailable").isRedisUnavailableError;
 
 function sanitize(entry) {
   const now = Date.now();

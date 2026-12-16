@@ -18,12 +18,12 @@ const fs = require("fs");
 const path = require("path");
 
 module.exports = function setupCorpusRender(manifestPath) {
-  const templates = require("templates");
+  const templates = require("../../../../app/templates");
   const blog = require("../../../../app/blog/index");
   const cdn = require("../../../../app/cdn");
   const express = require("express");
-  const config = require("config");
-  const Blog = require("models/blog");
+  const config = require("../../../../app/config");
+  const Blog = require("../../../../app/models/blog");
 
   const router = express.Router();
   const cdnHost = new URL(config.cdn.origin).host;

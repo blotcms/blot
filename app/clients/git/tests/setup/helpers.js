@@ -1,7 +1,7 @@
 // Small helpers shared by the git client's specs which use the real git
 // client (./client.js).
 
-const Entry = require("models/entry");
+const Entry = require("../../../../models/entry");
 const folder = require("./folder");
 
 // Resolves with the blog's entry at a path (a deleted entry stays in the

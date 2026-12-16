@@ -1,4 +1,4 @@
-const health = require("clients/health");
+const health = require("../../health");
 const { isSetupError } = require("../error");
 
 // Where an iCloud setup has got to, for the dashboard (views/index.html).

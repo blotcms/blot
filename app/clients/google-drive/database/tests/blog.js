@@ -1,7 +1,7 @@
 describe("google drive database.blog", function () {
-  const database = require("clients/google-drive/database");
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
+  const database = require("..");
+  const client = require("../../../../models/client");
+  const prefix = require("../prefix");
 
   afterEach(async function () {
     const keys = await client.keys(`${prefix}*`);

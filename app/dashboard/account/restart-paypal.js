@@ -1,11 +1,11 @@
 const Express = require("express");
-const config = require("config");
-const plans = require("models/plans");
-const User = require("models/user");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-const paypalAPI = require("helper/paypal");
-const prettyDate = require("helper/prettyDate");
-const email = require("helper/email");
+const config = require("../../config");
+const plans = require("../../models/plans");
+const User = require("../../models/user");
+const subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+const paypalAPI = require("../../helper/paypal");
+const prettyDate = require("../../helper/prettyDate");
+const email = require("../../helper/email");
 
 // Restarting a cancelled PayPal subscription. PayPal can't reactivate a
 // cancelled subscription, so the customer approves a new one on PayPal,
@@ -19,7 +19,7 @@ const RestartPaypal = new Express.Router();
 function webhook() {
   // Required here: the webhook module loads models this router's parent
   // also loads
-  return require("dashboard/webhooks/paypal_webhook");
+  return require("../webhooks/paypal_webhook");
 }
 
 const PAGE = "/sites/account/subscription/restart/paypal";

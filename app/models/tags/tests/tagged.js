@@ -1,5 +1,5 @@
 describe("tags.tagged sort ordering", function () {
-  const Tags = require("models/tags");
+  const Tags = require("..");
   const fetchTaggedEntries = require("../tagged");
 
   // The tag's sorted set is scored by dateStamp; Redis reads it newest-first

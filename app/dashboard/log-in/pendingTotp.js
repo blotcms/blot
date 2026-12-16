@@ -3,7 +3,7 @@
 // remembers who, and where to go afterwards, for ten minutes.
 const TTL_MS = 10 * 60 * 1000;
 
-const regenerateSession = require("dashboard/util/regenerate-session");
+const regenerateSession = require("../util/regenerate-session");
 const KEEP = require("./authenticate").KEEP;
 
 module.exports = {

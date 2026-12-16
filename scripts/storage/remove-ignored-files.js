@@ -13,10 +13,10 @@
 // hash is skipped, and a file already flagged is flagged again the same way.
 // A key of another type is left alone and listed.
 
-const Blog = require("models/blog");
-const client = require("models/client");
-const folder = require("storage/folder");
-const postSourceSize = require("build/converters/post-source-size");
+const Blog = require("../../app/models/blog");
+const client = require("../../app/models/client");
+const folder = require("../../app/storage/folder");
+const postSourceSize = require("../../app/build/converters/post-source-size");
 
 function usage(message) {
   if (message) console.error(message + "\n");

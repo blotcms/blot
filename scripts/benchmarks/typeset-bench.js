@@ -5,7 +5,7 @@
 //
 //   NODE_PATH=app node scripts/benchmarks/typeset-bench.js [--kb 10,50,200] [--n 20]
 const typeset = require("typeset");
-const walk = require("build/plugins/typeset/walk");
+const walk = require("../../app/build/plugins/typeset/walk");
 const content = require("./mega/content");
 
 const args = {};

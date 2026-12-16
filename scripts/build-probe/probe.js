@@ -242,12 +242,12 @@ function instrumentBuild() {
   // The plugins list holds these same objects and reads render/prerender
   // at call time. They return promises: render($, options) and
   // prerender(html, options).
-  const pluginsDir = path.dirname(require.resolve("build/plugins"));
+  const pluginsDir = path.dirname(require.resolve("../../app/build/plugins"));
   for (const name of require("fs").readdirSync(pluginsDir)) {
     if (name.includes(".")) continue;
     let plugin;
     try {
-      plugin = require(`build/plugins/${name}`);
+      plugin = require(`../../app/build/plugins/${name}`);
     } catch (err) {
       continue;
     }
@@ -388,12 +388,12 @@ async function main() {
 
   // Loaded here rather than at the top, so the wrapper can require this
   // file for OPTIONS and checkOptions without the app.
-  Blog = require("models/blog");
-  Entry = require("models/entry");
-  establishSyncLock = require("sync/establishSyncLock");
-  build = require("build");
-  folderPostSourceFolder = require("sync/update/folderPostSourceFolder");
-  config = require("config");
+  Blog = require("../../app/models/blog");
+  Entry = require("../../app/models/entry");
+  establishSyncLock = require("../../app/sync/establishSyncLock");
+  build = require("../../app/build");
+  folderPostSourceFolder = require("../../app/sync/update/folderPostSourceFolder");
+  config = require("../../app/config");
 
   const summary = {
     args: process.argv.slice(2),
@@ -508,7 +508,7 @@ async function syncAndUpdate(blog, paths, tag) {
 // app containers.
 async function drainPurges() {
   const DRAIN_TIMEOUT_MS = 30 * 1000;
-  const flushProxies = require("helper/flushProxies");
+  const flushProxies = require("../../app/helper/flushProxies");
   let timer;
   try {
     await Promise.race([

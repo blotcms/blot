@@ -2,7 +2,7 @@ const Express = require("express");
 const notes = new Express.Router();
 const { marked } = require("marked");
 const fs = require("fs-extra");
-const rootDir = require("helper/rootDir");
+const rootDir = require("../helper/rootDir");
 
 const NOTES_DIRECTORY = rootDir + "/app/views/about/notes";
 const buildTOC = require("./tools/toc");
@@ -39,7 +39,7 @@ const CONTRIBUTORS = [
 }));
 
 const chokidar = require("chokidar");
-const config = require("config");
+const config = require("../config");
 
 if (config.environment === "development")
   chokidar

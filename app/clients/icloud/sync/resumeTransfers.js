@@ -1,5 +1,5 @@
-const clfdate = require("helper/clfdate");
-const Blog = require("models/blog");
+const clfdate = require("../../../helper/clfdate");
+const Blog = require("../../../models/blog");
 const database = require("../database");
 const initialTransfer = require("./initialTransfer");
 const { isSyncLockError } = require("../routes/lock");

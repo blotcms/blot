@@ -1,5 +1,5 @@
 const key = require("./key");
-const client = require("models/client");
+const client = require("../client");
 const getMetadata = require("./getMetadata");
 const getView = require("./getView");
 const updateCdnManifest = require("./util/updateCdnManifest");

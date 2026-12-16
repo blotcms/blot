@@ -1,5 +1,5 @@
 describe("template", function () {
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
 
   require("./setup")({ createTemplate: true });

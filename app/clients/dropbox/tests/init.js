@@ -44,12 +44,12 @@ describe("dropbox init", function () {
   // check regresses, this blog is the one whose folder would get resynced
   // and the resetToBlot stub below would be called.
   describe("skips a blog with an incomplete transfer", function () {
-    const blogPath = require.resolve("models/blog");
+    const blogPath = require.resolve("../../../models/blog");
     const databasePath = require.resolve("../database");
     const resetToBlotPath = require.resolve("../sync/reset-to-blot");
     const resetFromBlotPath = require.resolve("../sync/reset-from-blot");
-    const lockPath = require.resolve("sync/establishSyncLock");
-    const folderLockPath = require.resolve("sync/lock");
+    const lockPath = require.resolve("../../../sync/establishSyncLock");
+    const folderLockPath = require.resolve("../../../sync/lock");
     const syncPath = require.resolve("../sync");
     const initPath = require.resolve("../init");
     const healthPath = require.resolve("../getHealth");
@@ -225,7 +225,7 @@ describe("dropbox init", function () {
   // rather than treating it as a real failure.
   describe("resetToBlotWithLock", function () {
     const resetToBlotPath = require.resolve("../sync/reset-to-blot");
-    const lockPath = require.resolve("sync/establishSyncLock");
+    const lockPath = require.resolve("../../../sync/establishSyncLock");
     const initPath = require.resolve("../init");
 
     const blogID = "blog_lockwrappertest" + Date.now();
@@ -313,10 +313,10 @@ describe("dropbox init", function () {
   // no thrown/uncaught error, no fixBlog/catchUpSync follow-up, no issue
   // reported.
   describe("skips a blog when resetToBlot itself refuses mid-run", function () {
-    const blogPath = require.resolve("models/blog");
+    const blogPath = require.resolve("../../../models/blog");
     const databasePath = require.resolve("../database");
     const resetToBlotPath = require.resolve("../sync/reset-to-blot");
-    const lockPath = require.resolve("sync/establishSyncLock");
+    const lockPath = require.resolve("../../../sync/establishSyncLock");
     const healthPath = require.resolve("../getHealth");
     const initPath = require.resolve("../init");
 
@@ -440,16 +440,16 @@ describe("dropbox init", function () {
   // with nothing wrong (or a briefly busy lock) don't appear in it.
   describe("validateAllBlogs digest", function () {
     const paths = {
-      blog: require.resolve("models/blog"),
+      blog: require.resolve("../../../models/blog"),
       database: require.resolve("../database"),
       resetToBlot: require.resolve("../sync/reset-to-blot"),
-      lock: require.resolve("sync/establishSyncLock"),
-      folderLock: require.resolve("sync/lock"),
-      fix: require.resolve("sync/fix"),
+      lock: require.resolve("../../../sync/establishSyncLock"),
+      folderLock: require.resolve("../../../sync/lock"),
+      fix: require.resolve("../../../sync/fix"),
       sync: require.resolve("../sync"),
-      email: require.resolve("helper/email"),
+      email: require.resolve("../../../helper/email"),
       getHealth: require.resolve("../getHealth"),
-      redis: require.resolve("models/client"),
+      redis: require.resolve("../../../models/client"),
       init: require.resolve("../init"),
     };
     const originals = {};
@@ -562,7 +562,7 @@ describe("dropbox init", function () {
         if (behaviors[blog.id].syncError) throw behaviors[blog.id].syncError;
       });
       stub("getHealth", async function (blogID) {
-        const health = require("clients/health");
+        const health = require("../../health");
         let result = behaviors[blogID].health || health.ok();
         healthReads[blogID] = (healthReads[blogID] || 0) + 1;
         if (typeof result === "function") result = result(healthReads[blogID]);
@@ -619,7 +619,7 @@ describe("dropbox init", function () {
     it("stops at the next blog once the process is draining", async function () {
       const init = load({ [ids.changes]: {}, [ids.clean]: {} }, []);
 
-      spyOn(require("helper/drain"), "isDraining").and.callFake(
+      spyOn(require("../../../helper/drain"), "isDraining").and.callFake(
         () => walked.length > 0
       );
       await init.validateAllBlogs();
@@ -701,7 +701,7 @@ describe("dropbox init", function () {
     });
 
     describe("what the user is free to do", function () {
-      const health = require("clients/health");
+      const health = require("../../health");
       const userSide = [
         health.CODES.REAUTH_REQUIRED,
         health.CODES.SOURCE_MISSING,
@@ -878,7 +878,7 @@ describe("dropbox init", function () {
   });
 
   describe("startupJobName", function () {
-    const config = require("config");
+    const config = require("../../../config");
     const original = config.unit;
 
     afterEach(function () {
@@ -900,7 +900,7 @@ describe("dropbox init", function () {
   // A second blog's setup moving this blog's files into a subfolder, cut
   // short by a deploy, is finished by the startup and hourly jobs
   describe("finishes a move cut short", function () {
-    const blogPath = require.resolve("models/blog");
+    const blogPath = require.resolve("../../../models/blog");
     const databasePath = require.resolve("../database");
     const createFolderPath = require.resolve("../routes/setup/createFolder");
     const loadClientPath = require.resolve("../util/loadClient");

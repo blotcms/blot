@@ -1,5 +1,5 @@
-const makeSlug = require("helper/makeSlug");
-const removeDiacritics = require("helper/removeDiacritics");
+const makeSlug = require("../../helper/makeSlug");
+const removeDiacritics = require("../../helper/removeDiacritics");
 const mustache = require("mustache");
 const moment = require("moment");
 const debug = require("debug")("blot:prepare:permalink");
@@ -72,7 +72,7 @@ const MOMENT_TOKENS = [
   "X",
   "x",
 ];
-const normalize = require("helper/urlNormalizer");
+const normalize = require("../../helper/urlNormalizer");
 const allow = [
   "slug",
   "name",

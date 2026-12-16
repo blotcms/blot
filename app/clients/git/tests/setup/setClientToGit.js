@@ -5,15 +5,15 @@ const url = require("url");
 module.exports = function setClientToGit(user, blog, port, callback) {
   let repoUrl;
 
-  require("models/blog")
+  require("../../../../models/blog")
     .set(blog.id, { client: "git" })
     .then(function () {
       blog.client = "git";
 
-      return require("clients/git/create")(blog);
+      return require("../../create")(blog);
     })
     .then(function () {
-      return require("clients/git/database").getToken(blog.owner);
+      return require("../../database").getToken(blog.owner);
     })
     .then(function (token) {
       repoUrl = url.format({

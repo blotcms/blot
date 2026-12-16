@@ -1,6 +1,6 @@
 // docker exec -it blot-node-app-1 node scripts/google-drive/reset.js
 
-const reset = require("clients/google-drive/sync/resetFromDrive");
+const reset = require("../../app/clients/google-drive/sync/resetFromDrive");
 const eachBlogOrOneBlog = require("../each/eachBlogOrOneBlog");
 const getConfirmation = require("../util/getConfirmation");
 

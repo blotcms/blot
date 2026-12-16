@@ -1,9 +1,9 @@
 const auth = require("http-auth");
-const Blog = require("models/blog");
-const User = require("models/user");
+const Blog = require("../../models/blog");
+const User = require("../../models/user");
 const database = require("./database");
-const clfdate = require("helper/clfdate");
-const logContext = require("helper/logContext");
+const clfdate = require("../../helper/clfdate");
+const logContext = require("../../helper/logContext");
 
 // Resolves to whether the user with this email address and token may push to
 // or pull from the repository of the blog with the handle req.gitHandle. A

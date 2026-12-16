@@ -115,7 +115,7 @@ describe("deploy verify-container", function () {
   });
 
   it("passes the storage bucket check against a reachable bucket and fails without one", async function () {
-    const config = require("config");
+    const config = require("../../../../app/config");
     const check = checks.find((c) => c.name === "storage bucket reachable");
 
     expect(await check.run({ config })).toContain(config.storage.bucket);

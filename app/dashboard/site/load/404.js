@@ -1,4 +1,4 @@
-const fourOhFour = require("models/404");
+const fourOhFour = require("../../../models/404");
 const List = fourOhFour.list;
 
 const MAX_SHOWN = 100;

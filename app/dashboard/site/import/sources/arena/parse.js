@@ -1,9 +1,9 @@
-const lifecycle = require("dashboard/site/import/lifecycle");
+const lifecycle = require("../../lifecycle");
 const download = require("../../helper/download");
 const { join, extname } = require("path");
 const moment = require("moment");
 const fs = require("fs-extra");
-const helper = require("dashboard/site/import/helper");
+const helper = require("../../helper");
 const sanitize = require("./sanitize");
 
 async function parse({ outputDirectory, posts, status }) {

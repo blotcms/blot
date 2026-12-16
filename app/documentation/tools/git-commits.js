@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const { join } = require("path");
 const moment = require("moment");
-const { views_directory } = require("config");
+const { views_directory } = require("../../config");
 const { replace: curlQuotes } = require("./typeset/quotes");
 
 const OUTPUT_PATH = join(views_directory, "git-commits.json");

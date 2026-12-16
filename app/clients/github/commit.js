@@ -4,7 +4,7 @@ const api = require("./api");
 const database = require("./database");
 const hashes = require("./util/hashes");
 const blobSha = require("./util/blobSha");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 
 // Commits changes to a site's folder in its repository as one commit made
 // with the Git Database API (#3354, "Blot's writes"): blobs for new files, a

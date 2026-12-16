@@ -1,8 +1,8 @@
-const User = require("models/user");
+const User = require("../../models/user");
 const LogInError = require("./logInError");
 const authenticate = require("./authenticate");
 const pendingTotp = require("./pendingTotp");
-const { passwordIsTooLong } = require("models/user/auth-limits");
+const { passwordIsTooLong } = require("../../models/user/auth-limits");
 const safeThen = require("./safeThen");
 
 module.exports = async function checkPassword(req, res, next) {

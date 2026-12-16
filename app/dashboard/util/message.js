@@ -1,7 +1,7 @@
 const { join } = require("path");
-const pathNormalizer = require("helper/pathNormalizer");
+const pathNormalizer = require("../../helper/pathNormalizer");
 const normalize = (path) => pathNormalizer(path).toLowerCase();
-const type = require("helper/type");
+const type = require("../../helper/type");
 const safeRedirect = require("./safe-redirect");
 
 function middleware(req, res, next) {

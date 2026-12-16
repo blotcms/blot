@@ -1,14 +1,14 @@
 const tinycolor = require("tinycolor2");
-const FONTS = require("blog/static/fonts");
-const { stackWithFallback } = require("blog/static/fonts/fallback");
+const FONTS = require("../static/fonts");
+const { stackWithFallback } = require("../static/fonts/fallback");
 const {
   fontStylesFor,
   syntaxHighlighterLocal,
-} = require("models/template/injectLocals");
+} = require("../../models/template/injectLocals");
 const SYNTAX_HIGHLIGHTER_IDS = new Set(
-  require("blog/static/syntax-highlighter").map((theme) => theme.id)
+  require("../static/syntax-highlighter").map((theme) => theme.id)
 );
-const DEMO_BLOGS = new Set(Object.keys(require("templates/demo/config")));
+const DEMO_BLOGS = new Set(Object.keys(require("../../templates/demo/config")));
 
 // The template pages on the brochure (/templates, js/template-customise.js)
 // let a visitor try a template's colours and fonts on its demo site, in an

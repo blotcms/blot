@@ -1,4 +1,4 @@
-const folder = require("storage/folder");
+const folder = require("../../storage/folder");
 
 // Paths inside a site's folder, for the folder picker (the template editor's
 // folder_root, the importers' destination). The listing route is

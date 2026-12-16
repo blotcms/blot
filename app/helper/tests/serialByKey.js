@@ -1,5 +1,5 @@
 describe("serialByKey", function () {
-  const serialByKey = require("helper/serialByKey");
+  const serialByKey = require("../serialByKey");
   const tick = () => new Promise((resolve) => setImmediate(resolve));
 
   it("runs calls with one key one at a time, in the order made", async function () {

@@ -1,9 +1,9 @@
 const colors = require("colors/safe");
 const eachUser = require("../each/user");
 const getConfirmation = require("../util/getConfirmation");
-const Blog = require("models/blog");
-const removal = require("models/user/removal");
-const deletionWarning = require("models/user/deletionWarning");
+const Blog = require("../../app/models/blog");
+const removal = require("../../app/models/user/removal");
+const deletionWarning = require("../../app/models/user/deletionWarning");
 
 const argv = process.argv.slice(2);
 const FAST_MODE = argv.indexOf("-fast") !== -1 || argv.indexOf("--fast") !== -1;

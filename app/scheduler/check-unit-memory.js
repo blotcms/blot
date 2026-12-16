@@ -17,7 +17,7 @@
 // other's cgroups. Host memory is not checked here: check-redis-host.js does.
 //
 // Print the report without sending email:
-//   NODE_PATH=app node app/scheduler/check-unit-memory.js
+//   node app/scheduler/check-unit-memory.js
 const SAMPLE_KEY = "blot:unit-mem:latest";
 const STATE_KEY = "blot:unit-mem:alerts";
 
@@ -85,7 +85,7 @@ const isUnit = (name) => !name.startsWith("blot-sandbox-");
 async function check(deps = {}) {
   const {
     now = Date.now(),
-    client = require("models/client"),
+    client = require("../models/client"),
     keep = unwritten,
   } = deps;
 
@@ -271,7 +271,7 @@ const unwritten = { state: null };
 // so the next run tries again. Resolves to { report, sent }.
 async function run(deps = {}) {
   const sendEmail = deps.sendEmail || (async () => {});
-  const client = deps.client || require("models/client");
+  const client = deps.client || require("../models/client");
   const keep = deps.keep || unwritten;
   const report = await check({ ...deps, client, keep });
 

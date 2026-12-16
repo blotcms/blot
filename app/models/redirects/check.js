@@ -1,5 +1,5 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
 const key = require("./key");
 const get = require("./get");
 const util = require("./util");

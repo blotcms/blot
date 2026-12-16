@@ -3,15 +3,15 @@ describe("export", function () {
 
   const archiver = require("archiver");
   const yauzl = require("yauzl");
-  const client = require("models/client");
-  const folder = require("storage/folder");
-  const assets = require("storage/assets");
-  const Entry = require("models/entry");
-  const entryKey = require("models/entry/key");
-  const Redirects = require("models/redirects");
-  const NotFound = require("models/404");
-  const Template = require("models/template");
-  const blogExport = require("export");
+  const client = require("../../models/client");
+  const folder = require("../../storage/folder");
+  const assets = require("../../storage/assets");
+  const Entry = require("../../models/entry");
+  const entryKey = require("../../models/entry/key");
+  const Redirects = require("../../models/redirects");
+  const NotFound = require("../../models/404");
+  const Template = require("../../models/template");
+  const blogExport = require("..");
 
   // { name: Buffer } for every entry of the zip
   async function unzip(buffer) {

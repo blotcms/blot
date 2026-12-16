@@ -50,9 +50,9 @@ describe("remote hashes", function () {
     walk.get(sha1("a"));
     await walk.save({ complete: true });
 
-    expect(await require("models/client").strLen(hashes.key(blogID))).toEqual(
-      24
-    );
+    expect(
+      await require("../../../models/client").strLen(hashes.key(blogID))
+    ).toEqual(24);
   });
 
   it("adds to what was there after a walk that stopped part way", async function () {
@@ -81,8 +81,8 @@ describe("remote hashes", function () {
     await hashes.add(blogID, sha1("a"), sha256("a"));
     await hashes.add(blogID, sha1("b"), sha256("b"));
 
-    expect(await require("models/client").strLen(hashes.key(blogID))).toEqual(
-      48
-    );
+    expect(
+      await require("../../../models/client").strLen(hashes.key(blogID))
+    ).toEqual(48);
   });
 });

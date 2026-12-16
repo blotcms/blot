@@ -9,8 +9,8 @@
 // Safe to run again with the same arguments: it finishes a transfer that was
 // cut off.
 
-const Blog = require("models/blog");
-const User = require("models/user");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
 
 const getUser = require("../get/user");
 const getBlog = require("../get/blog");

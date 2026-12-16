@@ -7,10 +7,10 @@ describe("PayPal overdue payments against a fake PayPal", function () {
   global.test.timeout(60 * 1000);
 
   const Express = require("express");
-  const config = require("config");
-  const User = require("models/user");
-  const client = require("models/client");
-  const email = require("helper/email");
+  const config = require("../../../config");
+  const User = require("..");
+  const client = require("../../client");
+  const email = require("../../../helper/email");
   const key = require("../key");
   const subscriptionLifecycle = require("../subscriptionLifecycle");
   const deletionDates = require("../deletionDates");
@@ -19,8 +19,8 @@ describe("PayPal overdue payments against a fake PayPal", function () {
   const paypalCapture = require("../paypalCapture");
   const providerCheck = require("../providerCheck");
   const removal = require("../removal");
-  const message = require("dashboard/util/message");
-  const lifecycleJob = require("scheduler/subscription-lifecycle");
+  const message = require("../../../dashboard/util/message");
+  const lifecycleJob = require("../../../scheduler/subscription-lifecycle");
   const fakePaypal = require("./util/fakePaypal");
 
   const DAY = 24 * 60 * 60 * 1000;
@@ -48,7 +48,7 @@ describe("PayPal overdue payments against a fake PayPal", function () {
     // for the signed-in customer named by a header
     const app = Express();
 
-    app.use("/webhook", require("dashboard/webhooks/paypal_webhook"));
+    app.use("/webhook", require("../../../dashboard/webhooks/paypal_webhook"));
 
     app.use(
       PAGE,
@@ -62,7 +62,7 @@ describe("PayPal overdue payments against a fake PayPal", function () {
         next();
       },
       message.middleware,
-      require("dashboard/account/pay-subscription-paypal")
+      require("../../../dashboard/account/pay-subscription-paypal")
     );
 
     app.use(function (err, req, res, next) {

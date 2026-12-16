@@ -1,7 +1,7 @@
 const debug = require("debug")("blot:clients:dropbox:database");
-const redis = require("models/client");
-const Blog = require("models/blog");
-const ensure = require("helper/ensure");
+const redis = require("../../models/client");
+const Blog = require("../../models/blog");
+const ensure = require("../../helper/ensure");
 
 function defaultFor(type) {
   if (type === "number") return 0;

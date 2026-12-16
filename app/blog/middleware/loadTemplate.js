@@ -1,8 +1,8 @@
-require("models/template");
+require("../../models/template");
 const Mustache = require("mustache");
 const fs = require("fs-extra");
 const { getMetadata } = require("../lib/models");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../helper/redisUnavailable");
 const demoOverrides = require("./demo-overrides");
 
 module.exports = async function loadTemplate(req, res, next) {

@@ -1,6 +1,6 @@
 const getView = require("./getView");
 const isReadme = require("./util/isReadme");
-const ensure = require("helper/ensure");
+const ensure = require("../../helper/ensure");
 const parseTemplate = require("./parseTemplate");
 const mergeRetrieve = require("./util/mergeRetrieve");
 const {

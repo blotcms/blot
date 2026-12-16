@@ -1,6 +1,6 @@
 describe("linkScreenshot plugin", function () {
   const cheerio = require("cheerio");
-  const screenshotPath = require.resolve("helper/screenshot");
+  const screenshotPath = require.resolve("../../../helper/screenshot");
   const pluginPath = require.resolve("./index.js");
 
   const opts = { blogID: "blog_test", path: "/bookmark.webloc" };
@@ -129,10 +129,10 @@ describe("linkScreenshot plugin, on rebuilds", function () {
 
   const cheerio = require("cheerio");
   const fs = require("fs-extra");
-  const s3 = require("storage/s3");
-  const client = require("models/client");
-  const realScreenshot = require("helper/screenshot");
-  const screenshotPath = require.resolve("helper/screenshot");
+  const s3 = require("../../../storage/s3");
+  const client = require("../../../models/client");
+  const realScreenshot = require("../../../helper/screenshot");
+  const screenshotPath = require.resolve("../../../helper/screenshot");
   const pluginPath = require.resolve("./index.js");
 
   const doc = (href) =>

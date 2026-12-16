@@ -1,7 +1,7 @@
 describe("serviceAccount module", function () {
-  const serviceAccount = require("clients/google-drive/database/serviceAccount");
-  const client = require("models/client");
-  const prefix = require("clients/google-drive/database/prefix");
+  const serviceAccount = require("../serviceAccount");
+  const client = require("../../../../models/client");
+  const prefix = require("../prefix");
 
   // Before each test, clear all Redis data with the matching prefix
   afterEach(async function () {

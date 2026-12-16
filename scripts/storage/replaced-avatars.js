@@ -15,9 +15,9 @@
 // resumable: blogs are taken in sorted order and each is printed as it is
 // done, so after an interruption pass the last one printed to --from.
 
-const Blog = require("models/blog");
-const s3 = require("storage/s3");
-const avatar = require("dashboard/site/save/avatar");
+const Blog = require("../../app/models/blog");
+const s3 = require("../../app/storage/s3");
+const avatar = require("../../app/dashboard/site/save/avatar");
 
 const DAY = 24 * 60 * 60 * 1000;
 

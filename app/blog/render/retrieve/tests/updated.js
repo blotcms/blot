@@ -1,5 +1,5 @@
 describe("updated", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   const moment = require("moment");
   require("moment-timezone");

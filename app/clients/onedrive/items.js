@@ -1,4 +1,4 @@
-const redis = require("models/client");
+const redis = require("../../models/client");
 
 function itemsKey(blogID) {
   return "blog:" + blogID + ":onedrive:items";

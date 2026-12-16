@@ -9,10 +9,10 @@
 
 const moment = require("moment");
 
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const Tags = require("models/tags");
+const Blog = require("../../../app/models/blog");
+const Entries = require("../../../app/models/entries");
+const Entry = require("../../../app/models/entry");
+const Tags = require("../../../app/models/tags");
 
 const getBlog = (by) => Blog.get(by);
 const getListIDs = (blogID, list, options) =>

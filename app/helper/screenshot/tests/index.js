@@ -1,6 +1,6 @@
 const screenshot = require("../index.js");
 const fs = require("fs-extra");
-const hashFile = require("helper/hashFile");
+const hashFile = require("../../hashFile");
 const fixture = require("./fixture");
 
 describe("screenshot plugin", function () {

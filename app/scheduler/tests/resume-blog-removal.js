@@ -1,9 +1,9 @@
 describe("scheduler resume-blog-removal", function () {
   const resume = require("../resume-blog-removal");
-  const Blog = require("models/blog");
-  const client = require("models/client");
-  const discover = require("models/discover");
-  const redisSearch = require("helper/redisSearch");
+  const Blog = require("../../models/blog");
+  const client = require("../../models/client");
+  const discover = require("../../models/discover");
+  const redisSearch = require("../../helper/redisSearch");
 
   const MINUTE = 60 * 1000;
 
@@ -81,11 +81,11 @@ describe("scheduler resume-blog-removal", function () {
   });
 
   describe("the owner's subscription", function () {
-    const User = require("models/user");
-    const email = require("helper/email");
-    const removalBilling = require("models/blog/removalBilling");
-    const decreaseSubscription = require("helper/decreaseSubscription");
-    const stripe = require("helper/stripe");
+    const User = require("../../models/user");
+    const email = require("../../helper/email");
+    const removalBilling = require("../../models/blog/removalBilling");
+    const decreaseSubscription = require("../../helper/decreaseSubscription");
+    const stripe = require("../../helper/stripe");
 
     const subscription = (overrides = {}) => ({
       id: "sub_test",

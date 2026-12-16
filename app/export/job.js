@@ -1,13 +1,13 @@
 const crypto = require("crypto");
 const archiver = require("archiver");
-const config = require("config");
-const client = require("models/client");
-const Blog = require("models/blog");
-const File = require("models/file");
-const s3 = require("storage/s3");
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
-const alarm = require("helper/alarm");
+const config = require("../config");
+const client = require("../models/client");
+const Blog = require("../models/blog");
+const File = require("../models/file");
+const s3 = require("../storage/s3");
+const email = require("../helper/email");
+const clfdate = require("../helper/clfdate");
+const alarm = require("../helper/alarm");
 const blogExport = require("./index");
 
 // An export is built in the background, by whichever process that runs jobs

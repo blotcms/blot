@@ -1,4 +1,4 @@
-const health = require("clients/health");
+const health = require("../../health");
 const database = require("../database");
 const getHealth = require("../getHealth");
 const { SOURCES } = require("../util/classifyError");

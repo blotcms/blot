@@ -1,6 +1,6 @@
-const folder = require("storage/folder");
-const guard = require("storage/folder/guard");
-const shouldIgnoreFile = require("clients/util/shouldIgnoreFile");
+const folder = require("../../storage/folder");
+const guard = require("../../storage/folder/guard");
+const shouldIgnoreFile = require("../util/shouldIgnoreFile");
 const persistError = require("./util/persistError");
 const { SOURCES, isRetryable } = require("./util/classifyError");
 const items = require("./items");

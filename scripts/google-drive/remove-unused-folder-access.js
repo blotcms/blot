@@ -53,14 +53,14 @@ const only = flag("only") ? new Set(flag("only").split(",")) : null;
 const limit = flag("limit") ? parseInt(flag("limit"), 10) : Infinity;
 const inspect = flag("inspect");
 
-const config = require("config");
-const client = require("models/client");
-const Blog = require("models/blog");
-const User = require("models/user");
-const database = require("clients/google-drive/database");
-const PREFIX = require("clients/google-drive/database/prefix");
-const createDriveClient = require("clients/google-drive/serviceAccount/createDriveClient");
-const removeFolderAccess = require("clients/google-drive/serviceAccount/removeFolderAccess");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
+const database = require("../../app/clients/google-drive/database");
+const PREFIX = require("../../app/clients/google-drive/database/prefix");
+const createDriveClient = require("../../app/clients/google-drive/serviceAccount/createDriveClient");
+const removeFolderAccess = require("../../app/clients/google-drive/serviceAccount/removeFolderAccess");
 
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 const ACCOUNTS_TTL_MS = 60 * 1000;

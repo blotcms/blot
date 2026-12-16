@@ -2,10 +2,10 @@
 // killed between the two must leave a file Dropbox has (which the next sync
 // downloads), never one only Blot has (which the next walk deletes)
 describe("dropbox write order", function () {
-  const loadClientPath = require.resolve("clients/dropbox/util/loadClient");
-  const uploadPath = require.resolve("clients/dropbox/util/upload");
-  const writePath = require.resolve("clients/dropbox/write");
-  const folder = require("storage/folder");
+  const loadClientPath = require.resolve("../util/loadClient");
+  const uploadPath = require.resolve("../util/upload");
+  const writePath = require.resolve("../write");
+  const folder = require("../../../storage/folder");
   const fs = require("fs-extra");
   const paths = [loadClientPath, uploadPath, writePath];
   const originals = {};
@@ -32,7 +32,7 @@ describe("dropbox write order", function () {
       },
     };
     delete require.cache[writePath];
-    write = require("clients/dropbox/write");
+    write = require("../write");
 
     spyOn(folder, "write").and.callFake(async (blogID, path) => {
       events.push(["local", path]);
@@ -64,7 +64,7 @@ describe("dropbox write order", function () {
         throw err;
       },
     };
-    write = require("clients/dropbox/write");
+    write = require("../write");
 
     await expectAsync(write("blog_order", "/post.txt", "Hello")).toBeRejected();
     expect(events).toEqual([]);

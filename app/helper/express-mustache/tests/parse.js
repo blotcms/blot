@@ -1,6 +1,6 @@
 describe("express-mustache parse", function () {
   const parse = require("../parse");
-  const is = require("helper/tests/util/is")(parse);
+  const is = require("../../tests/util/is")(parse);
 
   it("works", async function () {
     is(`Hey {{name}} {{> header}}`, {

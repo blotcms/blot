@@ -5,13 +5,13 @@
 // A plan is { interval, currency, amount, intervalMs, offered, legacy,
 // stripe: { plan, lookup_key }, paypal: [ids] } with amount in the currency's
 // minor units ($6 is 600).
-const config = require("config");
+const config = require("../../config");
 const prices = require("../../../config/billing/prices");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const INTERVAL_MS = { month: 30 * DAY_MS, year: 365 * DAY_MS };
 
-const prettyPrice = require("helper/prettyPrice");
+const prettyPrice = require("../../helper/prettyPrice");
 
 // How many minor units a currency has: 0 for yen, 2 for the rest
 const decimals = prettyPrice.decimals;

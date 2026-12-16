@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../config");
 const trailTitle = require("./trail-title");
 const pageTitle = require("./page-title");
 const Express = require("express");
@@ -228,7 +228,7 @@ documentation.get("/pricing", (req, res, next) => {
   const { price, annualPrice } = req.app.locals;
   res.locals.description = `Blot costs ${price} per month per site, or ${annualPrice} per year. Hosting, every template, a custom domain and support are included.`;
   // The plans as schema.org offers (./structured-data.js)
-  const plans = require("models/plans");
+  const plans = require("../models/plans");
   const offer = (interval) => {
     const plan = plans.current(interval);
     return {
@@ -512,7 +512,9 @@ documentation.use(function (req, res, next) {
 
 // Redis unreachable: 503, which the proxy does not cache. The handler
 // below would return a 400, which it caches for a year.
-documentation.use(require("helper/redisUnavailable").redisUnavailableHandler);
+documentation.use(
+  require("../helper/redisUnavailable").redisUnavailableHandler
+);
 
 // Some kind of other error
 // jshint unused:false

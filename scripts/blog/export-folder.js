@@ -7,7 +7,7 @@
 // printed to stdout; progress and errors go to stderr.
 
 const archiver = require("archiver");
-const folder = require("storage/folder");
+const folder = require("../../app/storage/folder");
 
 async function main(blogID) {
   const archive = archiver("tar");

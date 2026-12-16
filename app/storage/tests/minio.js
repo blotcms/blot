@@ -5,8 +5,8 @@
 // (scripts/tests/util/bucket.js); these want an empty one, which they can fill,
 // break, and delete without disturbing anything else.
 const crypto = require("crypto");
-const config = require("config");
-const s3 = require("storage/s3");
+const config = require("../../config");
+const s3 = require("../s3");
 const {
   CreateBucketCommand,
   DeleteBucketCommand,

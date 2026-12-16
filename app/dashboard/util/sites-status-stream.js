@@ -6,10 +6,10 @@
 // Like helper/sse: a heartbeat keeps proxies from closing it, and it ends
 // when this process starts to drain, so the browser reconnects elsewhere.
 
-const redisSubscriber = require("helper/redisSubscriber");
-const drain = require("helper/drain");
-const syncProgress = require("sync/progress");
-const { HEARTBEAT_INTERVAL_MS } = require("helper/sse");
+const redisSubscriber = require("../../helper/redisSubscriber");
+const drain = require("../../helper/drain");
+const syncProgress = require("../../sync/progress");
+const { HEARTBEAT_INTERVAL_MS } = require("../../helper/sse");
 
 module.exports = function (req, res) {
   const blogs = req.blogs || [];

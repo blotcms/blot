@@ -1,4 +1,4 @@
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 const database = require("../database");
 // Through the module, so specs can spy on it
 const api = require("../api");

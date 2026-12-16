@@ -3,11 +3,11 @@ describe("adding an import to the site's folder", function () {
 
   const fs = require("fs-extra");
   const { join } = require("path");
-  const client = require("models/client");
-  const folder = require("storage/folder");
-  const sync = require("sync");
+  const client = require("../../../../models/client");
+  const folder = require("../../../../storage/folder");
+  const sync = require("../../../../sync");
   const place = require("../place");
-  const tempDir = require("helper/tempDir")();
+  const tempDir = require("../../../../helper/tempDir")();
 
   let importDirectory;
 
@@ -66,7 +66,7 @@ describe("adding an import to the site's folder", function () {
   });
 
   it("names the import in the message of a client that takes one change", async function () {
-    const blogFolder = require("clients/folder");
+    const blogFolder = require("../../../../clients/folder");
     spyOn(blogFolder, "writesAtOnce").and.returnValue(true);
     spyOn(blogFolder, "writeMany").and.callFake(async (blog, files) => {
       for (const file of files)
@@ -319,13 +319,13 @@ describe("adding an import to the site's folder", function () {
       "2024/01-02-hello.txt": "Hello",
       "2024/03-04-other.txt": "Other",
     });
-    const writeFrom = require("clients/folder").writeFrom;
-    spyOn(require("clients/folder"), "writeFrom").and.callFake(async function (
-      ...args
-    ) {
-      await place.cancel(importDirectory);
-      return writeFrom(...args);
-    });
+    const writeFrom = require("../../../../clients/folder").writeFrom;
+    spyOn(require("../../../../clients/folder"), "writeFrom").and.callFake(
+      async function (...args) {
+        await place.cancel(importDirectory);
+        return writeFrom(...args);
+      }
+    );
 
     const state = await run(this.blog);
 
@@ -336,12 +336,12 @@ describe("adding an import to the site's folder", function () {
     );
 
     // A cancel sent before a run starts is honoured
-    require("clients/folder").writeFrom.and.callThrough();
+    require("../../../../clients/folder").writeFrom.and.callThrough();
     expect((await run(this.blog)).state).toBe("cancelled");
 
     // and once cleared it runs again, queueing what the first run wrote
     // as well, in case it was stopped before queueing it
-    const buildQueue = require("sync/buildQueue");
+    const buildQueue = require("../../../../sync/buildQueue");
     spyOn(buildQueue, "add").and.callThrough();
     await place.clearCancel(importDirectory);
     expect((await run(this.blog)).state).toBe("done");
@@ -396,7 +396,7 @@ describe("adding an import to the site's folder", function () {
       state: "failed",
       added: 1,
     });
-    const clientFolder = require("clients/folder");
+    const clientFolder = require("../../../../clients/folder");
     spyOn(clientFolder, "writeFrom").and.callThrough();
 
     expect((await run(this.blog)).state).toBe("done");

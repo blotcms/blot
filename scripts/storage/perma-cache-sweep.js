@@ -18,7 +18,7 @@
 //
 // Safe to re-run: each run lists what is there now.
 
-const permaCache = require("storage/sweep/permaCache");
+const permaCache = require("../../app/storage/sweep/permaCache");
 
 function option(name) {
   const i = process.argv.indexOf(name);

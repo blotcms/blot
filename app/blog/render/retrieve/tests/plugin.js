@@ -1,5 +1,5 @@
 const plugin = require("../plugin");
-const Plugins = require("build/plugins");
+const Plugins = require("../../../../build/plugins");
 
 describe("plugin", function () {
   let originalList;

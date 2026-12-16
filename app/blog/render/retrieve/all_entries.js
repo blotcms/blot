@@ -2,11 +2,11 @@ const getAllCached = require("./helpers/getAllCached");
 const yieldToEventLoop = require("./helpers/yieldToEventLoop");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const asRetriever = require("../../lib/asRetriever");
-const { createRenderCache } = require("models/cache/metrics");
-const { prepareCacheValue } = require("models/cache/clone");
-const cacheStats = require("models/cache/stats");
-const fetchCached = require("models/cache/fetchCached");
-const { Uncacheable } = require("models/cache/uncacheable");
+const { createRenderCache } = require("../../../models/cache/metrics");
+const { prepareCacheValue } = require("../../../models/cache/clone");
+const cacheStats = require("../../../models/cache/stats");
+const fetchCached = require("../../../models/cache/fetchCached");
+const { Uncacheable } = require("../../../models/cache/uncacheable");
 const {
   augmentContext,
   augmentEntries,

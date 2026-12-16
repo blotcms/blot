@@ -3,7 +3,7 @@
 // finished, in the order of the changes.
 describe("dropbox sync/index overlapping downloads", function () {
   const syncPath = require.resolve("../sync");
-  const lockPath = require.resolve("sync");
+  const lockPath = require.resolve("../../../sync");
   const createClientPath = require.resolve("../util/createClient");
   const databasePath = require.resolve("../database");
   const deltaPath = require.resolve("../delta");

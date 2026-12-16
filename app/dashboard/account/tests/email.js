@@ -1,6 +1,6 @@
 const Email = require("../email");
-const User = require("models/user");
-const { MAX_EMAIL_LENGTH } = require("models/user/auth-limits");
+const User = require("../../../models/user");
+const { MAX_EMAIL_LENGTH } = require("../../../models/user/auth-limits");
 
 describe("account email update", function () {
   it("rejects an email that exceeds the RFC length limit", async function () {

@@ -1,16 +1,16 @@
 const crypto = require("crypto");
 const cheerio = require("cheerio");
 const sharp = require("sharp");
-const config = require("config");
-const assets = require("storage/assets");
-const ensure = require("helper/ensure");
-const folder = require("storage/folder");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
-const unwrapFolderLink = require("blog/render/replaceFolderLinks/unwrapFolderLink");
+const config = require("../../config");
+const assets = require("../../storage/assets");
+const ensure = require("../../helper/ensure");
+const folder = require("../../storage/folder");
+const BLOT_CDN_TOKEN = require("../../blog/render/replaceFolderLinks/cdnToken");
+const unwrapFolderLink = require("../../blog/render/replaceFolderLinks/unwrapFolderLink");
 const {
   pathPartOf,
   decodeFolderPath,
-} = require("blog/render/replaceFolderLinks/shared");
+} = require("../../blog/render/replaceFolderLinks/shared");
 
 // Photos on a card are at most this wide or tall
 const SIZE = 1200;

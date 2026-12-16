@@ -1,8 +1,8 @@
-const alarm = require("helper/alarm");
-const clfdate = require("helper/clfdate");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
-const client = require("models/client");
-const Blog = require("models/blog");
+const alarm = require("../helper/alarm");
+const clfdate = require("../helper/clfdate");
+const { isRedisUnavailableError } = require("../helper/redisUnavailable");
+const client = require("../models/client");
+const Blog = require("../models/blog");
 const folderLock = require("./lock");
 
 // Whole-blog rebuilds which must finish even if the process running them is
@@ -164,7 +164,7 @@ async function work(blogID, flags, folder) {
   // A rebuild saves every entry too, which also applies a link format change,
   // but only those with a file to build: resave reaches every stored entry
   if (flags.has("resave")) {
-    await require("models/entries").resave(blogID);
+    await require("../models/entries").resave(blogID);
     // Render caches are keyed on the cacheID (see sync/rebuild.js)
     if (!rebuild) await Blog.set(blogID, { cacheID: Date.now() });
   }
@@ -212,7 +212,7 @@ async function work(blogID, flags, folder) {
     }
 
     // Fix() doesn't email; a rebuild only logs what it repaired
-    const repaired = require("clients/util/syncReport").summarize(report);
+    const repaired = require("../clients/util/syncReport").summarize(report);
     if (repaired) console.log("Fix repaired", blogID, repaired);
     status("Finished site rebuild");
   }

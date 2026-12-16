@@ -1,8 +1,8 @@
 describe("rebuild dependents cleanup", function () {
   const rebuildDependents = require("../update/rebuildDependents");
-  const Entry = require("models/entry");
-  const client = require("models/client");
-  const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
+  const Entry = require("../../models/entry");
+  const client = require("../../models/client");
+  const BLOT_CDN_TOKEN = require("../../blog/render/replaceFolderLinks/cdnToken");
 
   global.test.blog();
 

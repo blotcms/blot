@@ -2,7 +2,7 @@ describe("pandoc converter", function () {
   const fs = require("fs-extra");
   const path = require("path");
   const yauzl = require("yauzl");
-  const sandbox = require("sandbox");
+  const sandbox = require("../../../sandbox");
   const pandoc = require("../pandoc");
 
   const docx = path.join(__dirname, "../docx/tests/image.docx");

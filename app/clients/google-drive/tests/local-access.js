@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-const folder = require("storage/folder");
+const folder = require("../../../storage/folder");
 const localFile = require("../util/localFile");
 const localReaddir = require("../sync/util/localReaddir");
 

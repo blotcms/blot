@@ -1,6 +1,6 @@
-const config = require("config");
-const Blog = require("models/blog");
-const Template = require("models/template");
+const config = require("../../app/config");
+const Blog = require("../../app/models/blog");
+const Template = require("../../app/models/template");
 const eachTemplate = require("../each/template");
 
 const DEFAULT_TEMPLATE_ID = "SITE:blog";

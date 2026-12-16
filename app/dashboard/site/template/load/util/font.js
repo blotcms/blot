@@ -1,6 +1,6 @@
 const desnake = require("./desnake");
-const FONTS = require("blog/static/fonts");
-const specimen = require("blog/static/fonts/specimen");
+const FONTS = require("../../../../../blog/static/fonts");
+const specimen = require("../../../../../blog/static/fonts/specimen");
 
 // A template's stored font setting is only trusted for its id and two
 // numbers: a template shared by someone else keeps its settings, and the

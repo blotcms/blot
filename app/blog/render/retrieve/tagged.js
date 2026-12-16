@@ -1,4 +1,4 @@
-const Tags = require("models/tags");
+const Tags = require("../../../models/tags");
 const projectEntryFields = require("./helpers/projectEntryFields");
 const listPagination = require("./helpers/listPagination");
 const { assertPageInRange } = require("../../lib/pageNotFound");
@@ -8,7 +8,7 @@ const {
   normalizePageSize,
 } = require("../../lib/pagination");
 const paginationURLs = require("../../lib/paginationURLs");
-const getTemplateSortOptions = require("blog/sortOptions");
+const getTemplateSortOptions = require("../../sortOptions");
 
 const ALIASES = ["tagged", "entries"];
 

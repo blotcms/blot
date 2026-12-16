@@ -1,15 +1,15 @@
 const { marked } = require("marked");
-const config = require("config");
+const config = require("../../config");
 const cheerio = require("cheerio");
 const fs = require("fs");
-const ensure = require("helper/ensure");
-const extend = require("helper/extend");
-const deCamelize = require("helper/deCamelize");
-const time = require("helper/time");
+const ensure = require("../../helper/ensure");
+const extend = require("../../helper/extend");
+const deCamelize = require("../../helper/deCamelize");
+const time = require("../../helper/time");
 const _ = require("lodash");
-const BLOT_CDN_TOKEN = require("blog/render/replaceFolderLinks/cdnToken");
-const { GLOBAL_STATIC_SUBDIRECTORIES } = require("blog/lib/staticPaths");
-const { staticSuffix } = require("blog/lib/staticVersion");
+const BLOT_CDN_TOKEN = require("../../blog/render/replaceFolderLinks/cdnToken");
+const { GLOBAL_STATIC_SUBDIRECTORIES } = require("../../blog/lib/staticPaths");
+const { staticSuffix } = require("../../blog/lib/staticVersion");
 
 // A plugin's public.css is appended to a blog's stylesheet by {{{app_css}}},
 // after the template has been wrapped for the CDN, so its links to Blot's own
