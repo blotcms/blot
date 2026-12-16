@@ -150,7 +150,7 @@ async function main() {
   await fs.writeFile(join(OUTPUT, "blot.jpg"), await blotCard(browser));
   console.log("blot.jpg");
 
-  for (const client of ["dropbox", "google-drive", "icloud", "git"]) {
+  for (const client of ["dropbox", "google-drive", "icloud", "git", "github"]) {
     const name = `sync-${client}.jpg`;
     await fs.writeFile(join(OUTPUT, name), await syncCard(browser, client));
     console.log(name);

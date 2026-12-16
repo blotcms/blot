@@ -52,6 +52,7 @@ site.use(
   readOnly.rejectWrites({
     allow: [
       startsWith("/dropbox/webhook"),
+      startsWith("/github/webhook"),
       startsWith("/onedrive/webhook"),
       startsWith("/google-drive/webhook/"),
       (req) =>

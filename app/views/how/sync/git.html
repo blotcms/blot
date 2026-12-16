@@ -55,21 +55,20 @@
 <h2>Sharing your folder on GitHub</h2>
 
 <p>
-  Git supports multiple remote URLs. This means you can use the same repository
-  on Blot and GitHub. If you already use GitHub, you can add
-  Blot’s endpoint:
+  If you use GitHub, <a href="/how/sync/github">sync your site with GitHub</a>
+  instead. Your site’s folder is a repository, or a folder inside one, and
+  you don’t push to a second remote.
+</p>
+
+<p>
+  Git supports multiple remote URLs, so for any other host you can push to
+  Blot and that host at once:
 </p>
 
 <pre class="bash"><code>git remote set-url --add --push origin https://blot.im/your-repo.git</code></pre>
 
 <p>
-  If you already use Blot as your remote, you can add GitHub’s endpoint:
-</p>
-
-<pre class="bash"><code>git remote set-url --add --push origin https://github.com/your-repo.git</code></pre>
-
-<p>
-  The next time you push, use the force flag so the changes are accepted by both Blot and GitHub:
+  The next time you push, use the force flag so the changes are accepted by both:
 </p>
 
 <pre class="bash"><code>git push --force</code></pre>

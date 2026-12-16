@@ -74,6 +74,7 @@ const MUTATION_ALLOWED_PREFIXES = [
   "app/clients/google-drive/",
   "app/clients/icloud/",
   "app/clients/git/",
+  "app/clients/github/",
   "app/clients/local/",
   "app/clients/onedrive/",
   // Shared by the Dropbox and iCloud initial transfers, which call it on the

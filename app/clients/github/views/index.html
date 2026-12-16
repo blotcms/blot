@@ -1,0 +1,118 @@
+<div class="live-updates">
+
+{{#setup.complete}}
+{{> status-line}}
+
+{{#github}}
+<div class="line">
+  <span class="label">Folder on GitHub</span>
+  <span class="center">
+    <span><span class="icon-folder"></span> {{full_name}}{{#folder}} / {{folder}}{{/folder}}{{^folder}} (the whole repository){{/folder}}</span>
+    {{#url}}<a class="link" href="{{{url}}}" target="_blank" rel="noopener">Open on GitHub</a>{{/url}}
+  </span>
+</div>
+
+<div class="line">
+  <span class="label">Branch</span>
+  <span class="center"><span>{{branch}}</span></span>
+</div>
+
+<div class="line">
+  <span class="label">Account on GitHub</span>
+  <span class="center"><span>{{login}}</span></span>
+</div>
+{{/github}}
+
+{{> disconnect-line}}
+{{/setup.complete}}
+
+{{#setup.steps}}
+<div class="line github-setup-line">
+  <span class="label">Folder on GitHub</span>
+  <div class="center">
+    <div class="steps steps-progress" data-steps-key="github-setup:{{blog.handle}}">
+      <ol>
+
+        <li data-step="sign-in" class="done">
+          <span class="step-title">Sign in to GitHub</span>
+          <span class="step-text">{{github.login}}</span>
+        </li>
+
+        <li data-step="repository" class="done">
+          <span class="step-title">Choose a repository</span>
+          <span class="step-text">{{github.full_name}}{{#github.folder}} / {{github.folder}}{{/github.folder}}</span>
+        </li>
+
+        <li data-step="copy" class="{{#setup.copying}}active{{/setup.copying}}{{#setup.failed}}problem{{/setup.failed}}">
+          {{#setup.copying}}<span class="step-icon"><span class="steps-spinner" aria-hidden="true"></span></span>{{/setup.copying}}
+          {{#setup.failed}}<span class="step-icon problem"><span class="icon-small-alert" aria-hidden="true"></span></span>{{/setup.failed}}
+          <span class="step-title">Copy files</span>
+          {{#setup.copying}}<span class="step-text">Please wait to change the folder until this is done.</span>{{/setup.copying}}
+          {{#setup.failed}}
+          <span class="step-problem">Copying the files didn’t finish.</span>
+          <form class="dashboard-form" action="{{{base}}}/transfer/retry" method="post">
+            <input type="hidden" name="_csrf" value="{{csrftoken}}">
+            <div class="buttons">
+              <button type="submit">Try again</button>
+            </div>
+          </form>
+          {{/setup.failed}}
+        </li>
+
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div class="line">
+  <span class="label">Status</span>
+  <span class="center sync-status-center">{{> sync-status}}</span>
+</div>
+
+<form action="{{{base}}}/disconnect" method="post">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <button type="submit" class="btn btn-sm">Cancel setup</button>
+</form>
+{{/setup.steps}}
+
+</div>
+
+<style>
+.github-setup-line .label {
+  flex-basis: 30%;
+}
+
+.github-setup-line .center {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .github-setup-line .label,
+  .github-setup-line .center {
+    flex-basis: 100%;
+  }
+}
+
+.github-setup-line fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.github-setup-line legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.github-setup-line .github-option {
+  margin: 6px 0;
+}
+
+.github-setup-line form.dashboard-form {
+  width: 100%;
+  min-width: 0;
+  max-width: 520px;
+}
+</style>

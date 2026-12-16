@@ -1,0 +1,16 @@
+<p>
+  Both your site and <strong>{{github.full_name}}{{#github.folder}}/{{github.folder}}{{/github.folder}}</strong> on GitHub have files. Choose which to keep.
+</p>
+<ul>
+  <li>The files on GitHub replace the files in your site’s folder on Blot.</li>
+  <li>The files on Blot replace the files in the repository, in one commit.</li>
+</ul>
+
+<form class="dashboard-form" action="{{{base}}}/transfer" method="post">
+  <input type="hidden" name="_csrf" value="{{csrftoken}}">
+  <div class="buttons">
+    <button type="submit" name="direction" value="github">Use the files on GitHub</button>
+    <button type="submit" name="direction" value="blot">Use the files on Blot</button>
+    <button type="submit" name="cancel" value="true">Choose another repository</button>
+  </div>
+</form>
