@@ -109,7 +109,11 @@ describe("overdue account timeline", function () {
     spyOn(console, "error");
   });
 
+  // Before the shared user and blog are removed, which must happen at the
+  // real time: a removal dated weeks ahead would look to other specs like
+  // one still running
   afterEach(async function () {
+    Date.now.and.callThrough();
     config.environment = this.environment;
     await client.del([
       key.overdueReminderEmail(this.user.uid, this.invoiceId),

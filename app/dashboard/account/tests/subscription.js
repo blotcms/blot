@@ -152,6 +152,13 @@ describe("dashboard subscription billing", function () {
         cancel_at_period_end: false,
         current_period_start: now() - 15 * DAY,
         current_period_end: now() + 15 * DAY,
+        // Copied from the item when stored (helper/stripe's toStored)
+        plan: {
+          id: "price_blot_monthly",
+          amount: 600,
+          currency: "usd",
+          interval: "month",
+        },
         items: {
           data: [
             {
