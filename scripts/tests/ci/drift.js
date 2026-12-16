@@ -12,7 +12,9 @@
 const fs = require("fs");
 const timings = require("./timings.json");
 
-const THRESHOLD = 0.15;
+// Spec times swing 20-30% between runs with the load on the runner, so this
+// only catches real rot: the file was 2.3 times out when it was last noticed.
+const THRESHOLD = 0.4;
 const UNTIMED_SECONDS = 30;
 
 const measured = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
