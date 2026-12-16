@@ -25,15 +25,18 @@ describe("models/redis", function () {
     expect(client.options.disableOfflineQueue).toBe(true);
   });
 
-  it("stops queueing after a grace period if the client never connects", function () {
+  it("stops queueing after a grace period if the client never connects", async function () {
     jasmine.clock().install();
     try {
       const client = new EventEmitter();
       client.options = {};
       createRedisClient.failFastOnceReady(client);
       jasmine.clock().tick(createRedisClient.BOOT_QUEUE_MS - 1);
+      // The grace ends with a resolved promise, so let its callback run
+      await Promise.resolve();
       expect(client.options.disableOfflineQueue).toBeUndefined();
       jasmine.clock().tick(1);
+      await Promise.resolve();
       expect(client.options.disableOfflineQueue).toBe(true);
     } finally {
       jasmine.clock().uninstall();
