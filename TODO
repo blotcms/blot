@@ -15,14 +15,12 @@ Monthly rehearsal of offsite backup restore for January
 Email the customers whose iCloud folders were disconnected
 - Reminder for the maintainer (21 Nov 2026): send the two drafted emails to the customers whose iCloud folders were shared with Blot "View only" and were disconnected during the #2874 migration (the blog IDs are in the gitignored `data/icloud-readonly-shares-2026-11-20.txt`; the drafts were written on 21 Nov).
 
-Check a Dropbox site finished its first transfer
-- Noticed while flagging the existing placeholders, 12 Nov 2026 (#2675). The resync failed for a few blogs, every time
-- One Dropbox blog never finished its initial transfer, so its reset refuses to run. The startup job now resumes every pending transfer (#2923): check after the next deploy that it finished, and if not, why.
-
 Check which Google Drive change sources ever see a change first
 - From #2847 (closed 14 Dec 2026). The plan was to read back a week of logs from 27 Nov to see whether the webhook's full walk or the Drive Activity poller ever sees a change before every other source; that never happened, and app logs are kept only 14 days. #2879's logging still runs (`trigger=activity|hotdoc|queued` on walks, the directories each apply brought up to date, plus the `Google Drive changes:` and search lines).
 - On or after 28 Dec, take every change a sync applied in the last 14 days and find which source saw its directory first in the 120s before (`changes.list`, search, recent folder poller, a walk by trigger, the hot doc poller), with the margin over the next source. The live line's `seen_by=` gives a quick first view.
 - The maintainer's bar: drop a source only if not one change would have gone live sooner because of it. A drivetest trial on 20 Nov already saw the webhook's walk win twice (a new folder 0.19s and its subfolder 1.09s ahead), so expect to keep the walk; the question is mainly the Activity poller.
+- Interim reading, 16 Dec 2026, over 2-16 Dec (14 days, 39 blogs): the source that first saw each live file was the hot doc poller for 73%, the recent folder poller 15%, `changes.list` 7%, search 4%, walks and recent-directory checks the rest. The Drive Activity poller found something only 13 times, but it was first for at least six changes: three files by 34-175 ms over the recent folder poller, two folder events by 8-42 ms, and one bulk change by about 2.4 s over `changes.list`. By the bar above it stays for now, and every other source leads for some directories too.
+- `seen_by` keeps only the first source. Logging the second source's time on the live line would make the margin a direct read for the re-run.
 
 Dismiss three code scanning alerts already checked
 - Reminder for the maintainer (21 Nov 2026): dismiss CodeQL alerts 1018, 1053 and 1054 (triaged in the iCloud session on 21 Nov).
