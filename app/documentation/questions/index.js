@@ -25,6 +25,23 @@ const render = require("./render");
 const Paginator = require("./paginator");
 const config = require("../../config");
 const flush = require("../tools/flush-cache");
+const client = require("../../models/client");
+
+// Each question emails the maintainer, so one address, and one account,
+// may post this many per hour. The POST is not cached by the proxy
+// (/questions/ask in proxy/config/blot-site.conf), so a refusal is not
+// shown to anyone else.
+const ASK_LIMIT = 5;
+const ASK_WINDOW = 60 * 60; // 1 hour in seconds
+
+async function mayAsk(key) {
+  const [, count] = await client
+    .multi()
+    .set(key, "0", { NX: true, EX: ASK_WINDOW })
+    .incr(key)
+    .exec();
+  return Number(count) <= ASK_LIMIT;
+}
 
 Questions.use(
   ["/ask", "/:id"],
@@ -258,6 +275,16 @@ Questions.route("/ask")
   .post(async (req, res, next) => {
     try {
       const author = req.session.uid;
+      const allowed =
+        (await mayAsk("questions:throttle:ip:" + req.ip)) &&
+        (!author || (await mayAsk("questions:throttle:user:" + author)));
+      if (!allowed) {
+        const err = new Error(
+          "You have asked a lot of questions. Please try again in an hour."
+        );
+        err.status = 429;
+        return next(err);
+      }
       const title = req.body.title;
       const tags = req.body.tags;
       const body = req.body.body;
