@@ -36,6 +36,12 @@ describe("two-factor authentication settings", function () {
         hasPassword: req.get("x-no-password") === undefined,
       };
       req.session = fakeSession(req, JSON.parse(req.get("x-session") || "{}"));
+      // a redirect carries no body, so the session goes back in a header
+      const redirect = res.redirect.bind(res);
+      res.redirect = function (...args) {
+        res.set("x-session", JSON.stringify(req.session));
+        return redirect(...args);
+      };
       res.render = function (view, locals) {
         res.json({ view: view, locals: locals, session: req.session });
       };
@@ -74,7 +80,11 @@ describe("two-factor authentication settings", function () {
       body: method === "GET" ? undefined : JSON.stringify(body || {}),
     });
 
-    if (res.status === 302) return { redirect: res.headers.get("location") };
+    if (res.status === 302)
+      return {
+        redirect: res.headers.get("location"),
+        session: JSON.parse(res.headers.get("x-session") || "{}"),
+      };
 
     const json = await res.json();
     json.session = json.session || {};
