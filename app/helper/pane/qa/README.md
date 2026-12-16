@@ -92,11 +92,12 @@ three shipped fixtures are crude on purpose: they make the tooling usable and te
 `render.js` uses Puppeteer at `deviceScaleFactor` = the reference's scale, with the
 viewport = reference size / scale. Fonts come from the machine, so the **pane-qa**
 workflow renders each OS's cases on the matching runner (macOS, Windows, Ubuntu with
-`fonts-cantarell`). On a push it uploads them as the run's `pane-qa-<os>` artifacts
-rather than committing them, so a push gets no bot commit that holds its CI;
-`qa/fetch-rendered.sh [branch] [os ...]` downloads the latest run's into `rendered/<os>/`.
-A manual run (`gh workflow run pane-qa.yml --ref <branch>`), and pane-screenshots after
-new references, commit `rendered/<os>/` as well. Rendering locally works too; render only the OS you are on (`--os macos`),
+`fonts-cantarell`). It runs on pull requests (any base) and pushes to master, and
+uploads them as the run's `pane-qa-<os>` artifacts rather than committing them, so a
+pull request gets no bot commit that holds its CI; `qa/fetch-rendered.sh [branch] [os ...]`
+downloads the latest finished run's into `rendered/<os>/`. A branch with no pull request
+gets no run: start one by hand (`gh workflow run pane-qa.yml --ref <branch>`), which
+also commits `rendered/<os>/`. Rendering locally works too; render only the OS you are on (`--os macos`),
 because Segoe UI Variable and SF will not exist on the wrong machine.
 
 ## For agents: the loop

@@ -522,7 +522,8 @@ describe("backlinks edge cases", function () {
     }
 
     expect((body.match(/Markdown Inline/g) || []).length).toEqual(1);
-  });
+    // Eight syncs and a template: past the default 5 s on a busy runner
+  }, 20000);
 
   it("resolves backlinks from Google Docs exports (.gdoc)", async function () {
     await this.write({ path: "/target.txt", content: "Title: Target" });

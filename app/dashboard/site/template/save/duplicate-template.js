@@ -68,7 +68,3 @@ async function duplicateTemplate({ owner, template }) {
 }
 
 module.exports = duplicateTemplate;
-module.exports._internal = {
-  parseCopyName,
-  parseCopySlug,
-};

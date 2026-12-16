@@ -743,7 +743,6 @@ module.exports = {
   get,
   open,
   listEntries,
-  listScopePrefixes,
   listScope,
   remove,
   removePrefix,

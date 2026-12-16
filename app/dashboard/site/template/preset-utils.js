@@ -65,6 +65,5 @@ module.exports = {
   isPlainObject,
   ownKeys,
   normalizeColor,
-  numericValue,
   presetMatches,
 };

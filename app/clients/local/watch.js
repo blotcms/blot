@@ -65,22 +65,25 @@ async function watch(blogID, dir) {
     let batchError;
 
     try {
-      for (const path of paths) {
-        try {
-          const removed = [];
+      // In the guard's context, so the writes stop if the lock is lost
+      await folder.run(async () => {
+        for (const path of paths) {
           try {
-            await syncPath(blogID, dir, path, removed);
-          } finally {
-            // Entries of what was removed along with a directory
-            for (const child of removed) await folder.update(child);
+            const removed = [];
+            try {
+              await syncPath(blogID, dir, path, removed);
+            } finally {
+              // Entries of what was removed along with a directory
+              for (const child of removed) await folder.update(child);
+            }
+            // Always, even when nothing changed: Blot wrote a file to both
+            // places itself (write.js) and the entry still has to be built
+            await folder.update(path);
+          } catch (err) {
+            if (!batchError) batchError = err;
           }
-          // Always, even when nothing changed: Blot wrote a file to both
-          // places itself (write.js) and the entry still has to be built
-          await folder.update(path);
-        } catch (err) {
-          if (!batchError) batchError = err;
         }
-      }
+      });
     } finally {
       await done(batchError || null);
     }

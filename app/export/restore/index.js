@@ -462,9 +462,7 @@ async function restore(blogID, zipPath, options = {}) {
 }
 
 module.exports = {
-  STEPS,
   RestoreError,
   isEmpty,
   restore,
-  rewriteID,
 };

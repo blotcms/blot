@@ -99,7 +99,7 @@ const internal = {
     "/developers/guides/how-blot-works",
   "/templates/developers/how-blot-works": "/developers/guides/how-blot-works",
   "/about/notes/programming/development-environment":
-    "/developers/guides/set-up-development-environment",
+    "/developers/guides/run-blot-locally",
   "/how/templates": "/templates",
   "/how/dates": "/how/metadata#date",
   "/developers/dashboard-controls": "/developers/guides/dashboard-controls",
@@ -119,7 +119,7 @@ const internal = {
   "/developers/tutorials/convert-jekyll-template/converting-jekyll-theme":
     "/developers/guides/convert-jekyll-template/converting-jekyll-theme",
   "/developers/tutorials/set-up-development-environment":
-    "/developers/guides/set-up-development-environment",
+    "/developers/guides/run-blot-locally",
   "/developers/guides/set-up-development-environment":
     "/developers/guides/run-blot-locally",
   "/templates/developers/tutorials/custom-metadata":

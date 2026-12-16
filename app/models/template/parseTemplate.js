@@ -124,6 +124,10 @@ function parseTemplate(template) {
   // section boundaries - {{#author.posts}} must NOT be read as the root
   // `posts` entry list.
   const contextSegments = { "": [] };
+  // Flat context path -> whether each of its segments came from an inverted
+  // section ({{^entry}}), which renders when the value is missing and so
+  // never enters it
+  const invertedSegments = { "": [] };
 
   process("", parsed);
 
@@ -237,6 +241,31 @@ function parseTemplate(template) {
     }
 
     return null;
+  }
+
+  // Whether `contextPath` is inside a list of entries or an entry, where
+  // every entry (augmented at render time) carries its own `tagged` map: an
+  // entry-list local ({{#posts}}, {{#tagged}}{{#entries}}, ...), the listing
+  // views' {{#entries}} or the entry view's {{#entry}}.
+  // An inverted section ({{^entry}}, {{^posts}}) renders when there is no
+  // entry, so it doesn't count.
+  function inEntryContext(contextPath) {
+    if (!contextPath) return false;
+    const segments = contextSegments[contextPath] || [];
+    const inverted = invertedSegments[contextPath] || [];
+    const invertedEntry = segments.some(function (segment, i) {
+      return (
+        inverted[i] &&
+        (segment === "entries" ||
+          segment === "entry" ||
+          segment.split(".")[0] in projectedEntryLocals)
+      );
+    });
+    if (invertedEntry) return false;
+    if (nearestEntryFieldRoot(contextPath)) return true;
+    return segments.some(function (segment) {
+      return segment === "entries" || segment === "entry";
+    });
   }
 
   function isProjectedPathSegment(contextPath, variableName) {
@@ -389,7 +418,16 @@ function parseTemplate(template) {
           }
         }
 
-        if (isSystemRetrieveLocal(variable)) {
+        // Inside an entry loop, {{#tagged.photos}} (or {{#tagged}}) is the
+        // entry's own map of its tags (render/load/augment.js), so it must not
+        // fetch the top-level tag listing the view never shows.
+        const entrysOwnTagged =
+          (variable === "tagged" || variableRoot === "tagged") &&
+          inEntryContext(contextPath);
+
+        if (entrysOwnTagged) {
+          // Nothing to fetch
+        } else if (isSystemRetrieveLocal(variable)) {
           // Special case: 'cdn' should always be an array (empty for literals, with targets for blocks)
           // to prevent soft merge issues with multiple partials via helper/extend.js
           if (variable === "cdn") {
@@ -416,7 +454,9 @@ function parseTemplate(template) {
           }
         }
 
-        if (isSystemRetrieveLocal(variableRoot) && propertyPath) {
+        if (entrysOwnTagged) {
+          // Nothing to fetch, as above
+        } else if (isSystemRetrieveLocal(variableRoot) && propertyPath) {
           // Special case: 'cdn' should always be an array (empty for literals, with targets for blocks)
           // to prevent soft merge issues with multiple partials via helper/extend.js
           if (variableRoot === "cdn") {
@@ -551,6 +591,9 @@ function parseTemplate(template) {
             contextSegments[childContext] = (
               contextSegments[contextPath] || []
             ).concat([variable]);
+            invertedSegments[childContext] = (
+              invertedSegments[contextPath] || []
+            ).concat([token[0] === "^"]);
           }
           process(childContext, token[4]);
         }

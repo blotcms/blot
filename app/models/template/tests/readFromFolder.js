@@ -97,6 +97,38 @@ describe("template", function () {
     expect(result.viewName).toEqual(null);
   });
 
+  it("does not read binary files as views", async function () {
+    // Not valid UTF-8, and contains a null byte, like a PNG
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0xc3]);
+
+    await this.put("/style.css", "body {color:pink}");
+    await this.put("/logo.png", png);
+
+    const template = await readFromFolder(this.blog.id, this.dir);
+
+    expect((await getViewByURL(template.id, "/logo.png")).viewName).toEqual(
+      null
+    );
+    expect((await getViewByURL(template.id, "/style.css")).viewName).toEqual(
+      "style.css"
+    );
+    expect(template.errors).toEqual({});
+  });
+
+  it("drops a view saved from a file that turns out to be binary", async function () {
+    await this.put("/logo.png", "not yet an image");
+    let template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/logo.png")).viewName).toEqual(
+      "logo.png"
+    );
+
+    await this.put("/logo.png", Buffer.from([0x89, 0x50, 0x00, 0xff]));
+    template = await readFromFolder(this.blog.id, this.dir);
+    expect((await getViewByURL(template.id, "/logo.png")).viewName).toEqual(
+      null
+    );
+  });
+
   it("reads a view's properties from package.json", async function () {
     await Promise.all([
       this.put("/style.css", "body {color:pink}"),

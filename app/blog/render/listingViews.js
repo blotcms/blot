@@ -48,4 +48,4 @@ function aliasLocals(viewName, req, res, foundLocals) {
   }
 }
 
-module.exports = { ensureRetrieve, aliasLocals };
+module.exports = { LISTING_RETRIEVE, ensureRetrieve, aliasLocals };

@@ -126,4 +126,4 @@ function toV1(post) {
   }
 }
 
-module.exports = { PAGE, url, readPage, toV1 };
+module.exports = { PAGE, url, readPage };

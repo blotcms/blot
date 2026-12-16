@@ -143,10 +143,8 @@ async function extract(entries, start, input, { write, verified }) {
 }
 
 module.exports = {
-  MAX_TAIL_BYTES,
   MAX_BATCH_ENTRIES,
   LIMITS,
-  ZipError,
   extract,
   index,
 };
