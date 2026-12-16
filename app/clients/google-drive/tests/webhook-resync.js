@@ -19,9 +19,9 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
   const followUps = loadWithStubs(require.resolve("../sync/followUps"), {
     "clients/google-drive/sync": sync,
     "./syncOrThrow": loadWithStubs(require.resolve("../sync/syncOrThrow"), {
-      "clients/google-drive/sync": sync,
+      ".": sync,
     }),
-    "clients/util/followUpSync": function (followUpName, fn) {
+    "../../util/followUpSync": function (followUpName, fn) {
       syncBlog = fn;
       return { run };
     },
@@ -29,14 +29,14 @@ function load({ blogIDs, sync = jasmine.createSpy("sync"), run, lookupError }) {
 
   loadWithStubs(require.resolve("../routes/site"), {
     config: {},
-    "helper/clfdate": () => "[date]",
+    "../../../helper/clfdate": () => "[date]",
     express: {
       Router: function () {
         return router;
       },
     },
-    "clients/google-drive/sync/followUps": followUps,
-    "clients/google-drive/database": {
+    "../sync/followUps": followUps,
+    "../database": {
       blog: {
         iterateByServiceAccountId: async function (id, fn) {
           if (lookupError) throw lookupError;
