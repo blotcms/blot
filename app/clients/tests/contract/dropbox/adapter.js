@@ -131,8 +131,11 @@ module.exports = function createDropboxAdapter() {
     },
 
     // Dropbox's own files, which a person never writes but the app folder can
-    // hold. Dotfiles in general are covered by the contract itself.
-    ignored: ["/.dropbox", "/.dropbox.cache/entry.md", "/Icon\r"],
+    // hold. Dotfiles in general are covered by the contract itself. macOS's
+    // "Icon\r" belongs here too, but it syncs: shouldIgnoreFile trims the
+    // path before it looks for the name (TODO: "Stop macOS folder icon files
+    // syncing"). Add "/Icon\r" back with that fix.
+    ignored: ["/.dropbox", "/.dropbox.cache/entry.md"],
 
     pending: {},
   };

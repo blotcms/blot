@@ -89,17 +89,22 @@ class FakeDropbox {
     });
   }
 
-  record(pathLower) {
-    this.log.push(
-      this.items.has(pathLower)
-        ? this.metadata(pathLower)
-        : {
-            ".tag": "deleted",
-            name: posix.basename(pathLower),
-            path_display: pathLower,
-            path_lower: pathLower,
-          }
-    );
+  // A deleted entry's path_display is only promised to have the last part
+  // in the right case, so the parents are given in lower case, as the
+  // client must cope with
+  record(pathLower, deletedDisplay) {
+    if (this.items.has(pathLower)) {
+      this.log.push(this.metadata(pathLower));
+      return;
+    }
+    const name = posix.basename(deletedDisplay || pathLower);
+    const path_display = posix.join(posix.dirname(pathLower), name);
+    this.log.push({
+      ".tag": "deleted",
+      name,
+      path_display,
+      path_lower: pathLower,
+    });
   }
 
   // The paths of everything inside a folder, parents before children
@@ -137,9 +142,10 @@ class FakeDropbox {
   async remove(path) {
     const lower = normalize(path).toLowerCase();
     if (!this.items.has(lower)) throw new Error("No such item: " + path);
+    const { path_display } = this.items.get(lower);
     for (const p of this.descendants(lower)) this.items.delete(p);
     this.items.delete(lower);
-    this.record(lower);
+    this.record(lower, path_display);
   }
 
   async move(from, to) {
@@ -157,7 +163,7 @@ class FakeDropbox {
     for (const [p] of moved) this.items.delete(p);
     if (fromLower !== toLower) {
       await this.mkdir(posix.dirname(to));
-      this.record(fromLower);
+      this.record(fromLower, moved[0][1].path_display);
     }
 
     for (const [p, item] of moved) {

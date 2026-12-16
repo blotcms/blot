@@ -98,5 +98,6 @@ Dropbox
               so the file comes back through the hourly validation walk,
               init.resetToBlotWithLock. util/download retries a server error
               six times first, which the failure behaviour waits out.
-  ignored     .dropbox, .dropbox.cache and macOS Icon\r files
+  ignored     .dropbox and .dropbox.cache (macOS Icon\r files belong here
+              but sync: see TODO, "Stop macOS folder icon files syncing")
   pending     none
