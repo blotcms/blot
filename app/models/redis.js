@@ -159,34 +159,41 @@ createRedisClient.failFast = function (client) {
 // rate limiter) would hold requests open until Redis first connects.
 const BOOT_QUEUE_MS = 10 * 1000;
 
-// Calls fn once BOOT_QUEUE_MS have passed with the event loop free, and
-// returns a function that cancels it. Clients are created while the process
-// requires its modules, which blocks the event loop for as long as that takes,
-// and the client can't connect until it ends. Counted from creation, the grace
-// would run out during a slow start (31 s for a CI test process under nyc),
-// before the client had a chance to connect: a connect timeout then rejected
-// every command queued at require time, and one with no catch killed the
-// process. A zero timer fires only once the start is over, so the grace is
-// counted from there.
-createRedisClient.afterBootGrace = function (fn) {
-  let timer = setTimeout(function () {
-    timer = setTimeout(fn, BOOT_QUEUE_MS);
+// Starts the boot queue grace. done resolves once BOOT_QUEUE_MS have passed
+// with the event loop free; cancel() stops it, and done then never resolves.
+// Clients are created while the process requires its modules, which blocks
+// the event loop for as long as that takes, and the client can't connect
+// until it ends. Counted from creation, the grace would run out during a slow
+// start (31 s for a CI test process under nyc), before the client had a
+// chance to connect: a connect timeout then rejected every command queued at
+// require time, and one with no catch killed the process. A zero timer fires
+// only once the start is over, so the grace is counted from there.
+createRedisClient.bootGrace = function () {
+  let timer;
+  const done = new Promise(function (resolve) {
+    timer = setTimeout(function () {
+      timer = setTimeout(resolve, BOOT_QUEUE_MS);
+      if (typeof timer.unref === "function") timer.unref();
+    }, 0);
     if (typeof timer.unref === "function") timer.unref();
-  }, 0);
-  if (typeof timer.unref === "function") timer.unref();
+  });
 
-  return function cancel() {
-    clearTimeout(timer);
+  return {
+    done,
+    cancel() {
+      clearTimeout(timer);
+    },
   };
 };
 
 createRedisClient.failFastOnceReady = function (client) {
-  const cancel = createRedisClient.afterBootGrace(function () {
+  const grace = createRedisClient.bootGrace();
+  grace.done.then(function () {
     createRedisClient.failFast(client);
   });
 
   client.once("ready", function () {
-    cancel();
+    grace.cancel();
     createRedisClient.failFast(client);
   });
 };

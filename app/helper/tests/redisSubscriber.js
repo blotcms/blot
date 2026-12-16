@@ -5,7 +5,7 @@ describe("redisSubscriber", function () {
   const { isRedisUnavailableError } = require("../redisUnavailable");
   const subscriberPath = require.resolve("../redisSubscriber");
   const redisPath = require.resolve("../../models/redis");
-  const { afterBootGrace } = require("../../models/redis");
+  const { bootGrace } = require("../../models/redis");
   let originalRedis;
   let createRedisClient;
 
@@ -58,7 +58,7 @@ describe("redisSubscriber", function () {
       .createSpy("createRedisClient")
       .and.returnValue(client);
     createRedisClient.BOOT_QUEUE_MS = 10 * 1000;
-    createRedisClient.afterBootGrace = afterBootGrace;
+    createRedisClient.bootGrace = bootGrace;
     require.cache[redisPath] = { exports: createRedisClient };
     delete require.cache[subscriberPath];
     return require("../redisSubscriber");
