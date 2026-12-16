@@ -1,5 +1,6 @@
 const config = require("../../app/config");
 const get = require("../get/user");
+const fetch = require("node-fetch");
 const getConfirmation = require("../util/getConfirmation");
 const colors = require("colors/safe");
 const User = require("../../app/models/user");

@@ -1,5 +1,6 @@
 // A small PayPal client for the price scripts. Talks to the sandbox unless
 // told live, and checks the host before every write.
+const fetch = require("node-fetch");
 
 const HOSTS = {
   sandbox: "https://api.sandbox.paypal.com",
