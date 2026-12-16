@@ -2,7 +2,7 @@ const fs = require("fs-extra");
 const tempDir = require("../../../helper/tempDir")();
 const client = require("../../../models/client");
 const { join } = require("path");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const lifecycle = require("./lifecycle");
 
 async function logFailure(message, promise) {
@@ -66,7 +66,7 @@ module.exports = ({ blogID, label, destination = { type: "zip" } }) => {
     // Expose the archive only once its output stream has closed successfully.
     const temporary = join(importDirectory, "result.zip.part");
     await new Promise((resolve, reject) => {
-      const archive = archiver("zip");
+      const archive = new ZipArchive();
       const output = fs.createWriteStream(temporary);
       let error;
       const fail = (err) => {
