@@ -20,15 +20,6 @@ module.exports = {
     return prefix(blogID) + ":lower:" + dirPath;
   },
 
-  // The sorted set of a directory's child names in code-unit order, which
-  // listings read before the natural-order sets (sort below) replaced it.
-  // Nothing writes one now; the writers still delete a directory's with it,
-  // since code from before this one could still make one during a deploy,
-  // until scripts/storage/remove-file-index-names.js has removed the rest.
-  names: function (blogID, dirPath) {
-    return prefix(blogID) + ":names:" + dirPath;
-  },
-
   // Sorted set of a directory's children in one of the orders in sorts.js,
   // all at score 0, members as that order spells them. The v1 is the member
   // format: a change to it is a new key and a backfill, never a rewrite in
@@ -42,15 +33,6 @@ module.exports = {
   // into place, so a run killed part way never leaves a partial set
   sortBuild: function (blogID, order, dirPath) {
     return prefix(blogID) + ":sort:build:" + order + ":" + dirPath;
-  },
-
-  // The sorted set of every path below the root, which subtree queries read
-  // before they walked the directories' hashes instead. Nothing reads it
-  // now. Code from before this one still adds to it during a deploy, so
-  // removeAll still deletes it, until scripts/storage/remove-file-index-paths.js
-  // has removed the rest.
-  paths: function (blogID) {
-    return prefix(blogID) + ":paths";
   },
 
   // Hash: bytes, files
