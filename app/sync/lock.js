@@ -1,7 +1,7 @@
-const client = require("models/client");
+const client = require("../models/client");
 const { randomUUID } = require("crypto");
-const clfdate = require("helper/clfdate");
-const servesOnly = require("helper/servesOnly");
+const clfdate = require("../helper/clfdate");
+const servesOnly = require("../helper/servesOnly");
 
 // A per-blog mutex held in Redis so that it works across processes and hosts
 // without a shared disk. The value is a random token so that a holder whose
@@ -56,7 +56,7 @@ let lastProbeAt = 0;
 
 function setupProbe() {
   if (probeClient) return;
-  probeClient = require("models/redis").createLibraryClient("lock-probe");
+  probeClient = require("../models/redis").createLibraryClient("lock-probe");
   const fetchID = () =>
     client
       .clientId()

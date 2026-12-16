@@ -2,7 +2,7 @@
 // process that crashed mid-work leaves its lock to expire and no done marker.
 describe("onceAtStartup", function () {
   const { randomUUID } = require("crypto");
-  const client = require("models/client");
+  const client = require("../../../models/client");
   const onceAtStartup = require("../onceAtStartup");
 
   let name, prefix;

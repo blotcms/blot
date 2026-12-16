@@ -1,6 +1,6 @@
 const get = require("../get/blog");
-const Blog = require("models/blog");
-const User = require("models/user");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
 
 async function main() {
   console.log("Switching blog", process.argv[2], "to user", process.argv[3]);

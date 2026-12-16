@@ -1,6 +1,6 @@
 const { LRUCache } = require("lru-cache");
-const { prepareCacheValue } = require("models/cache/clone");
-const heapEstimate = require("models/cache/heapEstimate");
+const { prepareCacheValue } = require("../clone");
+const heapEstimate = require("../heapEstimate");
 
 function walk(value) {
   const walker = heapEstimate.walk(value);

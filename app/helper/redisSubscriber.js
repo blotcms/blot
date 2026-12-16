@@ -1,4 +1,4 @@
-const createRedisClient = require("models/redis");
+const createRedisClient = require("../models/redis");
 const { ClientOfflineError } = require("redis");
 
 // Every subscription in the process shares one connection. Redis lets a

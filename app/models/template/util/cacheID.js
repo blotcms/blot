@@ -18,7 +18,7 @@ async function bumpBlogIfInstalled(owner, templateID) {
   if (!owner || owner === "SITE") return;
 
   // Required here to avoid a dependency loop
-  const Blog = require("models/blog");
+  const Blog = require("../../blog");
 
   const blog = await Blog.get({ id: owner });
 

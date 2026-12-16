@@ -1,5 +1,5 @@
 describe("Blot sign up", function () {
-  const User = require("models/user");
+  const User = require("../../models/user");
   const browser = require("./util/browser");
 
   global.test.site();

@@ -1,9 +1,9 @@
 const fs = require("fs-extra");
-const importEntries = require("dashboard/site/import/helper/import_entries");
-const lifecycle = require("dashboard/site/import/lifecycle");
-const metaExport = require("dashboard/site/import/helper/meta_export");
+const importEntries = require("../../helper/import_entries");
+const lifecycle = require("../../lifecycle");
+const metaExport = require("../../helper/meta_export");
 const { repair, seconds, parse, finder, entry } = metaExport;
-const archiveImages = require("dashboard/site/import/helper/archive_images");
+const archiveImages = require("../../helper/archive_images");
 
 // An Instagram export (Accounts Centre → Your information and permissions →
 // Download your information, in JSON) is a zip of JSON files and the media

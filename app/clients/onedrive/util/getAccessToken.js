@@ -2,7 +2,7 @@ const database = require("../database");
 const oauth = require("./oauth");
 const persistError = require("./persistError");
 const { SOURCES } = require("./classifyError");
-const guard = require("storage/folder/guard");
+const guard = require("../../../storage/folder/guard");
 
 const REFRESH_WITHIN_MS = 5 * 60 * 1000;
 

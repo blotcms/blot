@@ -1,6 +1,6 @@
 describe("logContext", function () {
-  const logContext = require("helper/logContext");
-  const { format } = require("helper/oneLineConsole");
+  const logContext = require("../logContext");
+  const { format } = require("../oneLineConsole");
 
   it("has no fields outside a context, and set does nothing there", function () {
     logContext.set({ blog: "blog_outside" });

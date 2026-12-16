@@ -7,12 +7,12 @@ describe("local client source directory", function () {
   const fs = require("fs-extra");
   const os = require("os");
   const { join } = require("path");
-  const folder = require("storage/folder");
-  const Blog = require("models/blog");
-  const source = require("clients/local/source");
-  const watch = require("clients/local/watch");
-  const { reconcileSource } = require("clients/local/setup");
-  const { reconcile } = require("clients/local/sync");
+  const folder = require("../../../storage/folder");
+  const Blog = require("../../../models/blog");
+  const source = require("../source");
+  const watch = require("../watch");
+  const { reconcileSource } = require("../setup");
+  const { reconcile } = require("../sync");
 
   let base;
   let saved;
@@ -96,7 +96,7 @@ describe("local client source directory", function () {
 
       it("syncs a batch on the retry when the folder lock could not be taken", async function () {
         const id = this.blog.id;
-        const sync = require("sync");
+        const sync = require("../../../sync");
         const original = sync.establishSyncLock;
         let attempts = 0;
         spyOn(console, "error");

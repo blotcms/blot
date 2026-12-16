@@ -13,7 +13,7 @@
 // (config.wildcardSSL.hostedZoneId), written with the same credentials. The
 // IAM policy lets those credentials change CNAMEs under host.<host> only.
 const crypto = require("crypto");
-const config = require("config");
+const config = require("../../config");
 
 const TTL = 300;
 const MAX_LABEL = 63;

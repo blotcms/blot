@@ -1,5 +1,5 @@
-const clfdate = require("helper/clfdate");
-const lock = require("sync/lock");
+const clfdate = require("./clfdate");
+const lock = require("../sync/lock");
 
 // Graceful shutdown on SIGTERM/SIGINT: stop accepting connections, let
 // in-flight requests and syncs finish, release folder locks, then exit.

@@ -1,9 +1,9 @@
-const RestartPaypal = require("dashboard/account/restart-paypal");
-const paypal = require("dashboard/webhooks/paypal_webhook");
-const User = require("models/user");
-const plans = require("models/plans");
-const config = require("config");
-const email = require("helper/email");
+const RestartPaypal = require("../restart-paypal");
+const paypal = require("../../webhooks/paypal_webhook");
+const User = require("../../../models/user");
+const plans = require("../../../models/plans");
+const config = require("../../../config");
+const email = require("../../../helper/email");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = () => new Date().toISOString();
@@ -283,7 +283,7 @@ describe("restarting a PayPal subscription", function () {
   });
 
   describe("a restarted subscription that hasn't started", function () {
-    const lifecycle = require("models/user/subscriptionLifecycle");
+    const lifecycle = require("../../../models/user/subscriptionLifecycle");
     const start = () => new Date(Date.now() + 10 * DAY_MS).toISOString();
 
     it("is paid up to its start once cancelled", function () {

@@ -1,6 +1,6 @@
-const folder = require("storage/folder");
-const File = require("models/file");
-const folderStat = require("build/converters/folderStat");
+const folder = require("../../../storage/folder");
+const File = require("../../../models/file");
+const folderStat = require("../folderStat");
 
 describe("folderStat", function () {
   global.test.blog();

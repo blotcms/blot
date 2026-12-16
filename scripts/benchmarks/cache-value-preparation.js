@@ -6,7 +6,7 @@
 // It intentionally includes EntryInstance values so structuredClone's lost
 // prototype is visible rather than accidentally treating it as a candidate.
 const { performance } = require("perf_hooks");
-const EntryInstance = require("models/entry/instance");
+const EntryInstance = require("../../app/models/entry/instance");
 const {
   cloneDeep,
   deepFreeze,

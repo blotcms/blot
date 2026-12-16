@@ -16,15 +16,15 @@
 // "current behaviour" throughout. Do not "fix" these without checking
 // whether production relies on them.
 
-const folder = require("storage/folder");
-const eachLimit = require("helper/eachLimit");
+const folder = require("../../../storage/folder");
+const eachLimit = require("../../../helper/eachLimit");
 
 const fix = require("../index");
-const Entry = require("models/entry");
-const Tags = require("models/tags");
-const Blog = require("models/blog");
-const client = require("models/client");
-const pathIndex = require("models/entries/pathIndex");
+const Entry = require("../../../models/entry");
+const Tags = require("../../../models/tags");
+const Blog = require("../../../models/blog");
+const client = require("../../../models/client");
+const pathIndex = require("../../../models/entries/pathIndex");
 
 const getEntry = (blogID, id) => Entry.get(blogID, id);
 const getBlog = (id) => Blog.get({ id });

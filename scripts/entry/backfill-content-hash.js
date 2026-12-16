@@ -13,11 +13,11 @@
 // Dry run by default. Pass --apply to write.
 // Usage: node scripts/entry/backfill-content-hash.js [blog-identifier] [--apply]
 
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const client = require("models/client");
-const key = require("models/entry/key");
-const { hashEntrySource } = require("build");
+const Blog = require("../../app/models/blog");
+const Entries = require("../../app/models/entries");
+const client = require("../../app/models/client");
+const key = require("../../app/models/entry/key");
+const { hashEntrySource } = require("../../app/build");
 const getBlog = require("../get/blog");
 
 // Replace the entry's JSON only if it is still exactly what we read.

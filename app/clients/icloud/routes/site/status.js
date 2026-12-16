@@ -1,15 +1,15 @@
-const Blog = require("models/blog");
+const Blog = require("../../../../models/blog");
 const database = require("../../database");
 const initialTransfer = require("../../sync/initialTransfer");
 const validateBlog = require("../../sync/validateBlog");
 const getHealth = require("../../getHealth");
-const establishSyncLock = require("sync/establishSyncLock");
+const establishSyncLock = require("../../../../sync/establishSyncLock");
 const { handleSyncLockError } = require("../lock");
-const email = require("helper/email");
+const email = require("../../../../helper/email");
 const notificationCap = require("../../util/notificationCap");
-const syncReport = require("clients/util/syncReport");
+const syncReport = require("../../../util/syncReport");
 const stampLastSync = require("./stampLastSync");
-const messenger = require("sync/messenger");
+const messenger = require("../../../../sync/messenger");
 const { SETUP_FAILED } = require("../../error");
 
 const RESYNC_DEDUP_WINDOW_MS = 10 * 1000;

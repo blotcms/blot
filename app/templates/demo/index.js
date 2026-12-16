@@ -1,14 +1,14 @@
 const join = require("path").join;
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../../config");
 const basename = require("path").basename;
-const DIR = require("helper/rootDir") + "/app/templates/folders";
-const folder = require("storage/folder");
-const hashFile = require("helper/hashFile");
-const sync = require("sync");
-const fix = require("sync/fix");
-const lock = require("helper/lock");
-const syncReport = require("clients/util/syncReport");
+const DIR = require("../../helper/rootDir") + "/app/templates/folders";
+const folder = require("../../storage/folder");
+const hashFile = require("../../helper/hashFile");
+const sync = require("../../sync");
+const fix = require("../../sync/fix");
+const lock = require("../../helper/lock");
+const syncReport = require("../../clients/util/syncReport");
 
 const setupUser = require("./setupUser");
 const setupBlogs = require("./setupBlogs");

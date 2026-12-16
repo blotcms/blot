@@ -1,5 +1,5 @@
-const config = require("config");
-const clfdate = require("helper/clfdate");
+const config = require("../../../config");
+const clfdate = require("../../../helper/clfdate");
 const createDriveClient = require("./createDriveClient");
 const fetchStorageInfo = require("./fetchStorageInfo");
 const watchChanges = require("./watchChanges");

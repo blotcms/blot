@@ -3,11 +3,13 @@ describe("dropbox sync when Redis is unavailable", function () {
   // API and the Dropbox account row are faked, so the spec can show what
   // happens to a change when the database refuses the write: the cursor stays
   // where it was, and the next sync fetches and applies the same change.
-  const folder = require("storage/folder");
-  const Entry = require("models/entry");
-  const buildQueue = require("sync/buildQueue");
+  const folder = require("../../../storage/folder");
+  const Entry = require("../../../models/entry");
+  const buildQueue = require("../../../sync/buildQueue");
   const { SimpleError } = require("redis");
-  const { isRedisUnavailableError } = require("helper/redisUnavailable");
+  const {
+    isRedisUnavailableError,
+  } = require("../../../helper/redisUnavailable");
 
   const syncPath = require.resolve("../sync");
   const createClientPath = require.resolve("../util/createClient");

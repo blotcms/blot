@@ -5,10 +5,10 @@ describe("upload favicon", function () {
   const fs = require("fs-extra");
   const { join } = require("path");
   const sharp = require("sharp");
-  const Template = require("models/template");
+  const Template = require("../../../../models/template");
   const uploadFavicon = require("../save/upload-favicon");
 
-  const storage = require("storage/assets");
+  const storage = require("../../../../storage/assets");
   const asset = (name) => "_template_assets/" + name;
 
   beforeEach(async function () {

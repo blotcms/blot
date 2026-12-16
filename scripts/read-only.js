@@ -9,8 +9,8 @@
 // locks still held, so a caller can wait for the syncs that started before
 // the freeze to finish; it prints JSON and exits 0 either way.
 
-const client = require("models/client");
-const readOnly = require("helper/readOnly");
+const client = require("../app/models/client");
+const readOnly = require("../app/helper/readOnly");
 
 const LOCK_PATTERN = "blog:*:folder-lock";
 

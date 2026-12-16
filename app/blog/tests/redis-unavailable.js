@@ -1,5 +1,5 @@
 describe("when redis is unavailable", function () {
-  const Blog = require("models/blog");
+  const Blog = require("../../models/blog");
   const { ClientOfflineError } = require("redis");
 
   require("./util/setup")();
@@ -19,7 +19,7 @@ describe("when redis is unavailable", function () {
   });
 
   it("responds 503 when redis fails partway through a request", async function () {
-    const Redirects = require("models/redirects");
+    const Redirects = require("../../models/redirects");
     spyOn(Redirects, "check").and.callFake(async function () {
       throw new ClientOfflineError();
     });
@@ -36,7 +36,7 @@ describe("when redis is unavailable", function () {
       "entries.html": "{{#entries}}{{{html}}}{{/entries}}",
     });
 
-    const Entries = require("models/entries");
+    const Entries = require("../../models/entries");
     spyOn(Entries, "getPage").and.callFake(function () {
       return Promise.reject(new ClientOfflineError());
     });
@@ -48,7 +48,7 @@ describe("when redis is unavailable", function () {
   });
 
   it("responds 503, not a cacheable 400, when the template cannot be loaded", async function () {
-    const Template = require("models/template");
+    const Template = require("../../models/template");
     spyOn(Template, "getMetadata").and.callFake(async function () {
       throw new ClientOfflineError();
     });
@@ -65,7 +65,7 @@ describe("when redis is unavailable", function () {
       "entries.html": "{{#all_entries}}{{{html}}}{{/all_entries}}",
     });
 
-    const Entries = require("models/entries");
+    const Entries = require("../../models/entries");
     spyOn(Entries, "getAll").and.callFake(function (blogID, options) {
       return Promise.reject(new ClientOfflineError());
     });
@@ -82,7 +82,7 @@ describe("when redis is unavailable", function () {
       "entries.html": "{{#recent_entries}}{{{html}}}{{/recent_entries}}",
     });
 
-    const Entries = require("models/entries");
+    const Entries = require("../../models/entries");
     spyOn(Entries, "getRecent").and.callFake(function () {
       return Promise.reject(new ClientOfflineError());
     });

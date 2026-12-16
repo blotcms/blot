@@ -17,9 +17,9 @@
 
 const fs = require("fs-extra");
 const { extname } = require("path");
-const sandbox = require("sandbox");
-const alerts = require("sandbox/alerts");
-const { HARD } = require("sandbox/jobs/unzip");
+const sandbox = require("../../sandbox");
+const alerts = require("../../sandbox/alerts");
+const { HARD } = require("../../sandbox/jobs/unzip");
 
 // Each batch of a document's images: as many as one reply holds
 const MEDIA_LIMITS = {

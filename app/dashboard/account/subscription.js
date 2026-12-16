@@ -1,16 +1,16 @@
 const Express = require("express");
 const { LRUCache } = require("lru-cache");
 const Subscription = new Express.Router();
-const User = require("models/user");
-const config = require("config");
-const stripe = require("helper/stripe");
-const email = require("helper/email");
-const subscriptionLifecycle = require("models/user/subscriptionLifecycle");
-const prettyPrice = require("helper/prettyPrice");
-const prettyDate = require("helper/prettyDate");
+const User = require("../../models/user");
+const config = require("../../config");
+const stripe = require("../../helper/stripe");
+const email = require("../../helper/email");
+const subscriptionLifecycle = require("../../models/user/subscriptionLifecycle");
+const prettyPrice = require("../../helper/prettyPrice");
+const prettyDate = require("../../helper/prettyDate");
 const checkStripeSubscription = require("./util/stripeSubscription");
 const cardPayment = require("./util/cardPayment");
-const plans = require("models/plans");
+const plans = require("../../models/plans");
 const restartPaypal = require("./restart-paypal");
 
 Subscription.route("/").get(function (req, res) {
@@ -321,7 +321,7 @@ function requireSubscription(req, res, next) {
   }
 }
 
-const paypal = require("dashboard/webhooks/paypal_webhook");
+const paypal = require("../webhooks/paypal_webhook");
 
 // Cancels at PayPal, then re-fetches the subscription so the CANCELLED status
 // is saved and the cancellation email sent now rather than when PayPal's own

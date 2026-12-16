@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const tumblrExport = require("./index");
 
 // A Tumblr export has every image of the blog in it, so it can be big and

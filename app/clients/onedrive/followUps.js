@@ -1,5 +1,5 @@
-const Blog = require("models/blog");
-const followUpSync = require("clients/util/followUpSync");
+const Blog = require("../../models/blog");
+const followUpSync = require("../util/followUpSync");
 
 // Syncs a site when a notification or the poller says its OneDrive changed,
 // or leaves a follow-up for any process to run once a sync already running

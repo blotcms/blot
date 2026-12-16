@@ -12,10 +12,10 @@
 // On the production host, right after the deploy that records pushes:
 //
 //   docker exec -u 1000 blot-blue node scripts/git/backfill-pushed.js --apply
-const Blog = require("models/blog");
-const client = require("models/client");
-const database = require("clients/git/database");
-const repo = require("clients/git/repo");
+const Blog = require("../../app/models/blog");
+const client = require("../../app/models/client");
+const database = require("../../app/clients/git/database");
+const repo = require("../../app/clients/git/repo");
 
 async function main() {
   const args = process.argv.slice(2);

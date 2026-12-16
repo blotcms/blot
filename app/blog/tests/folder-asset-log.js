@@ -1,7 +1,7 @@
 describe("[folder-asset] log", function () {
   require("./util/setup")();
 
-  const config = require("config");
+  const config = require("../../config");
 
   // The blog router logs through req.logNow, which console.logs one string:
   // the request logger puts a date, the request id and +Nms before the

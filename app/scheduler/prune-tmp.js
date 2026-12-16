@@ -4,7 +4,7 @@
 // leaves them behind. This removes what is old enough that nothing can still
 // be using it. It is run daily by the scheduler (app/scheduler/index.js).
 const fs = require("fs-extra");
-const config = require("config");
+const config = require("../config");
 const path = require("path");
 const lifecycle = require("../dashboard/site/import/lifecycle");
 const {

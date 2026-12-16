@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../app/models/blog");
 const getConfirmation = require("../util/getConfirmation");
 
 // A failed lookup counts as no match

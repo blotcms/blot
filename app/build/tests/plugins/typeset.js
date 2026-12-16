@@ -1,5 +1,5 @@
-const build = require("build");
-const folder = require("storage/folder");
+const build = require("../..");
+const folder = require("../../../storage/folder");
 
 describe("typeset plugin", function () {
   require("./util/setup")();
@@ -70,7 +70,7 @@ describe("typeset plugin", function () {
   });
 
   describe("quotes", function () {
-    const plugin = require("build/plugins/typeset");
+    const plugin = require("../../plugins/typeset");
 
     function run(html) {
       return plugin.prerender(html, {
@@ -122,7 +122,7 @@ describe("typeset plugin", function () {
   // parses the document once rather than once per module.
   describe("walk", function () {
     const typeset = require("typeset");
-    const walk = require("build/plugins/typeset/walk");
+    const walk = require("../../plugins/typeset/walk");
 
     const DOCUMENTS = [
       "<p>He said \"Hello\" -- and NASA's 'big' rocket... It's '93, 5'10\" tall.</p>",

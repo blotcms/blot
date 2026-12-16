@@ -1,6 +1,6 @@
-const stripe = require("helper/stripe");
-const User = require("models/user");
-const Email = require("helper/email");
+const stripe = require("./stripe");
+const User = require("../models/user");
+const Email = require("./email");
 
 // Reduces a customer's Stripe subscription to the number of sites they have
 // left, after a site was deleted. The quantity comes from the owner's current

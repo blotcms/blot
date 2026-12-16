@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs-extra");
-const client = require("models/client");
-const s3 = require("storage/s3");
+const client = require("../models/client");
+const s3 = require("../storage/s3");
 
 // An export someone has given Blot to restore: a zip they uploaded, which is
 // kept in the bucket under imports/<uid>/, or one of the exports of their own

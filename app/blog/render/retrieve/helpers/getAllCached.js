@@ -2,7 +2,7 @@
 // Entries.getCatalog (models/entries/catalog.js), which caches it per blog
 // cacheID. This decides which heavy fields the request's view needs, so
 // both locals share one copy that keeps only those.
-const Entries = require("models/entries");
+const Entries = require("../../../../models/entries");
 const projectEntryFields = require("./projectEntryFields");
 
 const { HEAVY_FIELDS, resolveFields } = projectEntryFields;

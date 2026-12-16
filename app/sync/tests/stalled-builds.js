@@ -1,10 +1,10 @@
 describe("sync/update/stalledBuilds", function () {
   const stalledBuilds = require("../update/stalledBuilds");
   const sync = require("../index");
-  const folder = require("storage/folder");
-  const client = require("models/client");
-  const email = require("helper/email");
-  const Entry = require("models/entry");
+  const folder = require("../../storage/folder");
+  const client = require("../../models/client");
+  const email = require("../../helper/email");
+  const Entry = require("../../models/entry");
 
   global.test.blog();
 

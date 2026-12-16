@@ -1,4 +1,4 @@
-const Blog = require("models/blog");
+const Blog = require("../../../../models/blog");
 const database = require("../../database");
 
 // Whether the blog is still on iCloud, checked again by a route once it

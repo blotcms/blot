@@ -1,4 +1,4 @@
-const getTemplateSortOptions = require("blog/sortOptions");
+const getTemplateSortOptions = require("../../sortOptions");
 const { searchEntries } = require("../../lib/models");
 const searchQueryString = require("../../lib/searchQuery");
 const projectEntryFields = require("./helpers/projectEntryFields");

@@ -27,7 +27,7 @@
 // the job would run in this process, with nothing to keep it off internal
 // addresses.
 
-const config = require("config");
+const config = require("../config");
 const sandbox = require("./index");
 const { MAX_REQUESTS } = require("./jobs/fetch");
 

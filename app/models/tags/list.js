@@ -1,9 +1,9 @@
-const client = require("models/client");
-const ensure = require("helper/ensure");
+const client = require("../client");
+const ensure = require("../../helper/ensure");
 const {
   normalizePathPrefix,
   filterEntryIDsByPathPrefix,
-} = require("helper/pathPrefix");
+} = require("../../helper/pathPrefix");
 const key = require("./key");
 
 async function getAll(blogID, options) {

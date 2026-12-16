@@ -1,4 +1,4 @@
-const uploadRouter = require("dashboard/site/import/upload_router");
+const uploadRouter = require("../../upload_router");
 const x = require("./index");
 
 // X's archives are big because of their photos and videos, so they are

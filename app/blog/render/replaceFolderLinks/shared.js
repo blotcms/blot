@@ -1,7 +1,7 @@
 // Helpers shared by the build-time folderAssets plugin and the template
 // link wrapper (models/template/util/resolveFolderLinks), so the two can't
 // drift apart.
-const contentVersion = require("helper/contentVersion");
+const contentVersion = require("../../../helper/contentVersion");
 const htmlExtRegex = /\.html$/;
 const fileExtRegex = /[^/]*\.[^/]*$/;
 

@@ -2,12 +2,12 @@
 // so these need no bucket. The backend's use of it is specified in
 // app/storage/tests/folder.js, under "on S3".
 describe("storage/folder cache", function () {
-  const config = require("config");
+  const config = require("../../../config");
   const fs = require("fs-extra");
   const crypto = require("crypto");
   const { join } = require("path");
   const { Readable } = require("stream");
-  const { createCache } = require("storage/folder/cache");
+  const { createCache } = require("../cache");
 
   let dir;
   let caches;

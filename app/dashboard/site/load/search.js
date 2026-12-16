@@ -1,7 +1,7 @@
-const Entry = require("models/entry");
+const Entry = require("../../../models/entry");
 const Stat = require("../folder/stat");
-const getTemplateSortOptions = require("blog/sortOptions");
-const searchQueryString = require("blog/lib/searchQuery");
+const getTemplateSortOptions = require("../../../blog/sortOptions");
+const searchQueryString = require("../../../blog/lib/searchQuery");
 
 // The results are listed like the folder's files: name, size and date
 // modified, from a stat of each (at most 25, see models/entry/search.js)

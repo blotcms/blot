@@ -1,9 +1,9 @@
 describe("onedrive webhook", function () {
   const http = require("http");
   const express = require("express");
-  const config = require("config");
-  const database = require("clients/onedrive/database");
-  const site = require("clients/onedrive/routes/site");
+  const config = require("../../../config");
+  const database = require("../database");
+  const site = require("../routes/site");
   const { followUps } = site;
 
   let originalConfig;

@@ -1,4 +1,4 @@
-const sandboxFetch = require("sandbox/fetch");
+const sandboxFetch = require("../../../../sandbox/fetch");
 const lifecycle = require("../lifecycle");
 
 // Each import processes assets sequentially. Keep per-asset memory and total

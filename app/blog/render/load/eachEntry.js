@@ -1,5 +1,5 @@
-const type = require("helper/type");
-const Entry = require("models/entry/instance");
+const type = require("../../../helper/type");
+const Entry = require("../../../models/entry/instance");
 const list = require("./list");
 const sharedValues = require("./sharedValues");
 

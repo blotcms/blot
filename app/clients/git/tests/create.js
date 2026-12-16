@@ -11,10 +11,10 @@ describe("git client create", function () {
   const fs = require("fs-extra");
   const Express = require("express");
   const promisify = require("util").promisify;
-  const Blog = require("models/blog");
-  const repo = require("clients/git/repo");
-  const create = require("clients/git/create");
-  const disconnect = require("clients/git/disconnect");
+  const Blog = require("../../../models/blog");
+  const repo = require("../repo");
+  const create = require("../create");
+  const disconnect = require("../disconnect");
   const Git = require("./setup/git");
   const folder = require("./setup/folder");
   const setClientToGit = require("./setup/setClientToGit");
@@ -52,7 +52,7 @@ describe("git client create", function () {
         };
         next();
       })
-      .use(require("clients/git/routes").dashboard);
+      .use(require("../routes").dashboard);
 
     await new Promise(function (resolve) {
       server = server.listen(0, resolve);
@@ -146,7 +146,7 @@ describe("git client create", function () {
 
     await folder.write(blog.id, "/post.txt", "Hello");
     await folder.write(blog.id, "/empty.txt", "");
-    await require("storage/folder").writePlaceholder(
+    await require("../../../storage/folder").writePlaceholder(
       blog.id,
       "/placeholder.pdf",
       {

@@ -15,9 +15,9 @@ describe("git client: materialize", function () {
   const crypto = require("crypto");
   const path = require("path");
   const { execFile } = require("child_process");
-  const materialize = require("clients/git/served/materialize");
-  const importRepo = require("clients/git/store/import");
-  const storage = require("storage/folder");
+  const materialize = require("../served/materialize");
+  const importRepo = require("../store/import");
+  const storage = require("../../../storage/folder");
   const folder = require("./setup/folder");
   const {
     createCache,
@@ -25,7 +25,7 @@ describe("git client: materialize", function () {
     createFsStore,
     createReader,
     manifest,
-  } = require("clients/git/store");
+  } = require("../store");
 
   const EMPTY_TREE = materialize.EMPTY_TREE;
   const IDENTITY = {
@@ -281,14 +281,14 @@ describe("git client: materialize", function () {
           "--expose-gc",
           "-e",
           MEASURE_MEMORY,
-          require.resolve("clients/git/served/materialize"),
-          path.dirname(require.resolve("clients/git/store")),
+          require.resolve("../served/materialize"),
+          path.dirname(require.resolve("../store")),
           directory,
           spec.tmp + "/child-cache",
           spec.blog.id,
           from,
           to,
-          require.resolve("storage/folder"),
+          require.resolve("../../../storage/folder"),
         ],
         function (err, stdout, stderr) {
           if (err) return reject(new Error(err.message + stderr));

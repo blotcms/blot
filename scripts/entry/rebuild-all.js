@@ -37,14 +37,14 @@
 // With -p or -c the blogs finish out of order, so no position is printed to
 // resume from, and the progress line doesn't show the entry being rebuilt.
 
-const Blog = require("models/blog");
-const Entries = require("models/entries");
-const Entry = require("models/entry");
-const folder = require("storage/folder");
-const clfdate = require("helper/clfdate");
-const establishSyncLock = require("sync/establishSyncLock");
-const rebuildEntry = require("sync/update/rebuildEntry");
-const folderPostSourceFolder = require("sync/update/folderPostSourceFolder");
+const Blog = require("../../app/models/blog");
+const Entries = require("../../app/models/entries");
+const Entry = require("../../app/models/entry");
+const folder = require("../../app/storage/folder");
+const clfdate = require("../../app/helper/clfdate");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
+const rebuildEntry = require("../../app/sync/update/rebuildEntry");
+const folderPostSourceFolder = require("../../app/sync/update/folderPostSourceFolder");
 const eachBlog = require("../each/blog");
 const progress = require("../each/progress");
 

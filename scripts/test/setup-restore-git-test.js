@@ -1,8 +1,8 @@
-const Blog = require("models/blog");
-const Template = require("models/template");
-const storage = require("storage/folder");
-const writeToFolder = require("models/template").writeToFolder;
-const Git = require("clients/git/git");
+const Blog = require("../../app/models/blog");
+const Template = require("../../app/models/template");
+const storage = require("../../app/storage/folder");
+const writeToFolder = require("../../app/models/template").writeToFolder;
+const Git = require("../../app/clients/git/git");
 const fs = require("fs-extra");
 const path = require("path");
 

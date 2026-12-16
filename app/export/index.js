@@ -1,6 +1,6 @@
 const { finished } = require("stream/promises");
-const folder = require("storage/folder");
-const assets = require("storage/assets");
+const folder = require("../storage/folder");
+const assets = require("../storage/assets");
 const collect = require("./collect");
 
 // The version of the export's layout. A reader refuses a newer one. Format 1

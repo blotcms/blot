@@ -1,9 +1,9 @@
-const config = require("config");
+const config = require("../config");
 const { promisify } = require("util");
 const execAsync = promisify(require("child_process").exec);
-const email = require("helper/email");
-const clfdate = require("helper/clfdate");
-const lock = require("helper/lock");
+const email = require("../helper/email");
+const clfdate = require("../helper/clfdate");
+const lock = require("../helper/lock");
 
 // Every process runs this check each minute and each container has its own
 // ps, so the reaping is per process. The email is sent once per TTL however

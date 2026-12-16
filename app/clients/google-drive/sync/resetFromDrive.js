@@ -1,5 +1,5 @@
 const database = require("../database");
-const health = require("clients/health");
+const health = require("../../health");
 const { classify } = require("../database/error");
 const sync = require("./sync");
 

@@ -11,10 +11,10 @@
 // pm_card_chargeCustomerFail (declined). Use pm_card_authenticationRequired
 // for a renewal that waits for 3D Secure.
 
-const Blog = require("models/blog");
-const User = require("models/user");
-const stripe = require("helper/stripe");
-const plans = require("models/plans");
+const Blog = require("../../app/models/blog");
+const User = require("../../app/models/user");
+const stripe = require("../../app/helper/stripe");
+const plans = require("../../app/models/plans");
 const { v4: uuid } = require("uuid");
 const access = require("../blog/access");
 const fetchSubscription = require("./fetch-subscription-from-stripe");

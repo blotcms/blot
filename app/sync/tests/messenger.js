@@ -1,6 +1,6 @@
 describe("sync messenger", function () {
-  const Blog = require("models/blog");
-  const client = require("models/client");
+  const Blog = require("../../models/blog");
+  const client = require("../../models/client");
   const messenger = require("../messenger");
 
   it("logs a failed status write instead of dropping it", async function () {

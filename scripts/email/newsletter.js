@@ -1,9 +1,9 @@
-const send = require("helper/email").send;
+const send = require("../../app/helper/email").send;
 const letter = process.argv[2];
 const fs = require("fs");
-const config = require("config");
-const client = require("models/client");
-const newsletter = require("documentation/newsletter");
+const config = require("../../app/config");
+const client = require("../../app/models/client");
+const newsletter = require("../../app/documentation/newsletter");
 
 if (!letter) {
   console.log("Select an email to send:");

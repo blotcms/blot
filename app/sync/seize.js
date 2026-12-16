@@ -1,7 +1,7 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
-const readOnly = require("helper/readOnly");
-const guard = require("storage/folder/guard");
+const client = require("../models/client");
+const clfdate = require("../helper/clfdate");
+const readOnly = require("../helper/readOnly");
+const guard = require("../storage/folder/guard");
 const folderLock = require("./lock");
 const { take } = require("./hold");
 

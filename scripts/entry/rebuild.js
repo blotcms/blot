@@ -1,5 +1,5 @@
 const get = require("../get/entry");
-const establishSyncLock = require("sync/establishSyncLock");
+const establishSyncLock = require("../../app/sync/establishSyncLock");
 const wipeCaches = require("./wipe-image-and-thumbnail-cache");
 
 if (!process.argv[2]) {

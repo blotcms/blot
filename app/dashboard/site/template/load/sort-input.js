@@ -1,4 +1,4 @@
-const getTemplateSortOptions = require("blog/sortOptions");
+const getTemplateSortOptions = require("../../../../blog/sortOptions");
 const SORT_OPTIONS = require("../sort-options");
 
 // The "Post sorting" select governs every post listing — index page, tag pages,

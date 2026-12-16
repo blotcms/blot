@@ -1,5 +1,5 @@
 describe("all_entries", function () {
-  require("blog/tests/util/setup")();
+  require("../../../tests/util/setup")();
 
   it("renders every entry", async function () {
     await this.write({ path: "/a.txt", content: "Title: A\n\nA body" });
@@ -163,21 +163,21 @@ describe("all_entries", function () {
 });
 
 describe("all_entries cache", function () {
-  const Entries = require("models/entries");
+  const Entries = require("../../../../models/entries");
   const allEntriesPath = require.resolve("../all_entries");
   const getAllCachedPath = require.resolve("../helpers/getAllCached");
 
   function loadAllEntries() {
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
     return require("../all_entries");
   }
 
   afterEach(function () {
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
   });
 
   function makeReq(blog, retrieve) {
@@ -339,23 +339,23 @@ describe("all_entries cache", function () {
 });
 
 describe("all_entries shared augmentation", function () {
-  const Entries = require("models/entries");
-  const EntryModel = require("models/entry");
-  const Entry = require("models/entry/instance");
+  const Entries = require("../../../../models/entries");
+  const EntryModel = require("../../../../models/entry");
+  const Entry = require("../../../../models/entry/instance");
   const allEntriesPath = require.resolve("../all_entries");
   const getAllCachedPath = require.resolve("../helpers/getAllCached");
 
   function loadAllEntries() {
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
     return require("../all_entries");
   }
 
   afterEach(function () {
     delete require.cache[allEntriesPath];
     delete require.cache[getAllCachedPath];
-    require("models/entries/catalog")._clear();
+    require("../../../../models/entries/catalog")._clear();
   });
 
   function makeReq(blogURL, cacheID) {

@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../../../config");
 const fetch = require("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
 const MAC_SERVER_ADDRESS = config.icloud.server_address;

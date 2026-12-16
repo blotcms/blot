@@ -4,11 +4,11 @@
 describe("onedrive sync", function () {
   const { Readable } = require("stream");
   const fs = require("fs-extra");
-  const storage = require("storage/folder");
+  const storage = require("../../../storage/folder");
   const { ofBuffer } = require("../util/quickXorHash");
 
   const syncPath = require.resolve("../sync");
-  const lockPath = require.resolve("sync");
+  const lockPath = require.resolve("../../../sync");
   const databasePath = require.resolve("../database");
   const itemsPath = require.resolve("../items");
   const graphPath = require.resolve("../util/graph");
@@ -119,7 +119,7 @@ describe("onedrive sync", function () {
     // Hashing a local file reads it
     spyOn(storage, "withLocal").and.callFake(async (blogID, path, fn) => {
       const tmp = require("path").join(
-        require("helper/tempDir")(),
+        require("../../../helper/tempDir")(),
         "onedrive-spec-" + Date.now()
       );
       await fs.outputFile(tmp, files.get(path));

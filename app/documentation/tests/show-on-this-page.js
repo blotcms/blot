@@ -15,7 +15,7 @@ describe("documentation 'on this page' routes", function () {
       });
       next();
     });
-    app.use(require("documentation"));
+    app.use(require(".."));
 
     server = await new Promise((resolve) => {
       const listening = app.listen(0, "127.0.0.1", () => resolve(listening));

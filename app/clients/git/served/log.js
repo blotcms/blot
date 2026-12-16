@@ -5,7 +5,7 @@
 //     outcome=... ms=... firstByteMs=... requests=... bytesDown=... bytesSent=...
 //
 // Blog IDs only: never handles, which are the blog owner's to change.
-const clfdate = require("helper/clfdate");
+const clfdate = require("../../../helper/clfdate");
 
 const ORDER = [
   "blog",

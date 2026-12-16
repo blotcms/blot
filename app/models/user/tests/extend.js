@@ -1,6 +1,6 @@
 const extend = require("../extend");
-const prettyDate = require("helper/prettyDate");
-const prettyPrice = require("helper/prettyPrice");
+const prettyDate = require("../../../helper/prettyDate");
+const prettyPrice = require("../../../helper/prettyPrice");
 
 describe("user extend", function () {
   function createUser(overrides) {

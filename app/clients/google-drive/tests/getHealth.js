@@ -1,5 +1,5 @@
 const loadWithStubs = require("../../../../scripts/tests/util/loadWithStubs");
-const health = require("clients/health");
+const health = require("../../health");
 
 function load(account) {
   return loadWithStubs(require.resolve("../getHealth"), {

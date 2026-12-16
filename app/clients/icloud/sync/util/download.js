@@ -1,7 +1,7 @@
-const config = require("config");
+const config = require("../../../../config");
 const MAC_SERVER_ADDRESS = config.icloud.server_address;
 const MACSERVER_AUTH = config.icloud.secret; // The Macserver Authorization secret from config
-const folder = require("storage/folder");
+const folder = require("../../../../storage/folder");
 const fetch = require("../../util/rateLimitedFetchWithRetriesAndTimeout");
 
 const DOWNLOAD_TIMEOUT_MS = 60 * 1000;

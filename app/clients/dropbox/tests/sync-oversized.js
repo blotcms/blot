@@ -1,9 +1,9 @@
 describe("dropbox sync/index with a file over the download size limit", function () {
-  const storage = require("storage/folder");
+  const storage = require("../../../storage/folder");
   const constants = require("../util/constants");
 
   const syncPath = require.resolve("../sync");
-  const lockPath = require.resolve("sync");
+  const lockPath = require.resolve("../../../sync");
   const createClientPath = require.resolve("../util/createClient");
   const databasePath = require.resolve("../database");
   const deltaPath = require.resolve("../delta");

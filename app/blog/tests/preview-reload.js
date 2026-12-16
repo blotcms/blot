@@ -1,6 +1,6 @@
 describe("preview reload route", function () {
   const routePath = require.resolve("../routes/preview-reload");
-  const ssePath = require.resolve("helper/sse");
+  const ssePath = require.resolve("../../helper/sse");
   let originalSse;
 
   beforeEach(function () {

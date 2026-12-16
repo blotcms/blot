@@ -1,5 +1,5 @@
 describe("user reads without a callback", function () {
-  const client = require("models/client");
+  const client = require("../../client");
   const key = require("../key");
   const getById = require("../getById");
   const getByEmail = require("../getByEmail");

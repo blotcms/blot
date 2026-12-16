@@ -16,9 +16,9 @@
 const os = require("os");
 const fs = require("fs-extra");
 const { join } = require("path");
-const Discover = require("models/discover");
-const screenshot = require("helper/screenshot");
-const blogForHost = require("documentation/featured/blogForHost");
+const Discover = require("../../app/models/discover");
+const screenshot = require("../../app/helper/screenshot");
+const blogForHost = require("../../app/documentation/featured/blogForHost");
 const { postID } = require("./manage");
 
 const SITES = join(__dirname, "../../app/documentation/featured/sites.txt");

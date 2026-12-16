@@ -1,15 +1,15 @@
 const fs = require("fs-extra");
-const build = require("build");
-const plugins = require("build/plugins");
-const markdown = require("build/converters/markdown");
-const templates = require("templates");
+const build = require("../../..");
+const plugins = require("../..");
+const markdown = require("../../../converters/markdown");
+const templates = require("../../../../templates");
 
 beforeAll(async function () {
   await templates({ watch: false });
 }, 10 * 1000);
 
 describe("callouts plugin integration", function () {
-  require("build/tests/plugins/util/setup")();
+  require("../../../tests/plugins/util/setup")();
 
   const fixture = __dirname + "/examples/markdown-callouts.md";
 

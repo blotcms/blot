@@ -19,7 +19,7 @@ describe("git client authenticate (malformed paths with credentials)", function 
     repository,
     withCredentials
   ) {
-    const repo = require("clients/git/repo");
+    const repo = require("../repo");
     const handleSpy = spyOn(repo, "handleSmartHttp").and.callThrough();
     const requestOptions = {
       hostname: "127.0.0.1",

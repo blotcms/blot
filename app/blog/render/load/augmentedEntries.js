@@ -20,15 +20,15 @@
 //
 // Everything augment() derives from the request must be in the cache key
 // (augmentContext) or recomputed per request in shareEntries (absoluteURL).
-const EntryInstance = require("models/entry/instance");
-const { emptyCopy } = require("models/cache/clone");
+const EntryInstance = require("../../../models/entry/instance");
+const { emptyCopy } = require("../../../models/cache/clone");
 const { LRUCache } = require("lru-cache");
 const augment = require("./augment");
 const backlinksFor = require("./backlinks");
 const eachEntry = require("./eachEntry");
 const sharedValues = require("./sharedValues");
 const ERROR = require("../error");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 const projectEntryFields = require("../retrieve/helpers/projectEntryFields");
 
 // augment() reads these besides the entry itself. blogURL is deliberately

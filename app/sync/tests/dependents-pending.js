@@ -4,8 +4,8 @@
 // entry comes out unchanged.
 describe("sync dependents pending", function () {
   const sync = require("../index");
-  const Entry = require("models/entry");
-  const client = require("models/client");
+  const Entry = require("../../models/entry");
+  const client = require("../../models/client");
   const sharp = require("sharp");
   const { dependentsPendingKey } = require("../update/set");
 

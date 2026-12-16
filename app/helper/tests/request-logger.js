@@ -1,7 +1,7 @@
 describe("request logger", function () {
   const EventEmitter = require("events");
-  const config = require("config");
-  const loggerPath = require.resolve("request-logger");
+  const config = require("../../config");
+  const loggerPath = require.resolve("../../request-logger");
 
   let environment, lines, clock;
 
@@ -9,7 +9,7 @@ describe("request logger", function () {
   function requestLogger() {
     config.environment = "production";
     delete require.cache[loggerPath];
-    return require("request-logger");
+    return require("../../request-logger");
   }
 
   function request() {

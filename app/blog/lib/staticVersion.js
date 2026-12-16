@@ -1,7 +1,7 @@
 const fs = require("fs");
 const crypto = require("crypto");
 const { join, posix } = require("path");
-const config = require("config");
+const config = require("../../config");
 const { GLOBAL_STATIC_DIR, isReservedStaticPath } = require("./staticPaths");
 
 // A version for a CDN link to one of Blot's global static files (/icons,

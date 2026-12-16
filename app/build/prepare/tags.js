@@ -1,5 +1,5 @@
-const type = require("helper/type");
-const ensure = require("helper/ensure");
+const type = require("../../helper/type");
+const ensure = require("../../helper/ensure");
 const _ = require("lodash");
 
 // This is used to turn a file path into

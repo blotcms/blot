@@ -70,11 +70,13 @@ function loadDisconnect(database) {
         folderId: account.folderId,
         serviceAccountId: account.serviceAccountId,
       }),
-    "sync/seize": async (blogID, fn) => fn(),
-    "clients/util/placeholders": {
+    "../../sync/seize": async (blogID, fn) => fn(),
+    "../util/placeholders": {
       removeAtDisconnect: async (blogID) => removed.push(blogID),
     },
-    "models/blog": { set: async (blogID, data) => set.push([blogID, data]) },
+    "../../models/blog": {
+      set: async (blogID, data) => set.push([blogID, data]),
+    },
   });
   return { disconnect, removed, set, accessRemoved };
 }
@@ -141,7 +143,7 @@ describe("Drive folder access removal", function () {
   function loadRemove(drive) {
     return load("../serviceAccount/removeFolderAccess", {
       "./createDriveClient": async () => drive,
-      "helper/clfdate": () => "",
+      "../../../helper/clfdate": () => "",
     });
   }
 

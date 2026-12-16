@@ -1,5 +1,5 @@
 describe("prettyPrice", function () {
-  const prettyPrice = require("helper/prettyPrice");
+  const prettyPrice = require("../prettyPrice");
   const is = require("./util/is")(prettyPrice);
 
   it("works", function () {

@@ -1,6 +1,6 @@
-const client = require("models/client");
-const clfdate = require("helper/clfdate");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const client = require("../models/client");
+const clfdate = require("./clfdate");
+const { isRedisUnavailableError } = require("./redisUnavailable");
 
 // A maintainer-set freeze on writes to blogs, for maintenance
 // that needs writes to stop for a few minutes (a host cycle's switch, for

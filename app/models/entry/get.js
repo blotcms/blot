@@ -1,7 +1,7 @@
-const ensure = require("helper/ensure");
-const type = require("helper/type");
+const ensure = require("../../helper/ensure");
+const type = require("../../helper/type");
 
-const redis = require("models/client");
+const redis = require("../client");
 const entryKey = require("./key").entry;
 const codec = require("./codec");
 

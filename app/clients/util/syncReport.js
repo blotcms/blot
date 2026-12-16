@@ -63,9 +63,9 @@
 // Fix() never emails on its own - it only returns its report - so this is
 // also where that report gets formatted (formatFix) for the digests and for
 // the dashboard's resync email.
-const countChanges = require("clients/util/countChanges");
-const clfdate = require("helper/clfdate");
-const health = require("clients/health");
+const countChanges = require("./countChanges");
+const clfdate = require("../../helper/clfdate");
+const health = require("../health");
 
 // Cap how many repair items from a single check get quoted in an email - a
 // big repair (eg. thousands of stale tag entries) would otherwise produce an
@@ -261,8 +261,8 @@ const STATUS_FRESH_MS = 10 * 60 * 1000;
 async function statusSetAt(blogID) {
   try {
     const status = JSON.parse(
-      await require("models/client").hGet(
-        require("models/blog/key").info(blogID),
+      await require("../../models/client").hGet(
+        require("../../models/blog/key").info(blogID),
         "status"
       )
     );
@@ -283,7 +283,7 @@ async function recordStuckLock(report, blog) {
   let since;
 
   try {
-    since = await require("sync/lock").heldSince(blog.id);
+    since = await require("../../sync/lock").heldSince(blog.id);
   } catch (err) {
     console.error(clfdate(), "Failed to read lock age for", blog.id, err);
     return false;
@@ -363,12 +363,12 @@ function reportedKey(clientName) {
 }
 
 async function loadReported(clientName) {
-  const client = require("models/client");
+  const client = require("../../models/client");
   return new Set(Array.from(await client.sMembers(reportedKey(clientName))));
 }
 
 async function saveReported(clientName, identifiers) {
-  const client = require("models/client");
+  const client = require("../../models/client");
   const multi = client.multi().del(reportedKey(clientName));
 
   if (identifiers.length) multi.sAdd(reportedKey(clientName), identifiers);
@@ -457,7 +457,7 @@ async function send(report, sendEmail, logPrefix, options) {
 
   if (listed) {
     if (typeof sendEmail === "string") {
-      sendEmail = require("helper/email")[sendEmail];
+      sendEmail = require("../../helper/email")[sendEmail];
     }
 
     try {

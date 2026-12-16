@@ -3,7 +3,7 @@ const database = require("../database");
 const Graph = require("../util/graph");
 const fetch = require("../util/fetch");
 const throttle = require("../util/throttle");
-const redis = require("models/client");
+const redis = require("../../../models/client");
 
 function response(status, body, headers = {}) {
   const lower = {};

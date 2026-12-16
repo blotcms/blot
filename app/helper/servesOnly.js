@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../config");
 
 // Whether this process only serves (#2990): in a unit, node-a, the process
 // which forks a worker child (helper/workerChild), serves blogs and dashboard

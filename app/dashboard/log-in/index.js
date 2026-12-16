@@ -10,7 +10,7 @@ const checkTotp = require("./checkTotp");
 const rateLimitTotp = require("./rateLimitTotp");
 const pendingTotp = require("./pendingTotp");
 const errorHandler = require("./errorHandler");
-const { redisUnavailableHandler } = require("helper/redisUnavailable");
+const { redisUnavailableHandler } = require("../../helper/redisUnavailable");
 const redirect = require("./redirect");
 
 const form = new Express.Router();

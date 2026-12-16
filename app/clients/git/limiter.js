@@ -36,8 +36,8 @@
 // in the background lane while it holds the ref lock and runs its commands one
 // after another, so it never waits for room with the lock held.
 const { AsyncLocalStorage } = require("async_hooks");
-const clfdate = require("helper/clfdate");
-const config = require("config");
+const clfdate = require("../../helper/clfdate");
+const config = require("../../config");
 
 // What every git command runs with, passed with -c so they hold whatever the
 // system config says (the Docker image sets some of these too). They bound the

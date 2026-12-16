@@ -1,4 +1,4 @@
-const build = require("build");
+const build = require("../../../build");
 const set = require("../set");
 
 // Entry.set tells its caller whether it changed anything a render reads, so a
@@ -8,7 +8,11 @@ describe("entry.set changed", function () {
 
   beforeEach(function () {
     this.buildAndSet = async (path, contents) => {
-      await require("storage/folder").write(this.blog.id, path, contents);
+      await require("../../../storage/folder").write(
+        this.blog.id,
+        path,
+        contents
+      );
       const entry = await build(this.blog, path);
       return set(this.blog.id, path, entry);
     };

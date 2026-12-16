@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../models/client");
 
 // Preview pages subscribe to this channel and reload. Folder sync publishes
 // after it bumps cacheID; template editor saves of package.json locals do too,

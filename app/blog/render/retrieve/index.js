@@ -1,5 +1,5 @@
-const ensure = require("helper/ensure");
-const { isRedisUnavailableError } = require("helper/redisUnavailable");
+const ensure = require("../../../helper/ensure");
+const { isRedisUnavailableError } = require("../../../helper/redisUnavailable");
 
 const all_entries = require("./all_entries");
 const all_tags = require("./all_tags");

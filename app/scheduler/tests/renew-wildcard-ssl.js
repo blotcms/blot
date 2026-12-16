@@ -279,7 +279,7 @@ describe("scheduler renew-wildcard-ssl", function () {
 
       const options = events.find((e) => e[0] === "Client")[1];
       expect(options.directoryUrl).toEqual(
-        require("config").wildcardSSL.directoryUrl
+        require("../../config").wildcardSSL.directoryUrl
       );
       expect(options.accountKey).toEqual("ACCOUNT-KEY");
     });

@@ -4,7 +4,7 @@ describe("template", function () {
   const dropView = require("../index").dropView;
   const getAllViews = require("../index").getAllViews;
   const getMetadata = require("../index").getMetadata;
-  const client = require("models/client");
+  const client = require("../../client");
 
   it("dropView removes a view", async function () {
     await dropView(this.template.id, this.view.name);

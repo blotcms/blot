@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 
 // Global static assets directory shared by the assets router and
 // CDN folder-link rewriting. Keep this single source of truth so both

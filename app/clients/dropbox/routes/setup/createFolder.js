@@ -1,9 +1,9 @@
-const titleToFolder = require("clients/dropbox/util/titleToFolder");
+const titleToFolder = require("../../util/titleToFolder");
 
-const sync = require("sync");
-const drain = require("helper/drain");
-const database = require("clients/dropbox/database");
-const { transferIncomplete } = require("clients/dropbox/util/constants");
+const sync = require("../../../../sync");
+const drain = require("../../../../helper/drain");
+const database = require("../../database");
+const { transferIncomplete } = require("../../util/constants");
 
 // We sometimes need to move the files in the user's
 // Dropbox / Apps / Blot directory into a subfolder

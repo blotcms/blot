@@ -1,4 +1,4 @@
-const client = require("models/client");
+const client = require("../../models/client");
 const purgeCdnUrlsOnce = require("../purgeCdnUrlsOnce");
 
 describe("purgeCdnUrlsOnce", function () {

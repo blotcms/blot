@@ -3,7 +3,7 @@ describe("entry scheduled publication", function () {
 
   global.test.timeout(30 * 1000);
 
-  const client = require("models/client");
+  const client = require("../../client");
   const scheduled = require("../scheduled");
   const alarms = scheduled.alarm;
 
@@ -162,7 +162,7 @@ describe("entry scheduled publication", function () {
     await this.set("/flaky.txt", "Date: " + this.future(1500) + "\n\nHello");
     await sleep(2000);
 
-    const Blog = require("models/blog");
+    const Blog = require("../../blog");
     const bump = Blog.bumpCacheID;
     let failed = false;
     spyOn(Blog, "bumpCacheID").and.callFake(async function (blogID) {

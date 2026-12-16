@@ -1,4 +1,4 @@
-const config = require("config");
+const config = require("../../config");
 const fromCloudflare = require("./fromCloudflare");
 
 // The real CDN origin, downgraded to http when the request itself was
