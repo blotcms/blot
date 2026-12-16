@@ -1,4 +1,5 @@
 const clfdate = require("../../../helper/clfdate");
+const { isNetworkError } = require("./fetch");
 
 // Retries a single Dropbox API call (e.g. list_folder) that failed with a
 // transient 5xx, 429 or network error, so one blip doesn't abort a whole
@@ -23,7 +24,7 @@ const retryRequest = async function (fn, label) {
         "status",
         err.status,
         "code",
-        err.code,
+        err.code || (err.cause && err.cause.code),
         "retrying in",
         wait,
         "ms"
@@ -33,11 +34,12 @@ const retryRequest = async function (fn, label) {
   }
 };
 
-// A network error reaches us as node-fetch's FetchError with type "system"
-// (connection reset, DNS failure, a connect timeout). Node's connect gives up
-// after 250ms per address, so a busy event loop alone can cause one.
+// A network error (connection reset, DNS failure, a connect timeout) reaches
+// us as the built-in fetch's TypeError (see isNetworkError in fetch.js).
+// Node's connect gives up after 250ms per address, so a busy event loop alone
+// can cause one.
 function isTransient(err) {
-  if (err && err.name === "FetchError" && err.type === "system") return true;
+  if (isNetworkError(err)) return true;
   const status = err && err.status;
   return status === 429 || (typeof status === "number" && status >= 500);
 }
